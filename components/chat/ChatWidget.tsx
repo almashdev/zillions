@@ -1,167 +1,43 @@
 "use client";
 
-import { useState, useRef, useEffect } from "react";
-import { MessageCircle, X, Send, Loader2 } from "lucide-react";
 import { useTenant } from "@/components/providers/TenantProvider";
-import { cn } from "@/lib/utils";
-import type { ChatMessage } from "@/types/database";
-import { v4 as uuid } from "uuid";
 
-const SESSION_KEY = "zillions-chat-session";
+// WhatsApp number pulled from tenant contact_phone.
+// Falls back to the Zillions main number.
+const ZILLIONS_WHATSAPP = "16475753377";
+
+function toWhatsAppNumber(phone: string | null): string {
+  if (!phone) return ZILLIONS_WHATSAPP;
+  // Strip everything except digits
+  return phone.replace(/\D/g, "");
+}
 
 export function ChatWidget() {
   const tenant = useTenant();
-  const [open, setOpen] = useState(false);
-  const [messages, setMessages] = useState<ChatMessage[]>([
-    {
-      role: "assistant",
-      content: `Hi! I'm ${tenant.name}'s virtual assistant. Ask me about pricing, products, file requirements, or get a live quote — just describe your order in plain English.`,
-      timestamp: new Date().toISOString(),
-    },
-  ]);
-  const [input, setInput] = useState("");
-  const [loading, setLoading] = useState(false);
-  const [sessionId] = useState(() => {
-    if (typeof window !== "undefined") {
-      const stored = sessionStorage.getItem(SESSION_KEY);
-      if (stored) return stored;
-      const newId = uuid();
-      sessionStorage.setItem(SESSION_KEY, newId);
-      return newId;
-    }
-    return uuid();
-  });
-  const bottomRef = useRef<HTMLDivElement>(null);
-
-  useEffect(() => {
-    bottomRef.current?.scrollIntoView({ behavior: "smooth" });
-  }, [messages]);
-
-  const sendMessage = async () => {
-    const text = input.trim();
-    if (!text || loading) return;
-
-    const userMsg: ChatMessage = {
-      role: "user",
-      content: text,
-      timestamp: new Date().toISOString(),
-    };
-
-    const newMessages = [...messages, userMsg];
-    setMessages(newMessages);
-    setInput("");
-    setLoading(true);
-
-    try {
-      const res = await fetch("/api/chat", {
-        method: "POST",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ messages: newMessages, sessionId }),
-      });
-      const data = await res.json();
-
-      if (data.message) {
-        setMessages((prev) => [
-          ...prev,
-          {
-            role: "assistant",
-            content: data.message,
-            timestamp: new Date().toISOString(),
-          },
-        ]);
-      }
-    } catch {
-      setMessages((prev) => [
-        ...prev,
-        {
-          role: "assistant",
-          content: `Sorry, I ran into an error. Email us at ${tenant.contact_email} and we'll help you right away.`,
-          timestamp: new Date().toISOString(),
-        },
-      ]);
-    } finally {
-      setLoading(false);
-    }
-  };
-
-  const handleKeyDown = (e: React.KeyboardEvent) => {
-    if (e.key === "Enter" && !e.shiftKey) {
-      e.preventDefault();
-      sendMessage();
-    }
-  };
+  const number = toWhatsAppNumber(tenant.contact_phone);
+  const message = encodeURIComponent(
+    `Hi${tenant.is_zillions ? "" : ` ${tenant.name}`}! I have a question about a custom order.`
+  );
+  const href = `https://wa.me/${number}?text=${message}`;
 
   return (
-    <div className="fixed bottom-6 right-6 z-50 flex flex-col items-end gap-3">
-      {/* Chat panel */}
-      {open && (
-        <div className="w-[360px] max-h-[520px] flex flex-col bg-white shadow-2xl border border-brand-grey-dark">
-          {/* Header */}
-          <div className="flex items-center justify-between px-4 py-3 bg-brand-black text-white">
-            <div>
-              <p className="font-subheading text-sm font-semibold uppercase tracking-wide">
-                {tenant.name} Support
-              </p>
-              <p className="font-body text-xs text-white/50">Typically replies instantly</p>
-            </div>
-            <button onClick={() => setOpen(false)} className="p-1 hover:text-brand-red transition-colors">
-              <X className="w-4 h-4" />
-            </button>
-          </div>
-
-          {/* Messages */}
-          <div className="flex-1 overflow-y-auto p-4 flex flex-col gap-3">
-            {messages.map((msg, i) => (
-              <div
-                key={i}
-                className={cn(
-                  "max-w-[85%] p-3 font-body text-sm leading-relaxed",
-                  msg.role === "user"
-                    ? "self-end bg-brand-black text-white"
-                    : "self-start bg-brand-grey text-brand-black"
-                )}
-              >
-                {msg.content}
-              </div>
-            ))}
-            {loading && (
-              <div className="self-start bg-brand-grey p-3">
-                <Loader2 className="w-4 h-4 animate-spin text-brand-black/40" />
-              </div>
-            )}
-            <div ref={bottomRef} />
-          </div>
-
-          {/* Input */}
-          <div className="flex border-t border-brand-grey-dark">
-            <textarea
-              className="flex-1 resize-none px-4 py-3 font-body text-sm focus:outline-none text-brand-black placeholder-brand-black/30"
-              placeholder='Try "100 black hoodies, 2-color screen print front, rush"'
-              rows={2}
-              value={input}
-              onChange={(e) => setInput(e.target.value)}
-              onKeyDown={handleKeyDown}
-            />
-            <button
-              onClick={sendMessage}
-              disabled={loading || !input.trim()}
-              className="px-4 bg-brand-red text-white hover:bg-brand-red-dark transition-colors disabled:opacity-40"
-              aria-label="Send message"
-            >
-              <Send className="w-4 h-4" />
-            </button>
-          </div>
-        </div>
-      )}
-
-      {/* Toggle button */}
-      <button
-        onClick={() => setOpen((o) => !o)}
-        className="w-14 h-14 bg-brand-red text-white rounded-full shadow-lg hover:bg-brand-red-dark transition-colors flex items-center justify-center"
-        aria-label="Open chat"
+    <a
+      href={href}
+      target="_blank"
+      rel="noopener noreferrer"
+      aria-label="Chat with us on WhatsApp"
+      className="fixed bottom-6 right-6 z-50 w-14 h-14 bg-[#25D366] hover:bg-[#1ebe57] transition-colors rounded-full shadow-lg flex items-center justify-center"
+    >
+      {/* WhatsApp SVG icon */}
+      <svg
+        viewBox="0 0 32 32"
+        fill="white"
+        xmlns="http://www.w3.org/2000/svg"
+        className="w-7 h-7"
+        aria-hidden="true"
       >
-        {open ? <X className="w-6 h-6" /> : <MessageCircle className="w-6 h-6" />}
-      </button>
-    </div>
+        <path d="M16 3C9.373 3 4 8.373 4 15c0 2.385.668 4.61 1.832 6.5L4 29l7.75-1.813A11.938 11.938 0 0 0 16 27c6.627 0 12-5.373 12-12S22.627 3 16 3zm0 2c5.523 0 10 4.477 10 10s-4.477 10-10 10a9.94 9.94 0 0 1-5.09-1.395l-.364-.22-4.6 1.077 1.1-4.487-.237-.374A9.94 9.94 0 0 1 6 15c0-5.523 4.477-10 10-10zm-3.172 5.5c-.2 0-.523.075-.797.375-.274.3-1.047 1.022-1.047 2.492s1.07 2.89 1.22 3.09c.149.2 2.075 3.271 5.1 4.458.713.273 1.269.436 1.703.558.715.202 1.367.174 1.882.105.574-.076 1.766-.722 2.016-1.42.25-.699.25-1.298.175-1.423-.075-.125-.275-.2-.575-.35-.3-.15-1.766-.872-2.04-.972-.274-.1-.474-.15-.674.15-.2.299-.772.972-.947 1.172-.175.2-.35.224-.65.074-.3-.15-1.265-.466-2.41-1.486-.89-.793-1.49-1.773-1.665-2.073-.174-.3-.019-.462.131-.61.134-.134.3-.349.45-.524.149-.175.199-.3.299-.499.1-.2.05-.375-.025-.524-.075-.15-.674-1.622-.922-2.22-.244-.584-.49-.5-.674-.51a12.63 12.63 0 0 0-.574-.01z" />
+      </svg>
+    </a>
   );
 }

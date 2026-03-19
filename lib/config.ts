@@ -39,9 +39,6 @@ export const config = {
     fromEmail: optionalEnv("RESEND_FROM_EMAIL", "noreply@zillions.ca"),
     fromName: optionalEnv("RESEND_FROM_NAME", "Zillions"),
   },
-  anthropic: {
-    apiKey: optionalEnv("ANTHROPIC_API_KEY"),
-  },
   sanmar: {
     apiUser: optionalEnv("SANMAR_API_USER"),
     apiPassword: optionalEnv("SANMAR_API_PASSWORD"),
