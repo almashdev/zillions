@@ -1,0 +1,133 @@
+"use client";
+
+import { useState } from "react";
+import Link from "next/link";
+import { createClient } from "@/lib/supabase/client";
+import toast from "react-hot-toast";
+import { useRouter } from "next/navigation";
+
+export default function DecoratorSignupPage() {
+  const router = useRouter();
+  const [loading, setLoading] = useState(false);
+  const [form, setForm] = useState({
+    businessName: "",
+    email: "",
+    password: "",
+    confirmPassword: "",
+  });
+
+  const handleSubmit = async (e: React.FormEvent) => {
+    e.preventDefault();
+    if (form.password !== form.confirmPassword) {
+      toast.error("Passwords do not match");
+      return;
+    }
+    if (form.password.length < 8) {
+      toast.error("Password must be at least 8 characters");
+      return;
+    }
+
+    setLoading(true);
+    try {
+      const supabase = createClient();
+
+      // Create auth user
+      const { data: authData, error: authError } = await supabase.auth.signUp({
+        email: form.email,
+        password: form.password,
+        options: {
+          data: { business_name: form.businessName },
+        },
+      });
+
+      if (authError) throw authError;
+      if (!authData.user) throw new Error("Sign up failed — no user returned");
+
+      // Create tenant row via API (needs service role)
+      const slug = form.businessName
+        .toLowerCase()
+        .replace(/[^a-z0-9]/g, "-")
+        .replace(/-+/g, "-")
+        .replace(/^-|-$/g, "");
+
+      const res = await fetch("/api/decorator/create-tenant", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({
+          businessName: form.businessName,
+          email: form.email,
+          slug,
+          userId: authData.user.id,
+        }),
+      });
+
+      if (!res.ok) {
+        const err = await res.json();
+        throw new Error(err.error ?? "Failed to create storefront");
+      }
+
+      toast.success("Account created! Redirecting to setup...");
+      router.push("/decorator/onboarding");
+    } catch (err) {
+      toast.error(err instanceof Error ? err.message : "Sign up failed");
+    } finally {
+      setLoading(false);
+    }
+  };
+
+  return (
+    <div className="min-h-screen bg-brand-black flex items-center justify-center px-4 py-16">
+      <div className="w-full max-w-md">
+        <div className="text-center mb-10">
+          <Link href="/" className="font-display text-4xl tracking-widest text-brand-red">
+            ZILLIONS
+          </Link>
+          <p className="font-subheading text-sm text-white/50 uppercase tracking-widest mt-2">
+            Decorator Portal
+          </p>
+        </div>
+
+        <div className="bg-white p-8">
+          <h1 className="font-display text-3xl tracking-widest mb-6">Create Your Storefront</h1>
+
+          <form onSubmit={handleSubmit} className="flex flex-col gap-4">
+            {[
+              { label: "Business Name *", field: "businessName", type: "text" },
+              { label: "Email *", field: "email", type: "email" },
+              { label: "Password *", field: "password", type: "password" },
+              { label: "Confirm Password *", field: "confirmPassword", type: "password" },
+            ].map((f) => (
+              <div key={f.field}>
+                <label className="block font-subheading text-xs font-semibold uppercase tracking-widest text-brand-black/40 mb-1.5">
+                  {f.label}
+                </label>
+                <input
+                  required
+                  type={f.type}
+                  className="w-full h-11 px-3 border border-brand-grey-dark font-body text-sm focus:outline-none focus:border-brand-black"
+                  value={form[f.field as keyof typeof form]}
+                  onChange={(e) => setForm({ ...form, [f.field]: e.target.value })}
+                />
+              </div>
+            ))}
+
+            <button
+              type="submit"
+              disabled={loading}
+              className="mt-2 w-full py-4 bg-brand-red text-white font-subheading font-semibold uppercase tracking-widest text-sm hover:bg-brand-red-dark transition-colors disabled:opacity-50"
+            >
+              {loading ? "Creating..." : "Create Storefront"}
+            </button>
+          </form>
+
+          <p className="mt-6 text-center font-body text-sm text-brand-black/40">
+            Already have an account?{" "}
+            <Link href="/decorator/login" className="text-brand-red hover:underline">
+              Sign in
+            </Link>
+          </p>
+        </div>
+      </div>
+    </div>
+  );
+}
