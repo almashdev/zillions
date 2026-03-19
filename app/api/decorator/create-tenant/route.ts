@@ -1,0 +1,45 @@
+import { NextRequest, NextResponse } from "next/server";
+import { createServiceClient } from "@/lib/supabase/server";
+
+export async function POST(request: NextRequest) {
+  try {
+    const { businessName, email, slug, userId } = await request.json();
+
+    if (!businessName || !email || !slug || !userId) {
+      return NextResponse.json({ error: "Missing required fields" }, { status: 400 });
+    }
+
+    const supabase = await createServiceClient();
+
+    // Check slug uniqueness
+    const { data: existing } = await supabase
+      .from("tenants")
+      .select("id")
+      .eq("slug", slug)
+      .single();
+
+    const finalSlug = existing ? `${slug}-${Date.now().toString(36)}` : slug;
+
+    const { data: tenant, error } = await supabase
+      .from("tenants")
+      .insert({
+        slug: finalSlug,
+        name: businessName,
+        plan: "free",
+        platform_fee_pct: 5,
+        is_active: true,
+        owner_user_id: userId,
+        contact_email: email,
+        brand_colors: { primary: "#cc0000", secondary: "#0a0a0a" },
+      })
+      .select("id, slug")
+      .single();
+
+    if (error) throw error;
+
+    return NextResponse.json({ tenantId: tenant?.id, slug: tenant?.slug });
+  } catch (err) {
+    const message = err instanceof Error ? err.message : "Unknown error";
+    return NextResponse.json({ error: message }, { status: 500 });
+  }
+}
