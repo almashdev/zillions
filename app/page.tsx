@@ -1,0 +1,227 @@
+import Link from "next/link";
+import { StorefrontLayout } from "@/components/layout/StorefrontLayout";
+import { getTenantFromHeaders } from "@/lib/tenant";
+import { ArrowRight, Zap, Clock, Shield, Truck } from "lucide-react";
+
+const SERVICES = [
+  {
+    title: "Screen Printing",
+    desc: "Vibrant, durable prints for large runs. Per-color pricing with setup fees that vanish at volume.",
+    icon: "🖨️",
+    href: "/quote?method=screen_print",
+  },
+  {
+    title: "Embroidery",
+    desc: "Premium, long-lasting thread decoration. Perfect for hats, polos, and anything that needs to look expensive.",
+    icon: "🧵",
+    href: "/quote?method=embroidery",
+  },
+  {
+    title: "DTF Printing",
+    desc: "No minimums, full color, any design. Direct-to-film transfers for small runs or complex artwork.",
+    icon: "🎨",
+    href: "/quote?method=dtf",
+  },
+  {
+    title: "DTG Printing",
+    desc: "Photographic quality prints on-demand. Ideal for detailed designs on cotton garments.",
+    icon: "👕",
+    href: "/quote?method=dtg",
+  },
+];
+
+const CATEGORIES = [
+  { label: "T-Shirts", href: "/catalog?type=t-shirt", from: "8" },
+  { label: "Hoodies", href: "/catalog?type=hoodie", from: "22" },
+  { label: "Crewnecks", href: "/catalog?type=crewneck", from: "18" },
+  { label: "Hats", href: "/catalog?type=hat-snapback", from: "10" },
+  { label: "Tote Bags", href: "/catalog?type=tote-bag", from: "8" },
+  { label: "All Products", href: "/catalog", from: null },
+];
+
+const TRUST_ITEMS = [
+  { icon: <Zap className="w-5 h-5" />, label: "Rush in 3–5 Days" },
+  { icon: <Clock className="w-5 h-5" />, label: "Standard 7–12 Days" },
+  { icon: <Shield className="w-5 h-5" />, label: "Quality Guaranteed" },
+  { icon: <Truck className="w-5 h-5" />, label: "Free Shipping at $500" },
+];
+
+export default async function HomePage() {
+  const tenant = await getTenantFromHeaders();
+
+  return (
+    <StorefrontLayout>
+      {/* ── HERO ───────────────────────────────────────────────────────── */}
+      <section className="bg-brand-black text-white py-28 px-4 text-center relative overflow-hidden">
+        <div className="absolute top-0 left-0 w-full h-1 bg-brand-red" />
+        <p className="label-red text-brand-red mb-4">Toronto&apos;s Custom Merch House</p>
+        <h1 className="font-display text-7xl md:text-9xl tracking-widest leading-none mb-6">
+          {tenant.name}
+        </h1>
+        <p className="font-subheading text-xl md:text-2xl text-white/70 max-w-xl mx-auto mb-10 tracking-wide">
+          Screen printing, embroidery, DTF &amp; DTG on 700+ products.
+          <br />
+          Your logo on anything. Live price. Instant order.
+        </p>
+        <div className="flex flex-col sm:flex-row gap-4 justify-center">
+          <Link
+            href="/catalog"
+            className="inline-flex items-center gap-2 px-8 py-4 bg-brand-red font-subheading font-semibold uppercase tracking-widest text-sm hover:bg-brand-red-dark transition-colors"
+          >
+            Start Your Order <ArrowRight className="w-4 h-4" />
+          </Link>
+          <Link
+            href="/quote"
+            className="inline-flex items-center gap-2 px-8 py-4 border border-white/30 font-subheading font-semibold uppercase tracking-widest text-sm hover:border-brand-red hover:text-brand-red transition-colors"
+          >
+            Get a Quote
+          </Link>
+        </div>
+      </section>
+
+      {/* ── TRUST BAR ──────────────────────────────────────────────────── */}
+      <section className="bg-brand-grey border-b border-brand-grey-dark">
+        <div className="max-w-7xl mx-auto px-4 py-5">
+          <div className="grid grid-cols-2 md:grid-cols-4 gap-4">
+            {TRUST_ITEMS.map((item) => (
+              <div
+                key={item.label}
+                className="flex items-center justify-center gap-2.5 text-brand-black/70"
+              >
+                <span className="text-brand-red">{item.icon}</span>
+                <span className="font-subheading text-sm font-semibold uppercase tracking-wide">
+                  {item.label}
+                </span>
+              </div>
+            ))}
+          </div>
+        </div>
+      </section>
+
+      {/* ── SERVICES ───────────────────────────────────────────────────── */}
+      <section id="services" className="py-24 px-4 max-w-7xl mx-auto">
+        <div className="text-center mb-14">
+          <p className="label-red mb-3">Decoration Methods</p>
+          <h2 className="font-display text-5xl md:text-6xl tracking-widest">
+            What We Do
+          </h2>
+        </div>
+        <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-6">
+          {SERVICES.map((s) => (
+            <Link
+              key={s.title}
+              href={s.href}
+              className="group border border-brand-grey-dark p-8 hover:border-brand-red hover:shadow-md transition-all"
+            >
+              <div className="text-4xl mb-4">{s.icon}</div>
+              <h3 className="font-subheading text-lg font-semibold uppercase tracking-wide mb-3 group-hover:text-brand-red transition-colors">
+                {s.title}
+              </h3>
+              <p className="font-body text-sm text-brand-black/60 leading-relaxed">
+                {s.desc}
+              </p>
+            </Link>
+          ))}
+        </div>
+      </section>
+
+      {/* ── CATEGORIES ─────────────────────────────────────────────────── */}
+      <section className="py-24 px-4 bg-brand-grey">
+        <div className="max-w-7xl mx-auto">
+          <div className="text-center mb-14">
+            <p className="label-red mb-3">700+ Products</p>
+            <h2 className="font-display text-5xl md:text-6xl tracking-widest">
+              Shop by Category
+            </h2>
+          </div>
+          <div className="grid grid-cols-2 md:grid-cols-3 lg:grid-cols-6 gap-4">
+            {CATEGORIES.map((cat) => (
+              <Link
+                key={cat.href}
+                href={cat.href}
+                className="group flex flex-col items-center justify-center bg-white p-8 border border-brand-grey-dark hover:border-brand-red hover:shadow-md transition-all text-center"
+              >
+                <span className="font-subheading font-semibold uppercase tracking-wide text-sm group-hover:text-brand-red transition-colors">
+                  {cat.label}
+                </span>
+                {cat.from && (
+                  <span className="mt-1 font-body text-xs text-brand-black/40">
+                    from ${cat.from}
+                  </span>
+                )}
+              </Link>
+            ))}
+          </div>
+        </div>
+      </section>
+
+      {/* ── HOW IT WORKS ───────────────────────────────────────────────── */}
+      <section className="py-24 px-4 max-w-7xl mx-auto">
+        <div className="text-center mb-14">
+          <p className="label-red mb-3">Dead Simple</p>
+          <h2 className="font-display text-5xl md:text-6xl tracking-widest">
+            How It Works
+          </h2>
+        </div>
+        <div className="grid grid-cols-1 md:grid-cols-4 gap-8">
+          {[
+            { step: "01", title: "Pick a Product", desc: "Browse 700+ blanks from SanMar and other suppliers. Filter by type, color, and brand." },
+            { step: "02", title: "Upload Your Logo", desc: "Drop your file directly onto the product canvas. Drag, resize, and position it exactly where you want it." },
+            { step: "03", title: "Set Your Specs", desc: "Choose your print method, locations, color count, quantity, and speed. Price updates live." },
+            { step: "04", title: "Check Out", desc: "Pay securely via Stripe. You get an order confirmation with your full spec and mockup." },
+          ].map((step) => (
+            <div key={step.step} className="flex flex-col">
+              <span className="font-display text-6xl text-brand-red/20 leading-none">
+                {step.step}
+              </span>
+              <h3 className="font-subheading text-base font-semibold uppercase tracking-wide mt-2 mb-3">
+                {step.title}
+              </h3>
+              <p className="font-body text-sm text-brand-black/60 leading-relaxed">
+                {step.desc}
+              </p>
+            </div>
+          ))}
+        </div>
+      </section>
+
+      {/* ── FOR PRINT SHOPS (Zillions only) ────────────────────────────── */}
+      {tenant.is_zillions && (
+        <section className="py-20 px-4 bg-brand-black text-white">
+          <div className="max-w-4xl mx-auto text-center">
+            <p className="label-red text-brand-red mb-4">Attention Print Shops</p>
+            <h2 className="font-display text-5xl md:text-6xl tracking-widest mb-6">
+              Run Your Business on Our Platform
+            </h2>
+            <p className="font-body text-white/70 max-w-xl mx-auto mb-10 leading-relaxed">
+              Get a fully branded storefront, your own pricing, and access to overflow orders from Zillions.
+              Free to start. White-label for $100/month.
+            </p>
+            <Link
+              href="/for-print-shops"
+              className="inline-flex items-center gap-2 px-8 py-4 border border-brand-red text-brand-red font-subheading font-semibold uppercase tracking-widest text-sm hover:bg-brand-red hover:text-white transition-colors"
+            >
+              Learn More <ArrowRight className="w-4 h-4" />
+            </Link>
+          </div>
+        </section>
+      )}
+
+      {/* ── CTA ────────────────────────────────────────────────────────── */}
+      <section className="py-24 px-4 text-center border-t border-brand-grey-dark">
+        <h2 className="font-display text-5xl md:text-7xl tracking-widest mb-6">
+          Ready to Order?
+        </h2>
+        <p className="font-body text-brand-black/60 mb-10 max-w-md mx-auto">
+          Start building your order now. Live pricing. Mockup before you pay.
+        </p>
+        <Link
+          href="/catalog"
+          className="inline-flex items-center gap-2 px-10 py-5 bg-brand-black text-white font-subheading font-semibold uppercase tracking-widest text-sm hover:bg-brand-red transition-colors"
+        >
+          Browse Products <ArrowRight className="w-4 h-4" />
+        </Link>
+      </section>
+    </StorefrontLayout>
+  );
+}
