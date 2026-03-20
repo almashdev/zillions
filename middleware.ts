@@ -16,8 +16,14 @@ function parseTenantIdentifier(
   const host = hostname.replace(/^www\./, "");
 
   // Exact match → root Zillions storefront
-  const vercelUrl = process.env.VERCEL_URL; // e.g. "zillions-beta.vercel.app"
-  if (host === ROOT_DOMAIN || host === "zillions.ca" || (vercelUrl && host === vercelUrl)) {
+  const vercelUrl = process.env.VERCEL_URL; // per-deployment URL, e.g. "zillions-abc123-almash.vercel.app"
+  const vercelProductionUrl = process.env.VERCEL_PROJECT_PRODUCTION_URL; // stable alias, e.g. "zillions-one.vercel.app"
+  if (
+    host === ROOT_DOMAIN ||
+    host === "zillions.ca" ||
+    (vercelUrl && host === vercelUrl) ||
+    (vercelProductionUrl && host === vercelProductionUrl)
+  ) {
     return null;
   }
 
