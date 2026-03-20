@@ -94,10 +94,25 @@ export default function QuotePage() {
 
     setSubmitting(true);
     try {
-      const res = await fetch("/api/quotes", {
+      const methodLabel = form.method.replace("_", " ");
+      const locationLabels = form.locations.join(", ");
+      const inquiry = `${methodLabel} on ${form.productType} (${locationLabels}) — ${form.speedTier} speed`;
+
+      const res = await fetch("https://almash.ca/api/contact", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
-        body: JSON.stringify(form),
+        body: JSON.stringify({
+          source: "zillions",
+          name: form.name,
+          email: form.email,
+          phone: form.phone,
+          inquiry,
+          form_data: {
+            quantity: form.quantity,
+            product_type: form.productType,
+            design_notes: form.notes,
+          },
+        }),
       });
       const data = await res.json();
       if (!res.ok) throw new Error(data.error);
