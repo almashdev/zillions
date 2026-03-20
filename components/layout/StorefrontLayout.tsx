@@ -1,10 +1,12 @@
+"use client";
+
 import { Header } from "./Header";
 import { Footer } from "./Footer";
 import { ChatWidget } from "@/components/chat/ChatWidget";
-import { getTenantFromHeaders } from "@/lib/tenant";
+import { useTenant } from "@/components/providers/TenantProvider";
 
-export async function StorefrontLayout({ children }: { children: React.ReactNode }) {
-  const tenant = await getTenantFromHeaders();
+export function StorefrontLayout({ children }: { children: React.ReactNode }) {
+  const tenant = useTenant();
 
   return (
     <div className="min-h-screen flex flex-col">
