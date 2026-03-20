@@ -1,0 +1,58 @@
+@tailwind base;
+@tailwind components;
+@tailwind utilities;
+
+@layer base {
+  :root {
+    --brand-red: #cc0000;
+    --brand-black: #0a0a0a;
+    --brand-white: #ffffff;
+    --brand-grey: #f5f5f5;
+  }
+
+  *,
+  *::before,
+  *::after {
+    box-sizing: border-box;
+  }
+
+  html {
+    scroll-behavior: smooth;
+  }
+
+  body {
+    @apply font-body text-brand-black bg-white;
+    -webkit-font-smoothing: antialiased;
+    -moz-osx-font-smoothing: grayscale;
+  }
+
+  h1, h2 {
+    @apply font-display tracking-widest uppercase;
+  }
+
+  h3, h4 {
+    @apply font-subheading font-semibold tracking-wide;
+  }
+
+  /* Focus visible outline */
+  :focus-visible {
+    @apply outline-2 outline-brand-red outline-offset-2;
+  }
+}
+
+@layer utilities {
+  .text-balance {
+    text-wrap: balance;
+  }
+
+  /* Zillions red underline for section labels */
+  .label-red {
+    @apply font-subheading text-brand-red text-sm font-semibold tracking-widest uppercase;
+  }
+
+  /* Canvas editor container */
+  .canvas-container {
+    position: relative;
+    user-select: none;
+  }
+}
