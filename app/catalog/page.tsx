@@ -104,7 +104,6 @@ export default async function CatalogPage({ searchParams }: CatalogPageProps) {
               <>
                 <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-4 gap-4">
                   {products.map((product) => (
-                    // @ts-expect-error supabase returns json fields as Json type
                     <ProductCard key={product.id} product={product} />
                   ))}
                 </div>

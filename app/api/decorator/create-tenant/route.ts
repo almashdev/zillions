@@ -25,12 +25,18 @@ export async function POST(request: NextRequest) {
       .insert({
         slug: finalSlug,
         name: businessName,
-        plan: "free",
+        plan: "free" as const,
         platform_fee_pct: 5,
         is_active: true,
         owner_user_id: userId,
         contact_email: email,
         brand_colors: { primary: "#cc0000", secondary: "#0a0a0a" },
+        custom_domain: null,
+        logo_url: null,
+        stripe_account_id: null,
+        stripe_customer_id: null,
+        stripe_subscription_id: null,
+        contact_phone: null,
       })
       .select("id, slug")
       .single();

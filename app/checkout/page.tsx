@@ -159,7 +159,6 @@ export default function CheckoutPage() {
   }
 
   return (
-    // @ts-expect-error async server component used as client wrapper
     <StorefrontLayout>
       <div className="max-w-5xl mx-auto px-4 sm:px-6 lg:px-8 py-10">
         <div className="mb-8">
