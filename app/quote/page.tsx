@@ -105,7 +105,7 @@ export default function QuotePage() {
           source: "zillions",
           name: form.name,
           email: form.email,
-          phone: form.phone,
+          phone: "+16475753377",
           inquiry,
           form_data: {
             quantity: form.quantity,
