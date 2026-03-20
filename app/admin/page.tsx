@@ -24,7 +24,6 @@ export default async function AdminPage() {
   ]);
 
   const totalRevenue = (orders ?? []).reduce((sum, o) => sum + Number(o.total_cad), 0);
-  const platformFees = (orders ?? []).reduce((sum) => sum, 0); // Calculated by Stripe
 
   return (
     <div className="min-h-screen bg-brand-grey">
