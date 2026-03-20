@@ -210,7 +210,7 @@ export function DecoratorDashboardClient({
                 <table className="w-full">
                   <thead className="bg-brand-grey border-b border-brand-grey-dark">
                     <tr>
-                      {["Customer", "Product", "Qty", "Estimate", "Status", "Date"].map((h) => (
+                      {["Customer", "Product", "Estimate", "Status", "Date"].map((h) => (
                         <th key={h} className="px-4 py-3 text-left font-subheading text-xs font-semibold uppercase tracking-widest text-brand-black/40">
                           {h}
                         </th>
@@ -228,7 +228,6 @@ export function DecoratorDashboardClient({
                         <td className="px-4 py-3 font-body text-sm text-brand-black/70">
                           {quote.product_type} × {quote.quantity}
                         </td>
-                        <td className="px-4 py-3 font-body text-sm">{quote.quantity}</td>
                         <td className="px-4 py-3 font-body text-sm">
                           {quote.estimated_low && quote.estimated_high ? (
                             <span>
@@ -347,6 +346,26 @@ function BrandingTab({ tenant }: { tenant: Tenant }) {
 }
 
 function SettingsTab({ tenant }: { tenant: Tenant }) {
+  const [domain, setDomain] = useState(tenant.custom_domain ?? "");
+  const [savingDomain, setSavingDomain] = useState(false);
+
+  const handleSaveDomain = async () => {
+    setSavingDomain(true);
+    try {
+      const res = await fetch("/api/decorator/update-domain", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ customDomain: domain }),
+      });
+      if (!res.ok) throw new Error("Failed to save");
+      toast.success("Domain saved!");
+    } catch {
+      toast.error("Failed to save domain");
+    } finally {
+      setSavingDomain(false);
+    }
+  };
+
   return (
     <div className="bg-white border border-brand-grey-dark p-8 max-w-xl">
       <h2 className="font-display text-3xl tracking-widest mb-6">Settings</h2>
@@ -402,11 +421,18 @@ function SettingsTab({ tenant }: { tenant: Tenant }) {
             Add a CNAME record pointing <code>yourshop.com</code> to <code>cname.vercel-dns.com</code>, then enter your domain below.
           </p>
           <div className="flex gap-2">
-            <input placeholder="yourshop.com"
-              defaultValue={tenant.custom_domain ?? ""}
-              className="flex-1 h-11 px-3 border border-brand-grey-dark font-body text-sm focus:outline-none focus:border-brand-black" />
-            <button className="px-4 py-2 bg-brand-black text-white font-subheading text-xs font-semibold uppercase tracking-wide hover:bg-brand-red transition-colors">
-              Save
+            <input
+              placeholder="yourshop.com"
+              value={domain}
+              onChange={(e) => setDomain(e.target.value)}
+              className="flex-1 h-11 px-3 border border-brand-grey-dark font-body text-sm focus:outline-none focus:border-brand-black"
+            />
+            <button
+              onClick={handleSaveDomain}
+              disabled={savingDomain}
+              className="px-4 py-2 bg-brand-black text-white font-subheading text-xs font-semibold uppercase tracking-wide hover:bg-brand-red transition-colors disabled:opacity-50"
+            >
+              {savingDomain ? "Saving..." : "Save"}
             </button>
           </div>
         </div>
