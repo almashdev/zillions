@@ -1,6 +1,5 @@
 import { NextRequest, NextResponse } from "next/server";
 import { createServiceClient } from "@/lib/supabase/server";
-import { getTenantIdFromHeaders } from "@/lib/tenant";
 import { sendDecoratorApplicationEmail } from "@/lib/email/sendOrderConfirmation";
 import type { PrintMethod } from "@/types/database";
 
@@ -34,20 +33,26 @@ export async function POST(request: NextRequest) {
 
     if (error) throw error;
 
-    // Send confirmation to applicant
+    // Notify applicant and internal team via almash.ca
     await sendDecoratorApplicationEmail({ businessName, email });
 
-    // Notify Abbas
-    const { Resend } = await import("resend");
-    const resend = new Resend(process.env.RESEND_API_KEY ?? "");
-    if (process.env.RESEND_API_KEY) {
-      await resend.emails.send({
-        from: `Zillions Platform <${process.env.RESEND_FROM_EMAIL ?? "noreply@zillions.ca"}>`,
+    await fetch("https://almash.ca/api/notify", {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({
+        source: "zillions",
+        type: "decorator_application_internal",
         to: "info@zillions.ca",
-        subject: `New Decorator Application: ${businessName}`,
-        html: `<p><strong>${businessName}</strong> (${email}) applied to join the network.</p><p>Location: ${location}<br>Equipment: ${equipment}<br>Types: ${decorationTypes?.join(", ")}</p><p>Review in admin dashboard.</p>`,
-      });
-    }
+        name: "Zillions Team",
+        data: {
+          business_name: businessName,
+          email,
+          location,
+          equipment,
+          decoration_types: decorationTypes,
+        },
+      }),
+    }).catch((err) => console.error("[notify] Internal application notify failed:", err));
 
     return NextResponse.json({ id: data?.id, success: true });
   } catch (err) {
