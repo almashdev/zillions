@@ -36,9 +36,7 @@ export default async function ProductPage({ params }: ProductPageProps) {
   return (
     <StorefrontLayout>
       <CanvasEditor
-        // @ts-expect-error supabase json fields
         product={product as Product}
-        // @ts-expect-error supabase json fields
         printAreas={(printAreas ?? []) as ProductPrintArea[]}
         tenantPricing={tenantPricing}
         tenantId={tenant.id}

@@ -41,7 +41,7 @@ export async function drawPrintAreaBoundary(
   const { Rect } = await import("fabric");
 
   // Remove any existing boundary rect
-  const existing = canvas.getObjects().find((o) => o.data?.type === "print-area-boundary");
+  const existing = canvas.getObjects().find((o) => (o as unknown as { data?: { type?: string } }).data?.type === "print-area-boundary");
   if (existing) canvas.remove(existing);
 
   const rect = new Rect({
@@ -114,7 +114,7 @@ export function exportCanvasPNG(canvas: FabricCanvas): string {
  * Get the design object from the canvas (if any).
  */
 export function getDesignObject(canvas: FabricCanvas): FabricObject | null {
-  return canvas.getObjects().find((o) => o.data?.type === "design") ?? null;
+  return canvas.getObjects().find((o) => (o as unknown as { data?: { type?: string } }).data?.type === "design") ?? null;
 }
 
 /**

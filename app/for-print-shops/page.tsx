@@ -78,7 +78,6 @@ export default function ForPrintShopsPage() {
 
   if (submitted) {
     return (
-      // @ts-expect-error async server component
       <StorefrontLayout>
         <div className="max-w-2xl mx-auto px-4 py-24 text-center">
           <CheckCircle className="w-16 h-16 text-green-600 mx-auto mb-6" />
@@ -92,7 +91,6 @@ export default function ForPrintShopsPage() {
   }
 
   return (
-    // @ts-expect-error async server component
     <StorefrontLayout>
       {/* Hero */}
       <section className="bg-brand-black text-white py-24 px-4 text-center relative">

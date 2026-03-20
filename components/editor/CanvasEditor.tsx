@@ -95,7 +95,7 @@ export function CanvasEditor({ product, printAreas, tenantPricing, tenantId }: C
   const qtyNudge = getQtyNudge(
     quantity,
     product.product_type,
-    { ...decorationConfig, quantity } as Parameters<typeof getQtyNudge>[2],
+    { ...decorationConfig, quantity } as unknown as Parameters<typeof getQtyNudge>[2],
     speedTier,
     tenantPricing ?? undefined
   );
