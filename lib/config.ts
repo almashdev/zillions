@@ -34,11 +34,6 @@ export const config = {
     webhookSecret: optionalEnv("STRIPE_WEBHOOK_SECRET"),
     paidPlanPriceId: optionalEnv("STRIPE_PAID_PLAN_PRICE_ID"),
   },
-  resend: {
-    apiKey: optionalEnv("RESEND_API_KEY"),
-    fromEmail: optionalEnv("RESEND_FROM_EMAIL", "noreply@zillions.ca"),
-    fromName: optionalEnv("RESEND_FROM_NAME", "Zillions"),
-  },
   sanmar: {
     apiUser: optionalEnv("SANMAR_API_USER"),
     apiPassword: optionalEnv("SANMAR_API_PASSWORD"),

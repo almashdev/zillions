@@ -29,7 +29,6 @@
     "react-dropzone": "^15.0.0",
     "react-email": "^5.2.10",
     "react-hot-toast": "^2.6.0",
-    "resend": "^6.9.4",
     "sharp": "^0.34.5",
     "stripe": "^20.4.1",
     "tailwind-merge": "^3.5.0",
