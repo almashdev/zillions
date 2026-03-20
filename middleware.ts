@@ -16,7 +16,8 @@ function parseTenantIdentifier(
   const host = hostname.replace(/^www\./, "");
 
   // Exact match → root Zillions storefront
-  if (host === ROOT_DOMAIN || host === "zillions.ca") {
+  const vercelUrl = process.env.VERCEL_URL; // e.g. "zillions-beta.vercel.app"
+  if (host === ROOT_DOMAIN || host === "zillions.ca" || (vercelUrl && host === vercelUrl)) {
     return null;
   }
 
