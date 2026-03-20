@@ -16,7 +16,6 @@ export default function CartPage() {
   const total = sub + shipping;
 
   return (
-    // @ts-expect-error StorefrontLayout is async server component
     <StorefrontLayout>
       <div className="max-w-6xl mx-auto px-4 sm:px-6 lg:px-8 py-10">
         <div className="mb-8">

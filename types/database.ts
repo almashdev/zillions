@@ -45,75 +45,91 @@ export interface Database {
         Row: Tenant;
         Insert: TenantInsert;
         Update: Partial<TenantInsert>;
+        Relationships: [];
       };
       tenant_pricing: {
         Row: TenantPricing;
         Insert: TenantPricingInsert;
         Update: Partial<TenantPricingInsert>;
+        Relationships: [];
       };
       products: {
         Row: Product;
         Insert: ProductInsert;
         Update: Partial<ProductInsert>;
+        Relationships: [];
       };
       product_print_areas: {
         Row: ProductPrintArea;
         Insert: ProductPrintAreaInsert;
         Update: Partial<ProductPrintAreaInsert>;
+        Relationships: [];
       };
       customer_profiles: {
         Row: CustomerProfile;
         Insert: CustomerProfileInsert;
         Update: Partial<CustomerProfileInsert>;
+        Relationships: [];
       };
       orders: {
         Row: Order;
         Insert: OrderInsert;
         Update: Partial<OrderInsert>;
+        Relationships: [];
       };
       order_items: {
         Row: OrderItem;
         Insert: OrderItemInsert;
         Update: Partial<OrderItemInsert>;
+        Relationships: [];
       };
       design_uploads: {
         Row: DesignUpload;
         Insert: DesignUploadInsert;
         Update: Partial<DesignUploadInsert>;
+        Relationships: [];
       };
       quotes: {
         Row: Quote;
         Insert: QuoteInsert;
         Update: Partial<QuoteInsert>;
+        Relationships: [];
       };
       decorator_applications: {
         Row: DecoratorApplication;
         Insert: DecoratorApplicationInsert;
         Update: Partial<DecoratorApplicationInsert>;
+        Relationships: [];
       };
       order_routing: {
         Row: OrderRouting;
         Insert: OrderRoutingInsert;
         Update: Partial<OrderRoutingInsert>;
+        Relationships: [];
       };
       chat_sessions: {
         Row: ChatSession;
         Insert: ChatSessionInsert;
         Update: Partial<ChatSessionInsert>;
+        Relationships: [];
       };
     };
+    Views: { [K in never]: never };
+    Functions: { [K in never]: never };
+    Enums: { [K in never]: never };
+    CompositeTypes: { [K in never]: never };
   };
 }
 
 // ─── Tenant ────────────────────────────────────────────────────────────────
 
-export interface BrandColors {
+export type BrandColors = {
   primary: string;
   secondary: string;
   accent?: string;
 }
 
-export interface Tenant {
+export type Tenant = {
   id: string;
   slug: string;
   custom_domain: string | null;
@@ -137,7 +153,7 @@ export type TenantInsert = Omit<Tenant, "id" | "created_at" | "updated_at">;
 
 // ─── Tenant Pricing ────────────────────────────────────────────────────────
 
-export interface TenantPricing {
+export type TenantPricing = {
   id: string;
   tenant_id: string;
   method: PrintMethod;
@@ -158,14 +174,14 @@ export type TenantPricingInsert = Omit<
 
 // ─── Product ───────────────────────────────────────────────────────────────
 
-export interface ProductVariant {
+export type ProductVariant = {
   color: string;
   color_hex: string;
   sizes: string[];
   images: string[];
 }
 
-export interface Product {
+export type Product = {
   id: string;
   sanmar_style: string | null;
   name: string;
@@ -185,7 +201,7 @@ export type ProductInsert = Omit<Product, "id" | "created_at" | "updated_at">;
 
 // ─── Product Print Area ────────────────────────────────────────────────────
 
-export interface ProductPrintArea {
+export type ProductPrintArea = {
   id: string;
   product_type: ProductType;
   location: PrintLocation;
@@ -204,7 +220,7 @@ export type ProductPrintAreaInsert = Omit<ProductPrintArea, "id" | "created_at">
 
 // ─── Customer Profile ──────────────────────────────────────────────────────
 
-export interface CustomerProfile {
+export type CustomerProfile = {
   id: string;
   user_id: string;
   tenant_id: string;
@@ -222,7 +238,7 @@ export type CustomerProfileInsert = Omit<
 
 // ─── Order ─────────────────────────────────────────────────────────────────
 
-export interface Order {
+export type Order = {
   id: string;
   tenant_id: string;
   customer_id: string | null; // null for guest checkout
@@ -243,7 +259,7 @@ export interface Order {
   updated_at: string;
 }
 
-export interface ShippingAddress {
+export type ShippingAddress = {
   line1: string;
   line2?: string;
   city: string;
@@ -256,7 +272,7 @@ export type OrderInsert = Omit<Order, "id" | "created_at" | "updated_at">;
 
 // ─── Order Item ────────────────────────────────────────────────────────────
 
-export interface OrderItemSpecs {
+export type OrderItemSpecs = {
   color_count?: number;
   stitch_count?: number;
   print_size: "small" | "medium" | "large" | "custom";
@@ -265,7 +281,7 @@ export interface OrderItemSpecs {
   canvas_state?: string; // Fabric.js JSON string
 }
 
-export interface OrderItem {
+export type OrderItem = {
   id: string;
   order_id: string;
   product_id: string;
@@ -291,7 +307,7 @@ export type OrderItemInsert = Omit<OrderItem, "id" | "created_at">;
 
 // ─── Design Upload ─────────────────────────────────────────────────────────
 
-export interface DesignUpload {
+export type DesignUpload = {
   id: string;
   tenant_id: string;
   customer_session_id: string;
@@ -306,7 +322,7 @@ export type DesignUploadInsert = Omit<DesignUpload, "id" | "created_at">;
 
 // ─── Quote ─────────────────────────────────────────────────────────────────
 
-export interface Quote {
+export type Quote = {
   id: string;
   tenant_id: string;
   name: string;
@@ -333,7 +349,7 @@ export type QuoteInsert = Omit<Quote, "id" | "created_at" | "updated_at">;
 
 // ─── Decorator Application ─────────────────────────────────────────────────
 
-export interface DecoratorApplication {
+export type DecoratorApplication = {
   id: string;
   business_name: string;
   email: string;
@@ -354,7 +370,7 @@ export type DecoratorApplicationInsert = Omit<
 
 // ─── Order Routing ─────────────────────────────────────────────────────────
 
-export interface OrderRouting {
+export type OrderRouting = {
   id: string;
   order_id: string;
   from_tenant_id: string;
@@ -372,13 +388,13 @@ export type OrderRoutingInsert = Omit<
 
 // ─── Chat Session ──────────────────────────────────────────────────────────
 
-export interface ChatMessage {
+export type ChatMessage = {
   role: "user" | "assistant";
   content: string;
   timestamp: string;
 }
 
-export interface ChatSession {
+export type ChatSession = {
   id: string;
   tenant_id: string;
   session_token: string;
@@ -394,7 +410,7 @@ export type ChatSessionInsert = Omit<
 
 // ─── Tenant Context (used throughout the app) ──────────────────────────────
 
-export interface TenantContext {
+export type TenantContext = {
   id: string;
   slug: string;
   name: string;

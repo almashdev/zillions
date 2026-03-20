@@ -54,7 +54,12 @@ export async function syncSanMarCatalog(): Promise<SyncResult> {
         brand: product.brand,
         product_type: mapSanMarCategory(product.name),
         available_methods: product.availableMethods,
-        variants: product.variants,
+        variants: product.variants.map((v) => ({
+          color: v.color,
+          color_hex: v.colorHex,
+          sizes: v.sizes,
+          images: v.images,
+        })),
         base_price: product.basePrice,
         is_active: true,
         synced_at: new Date().toISOString(),

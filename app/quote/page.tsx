@@ -126,7 +126,6 @@ export default function QuotePage() {
 
   if (submitted) {
     return (
-      // @ts-expect-error async server component
       <StorefrontLayout>
         <div className="max-w-2xl mx-auto px-4 py-24 text-center">
           <CheckCircle className="w-16 h-16 text-green-600 mx-auto mb-6" />
@@ -141,7 +140,6 @@ export default function QuotePage() {
   }
 
   return (
-    // @ts-expect-error async server component
     <StorefrontLayout>
       <div className="max-w-4xl mx-auto px-4 sm:px-6 lg:px-8 py-10">
         <div className="mb-8">
