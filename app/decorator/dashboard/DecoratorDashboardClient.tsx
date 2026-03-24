@@ -1,13 +1,14 @@
 "use client";
 
-import { useState } from "react";
+import { useState, useEffect } from "react";
 import Link from "next/link";
-import type { Tenant, Order, Quote } from "@/types/database";
+import Image from "next/image";
+import type { Tenant, Order, Quote, TenantPricing, PrintMethod } from "@/types/database";
 import { formatCADFromDollars } from "@/lib/utils";
 import { format } from "date-fns";
 import {
   ShoppingBag, DollarSign, Settings, Palette, BarChart3,
-  ExternalLink, Zap, CheckCircle, AlertCircle,
+  ExternalLink, Zap, CheckCircle, AlertCircle, Plus, Trash2, Upload,
 } from "lucide-react";
 import { cn } from "@/lib/utils";
 import toast from "react-hot-toast";
@@ -268,21 +269,7 @@ export function DecoratorDashboardClient({
 
         {/* Pricing tab */}
         {activeTab === "pricing" && (
-          <div className="bg-white border border-brand-grey-dark p-8 text-center">
-            <BarChart3 className="w-10 h-10 mx-auto mb-4 text-brand-black/20" />
-            <h2 className="font-display text-3xl tracking-widest mb-3">Custom Pricing</h2>
-            <p className="font-body text-sm text-brand-black/60 max-w-sm mx-auto mb-6">
-              Set your own rates for each print method, qty tier, and color count.
-              Your customers see your prices — Zillions base rates are never shown.
-            </p>
-            <p className="font-body text-sm text-brand-black/40">
-              Pricing editor coming in the next update. For now, contact{" "}
-              <a href="mailto:info@zillions.ca" className="text-brand-red hover:underline">
-                info@zillions.ca
-              </a>{" "}
-              to set your custom rates.
-            </p>
-          </div>
+          <PricingTab />
         )}
       </div>
     </div>
@@ -291,10 +278,30 @@ export function DecoratorDashboardClient({
 
 function BrandingTab({ tenant }: { tenant: Tenant }) {
   const [saving, setSaving] = useState(false);
+  const [uploading, setUploading] = useState(false);
   const [name, setName] = useState(tenant.name);
+  const [logoUrl, setLogoUrl] = useState(tenant.logo_url ?? "");
   const [primaryColor, setPrimaryColor] = useState(
     (tenant.brand_colors as { primary: string }).primary ?? "#cc0000"
   );
+
+  const handleLogoUpload = async (file: File) => {
+    setUploading(true);
+    try {
+      const formData = new FormData();
+      formData.append("file", file);
+      formData.append("tenantId", tenant.id);
+      const res = await fetch("/api/upload", { method: "POST", body: formData });
+      const data = await res.json();
+      if (!res.ok) throw new Error(data.error);
+      setLogoUrl(data.url);
+      toast.success("Logo uploaded!");
+    } catch {
+      toast.error("Logo upload failed");
+    } finally {
+      setUploading(false);
+    }
+  };
 
   const handleSave = async () => {
     setSaving(true);
@@ -302,7 +309,11 @@ function BrandingTab({ tenant }: { tenant: Tenant }) {
       const res = await fetch("/api/decorator/update-branding", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ name, brandColors: { primary: primaryColor, secondary: "#0a0a0a" } }),
+        body: JSON.stringify({
+          name,
+          logoUrl: logoUrl || null,
+          brandColors: { primary: primaryColor, secondary: "#0a0a0a" },
+        }),
       });
       if (!res.ok) throw new Error("Failed to save");
       toast.success("Branding updated!");
@@ -322,6 +333,35 @@ function BrandingTab({ tenant }: { tenant: Tenant }) {
           <input className="w-full h-11 px-3 border border-brand-grey-dark font-body text-sm focus:outline-none focus:border-brand-black"
             value={name} onChange={(e) => setName(e.target.value)} />
         </div>
+
+        {/* Logo upload */}
+        <div>
+          <label className="block label-red mb-1.5">Logo</label>
+          {logoUrl && (
+            <div className="mb-2 p-3 border border-brand-grey-dark bg-brand-grey inline-flex">
+              <Image src={logoUrl} alt="Logo preview" width={120} height={40} className="h-10 w-auto object-contain" />
+            </div>
+          )}
+          <div className="flex gap-2">
+            <label className={cn(
+              "flex items-center gap-2 px-4 py-2 border border-brand-grey-dark font-subheading text-xs font-semibold uppercase tracking-wide cursor-pointer hover:border-brand-red hover:text-brand-red transition-colors",
+              uploading && "opacity-50 pointer-events-none"
+            )}>
+              <Upload className="w-3.5 h-3.5" />
+              {uploading ? "Uploading..." : "Upload Logo"}
+              <input type="file" accept="image/*,.svg" className="hidden"
+                onChange={(e) => e.target.files?.[0] && handleLogoUpload(e.target.files[0])} />
+            </label>
+            {logoUrl && (
+              <button onClick={() => setLogoUrl("")}
+                className="px-3 py-2 border border-brand-grey-dark text-brand-black/40 hover:border-brand-red hover:text-brand-red transition-colors">
+                <Trash2 className="w-3.5 h-3.5" />
+              </button>
+            )}
+          </div>
+          <p className="font-body text-xs text-brand-black/40 mt-1">PNG, SVG, or JPG. Displayed in your store header.</p>
+        </div>
+
         <div>
           <label className="block label-red mb-1.5">Brand Color</label>
           <div className="flex items-center gap-3">
@@ -396,7 +436,7 @@ function SettingsTab({ tenant }: { tenant: Tenant }) {
         <div className="flex items-center justify-between">
           <div>
             <p className="font-subheading text-lg font-semibold uppercase">
-              {tenant.plan === "paid" ? "Pro ($100/month)" : "Free"}
+              {tenant.plan === "paid" ? "Pro ($150/month)" : "Free"}
             </p>
             <p className="font-body text-xs text-brand-black/40 mt-0.5">
               {tenant.platform_fee_pct}% platform fee
@@ -436,6 +476,226 @@ function SettingsTab({ tenant }: { tenant: Tenant }) {
             </button>
           </div>
         </div>
+      )}
+    </div>
+  );
+}
+
+// ─── Pricing Tab ──────────────────────────────────────────────────────────────
+
+const METHODS: { value: PrintMethod; label: string }[] = [
+  { value: "screen_print", label: "Screen Print" },
+  { value: "embroidery", label: "Embroidery" },
+  { value: "dtf", label: "DTF" },
+  { value: "dtg", label: "DTG" },
+];
+
+const QTY_TIERS = [
+  { min: 1, max: 23 },
+  { min: 24, max: 49 },
+  { min: 50, max: 99 },
+  { min: 100, max: 249 },
+  { min: 250, max: 499 },
+  { min: 500, max: null },
+];
+
+function PricingTab() {
+  const [rows, setRows] = useState<TenantPricing[]>([]);
+  const [loading, setLoading] = useState(true);
+  const [activeMethod, setActiveMethod] = useState<PrintMethod>("screen_print");
+  const [adding, setAdding] = useState(false);
+  const [newRow, setNewRow] = useState({
+    qty_tier_min: 1, qty_tier_max: 23, color_count: 1, stitch_count: 5000, price_per_piece: "", setup_fee: "",
+  });
+
+  useEffect(() => {
+    fetch("/api/decorator/pricing")
+      .then((r) => r.json())
+      .then((d) => setRows(d.rows ?? []))
+      .catch(() => toast.error("Failed to load pricing"))
+      .finally(() => setLoading(false));
+  }, []);
+
+  const methodRows = rows.filter((r) => r.method === activeMethod);
+
+  const handleAdd = async () => {
+    if (!newRow.price_per_piece) return toast.error("Enter a price");
+    try {
+      const body: Record<string, unknown> = {
+        method: activeMethod,
+        qty_tier_min: newRow.qty_tier_min,
+        qty_tier_max: newRow.qty_tier_max,
+        price_per_piece: parseFloat(newRow.price_per_piece),
+        setup_fee: parseFloat(newRow.setup_fee || "0"),
+      };
+      if (activeMethod === "screen_print") body.color_count = newRow.color_count;
+      if (activeMethod === "embroidery") body.stitch_count = newRow.stitch_count;
+
+      const res = await fetch("/api/decorator/pricing", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify(body),
+      });
+      if (!res.ok) throw new Error("Failed");
+      const updated = await fetch("/api/decorator/pricing").then((r) => r.json());
+      setRows(updated.rows ?? []);
+      setAdding(false);
+      toast.success("Pricing saved");
+    } catch {
+      toast.error("Failed to save");
+    }
+  };
+
+  const handleDelete = async (id: string) => {
+    try {
+      await fetch("/api/decorator/pricing", {
+        method: "DELETE",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ id }),
+      });
+      setRows((prev) => prev.filter((r) => r.id !== id));
+      toast.success("Removed");
+    } catch {
+      toast.error("Failed to remove");
+    }
+  };
+
+  return (
+    <div className="bg-white border border-brand-grey-dark p-6">
+      <div className="flex items-start justify-between mb-6">
+        <div>
+          <h2 className="font-display text-3xl tracking-widest mb-1">Custom Pricing</h2>
+          <p className="font-body text-sm text-brand-black/50">
+            Override Zillions base rates. Your customers only see your prices.
+          </p>
+        </div>
+      </div>
+
+      {/* Method tabs */}
+      <div className="flex gap-1 mb-6 border-b border-brand-grey-dark">
+        {METHODS.map((m) => (
+          <button key={m.value} onClick={() => setActiveMethod(m.value)}
+            className={cn("px-4 py-2 font-subheading text-xs font-semibold uppercase tracking-wide border-b-2 transition-colors -mb-px",
+              activeMethod === m.value ? "border-brand-red text-brand-red" : "border-transparent text-brand-black/50 hover:text-brand-black"
+            )}>
+            {m.label}
+          </button>
+        ))}
+      </div>
+
+      {loading ? (
+        <p className="font-body text-sm text-brand-black/40 py-8 text-center">Loading...</p>
+      ) : (
+        <>
+          {/* Rows table */}
+          {methodRows.length > 0 ? (
+            <div className="overflow-x-auto mb-4">
+              <table className="w-full border-collapse text-sm">
+                <thead>
+                  <tr className="bg-brand-grey">
+                    <th className="text-left px-3 py-2 font-subheading text-xs uppercase tracking-wide">Qty Range</th>
+                    {activeMethod === "screen_print" && <th className="px-3 py-2 font-subheading text-xs uppercase tracking-wide">Colours</th>}
+                    {activeMethod === "embroidery" && <th className="px-3 py-2 font-subheading text-xs uppercase tracking-wide">Stitches</th>}
+                    <th className="px-3 py-2 font-subheading text-xs uppercase tracking-wide">$/Piece</th>
+                    <th className="px-3 py-2 font-subheading text-xs uppercase tracking-wide">Setup Fee</th>
+                    <th className="px-3 py-2" />
+                  </tr>
+                </thead>
+                <tbody>
+                  {methodRows.map((row) => (
+                    <tr key={row.id} className="border-t border-brand-grey-dark">
+                      <td className="px-3 py-2 font-body">{row.qty_tier_min}–{row.qty_tier_max ?? "+"}</td>
+                      {activeMethod === "screen_print" && <td className="px-3 py-2 font-body text-center">{row.color_count}</td>}
+                      {activeMethod === "embroidery" && <td className="px-3 py-2 font-body text-center">{row.stitch_count?.toLocaleString()}</td>}
+                      <td className="px-3 py-2 font-body text-center">${row.price_per_piece.toFixed(2)}</td>
+                      <td className="px-3 py-2 font-body text-center">${row.setup_fee.toFixed(2)}</td>
+                      <td className="px-3 py-2 text-right">
+                        <button onClick={() => handleDelete(row.id)} className="text-brand-black/30 hover:text-brand-red transition-colors">
+                          <Trash2 className="w-3.5 h-3.5" />
+                        </button>
+                      </td>
+                    </tr>
+                  ))}
+                </tbody>
+              </table>
+            </div>
+          ) : (
+            <p className="font-body text-sm text-brand-black/40 py-4 mb-4">
+              No custom rates set for {activeMethod.replace("_", " ")}. Zillions base rates apply.
+            </p>
+          )}
+
+          {/* Add row form */}
+          {adding ? (
+            <div className="border border-brand-grey-dark p-4 flex flex-col gap-3">
+              <p className="font-subheading text-xs font-semibold uppercase tracking-widest">Add Override</p>
+              <div className="grid grid-cols-2 sm:grid-cols-4 gap-2">
+                <div>
+                  <label className="block label-red mb-1">Qty Min</label>
+                  <select className="w-full h-9 px-2 border border-brand-grey-dark font-body text-xs bg-white"
+                    value={newRow.qty_tier_min}
+                    onChange={(e) => {
+                      const tier = QTY_TIERS.find((t) => t.min === parseInt(e.target.value));
+                      setNewRow({ ...newRow, qty_tier_min: tier?.min ?? 1, qty_tier_max: tier?.max ?? 23 });
+                    }}>
+                    {QTY_TIERS.map((t) => (
+                      <option key={t.min} value={t.min}>{t.min}–{t.max ?? "+"}</option>
+                    ))}
+                  </select>
+                </div>
+                {activeMethod === "screen_print" && (
+                  <div>
+                    <label className="block label-red mb-1">Colours</label>
+                    <select className="w-full h-9 px-2 border border-brand-grey-dark font-body text-xs bg-white"
+                      value={newRow.color_count}
+                      onChange={(e) => setNewRow({ ...newRow, color_count: parseInt(e.target.value) })}>
+                      {[1, 2, 3, 4, 5, 6].map((n) => <option key={n} value={n}>{n}</option>)}
+                    </select>
+                  </div>
+                )}
+                {activeMethod === "embroidery" && (
+                  <div>
+                    <label className="block label-red mb-1">Stitches</label>
+                    <select className="w-full h-9 px-2 border border-brand-grey-dark font-body text-xs bg-white"
+                      value={newRow.stitch_count}
+                      onChange={(e) => setNewRow({ ...newRow, stitch_count: parseInt(e.target.value) })}>
+                      {[5000, 6000, 7000, 8000, 9000, 10000].map((s) => <option key={s} value={s}>{s.toLocaleString()}</option>)}
+                    </select>
+                  </div>
+                )}
+                <div>
+                  <label className="block label-red mb-1">$/Piece</label>
+                  <input type="number" step="0.01" min="0" placeholder="0.00"
+                    className="w-full h-9 px-2 border border-brand-grey-dark font-body text-xs focus:outline-none"
+                    value={newRow.price_per_piece}
+                    onChange={(e) => setNewRow({ ...newRow, price_per_piece: e.target.value })} />
+                </div>
+                <div>
+                  <label className="block label-red mb-1">Setup Fee</label>
+                  <input type="number" step="0.01" min="0" placeholder="0.00"
+                    className="w-full h-9 px-2 border border-brand-grey-dark font-body text-xs focus:outline-none"
+                    value={newRow.setup_fee}
+                    onChange={(e) => setNewRow({ ...newRow, setup_fee: e.target.value })} />
+                </div>
+              </div>
+              <div className="flex gap-2">
+                <button onClick={handleAdd}
+                  className="px-4 py-2 bg-brand-red text-white font-subheading text-xs font-semibold uppercase tracking-wide hover:bg-brand-red-dark transition-colors">
+                  Save
+                </button>
+                <button onClick={() => setAdding(false)}
+                  className="px-4 py-2 border border-brand-grey-dark font-subheading text-xs font-semibold uppercase tracking-wide hover:border-brand-red hover:text-brand-red transition-colors">
+                  Cancel
+                </button>
+              </div>
+            </div>
+          ) : (
+            <button onClick={() => setAdding(true)}
+              className="flex items-center gap-2 px-4 py-2 border border-dashed border-brand-grey-dark font-subheading text-xs font-semibold uppercase tracking-wide hover:border-brand-red hover:text-brand-red transition-colors">
+              <Plus className="w-3.5 h-3.5" /> Add Rate Override
+            </button>
+          )}
+        </>
       )}
     </div>
   );

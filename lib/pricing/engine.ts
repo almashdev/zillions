@@ -18,6 +18,7 @@ import {
   GARMENT_BASE_PRICES,
   SPEED_MULTIPLIERS,
   SPEED_BUSINESS_DAYS,
+  RUSH_MINIMUM_SURCHARGE,
   FREE_SHIPPING_THRESHOLD,
   FLAT_SHIPPING_RATE,
   QTY_TIER_BOUNDARIES,
@@ -315,8 +316,18 @@ export function calculateLineItemPrice(
 
   // Speed modifier applies to decoration cost only (not setup fees, not garment)
   const decorationAdjusted = round2(decorationPerPiece * speedMultiplier);
+
+  // Rush: ensure minimum $50 surcharge; shown as "+20%" in UI
+  let rushSurchargeAdj = 0;
+  if (speedTier === "rush") {
+    const rushPremiumTotal = round2((decorationAdjusted - decorationPerPiece) * qty);
+    if (rushPremiumTotal < RUSH_MINIMUM_SURCHARGE) {
+      rushSurchargeAdj = round2(RUSH_MINIMUM_SURCHARGE - rushPremiumTotal);
+    }
+  }
+
   const unitPrice = round2(garmentUnitPrice + decorationAdjusted);
-  const lineTotal = round2(unitPrice * qty + setupFees);
+  const lineTotal = round2(unitPrice * qty + setupFees + rushSurchargeAdj);
 
   return {
     garmentUnitPrice,
