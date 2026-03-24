@@ -92,7 +92,15 @@ export function CanvasEditor({ product, printAreas, tenantPricing, tenantId }: C
     if (printMethod === "dtf") {
       return { ...base, method: "dtf", colorCount };
     }
-    return { ...base, method: "dtg", dtgShirtType: "light" as const };
+    // Auto-detect light vs colored shirt from the selected variant's hex color.
+    // Compute relative luminance; treat > 0.4 as "light" (white, cream, pastels).
+    const hex = (product.variants.find((v) => v.color === selectedColor)?.color_hex ?? "#ffffff").replace("#", "");
+    const r = parseInt(hex.slice(0, 2), 16) / 255;
+    const g = parseInt(hex.slice(2, 4), 16) / 255;
+    const b = parseInt(hex.slice(4, 6), 16) / 255;
+    const luminance = 0.2126 * r + 0.7152 * g + 0.0722 * b;
+    const dtgShirtType = luminance > 0.4 ? ("light" as const) : ("colored" as const);
+    return { ...base, method: "dtg", dtgShirtType };
   })();
 
   const priceBreakdown = calculateLineItemPrice(

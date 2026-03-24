@@ -8,12 +8,32 @@ import { formatCADFromDollars } from "@/lib/utils";
 import { format } from "date-fns";
 import {
   ShoppingBag, DollarSign, Settings, Palette, BarChart3,
-  ExternalLink, Zap, CheckCircle, AlertCircle, Plus, Trash2, Upload,
+  ExternalLink, Zap, CheckCircle, AlertCircle, Plus, Trash2, Upload, FileText, X,
 } from "lucide-react";
 import { cn } from "@/lib/utils";
 import toast from "react-hot-toast";
 
-type Tab = "orders" | "quotes" | "branding" | "pricing" | "settings";
+type Tab = "orders" | "quotes" | "invoices" | "branding" | "pricing" | "settings";
+
+interface InvoiceLineItem {
+  description: string;
+  amount: number;
+}
+
+interface Invoice {
+  id: string;
+  client_name: string;
+  client_email: string;
+  line_items: InvoiceLineItem[];
+  notes: string | null;
+  total_cad: number;
+  status: "unpaid" | "paid";
+  payment_method: string | null;
+  paid_at: string | null;
+  created_at: string;
+}
+
+const PAYMENT_METHODS = ["Cash", "Cheque", "E-Transfer", "Credit Card", "Other"];
 
 interface DecoratorDashboardClientProps {
   tenant: Tenant;
@@ -36,9 +56,79 @@ export function DecoratorDashboardClient({
 }: DecoratorDashboardClientProps) {
   const [activeTab, setActiveTab] = useState<Tab>("orders");
 
+  // Invoices state
+  const [invoices, setInvoices] = useState<Invoice[]>([]);
+  const [invoicesLoaded, setInvoicesLoaded] = useState(false);
+  const [showCreateInvoice, setShowCreateInvoice] = useState(false);
+  const [markPaidId, setMarkPaidId] = useState<string | null>(null);
+  const [paymentMethod, setPaymentMethod] = useState("E-Transfer");
+  const [invoiceSubmitting, setInvoiceSubmitting] = useState(false);
+  const [invoiceForm, setInvoiceForm] = useState({
+    client_name: "", client_email: "", notes: "",
+    lineItems: [{ description: "", amount: "" }] as { description: string; amount: string }[],
+  });
+
+  const loadInvoices = async () => {
+    if (invoicesLoaded) return;
+    try {
+      const res = await fetch("/api/decorator/invoices");
+      const data = await res.json();
+      setInvoices(data.invoices ?? []);
+    } catch {
+      toast.error("Failed to load invoices");
+    } finally {
+      setInvoicesLoaded(true);
+    }
+  };
+
+  const handleCreateInvoice = async (e: React.FormEvent) => {
+    e.preventDefault();
+    setInvoiceSubmitting(true);
+    try {
+      const line_items = invoiceForm.lineItems.map((l) => ({ description: l.description, amount: parseFloat(l.amount) || 0 }));
+      const res = await fetch("/api/decorator/invoices", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ client_name: invoiceForm.client_name, client_email: invoiceForm.client_email, line_items, notes: invoiceForm.notes }),
+      });
+      const data = await res.json();
+      if (!res.ok) throw new Error(data.error);
+      setInvoices((prev) => [data.invoice, ...prev]);
+      setShowCreateInvoice(false);
+      setInvoiceForm({ client_name: "", client_email: "", notes: "", lineItems: [{ description: "", amount: "" }] });
+      toast.success("Invoice created");
+    } catch (err) {
+      toast.error(err instanceof Error ? err.message : "Failed to create invoice");
+    } finally {
+      setInvoiceSubmitting(false);
+    }
+  };
+
+  const handleMarkPaid = async () => {
+    if (!markPaidId) return;
+    setInvoiceSubmitting(true);
+    try {
+      const res = await fetch(`/api/decorator/invoices/${markPaidId}/mark-paid`, {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ payment_method: paymentMethod }),
+      });
+      const data = await res.json();
+      if (!res.ok) throw new Error(data.error);
+      setInvoices((prev) => prev.map((inv) => inv.id === markPaidId ? data.invoice : inv));
+      setMarkPaidId(null);
+      toast.success("Marked as paid");
+    } catch (err) {
+      toast.error(err instanceof Error ? err.message : "Failed to mark paid");
+    } finally {
+      setInvoiceSubmitting(false);
+    }
+  };
+
   const TABS = [
     { id: "orders" as Tab, label: "Orders", icon: ShoppingBag, count: orders.length },
     { id: "quotes" as Tab, label: "Quotes", icon: DollarSign, count: quotes.length },
+    { id: "invoices" as Tab, label: "Invoices", icon: FileText, count: null },
     { id: "branding" as Tab, label: "Branding", icon: Palette, count: null },
     { id: "pricing" as Tab, label: "Pricing", icon: BarChart3, count: null },
     { id: "settings" as Tab, label: "Settings", icon: Settings, count: null },
@@ -121,7 +211,7 @@ export function DecoratorDashboardClient({
             return (
               <button
                 key={tab.id}
-                onClick={() => setActiveTab(tab.id)}
+                onClick={() => { setActiveTab(tab.id); if (tab.id === "invoices") loadInvoices(); }}
                 className={cn(
                   "flex items-center gap-2 px-4 py-3 font-subheading text-sm font-semibold uppercase tracking-wide border-b-2 -mb-px transition-colors",
                   activeTab === tab.id
@@ -247,6 +337,172 @@ export function DecoratorDashboardClient({
                         </td>
                         <td className="px-4 py-3 font-body text-xs text-brand-black/40">
                           {format(new Date(quote.created_at), "MMM d, yyyy")}
+                        </td>
+                      </tr>
+                    ))}
+                  </tbody>
+                </table>
+              </div>
+            )}
+          </div>
+        )}
+
+        {/* Invoices tab */}
+        {activeTab === "invoices" && (
+          <div className="flex flex-col gap-6">
+            {/* Stats */}
+            <div className="grid grid-cols-2 md:grid-cols-3 gap-4">
+              {[
+                { label: "Total Invoices", value: invoices.length.toString() },
+                { label: "Total Invoiced", value: `$${invoices.reduce((s, i) => s + Number(i.total_cad), 0).toFixed(2)}` },
+                { label: "Collected", value: `$${invoices.filter((i) => i.status === "paid").reduce((s, i) => s + Number(i.total_cad), 0).toFixed(2)}` },
+              ].map((s) => (
+                <div key={s.label} className="bg-white border border-brand-grey-dark p-5">
+                  <p className="font-body text-xs text-brand-black/40 uppercase tracking-wide">{s.label}</p>
+                  <p className="font-display text-3xl tracking-widest mt-1">{s.value}</p>
+                </div>
+              ))}
+            </div>
+
+            <div>
+              <button onClick={() => setShowCreateInvoice(true)}
+                className="flex items-center gap-2 px-5 py-2.5 bg-brand-red text-white font-subheading text-xs font-semibold uppercase tracking-widest hover:bg-brand-red-dark transition-colors">
+                <Plus className="w-4 h-4" /> New Invoice
+              </button>
+            </div>
+
+            {/* Create form */}
+            {showCreateInvoice && (
+              <div className="bg-white border border-brand-grey-dark p-6">
+                <div className="flex items-center justify-between mb-5">
+                  <h2 className="font-display text-2xl tracking-widest">New Invoice</h2>
+                  <button onClick={() => setShowCreateInvoice(false)}><X className="w-5 h-5 text-brand-black/40 hover:text-brand-red" /></button>
+                </div>
+                <form onSubmit={handleCreateInvoice} className="flex flex-col gap-4">
+                  <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
+                    <div>
+                      <label className="block font-subheading text-xs font-semibold uppercase tracking-widest text-brand-black/40 mb-1.5">Client Name *</label>
+                      <input required className="w-full h-10 px-3 border border-brand-grey-dark font-body text-sm focus:outline-none focus:border-brand-black"
+                        value={invoiceForm.client_name} onChange={(e) => setInvoiceForm({ ...invoiceForm, client_name: e.target.value })} />
+                    </div>
+                    <div>
+                      <label className="block font-subheading text-xs font-semibold uppercase tracking-widest text-brand-black/40 mb-1.5">Client Email *</label>
+                      <input required type="email" className="w-full h-10 px-3 border border-brand-grey-dark font-body text-sm focus:outline-none focus:border-brand-black"
+                        value={invoiceForm.client_email} onChange={(e) => setInvoiceForm({ ...invoiceForm, client_email: e.target.value })} />
+                    </div>
+                  </div>
+                  <div>
+                    <label className="block font-subheading text-xs font-semibold uppercase tracking-widest text-brand-black/40 mb-1.5">Line Items *</label>
+                    <div className="flex flex-col gap-2">
+                      {invoiceForm.lineItems.map((item, i) => (
+                        <div key={i} className="flex gap-2 items-center">
+                          <input placeholder="Description"
+                            className="flex-1 h-10 px-3 border border-brand-grey-dark font-body text-sm focus:outline-none focus:border-brand-black"
+                            value={item.description}
+                            onChange={(e) => setInvoiceForm((f) => ({ ...f, lineItems: f.lineItems.map((l, idx) => idx === i ? { ...l, description: e.target.value } : l) }))} />
+                          <input type="number" step="0.01" min="0" placeholder="Amount CAD"
+                            className="w-36 h-10 px-3 border border-brand-grey-dark font-body text-sm focus:outline-none focus:border-brand-black"
+                            value={item.amount}
+                            onChange={(e) => setInvoiceForm((f) => ({ ...f, lineItems: f.lineItems.map((l, idx) => idx === i ? { ...l, amount: e.target.value } : l) }))} />
+                          {invoiceForm.lineItems.length > 1 && (
+                            <button type="button" onClick={() => setInvoiceForm((f) => ({ ...f, lineItems: f.lineItems.filter((_, idx) => idx !== i) }))} className="text-brand-black/30 hover:text-brand-red">
+                              <X className="w-4 h-4" />
+                            </button>
+                          )}
+                        </div>
+                      ))}
+                      <button type="button" onClick={() => setInvoiceForm((f) => ({ ...f, lineItems: [...f.lineItems, { description: "", amount: "" }] }))}
+                        className="flex items-center gap-1 font-subheading text-xs text-brand-red uppercase tracking-wide w-fit">
+                        <Plus className="w-3.5 h-3.5" /> Add Line
+                      </button>
+                    </div>
+                  </div>
+                  <div>
+                    <label className="block font-subheading text-xs font-semibold uppercase tracking-widest text-brand-black/40 mb-1.5">Notes</label>
+                    <textarea rows={2} className="w-full px-3 py-2 border border-brand-grey-dark font-body text-sm focus:outline-none focus:border-brand-black resize-none"
+                      value={invoiceForm.notes} onChange={(e) => setInvoiceForm({ ...invoiceForm, notes: e.target.value })} />
+                  </div>
+                  <div className="flex gap-3">
+                    <button type="submit" disabled={invoiceSubmitting}
+                      className="px-6 py-2.5 bg-brand-red text-white font-subheading text-xs font-semibold uppercase tracking-widest hover:bg-brand-red-dark transition-colors disabled:opacity-50">
+                      {invoiceSubmitting ? "Creating..." : "Create Invoice"}
+                    </button>
+                    <button type="button" onClick={() => setShowCreateInvoice(false)}
+                      className="px-6 py-2.5 border border-brand-grey-dark font-subheading text-xs font-semibold uppercase tracking-widest hover:border-brand-red transition-colors">
+                      Cancel
+                    </button>
+                  </div>
+                </form>
+              </div>
+            )}
+
+            {/* Mark paid modal */}
+            {markPaidId && (
+              <div className="fixed inset-0 bg-black/60 flex items-center justify-center z-50 px-4">
+                <div className="bg-white p-6 max-w-sm w-full">
+                  <h3 className="font-display text-2xl tracking-widest mb-4">Mark as Paid</h3>
+                  <p className="font-body text-sm text-brand-black/60 mb-4">Select how this invoice was paid.</p>
+                  <label className="block font-subheading text-xs font-semibold uppercase tracking-widest text-brand-black/40 mb-1.5">Payment Method</label>
+                  <select className="w-full h-10 px-3 border border-brand-grey-dark font-body text-sm mb-4 focus:outline-none"
+                    value={paymentMethod} onChange={(e) => setPaymentMethod(e.target.value)}>
+                    {PAYMENT_METHODS.map((m) => <option key={m}>{m}</option>)}
+                  </select>
+                  <div className="flex gap-3">
+                    <button onClick={handleMarkPaid} disabled={invoiceSubmitting}
+                      className="flex-1 py-2.5 bg-green-600 text-white font-subheading text-xs font-semibold uppercase tracking-widest hover:bg-green-700 disabled:opacity-50 transition-colors">
+                      {invoiceSubmitting ? "Saving..." : "Confirm Paid"}
+                    </button>
+                    <button onClick={() => setMarkPaidId(null)}
+                      className="flex-1 py-2.5 border border-brand-grey-dark font-subheading text-xs font-semibold uppercase tracking-widest hover:border-brand-red transition-colors">
+                      Cancel
+                    </button>
+                  </div>
+                </div>
+              </div>
+            )}
+
+            {/* Invoice list */}
+            {!invoicesLoaded ? (
+              <p className="font-body text-sm text-brand-black/40">Loading...</p>
+            ) : invoices.length === 0 ? (
+              <div className="text-center py-16 text-brand-black/40">
+                <FileText className="w-12 h-12 mx-auto mb-4 opacity-30" />
+                <p className="font-subheading text-lg uppercase tracking-wide">No invoices yet</p>
+                <p className="font-body text-sm mt-2">Create invoices for offline orders paid by cash, cheque, or e-transfer.</p>
+              </div>
+            ) : (
+              <div className="bg-white border border-brand-grey-dark overflow-hidden">
+                <table className="w-full">
+                  <thead className="bg-brand-grey border-b border-brand-grey-dark">
+                    <tr>
+                      {["Client", "Email", "Total", "Status", "Date", ""].map((h) => (
+                        <th key={h} className="px-4 py-3 text-left font-subheading text-xs font-semibold uppercase tracking-widest text-brand-black/40">{h}</th>
+                      ))}
+                    </tr>
+                  </thead>
+                  <tbody className="divide-y divide-brand-grey-dark">
+                    {invoices.map((inv) => (
+                      <tr key={inv.id} className="hover:bg-brand-grey/50 transition-colors">
+                        <td className="px-4 py-3 font-body text-sm font-semibold">{inv.client_name}</td>
+                        <td className="px-4 py-3 font-body text-sm text-brand-black/60">{inv.client_email}</td>
+                        <td className="px-4 py-3 font-body text-sm">${Number(inv.total_cad).toFixed(2)}</td>
+                        <td className="px-4 py-3">
+                          {inv.status === "paid" ? (
+                            <span className="flex items-center gap-1 font-subheading text-xs font-semibold text-green-700 uppercase">
+                              <CheckCircle className="w-3.5 h-3.5" /> Paid{inv.payment_method ? ` (${inv.payment_method})` : ""}
+                            </span>
+                          ) : (
+                            <span className="font-subheading text-xs font-semibold text-amber-600 uppercase">Unpaid</span>
+                          )}
+                        </td>
+                        <td className="px-4 py-3 font-body text-xs text-brand-black/40">{format(new Date(inv.created_at), "MMM d, yyyy")}</td>
+                        <td className="px-4 py-3">
+                          {inv.status !== "paid" && (
+                            <button onClick={() => setMarkPaidId(inv.id)}
+                              className="px-3 py-1.5 bg-green-600 text-white font-subheading text-xs font-semibold uppercase tracking-wide hover:bg-green-700 transition-colors">
+                              Mark Paid
+                            </button>
+                          )}
                         </td>
                       </tr>
                     ))}
