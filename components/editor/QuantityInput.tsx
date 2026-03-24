@@ -1,7 +1,7 @@
 "use client";
 
 import type { QtyNudge } from "@/lib/pricing/types";
-import { formatCADFromDollars } from "@/lib/utils";
+import { useCurrency } from "@/lib/currency/context";
 import { TrendingDown } from "lucide-react";
 
 interface QuantityInputProps {
@@ -11,6 +11,7 @@ interface QuantityInputProps {
 }
 
 export function QuantityInput({ value, onChange, nudge }: QuantityInputProps) {
+  const { formatPrice } = useCurrency();
   const handleChange = (e: React.ChangeEvent<HTMLInputElement>) => {
     const n = parseInt(e.target.value, 10);
     if (!isNaN(n) && n >= 1) onChange(n);
@@ -71,11 +72,11 @@ export function QuantityInput({ value, onChange, nudge }: QuantityInputProps) {
             <span className="font-semibold text-brand-black">{nudge.nextTierQty} units</span>{" "}
             and save{" "}
             <span className="font-semibold text-green-700">
-              {formatCADFromDollars(nudge.savingsPerUnit)}/pc
+              {formatPrice(nudge.savingsPerUnit)}/pc
             </span>{" "}
             (total savings:{" "}
             <span className="font-semibold text-green-700">
-              {formatCADFromDollars(nudge.totalSavings)}
+              {formatPrice(nudge.totalSavings)}
             </span>)
           </p>
         </div>

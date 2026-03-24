@@ -1,7 +1,8 @@
 import Link from "next/link";
 import Image from "next/image";
 import { StorefrontLayout } from "@/components/layout/StorefrontLayout";
-import { ArrowRight, Package, Package2, PackagePlus, PackageCheck, PackageOpen, PackageSearch, Check } from "lucide-react";
+import { ArrowRight, Package, PackagePlus, Package2, PackageOpen, PackageCheck, PackageSearch, Check } from "lucide-react";
+import { CurrencyPrice } from "@/components/ui/CurrencyPrice";
 
 export const metadata = {
   title: "Bundles and Packages | Zillions",
@@ -120,9 +121,6 @@ const INCLUDED = [
   "Mix sizes within each product type at no extra cost",
 ];
 
-function formatCAD(n: number) {
-  return new Intl.NumberFormat("en-CA", { style: "currency", currency: "CAD", maximumFractionDigits: 0 }).format(n);
-}
 
 export default function BundlesPage() {
   return (
@@ -203,8 +201,8 @@ export default function BundlesPage() {
 
                 <div className="p-6 flex-1">
                   <div className="flex items-center gap-3 mb-4">
-                    <div className="w-10 h-10 bg-brand-black flex items-center justify-center flex-shrink-0">
-                      <bundle.BundleIcon className="w-5 h-5 text-brand-red" />
+                    <div className="w-14 h-14 bg-brand-black flex items-center justify-center flex-shrink-0">
+                      <bundle.BundleIcon className="w-7 h-7 text-brand-red" />
                     </div>
                     <div>
                       <h3 className="font-display text-xl tracking-widest">{bundle.name}</h3>
@@ -231,11 +229,11 @@ export default function BundlesPage() {
                   </div>
 
                   <div className="flex items-baseline gap-2">
-                    <span className="font-display text-4xl tracking-widest">{formatCAD(bundle.priceCAD)}</span>
-                    <span className="font-body text-xs text-brand-black/40">CAD all-in</span>
+                    <CurrencyPrice amount={bundle.priceCAD} className="font-display text-4xl tracking-widest" />
+                    <span className="font-body text-xs text-brand-black/40">all-in</span>
                   </div>
                   <p className="font-body text-xs text-brand-black/40 mt-1">
-                    {formatCAD(Math.round(bundle.priceCAD / bundle.totalPieces))} per piece
+                    <CurrencyPrice amount={Math.round(bundle.priceCAD / bundle.totalPieces)} /> per piece
                   </p>
                 </div>
 

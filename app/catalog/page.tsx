@@ -1,8 +1,19 @@
+import type { Metadata } from "next";
 import { StorefrontLayout } from "@/components/layout/StorefrontLayout";
 import { ProductCard } from "@/components/catalog/ProductCard";
 import { createClient } from "@/lib/supabase/server";
 import { getTenantIdFromHeaders } from "@/lib/tenant";
 import type { ProductType } from "@/types/database";
+
+export const metadata: Metadata = {
+  title: "Shop Custom Apparel | Zillions",
+  description: "Browse 900+ custom apparel products. T-shirts, hoodies, hats, tote bags and more. Screen printing, embroidery, DTF, and DTG. Instant pricing.",
+  openGraph: {
+    title: "Shop Custom Apparel | Zillions",
+    description: "Browse 900+ blanks ready for your logo. Screen printing, embroidery, DTF, and DTG. Live pricing, no salesperson.",
+    images: [{ url: "/Logo.png", width: 800, height: 400 }],
+  },
+};
 
 const PAGE_SIZE = 24;
 
