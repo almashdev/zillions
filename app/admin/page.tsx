@@ -124,8 +124,14 @@ export default async function AdminPage() {
         {/* Manual sync trigger */}
         <section>
           <h2 className="font-display text-3xl tracking-widest mb-4">Tools</h2>
-          <div className="flex gap-3">
+          <div className="flex gap-3 flex-wrap">
             <SyncButton />
+            <Link
+              href="/admin/pricing"
+              className="px-4 py-2 bg-brand-black text-white font-subheading text-xs font-semibold uppercase tracking-wide hover:bg-brand-red transition-colors"
+            >
+              Edit Base Pricing
+            </Link>
           </div>
         </section>
       </div>
