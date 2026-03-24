@@ -4,7 +4,7 @@ import { useEffect, useState } from "react";
 import Link from "next/link";
 import type { Product } from "@/types/database";
 import type { TenantPricingRow } from "@/lib/pricing/types";
-import { formatCADFromDollars } from "@/lib/utils";
+import { useCurrency } from "@/lib/currency/context";
 
 interface UpsellSectionProps {
   currentProductId: string;
@@ -13,6 +13,7 @@ interface UpsellSectionProps {
 }
 
 export function UpsellSection({ currentProductId, designFileUrl }: UpsellSectionProps) {
+  const { formatPrice } = useCurrency();
   const [upsellProducts, setUpsellProducts] = useState<Product[]>([]);
 
   useEffect(() => {
@@ -53,7 +54,7 @@ export function UpsellSection({ currentProductId, designFileUrl }: UpsellSection
               {product.name}
             </h3>
             <p className="font-body text-xs text-brand-black/40 mt-1">
-              from {formatCADFromDollars(product.base_price)}
+              from {formatPrice(product.base_price)}
             </p>
           </Link>
         ))}

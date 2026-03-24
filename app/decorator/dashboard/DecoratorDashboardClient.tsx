@@ -325,7 +325,7 @@ export function DecoratorDashboardClient({
                               {formatCADFromDollars(Number(quote.estimated_low))} –{" "}
                               {formatCADFromDollars(Number(quote.estimated_high))}
                             </span>
-                          ) : "—"}
+                          ) : "-"}
                         </td>
                         <td className="px-4 py-3">
                           <span className={cn(

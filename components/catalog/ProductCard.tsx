@@ -1,6 +1,8 @@
+"use client";
+
 import Link from "next/link";
 import Image from "next/image";
-import { formatCADFromDollars } from "@/lib/utils";
+import { CurrencyPrice } from "@/components/ui/CurrencyPrice";
 import type { Product } from "@/types/database";
 
 interface ProductCardProps {
@@ -75,9 +77,7 @@ export function ProductCard({ product }: ProductCardProps) {
         <div className="mt-3 flex items-center justify-between">
           <span className="font-body text-sm text-brand-black/60">
             from{" "}
-            <span className="font-semibold text-brand-black">
-              {formatCADFromDollars(product.base_price)}
-            </span>
+            <CurrencyPrice amount={product.base_price} className="font-semibold text-brand-black" />
           </span>
           <div className="flex gap-1">
             {product.available_methods.map((m) => (
