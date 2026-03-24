@@ -25,10 +25,10 @@ const SHOP_DROPDOWN = [
 ];
 
 const SERVICES_DROPDOWN = [
-  { label: "Screen Printing", href: "#screen-printing" },
-  { label: "Embroidery", href: "#embroidery" },
-  { label: "DTF Printing", href: "#dtf" },
-  { label: "DTG Printing", href: "#dtg" },
+  { label: "Screen Printing", href: "/services/screen-printing" },
+  { label: "Embroidery", href: "/services/embroidery" },
+  { label: "DTF Printing", href: "/services/dtf" },
+  { label: "DTG Printing", href: "/services/dtg" },
 ];
 
 export function Header() {
@@ -117,6 +117,13 @@ export function Header() {
               Get a Quote
             </Link>
 
+            <Link
+              href="/bundles"
+              className="px-4 py-2 font-subheading text-sm font-semibold tracking-wide uppercase hover:text-brand-red transition-colors"
+            >
+              Bundles
+            </Link>
+
             {tenant.is_zillions && (
               <Link
                 href="/for-print-shops"
@@ -125,6 +132,13 @@ export function Header() {
                 For Print Shops
               </Link>
             )}
+
+            <Link
+              href="/decorator/login"
+              className="px-4 py-2 font-subheading text-xs font-semibold tracking-wide uppercase text-white/40 hover:text-white transition-colors"
+            >
+              Decorator Login
+            </Link>
 
             <Link
               href="/catalog"
@@ -202,6 +216,13 @@ export function Header() {
             >
               Get a Quote
             </Link>
+            <Link
+              href="/bundles"
+              onClick={() => setMobileOpen(false)}
+              className="block py-2.5 font-subheading text-sm font-semibold uppercase tracking-wide hover:text-brand-red transition-colors"
+            >
+              Bundles
+            </Link>
             {tenant.is_zillions && (
               <Link
                 href="/for-print-shops"
@@ -211,6 +232,13 @@ export function Header() {
                 For Print Shops
               </Link>
             )}
+            <Link
+              href="/decorator/login"
+              onClick={() => setMobileOpen(false)}
+              className="block py-2.5 font-subheading text-xs font-semibold uppercase tracking-wide text-white/40 hover:text-white transition-colors"
+            >
+              Decorator Login
+            </Link>
             <Link
               href="/catalog"
               onClick={() => setMobileOpen(false)}
