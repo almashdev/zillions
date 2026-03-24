@@ -39,7 +39,7 @@ export default function ScreenPrintingPage() {
       {/* Hero */}
       <section className="bg-brand-black text-white py-20 px-4 relative overflow-hidden min-h-[420px] flex flex-col justify-center">
         <Image
-          src="https://images.unsplash.com/photo-1558618666-fcd25c85cd64?auto=format&fit=crop&w=1920&q=80"
+          src="https://images.unsplash.com/photo-1489987707025-afc232f7ea0f?auto=format&fit=crop&w=1920&q=80"
           alt="Screen printing press"
           fill
           className="object-cover opacity-20"

@@ -39,11 +39,11 @@ export default function AccountLoginPage() {
         <div className="text-center mb-10">
           <Link href="/" className="inline-block">
             <Image
-              src="/zillions-logo.svg"
+              src="/zillions logo white.png"
               alt="Zillions"
-              width={160}
-              height={44}
-              className="h-10 w-auto mx-auto"
+              width={200}
+              height={54}
+              className="h-12 w-auto mx-auto"
             />
           </Link>
         </div>
@@ -105,6 +105,18 @@ export default function AccountLoginPage() {
               Sign up
             </Link>
           </p>
+
+          <div className="mt-6 pt-5 border-t border-brand-grey-dark text-center">
+            <p className="font-body text-xs text-brand-black/30 mb-2 uppercase tracking-widest">
+              Print Shop or Decorator?
+            </p>
+            <Link
+              href="/decorator/login"
+              className="inline-block w-full py-2.5 border border-brand-grey-dark font-subheading text-xs font-semibold uppercase tracking-widest text-brand-black/50 hover:border-brand-red hover:text-brand-red transition-colors"
+            >
+              Access Decorator Portal
+            </Link>
+          </div>
         </div>
       </div>
     </div>

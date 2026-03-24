@@ -13,8 +13,10 @@ import {
   EMBROIDERY_RATE_PER_1K_ABOVE_10K,
   EMBROIDERY_DIGITIZING_BASE,
   EMBROIDERY_DIGITIZING_PER_1K_ABOVE_8K,
-  DTF_RATES,
-  DTG_RATES,
+  EMBROIDERY_THREAD_COLOR_SURCHARGE,
+  DTF_RATES_BY_SIZE,
+  DTF_COLOR_MULTIPLIERS,
+  DTG_RATES_BY_SIZE,
   GARMENT_BASE_PRICES,
   SPEED_MULTIPLIERS,
   SPEED_BUSINESS_DAYS,
@@ -31,8 +33,7 @@ import type {
   SpeedTier,
   ProductType,
   TenantPricingRow,
-  PrintMethod,
-  PrintLocation,
+  PrintSize,
 } from "./types";
 
 // ─── INTERNAL HELPERS ─────────────────────────────────────────────────────
@@ -53,6 +54,19 @@ function findQtyTier<T extends { minQty: number; maxQty: number | null }>(
     return tiers[tiers.length - 1];
   }
   return tier;
+}
+
+/**
+ * Maps PrintSize to the DTG/DTF internal size key.
+ * "custom" is treated as "xl" (largest/most expensive fallback).
+ */
+function printSizeToKey(printSize: PrintSize): "small" | "medium" | "large" | "xl" {
+  switch (printSize) {
+    case "small":  return "small";
+    case "medium": return "medium";
+    case "large":  return "large";
+    case "custom": return "xl";
+  }
 }
 
 // ─── SCREEN PRINT ─────────────────────────────────────────────────────────
@@ -175,16 +189,32 @@ export function calculateEmbroideryDigitizingFee(
 }
 
 /**
+ * Get the thread color surcharge per piece per location.
+ * 1-3 colors: $0; 4-5: $1.00; 6-7: $1.75; 8+: $2.50
+ */
+export function getThreadColorSurcharge(threadColors: number): number {
+  const entry = EMBROIDERY_THREAD_COLOR_SURCHARGE.find(
+    (s) =>
+      threadColors >= s.minColors &&
+      (s.maxColors === null || threadColors <= s.maxColors)
+  );
+  return entry?.surchargePerPiecePerLocation ?? 0;
+}
+
+/**
  * Calculate total decoration cost for an embroidery order.
+ * @param threadColors - number of thread colors (1–8+); defaults to 1 (no surcharge)
  */
 export function calculateEmbroidery(
   qty: number,
   stitchCount: number,
   locationCount: number,
-  tenantPricing?: TenantPricingRow[]
+  tenantPricing?: TenantPricingRow[],
+  threadColors = 1
 ): { decorationPerPiece: number; setupFees: number } {
   const ratePerLocation = getEmbroideryRatePerPiece(qty, stitchCount, tenantPricing);
-  const decorationPerPiece = round2(ratePerLocation * locationCount);
+  const surchargePerLocation = getThreadColorSurcharge(threadColors);
+  const decorationPerPiece = round2((ratePerLocation + surchargePerLocation) * locationCount);
   // Digitizing fee is per location (separate needle for each location)
   const setupFees = round2(
     calculateEmbroideryDigitizingFee(stitchCount, tenantPricing) * locationCount
@@ -194,10 +224,17 @@ export function calculateEmbroidery(
 
 // ─── DTF ─────────────────────────────────────────────────────────────────
 
+/**
+ * Calculate total decoration cost for a DTF order.
+ * @param printSize  - Size of the print area; defaults to "large"
+ * @param colorCount - Number of ink colors; defaults to 7 (full color, 1.5× multiplier)
+ */
 export function calculateDTF(
   qty: number,
   locationCount: number,
-  tenantPricing?: TenantPricingRow[]
+  tenantPricing?: TenantPricingRow[],
+  printSize: PrintSize = "large",
+  colorCount = 7
 ): { decorationPerPiece: number; setupFees: number } {
   let pricePerSide: number;
 
@@ -208,26 +245,47 @@ export function calculateDTF(
         qty >= r.qtyTierMin &&
         (r.qtyTierMax === null || qty <= r.qtyTierMax)
     );
-    pricePerSide = row?.pricePerPiece ?? findQtyTier(DTF_RATES, qty).pricePerSide;
-  } else {
-    pricePerSide = findQtyTier(DTF_RATES, qty).pricePerSide;
+    if (row) {
+      // Tenant override: use flat rate (no size/color adjustment from tenant rows)
+      return {
+        decorationPerPiece: round2(row.pricePerPiece * locationCount),
+        setupFees: 0,
+      };
+    }
   }
 
+  const sizeKey = printSizeToKey(printSize);
+  const tier = findQtyTier(DTF_RATES_BY_SIZE, qty);
+  pricePerSide = tier.bySize[sizeKey];
+
+  // Apply color multiplier
+  const colorEntry = DTF_COLOR_MULTIPLIERS.find(
+    (c) =>
+      colorCount >= c.minColors &&
+      (c.maxColors === null || colorCount <= c.maxColors)
+  );
+  const multiplier = colorEntry?.multiplier ?? 1.5; // default full color
+
   return {
-    decorationPerPiece: round2(pricePerSide * locationCount),
+    decorationPerPiece: round2(pricePerSide * multiplier * locationCount),
     setupFees: 0,
   };
 }
 
 // ─── DTG ─────────────────────────────────────────────────────────────────
 
+/**
+ * Calculate total decoration cost for a DTG order.
+ * @param printSize  - Size of the print area; defaults to "large"
+ * @param shirtType  - "light" (white/light) or "colored"; defaults to "light"
+ */
 export function calculateDTG(
   qty: number,
   locationCount: number,
-  tenantPricing?: TenantPricingRow[]
+  tenantPricing?: TenantPricingRow[],
+  printSize: PrintSize = "large",
+  shirtType: "light" | "colored" = "light"
 ): { decorationPerPiece: number; setupFees: number } {
-  let pricePerSide: number;
-
   if (tenantPricing) {
     const row = tenantPricing.find(
       (r) =>
@@ -235,10 +293,19 @@ export function calculateDTG(
         qty >= r.qtyTierMin &&
         (r.qtyTierMax === null || qty <= r.qtyTierMax)
     );
-    pricePerSide = row?.pricePerPiece ?? findQtyTier(DTG_RATES, qty).pricePerSide;
-  } else {
-    pricePerSide = findQtyTier(DTG_RATES, qty).pricePerSide;
+    if (row) {
+      // Tenant override: use flat rate
+      return {
+        decorationPerPiece: round2(row.pricePerPiece * locationCount),
+        setupFees: 0,
+      };
+    }
   }
+
+  const sizeKey = printSizeToKey(printSize);
+  const tiers = DTG_RATES_BY_SIZE[shirtType];
+  const tier = findQtyTier(tiers, qty);
+  const pricePerSide = tier.bySize[sizeKey];
 
   return {
     decorationPerPiece: round2(pricePerSide * locationCount),
@@ -301,16 +368,29 @@ export function calculateLineItemPrice(
         qty,
         config.stitchCount,
         locationCount,
-        tenantPricing
+        tenantPricing,
+        config.threadColors
       ));
       break;
 
     case "dtf":
-      ({ decorationPerPiece, setupFees } = calculateDTF(qty, locationCount, tenantPricing));
+      ({ decorationPerPiece, setupFees } = calculateDTF(
+        qty,
+        locationCount,
+        tenantPricing,
+        config.printSize,
+        config.colorCount
+      ));
       break;
 
     case "dtg":
-      ({ decorationPerPiece, setupFees } = calculateDTG(qty, locationCount, tenantPricing));
+      ({ decorationPerPiece, setupFees } = calculateDTG(
+        qty,
+        locationCount,
+        tenantPricing,
+        config.printSize,
+        config.dtgShirtType
+      ));
       break;
   }
 

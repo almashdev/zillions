@@ -2,7 +2,7 @@
 
 import { cn } from "@/lib/utils";
 
-const STITCH_OPTIONS = [5000, 6000, 7000, 8000, 9000, 10000];
+const STITCH_OPTIONS = [5000, 6000, 7000, 8000, 9000, 10000, 12000, 15000, 18000, 20000];
 
 interface StitchCountSelectorProps {
   value: number;
@@ -16,7 +16,7 @@ export function StitchCountSelector({ value, onChange }: StitchCountSelectorProp
         Stitch Count:{" "}
         <span className="text-brand-black">{value.toLocaleString()} stitches</span>
       </p>
-      <div className="grid grid-cols-3 gap-1.5">
+      <div className="grid grid-cols-5 gap-1.5">
         {STITCH_OPTIONS.map((s) => (
           <button
             key={s}

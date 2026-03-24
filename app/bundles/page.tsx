@@ -1,7 +1,7 @@
 import Link from "next/link";
 import Image from "next/image";
 import { StorefrontLayout } from "@/components/layout/StorefrontLayout";
-import { ArrowRight, Package, Check } from "lucide-react";
+import { ArrowRight, Package, Package2, PackagePlus, PackageCheck, PackageOpen, PackageSearch, Check } from "lucide-react";
 
 export const metadata = {
   title: "Bundles and Packages | Zillions",
@@ -15,6 +15,8 @@ interface BundleItem {
   detail: string;
 }
 
+import type { LucideIcon } from "lucide-react";
+
 interface Bundle {
   id: string;
   name: string;
@@ -24,6 +26,7 @@ interface Bundle {
   priceCAD: number;
   badge?: string;
   highlight?: boolean;
+  BundleIcon: LucideIcon;
 }
 
 const BUNDLES: Bundle[] = [
@@ -39,6 +42,7 @@ const BUNDLES: Bundle[] = [
     priceCAD: 649,
     badge: "Most Popular",
     highlight: true,
+    BundleIcon: Package,
   },
   {
     id: "full-team",
@@ -51,6 +55,7 @@ const BUNDLES: Bundle[] = [
     ],
     totalPieces: 75,
     priceCAD: 1249,
+    BundleIcon: PackagePlus,
   },
   {
     id: "event-pack",
@@ -63,6 +68,7 @@ const BUNDLES: Bundle[] = [
     totalPieces: 100,
     priceCAD: 999,
     badge: "Best Value",
+    BundleIcon: Package2,
   },
   {
     id: "merch-drop",
@@ -75,6 +81,7 @@ const BUNDLES: Bundle[] = [
     ],
     totalPieces: 100,
     priceCAD: 1599,
+    BundleIcon: PackageOpen,
   },
   {
     id: "corporate-gift",
@@ -86,6 +93,7 @@ const BUNDLES: Bundle[] = [
     ],
     totalPieces: 50,
     priceCAD: 849,
+    BundleIcon: PackageCheck,
   },
   {
     id: "all-in",
@@ -99,6 +107,7 @@ const BUNDLES: Bundle[] = [
     totalPieces: 150,
     priceCAD: 2499,
     badge: "Lowest Per-Piece",
+    BundleIcon: PackageSearch,
   },
 ];
 
@@ -121,7 +130,7 @@ export default function BundlesPage() {
       {/* Hero */}
       <section className="bg-brand-black text-white py-20 px-4 relative overflow-hidden min-h-[420px] flex flex-col justify-center">
         <Image
-          src="https://images.unsplash.com/photo-1529156069898-49953e39b3ac?auto=format&fit=crop&w=1920&q=80"
+          src="https://images.unsplash.com/photo-1523381210434-271e8be1f52b?auto=format&fit=crop&w=1920&q=80"
           alt="Team in matching branded gear"
           fill
           className="object-cover opacity-20"
@@ -195,7 +204,7 @@ export default function BundlesPage() {
                 <div className="p-6 flex-1">
                   <div className="flex items-center gap-3 mb-4">
                     <div className="w-10 h-10 bg-brand-black flex items-center justify-center flex-shrink-0">
-                      <Package className="w-5 h-5 text-brand-red" />
+                      <bundle.BundleIcon className="w-5 h-5 text-brand-red" />
                     </div>
                     <div>
                       <h3 className="font-display text-xl tracking-widest">{bundle.name}</h3>
