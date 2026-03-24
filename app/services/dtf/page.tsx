@@ -2,20 +2,12 @@ import Link from "next/link";
 import Image from "next/image";
 import { StorefrontLayout } from "@/components/layout/StorefrontLayout";
 import { ArrowRight, Check } from "lucide-react";
+import { DTF_RATES_BY_SIZE, DTF_COLOR_MULTIPLIERS } from "@/lib/pricing/matrices";
 
 export const metadata = {
   title: "DTF Printing | Zillions",
   description: "Direct-to-film (DTF) transfers. Full colour, no minimums, works on any fabric. Great for small runs and complex artwork.",
 };
-
-const TIERS = [
-  { qty: "1-23", price: "$16.00" },
-  { qty: "24-49", price: "$13.00" },
-  { qty: "50-99", price: "$11.00" },
-  { qty: "100-249", price: "$9.00" },
-  { qty: "250-499", price: "$7.00" },
-  { qty: "500+", price: "$5.00" },
-];
 
 const PROS = [
   "No minimums - order as few as 1 piece",
@@ -32,6 +24,24 @@ const NOTES = [
   "Durable wash performance",
   "Price is per side, per piece",
 ];
+
+const SIZES = ["small", "medium", "large", "xl"] as const;
+const SIZE_LABELS: Record<typeof SIZES[number], string> = {
+  small: "Small (up to 5x5)",
+  medium: "Medium (5x5-10x10)",
+  large: "Large (10x10-14x15)",
+  xl: 'XL (14x15"+)',
+};
+
+function fmtQty(min: number, max: number | null) {
+  return max === null ? `${min}+` : `${min}-${max}`;
+}
+
+function fmtColors(min: number, max: number | null) {
+  if (max === null) return `${min}+ colours`;
+  if (min === max) return `${min} colour${min > 1 ? "s" : ""}`;
+  return `${min}-${max} colours`;
+}
 
 export default function DTFPage() {
   return (
@@ -94,31 +104,90 @@ export default function DTFPage() {
         </div>
       </section>
 
-      {/* Pricing table */}
+      {/* Pricing tables */}
       <section className="py-20 px-4 bg-brand-grey">
-        <div className="max-w-3xl mx-auto">
-          <div className="text-center mb-10">
-            <p className="label-red mb-3">Transparent Pricing</p>
-            <h2 className="font-display text-4xl tracking-widest">Per-Side Rate (CAD)</h2>
-            <p className="font-body text-sm text-brand-black/50 mt-2">No setup fee. Price is per side per piece.</p>
-          </div>
-          <div className="overflow-x-auto">
-            <table className="w-full border-collapse">
-              <thead>
-                <tr className="bg-brand-black text-white">
-                  <th className="text-left px-4 py-3 font-subheading text-xs uppercase tracking-widest">Quantity</th>
-                  <th className="px-4 py-3 font-subheading text-xs uppercase tracking-widest">Price Per Side</th>
-                </tr>
-              </thead>
-              <tbody>
-                {TIERS.map((row, i) => (
-                  <tr key={row.qty} className={i % 2 === 0 ? "bg-white" : "bg-brand-grey"}>
-                    <td className="px-4 py-3 font-subheading text-sm font-semibold">{row.qty}</td>
-                    <td className="px-4 py-3 font-body text-sm text-center">{row.price}</td>
+        <div className="max-w-5xl mx-auto space-y-12">
+
+          {/* Base rate table by size */}
+          <div>
+            <div className="text-center mb-10">
+              <p className="label-red mb-3">Transparent Pricing</p>
+              <h2 className="font-display text-4xl tracking-widest">Base Rate by Size (CAD)</h2>
+              <p className="font-body text-sm text-brand-black/50 mt-2">Per side per piece. Colour multipliers apply on top.</p>
+            </div>
+            <div className="overflow-x-auto">
+              <table className="w-full border-collapse">
+                <thead>
+                  <tr className="bg-brand-black text-white">
+                    <th className="text-left px-4 py-3 font-subheading text-xs uppercase tracking-widest">Quantity</th>
+                    {SIZES.map((s) => (
+                      <th key={s} className="px-4 py-3 font-subheading text-xs uppercase tracking-widest text-center">
+                        {s.toUpperCase()}
+                      </th>
+                    ))}
                   </tr>
-                ))}
-              </tbody>
-            </table>
+                </thead>
+                <tbody>
+                  {DTF_RATES_BY_SIZE.map((tier, i) => (
+                    <tr key={i} className={i % 2 === 0 ? "bg-white" : "bg-brand-grey"}>
+                      <td className="px-4 py-3 font-subheading text-sm font-semibold">
+                        {fmtQty(tier.minQty, tier.maxQty)}
+                      </td>
+                      {SIZES.map((s) => (
+                        <td key={s} className="px-4 py-3 font-body text-sm text-center">
+                          ${tier.bySize[s].toFixed(2)}
+                        </td>
+                      ))}
+                    </tr>
+                  ))}
+                </tbody>
+              </table>
+            </div>
+            <div className="mt-4 grid grid-cols-2 sm:grid-cols-4 gap-3">
+              {SIZES.map((s) => (
+                <div key={s} className="p-3 bg-white border border-brand-grey-dark">
+                  <p className="font-subheading text-xs font-semibold uppercase tracking-wide text-brand-black">{s.toUpperCase()}</p>
+                  <p className="font-body text-xs text-brand-black/60 mt-0.5">{SIZE_LABELS[s]}</p>
+                </div>
+              ))}
+            </div>
+          </div>
+
+          {/* Colour multiplier table */}
+          <div>
+            <h3 className="font-display text-2xl tracking-widest mb-6 text-center">Colour Count Multipliers</h3>
+            <div className="overflow-x-auto">
+              <table className="w-full border-collapse">
+                <thead>
+                  <tr className="bg-brand-black text-white">
+                    <th className="text-left px-4 py-3 font-subheading text-xs uppercase tracking-widest">Colour Count</th>
+                    <th className="px-4 py-3 font-subheading text-xs uppercase tracking-widest text-center">Multiplier</th>
+                    <th className="px-4 py-3 font-subheading text-xs uppercase tracking-widest text-center">Example (Large qty 24+)</th>
+                  </tr>
+                </thead>
+                <tbody>
+                  {DTF_COLOR_MULTIPLIERS.map((tier, i) => {
+                    const baseRate = DTF_RATES_BY_SIZE.find((r) => r.minQty === 24)?.bySize.large ?? 0;
+                    return (
+                      <tr key={i} className={i % 2 === 0 ? "bg-white" : "bg-brand-grey"}>
+                        <td className="px-4 py-3 font-subheading text-sm font-semibold">
+                          {fmtColors(tier.minColors, tier.maxColors)}
+                        </td>
+                        <td className="px-4 py-3 font-body text-sm text-center">
+                          {tier.multiplier.toFixed(2)}x
+                        </td>
+                        <td className="px-4 py-3 font-body text-sm text-center">
+                          ${(baseRate * tier.multiplier).toFixed(2)}
+                        </td>
+                      </tr>
+                    );
+                  })}
+                </tbody>
+              </table>
+            </div>
+            <p className="font-body text-xs text-brand-black/50 mt-3 text-center">
+              Multiplier applied to the base rate per piece. Full-colour (7+ colours) = 1.5x base.
+            </p>
           </div>
         </div>
       </section>

@@ -2,20 +2,12 @@ import Link from "next/link";
 import Image from "next/image";
 import { StorefrontLayout } from "@/components/layout/StorefrontLayout";
 import { ArrowRight, Check } from "lucide-react";
+import { DTG_RATES_BY_SIZE } from "@/lib/pricing/matrices";
 
 export const metadata = {
   title: "DTG Printing | Zillions",
   description: "Direct-to-garment (DTG) printing. Photographic quality, full colour, printed directly onto cotton. Perfect for detailed artwork.",
 };
-
-const TIERS = [
-  { qty: "1-23", light: "$20.00", dark: "$23.00" },
-  { qty: "24-49", light: "$16.00", dark: "$19.00" },
-  { qty: "50-99", light: "$13.00", dark: "$16.00" },
-  { qty: "100-249", light: "$11.00", dark: "$14.00" },
-  { qty: "250-499", light: "$9.00", dark: "$12.00" },
-  { qty: "500+", light: "$7.00", dark: "$10.00" },
-];
 
 const PROS = [
   "Photographic quality and detail",
@@ -32,6 +24,18 @@ const NOTES = [
   "No minimum order quantity",
   "Price is per side, per piece",
 ];
+
+const SIZES = ["small", "medium", "large", "xl"] as const;
+const SIZE_LABELS: Record<typeof SIZES[number], string> = {
+  small: "Small (up to 5x5)",
+  medium: "Medium (5x5-10x10)",
+  large: "Large (10x10-14x15)",
+  xl: 'XL (14x15"+)',
+};
+
+function fmtQty(min: number, max: number | null) {
+  return max === null ? `${min}+` : `${min}-${max}`;
+}
 
 export default function DTGPage() {
   return (
@@ -94,35 +98,92 @@ export default function DTGPage() {
         </div>
       </section>
 
-      {/* Pricing table */}
+      {/* Pricing tables */}
       <section className="py-20 px-4 bg-brand-grey">
-        <div className="max-w-3xl mx-auto">
-          <div className="text-center mb-10">
-            <p className="label-red mb-3">Transparent Pricing</p>
-            <h2 className="font-display text-4xl tracking-widest">Per-Side Rate (CAD)</h2>
-            <p className="font-body text-sm text-brand-black/50 mt-2">No setup fee. Price is per side per piece.</p>
-          </div>
-          <div className="overflow-x-auto">
-            <table className="w-full border-collapse">
-              <thead>
-                <tr className="bg-brand-black text-white">
-                  <th className="text-left px-4 py-3 font-subheading text-xs uppercase tracking-widest">Quantity</th>
-                  <th className="px-4 py-3 font-subheading text-xs uppercase tracking-widest">Light Garments</th>
-                  <th className="px-4 py-3 font-subheading text-xs uppercase tracking-widest">Dark / Coloured</th>
-                </tr>
-              </thead>
-              <tbody>
-                {TIERS.map((row, i) => (
-                  <tr key={row.qty} className={i % 2 === 0 ? "bg-white" : "bg-brand-grey"}>
-                    <td className="px-4 py-3 font-subheading text-sm font-semibold">{row.qty}</td>
-                    <td className="px-4 py-3 font-body text-sm text-center">{row.light}</td>
-                    <td className="px-4 py-3 font-body text-sm text-center">{row.dark}</td>
+        <div className="max-w-5xl mx-auto space-y-12">
+
+          {/* Light garments */}
+          <div>
+            <div className="text-center mb-8">
+              <p className="label-red mb-3">Transparent Pricing</p>
+              <h2 className="font-display text-4xl tracking-widest">Light Garments (CAD)</h2>
+              <p className="font-body text-sm text-brand-black/50 mt-2">White, cream, pastels. Per side per piece, no setup fee.</p>
+            </div>
+            <div className="overflow-x-auto">
+              <table className="w-full border-collapse">
+                <thead>
+                  <tr className="bg-brand-black text-white">
+                    <th className="text-left px-4 py-3 font-subheading text-xs uppercase tracking-widest">Quantity</th>
+                    {SIZES.map((s) => (
+                      <th key={s} className="px-4 py-3 font-subheading text-xs uppercase tracking-widest text-center">
+                        {s.toUpperCase()}
+                      </th>
+                    ))}
                   </tr>
-                ))}
-              </tbody>
-            </table>
+                </thead>
+                <tbody>
+                  {DTG_RATES_BY_SIZE.light.map((tier, i) => (
+                    <tr key={i} className={i % 2 === 0 ? "bg-white" : "bg-brand-grey"}>
+                      <td className="px-4 py-3 font-subheading text-sm font-semibold">
+                        {fmtQty(tier.minQty, tier.maxQty)}
+                      </td>
+                      {SIZES.map((s) => (
+                        <td key={s} className="px-4 py-3 font-body text-sm text-center">
+                          ${tier.bySize[s].toFixed(2)}
+                        </td>
+                      ))}
+                    </tr>
+                  ))}
+                </tbody>
+              </table>
+            </div>
           </div>
-          <p className="font-body text-xs text-brand-black/50 mt-3 text-center">Dark/coloured garments require pre-treatment. Price is per side, per piece.</p>
+
+          {/* Coloured garments */}
+          <div>
+            <div className="text-center mb-8">
+              <h2 className="font-display text-4xl tracking-widest">Dark / Coloured Garments (CAD)</h2>
+              <p className="font-body text-sm text-brand-black/50 mt-2">Requires white base pre-treatment. Per side per piece.</p>
+            </div>
+            <div className="overflow-x-auto">
+              <table className="w-full border-collapse">
+                <thead>
+                  <tr className="bg-brand-black text-white">
+                    <th className="text-left px-4 py-3 font-subheading text-xs uppercase tracking-widest">Quantity</th>
+                    {SIZES.map((s) => (
+                      <th key={s} className="px-4 py-3 font-subheading text-xs uppercase tracking-widest text-center">
+                        {s.toUpperCase()}
+                      </th>
+                    ))}
+                  </tr>
+                </thead>
+                <tbody>
+                  {DTG_RATES_BY_SIZE.colored.map((tier, i) => (
+                    <tr key={i} className={i % 2 === 0 ? "bg-white" : "bg-brand-grey"}>
+                      <td className="px-4 py-3 font-subheading text-sm font-semibold">
+                        {fmtQty(tier.minQty, tier.maxQty)}
+                      </td>
+                      {SIZES.map((s) => (
+                        <td key={s} className="px-4 py-3 font-body text-sm text-center">
+                          ${tier.bySize[s].toFixed(2)}
+                        </td>
+                      ))}
+                    </tr>
+                  ))}
+                </tbody>
+              </table>
+            </div>
+          </div>
+
+          {/* Size reference */}
+          <div className="grid grid-cols-2 sm:grid-cols-4 gap-3">
+            {SIZES.map((s) => (
+              <div key={s} className="p-3 bg-white border border-brand-grey-dark">
+                <p className="font-subheading text-xs font-semibold uppercase tracking-wide text-brand-black">{s.toUpperCase()}</p>
+                <p className="font-body text-xs text-brand-black/60 mt-0.5">{SIZE_LABELS[s]}</p>
+              </div>
+            ))}
+          </div>
         </div>
       </section>
 
