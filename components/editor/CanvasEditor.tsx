@@ -388,7 +388,7 @@ export function CanvasEditor({ product, printAreas, tenantPricing, tenantId }: C
             <ShoppingCart className="w-5 h-5" />
             {isAddingToCart
               ? "Adding..."
-              : `Add to Cart — ${formatCADFromDollars(priceBreakdown.lineTotal)}`}
+              : `Add to Cart (${formatCADFromDollars(priceBreakdown.lineTotal)})`}
           </button>
 
           {!designFileUrl && !hasCanvasContent && (

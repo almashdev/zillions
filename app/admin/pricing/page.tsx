@@ -103,7 +103,7 @@ export default function AdminPricingPage() {
         body: JSON.stringify({ id }),
       });
       setRows((prev) => prev.filter((r) => r.id !== id));
-      toast.success("Removed — base rate now applies");
+      toast.success("Removed. Base rate now applies.");
     } catch {
       toast.error("Failed to remove");
     }
@@ -256,7 +256,7 @@ export default function AdminPricingPage() {
                 </table>
               </div>
             ) : (
-              <p className="font-body text-sm text-brand-black/40 py-2 mb-4">No overrides — base rates apply.</p>
+              <p className="font-body text-sm text-brand-black/40 py-2 mb-4">No overrides. Base rates apply.</p>
             )}
 
             {adding ? (
