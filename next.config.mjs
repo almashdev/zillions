@@ -17,6 +17,8 @@ const nextConfig = {
       { protocol: "https", hostname: "**.supabase.in" },
       // Placeholder images (dev only)
       { protocol: "https", hostname: "placehold.co" },
+      // Stock photography for hero backgrounds
+      { protocol: "https", hostname: "images.unsplash.com" },
     ],
   },
 

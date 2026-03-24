@@ -418,7 +418,7 @@ function SettingsTab({ tenant }: { tenant: Tenant }) {
         {tenant.stripe_account_id ? (
           <div className="flex items-center gap-2 font-body text-sm text-green-700">
             <CheckCircle className="w-4 h-4" />
-            Connected — {tenant.stripe_account_id}
+            Connected: {tenant.stripe_account_id}
           </div>
         ) : (
           <a href="/api/decorator/stripe/connect"
