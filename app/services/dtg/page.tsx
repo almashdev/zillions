@@ -39,7 +39,7 @@ export default function DTGPage() {
       {/* Hero */}
       <section className="bg-brand-black text-white py-20 px-4 relative overflow-hidden min-h-[420px] flex flex-col justify-center">
         <Image
-          src="https://images.unsplash.com/photo-1503342217505-b0a15ec3261c?auto=format&fit=crop&w=1920&q=80"
+          src="https://images.unsplash.com/photo-1581655353564-df123a1eb820?auto=format&fit=crop&w=1920&q=80"
           alt="Garment printing"
           fill
           className="object-cover opacity-20"

@@ -14,12 +14,14 @@ const FREE_FEATURES = [
   "Your own pricing configuration",
   "Customer orders dashboard",
   "Payout history via Stripe",
+  "All blanks ordered by us and shipped to you",
   "7% platform fee on every order",
   '"Powered by Zillions" badge in footer',
 ];
 
 const PAID_FEATURES = [
   "Everything in Free, plus:",
+  "Handle your own blank sourcing or use ours",
   "Custom domain (yourshop.com), zero Zillions branding",
   "Access to Zillions overflow orders",
   "Route orders to other network decorators",
@@ -96,7 +98,7 @@ export default function ForPrintShopsPage() {
       {/* Hero */}
       <section className="bg-brand-black text-white py-24 px-4 text-center relative overflow-hidden min-h-[420px] flex flex-col justify-center">
         <Image
-          src="https://images.unsplash.com/photo-1586880244386-8b3e34c8382c?auto=format&fit=crop&w=1920&q=80"
+          src="https://images.unsplash.com/photo-1558769132-cb1aea458c5e?auto=format&fit=crop&w=1920&q=80"
           alt="Print shop workshop"
           fill
           className="object-cover opacity-20"

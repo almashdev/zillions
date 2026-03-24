@@ -39,7 +39,7 @@ export default function DTFPage() {
       {/* Hero */}
       <section className="bg-brand-black text-white py-20 px-4 relative overflow-hidden min-h-[420px] flex flex-col justify-center">
         <Image
-          src="https://images.unsplash.com/photo-1603302576837-37561b2e2302?auto=format&fit=crop&w=1920&q=80"
+          src="https://images.unsplash.com/photo-1562157873-818bc0726f68?auto=format&fit=crop&w=1920&q=80"
           alt="Digital printing"
           fill
           className="object-cover opacity-20"
