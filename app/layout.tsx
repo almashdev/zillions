@@ -3,6 +3,7 @@ import { Bebas_Neue, Barlow_Condensed, Barlow } from "next/font/google";
 import { Toaster } from "react-hot-toast";
 import { getTenantFromHeaders } from "@/lib/tenant";
 import { TenantProvider } from "@/components/providers/TenantProvider";
+import { CurrencyProvider } from "@/lib/currency/context";
 import "./globals.css";
 
 const bebasNeue = Bebas_Neue({
@@ -29,17 +30,34 @@ const barlow = Barlow({
 export async function generateMetadata(): Promise<Metadata> {
   try {
     const tenant = await getTenantFromHeaders();
+    const desc = tenant.is_zillions
+      ? "Toronto's custom merch production house. Screen printing, embroidery, DTF, and DTG on 900+ products. Live pricing, instant ordering."
+      : `${tenant.name}: Custom merch and branded products. Screen printing, embroidery, DTF, and DTG.`;
     return {
       title: {
         default: tenant.name,
         template: `%s | ${tenant.name}`,
       },
-      description: `${tenant.name} — Custom merch and promotional products in Toronto.`,
+      description: desc,
+      openGraph: {
+        type: "website",
+        siteName: tenant.name,
+        description: desc,
+        images: [{ url: "/zillions-logo.svg", width: 280, height: 56, alt: tenant.name }],
+      },
+      twitter: {
+        card: "summary",
+        title: tenant.name,
+        description: desc,
+      },
+      robots: { index: true, follow: true },
+      viewport: "width=device-width, initial-scale=1",
     };
   } catch {
     return {
       title: "Zillions",
       description: "Custom merch production house, Toronto.",
+      viewport: "width=device-width, initial-scale=1",
     };
   }
 }
@@ -55,7 +73,9 @@ export default async function RootLayout({
     <html lang="en" className={`${bebasNeue.variable} ${barlowCondensed.variable} ${barlow.variable}`}>
       <body className="font-body bg-white text-brand-black antialiased">
         <TenantProvider tenant={tenant}>
-          {children}
+          <CurrencyProvider>
+            {children}
+          </CurrencyProvider>
           <Toaster
             position="top-right"
             toastOptions={{

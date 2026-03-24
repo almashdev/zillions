@@ -1,4 +1,5 @@
 import Link from "next/link";
+import Image from "next/image";
 import { Instagram, Mail, Phone, MapPin } from "lucide-react";
 import { useTenant } from "@/components/providers/TenantProvider";
 
@@ -22,11 +23,21 @@ export function Footer({ tenant }: { tenant: { name: string; contact_email: stri
 
           {/* Brand */}
           <div className="md:col-span-2">
-            <span className="font-display text-4xl tracking-widest text-brand-red">
-              {tenant.name.toUpperCase()}
-            </span>
+            {tenant.is_zillions ? (
+              <Image
+                src="/zillions-logo.svg"
+                alt="Zillions"
+                width={160}
+                height={44}
+                className="h-10 w-auto"
+              />
+            ) : (
+              <span className="font-display text-4xl tracking-widest text-brand-red">
+                {tenant.name.toUpperCase()}
+              </span>
+            )}
             <p className="mt-4 font-body text-sm text-white/60 max-w-xs leading-relaxed">
-              Custom merch production house. Screen printing, embroidery, DTF, and DTG — Toronto&apos;s source for quality branded goods.
+              Custom merch production house. Screen printing, embroidery, DTF, and DTG. Toronto&apos;s source for quality branded goods.
             </p>
             <div className="mt-6 flex flex-col gap-2.5">
               <a
@@ -86,10 +97,11 @@ export function Footer({ tenant }: { tenant: { name: string; contact_email: stri
             </h3>
             <ul className="space-y-2.5">
               {[
-                { label: "Screen Printing", href: "/quote" },
-                { label: "Embroidery", href: "/quote" },
-                { label: "DTF Printing", href: "/quote" },
-                { label: "DTG Printing", href: "/quote" },
+                { label: "Screen Printing", href: "/services/screen-printing" },
+                { label: "Embroidery", href: "/services/embroidery" },
+                { label: "DTF Printing", href: "/services/dtf" },
+                { label: "DTG Printing", href: "/services/dtg" },
+                { label: "Bundles", href: "/bundles" },
                 { label: "Get a Quote", href: "/quote" },
                 ...(tenant.is_zillions
                   ? [{ label: "For Print Shops", href: "/for-print-shops" }]

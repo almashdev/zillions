@@ -2,11 +2,14 @@
 
 import { useState } from "react";
 import Link from "next/link";
+import Image from "next/image";
 import { useRouter } from "next/navigation";
 import { createClient } from "@/lib/supabase/client";
 import toast from "react-hot-toast";
 
-export default function DecoratorLoginPage() {
+const ADMIN_EMAIL = "info@zillions.ca";
+
+export default function LoginPage() {
   const router = useRouter();
   const [loading, setLoading] = useState(false);
   const [form, setForm] = useState({ email: "", password: "" });
@@ -16,12 +19,34 @@ export default function DecoratorLoginPage() {
     setLoading(true);
     try {
       const supabase = createClient();
-      const { error } = await supabase.auth.signInWithPassword({
+      const { data, error } = await supabase.auth.signInWithPassword({
         email: form.email,
         password: form.password,
       });
       if (error) throw error;
-      router.push("/decorator/dashboard");
+
+      const user = data.user;
+
+      // Admin routes to admin dashboard
+      if (user?.email === ADMIN_EMAIL) {
+        router.push("/admin");
+        return;
+      }
+
+      // Check if user is a decorator (owns a tenant)
+      const { data: tenant } = await supabase
+        .from("tenants")
+        .select("id")
+        .eq("owner_user_id", user!.id)
+        .maybeSingle();
+
+      if (tenant) {
+        router.push("/decorator/dashboard");
+        return;
+      }
+
+      // Regular customer — route to account orders
+      router.push("/account/orders");
     } catch (err) {
       toast.error(err instanceof Error ? err.message : "Login failed");
     } finally {
@@ -33,16 +58,22 @@ export default function DecoratorLoginPage() {
     <div className="min-h-screen bg-brand-black flex items-center justify-center px-4 py-16">
       <div className="w-full max-w-md">
         <div className="text-center mb-10">
-          <Link href="/" className="font-display text-4xl tracking-widest text-brand-red">
-            ZILLIONS
+          <Link href="/" className="inline-block">
+            <Image
+              src="/zillions-logo.svg"
+              alt="Zillions"
+              width={160}
+              height={44}
+              className="h-10 w-auto mx-auto"
+            />
           </Link>
-          <p className="font-subheading text-sm text-white/50 uppercase tracking-widest mt-2">
-            Decorator Portal
-          </p>
         </div>
 
         <div className="bg-white p-8">
-          <h1 className="font-display text-3xl tracking-widest mb-6">Sign In</h1>
+          <h1 className="font-display text-3xl tracking-widest mb-2">Sign In</h1>
+          <p className="font-body text-sm text-brand-black/40 mb-6">
+            Decorator and admin accounts only.
+          </p>
 
           <form onSubmit={handleSubmit} className="flex flex-col gap-4">
             <div>
@@ -80,12 +111,20 @@ export default function DecoratorLoginPage() {
             </button>
           </form>
 
-          <p className="mt-6 text-center font-body text-sm text-brand-black/40">
-            No account?{" "}
-            <Link href="/decorator/signup" className="text-brand-red hover:underline">
-              Create a storefront
-            </Link>
-          </p>
+          <div className="mt-6 text-center font-body text-sm text-brand-black/40 space-y-2">
+            <p>
+              New customer?{" "}
+              <Link href="/account/signup" className="text-brand-red hover:underline">
+                Create an account
+              </Link>
+            </p>
+            <p>
+              Print shop?{" "}
+              <Link href="/decorator/signup" className="text-brand-red hover:underline">
+                Create a storefront
+              </Link>
+            </p>
+          </div>
         </div>
       </div>
     </div>

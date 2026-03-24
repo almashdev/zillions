@@ -3,10 +3,13 @@
 import Link from "next/link";
 import Image from "next/image";
 import { useState } from "react";
-import { Menu, X, ShoppingCart, ChevronDown } from "lucide-react";
+import { Menu, X, ShoppingCart, ChevronDown, ArrowLeftRight } from "lucide-react";
 import { useTenant } from "@/components/providers/TenantProvider";
 import { useCartStore } from "@/lib/cart/cartStore";
+import { useCurrency } from "@/lib/currency/context";
 import { cn } from "@/lib/utils";
+
+const ZILLIONS_LOGO = "/zillions-logo.svg";
 
 const NAV_LINKS = [
   { label: "Shop", href: "/catalog", hasDropdown: true },
@@ -34,6 +37,7 @@ const SERVICES_DROPDOWN = [
 export function Header() {
   const tenant = useTenant();
   const itemCount = useCartStore((s) => s.itemCount());
+  const { currency, toggleCurrency } = useCurrency();
   const [mobileOpen, setMobileOpen] = useState(false);
   const [shopOpen, setShopOpen] = useState(false);
   const [servicesOpen, setServicesOpen] = useState(false);
@@ -49,8 +53,16 @@ export function Header() {
               <Image
                 src={tenant.logo_url}
                 alt={tenant.name}
-                width={120}
-                height={36}
+                width={140}
+                height={40}
+                className="h-10 w-auto object-contain"
+              />
+            ) : tenant.is_zillions ? (
+              <Image
+                src={ZILLIONS_LOGO}
+                alt="Zillions"
+                width={160}
+                height={40}
                 className="h-9 w-auto object-contain"
               />
             ) : (
@@ -134,10 +146,17 @@ export function Header() {
             )}
 
             <Link
+              href="/account/orders"
+              className="px-4 py-2 font-subheading text-xs font-semibold tracking-wide uppercase text-white/40 hover:text-white transition-colors"
+            >
+              My Orders
+            </Link>
+
+            <Link
               href="/decorator/login"
               className="px-4 py-2 font-subheading text-xs font-semibold tracking-wide uppercase text-white/40 hover:text-white transition-colors"
             >
-              Decorator Login
+              Login
             </Link>
 
             <Link
@@ -146,6 +165,16 @@ export function Header() {
             >
               Start Your Order
             </Link>
+
+            {/* Currency toggle */}
+            <button
+              onClick={toggleCurrency}
+              className="flex items-center gap-1 ml-2 px-2 py-1 font-subheading text-xs font-semibold tracking-widest border border-white/20 hover:border-brand-red transition-colors"
+              aria-label="Toggle currency"
+            >
+              <ArrowLeftRight className="w-3 h-3" />
+              {currency}
+            </button>
 
             {/* Cart */}
             <Link
@@ -233,12 +262,27 @@ export function Header() {
               </Link>
             )}
             <Link
+              href="/account/orders"
+              onClick={() => setMobileOpen(false)}
+              className="block py-2.5 font-subheading text-xs font-semibold uppercase tracking-wide text-white/40 hover:text-white transition-colors"
+            >
+              My Orders
+            </Link>
+            <Link
               href="/decorator/login"
               onClick={() => setMobileOpen(false)}
               className="block py-2.5 font-subheading text-xs font-semibold uppercase tracking-wide text-white/40 hover:text-white transition-colors"
             >
-              Decorator Login
+              Login
             </Link>
+            <button
+              onClick={toggleCurrency}
+              className="flex items-center gap-1.5 py-2.5 font-subheading text-xs font-semibold tracking-widest border border-white/20 hover:border-brand-red transition-colors px-2 w-fit"
+              aria-label="Toggle currency"
+            >
+              <ArrowLeftRight className="w-3 h-3" />
+              {currency}
+            </button>
             <Link
               href="/catalog"
               onClick={() => setMobileOpen(false)}
