@@ -60,11 +60,11 @@ export default function LoginPage() {
         <div className="text-center mb-10">
           <Link href="/" className="inline-block">
             <Image
-              src="/zillions-logo.svg"
+              src="/zillions logo white.png"
               alt="Zillions"
-              width={160}
-              height={44}
-              className="h-10 w-auto mx-auto"
+              width={200}
+              height={54}
+              className="h-12 w-auto mx-auto"
             />
           </Link>
         </div>
