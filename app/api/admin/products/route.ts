@@ -48,6 +48,8 @@ export async function POST(req: NextRequest) {
       description: description ?? "",
       is_active: true,
       sanmar_style: null,
+      base_price: 0,
+      synced_at: null,
     })
     .select()
     .single();
