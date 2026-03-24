@@ -18,6 +18,7 @@ export interface EmbroideryConfig {
   locations: PrintLocation[];
   printSize: PrintSize;
   quantity: number;
+  threadColors?: number;        // 1–8+; affects per-piece surcharge
 }
 
 export interface DTFConfig {
@@ -25,6 +26,7 @@ export interface DTFConfig {
   locations: PrintLocation[];
   printSize: PrintSize;
   quantity: number;
+  colorCount?: number;          // number of ink colors; affects multiplier (default: full color)
 }
 
 export interface DTGConfig {
@@ -32,6 +34,7 @@ export interface DTGConfig {
   locations: PrintLocation[];
   printSize: PrintSize;
   quantity: number;
+  dtgShirtType?: "light" | "colored"; // shirt color type; affects pricing (default: "light")
 }
 
 export type DecorationConfig =

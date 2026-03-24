@@ -132,6 +132,24 @@ export default async function AdminPage() {
             >
               Edit Base Pricing
             </Link>
+            <Link
+              href="/admin/invoices"
+              className="px-4 py-2 bg-brand-black text-white font-subheading text-xs font-semibold uppercase tracking-wide hover:bg-brand-red transition-colors"
+            >
+              Invoices
+            </Link>
+            <Link
+              href="/admin/products"
+              className="px-4 py-2 bg-brand-black text-white font-subheading text-xs font-semibold uppercase tracking-wide hover:bg-brand-red transition-colors"
+            >
+              Manage Products
+            </Link>
+            <Link
+              href="/admin/customers"
+              className="px-4 py-2 bg-brand-black text-white font-subheading text-xs font-semibold uppercase tracking-wide hover:bg-brand-red transition-colors"
+            >
+              Import Customers
+            </Link>
           </div>
         </section>
       </div>
