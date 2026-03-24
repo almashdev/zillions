@@ -87,12 +87,12 @@ export function CanvasEditor({ product, printAreas, tenantPricing, tenantId }: C
       return { ...base, method: "screen_print", colorCount };
     }
     if (printMethod === "embroidery") {
-      return { ...base, method: "embroidery", stitchCount };
+      return { ...base, method: "embroidery", stitchCount, threadColors };
     }
     if (printMethod === "dtf") {
-      return { ...base, method: "dtf" };
+      return { ...base, method: "dtf", colorCount };
     }
-    return { ...base, method: "dtg" };
+    return { ...base, method: "dtg", dtgShirtType: "light" as const };
   })();
 
   const priceBreakdown = calculateLineItemPrice(

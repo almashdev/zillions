@@ -4,7 +4,7 @@ import { createContext, useContext, useState, useEffect, useCallback } from "rea
 
 type Currency = "CAD" | "USD";
 
-const CAD_TO_USD_RATE = 0.73;
+const FALLBACK_RATE = 0.73;
 const STORAGE_KEY = "zillions_currency";
 
 interface CurrencyContextValue {
@@ -18,7 +18,9 @@ const CurrencyCtx = createContext<CurrencyContextValue | null>(null);
 
 export function CurrencyProvider({ children }: { children: React.ReactNode }) {
   const [currency, setCurrency] = useState<Currency>("CAD");
+  const [rate, setRate] = useState<number>(FALLBACK_RATE);
 
+  // Restore persisted currency preference
   useEffect(() => {
     try {
       const stored = localStorage.getItem(STORAGE_KEY);
@@ -28,6 +30,23 @@ export function CurrencyProvider({ children }: { children: React.ReactNode }) {
     } catch {
       // localStorage unavailable; use default
     }
+  }, []);
+
+  // Fetch live CAD→USD rate (already includes 2.5% fee markup from API)
+  useEffect(() => {
+    fetch("/api/exchange-rate")
+      .then((res) => {
+        if (!res.ok) throw new Error("Failed to fetch exchange rate");
+        return res.json();
+      })
+      .then((data: { rate: number }) => {
+        if (typeof data.rate === "number" && !isNaN(data.rate)) {
+          setRate(data.rate);
+        }
+      })
+      .catch(() => {
+        // Keep fallback rate on error
+      });
   }, []);
 
   const toggleCurrency = useCallback(() => {
@@ -51,18 +70,18 @@ export function CurrencyProvider({ children }: { children: React.ReactNode }) {
           currencyDisplay: "narrowSymbol",
         }).format(amount);
       }
-      const usdAmount = amount * CAD_TO_USD_RATE;
+      const usdAmount = amount * rate;
       return new Intl.NumberFormat("en-US", {
         style: "currency",
         currency: "USD",
         currencyDisplay: "narrowSymbol",
       }).format(usdAmount);
     },
-    [currency]
+    [currency, rate]
   );
 
   return (
-    <CurrencyCtx.Provider value={{ currency, rate: CAD_TO_USD_RATE, toggleCurrency, formatPrice }}>
+    <CurrencyCtx.Provider value={{ currency, rate, toggleCurrency, formatPrice }}>
       {children}
     </CurrencyCtx.Provider>
   );
