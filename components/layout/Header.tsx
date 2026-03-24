@@ -146,13 +146,6 @@ export function Header() {
             )}
 
             <Link
-              href="/account/orders"
-              className="px-4 py-2 font-subheading text-xs font-semibold tracking-wide uppercase text-white/40 hover:text-white transition-colors"
-            >
-              My Orders
-            </Link>
-
-            <Link
               href="/account/login"
               className="px-4 py-2 font-subheading text-xs font-semibold tracking-wide uppercase text-white/40 hover:text-white transition-colors"
             >
@@ -261,13 +254,6 @@ export function Header() {
                 For Print Shops
               </Link>
             )}
-            <Link
-              href="/account/orders"
-              onClick={() => setMobileOpen(false)}
-              className="block py-2.5 font-subheading text-xs font-semibold uppercase tracking-wide text-white/40 hover:text-white transition-colors"
-            >
-              My Orders
-            </Link>
             <Link
               href="/account/login"
               onClick={() => setMobileOpen(false)}

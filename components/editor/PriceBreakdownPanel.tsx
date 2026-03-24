@@ -1,7 +1,7 @@
 "use client";
 
 import type { PriceBreakdown } from "@/lib/pricing/types";
-import { formatCADFromDollars } from "@/lib/utils";
+import { useCurrency } from "@/lib/currency/context";
 import { Truck } from "lucide-react";
 
 interface PriceBreakdownPanelProps {
@@ -23,22 +23,23 @@ export function PriceBreakdownPanel({
   minDays,
   maxDays,
 }: PriceBreakdownPanelProps) {
+  const { formatPrice } = useCurrency();
   return (
     <div className="border border-brand-grey-dark p-4 bg-brand-grey">
       {/* Line items */}
       <div className="space-y-2">
         <div className="flex justify-between font-body text-sm">
           <span className="text-brand-black/60">
-            Garment ({quantity} × {formatCADFromDollars(breakdown.garmentUnitPrice)})
+            Garment ({quantity} × {formatPrice(breakdown.garmentUnitPrice)})
           </span>
           <span className="font-semibold">
-            {formatCADFromDollars(breakdown.garmentUnitPrice * quantity)}
+            {formatPrice(breakdown.garmentUnitPrice * quantity)}
           </span>
         </div>
 
         <div className="flex justify-between font-body text-sm">
           <span className="text-brand-black/60">
-            Decoration ({quantity} × {formatCADFromDollars(breakdown.decorationPricePerPiece)})
+            Decoration ({quantity} × {formatPrice(breakdown.decorationPricePerPiece)})
             {breakdown.speedMultiplier !== 1 && (
               <span className="ml-1 text-brand-black/40">
                 ×{breakdown.speedMultiplier}
@@ -46,14 +47,14 @@ export function PriceBreakdownPanel({
             )}
           </span>
           <span className="font-semibold">
-            {formatCADFromDollars(breakdown.decorationPricePerPiece * quantity)}
+            {formatPrice(breakdown.decorationPricePerPiece * quantity)}
           </span>
         </div>
 
         {breakdown.setupFees > 0 && (
           <div className="flex justify-between font-body text-sm">
             <span className="text-brand-black/60">Setup fees</span>
-            <span className="font-semibold">{formatCADFromDollars(breakdown.setupFees)}</span>
+            <span className="font-semibold">{formatPrice(breakdown.setupFees)}</span>
           </div>
         )}
 
@@ -62,12 +63,12 @@ export function PriceBreakdownPanel({
             Subtotal
           </span>
           <span className="font-semibold text-base">
-            {formatCADFromDollars(breakdown.lineTotal)}
+            {formatPrice(breakdown.lineTotal)}
           </span>
         </div>
 
         <div className="flex justify-between font-body text-xs text-brand-black/40">
-          <span>{formatCADFromDollars(breakdown.unitPrice)}/pc (incl. decoration)</span>
+          <span>{formatPrice(breakdown.unitPrice)}/pc (incl. decoration)</span>
           <span>Est. delivery: {minDays}–{maxDays} business days</span>
         </div>
       </div>
@@ -81,7 +82,7 @@ export function PriceBreakdownPanel({
               <span className="text-green-700 font-semibold">Free shipping unlocked!</span>
             ) : (
               <span>
-                {formatCADFromDollars(shippingStatus.amountUntilFree)} more for free shipping
+                {formatPrice(shippingStatus.amountUntilFree)} more for free shipping
               </span>
             )}
           </div>

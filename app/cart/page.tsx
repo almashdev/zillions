@@ -4,12 +4,13 @@ import Link from "next/link";
 import Image from "next/image";
 import { useCartStore } from "@/lib/cart/cartStore";
 import { StorefrontLayout } from "@/components/layout/StorefrontLayout";
-import { formatCADFromDollars } from "@/lib/utils";
 import { getShippingStatus } from "@/lib/pricing/engine";
+import { useCurrency } from "@/lib/currency/context";
 import { Trash2, ArrowRight, Truck } from "lucide-react";
 
 export default function CartPage() {
   const { items, removeItem, updateQuantity, subtotal } = useCartStore();
+  const { formatPrice } = useCurrency();
   const sub = subtotal();
   const shippingStatus = getShippingStatus(sub);
   const shipping = shippingStatus.isFreeShipping ? 0 : 25;
@@ -109,15 +110,15 @@ export default function CartPage() {
                   {/* Price */}
                   <div className="text-right flex-shrink-0">
                     <p className="font-subheading text-sm font-semibold">
-                      {formatCADFromDollars(item.lineTotal)}
+                      {formatPrice(item.lineTotal)}
                     </p>
                     {item.setupFees > 0 && (
                       <p className="font-body text-xs text-brand-black/40 mt-0.5">
-                        incl. {formatCADFromDollars(item.setupFees)} setup
+                        incl. {formatPrice(item.setupFees)} setup
                       </p>
                     )}
                     <p className="font-body text-xs text-brand-black/40 mt-0.5">
-                      {formatCADFromDollars(item.unitPrice)}/pc
+                      {formatPrice(item.unitPrice)}/pc
                     </p>
                   </div>
                 </div>
@@ -134,12 +135,12 @@ export default function CartPage() {
                 <div className="space-y-2.5 text-sm font-body">
                   <div className="flex justify-between">
                     <span className="text-brand-black/60">Subtotal</span>
-                    <span className="font-semibold">{formatCADFromDollars(sub)}</span>
+                    <span className="font-semibold">{formatPrice(sub)}</span>
                   </div>
                   <div className="flex justify-between">
                     <span className="text-brand-black/60">Shipping</span>
                     <span className={shippingStatus.isFreeShipping ? "text-green-700 font-semibold" : "font-semibold"}>
-                      {shippingStatus.isFreeShipping ? "Free" : formatCADFromDollars(shipping)}
+                      {shippingStatus.isFreeShipping ? "Free" : formatPrice(shipping)}
                     </span>
                   </div>
                   <div className="flex justify-between pt-3 border-t border-brand-grey-dark">
@@ -147,7 +148,7 @@ export default function CartPage() {
                       Total
                     </span>
                     <span className="font-subheading font-semibold text-lg">
-                      {formatCADFromDollars(total)}
+                      {formatPrice(total)}
                     </span>
                   </div>
                 </div>
@@ -157,7 +158,7 @@ export default function CartPage() {
                   <div className="mt-4">
                     <div className="flex items-center gap-1.5 font-body text-xs text-brand-black/50 mb-1.5">
                       <Truck className="w-3.5 h-3.5" />
-                      {formatCADFromDollars(shippingStatus.amountUntilFree)} more for free shipping
+                      {formatPrice(shippingStatus.amountUntilFree)} more for free shipping
                     </div>
                     <div className="h-1.5 bg-white rounded-full overflow-hidden">
                       <div
