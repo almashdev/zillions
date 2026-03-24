@@ -1,4 +1,5 @@
 import Link from "next/link";
+import Image from "next/image";
 import { StorefrontLayout } from "@/components/layout/StorefrontLayout";
 import { getTenantFromHeaders } from "@/lib/tenant";
 import { ArrowRight, Zap, Clock, Shield, Truck, Layers, Scissors, Film, Shirt } from "lucide-react";
@@ -52,32 +53,48 @@ export default async function HomePage() {
   return (
     <StorefrontLayout>
       {/* HERO */}
-      <section className="bg-brand-black text-white py-28 px-4 text-center relative overflow-hidden"
-        style={{ backgroundImage: "radial-gradient(circle, rgba(255,255,255,0.04) 1px, transparent 1px)", backgroundSize: "28px 28px" }}>
-        <div className="absolute top-0 left-0 w-full h-1 bg-brand-red" />
-        <div className="absolute inset-0 bg-gradient-to-b from-transparent via-transparent to-brand-black/60 pointer-events-none" />
-        <p className="label-red text-brand-red mb-4">Toronto&apos;s Custom Merch House</p>
-        <h1 className="font-display text-7xl md:text-9xl tracking-widest leading-none mb-6">
-          {tenant.name}
-        </h1>
-        <p className="font-subheading text-xl md:text-2xl text-white/70 max-w-xl mx-auto mb-10 tracking-wide">
-          Screen printing, embroidery, DTF &amp; DTG on 900+ products.
-          <br />
-          Your logo on anything. Live price. Instant order.
-        </p>
-        <div className="flex flex-col sm:flex-row gap-4 justify-center">
-          <Link
-            href="/catalog"
-            className="inline-flex items-center gap-2 px-8 py-4 bg-brand-red font-subheading font-semibold uppercase tracking-widest text-sm hover:bg-brand-red-dark transition-colors"
-          >
-            Start Your Order <ArrowRight className="w-4 h-4" />
-          </Link>
-          <Link
-            href="/quote"
-            className="inline-flex items-center gap-2 px-8 py-4 border border-white/30 font-subheading font-semibold uppercase tracking-widest text-sm hover:border-brand-red hover:text-brand-red transition-colors"
-          >
-            Get a Quote
-          </Link>
+      <section className="bg-brand-black text-white py-28 px-4 text-center relative overflow-hidden min-h-[520px] flex flex-col justify-center">
+        {/* Background photo */}
+        <Image
+          src="https://images.unsplash.com/photo-1558618666-fcd25c85cd64?auto=format&fit=crop&w=1920&q=80"
+          alt=""
+          fill
+          className="object-cover opacity-20"
+          priority
+          sizes="100vw"
+        />
+        <div className="absolute top-0 left-0 w-full h-1 bg-brand-red z-10" />
+        <div className="absolute inset-0 bg-gradient-to-b from-brand-black/60 via-transparent to-brand-black/80 z-10" />
+        <div className="relative z-20">
+          <p className="label-red text-brand-red mb-4">Toronto&apos;s Custom Merch House</p>
+          {tenant.is_zillions ? (
+            <div className="flex justify-center mb-6">
+              <Image src="/zillions-logo.svg" alt="Zillions" width={320} height={80} className="h-20 w-auto" />
+            </div>
+          ) : (
+            <h1 className="font-display text-7xl md:text-9xl tracking-widest leading-none mb-6">
+              {tenant.name}
+            </h1>
+          )}
+          <p className="font-subheading text-xl md:text-2xl text-white/70 max-w-xl mx-auto mb-10 tracking-wide">
+            Screen printing, embroidery, DTF &amp; DTG on 900+ products.
+            <br />
+            Your logo on anything. Live price. Instant order.
+          </p>
+          <div className="flex flex-col sm:flex-row gap-4 justify-center">
+            <Link
+              href="/catalog"
+              className="inline-flex items-center gap-2 px-8 py-4 bg-brand-red font-subheading font-semibold uppercase tracking-widests text-sm hover:bg-brand-red-dark transition-colors"
+            >
+              Start Your Order <ArrowRight className="w-4 h-4" />
+            </Link>
+            <Link
+              href="/quote"
+              className="inline-flex items-center gap-2 px-8 py-4 border border-white/30 font-subheading font-semibold uppercase tracking-widest text-sm hover:border-brand-red hover:text-brand-red transition-colors"
+            >
+              Get a Quote
+            </Link>
+          </div>
         </div>
       </section>
 
