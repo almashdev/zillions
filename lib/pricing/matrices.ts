@@ -108,43 +108,161 @@ export const EMBROIDERY_DIGITIZING_BASE = 90.0;
 /** Digitizing per 1,000 stitches above 8,000 — customer-facing */
 export const EMBROIDERY_DIGITIZING_PER_1K_ABOVE_8K = 7.0;
 
+/**
+ * Thread color surcharge per piece per location.
+ * Applied in addition to the base embroidery rate.
+ * 1-3 colors: no surcharge; 4-5: +$1.00; 6-7: +$1.75; 8+: +$2.50
+ */
+export const EMBROIDERY_THREAD_COLOR_SURCHARGE: ReadonlyArray<{
+  minColors: number;
+  maxColors: number | null;
+  surchargePerPiecePerLocation: number;
+}> = [
+  { minColors: 1, maxColors: 3, surchargePerPiecePerLocation: 0.0 },
+  { minColors: 4, maxColors: 5, surchargePerPiecePerLocation: 1.0 },
+  { minColors: 6, maxColors: 7, surchargePerPiecePerLocation: 1.75 },
+  { minColors: 8, maxColors: null, surchargePerPiecePerLocation: 2.5 },
+];
+
 // ─── DTF ─────────────────────────────────────────────────────────────────
 
 /**
- * DTF per-side per-piece rates.
- * Customer-facing.
+ * DTF per-side per-piece rates by qty tier and print size.
+ * Customer-facing. Apply DTF_COLOR_MULTIPLIERS on top of these base rates.
+ *
+ * Sizes: small (≤5×5), medium (5×5–10×10), large (10×10–14×15), xl (14×15+)
+ * "custom" maps to "xl" as the largest size fallback.
  */
-export const DTF_RATES: ReadonlyArray<{
+export const DTF_RATES_BY_SIZE: ReadonlyArray<{
   minQty: number;
   maxQty: number | null;
-  pricePerSide: number;
+  bySize: Readonly<Record<"small" | "medium" | "large" | "xl", number>>;
 }> = [
-  { minQty: 1, maxQty: 23, pricePerSide: 8.0 },
-  { minQty: 24, maxQty: 49, pricePerSide: 6.5 },
-  { minQty: 50, maxQty: 99, pricePerSide: 5.5 },
-  { minQty: 100, maxQty: 249, pricePerSide: 4.5 },
-  { minQty: 250, maxQty: 499, pricePerSide: 3.5 },
-  { minQty: 500, maxQty: null, pricePerSide: 2.5 },
+  {
+    minQty: 1,
+    maxQty: 23,
+    bySize: { small: 5.0, medium: 7.0, large: 9.0, xl: 12.0 },
+  },
+  {
+    minQty: 24,
+    maxQty: 49,
+    bySize: { small: 4.0, medium: 5.5, large: 7.5, xl: 10.0 },
+  },
+  {
+    minQty: 50,
+    maxQty: 99,
+    bySize: { small: 3.5, medium: 4.5, large: 6.0, xl: 8.0 },
+  },
+  {
+    minQty: 100,
+    maxQty: 249,
+    bySize: { small: 3.0, medium: 3.5, large: 5.0, xl: 7.0 },
+  },
+  {
+    minQty: 250,
+    maxQty: 499,
+    bySize: { small: 2.5, medium: 3.0, large: 4.0, xl: 6.0 },
+  },
+  {
+    minQty: 500,
+    maxQty: null,
+    bySize: { small: 2.0, medium: 2.5, large: 3.5, xl: 5.0 },
+  },
+];
+
+/**
+ * DTF color count multipliers applied on top of the base size rate.
+ * colorCount thresholds: 1, 2-3, 4-6, 7+ (full color)
+ */
+export const DTF_COLOR_MULTIPLIERS: ReadonlyArray<{
+  minColors: number;
+  maxColors: number | null;
+  multiplier: number;
+}> = [
+  { minColors: 1, maxColors: 1, multiplier: 1.0 },
+  { minColors: 2, maxColors: 3, multiplier: 1.15 },
+  { minColors: 4, maxColors: 6, multiplier: 1.3 },
+  { minColors: 7, maxColors: null, multiplier: 1.5 }, // full color
 ];
 
 // ─── DTG ─────────────────────────────────────────────────────────────────
 
 /**
- * DTG per-side per-piece rates.
- * Customer-facing.
+ * DTG per-side per-piece rates by qty tier, print size, and shirt type.
+ * Customer-facing (2× Zillions 2021 sheet).
+ *
+ * Sizes: small (≤5×5), medium (5×5–10×10), large (10×10–14×15), xl (14×15+)
+ * "custom" maps to "xl" as the largest size fallback.
  */
-export const DTG_RATES: ReadonlyArray<{
-  minQty: number;
-  maxQty: number | null;
-  pricePerSide: number;
-}> = [
-  { minQty: 1, maxQty: 23, pricePerSide: 10.0 },
-  { minQty: 24, maxQty: 49, pricePerSide: 8.0 },
-  { minQty: 50, maxQty: 99, pricePerSide: 6.5 },
-  { minQty: 100, maxQty: 249, pricePerSide: 5.5 },
-  { minQty: 250, maxQty: 499, pricePerSide: 4.5 },
-  { minQty: 500, maxQty: null, pricePerSide: 3.5 },
-];
+export const DTG_RATES_BY_SIZE: Readonly<{
+  light: ReadonlyArray<{
+    minQty: number;
+    maxQty: number | null;
+    bySize: Readonly<Record<"small" | "medium" | "large" | "xl", number>>;
+  }>;
+  colored: ReadonlyArray<{
+    minQty: number;
+    maxQty: number | null;
+    bySize: Readonly<Record<"small" | "medium" | "large" | "xl", number>>;
+  }>;
+}> = {
+  light: [
+    {
+      minQty: 1,
+      maxQty: 10,
+      bySize: { small: 12.0, medium: 20.0, large: 24.0, xl: 32.6 },
+    },
+    {
+      minQty: 11,
+      maxQty: 23,
+      bySize: { small: 10.0, medium: 16.0, large: 19.0, xl: 27.4 },
+    },
+    {
+      minQty: 24,
+      maxQty: 47,
+      bySize: { small: 8.0, medium: 12.0, large: 15.0, xl: 23.4 },
+    },
+    {
+      minQty: 48,
+      maxQty: 144,
+      bySize: { small: 7.0, medium: 10.0, large: 13.0, xl: 21.4 },
+    },
+    {
+      // 145+ → use 48-144 rates as fallback
+      minQty: 145,
+      maxQty: null,
+      bySize: { small: 7.0, medium: 10.0, large: 13.0, xl: 21.4 },
+    },
+  ],
+  colored: [
+    {
+      minQty: 1,
+      maxQty: 10,
+      bySize: { small: 19.0, medium: 31.0, large: 35.0, xl: 44.0 },
+    },
+    {
+      minQty: 11,
+      maxQty: 23,
+      bySize: { small: 15.0, medium: 25.0, large: 30.0, xl: 38.4 },
+    },
+    {
+      minQty: 24,
+      maxQty: 47,
+      bySize: { small: 14.0, medium: 23.0, large: 25.0, xl: 33.6 },
+    },
+    {
+      minQty: 48,
+      maxQty: 144,
+      bySize: { small: 13.0, medium: 19.0, large: 21.0, xl: 29.6 },
+    },
+    {
+      // 145+ → use 48-144 rates as fallback
+      minQty: 145,
+      maxQty: null,
+      bySize: { small: 13.0, medium: 19.0, large: 21.0, xl: 29.6 },
+    },
+  ],
+};
 
 // ─── GARMENT BASE COSTS ───────────────────────────────────────────────────
 // Placeholder until SanMar API pricing is connected.

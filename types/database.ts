@@ -113,6 +113,18 @@ export interface Database {
         Update: Partial<ChatSessionInsert>;
         Relationships: [];
       };
+      invoices: {
+        Row: Invoice;
+        Insert: InvoiceInsert;
+        Update: Partial<InvoiceInsert>;
+        Relationships: [];
+      };
+      imported_customers: {
+        Row: ImportedCustomer;
+        Insert: ImportedCustomerInsert;
+        Update: Partial<ImportedCustomerInsert>;
+        Relationships: [];
+      };
     };
     Views: { [K in never]: never };
     Functions: { [K in never]: never };
@@ -407,6 +419,46 @@ export type ChatSessionInsert = Omit<
   ChatSession,
   "id" | "created_at" | "updated_at"
 >;
+
+// ─── Invoice ────────────────────────────────────────────────────────────────
+
+export type InvoiceLineItem = {
+  description: string;
+  amount: number;
+};
+
+export type Invoice = {
+  id: string;
+  tenant_id: string;
+  created_by: string | null;
+  client_name: string;
+  client_email: string;
+  line_items: InvoiceLineItem[];
+  notes: string | null;
+  total_cad: number;
+  status: "unpaid" | "paid";
+  payment_method: string | null;
+  paid_at: string | null;
+  created_at: string;
+  updated_at: string;
+};
+
+export type InvoiceInsert = Omit<Invoice, "id" | "created_at" | "updated_at" | "paid_at"> & { paid_at?: string | null };
+
+// ─── Imported Customer ───────────────────────────────────────────────────────
+
+export type ImportedCustomer = {
+  id: string;
+  tenant_id: string;
+  imported_by: string | null;
+  email: string;
+  name: string | null;
+  phone: string | null;
+  notes: string | null;
+  created_at: string;
+};
+
+export type ImportedCustomerInsert = Omit<ImportedCustomer, "id" | "created_at">;
 
 // ─── Tenant Context (used throughout the app) ──────────────────────────────
 

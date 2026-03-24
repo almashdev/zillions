@@ -9,9 +9,9 @@ export const metadata = {
 };
 
 const TIERS = [
-  { qty: "1-98", s5k: "$9.00", s7k: "$11.00", s10k: "$14.00" },
-  { qty: "99-499", s5k: "$8.00", s7k: "$10.00", s10k: "$13.00" },
-  { qty: "500+", s5k: "$7.00", s7k: "$9.00", s10k: "$12.00" },
+  { qty: "1-98", s5k: "$9.00", s7k: "$11.00", s10k: "$14.00", s15k: "$18.00" },
+  { qty: "99-499", s5k: "$8.00", s7k: "$10.00", s10k: "$13.00", s15k: "$16.00" },
+  { qty: "500+", s5k: "$7.00", s7k: "$9.00", s10k: "$12.00", s15k: "$14.00" },
 ];
 
 const PROS = [
@@ -26,8 +26,10 @@ const NOTES = [
   "Digitizing fee: $90 up to 8,000 stitches",
   "Above 8k stitches: +$7 per 1,000 additional",
   "Digitizing is a one-time fee per design",
-  "Small print: ~5,000 stitches typical",
-  "Full chest/back: 12,000+ stitches",
+  "Small logo: ~5,000 stitches typical",
+  "Left chest print: ~8,000–10,000 stitches",
+  "Full chest/back: 12,000–20,000 stitches",
+  "More thread colors add a per-piece surcharge",
 ];
 
 export default function EmbroideryPage() {
@@ -36,7 +38,7 @@ export default function EmbroideryPage() {
       {/* Hero */}
       <section className="bg-brand-black text-white py-20 px-4 relative overflow-hidden min-h-[420px] flex flex-col justify-center">
         <Image
-          src="https://images.unsplash.com/photo-1617551307578-7f1e3e498938?auto=format&fit=crop&w=1920&q=80"
+          src="https://images.unsplash.com/photo-1558618666-fcd25c85cd64?auto=format&fit=crop&w=1920&q=80"
           alt="Embroidery work"
           fill
           className="object-cover opacity-20"
@@ -104,9 +106,10 @@ export default function EmbroideryPage() {
               <thead>
                 <tr className="bg-brand-black text-white">
                   <th className="text-left px-4 py-3 font-subheading text-xs uppercase tracking-widest">Quantity</th>
-                  <th className="px-4 py-3 font-subheading text-xs uppercase tracking-widest">5,000 Stitches</th>
-                  <th className="px-4 py-3 font-subheading text-xs uppercase tracking-widest">7,000 Stitches</th>
-                  <th className="px-4 py-3 font-subheading text-xs uppercase tracking-widest">10,000 Stitches</th>
+                  <th className="px-4 py-3 font-subheading text-xs uppercase tracking-widest">5k Stitches</th>
+                  <th className="px-4 py-3 font-subheading text-xs uppercase tracking-widest">7k Stitches</th>
+                  <th className="px-4 py-3 font-subheading text-xs uppercase tracking-widest">10k Stitches</th>
+                  <th className="px-4 py-3 font-subheading text-xs uppercase tracking-widest">15k Stitches</th>
                 </tr>
               </thead>
               <tbody>
@@ -116,6 +119,7 @@ export default function EmbroideryPage() {
                     <td className="px-4 py-3 font-body text-sm text-center">{row.s5k}</td>
                     <td className="px-4 py-3 font-body text-sm text-center">{row.s7k}</td>
                     <td className="px-4 py-3 font-body text-sm text-center">{row.s10k}</td>
+                    <td className="px-4 py-3 font-body text-sm text-center">{row.s15k}</td>
                   </tr>
                 ))}
               </tbody>
