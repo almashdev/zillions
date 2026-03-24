@@ -9,12 +9,12 @@ export const metadata = {
 };
 
 const TIERS = [
-  { qty: "1-23", colors1: "$3.90", colors2: "$4.90", colors3: "$5.90", colors4: "$6.90" },
-  { qty: "24-49", colors1: "$3.50", colors2: "$4.00", colors3: "$4.50", colors4: "$5.00" },
-  { qty: "50-99", colors1: "$3.00", colors2: "$3.50", colors3: "$4.00", colors4: "$4.50" },
-  { qty: "100-249", colors1: "$2.50", colors2: "$3.00", colors3: "$3.50", colors4: "$4.00" },
-  { qty: "250-499", colors1: "$2.00", colors2: "$2.50", colors3: "$3.00", colors4: "$3.50" },
-  { qty: "500+", colors1: "$1.50", colors2: "$1.80", colors3: "$2.10", colors4: "$2.40" },
+  { qty: "1-23", colors1: "$7.80", colors2: "$9.80", colors3: "$11.80", colors4: "$13.80" },
+  { qty: "24-49", colors1: "$7.00", colors2: "$8.00", colors3: "$9.00", colors4: "$10.00" },
+  { qty: "50-99", colors1: "$6.00", colors2: "$7.00", colors3: "$8.00", colors4: "$9.00" },
+  { qty: "100-249", colors1: "$5.00", colors2: "$6.00", colors3: "$7.00", colors4: "$8.00" },
+  { qty: "250-499", colors1: "$4.00", colors2: "$5.00", colors3: "$6.00", colors4: "$7.00" },
+  { qty: "500+", colors1: "$3.00", colors2: "$3.60", colors3: "$4.20", colors4: "$4.80" },
 ];
 
 const PROS = [

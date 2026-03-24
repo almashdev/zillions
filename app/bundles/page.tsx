@@ -1,7 +1,7 @@
 import Link from "next/link";
 import Image from "next/image";
 import { StorefrontLayout } from "@/components/layout/StorefrontLayout";
-import { ArrowRight, Package, Package2, PackagePlus, PackageCheck, PackageOpen, PackageSearch, Check } from "lucide-react";
+import { ArrowRight, Users, Layers, CalendarDays, Sparkles, Gift, Crown, Check } from "lucide-react";
 
 export const metadata = {
   title: "Bundles and Packages | Zillions",
@@ -42,7 +42,7 @@ const BUNDLES: Bundle[] = [
     priceCAD: 649,
     badge: "Most Popular",
     highlight: true,
-    BundleIcon: Package,
+    BundleIcon: Users,
   },
   {
     id: "full-team",
@@ -55,7 +55,7 @@ const BUNDLES: Bundle[] = [
     ],
     totalPieces: 75,
     priceCAD: 1249,
-    BundleIcon: PackagePlus,
+    BundleIcon: Layers,
   },
   {
     id: "event-pack",
@@ -68,7 +68,7 @@ const BUNDLES: Bundle[] = [
     totalPieces: 100,
     priceCAD: 999,
     badge: "Best Value",
-    BundleIcon: Package2,
+    BundleIcon: CalendarDays,
   },
   {
     id: "merch-drop",
@@ -81,7 +81,7 @@ const BUNDLES: Bundle[] = [
     ],
     totalPieces: 100,
     priceCAD: 1599,
-    BundleIcon: PackageOpen,
+    BundleIcon: Sparkles,
   },
   {
     id: "corporate-gift",
@@ -93,7 +93,7 @@ const BUNDLES: Bundle[] = [
     ],
     totalPieces: 50,
     priceCAD: 849,
-    BundleIcon: PackageCheck,
+    BundleIcon: Gift,
   },
   {
     id: "all-in",
@@ -107,7 +107,7 @@ const BUNDLES: Bundle[] = [
     totalPieces: 150,
     priceCAD: 2499,
     badge: "Lowest Per-Piece",
-    BundleIcon: PackageSearch,
+    BundleIcon: Crown,
   },
 ];
 
@@ -203,8 +203,8 @@ export default function BundlesPage() {
 
                 <div className="p-6 flex-1">
                   <div className="flex items-center gap-3 mb-4">
-                    <div className="w-10 h-10 bg-brand-black flex items-center justify-center flex-shrink-0">
-                      <bundle.BundleIcon className="w-5 h-5 text-brand-red" />
+                    <div className="w-14 h-14 bg-brand-black flex items-center justify-center flex-shrink-0">
+                      <bundle.BundleIcon className="w-7 h-7 text-brand-red" />
                     </div>
                     <div>
                       <h3 className="font-display text-xl tracking-widest">{bundle.name}</h3>

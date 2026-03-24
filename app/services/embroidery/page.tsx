@@ -9,9 +9,9 @@ export const metadata = {
 };
 
 const TIERS = [
-  { qty: "1-98", s5k: "$9.00", s7k: "$11.00", s10k: "$14.00", s15k: "$18.00" },
-  { qty: "99-499", s5k: "$8.00", s7k: "$10.00", s10k: "$13.00", s15k: "$16.00" },
-  { qty: "500+", s5k: "$7.00", s7k: "$9.00", s10k: "$12.00", s15k: "$14.00" },
+  { qty: "1-98", s5k: "$18.00", s7k: "$22.00", s10k: "$28.00", s15k: "$36.00" },
+  { qty: "99-499", s5k: "$16.00", s7k: "$20.00", s10k: "$26.00", s15k: "$32.00" },
+  { qty: "500+", s5k: "$14.00", s7k: "$18.00", s10k: "$24.00", s15k: "$28.00" },
 ];
 
 const PROS = [
@@ -38,8 +38,8 @@ export default function EmbroideryPage() {
       {/* Hero */}
       <section className="bg-brand-black text-white py-20 px-4 relative overflow-hidden min-h-[420px] flex flex-col justify-center">
         <Image
-          src="https://images.unsplash.com/photo-1558618666-fcd25c85cd64?auto=format&fit=crop&w=1920&q=80"
-          alt="Embroidery work"
+          src="https://images.unsplash.com/photo-1620799140408-edc6dcb6d633?auto=format&fit=crop&w=1920&q=80"
+          alt="Embroidery on fabric"
           fill
           className="object-cover opacity-20"
           sizes="100vw"
