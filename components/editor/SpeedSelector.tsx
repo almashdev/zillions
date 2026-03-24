@@ -5,9 +5,9 @@ import { getExpectedDeliveryRange } from "@/lib/pricing/engine";
 import { cn } from "@/lib/utils";
 
 const SPEEDS: { value: SpeedTier; label: string; modifier: string; color: string }[] = [
-  { value: "economy", label: "Economy", modifier: "−10%", color: "text-blue-600" },
+  { value: "economy", label: "Economy", modifier: "−5%", color: "text-blue-600" },
   { value: "standard", label: "Standard", modifier: "Base price", color: "text-brand-black/50" },
-  { value: "rush", label: "Rush", modifier: "+25%", color: "text-orange-600" },
+  { value: "rush", label: "Rush", modifier: "+20%", color: "text-orange-600" },
 ];
 
 interface SpeedSelectorProps {
