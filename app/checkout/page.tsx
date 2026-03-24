@@ -136,6 +136,15 @@ export default function CheckoutPage() {
           items,
           customerEmail: form.email,
           customerName: form.name,
+          customerPhone: form.phone,
+          shippingAddress: {
+            line1: form.addressLine1,
+            line2: form.addressLine2 || undefined,
+            city: form.city,
+            province: form.province,
+            postal_code: form.postalCode,
+            country: "CA",
+          },
         }),
       });
       const data = await res.json();

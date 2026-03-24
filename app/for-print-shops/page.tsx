@@ -13,7 +13,7 @@ const FREE_FEATURES = [
   "Your own pricing configuration",
   "Customer orders dashboard",
   "Payout history via Stripe",
-  "5% platform fee on every order",
+  "7% platform fee on every order",
   '"Powered by Zillions" badge in footer',
 ];
 
@@ -22,7 +22,7 @@ const PAID_FEATURES = [
   "Custom domain (yourshop.com) — zero Zillions branding",
   "Access to Zillions overflow orders",
   "Route orders to other network decorators",
-  "3% platform fee (vs. 5%)",
+  "3% platform fee (vs. 7%)",
   "Priority support",
 ];
 
@@ -139,7 +139,7 @@ export default function ForPrintShopsPage() {
               </span>
             </div>
             <div className="mb-6">
-              <p className="font-display text-5xl tracking-widest">$100</p>
+              <p className="font-display text-5xl tracking-widest">$150</p>
               <p className="font-body text-brand-black/40 text-sm mt-1">per month</p>
             </div>
             <ul className="space-y-3">
