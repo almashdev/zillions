@@ -57,6 +57,7 @@ export function CanvasEditor({ product, printAreas, tenantPricing, tenantId }: C
   ]);
   const [colorCount, setColorCount] = useState(1);
   const [stitchCount, setStitchCount] = useState(8000);
+  const [threadColors, setThreadColors] = useState(2);
   const [printSize, setPrintSize] = useState<PrintSize>("large");
 
   // Auto-adjust stitch count when print size changes in embroidery mode
@@ -219,6 +220,7 @@ export function CanvasEditor({ product, printAreas, tenantPricing, tenantId }: C
         specs: {
           color_count: printMethod === "screen_print" ? colorCount : undefined,
           stitch_count: printMethod === "embroidery" ? stitchCount : undefined,
+          thread_colors: printMethod === "embroidery" ? threadColors : undefined,
           print_size: printSize,
         },
         garmentUnitPrice: priceBreakdown.garmentUnitPrice,
@@ -237,7 +239,7 @@ export function CanvasEditor({ product, printAreas, tenantPricing, tenantId }: C
     }
   }, [
     designFileUrl, selectedLocations, product, selectedColor, selectedSize,
-    quantity, printMethod, colorCount, stitchCount, printSize, priceBreakdown,
+    quantity, printMethod, colorCount, stitchCount, threadColors, printSize, priceBreakdown,
     speedTier, addItem,
   ]);
 
@@ -356,9 +358,33 @@ export function CanvasEditor({ product, printAreas, tenantPricing, tenantId }: C
             <ColorCountSelector value={colorCount} onChange={setColorCount} />
           )}
 
-          {/* Stitch count (embroidery) */}
+          {/* Stitch count + thread colors (embroidery) */}
           {printMethod === "embroidery" && (
-            <StitchCountSelector value={stitchCount} onChange={setStitchCount} />
+            <>
+              <StitchCountSelector value={stitchCount} onChange={setStitchCount} />
+              <div>
+                <p className="font-subheading text-xs font-semibold uppercase tracking-widest text-brand-black/50 mb-2">
+                  Thread Colors: {threadColors}
+                </p>
+                <div className="flex gap-1.5 flex-wrap">
+                  {[1, 2, 3, 4, 5, 6, 7, 8].map((n) => (
+                    <button
+                      key={n}
+                      type="button"
+                      onClick={() => setThreadColors(n)}
+                      className={`w-9 h-9 font-subheading text-sm font-semibold border transition-colors ${
+                        threadColors === n
+                          ? "bg-brand-black text-white border-brand-black"
+                          : "border-brand-grey-dark hover:border-brand-red"
+                      }`}
+                    >
+                      {n}
+                    </button>
+                  ))}
+                </div>
+                <p className="font-body text-xs text-brand-black/40 mt-1">Number of thread colors in your design</p>
+              </div>
+            </>
           )}
 
           {/* Print size */}

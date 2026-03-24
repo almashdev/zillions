@@ -1,6 +1,7 @@
 "use client";
 
-import { useState, useCallback } from "react";
+import { useState, useCallback, useEffect } from "react";
+import { useSearchParams } from "next/navigation";
 import { StorefrontLayout } from "@/components/layout/StorefrontLayout";
 import { formatCADFromDollars } from "@/lib/utils";
 import { calculatePriceRange } from "@/lib/pricing/engine";
@@ -8,6 +9,37 @@ import type { PrintMethod, PrintLocation, SpeedTier } from "@/types/database";
 import type { DecorationConfig, PrintSize } from "@/lib/pricing/types";
 import toast from "react-hot-toast";
 import { CheckCircle, Plus, Trash2 } from "lucide-react";
+
+// Bundle pre-fill configs matching bundles page IDs
+const BUNDLE_PREFILLS: Record<string, Array<Partial<QuoteItem>>> = {
+  "starter-team": [
+    { productType: "t-shirt", productStyle: "25 T-Shirts", quantity: 25, method: "screen_print", colorCount: 2, locations: ["front"] },
+    { productType: "hat-snapback", productStyle: "25 Hats", quantity: 25, method: "embroidery", stitchCount: 8000, threadColors: 2, locations: ["left_chest"] },
+  ],
+  "full-team": [
+    { productType: "t-shirt", productStyle: "25 T-Shirts", quantity: 25, method: "screen_print", colorCount: 2, locations: ["front"] },
+    { productType: "hat-snapback", productStyle: "25 Hats", quantity: 25, method: "embroidery", stitchCount: 8000, threadColors: 2, locations: ["left_chest"] },
+    { productType: "hoodie", productStyle: "25 Hoodies", quantity: 25, method: "embroidery", stitchCount: 8000, threadColors: 2, locations: ["left_chest"] },
+  ],
+  "event-pack": [
+    { productType: "t-shirt", productStyle: "50 T-Shirts", quantity: 50, method: "screen_print", colorCount: 1, locations: ["front"] },
+    { productType: "hat-snapback", productStyle: "50 Hats", quantity: 50, method: "embroidery", stitchCount: 5000, threadColors: 1, locations: ["front"] },
+  ],
+  "merch-drop": [
+    { productType: "t-shirt", productStyle: "50 T-Shirts", quantity: 50, method: "screen_print", colorCount: 3, locations: ["front"] },
+    { productType: "hoodie", productStyle: "25 Hoodies", quantity: 25, method: "screen_print", colorCount: 3, locations: ["front"] },
+    { productType: "hat-snapback", productStyle: "25 Hats", quantity: 25, method: "embroidery", stitchCount: 8000, threadColors: 3, locations: ["front"] },
+  ],
+  "corporate-gift": [
+    { productType: "polo", productStyle: "25 Polo Shirts", quantity: 25, method: "embroidery", stitchCount: 8000, threadColors: 2, locations: ["left_chest"] },
+    { productType: "hat-snapback", productStyle: "25 Hats", quantity: 25, method: "embroidery", stitchCount: 8000, threadColors: 2, locations: ["left_chest"] },
+  ],
+  "all-in": [
+    { productType: "t-shirt", productStyle: "50 T-Shirts", quantity: 50, method: "screen_print", colorCount: 2, locations: ["front"] },
+    { productType: "hoodie", productStyle: "50 Hoodies", quantity: 50, method: "screen_print", colorCount: 2, locations: ["front"] },
+    { productType: "hat-snapback", productStyle: "50 Hats", quantity: 50, method: "embroidery", stitchCount: 8000, threadColors: 2, locations: ["left_chest"] },
+  ],
+};
 
 const PRODUCT_TYPES = [
   { value: "t-shirt", label: "T-Shirt" },
@@ -245,10 +277,20 @@ function ItemForm({
 }
 
 export default function QuotePage() {
+  const searchParams = useSearchParams();
   const [submitted, setSubmitted] = useState(false);
   const [submitting, setSubmitting] = useState(false);
   const [items, setItems] = useState<QuoteItem[]>([makeItem()]);
   const [contact, setContact] = useState({ name: "", email: "", phone: "", notes: "" });
+
+  // Pre-fill from bundle param
+  useEffect(() => {
+    const bundleId = searchParams.get("bundle");
+    if (bundleId && BUNDLE_PREFILLS[bundleId]) {
+      const prefilled = BUNDLE_PREFILLS[bundleId].map((patch) => ({ ...makeItem(), ...patch }));
+      setItems(prefilled);
+    }
+  }, [searchParams]);
 
   const updateItem = useCallback((id: string, updated: QuoteItem) => {
     setItems((prev) => prev.map((it) => (it.id === id ? updated : it)));

@@ -1,5 +1,6 @@
 "use client";
 
+import Image from "next/image";
 import { useState } from "react";
 import { StorefrontLayout } from "@/components/layout/StorefrontLayout";
 import toast from "react-hot-toast";
@@ -93,19 +94,28 @@ export default function ForPrintShopsPage() {
   return (
     <StorefrontLayout>
       {/* Hero */}
-      <section className="bg-brand-black text-white py-24 px-4 text-center relative overflow-hidden"
-        style={{ backgroundImage: "radial-gradient(circle, rgba(255,255,255,0.04) 1px, transparent 1px)", backgroundSize: "28px 28px" }}>
-        <div className="absolute top-0 left-0 w-full h-1 bg-brand-red" />
-        <p className="label-red text-brand-red mb-4">Attention Print Shops</p>
-        <h1 className="font-display text-6xl md:text-8xl tracking-widest mb-6">
-          Run Your Shop
-          <br />
-          On Our Platform
-        </h1>
-        <p className="font-body text-white/60 max-w-xl mx-auto leading-relaxed">
-          We get more orders than we can fulfill. Join the Zillions network and
-          get access to a fully built storefront, your own pricing, and real overflow work.
-        </p>
+      <section className="bg-brand-black text-white py-24 px-4 text-center relative overflow-hidden min-h-[420px] flex flex-col justify-center">
+        <Image
+          src="https://images.unsplash.com/photo-1586880244386-8b3e34c8382c?auto=format&fit=crop&w=1920&q=80"
+          alt="Print shop workshop"
+          fill
+          className="object-cover opacity-20"
+          sizes="100vw"
+        />
+        <div className="absolute top-0 left-0 w-full h-1 bg-brand-red z-10" />
+        <div className="absolute inset-0 bg-gradient-to-b from-brand-black/60 via-transparent to-brand-black/80 z-10" />
+        <div className="relative z-20">
+          <p className="label-red text-brand-red mb-4">Attention Print Shops</p>
+          <h1 className="font-display text-6xl md:text-8xl tracking-widests mb-6">
+            Run Your Shop
+            <br />
+            On Our Platform
+          </h1>
+          <p className="font-body text-white/60 max-w-xl mx-auto leading-relaxed">
+            We get more orders than we can fulfill. Join the Zillions network and
+            get access to a fully built storefront, your own pricing, and real overflow work.
+          </p>
+        </div>
       </section>
 
       {/* Tiers */}
