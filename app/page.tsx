@@ -40,8 +40,8 @@ const CATEGORIES = [
 ];
 
 const TRUST_ITEMS = [
-  { icon: <Zap className="w-5 h-5" />, label: "Rush in 3–5 Days" },
-  { icon: <Clock className="w-5 h-5" />, label: "Standard 7–12 Days" },
+  { icon: <Zap className="w-5 h-5" />, label: "Rush in 7-12 Days" },
+  { icon: <Clock className="w-5 h-5" />, label: "Standard 12-15 Days" },
   { icon: <Shield className="w-5 h-5" />, label: "Quality Guaranteed" },
   { icon: <Truck className="w-5 h-5" />, label: "Free Shipping at $500" },
 ];
@@ -51,7 +51,7 @@ export default async function HomePage() {
 
   return (
     <StorefrontLayout>
-      {/* ── HERO ───────────────────────────────────────────────────────── */}
+      {/* HERO */}
       <section className="bg-brand-black text-white py-28 px-4 text-center relative overflow-hidden">
         <div className="absolute top-0 left-0 w-full h-1 bg-brand-red" />
         <p className="label-red text-brand-red mb-4">Toronto&apos;s Custom Merch House</p>
@@ -59,7 +59,7 @@ export default async function HomePage() {
           {tenant.name}
         </h1>
         <p className="font-subheading text-xl md:text-2xl text-white/70 max-w-xl mx-auto mb-10 tracking-wide">
-          Screen printing, embroidery, DTF &amp; DTG on 700+ products.
+          Screen printing, embroidery, DTF &amp; DTG on 900+ products.
           <br />
           Your logo on anything. Live price. Instant order.
         </p>
@@ -79,7 +79,7 @@ export default async function HomePage() {
         </div>
       </section>
 
-      {/* ── TRUST BAR ──────────────────────────────────────────────────── */}
+      {/* TRUST BAR */}
       <section className="bg-brand-grey border-b border-brand-grey-dark">
         <div className="max-w-7xl mx-auto px-4 py-5">
           <div className="grid grid-cols-2 md:grid-cols-4 gap-4">
@@ -98,7 +98,7 @@ export default async function HomePage() {
         </div>
       </section>
 
-      {/* ── SERVICES ───────────────────────────────────────────────────── */}
+      {/* SERVICES */}
       <section id="services" className="py-24 px-4 max-w-7xl mx-auto">
         <div className="text-center mb-14">
           <p className="label-red mb-3">Decoration Methods</p>
@@ -125,11 +125,11 @@ export default async function HomePage() {
         </div>
       </section>
 
-      {/* ── CATEGORIES ─────────────────────────────────────────────────── */}
+      {/* CATEGORIES */}
       <section className="py-24 px-4 bg-brand-grey">
         <div className="max-w-7xl mx-auto">
           <div className="text-center mb-14">
-            <p className="label-red mb-3">700+ Products</p>
+            <p className="label-red mb-3">900+ Products</p>
             <h2 className="font-display text-5xl md:text-6xl tracking-widest">
               Shop by Category
             </h2>
@@ -155,7 +155,7 @@ export default async function HomePage() {
         </div>
       </section>
 
-      {/* ── HOW IT WORKS ───────────────────────────────────────────────── */}
+      {/* HOW IT WORKS */}
       <section className="py-24 px-4 max-w-7xl mx-auto">
         <div className="text-center mb-14">
           <p className="label-red mb-3">Dead Simple</p>
@@ -165,10 +165,10 @@ export default async function HomePage() {
         </div>
         <div className="grid grid-cols-1 md:grid-cols-4 gap-8">
           {[
-            { step: "01", title: "Pick a Product", desc: "Browse 700+ blanks from SanMar and other suppliers. Filter by type, color, and brand." },
+            { step: "01", title: "Pick a Product", desc: "Browse 900+ blanks. Filter by type, color, and brand." },
             { step: "02", title: "Upload Your Logo", desc: "Drop your file directly onto the product canvas. Drag, resize, and position it exactly where you want it." },
             { step: "03", title: "Set Your Specs", desc: "Choose your print method, locations, color count, quantity, and speed. Price updates live." },
-            { step: "04", title: "Check Out", desc: "Pay securely via Stripe. You get an order confirmation with your full spec and mockup." },
+            { step: "04", title: "Check Out", desc: "Pay securely. You get an order confirmation with your full spec and mockup." },
           ].map((step) => (
             <div key={step.step} className="flex flex-col">
               <span className="font-display text-6xl text-brand-red/20 leading-none">
@@ -185,7 +185,45 @@ export default async function HomePage() {
         </div>
       </section>
 
-      {/* ── FOR PRINT SHOPS (Zillions only) ────────────────────────────── */}
+      {/* ABOUT / HISTORY (Zillions only) */}
+      {tenant.is_zillions && (
+        <section className="py-24 px-4 bg-brand-grey">
+          <div className="max-w-4xl mx-auto">
+            <div className="grid grid-cols-1 md:grid-cols-2 gap-12 items-center">
+              <div>
+                <p className="label-red mb-3">Our Story</p>
+                <h2 className="font-display text-5xl tracking-widest mb-6">
+                  Built in Toronto Since 2017
+                </h2>
+                <p className="font-body text-brand-black/70 leading-relaxed mb-4">
+                  Zillions started in 2017 with a simple idea: make custom merch less of a headache. No back-and-forth quotes that take a week. No minimums that price out small teams. No mystery markups.
+                </p>
+                <p className="font-body text-brand-black/70 leading-relaxed mb-4">
+                  We handle screen printing, embroidery, DTF, and DTG in-house out of our Toronto facility. Seven years later, we&apos;ve decorated hundreds of thousands of pieces for startups, sports teams, restaurants, events, and everything in between.
+                </p>
+                <p className="font-body text-brand-black/70 leading-relaxed">
+                  The platform you&apos;re using right now is how we run it all. Upload your logo, build your order, get an instant price. No salesperson required.
+                </p>
+              </div>
+              <div className="grid grid-cols-2 gap-4">
+                {[
+                  { value: "2017", label: "Year Founded" },
+                  { value: "900+", label: "Products" },
+                  { value: "4", label: "Print Methods" },
+                  { value: "Toronto", label: "Based In" },
+                ].map((stat) => (
+                  <div key={stat.label} className="bg-white border border-brand-grey-dark p-6 text-center">
+                    <p className="font-display text-4xl tracking-widest text-brand-red">{stat.value}</p>
+                    <p className="font-subheading text-xs uppercase tracking-widest text-brand-black/50 mt-2">{stat.label}</p>
+                  </div>
+                ))}
+              </div>
+            </div>
+          </div>
+        </section>
+      )}
+
+      {/* FOR PRINT SHOPS (Zillions only) */}
       {tenant.is_zillions && (
         <section className="py-20 px-4 bg-brand-black text-white">
           <div className="max-w-4xl mx-auto text-center">
@@ -195,7 +233,7 @@ export default async function HomePage() {
             </h2>
             <p className="font-body text-white/70 max-w-xl mx-auto mb-10 leading-relaxed">
               Get a fully branded storefront, your own pricing, and access to overflow orders from Zillions.
-              Free to start. White-label for $100/month.
+              Free to start. White-label for $150/month.
             </p>
             <Link
               href="/for-print-shops"
@@ -207,7 +245,7 @@ export default async function HomePage() {
         </section>
       )}
 
-      {/* ── CTA ────────────────────────────────────────────────────────── */}
+      {/* CTA */}
       <section className="py-24 px-4 text-center border-t border-brand-grey-dark">
         <h2 className="font-display text-5xl md:text-7xl tracking-widest mb-6">
           Ready to Order?
