@@ -1,7 +1,8 @@
 import Link from "next/link";
 import Image from "next/image";
 import { StorefrontLayout } from "@/components/layout/StorefrontLayout";
-import { ArrowRight, Users, Layers, CalendarDays, Sparkles, Gift, Crown, Check } from "lucide-react";
+import { ArrowRight, Package, PackagePlus, Package2, PackageOpen, PackageCheck, PackageSearch, Check } from "lucide-react";
+import { CurrencyPrice } from "@/components/ui/CurrencyPrice";
 
 export const metadata = {
   title: "Bundles and Packages | Zillions",
@@ -42,7 +43,7 @@ const BUNDLES: Bundle[] = [
     priceCAD: 649,
     badge: "Most Popular",
     highlight: true,
-    BundleIcon: Users,
+    BundleIcon: Package,
   },
   {
     id: "full-team",
@@ -55,7 +56,7 @@ const BUNDLES: Bundle[] = [
     ],
     totalPieces: 75,
     priceCAD: 1249,
-    BundleIcon: Layers,
+    BundleIcon: PackagePlus,
   },
   {
     id: "event-pack",
@@ -68,7 +69,7 @@ const BUNDLES: Bundle[] = [
     totalPieces: 100,
     priceCAD: 999,
     badge: "Best Value",
-    BundleIcon: CalendarDays,
+    BundleIcon: Package2,
   },
   {
     id: "merch-drop",
@@ -81,7 +82,7 @@ const BUNDLES: Bundle[] = [
     ],
     totalPieces: 100,
     priceCAD: 1599,
-    BundleIcon: Sparkles,
+    BundleIcon: PackageOpen,
   },
   {
     id: "corporate-gift",
@@ -93,7 +94,7 @@ const BUNDLES: Bundle[] = [
     ],
     totalPieces: 50,
     priceCAD: 849,
-    BundleIcon: Gift,
+    BundleIcon: PackageCheck,
   },
   {
     id: "all-in",
@@ -107,7 +108,7 @@ const BUNDLES: Bundle[] = [
     totalPieces: 150,
     priceCAD: 2499,
     badge: "Lowest Per-Piece",
-    BundleIcon: Crown,
+    BundleIcon: PackageSearch,
   },
 ];
 
@@ -120,9 +121,6 @@ const INCLUDED = [
   "Mix sizes within each product type at no extra cost",
 ];
 
-function formatCAD(n: number) {
-  return new Intl.NumberFormat("en-CA", { style: "currency", currency: "CAD", maximumFractionDigits: 0 }).format(n);
-}
 
 export default function BundlesPage() {
   return (
@@ -231,11 +229,11 @@ export default function BundlesPage() {
                   </div>
 
                   <div className="flex items-baseline gap-2">
-                    <span className="font-display text-4xl tracking-widest">{formatCAD(bundle.priceCAD)}</span>
-                    <span className="font-body text-xs text-brand-black/40">CAD all-in</span>
+                    <CurrencyPrice amount={bundle.priceCAD} className="font-display text-4xl tracking-widest" />
+                    <span className="font-body text-xs text-brand-black/40">all-in</span>
                   </div>
                   <p className="font-body text-xs text-brand-black/40 mt-1">
-                    {formatCAD(Math.round(bundle.priceCAD / bundle.totalPieces))} per piece
+                    <CurrencyPrice amount={Math.round(bundle.priceCAD / bundle.totalPieces)} /> per piece
                   </p>
                 </div>
 

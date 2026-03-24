@@ -4,7 +4,7 @@ import { formatCADFromDollars } from "@/lib/utils";
 import { format } from "date-fns";
 import Link from "next/link";
 
-// Simple admin protection — check user email against the owner's email
+// Simple admin protection - check user email against the owner's email
 const ADMIN_EMAIL = "info@zillions.ca";
 
 export default async function AdminPage() {
@@ -104,7 +104,7 @@ export default async function AdminPage() {
                     <td className="px-4 py-3 font-body text-sm capitalize">{tenant.plan}</td>
                     <td className="px-4 py-3 font-body text-sm">{tenant.platform_fee_pct}%</td>
                     <td className="px-4 py-3 font-body text-xs text-brand-black/40">
-                      {tenant.stripe_account_id ? "✓" : "—"}
+                      {tenant.stripe_account_id ? "✓" : "-"}
                     </td>
                     <td className="px-4 py-3">
                       <span className={`font-body text-xs font-semibold ${tenant.is_active ? "text-green-700" : "text-red-600"}`}>

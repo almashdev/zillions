@@ -23,12 +23,12 @@ const PROS = [
 ];
 
 const NOTES = [
-  "Digitizing fee: $90 up to 8,000 stitches",
-  "Above 8k stitches: +$7 per 1,000 additional",
+  "Digitizing fee: $180 up to 8,000 stitches",
+  "Above 8k stitches: +$14 per 1,000 additional",
   "Digitizing is a one-time fee per design",
   "Small logo: ~5,000 stitches typical",
-  "Left chest print: ~8,000–10,000 stitches",
-  "Full chest/back: 12,000–20,000 stitches",
+  "Left chest print: ~8,000-10,000 stitches",
+  "Full chest/back: 12,000-20,000 stitches",
   "More thread colors add a per-piece surcharge",
 ];
 

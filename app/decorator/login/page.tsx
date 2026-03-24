@@ -45,7 +45,7 @@ export default function LoginPage() {
         return;
       }
 
-      // Regular customer — route to account orders
+      // Regular customer - route to account orders
       router.push("/account/orders");
     } catch (err) {
       toast.error(err instanceof Error ? err.message : "Login failed");

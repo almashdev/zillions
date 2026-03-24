@@ -26,7 +26,7 @@ const PROS = [
 ];
 
 const NOTES = [
-  "Setup fee: $50/colour/location (one-time)",
+  "Setup fee: $100/colour/location (one-time)",
   "Minimum recommended: 24 pieces",
   "Works best on 100% cotton or 50/50 blends",
   "Up to 6 ink colours per location",
@@ -100,7 +100,7 @@ export default function ScreenPrintingPage() {
           <div className="text-center mb-10">
             <p className="label-red mb-3">Transparent Pricing</p>
             <h2 className="font-display text-4xl tracking-widest">Per-Piece Rate (CAD)</h2>
-            <p className="font-body text-sm text-brand-black/50 mt-2">Per location. Setup fee of $50/colour/location added once.</p>
+            <p className="font-body text-sm text-brand-black/50 mt-2">Per location. Setup fee of $100/colour/location added once.</p>
           </div>
           <div className="overflow-x-auto">
             <table className="w-full border-collapse">

@@ -1,4 +1,5 @@
 import Link from "next/link";
+import Image from "next/image";
 import { Instagram, Mail, Phone, MapPin } from "lucide-react";
 import { useTenant } from "@/components/providers/TenantProvider";
 
@@ -22,9 +23,19 @@ export function Footer({ tenant }: { tenant: { name: string; contact_email: stri
 
           {/* Brand */}
           <div className="md:col-span-2">
-            <span className="font-display text-4xl tracking-widest text-brand-red">
-              {tenant.name.toUpperCase()}
-            </span>
+            {tenant.is_zillions ? (
+              <Image
+                src="/zillions logo white.png"
+                alt="Zillions"
+                width={160}
+                height={44}
+                className="h-10 w-auto"
+              />
+            ) : (
+              <span className="font-display text-4xl tracking-widest text-brand-red">
+                {tenant.name.toUpperCase()}
+              </span>
+            )}
             <p className="mt-4 font-body text-sm text-white/60 max-w-xs leading-relaxed">
               Custom merch production house. Screen printing, embroidery, DTF, and DTG. Toronto&apos;s source for quality branded goods.
             </p>
