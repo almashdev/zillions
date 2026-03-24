@@ -9,12 +9,12 @@ export const metadata = {
 };
 
 const TIERS = [
-  { qty: "1-23", price: "$10.00" },
-  { qty: "24-49", price: "$8.00" },
-  { qty: "50-99", price: "$6.50" },
-  { qty: "100-249", price: "$5.50" },
-  { qty: "250-499", price: "$4.50" },
-  { qty: "500+", price: "$3.50" },
+  { qty: "1-23", light: "$20.00", dark: "$23.00" },
+  { qty: "24-49", light: "$16.00", dark: "$19.00" },
+  { qty: "50-99", light: "$13.00", dark: "$16.00" },
+  { qty: "100-249", light: "$11.00", dark: "$14.00" },
+  { qty: "250-499", light: "$9.00", dark: "$12.00" },
+  { qty: "500+", light: "$7.00", dark: "$10.00" },
 ];
 
 const PROS = [
@@ -107,19 +107,22 @@ export default function DTGPage() {
               <thead>
                 <tr className="bg-brand-black text-white">
                   <th className="text-left px-4 py-3 font-subheading text-xs uppercase tracking-widest">Quantity</th>
-                  <th className="px-4 py-3 font-subheading text-xs uppercase tracking-widest">Price Per Side</th>
+                  <th className="px-4 py-3 font-subheading text-xs uppercase tracking-widest">Light Garments</th>
+                  <th className="px-4 py-3 font-subheading text-xs uppercase tracking-widest">Dark / Coloured</th>
                 </tr>
               </thead>
               <tbody>
                 {TIERS.map((row, i) => (
                   <tr key={row.qty} className={i % 2 === 0 ? "bg-white" : "bg-brand-grey"}>
                     <td className="px-4 py-3 font-subheading text-sm font-semibold">{row.qty}</td>
-                    <td className="px-4 py-3 font-body text-sm text-center">{row.price}</td>
+                    <td className="px-4 py-3 font-body text-sm text-center">{row.light}</td>
+                    <td className="px-4 py-3 font-body text-sm text-center">{row.dark}</td>
                   </tr>
                 ))}
               </tbody>
             </table>
           </div>
+          <p className="font-body text-xs text-brand-black/50 mt-3 text-center">Dark/coloured garments require pre-treatment. Price is per side, per piece.</p>
         </div>
       </section>
 

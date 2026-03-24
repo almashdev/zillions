@@ -178,6 +178,19 @@ export default function CheckoutPage() {
         <div className="grid grid-cols-1 lg:grid-cols-2 gap-10">
           {/* Left: customer form */}
           <div>
+            {/* Sign-in prompt */}
+            <div className="mb-6 p-4 border border-brand-grey-dark bg-brand-grey flex items-center justify-between gap-4">
+              <p className="font-body text-sm text-brand-black/70">
+                Have an account? Sign in to autofill your details.
+              </p>
+              <a
+                href="/account/login?redirect=/checkout"
+                className="flex-shrink-0 px-4 py-2 border border-brand-black font-subheading text-xs font-semibold uppercase tracking-widest hover:border-brand-red hover:text-brand-red transition-colors"
+              >
+                Sign In
+              </a>
+            </div>
+
             <h2 className="font-subheading text-sm font-semibold uppercase tracking-widest mb-5">
               Your Information
             </h2>
