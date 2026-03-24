@@ -1,0 +1,6 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 280 56" fill="none">
+  <!-- Z mark -->
+  <path d="M4 8h32L4 40h32" stroke="#DC2626" stroke-width="6" stroke-linecap="square" stroke-linejoin="miter" fill="none"/>
+  <!-- ILLIONS wordmark -->
+  <text x="50" y="40" font-family="'Arial Black', 'Arial', sans-serif" font-weight="900" font-size="34" letter-spacing="6" fill="#ffffff">ILLIONS</text>
+</svg>

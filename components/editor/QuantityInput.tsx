@@ -73,10 +73,10 @@ export function QuantityInput({ value, onChange, nudge }: QuantityInputProps) {
             <span className="font-semibold text-green-700">
               {formatCADFromDollars(nudge.savingsPerUnit)}/pc
             </span>{" "}
-            — total savings{" "}
+            (total savings:{" "}
             <span className="font-semibold text-green-700">
               {formatCADFromDollars(nudge.totalSavings)}
-            </span>
+            </span>)
           </p>
         </div>
       )}
