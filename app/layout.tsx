@@ -43,7 +43,11 @@ export async function generateMetadata(): Promise<Metadata> {
         type: "website",
         siteName: tenant.name,
         description: desc,
-        images: [{ url: "/zillions-logo.svg", width: 280, height: 56, alt: tenant.name }],
+        images: [{ url: "/Logo.png", width: 800, height: 400, alt: tenant.name }],
+      },
+      icons: {
+        icon: "/Icon.png",
+        apple: "/Icon.png",
       },
       twitter: {
         card: "summary",

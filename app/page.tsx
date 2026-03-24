@@ -2,31 +2,64 @@ import Link from "next/link";
 import Image from "next/image";
 import { StorefrontLayout } from "@/components/layout/StorefrontLayout";
 import { getTenantFromHeaders } from "@/lib/tenant";
-import { ArrowRight, Zap, Clock, Shield, Truck, Layers, Scissors, Film, Shirt } from "lucide-react";
+import { ArrowRight, Zap, Clock, Shield, Truck, Printer } from "lucide-react";
+
+// Custom SVG icons for each service method
+function SqueegeeIcon({ className }: { className?: string }) {
+  return (
+    <svg className={className} viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
+      <rect x="3" y="3" width="18" height="4" rx="1" />
+      <path d="M7 7v10a2 2 0 0 0 2 2h6a2 2 0 0 0 2-2V7" />
+      <line x1="12" y1="7" x2="12" y2="19" />
+    </svg>
+  );
+}
+
+function NeedleIcon({ className }: { className?: string }) {
+  return (
+    <svg className={className} viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
+      <path d="M3 21l9-9" />
+      <path d="M12.5 3.5l8 8-1.5 1.5-8-8 1.5-1.5z" />
+      <path d="M21 3l-9 9" />
+      <path d="M9 9c-1 2-1.5 3.5-1.5 5 0 2.5 2 4.5 4.5 4.5 1.5 0 3-.5 5-1.5" />
+      <circle cx="18.5" cy="5.5" r="0.5" fill="currentColor" />
+    </svg>
+  );
+}
+
+function FilmLayersIcon({ className }: { className?: string }) {
+  return (
+    <svg className={className} viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
+      <polygon points="12 2 2 7 12 12 22 7 12 2" />
+      <polyline points="2 12 12 17 22 12" />
+      <polyline points="2 17 12 22 22 17" />
+    </svg>
+  );
+}
 
 const SERVICES = [
   {
     title: "Screen Printing",
     desc: "Vibrant, durable prints for large runs. Per-color pricing with setup fees that vanish at volume.",
-    Icon: Layers,
+    Icon: SqueegeeIcon,
     href: "/services/screen-printing",
   },
   {
     title: "Embroidery",
     desc: "Premium, long-lasting thread decoration. Perfect for hats, polos, and anything that needs to look expensive.",
-    Icon: Scissors,
+    Icon: NeedleIcon,
     href: "/services/embroidery",
   },
   {
     title: "DTF Printing",
     desc: "No minimums, full color, any design. Direct-to-film transfers for small runs or complex artwork.",
-    Icon: Film,
+    Icon: FilmLayersIcon,
     href: "/services/dtf",
   },
   {
     title: "DTG Printing",
     desc: "Photographic quality prints on-demand. Ideal for detailed designs on cotton garments.",
-    Icon: Shirt,
+    Icon: Printer,
     href: "/services/dtg",
   },
 ];
@@ -56,7 +89,7 @@ export default async function HomePage() {
       <section className="bg-brand-black text-white py-28 px-4 text-center relative overflow-hidden min-h-[520px] flex flex-col justify-center">
         {/* Background photo */}
         <Image
-          src="https://images.unsplash.com/photo-1558618666-fcd25c85cd64?auto=format&fit=crop&w=1920&q=80"
+          src="https://images.unsplash.com/photo-1556821840-3a63f15732ce?auto=format&fit=crop&w=1920&q=80"
           alt=""
           fill
           className="object-cover opacity-20"
@@ -66,10 +99,10 @@ export default async function HomePage() {
         <div className="absolute top-0 left-0 w-full h-1 bg-brand-red z-10" />
         <div className="absolute inset-0 bg-gradient-to-b from-brand-black/60 via-transparent to-brand-black/80 z-10" />
         <div className="relative z-20">
-          <p className="label-red text-brand-red mb-4">Toronto&apos;s Custom Merch House</p>
+          <p className="label-red text-brand-red mb-4">Waterloo&apos;s Custom Merch House</p>
           {tenant.is_zillions ? (
             <div className="flex justify-center mb-6">
-              <Image src="/zillions-logo.svg" alt="Zillions" width={320} height={80} className="h-20 w-auto" />
+              <Image src="/zillions logo white.png" alt="Zillions" width={320} height={80} className="h-20 w-auto" />
             </div>
           ) : (
             <h1 className="font-display text-7xl md:text-9xl tracking-widest leading-none mb-6">
@@ -220,7 +253,7 @@ export default async function HomePage() {
                   Zillions started in 2017 with a simple idea: make custom merch less of a headache. No back-and-forth quotes that take a week. No minimums that price out small teams. No mystery markups.
                 </p>
                 <p className="font-body text-brand-black/70 leading-relaxed mb-4">
-                  We handle screen printing, embroidery, DTF, and DTG in-house out of our Toronto facility. Seven years later, we&apos;ve decorated hundreds of thousands of pieces for startups, sports teams, restaurants, events, and everything in between.
+                  We handle screen printing, embroidery, DTF, and DTG in-house out of our Waterloo, ON facility. Seven years later, we&apos;ve decorated hundreds of thousands of pieces for startups, sports teams, restaurants, events, and everything in between.
                 </p>
                 <p className="font-body text-brand-black/70 leading-relaxed">
                   The platform you&apos;re using right now is how we run it all. Upload your logo, build your order, get an instant price. No salesperson required.
@@ -231,7 +264,7 @@ export default async function HomePage() {
                   { value: "2017", label: "Year Founded" },
                   { value: "900+", label: "Products" },
                   { value: "4", label: "Print Methods" },
-                  { value: "Toronto", label: "Based In" },
+                  { value: "Waterloo", label: "Based In" },
                 ].map((stat) => (
                   <div key={stat.label} className="bg-white border border-brand-grey-dark p-6 text-center">
                     <p className="font-display text-4xl tracking-widest text-brand-red">{stat.value}</p>

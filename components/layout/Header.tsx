@@ -9,7 +9,7 @@ import { useCartStore } from "@/lib/cart/cartStore";
 import { useCurrency } from "@/lib/currency/context";
 import { cn } from "@/lib/utils";
 
-const ZILLIONS_LOGO = "/zillions-logo.svg";
+const ZILLIONS_LOGO = "/zillions logo white.png";
 
 const NAV_LINKS = [
   { label: "Shop", href: "/catalog", hasDropdown: true },
@@ -153,7 +153,7 @@ export function Header() {
             </Link>
 
             <Link
-              href="/decorator/login"
+              href="/account/login"
               className="px-4 py-2 font-subheading text-xs font-semibold tracking-wide uppercase text-white/40 hover:text-white transition-colors"
             >
               Login
@@ -269,7 +269,7 @@ export function Header() {
               My Orders
             </Link>
             <Link
-              href="/decorator/login"
+              href="/account/login"
               onClick={() => setMobileOpen(false)}
               className="block py-2.5 font-subheading text-xs font-semibold uppercase tracking-wide text-white/40 hover:text-white transition-colors"
             >
