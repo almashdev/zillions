@@ -41,7 +41,7 @@ export default function DecoratorSignupPage() {
       });
 
       if (authError) throw authError;
-      if (!authData.user) throw new Error("Sign up failed — no user returned");
+      if (!authData.user) throw new Error("Sign up failed: no user returned");
 
       // Create tenant row via API (needs service role)
       const slug = form.businessName

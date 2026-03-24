@@ -1,6 +1,7 @@
 "use client";
 
-import { useState, useCallback } from "react";
+import { useState, useCallback, useEffect } from "react";
+import { useSearchParams } from "next/navigation";
 import { StorefrontLayout } from "@/components/layout/StorefrontLayout";
 import { formatCADFromDollars } from "@/lib/utils";
 import { calculatePriceRange } from "@/lib/pricing/engine";
@@ -8,6 +9,37 @@ import type { PrintMethod, PrintLocation, SpeedTier } from "@/types/database";
 import type { DecorationConfig, PrintSize } from "@/lib/pricing/types";
 import toast from "react-hot-toast";
 import { CheckCircle, Plus, Trash2 } from "lucide-react";
+
+// Bundle pre-fill configs matching bundles page IDs
+const BUNDLE_PREFILLS: Record<string, Array<Partial<QuoteItem>>> = {
+  "starter-team": [
+    { productType: "t-shirt", productStyle: "25 T-Shirts", quantity: 25, method: "screen_print", colorCount: 2, locations: ["front"] },
+    { productType: "hat-snapback", productStyle: "25 Hats", quantity: 25, method: "embroidery", stitchCount: 8000, threadColors: 2, locations: ["left_chest"] },
+  ],
+  "full-team": [
+    { productType: "t-shirt", productStyle: "25 T-Shirts", quantity: 25, method: "screen_print", colorCount: 2, locations: ["front"] },
+    { productType: "hat-snapback", productStyle: "25 Hats", quantity: 25, method: "embroidery", stitchCount: 8000, threadColors: 2, locations: ["left_chest"] },
+    { productType: "hoodie", productStyle: "25 Hoodies", quantity: 25, method: "embroidery", stitchCount: 8000, threadColors: 2, locations: ["left_chest"] },
+  ],
+  "event-pack": [
+    { productType: "t-shirt", productStyle: "50 T-Shirts", quantity: 50, method: "screen_print", colorCount: 1, locations: ["front"] },
+    { productType: "hat-snapback", productStyle: "50 Hats", quantity: 50, method: "embroidery", stitchCount: 5000, threadColors: 1, locations: ["front"] },
+  ],
+  "merch-drop": [
+    { productType: "t-shirt", productStyle: "50 T-Shirts", quantity: 50, method: "screen_print", colorCount: 3, locations: ["front"] },
+    { productType: "hoodie", productStyle: "25 Hoodies", quantity: 25, method: "screen_print", colorCount: 3, locations: ["front"] },
+    { productType: "hat-snapback", productStyle: "25 Hats", quantity: 25, method: "embroidery", stitchCount: 8000, threadColors: 3, locations: ["front"] },
+  ],
+  "corporate-gift": [
+    { productType: "polo", productStyle: "25 Polo Shirts", quantity: 25, method: "embroidery", stitchCount: 8000, threadColors: 2, locations: ["left_chest"] },
+    { productType: "hat-snapback", productStyle: "25 Hats", quantity: 25, method: "embroidery", stitchCount: 8000, threadColors: 2, locations: ["left_chest"] },
+  ],
+  "all-in": [
+    { productType: "t-shirt", productStyle: "50 T-Shirts", quantity: 50, method: "screen_print", colorCount: 2, locations: ["front"] },
+    { productType: "hoodie", productStyle: "50 Hoodies", quantity: 50, method: "screen_print", colorCount: 2, locations: ["front"] },
+    { productType: "hat-snapback", productStyle: "50 Hats", quantity: 50, method: "embroidery", stitchCount: 8000, threadColors: 2, locations: ["left_chest"] },
+  ],
+};
 
 const PRODUCT_TYPES = [
   { value: "t-shirt", label: "T-Shirt" },
@@ -35,11 +67,13 @@ const LOCATIONS: { value: PrintLocation; label: string }[] = [
 interface QuoteItem {
   id: string;
   productType: string;
+  productStyle: string;
   quantity: number;
   method: PrintMethod;
   locations: PrintLocation[];
   colorCount: number;
   stitchCount: number;
+  threadColors: number;
   printSize: PrintSize;
   speedTier: SpeedTier;
   notes: string;
@@ -49,11 +83,13 @@ function makeItem(): QuoteItem {
   return {
     id: Math.random().toString(36).slice(2),
     productType: "t-shirt",
+    productStyle: "",
     quantity: 50,
     method: "screen_print",
     locations: ["front"],
     colorCount: 1,
     stitchCount: 8000,
+    threadColors: 2,
     printSize: "large",
     speedTier: "economy",
     notes: "",
@@ -128,6 +164,13 @@ function ItemForm({
             value={item.quantity} onChange={(e) => set({ quantity: parseInt(e.target.value) || 1 })} />
         </div>
       </div>
+      <div>
+        <label className="block label-red mb-1">Brand / Style (optional)</label>
+        <input type="text"
+          className="w-full h-10 px-3 border border-brand-grey-dark font-body text-sm focus:outline-none focus:border-brand-black"
+          placeholder="e.g. Gildan 18500 Heavy Blend Hoodie, Black"
+          value={item.productStyle} onChange={(e) => set({ productStyle: e.target.value })} />
+      </div>
 
       {/* Method */}
       <div>
@@ -171,17 +214,31 @@ function ItemForm({
       )}
 
       {item.method === "embroidery" && (
-        <div>
-          <label className="block label-red mb-1">Stitch Count</label>
-          <div className="grid grid-cols-6 gap-1.5">
-            {[5000, 6000, 7000, 8000, 9000, 10000].map((s) => (
-              <button key={s} type="button" onClick={() => set({ stitchCount: s })}
-                className={`py-2 font-subheading text-xs font-semibold border transition-colors ${item.stitchCount === s ? "bg-brand-black text-white border-brand-black" : "border-brand-grey-dark hover:border-brand-red"}`}>
-                {(s / 1000).toFixed(0)}k
-              </button>
-            ))}
+        <>
+          <div>
+            <label className="block label-red mb-1">Stitch Count</label>
+            <div className="grid grid-cols-6 gap-1.5">
+              {[5000, 6000, 7000, 8000, 9000, 10000].map((s) => (
+                <button key={s} type="button" onClick={() => set({ stitchCount: s })}
+                  className={`py-2 font-subheading text-xs font-semibold border transition-colors ${item.stitchCount === s ? "bg-brand-black text-white border-brand-black" : "border-brand-grey-dark hover:border-brand-red"}`}>
+                  {(s / 1000).toFixed(0)}k
+                </button>
+              ))}
+            </div>
           </div>
-        </div>
+          <div>
+            <label className="block label-red mb-1">Thread Colors: {item.threadColors}</label>
+            <div className="flex gap-1.5">
+              {[1, 2, 3, 4, 5, 6, 7, 8].map((n) => (
+                <button key={n} type="button" onClick={() => set({ threadColors: n })}
+                  className={`w-9 h-9 font-subheading text-sm font-semibold border transition-colors ${item.threadColors === n ? "bg-brand-black text-white border-brand-black" : "border-brand-grey-dark hover:border-brand-red"}`}>
+                  {n}
+                </button>
+              ))}
+            </div>
+            <p className="font-body text-xs text-brand-black/40 mt-1">Number of thread colors in your design</p>
+          </div>
+        </>
       )}
 
       {/* Speed */}
@@ -220,10 +277,20 @@ function ItemForm({
 }
 
 export default function QuotePage() {
+  const searchParams = useSearchParams();
   const [submitted, setSubmitted] = useState(false);
   const [submitting, setSubmitting] = useState(false);
   const [items, setItems] = useState<QuoteItem[]>([makeItem()]);
   const [contact, setContact] = useState({ name: "", email: "", phone: "", notes: "" });
+
+  // Pre-fill from bundle param
+  useEffect(() => {
+    const bundleId = searchParams.get("bundle");
+    if (bundleId && BUNDLE_PREFILLS[bundleId]) {
+      const prefilled = BUNDLE_PREFILLS[bundleId].map((patch) => ({ ...makeItem(), ...patch }));
+      setItems(prefilled);
+    }
+  }, [searchParams]);
 
   const updateItem = useCallback((id: string, updated: QuoteItem) => {
     setItems((prev) => prev.map((it) => (it.id === id ? updated : it)));
@@ -252,7 +319,13 @@ export default function QuotePage() {
       const itemSummaries = items.map((it, i) => {
         const methodLabel = it.method.replace("_", " ");
         const locs = it.locations.join(", ");
-        return `Item ${i + 1}: ${it.quantity}× ${it.productType} — ${methodLabel} (${locs}) — ${it.speedTier} speed${it.notes ? ` — ${it.notes}` : ""}`;
+        const productDesc = it.productStyle ? `${it.productType} (${it.productStyle})` : it.productType;
+        const methodDetail = it.method === "screen_print"
+          ? `${methodLabel}, ${it.colorCount} color(s)`
+          : it.method === "embroidery"
+          ? `${methodLabel}, ${(it.stitchCount / 1000).toFixed(0)}k stitches, ${it.threadColors} thread color(s)`
+          : methodLabel;
+        return `Item ${i + 1}: ${it.quantity}x ${productDesc} / ${methodDetail} / locations: ${locs} / ${it.speedTier} speed${it.notes ? ` / notes: ${it.notes}` : ""}`;
       });
 
       const res = await fetch("https://almash.ca/api/contact", {
@@ -263,7 +336,7 @@ export default function QuotePage() {
           name: contact.name,
           email: contact.email,
           phone: contact.phone,
-          inquiry: `Quote request — ${items.length} item(s)`,
+          inquiry: `Quote request: ${items.length} item(s)`,
           form_data: {
             items: itemSummaries,
             general_notes: contact.notes,
@@ -303,7 +376,7 @@ export default function QuotePage() {
           <p className="label-red mb-2">No Commitment</p>
           <h1 className="font-display text-5xl md:text-6xl tracking-widest">Get a Quote</h1>
           <p className="font-body text-brand-black/60 mt-3 max-w-xl">
-            Add as many products and decoration types as you need. Price updates live. Submit when ready — no account required.
+            Add as many products and decoration types as you need. Price updates live. Submit when ready. No account required.
           </p>
         </div>
 

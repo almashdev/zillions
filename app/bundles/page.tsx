@@ -1,4 +1,5 @@
 import Link from "next/link";
+import Image from "next/image";
 import { StorefrontLayout } from "@/components/layout/StorefrontLayout";
 import { ArrowRight, Package, Check } from "lucide-react";
 
@@ -118,9 +119,17 @@ export default function BundlesPage() {
   return (
     <StorefrontLayout>
       {/* Hero */}
-      <section className="bg-brand-black text-white py-20 px-4 relative">
-        <div className="absolute top-0 left-0 w-full h-1 bg-brand-red" />
-        <div className="max-w-4xl mx-auto">
+      <section className="bg-brand-black text-white py-20 px-4 relative overflow-hidden min-h-[420px] flex flex-col justify-center">
+        <Image
+          src="https://images.unsplash.com/photo-1529156069898-49953e39b3ac?auto=format&fit=crop&w=1920&q=80"
+          alt="Team in matching branded gear"
+          fill
+          className="object-cover opacity-20"
+          sizes="100vw"
+        />
+        <div className="absolute top-0 left-0 w-full h-1 bg-brand-red z-10" />
+        <div className="absolute inset-0 bg-gradient-to-b from-brand-black/60 via-transparent to-brand-black/80 z-10" />
+        <div className="relative z-20 max-w-4xl mx-auto w-full">
           <p className="label-red text-brand-red mb-4">Bundles and Packages</p>
           <h1 className="font-display text-6xl md:text-8xl tracking-widest leading-none mb-6">
             More.<br />For Less.
@@ -205,7 +214,7 @@ export default function BundlesPage() {
                             {item.qty} {item.product}
                           </span>
                           <span className="font-body text-xs text-brand-black/40 ml-2">
-                            {item.method} — {item.detail}
+                            {item.method} / {item.detail}
                           </span>
                         </div>
                       </div>
