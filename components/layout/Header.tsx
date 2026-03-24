@@ -8,6 +8,8 @@ import { useTenant } from "@/components/providers/TenantProvider";
 import { useCartStore } from "@/lib/cart/cartStore";
 import { cn } from "@/lib/utils";
 
+const ZILLIONS_LOGO = "/zillions-logo.svg";
+
 const NAV_LINKS = [
   { label: "Shop", href: "/catalog", hasDropdown: true },
   { label: "Services", href: "#services", hasDropdown: true },
@@ -49,8 +51,16 @@ export function Header() {
               <Image
                 src={tenant.logo_url}
                 alt={tenant.name}
-                width={120}
-                height={36}
+                width={140}
+                height={40}
+                className="h-10 w-auto object-contain"
+              />
+            ) : tenant.is_zillions ? (
+              <Image
+                src={ZILLIONS_LOGO}
+                alt="Zillions"
+                width={160}
+                height={40}
                 className="h-9 w-auto object-contain"
               />
             ) : (
@@ -137,7 +147,7 @@ export function Header() {
               href="/decorator/login"
               className="px-4 py-2 font-subheading text-xs font-semibold tracking-wide uppercase text-white/40 hover:text-white transition-colors"
             >
-              Decorator Login
+              Login
             </Link>
 
             <Link
@@ -237,7 +247,7 @@ export function Header() {
               onClick={() => setMobileOpen(false)}
               className="block py-2.5 font-subheading text-xs font-semibold uppercase tracking-wide text-white/40 hover:text-white transition-colors"
             >
-              Decorator Login
+              Login
             </Link>
             <Link
               href="/catalog"

@@ -34,7 +34,7 @@ export async function generateMetadata(): Promise<Metadata> {
         default: tenant.name,
         template: `%s | ${tenant.name}`,
       },
-      description: `${tenant.name} — Custom merch and promotional products in Toronto.`,
+      description: `${tenant.name}: Custom merch and promotional products in Toronto.`,
     };
   } catch {
     return {

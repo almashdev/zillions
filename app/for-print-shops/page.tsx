@@ -19,7 +19,7 @@ const FREE_FEATURES = [
 
 const PAID_FEATURES = [
   "Everything in Free, plus:",
-  "Custom domain (yourshop.com) — zero Zillions branding",
+  "Custom domain (yourshop.com), zero Zillions branding",
   "Access to Zillions overflow orders",
   "Route orders to other network decorators",
   "3% platform fee (vs. 7%)",
@@ -93,7 +93,8 @@ export default function ForPrintShopsPage() {
   return (
     <StorefrontLayout>
       {/* Hero */}
-      <section className="bg-brand-black text-white py-24 px-4 text-center relative">
+      <section className="bg-brand-black text-white py-24 px-4 text-center relative overflow-hidden"
+        style={{ backgroundImage: "radial-gradient(circle, rgba(255,255,255,0.04) 1px, transparent 1px)", backgroundSize: "28px 28px" }}>
         <div className="absolute top-0 left-0 w-full h-1 bg-brand-red" />
         <p className="label-red text-brand-red mb-4">Attention Print Shops</p>
         <h1 className="font-display text-6xl md:text-8xl tracking-widest mb-6">

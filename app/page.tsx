@@ -1,32 +1,32 @@
 import Link from "next/link";
 import { StorefrontLayout } from "@/components/layout/StorefrontLayout";
 import { getTenantFromHeaders } from "@/lib/tenant";
-import { ArrowRight, Zap, Clock, Shield, Truck } from "lucide-react";
+import { ArrowRight, Zap, Clock, Shield, Truck, Layers, Scissors, Film, Shirt } from "lucide-react";
 
 const SERVICES = [
   {
     title: "Screen Printing",
     desc: "Vibrant, durable prints for large runs. Per-color pricing with setup fees that vanish at volume.",
-    icon: "🖨️",
-    href: "/quote?method=screen_print",
+    Icon: Layers,
+    href: "/services/screen-printing",
   },
   {
     title: "Embroidery",
     desc: "Premium, long-lasting thread decoration. Perfect for hats, polos, and anything that needs to look expensive.",
-    icon: "🧵",
-    href: "/quote?method=embroidery",
+    Icon: Scissors,
+    href: "/services/embroidery",
   },
   {
     title: "DTF Printing",
     desc: "No minimums, full color, any design. Direct-to-film transfers for small runs or complex artwork.",
-    icon: "🎨",
-    href: "/quote?method=dtf",
+    Icon: Film,
+    href: "/services/dtf",
   },
   {
     title: "DTG Printing",
     desc: "Photographic quality prints on-demand. Ideal for detailed designs on cotton garments.",
-    icon: "👕",
-    href: "/quote?method=dtg",
+    Icon: Shirt,
+    href: "/services/dtg",
   },
 ];
 
@@ -52,8 +52,10 @@ export default async function HomePage() {
   return (
     <StorefrontLayout>
       {/* HERO */}
-      <section className="bg-brand-black text-white py-28 px-4 text-center relative overflow-hidden">
+      <section className="bg-brand-black text-white py-28 px-4 text-center relative overflow-hidden"
+        style={{ backgroundImage: "radial-gradient(circle, rgba(255,255,255,0.04) 1px, transparent 1px)", backgroundSize: "28px 28px" }}>
         <div className="absolute top-0 left-0 w-full h-1 bg-brand-red" />
+        <div className="absolute inset-0 bg-gradient-to-b from-transparent via-transparent to-brand-black/60 pointer-events-none" />
         <p className="label-red text-brand-red mb-4">Toronto&apos;s Custom Merch House</p>
         <h1 className="font-display text-7xl md:text-9xl tracking-widest leading-none mb-6">
           {tenant.name}
@@ -113,7 +115,9 @@ export default async function HomePage() {
               href={s.href}
               className="group border border-brand-grey-dark p-8 hover:border-brand-red hover:shadow-md transition-all"
             >
-              <div className="text-4xl mb-4">{s.icon}</div>
+              <div className="mb-4 text-brand-red group-hover:scale-110 transition-transform w-fit">
+                <s.Icon className="w-9 h-9" />
+              </div>
               <h3 className="font-subheading text-lg font-semibold uppercase tracking-wide mb-3 group-hover:text-brand-red transition-colors">
                 {s.title}
               </h3>

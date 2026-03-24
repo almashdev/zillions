@@ -121,7 +121,7 @@ export function DesignUploader({ onUploaded, tenantId }: DesignUploaderProps) {
             {uploading ? "Uploading..." : isDragActive ? "Drop it here" : "Upload Your Design"}
           </p>
           <p className="font-body text-xs text-brand-black/40 mt-1">
-            .ai .eps .pdf .png .svg .jpg .jpeg .psd — max {MAX_FILE_SIZE_MB}MB
+            .ai .eps .pdf .png .svg .jpg .jpeg .psd, max {MAX_FILE_SIZE_MB}MB
           </p>
 
           {uploading && progress > 0 && (

@@ -36,7 +36,7 @@ export default function ScreenPrintingPage() {
   return (
     <StorefrontLayout>
       {/* Hero */}
-      <section className="bg-brand-black text-white py-20 px-4 relative">
+      <section className="bg-brand-black text-white py-20 px-4 relative overflow-hidden" style={{ backgroundImage: "radial-gradient(circle, rgba(255,255,255,0.04) 1px, transparent 1px)", backgroundSize: "28px 28px" }}>
         <div className="absolute top-0 left-0 w-full h-1 bg-brand-red" />
         <div className="max-w-4xl mx-auto">
           <p className="label-red text-brand-red mb-4">Decoration Method</p>
