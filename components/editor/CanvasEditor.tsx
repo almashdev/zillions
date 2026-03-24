@@ -24,7 +24,7 @@ import { SpeedSelector } from "./SpeedSelector";
 import { PriceBreakdownPanel } from "./PriceBreakdownPanel";
 import { UpsellSection } from "./UpsellSection";
 import { useCartStore } from "@/lib/cart/cartStore";
-import { formatCADFromDollars } from "@/lib/utils";
+import { useCurrency } from "@/lib/currency/context";
 import { ShoppingCart } from "lucide-react";
 import toast from "react-hot-toast";
 
@@ -73,6 +73,7 @@ export function CanvasEditor({ product, printAreas, tenantPricing, tenantId }: C
   const [hasCanvasContent, setHasCanvasContent] = useState(false);
 
   const addItem = useCartStore((s) => s.addItem);
+  const { formatPrice } = useCurrency();
 
   const activePrintArea = printAreas.find((a) => a.location === activeSide);
 
@@ -422,7 +423,7 @@ export function CanvasEditor({ product, printAreas, tenantPricing, tenantId }: C
             <ShoppingCart className="w-5 h-5" />
             {isAddingToCart
               ? "Adding..."
-              : `Add to Cart (${formatCADFromDollars(priceBreakdown.lineTotal)})`}
+              : `Add to Cart (${formatPrice(priceBreakdown.lineTotal)})`}
           </button>
 
           {!designFileUrl && !hasCanvasContent && (
