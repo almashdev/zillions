@@ -9,12 +9,12 @@ export const metadata = {
 };
 
 const TIERS = [
-  { qty: "1-23", price: "$8.00" },
-  { qty: "24-49", price: "$6.50" },
-  { qty: "50-99", price: "$5.50" },
-  { qty: "100-249", price: "$4.50" },
-  { qty: "250-499", price: "$3.50" },
-  { qty: "500+", price: "$2.50" },
+  { qty: "1-23", price: "$16.00" },
+  { qty: "24-49", price: "$13.00" },
+  { qty: "50-99", price: "$11.00" },
+  { qty: "100-249", price: "$9.00" },
+  { qty: "250-499", price: "$7.00" },
+  { qty: "500+", price: "$5.00" },
 ];
 
 const PROS = [

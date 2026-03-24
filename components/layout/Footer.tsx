@@ -25,7 +25,7 @@ export function Footer({ tenant }: { tenant: { name: string; contact_email: stri
           <div className="md:col-span-2">
             {tenant.is_zillions ? (
               <Image
-                src="/zillions-logo.svg"
+                src="/zillions logo white.png"
                 alt="Zillions"
                 width={160}
                 height={44}

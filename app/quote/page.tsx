@@ -3,7 +3,7 @@
 import { useState, useCallback, useEffect } from "react";
 import { useSearchParams } from "next/navigation";
 import { StorefrontLayout } from "@/components/layout/StorefrontLayout";
-import { formatCADFromDollars } from "@/lib/utils";
+import { useCurrency } from "@/lib/currency/context";
 import { calculatePriceRange } from "@/lib/pricing/engine";
 import type { PrintMethod, PrintLocation, SpeedTier } from "@/types/database";
 import type { DecorationConfig, PrintSize } from "@/lib/pricing/types";
@@ -123,6 +123,7 @@ function ItemForm({
   onRemove: () => void;
   canRemove: boolean;
 }) {
+  const { formatPrice } = useCurrency();
   const set = (patch: Partial<QuoteItem>) => onChange({ ...item, ...patch });
 
   const toggleLocation = (loc: PrintLocation) => {
@@ -268,7 +269,7 @@ function ItemForm({
         <div className="bg-brand-grey px-4 py-2.5 flex items-center justify-between">
           <span className="font-subheading text-xs uppercase tracking-wide text-brand-black/50">Est. for this item</span>
           <span className="font-display text-lg tracking-widest text-brand-red">
-            {formatCADFromDollars(est.low)} – {formatCADFromDollars(est.high)}
+            {formatPrice(est.low)} – {formatPrice(est.high)}
           </span>
         </div>
       )}
@@ -277,6 +278,7 @@ function ItemForm({
 }
 
 export default function QuotePage() {
+  const { formatPrice } = useCurrency();
   const searchParams = useSearchParams();
   const [submitted, setSubmitted] = useState(false);
   const [submitting, setSubmitting] = useState(false);
@@ -437,8 +439,8 @@ export default function QuotePage() {
               <p className="label-red mb-1">Total Estimate ({items.length} item{items.length > 1 ? "s" : ""})</p>
               <p className="font-display text-3xl tracking-widest text-brand-red">
                 {totalEstimate.low > 0
-                  ? `${formatCADFromDollars(totalEstimate.low)} – ${formatCADFromDollars(totalEstimate.high)}`
-                  : "—"}
+                  ? `${formatPrice(totalEstimate.low)} – ${formatPrice(totalEstimate.high)}`
+                  : "-"}
               </p>
               <p className="font-body text-xs text-brand-black/30 mt-0.5">±15% of final quote</p>
             </div>

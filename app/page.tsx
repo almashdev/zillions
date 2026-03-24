@@ -92,7 +92,7 @@ export default async function HomePage() {
           src="https://images.unsplash.com/photo-1556821840-3a63f15732ce?auto=format&fit=crop&w=1920&q=80"
           alt=""
           fill
-          className="object-cover opacity-20"
+          className="object-cover opacity-35"
           priority
           sizes="100vw"
         />
@@ -210,7 +210,15 @@ export default async function HomePage() {
       </section>
 
       {/* HOW IT WORKS */}
-      <section className="py-24 px-4 max-w-7xl mx-auto">
+      <section className="py-24 px-4 relative overflow-hidden">
+        <Image
+          src="https://images.unsplash.com/photo-1523381210434-271e8be1f52b?auto=format&fit=crop&w=1920&q=80"
+          alt=""
+          fill
+          className="object-cover opacity-5"
+          sizes="100vw"
+        />
+        <div className="max-w-7xl mx-auto relative z-10">
         <div className="text-center mb-14">
           <p className="label-red mb-3">Dead Simple</p>
           <h2 className="font-display text-5xl md:text-6xl tracking-widest">
@@ -236,6 +244,7 @@ export default async function HomePage() {
               </p>
             </div>
           ))}
+        </div>
         </div>
       </section>
 
@@ -300,19 +309,29 @@ export default async function HomePage() {
       )}
 
       {/* CTA */}
-      <section className="py-24 px-4 text-center border-t border-brand-grey-dark">
-        <h2 className="font-display text-5xl md:text-7xl tracking-widest mb-6">
-          Ready to Order?
-        </h2>
-        <p className="font-body text-brand-black/60 mb-10 max-w-md mx-auto">
-          Start building your order now. Live pricing. Mockup before you pay.
-        </p>
-        <Link
-          href="/catalog"
-          className="inline-flex items-center gap-2 px-10 py-5 bg-brand-black text-white font-subheading font-semibold uppercase tracking-widest text-sm hover:bg-brand-red transition-colors"
-        >
-          Browse Products <ArrowRight className="w-4 h-4" />
-        </Link>
+      <section className="py-24 px-4 text-center border-t border-brand-grey-dark bg-brand-black text-white relative overflow-hidden">
+        <Image
+          src="https://images.unsplash.com/photo-1489987707025-afc232f7ea0f?auto=format&fit=crop&w=1920&q=80"
+          alt=""
+          fill
+          className="object-cover opacity-20"
+          sizes="100vw"
+        />
+        <div className="absolute inset-0 bg-gradient-to-b from-brand-black/60 via-transparent to-brand-black/80 z-10" />
+        <div className="relative z-20">
+          <h2 className="font-display text-5xl md:text-7xl tracking-widest mb-6">
+            Ready to Order?
+          </h2>
+          <p className="font-body text-white/60 mb-10 max-w-md mx-auto">
+            Start building your order now. Live pricing. Mockup before you pay.
+          </p>
+          <Link
+            href="/catalog"
+            className="inline-flex items-center gap-2 px-10 py-5 bg-brand-red text-white font-subheading font-semibold uppercase tracking-widest text-sm hover:bg-brand-red-dark transition-colors"
+          >
+            Browse Products <ArrowRight className="w-4 h-4" />
+          </Link>
+        </div>
       </section>
     </StorefrontLayout>
   );
