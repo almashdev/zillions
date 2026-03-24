@@ -12,6 +12,7 @@ import type { PrintSize } from "@/lib/pricing/types";
 export interface CartItemSpecs {
   color_count?: number;
   stitch_count?: number;
+  thread_colors?: number;
   print_size: PrintSize;
 }
 

@@ -45,9 +45,8 @@ export default function LoginPage() {
         return;
       }
 
-      // No decorator account — sign out and inform
-      await supabase.auth.signOut();
-      toast.error("No decorator account found for this email. Sign up to create a storefront.");
+      // Regular customer — route to account orders
+      router.push("/account/orders");
     } catch (err) {
       toast.error(err instanceof Error ? err.message : "Login failed");
     } finally {
@@ -112,12 +111,20 @@ export default function LoginPage() {
             </button>
           </form>
 
-          <p className="mt-6 text-center font-body text-sm text-brand-black/40">
-            No account?{" "}
-            <Link href="/decorator/signup" className="text-brand-red hover:underline">
-              Create a storefront
-            </Link>
-          </p>
+          <div className="mt-6 text-center font-body text-sm text-brand-black/40 space-y-2">
+            <p>
+              New customer?{" "}
+              <Link href="/account/signup" className="text-brand-red hover:underline">
+                Create an account
+              </Link>
+            </p>
+            <p>
+              Print shop?{" "}
+              <Link href="/decorator/signup" className="text-brand-red hover:underline">
+                Create a storefront
+              </Link>
+            </p>
+          </div>
         </div>
       </div>
     </div>
