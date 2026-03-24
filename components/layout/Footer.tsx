@@ -2,6 +2,17 @@ import Link from "next/link";
 import { Instagram, Mail, Phone, MapPin } from "lucide-react";
 import { useTenant } from "@/components/providers/TenantProvider";
 
+function formatPhone(raw: string): string {
+  const digits = raw.replace(/\D/g, "");
+  if (digits.length === 11 && digits.startsWith("1")) {
+    return `+1 (${digits.slice(1, 4)}) ${digits.slice(4, 7)}-${digits.slice(7)}`;
+  }
+  if (digits.length === 10) {
+    return `+1 (${digits.slice(0, 3)}) ${digits.slice(3, 6)}-${digits.slice(6)}`;
+  }
+  return raw;
+}
+
 // Server component — read tenant from context via prop
 export function Footer({ tenant }: { tenant: { name: string; contact_email: string; contact_phone: string | null; is_zillions: boolean; plan: string } }) {
   return (
@@ -31,7 +42,7 @@ export function Footer({ tenant }: { tenant: { name: string; contact_email: stri
                   className="flex items-center gap-2.5 text-sm text-white/70 hover:text-brand-red transition-colors"
                 >
                   <Phone className="w-4 h-4 flex-shrink-0" />
-                  {tenant.contact_phone}
+                  {formatPhone(tenant.contact_phone)}
                 </a>
               )}
               {tenant.is_zillions && (

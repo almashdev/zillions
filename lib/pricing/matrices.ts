@@ -166,16 +166,19 @@ export const GARMENT_BASE_PRICES: Readonly<Record<string, number>> = {
 // ─── SPEED MODIFIERS ─────────────────────────────────────────────────────
 
 export const SPEED_MULTIPLIERS: Readonly<Record<string, number>> = {
-  economy: 0.9,
+  economy: 0.95,
   standard: 1.0,
-  rush: 1.25,
+  rush: 1.20,
 };
+
+/** Minimum rush surcharge in CAD — if 20% of decoration total < this, we charge this instead */
+export const RUSH_MINIMUM_SURCHARGE = 50.0;
 
 /** Business days for each speed tier */
 export const SPEED_BUSINESS_DAYS: Readonly<Record<string, [number, number]>> = {
   economy: [15, 20],
-  standard: [7, 12],
-  rush: [3, 5],
+  standard: [12, 15],
+  rush: [7, 12],
 };
 
 // ─── SHIPPING ─────────────────────────────────────────────────────────────

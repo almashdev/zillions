@@ -13,6 +13,7 @@ import {
 import { getPrintAreaBounds, drawPrintAreaBoundary, loadDesignOntoCanvas, exportCanvasPNG } from "@/lib/editor/canvasUtils";
 import { SideSelector } from "./SideSelector";
 import { DesignUploader } from "./DesignUploader";
+import { DesignTools } from "./DesignTools";
 import { PrintMethodSelector } from "./PrintMethodSelector";
 import { LocationSelector } from "./LocationSelector";
 import { ColorCountSelector } from "./ColorCountSelector";
@@ -57,10 +58,18 @@ export function CanvasEditor({ product, printAreas, tenantPricing, tenantId }: C
   const [colorCount, setColorCount] = useState(1);
   const [stitchCount, setStitchCount] = useState(8000);
   const [printSize, setPrintSize] = useState<PrintSize>("large");
+
+  // Auto-adjust stitch count when print size changes in embroidery mode
+  const STITCH_BY_SIZE: Partial<Record<PrintSize, number>> = {
+    small: 5000,
+    medium: 8000,
+    large: 12000,
+  };
   const [quantity, setQuantity] = useState(24);
-  const [speedTier, setSpeedTier] = useState<SpeedTier>("standard");
+  const [speedTier, setSpeedTier] = useState<SpeedTier>("economy");
   const [canvasRenderUrl, setCanvasRenderUrl] = useState<string | null>(null);
   const [isAddingToCart, setIsAddingToCart] = useState(false);
+  const [hasCanvasContent, setHasCanvasContent] = useState(false);
 
   const addItem = useCartStore((s) => s.addItem);
 
@@ -165,13 +174,22 @@ export function CanvasEditor({ product, printAreas, tenantPricing, tenantId }: C
     loadDesignOntoCanvas(fabricRef.current, designFileUrl, bounds);
   }, [designFileUrl, activePrintArea]);
 
+  // Auto-update stitch count when print size changes in embroidery mode
+  useEffect(() => {
+    if (printMethod === "embroidery") {
+      const suggested = STITCH_BY_SIZE[printSize];
+      if (suggested !== undefined) setStitchCount(suggested);
+    }
+  }, [printSize, printMethod]); // eslint-disable-line react-hooks/exhaustive-deps
+
   const handleDesignUploaded = useCallback((url: string) => {
     setDesignFileUrl(url);
+    setHasCanvasContent(true);
   }, []);
 
   const handleAddToCart = useCallback(async () => {
-    if (!designFileUrl) {
-      toast.error("Please upload your design first.");
+    if (!designFileUrl && !hasCanvasContent) {
+      toast.error("Please upload a design, add text, or add clipart first.");
       return;
     }
     if (selectedLocations.length === 0) {
@@ -257,6 +275,12 @@ export function CanvasEditor({ product, printAreas, tenantPricing, tenantId }: C
             onUploaded={handleDesignUploaded}
             tenantId={tenantId}
           />
+
+          {/* Text + Clipart tools */}
+          <DesignTools
+            fabricRef={fabricRef}
+            onContentAdded={() => setHasCanvasContent(true)}
+          />
         </div>
 
         {/* Right: Controls */}
@@ -338,7 +362,7 @@ export function CanvasEditor({ product, printAreas, tenantPricing, tenantId }: C
           )}
 
           {/* Print size */}
-          <PrintSizeSelector value={printSize} onChange={setPrintSize} />
+          <PrintSizeSelector value={printSize} onChange={setPrintSize} printArea={activePrintArea} />
 
           {/* Quantity */}
           <QuantityInput value={quantity} onChange={setQuantity} nudge={qtyNudge} />
@@ -358,7 +382,7 @@ export function CanvasEditor({ product, printAreas, tenantPricing, tenantId }: C
           {/* Add to cart */}
           <button
             onClick={handleAddToCart}
-            disabled={isAddingToCart || !designFileUrl}
+            disabled={isAddingToCart || (!designFileUrl && !hasCanvasContent)}
             className="flex items-center justify-center gap-3 w-full py-4 bg-brand-red text-white font-subheading font-semibold uppercase tracking-widest text-sm hover:bg-brand-red-dark transition-colors disabled:opacity-50 disabled:cursor-not-allowed"
           >
             <ShoppingCart className="w-5 h-5" />
@@ -367,9 +391,9 @@ export function CanvasEditor({ product, printAreas, tenantPricing, tenantId }: C
               : `Add to Cart — ${formatCADFromDollars(priceBreakdown.lineTotal)}`}
           </button>
 
-          {!designFileUrl && (
+          {!designFileUrl && !hasCanvasContent && (
             <p className="text-center font-body text-xs text-brand-black/40">
-              Upload your design above to enable checkout
+              Upload a design, add text, or choose clipart above
             </p>
           )}
         </div>

@@ -33,7 +33,7 @@ export interface CartItem {
   unitPrice: number;                   // garment + decoration
   lineTotal: number;                   // (unitPrice × qty) + setupFees
   speedTier: SpeedTier;
-  designFileUrl: string;
+  designFileUrl: string | null;
   canvasRenderUrl: string | null;
 }
 
