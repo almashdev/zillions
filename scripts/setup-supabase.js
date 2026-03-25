@@ -167,9 +167,8 @@ async function main() {
     uri_allow_list: [
       `${SITE_URL}/**`,
       "https://almash.ca/confirm",
-      `${SITE_URL}/decorator/login`,
-      `${SITE_URL}/account/orders`,
-      `${SITE_URL}/decorator/dashboard`,
+      "https://almash.ca/confirm?confirmed=true",
+      "https://almash.ca/confirm?error=true",
     ].join(","),
   });
   console.log("   Done.\n");

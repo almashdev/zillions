@@ -38,7 +38,7 @@ export default function DecoratorSignupPage() {
         password: form.password,
         options: {
           data: { business_name: form.businessName },
-          emailRedirectTo: "https://almash.ca/confirm",
+          emailRedirectTo: "https://zillions.ca/auth/callback",
         },
       });
 
@@ -72,8 +72,8 @@ export default function DecoratorSignupPage() {
       setSubmitted(true);
     } catch (err) {
       const msg = err instanceof Error ? err.message : "";
-      if (msg.toLowerCase().includes("rate limit") || msg.toLowerCase().includes("email_send_rate") || msg.toLowerCase().includes("over_email_send_rate")) {
-        toast.error("Too many attempts. Please wait a few minutes and try again.");
+      if (msg.toLowerCase().includes("rate limit") || msg.toLowerCase().includes("email_send_rate") || msg.toLowerCase().includes("over_email_send_rate") || msg.toLowerCase().includes("security purposes") || msg.toLowerCase().includes("only request this")) {
+        toast.error("A confirmation email was already sent. Check your inbox (and spam folder).");
       } else if (msg.toLowerCase().includes("already registered") || msg.toLowerCase().includes("user already")) {
         toast.error("This email already has an account. Head to the sign-in page.");
       } else if (msg.toLowerCase().includes("invalid email")) {
