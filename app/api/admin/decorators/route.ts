@@ -45,6 +45,7 @@ export async function POST(request: NextRequest) {
       name: businessName,
       plan: (plan ?? "free") as "free" | "paid",
       platform_fee_pct: platformFeePct ?? 5,
+      is_zillions: false,
       is_active: true,
       owner_user_id: userData.user.id,
       contact_email: email,
