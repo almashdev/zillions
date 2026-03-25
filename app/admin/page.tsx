@@ -3,7 +3,10 @@ import { createServiceClient } from "@/lib/supabase/server";
 import { formatCADFromDollars } from "@/lib/utils";
 import { format } from "date-fns";
 import Link from "next/link";
+import Image from "next/image";
 import AdminLoginForm from "./LoginForm";
+import { AdminOrdersSection } from "./AdminOrdersSection";
+import { AddDecoratorButton } from "./AddDecoratorModal";
 
 export default async function AdminPage() {
   const cookieStore = await cookies();
@@ -15,17 +18,43 @@ export default async function AdminPage() {
 
   const [{ data: tenants }, { data: orders }, { data: applications }] = await Promise.all([
     serviceClient.from("tenants").select("*").order("created_at", { ascending: false }),
-    serviceClient.from("orders").select("*").order("created_at", { ascending: false }).limit(100),
+    serviceClient
+      .from("orders")
+      .select("*, order_items(id, product_name, print_method, quantity, line_total, canvas_render_url, design_file_url)")
+      .order("created_at", { ascending: false })
+      .limit(200),
     serviceClient.from("decorator_applications").select("*").eq("status", "pending").order("created_at", { ascending: false }),
   ]);
 
-  const totalRevenue = (orders ?? []).reduce((sum, o) => sum + Number(o.total_cad), 0);
+  const allTenants = tenants ?? [];
+  const allOrders = orders ?? [];
+
+  const zillionsTenant = allTenants.find((t) => t.is_zillions);
+  const zillionsTenantId = zillionsTenant?.id ?? "";
+
+  const totalRevenue = allOrders.reduce((sum, o) => sum + Number(o.total_cad), 0);
+  const pendingOrders = allOrders.filter((o) => o.status === "pending").length;
 
   return (
     <div className="min-h-screen bg-brand-grey">
-      <div className="bg-brand-black text-white px-6 py-4">
-        <span className="font-display text-2xl tracking-widest text-brand-red">ZILLIONS</span>
-        <span className="ml-3 font-subheading text-sm text-white/40 uppercase tracking-widest">Admin</span>
+      <div className="bg-brand-black text-white px-6 py-4 flex items-center gap-4">
+        <Link href="/" className="flex-shrink-0">
+          <Image
+            src="/zillions logo white.png"
+            alt="Zillions"
+            width={140}
+            height={38}
+            className="h-9 w-auto"
+          />
+        </Link>
+        <span className="font-subheading text-sm text-white/40 uppercase tracking-widest">Admin</span>
+        <div className="ml-auto">
+          <form action="/api/admin/logout" method="POST">
+            <button type="submit" className="font-subheading text-xs text-white/30 uppercase tracking-widest hover:text-white transition-colors">
+              Sign Out
+            </button>
+          </form>
+        </div>
       </div>
 
       <div className="max-w-7xl mx-auto px-4 sm:px-6 py-8 flex flex-col gap-10">
@@ -33,10 +62,10 @@ export default async function AdminPage() {
         {/* Stats */}
         <div className="grid grid-cols-2 md:grid-cols-4 gap-4">
           {[
-            { label: "Total Tenants", value: (tenants?.length ?? 0).toString() },
-            { label: "Total Orders", value: (orders?.length ?? 0).toString() },
+            { label: "Total Storefronts", value: (allTenants.filter((t) => !t.is_zillions).length).toString() },
+            { label: "Total Orders", value: allOrders.length.toString() },
+            { label: "Pending Orders", value: pendingOrders.toString() },
             { label: "Total Revenue", value: formatCADFromDollars(totalRevenue) },
-            { label: "Pending Applications", value: (applications?.length ?? 0).toString() },
           ].map((s) => (
             <div key={s.label} className="bg-white border border-brand-grey-dark p-5">
               <p className="font-body text-xs text-brand-black/40 uppercase tracking-wide">{s.label}</p>
@@ -77,20 +106,30 @@ export default async function AdminPage() {
           </section>
         )}
 
-        {/* All Tenants */}
+        {/* Orders */}
+        <AdminOrdersSection
+          orders={allOrders as unknown as Parameters<typeof AdminOrdersSection>[0]["orders"]}
+          tenants={allTenants}
+          zillionsTenantId={zillionsTenantId}
+        />
+
+        {/* All Storefronts */}
         <section>
-          <h2 className="font-display text-3xl tracking-widest mb-4">All Storefronts</h2>
+          <div className="flex items-center justify-between mb-4">
+            <h2 className="font-display text-3xl tracking-widest">All Storefronts</h2>
+            <AddDecoratorButton onAdded={() => { /* refresh handled client-side */ }} />
+          </div>
           <div className="bg-white border border-brand-grey-dark overflow-hidden">
             <table className="w-full">
               <thead className="bg-brand-grey border-b border-brand-grey-dark">
                 <tr>
-                  {["Storefront", "Plan", "Fee", "Stripe", "Active", "Created"].map((h) => (
+                  {["Storefront", "Plan", "Fee", "Stripe", "Active", "Created", ""].map((h) => (
                     <th key={h} className="px-4 py-3 text-left font-subheading text-xs font-semibold uppercase tracking-widest text-brand-black/40">{h}</th>
                   ))}
                 </tr>
               </thead>
               <tbody className="divide-y divide-brand-grey-dark">
-                {(tenants ?? []).map((tenant) => (
+                {allTenants.map((tenant) => (
                   <tr key={tenant.id}>
                     <td className="px-4 py-3 font-body text-sm font-semibold">
                       {tenant.name}
@@ -100,7 +139,7 @@ export default async function AdminPage() {
                     <td className="px-4 py-3 font-body text-sm capitalize">{tenant.plan}</td>
                     <td className="px-4 py-3 font-body text-sm">{tenant.platform_fee_pct}%</td>
                     <td className="px-4 py-3 font-body text-xs text-brand-black/40">
-                      {tenant.stripe_account_id ? "✓" : "-"}
+                      {tenant.stripe_account_id ? "Connected" : "-"}
                     </td>
                     <td className="px-4 py-3">
                       <span className={`font-body text-xs font-semibold ${tenant.is_active ? "text-green-700" : "text-red-600"}`}>
@@ -110,6 +149,15 @@ export default async function AdminPage() {
                     <td className="px-4 py-3 font-body text-xs text-brand-black/40">
                       {format(new Date(tenant.created_at), "MMM d, yyyy")}
                     </td>
+                    <td className="px-4 py-3">
+                      <Link
+                        href={`/${tenant.slug}`}
+                        target="_blank"
+                        className="font-subheading text-xs text-brand-black/30 uppercase tracking-wide hover:text-brand-red transition-colors"
+                      >
+                        View
+                      </Link>
+                    </td>
                   </tr>
                 ))}
               </tbody>
@@ -117,7 +165,7 @@ export default async function AdminPage() {
           </div>
         </section>
 
-        {/* Manual sync trigger */}
+        {/* Tools */}
         <section>
           <h2 className="font-display text-3xl tracking-widest mb-4">Tools</h2>
           <div className="flex gap-3 flex-wrap">

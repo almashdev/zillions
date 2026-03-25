@@ -1,5 +1,6 @@
 "use client";
 
+import Image from "next/image";
 import { useFormState, useFormStatus } from "react-dom";
 import { adminLogin } from "./actions";
 
@@ -22,9 +23,9 @@ export default function AdminLoginForm() {
   return (
     <div className="min-h-screen bg-brand-black flex items-center justify-center px-4">
       <div className="w-full max-w-sm bg-white p-8">
-        <div className="mb-6">
-          <span className="font-display text-2xl tracking-widest text-brand-red">ZILLIONS</span>
-          <span className="ml-2 font-subheading text-sm text-brand-black/40 uppercase tracking-widest">Admin</span>
+        <div className="mb-6 flex items-center gap-3">
+          <Image src="/zillions logo white.png" alt="Zillions" width={120} height={32} className="h-8 w-auto invert" />
+          <span className="font-subheading text-sm text-brand-black/40 uppercase tracking-widest">Admin</span>
         </div>
         <form action={formAction} className="flex flex-col gap-4">
           <div>

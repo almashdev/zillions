@@ -2,21 +2,15 @@
 
 import Link from "next/link";
 import Image from "next/image";
-import { useState } from "react";
+import { useState, useEffect } from "react";
 import { Menu, X, ShoppingCart, ChevronDown, ArrowLeftRight } from "lucide-react";
 import { useTenant } from "@/components/providers/TenantProvider";
 import { useCartStore } from "@/lib/cart/cartStore";
 import { useCurrency } from "@/lib/currency/context";
+import { createClient } from "@/lib/supabase/client";
 import { cn } from "@/lib/utils";
 
 const ZILLIONS_LOGO = "/zillions logo white.png";
-
-const NAV_LINKS = [
-  { label: "Shop", href: "/catalog", hasDropdown: true },
-  { label: "Services", href: "#services", hasDropdown: true },
-  { label: "Get a Quote", href: "/quote" },
-  { label: "Start Your Order", href: "/catalog", highlight: true },
-];
 
 const SHOP_DROPDOWN = [
   { label: "T-Shirts", href: "/catalog?type=t-shirt" },
@@ -41,6 +35,16 @@ export function Header() {
   const [mobileOpen, setMobileOpen] = useState(false);
   const [shopOpen, setShopOpen] = useState(false);
   const [servicesOpen, setServicesOpen] = useState(false);
+  const [isLoggedIn, setIsLoggedIn] = useState(false);
+
+  useEffect(() => {
+    const supabase = createClient();
+    supabase.auth.getUser().then(({ data }) => setIsLoggedIn(!!data.user));
+    const { data: { subscription } } = supabase.auth.onAuthStateChange((_, session) => {
+      setIsLoggedIn(!!session?.user);
+    });
+    return () => subscription.unsubscribe();
+  }, []);
 
   return (
     <header className="sticky top-0 z-50 bg-brand-black text-white border-b border-white/10">
@@ -145,12 +149,21 @@ export function Header() {
               </Link>
             )}
 
-            <Link
-              href="/account/login"
-              className="px-4 py-2 font-subheading text-xs font-semibold tracking-wide uppercase text-white/40 hover:text-white transition-colors"
-            >
-              Login
-            </Link>
+            {isLoggedIn ? (
+              <Link
+                href="/account/orders"
+                className="px-4 py-2 font-subheading text-xs font-semibold tracking-wide uppercase text-white/60 hover:text-white transition-colors"
+              >
+                Account
+              </Link>
+            ) : (
+              <Link
+                href="/account/login"
+                className="px-4 py-2 font-subheading text-xs font-semibold tracking-wide uppercase text-white/40 hover:text-white transition-colors"
+              >
+                Login
+              </Link>
+            )}
 
             <Link
               href="/catalog"
@@ -208,40 +221,49 @@ export function Header() {
       {/* Mobile Menu */}
       {mobileOpen && (
         <div className="md:hidden bg-brand-black border-t border-white/10">
-          <nav className="px-4 py-4 flex flex-col gap-1">
+          <nav className="px-4 py-3 flex flex-col">
+
+            {/* Shop */}
+            <p className="font-subheading text-xs font-semibold uppercase tracking-widest text-white/30 pt-3 pb-1">Shop</p>
             {SHOP_DROPDOWN.map((item) => (
               <Link
                 key={item.href}
                 href={item.href}
                 onClick={() => setMobileOpen(false)}
-                className="block py-2.5 font-subheading text-sm font-semibold uppercase tracking-wide hover:text-brand-red transition-colors"
+                className="block py-2 pl-2 font-subheading text-sm font-semibold uppercase tracking-wide hover:text-brand-red transition-colors"
               >
                 {item.label}
               </Link>
             ))}
+
             <div className="my-2 border-t border-white/10" />
+
+            {/* Services */}
+            <p className="font-subheading text-xs font-semibold uppercase tracking-widest text-white/30 pt-1 pb-1">Services</p>
             {SERVICES_DROPDOWN.map((item) => (
               <Link
                 key={item.href}
                 href={item.href}
                 onClick={() => setMobileOpen(false)}
-                className="block py-2.5 font-subheading text-sm font-semibold uppercase tracking-wide hover:text-brand-red transition-colors"
+                className="block py-2 pl-2 font-subheading text-sm font-semibold uppercase tracking-wide hover:text-brand-red transition-colors"
               >
                 {item.label}
               </Link>
             ))}
+
             <div className="my-2 border-t border-white/10" />
+
             <Link
               href="/quote"
               onClick={() => setMobileOpen(false)}
-              className="block py-2.5 font-subheading text-sm font-semibold uppercase tracking-wide hover:text-brand-red transition-colors"
+              className="block py-2 font-subheading text-sm font-semibold uppercase tracking-wide hover:text-brand-red transition-colors"
             >
               Get a Quote
             </Link>
             <Link
               href="/bundles"
               onClick={() => setMobileOpen(false)}
-              className="block py-2.5 font-subheading text-sm font-semibold uppercase tracking-wide hover:text-brand-red transition-colors"
+              className="block py-2 font-subheading text-sm font-semibold uppercase tracking-wide hover:text-brand-red transition-colors"
             >
               Bundles
             </Link>
@@ -249,26 +271,42 @@ export function Header() {
               <Link
                 href="/for-print-shops"
                 onClick={() => setMobileOpen(false)}
-                className="block py-2.5 font-subheading text-sm font-semibold uppercase tracking-wide hover:text-brand-red transition-colors"
+                className="block py-2 font-subheading text-sm font-semibold uppercase tracking-wide hover:text-brand-red transition-colors"
               >
                 For Print Shops
               </Link>
             )}
-            <Link
-              href="/account/login"
-              onClick={() => setMobileOpen(false)}
-              className="block py-2.5 font-subheading text-xs font-semibold uppercase tracking-wide text-white/40 hover:text-white transition-colors"
-            >
-              Login
-            </Link>
-            <button
-              onClick={toggleCurrency}
-              className="flex items-center gap-1.5 py-2.5 font-subheading text-xs font-semibold tracking-widest border border-white/20 hover:border-brand-red transition-colors px-2 w-fit"
-              aria-label="Toggle currency"
-            >
-              <ArrowLeftRight className="w-3 h-3" />
-              {currency}
-            </button>
+
+            <div className="my-2 border-t border-white/10" />
+
+            <div className="flex items-center justify-between py-2">
+              {isLoggedIn ? (
+                <Link
+                  href="/account/orders"
+                  onClick={() => setMobileOpen(false)}
+                  className="font-subheading text-xs font-semibold uppercase tracking-wide text-white/60 hover:text-white transition-colors"
+                >
+                  Account
+                </Link>
+              ) : (
+                <Link
+                  href="/account/login"
+                  onClick={() => setMobileOpen(false)}
+                  className="font-subheading text-xs font-semibold uppercase tracking-wide text-white/40 hover:text-white transition-colors"
+                >
+                  Login
+                </Link>
+              )}
+              <button
+                onClick={toggleCurrency}
+                className="flex items-center gap-1.5 font-subheading text-xs font-semibold tracking-widest border border-white/20 hover:border-brand-red transition-colors px-2 py-1"
+                aria-label="Toggle currency"
+              >
+                <ArrowLeftRight className="w-3 h-3" />
+                {currency}
+              </button>
+            </div>
+
             <Link
               href="/catalog"
               onClick={() => setMobileOpen(false)}
