@@ -2,21 +2,31 @@
 /**
  * setup-supabase.js
  *
- * Configures Supabase auth settings and email templates for Zillions.
+ * Configures Supabase auth settings, SMTP (Resend), and email templates for Zillions.
  *
  * Usage:
- *   SUPABASE_ACCESS_TOKEN=sbp_xxxx node scripts/setup-supabase.js
+ *   SUPABASE_ACCESS_TOKEN=sbp_xxxx RESEND_API_KEY=re_xxxx node scripts/setup-supabase.js
  *
- * Get your access token at: https://supabase.com/dashboard/account/tokens
+ * Get your Supabase access token at: https://supabase.com/dashboard/account/tokens
+ * Get your Resend API key at: https://resend.com/api-keys
  */
 
 const PROJECT_REF = "paiooahgaalwhhdwocel";
 const SITE_URL = "https://zillions.ca";
+const SMTP_FROM_NAME = "Zillions";
+const SMTP_FROM_EMAIL = "noreply@almash.ca";
 
 const token = process.env.SUPABASE_ACCESS_TOKEN;
 if (!token) {
   console.error("Set SUPABASE_ACCESS_TOKEN=sbp_xxxx before running.");
   console.error("Get it at: https://supabase.com/dashboard/account/tokens");
+  process.exit(1);
+}
+
+const resendKey = process.env.RESEND_API_KEY;
+if (!resendKey) {
+  console.error("Set RESEND_API_KEY=re_xxxx before running.");
+  console.error("Get it at: https://resend.com/api-keys");
   process.exit(1);
 }
 
@@ -33,6 +43,8 @@ async function patch(path, body) {
   if (!res.ok) throw new Error(`${res.status} ${path}: ${text}`);
   return JSON.parse(text);
 }
+
+const year = new Date().getFullYear();
 
 const CONFIRMATION_SUBJECT = "Confirm your Zillions account";
 
@@ -52,7 +64,7 @@ const CONFIRMATION_BODY = `<div style="font-family:Arial,sans-serif;max-width:48
   </p>
   <hr style="border:none;border-top:1px solid rgba(255,255,255,0.1);margin:32px 0;" />
   <p style="font-size:11px;color:rgba(255,255,255,0.25);margin:0;">
-    &copy; ${new Date().getFullYear()} Zillions &bull; zillions.ca
+    &copy; ${year} Zillions &bull; zillions.ca
   </p>
 </div>`;
 
@@ -71,7 +83,7 @@ const INVITE_BODY = `<div style="font-family:Arial,sans-serif;max-width:480px;ma
   </a>
   <hr style="border:none;border-top:1px solid rgba(255,255,255,0.1);margin:32px 0;" />
   <p style="font-size:11px;color:rgba(255,255,255,0.25);margin:0;">
-    &copy; ${new Date().getFullYear()} Zillions &bull; zillions.ca
+    &copy; ${year} Zillions &bull; zillions.ca
   </p>
 </div>`;
 
@@ -93,7 +105,7 @@ const RECOVERY_BODY = `<div style="font-family:Arial,sans-serif;max-width:480px;
   </p>
   <hr style="border:none;border-top:1px solid rgba(255,255,255,0.1);margin:32px 0;" />
   <p style="font-size:11px;color:rgba(255,255,255,0.25);margin:0;">
-    &copy; ${new Date().getFullYear()} Zillions &bull; zillions.ca
+    &copy; ${year} Zillions &bull; zillions.ca
   </p>
 </div>`;
 
@@ -113,8 +125,21 @@ async function main() {
   });
   console.log("   Done.\n");
 
-  // 2. Email subjects
-  console.log("2. Setting email subjects...");
+  // 2. Configure Resend SMTP
+  console.log("2. Configuring Resend SMTP...");
+  await patch(`projects/${PROJECT_REF}/config/auth`, {
+    smtp_admin_email: SMTP_FROM_EMAIL,
+    smtp_host: "smtp.resend.com",
+    smtp_port: 465,
+    smtp_user: "resend",
+    smtp_pass: resendKey,
+    smtp_sender_name: SMTP_FROM_NAME,
+    external_email_enabled: true,
+  });
+  console.log(`   FROM: ${SMTP_FROM_NAME} <${SMTP_FROM_EMAIL}>\n`);
+
+  // 3. Email subjects
+  console.log("3. Setting email subjects...");
   await patch(`projects/${PROJECT_REF}/config/auth`, {
     mailer_subjects: {
       confirmation: CONFIRMATION_SUBJECT,
@@ -126,8 +151,8 @@ async function main() {
   });
   console.log("   Done.\n");
 
-  // 3. Email templates
-  console.log("3. Setting email templates...");
+  // 4. Email templates
+  console.log("4. Setting email templates...");
   await patch(`projects/${PROJECT_REF}/config/auth`, {
     mailer_templates: {
       confirmation: { content: CONFIRMATION_BODY },
@@ -139,6 +164,7 @@ async function main() {
 
   console.log("All done. Supabase is now configured for Zillions.");
   console.log(`Site URL: ${SITE_URL}`);
+  console.log(`Email sender: ${SMTP_FROM_NAME} <${SMTP_FROM_EMAIL}> via Resend`);
   console.log("Email templates: confirmation, invite, recovery");
 }
 
