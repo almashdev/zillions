@@ -114,7 +114,7 @@ export async function POST(request: NextRequest) {
           sanmar_style: item.sanmarStyle ?? null,
           product_name: item.productName,
           color: item.color,
-          size: item.size,
+          size: Object.entries(item.sizeBreakdown ?? {}).filter(([,q]) => q > 0).map(([s,q]) => `${s}:${q}`).join(", "),
           quantity: item.quantity,
           print_method: item.printMethod,
           locations: item.locations,
