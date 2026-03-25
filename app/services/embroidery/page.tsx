@@ -2,17 +2,20 @@ import Link from "next/link";
 import Image from "next/image";
 import { StorefrontLayout } from "@/components/layout/StorefrontLayout";
 import { ArrowRight, Check } from "lucide-react";
+import {
+  EMBROIDERY_RATES,
+  EMBROIDERY_RATE_PER_1K_ABOVE_10K,
+  EMBROIDERY_DIGITIZING_BASE,
+  EMBROIDERY_DIGITIZING_PER_1K_ABOVE_8K,
+  EMBROIDERY_THREAD_COLOR_SURCHARGE,
+} from "@/lib/pricing/matrices";
 
 export const metadata = {
   title: "Embroidery | Zillions",
   description: "Custom embroidery on hats, polos, jackets, and more. Premium thread decoration with fast turnaround. Instant pricing.",
 };
 
-const TIERS = [
-  { qty: "1-98", s5k: "$18.00", s7k: "$22.00", s10k: "$28.00", s15k: "$36.00" },
-  { qty: "99-499", s5k: "$16.00", s7k: "$20.00", s10k: "$26.00", s15k: "$32.00" },
-  { qty: "500+", s5k: "$14.00", s7k: "$18.00", s10k: "$24.00", s15k: "$28.00" },
-];
+const STITCH_COUNTS = [5000, 6000, 7000, 8000, 9000, 10000] as const;
 
 const PROS = [
   "Unmatched premium look and feel",
@@ -23,14 +26,22 @@ const PROS = [
 ];
 
 const NOTES = [
-  "Digitizing fee: $180 up to 8,000 stitches",
-  "Above 8k stitches: +$14 per 1,000 additional",
+  `Digitizing fee: $${EMBROIDERY_DIGITIZING_BASE.toFixed(0)} up to 8,000 stitches`,
+  `Above 8k stitches: +$${EMBROIDERY_DIGITIZING_PER_1K_ABOVE_8K.toFixed(0)} per 1,000 additional`,
   "Digitizing is a one-time fee per design",
   "Small logo: ~5,000 stitches typical",
   "Left chest print: ~8,000-10,000 stitches",
   "Full chest/back: 12,000-20,000 stitches",
-  "More thread colors add a per-piece surcharge",
+  "More thread colours add a per-piece surcharge",
 ];
+
+function fmtQty(min: number, max: number | null) {
+  return max === null ? `${min}+` : `${min}-${max}`;
+}
+
+function fmtStitch(n: number) {
+  return `${(n / 1000).toFixed(0)}k`;
+}
 
 export default function EmbroideryPage() {
   return (
@@ -95,35 +106,116 @@ export default function EmbroideryPage() {
 
       {/* Pricing table */}
       <section className="py-20 px-4 bg-brand-grey">
-        <div className="max-w-4xl mx-auto">
-          <div className="text-center mb-10">
-            <p className="label-red mb-3">Transparent Pricing</p>
-            <h2 className="font-display text-4xl tracking-widest">Per-Piece Rate (CAD)</h2>
-            <p className="font-body text-sm text-brand-black/50 mt-2">Per location. One-time digitizing fee applies.</p>
-          </div>
-          <div className="overflow-x-auto">
-            <table className="w-full border-collapse">
-              <thead>
-                <tr className="bg-brand-black text-white">
-                  <th className="text-left px-4 py-3 font-subheading text-xs uppercase tracking-widest">Quantity</th>
-                  <th className="px-4 py-3 font-subheading text-xs uppercase tracking-widest">5k Stitches</th>
-                  <th className="px-4 py-3 font-subheading text-xs uppercase tracking-widest">7k Stitches</th>
-                  <th className="px-4 py-3 font-subheading text-xs uppercase tracking-widest">10k Stitches</th>
-                  <th className="px-4 py-3 font-subheading text-xs uppercase tracking-widest">15k Stitches</th>
-                </tr>
-              </thead>
-              <tbody>
-                {TIERS.map((row, i) => (
-                  <tr key={row.qty} className={i % 2 === 0 ? "bg-white" : "bg-brand-grey"}>
-                    <td className="px-4 py-3 font-subheading text-sm font-semibold">{row.qty}</td>
-                    <td className="px-4 py-3 font-body text-sm text-center">{row.s5k}</td>
-                    <td className="px-4 py-3 font-body text-sm text-center">{row.s7k}</td>
-                    <td className="px-4 py-3 font-body text-sm text-center">{row.s10k}</td>
-                    <td className="px-4 py-3 font-body text-sm text-center">{row.s15k}</td>
+        <div className="max-w-5xl mx-auto space-y-12">
+          {/* Per-piece rate table */}
+          <div>
+            <div className="text-center mb-10">
+              <p className="label-red mb-3">Transparent Pricing</p>
+              <h2 className="font-display text-4xl tracking-widest">Per-Piece Rate (CAD)</h2>
+              <p className="font-body text-sm text-brand-black/50 mt-2">Per location. One-time digitizing fee applies.</p>
+            </div>
+            <div className="overflow-x-auto">
+              <table className="w-full border-collapse">
+                <thead>
+                  <tr className="bg-brand-black text-white">
+                    <th className="text-left px-4 py-3 font-subheading text-xs uppercase tracking-widest">Quantity</th>
+                    {STITCH_COUNTS.map((s) => (
+                      <th key={s} className="px-4 py-3 font-subheading text-xs uppercase tracking-widest text-center">
+                        {fmtStitch(s)} stitches
+                      </th>
+                    ))}
                   </tr>
-                ))}
-              </tbody>
-            </table>
+                </thead>
+                <tbody>
+                  {EMBROIDERY_RATES.map((tier, i) => (
+                    <tr key={i} className={i % 2 === 0 ? "bg-white" : "bg-brand-grey"}>
+                      <td className="px-4 py-3 font-subheading text-sm font-semibold">
+                        {fmtQty(tier.minQty, tier.maxQty)}
+                      </td>
+                      {STITCH_COUNTS.map((s) => (
+                        <td key={s} className="px-4 py-3 font-body text-sm text-center">
+                          ${(tier.byStitches[s] ?? 0).toFixed(2)}
+                        </td>
+                      ))}
+                    </tr>
+                  ))}
+                </tbody>
+              </table>
+            </div>
+            <p className="font-body text-xs text-brand-black/50 mt-3 text-center">
+              Above 10,000 stitches: +${EMBROIDERY_RATE_PER_1K_ABOVE_10K.toFixed(2)} per additional 1,000 stitches per piece.
+            </p>
+          </div>
+
+          {/* Digitizing fee table */}
+          <div>
+            <h3 className="font-display text-2xl tracking-widest mb-6 text-center">Digitizing Fee (One-Time)</h3>
+            <div className="overflow-x-auto">
+              <table className="w-full border-collapse">
+                <thead>
+                  <tr className="bg-brand-black text-white">
+                    <th className="text-left px-4 py-3 font-subheading text-xs uppercase tracking-widest">Stitch Count</th>
+                    <th className="px-4 py-3 font-subheading text-xs uppercase tracking-widest text-center">Digitizing Fee</th>
+                  </tr>
+                </thead>
+                <tbody>
+                  <tr className="bg-white">
+                    <td className="px-4 py-3 font-subheading text-sm font-semibold">Up to 8,000 stitches</td>
+                    <td className="px-4 py-3 font-body text-sm text-center">${EMBROIDERY_DIGITIZING_BASE.toFixed(2)}</td>
+                  </tr>
+                  <tr className="bg-brand-grey">
+                    <td className="px-4 py-3 font-subheading text-sm font-semibold">9,000 stitches</td>
+                    <td className="px-4 py-3 font-body text-sm text-center">${(EMBROIDERY_DIGITIZING_BASE + EMBROIDERY_DIGITIZING_PER_1K_ABOVE_8K).toFixed(2)}</td>
+                  </tr>
+                  <tr className="bg-white">
+                    <td className="px-4 py-3 font-subheading text-sm font-semibold">10,000 stitches</td>
+                    <td className="px-4 py-3 font-body text-sm text-center">${(EMBROIDERY_DIGITIZING_BASE + EMBROIDERY_DIGITIZING_PER_1K_ABOVE_8K * 2).toFixed(2)}</td>
+                  </tr>
+                  <tr className="bg-brand-grey">
+                    <td className="px-4 py-3 font-subheading text-sm font-semibold">12,000 stitches</td>
+                    <td className="px-4 py-3 font-body text-sm text-center">${(EMBROIDERY_DIGITIZING_BASE + EMBROIDERY_DIGITIZING_PER_1K_ABOVE_8K * 4).toFixed(2)}</td>
+                  </tr>
+                  <tr className="bg-white">
+                    <td className="px-4 py-3 font-subheading text-sm font-semibold">15,000 stitches</td>
+                    <td className="px-4 py-3 font-body text-sm text-center">${(EMBROIDERY_DIGITIZING_BASE + EMBROIDERY_DIGITIZING_PER_1K_ABOVE_8K * 7).toFixed(2)}</td>
+                  </tr>
+                  <tr className="bg-brand-grey">
+                    <td className="px-4 py-3 font-subheading text-sm font-semibold">20,000 stitches</td>
+                    <td className="px-4 py-3 font-body text-sm text-center">${(EMBROIDERY_DIGITIZING_BASE + EMBROIDERY_DIGITIZING_PER_1K_ABOVE_8K * 12).toFixed(2)}</td>
+                  </tr>
+                </tbody>
+              </table>
+            </div>
+            <p className="font-body text-xs text-brand-black/50 mt-3 text-center">
+              Digitizing is a one-time fee. Re-use the same design on future orders at no extra charge.
+            </p>
+          </div>
+
+          {/* Thread colour surcharge table */}
+          <div>
+            <h3 className="font-display text-2xl tracking-widest mb-6 text-center">Thread Colour Surcharge</h3>
+            <div className="overflow-x-auto">
+              <table className="w-full border-collapse">
+                <thead>
+                  <tr className="bg-brand-black text-white">
+                    <th className="text-left px-4 py-3 font-subheading text-xs uppercase tracking-widest">Thread Colours</th>
+                    <th className="px-4 py-3 font-subheading text-xs uppercase tracking-widest text-center">Surcharge Per Piece / Location</th>
+                  </tr>
+                </thead>
+                <tbody>
+                  {EMBROIDERY_THREAD_COLOR_SURCHARGE.map((tier, i) => (
+                    <tr key={i} className={i % 2 === 0 ? "bg-white" : "bg-brand-grey"}>
+                      <td className="px-4 py-3 font-subheading text-sm font-semibold">
+                        {tier.maxColors === null ? `${tier.minColors}+` : `${tier.minColors}-${tier.maxColors}`} colours
+                      </td>
+                      <td className="px-4 py-3 font-body text-sm text-center">
+                        {tier.surchargePerPiecePerLocation === 0 ? "No surcharge" : `+$${tier.surchargePerPiecePerLocation.toFixed(2)}`}
+                      </td>
+                    </tr>
+                  ))}
+                </tbody>
+              </table>
+            </div>
           </div>
         </div>
       </section>

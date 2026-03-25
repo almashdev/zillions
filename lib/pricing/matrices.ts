@@ -1,15 +1,10 @@
 /**
  * Zillions customer-facing pricing matrices.
- * Source: PROJECT.md Section 6.2
- * All prices in CAD dollars.
+ * All prices in CAD dollars. Customer-facing rates (2× supplier cost).
  */
 
 // ─── SCREEN PRINT ─────────────────────────────────────────────────────────
 
-/**
- * Screen print per-piece rates by qty tier and color count.
- * Customer-facing (2× supplier cost).
- */
 export const SCREEN_PRINT_RATES: ReadonlyArray<{
   minQty: number;
   maxQty: number | null;
@@ -18,44 +13,40 @@ export const SCREEN_PRINT_RATES: ReadonlyArray<{
   {
     minQty: 1,
     maxQty: 23,
-    byColors: { 1: 3.9, 2: 4.9, 3: 5.9, 4: 6.9, 5: 7.9, 6: 8.9 },
+    byColors: { 1: 7.8, 2: 9.8, 3: 11.8, 4: 13.8, 5: 15.8, 6: 17.8 },
   },
   {
     minQty: 24,
     maxQty: 49,
-    byColors: { 1: 3.5, 2: 4.0, 3: 4.5, 4: 5.0, 5: 5.5, 6: 6.0 },
+    byColors: { 1: 7.0, 2: 8.0, 3: 9.0, 4: 10.0, 5: 11.0, 6: 12.0 },
   },
   {
     minQty: 50,
     maxQty: 99,
-    byColors: { 1: 3.0, 2: 3.5, 3: 4.0, 4: 4.5, 5: 5.0, 6: 5.5 },
+    byColors: { 1: 6.0, 2: 7.0, 3: 8.0, 4: 9.0, 5: 10.0, 6: 11.0 },
   },
   {
     minQty: 100,
     maxQty: 249,
-    byColors: { 1: 2.5, 2: 3.0, 3: 3.5, 4: 4.0, 5: 4.5, 6: 5.0 },
+    byColors: { 1: 5.0, 2: 6.0, 3: 7.0, 4: 8.0, 5: 9.0, 6: 10.0 },
   },
   {
     minQty: 250,
     maxQty: 499,
-    byColors: { 1: 2.0, 2: 2.5, 3: 3.0, 4: 3.5, 5: 4.0, 6: 4.5 },
+    byColors: { 1: 4.0, 2: 5.0, 3: 6.0, 4: 7.0, 5: 8.0, 6: 9.0 },
   },
   {
     minQty: 500,
     maxQty: null,
-    byColors: { 1: 1.5, 2: 1.8, 3: 2.1, 4: 2.4, 5: 2.7, 6: 3.0 },
+    byColors: { 1: 3.0, 2: 3.6, 3: 4.2, 4: 4.8, 5: 5.4, 6: 6.0 },
   },
 ];
 
 /** Setup fee per color per location — customer-facing */
-export const SCREEN_PRINT_SETUP_PER_COLOR = 50.0;
+export const SCREEN_PRINT_SETUP_PER_COLOR = 100.0;
 
 // ─── EMBROIDERY ───────────────────────────────────────────────────────────
 
-/**
- * Embroidery per-piece rates by qty tier and stitch count.
- * Customer-facing.
- */
 export const EMBROIDERY_RATES: ReadonlyArray<{
   minQty: number;
   maxQty: number | null;
@@ -65,53 +56,52 @@ export const EMBROIDERY_RATES: ReadonlyArray<{
     minQty: 1,
     maxQty: 98,
     byStitches: {
-      5000: 9.0,
-      6000: 10.0,
-      7000: 11.0,
-      8000: 12.0,
-      9000: 13.0,
-      10000: 14.0,
+      5000: 18.0,
+      6000: 20.0,
+      7000: 22.0,
+      8000: 24.0,
+      9000: 26.0,
+      10000: 28.0,
     },
   },
   {
     minQty: 99,
     maxQty: 499,
     byStitches: {
-      5000: 8.0,
-      6000: 9.0,
-      7000: 10.0,
-      8000: 11.0,
-      9000: 12.0,
-      10000: 13.0,
+      5000: 16.0,
+      6000: 18.0,
+      7000: 20.0,
+      8000: 22.0,
+      9000: 24.0,
+      10000: 26.0,
     },
   },
   {
     minQty: 500,
     maxQty: null,
     byStitches: {
-      5000: 7.0,
-      6000: 8.0,
-      7000: 9.0,
-      8000: 10.0,
-      9000: 11.0,
-      10000: 12.0,
+      5000: 14.0,
+      6000: 16.0,
+      7000: 18.0,
+      8000: 20.0,
+      9000: 22.0,
+      10000: 24.0,
     },
   },
 ];
 
 /** Rate per 1,000 stitches above 10,000 — customer-facing */
-export const EMBROIDERY_RATE_PER_1K_ABOVE_10K = 1.4; // 2× supplier's $0.60 per 1k
+export const EMBROIDERY_RATE_PER_1K_ABOVE_10K = 2.8;
 
 /** Digitizing fee up to 8,000 stitches — customer-facing */
-export const EMBROIDERY_DIGITIZING_BASE = 90.0;
+export const EMBROIDERY_DIGITIZING_BASE = 180.0;
 
 /** Digitizing per 1,000 stitches above 8,000 — customer-facing */
-export const EMBROIDERY_DIGITIZING_PER_1K_ABOVE_8K = 7.0;
+export const EMBROIDERY_DIGITIZING_PER_1K_ABOVE_8K = 14.0;
 
 /**
  * Thread color surcharge per piece per location.
- * Applied in addition to the base embroidery rate.
- * 1-3 colors: no surcharge; 4-5: +$1.00; 6-7: +$1.75; 8+: +$2.50
+ * 1-3 colors: no surcharge; 4-5: +$2.00; 6-7: +$3.50; 8+: +$5.00
  */
 export const EMBROIDERY_THREAD_COLOR_SURCHARGE: ReadonlyArray<{
   minColors: number;
@@ -119,19 +109,18 @@ export const EMBROIDERY_THREAD_COLOR_SURCHARGE: ReadonlyArray<{
   surchargePerPiecePerLocation: number;
 }> = [
   { minColors: 1, maxColors: 3, surchargePerPiecePerLocation: 0.0 },
-  { minColors: 4, maxColors: 5, surchargePerPiecePerLocation: 1.0 },
-  { minColors: 6, maxColors: 7, surchargePerPiecePerLocation: 1.75 },
-  { minColors: 8, maxColors: null, surchargePerPiecePerLocation: 2.5 },
+  { minColors: 4, maxColors: 5, surchargePerPiecePerLocation: 2.0 },
+  { minColors: 6, maxColors: 7, surchargePerPiecePerLocation: 3.5 },
+  { minColors: 8, maxColors: null, surchargePerPiecePerLocation: 5.0 },
 ];
 
 // ─── DTF ─────────────────────────────────────────────────────────────────
 
 /**
  * DTF per-side per-piece rates by qty tier and print size.
- * Customer-facing. Apply DTF_COLOR_MULTIPLIERS on top of these base rates.
+ * Apply DTF_COLOR_MULTIPLIERS on top of these base rates.
  *
- * Sizes: small (≤5×5), medium (5×5–10×10), large (10×10–14×15), xl (14×15+)
- * "custom" maps to "xl" as the largest size fallback.
+ * Sizes: small (<=5x5), medium (5x5-10x10), large (10x10-14x15), xl (14x15+)
  */
 export const DTF_RATES_BY_SIZE: ReadonlyArray<{
   minQty: number;
@@ -141,38 +130,37 @@ export const DTF_RATES_BY_SIZE: ReadonlyArray<{
   {
     minQty: 1,
     maxQty: 23,
-    bySize: { small: 5.0, medium: 7.0, large: 9.0, xl: 12.0 },
+    bySize: { small: 10.0, medium: 14.0, large: 18.0, xl: 24.0 },
   },
   {
     minQty: 24,
     maxQty: 49,
-    bySize: { small: 4.0, medium: 5.5, large: 7.5, xl: 10.0 },
+    bySize: { small: 8.0, medium: 11.0, large: 15.0, xl: 20.0 },
   },
   {
     minQty: 50,
     maxQty: 99,
-    bySize: { small: 3.5, medium: 4.5, large: 6.0, xl: 8.0 },
+    bySize: { small: 7.0, medium: 9.0, large: 12.0, xl: 16.0 },
   },
   {
     minQty: 100,
     maxQty: 249,
-    bySize: { small: 3.0, medium: 3.5, large: 5.0, xl: 7.0 },
+    bySize: { small: 6.0, medium: 7.0, large: 10.0, xl: 14.0 },
   },
   {
     minQty: 250,
     maxQty: 499,
-    bySize: { small: 2.5, medium: 3.0, large: 4.0, xl: 6.0 },
+    bySize: { small: 5.0, medium: 6.0, large: 8.0, xl: 12.0 },
   },
   {
     minQty: 500,
     maxQty: null,
-    bySize: { small: 2.0, medium: 2.5, large: 3.5, xl: 5.0 },
+    bySize: { small: 4.0, medium: 5.0, large: 7.0, xl: 10.0 },
   },
 ];
 
 /**
  * DTF color count multipliers applied on top of the base size rate.
- * colorCount thresholds: 1, 2-3, 4-6, 7+ (full color)
  */
 export const DTF_COLOR_MULTIPLIERS: ReadonlyArray<{
   minColors: number;
@@ -189,10 +177,8 @@ export const DTF_COLOR_MULTIPLIERS: ReadonlyArray<{
 
 /**
  * DTG per-side per-piece rates by qty tier, print size, and shirt type.
- * Customer-facing (2× Zillions 2021 sheet).
  *
- * Sizes: small (≤5×5), medium (5×5–10×10), large (10×10–14×15), xl (14×15+)
- * "custom" maps to "xl" as the largest size fallback.
+ * Sizes: small (<=5x5), medium (5x5-10x10), large (10x10-14x15), xl (14x15+)
  */
 export const DTG_RATES_BY_SIZE: Readonly<{
   light: ReadonlyArray<{
@@ -210,62 +196,59 @@ export const DTG_RATES_BY_SIZE: Readonly<{
     {
       minQty: 1,
       maxQty: 10,
-      bySize: { small: 12.0, medium: 20.0, large: 24.0, xl: 32.6 },
+      bySize: { small: 24.0, medium: 40.0, large: 48.0, xl: 65.2 },
     },
     {
       minQty: 11,
       maxQty: 23,
-      bySize: { small: 10.0, medium: 16.0, large: 19.0, xl: 27.4 },
+      bySize: { small: 20.0, medium: 32.0, large: 38.0, xl: 54.8 },
     },
     {
       minQty: 24,
       maxQty: 47,
-      bySize: { small: 8.0, medium: 12.0, large: 15.0, xl: 23.4 },
+      bySize: { small: 16.0, medium: 24.0, large: 30.0, xl: 46.8 },
     },
     {
       minQty: 48,
       maxQty: 144,
-      bySize: { small: 7.0, medium: 10.0, large: 13.0, xl: 21.4 },
+      bySize: { small: 14.0, medium: 20.0, large: 26.0, xl: 42.8 },
     },
     {
-      // 145+ → use 48-144 rates as fallback
       minQty: 145,
       maxQty: null,
-      bySize: { small: 7.0, medium: 10.0, large: 13.0, xl: 21.4 },
+      bySize: { small: 14.0, medium: 20.0, large: 26.0, xl: 42.8 },
     },
   ],
   colored: [
     {
       minQty: 1,
       maxQty: 10,
-      bySize: { small: 19.0, medium: 31.0, large: 35.0, xl: 44.0 },
+      bySize: { small: 38.0, medium: 62.0, large: 70.0, xl: 88.0 },
     },
     {
       minQty: 11,
       maxQty: 23,
-      bySize: { small: 15.0, medium: 25.0, large: 30.0, xl: 38.4 },
+      bySize: { small: 30.0, medium: 50.0, large: 60.0, xl: 76.8 },
     },
     {
       minQty: 24,
       maxQty: 47,
-      bySize: { small: 14.0, medium: 23.0, large: 25.0, xl: 33.6 },
+      bySize: { small: 28.0, medium: 46.0, large: 50.0, xl: 67.2 },
     },
     {
       minQty: 48,
       maxQty: 144,
-      bySize: { small: 13.0, medium: 19.0, large: 21.0, xl: 29.6 },
+      bySize: { small: 26.0, medium: 38.0, large: 42.0, xl: 59.2 },
     },
     {
-      // 145+ → use 48-144 rates as fallback
       minQty: 145,
       maxQty: null,
-      bySize: { small: 13.0, medium: 19.0, large: 21.0, xl: 29.6 },
+      bySize: { small: 26.0, medium: 38.0, large: 42.0, xl: 59.2 },
     },
   ],
 };
 
 // ─── GARMENT BASE COSTS ───────────────────────────────────────────────────
-// Placeholder until SanMar API pricing is connected.
 
 export const GARMENT_BASE_PRICES: Readonly<Record<string, number>> = {
   "t-shirt": 8.0,
@@ -278,7 +261,7 @@ export const GARMENT_BASE_PRICES: Readonly<Record<string, number>> = {
   "long-sleeve": 14.0,
   polo: 20.0,
   jacket: 45.0,
-  promo: 10.0, // generic placeholder
+  promo: 10.0,
 };
 
 // ─── SPEED MODIFIERS ─────────────────────────────────────────────────────
@@ -289,10 +272,8 @@ export const SPEED_MULTIPLIERS: Readonly<Record<string, number>> = {
   rush: 1.20,
 };
 
-/** Minimum rush surcharge in CAD — if 20% of decoration total < this, we charge this instead */
 export const RUSH_MINIMUM_SURCHARGE = 50.0;
 
-/** Business days for each speed tier */
 export const SPEED_BUSINESS_DAYS: Readonly<Record<string, [number, number]>> = {
   economy: [15, 20],
   standard: [12, 15],
@@ -301,10 +282,9 @@ export const SPEED_BUSINESS_DAYS: Readonly<Record<string, [number, number]>> = {
 
 // ─── SHIPPING ─────────────────────────────────────────────────────────────
 
-export const FREE_SHIPPING_THRESHOLD = 500.0; // CAD
-export const FLAT_SHIPPING_RATE = 25.0; // CAD — charged when below threshold
+export const FREE_SHIPPING_THRESHOLD = 500.0;
+export const FLAT_SHIPPING_RATE = 25.0;
 
 // ─── QTY TIER BOUNDARIES ─────────────────────────────────────────────────
-// Used for qty nudge display.
 
 export const QTY_TIER_BOUNDARIES = [24, 50, 100, 250, 500] as const;
