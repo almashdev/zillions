@@ -9,7 +9,7 @@ import { useCurrency } from "@/lib/currency/context";
 import { Trash2, ArrowRight, Truck } from "lucide-react";
 
 export default function CartPage() {
-  const { items, removeItem, updateQuantity, subtotal } = useCartStore();
+  const { items, removeItem, subtotal } = useCartStore();
   const { formatPrice } = useCurrency();
   const sub = subtotal();
   const shippingStatus = getShippingStatus(sub);
@@ -71,32 +71,30 @@ export default function CartPage() {
                       {item.productName}
                     </h3>
                     <p className="font-body text-xs text-brand-black/50 mt-0.5">
-                      {item.color} / {item.size} •{" "}
+                      {item.color} •{" "}
                       {item.printMethod.replace("_", " ").toUpperCase()} •{" "}
                       {item.locations.map((l) => l.replace("_", " ")).join(", ")}
                       {item.specs.color_count && ` • ${item.specs.color_count} colors`}
                       {item.specs.stitch_count && ` • ${(item.specs.stitch_count / 1000).toFixed(0)}k stitches`}
                     </p>
-
-                    {/* Qty controls */}
-                    <div className="flex items-center gap-3 mt-3">
-                      <div className="flex items-center border border-brand-grey-dark">
-                        <button
-                          onClick={() => updateQuantity(item.id, Math.max(1, item.quantity - 1))}
-                          className="w-8 h-8 font-subheading font-semibold text-sm hover:bg-brand-grey transition-colors"
-                        >
-                          −
-                        </button>
-                        <span className="w-10 h-8 flex items-center justify-center font-body text-sm">
-                          {item.quantity}
-                        </span>
-                        <button
-                          onClick={() => updateQuantity(item.id, item.quantity + 1)}
-                          className="w-8 h-8 font-subheading font-semibold text-sm hover:bg-brand-grey transition-colors"
-                        >
-                          +
-                        </button>
+                    {/* Size breakdown */}
+                    {item.sizeBreakdown && Object.keys(item.sizeBreakdown).length > 0 && (
+                      <div className="flex flex-wrap gap-1.5 mt-1.5">
+                        {Object.entries(item.sizeBreakdown)
+                          .filter(([, qty]) => qty > 0)
+                          .map(([size, qty]) => (
+                            <span key={size} className="px-2 py-0.5 bg-brand-grey border border-brand-grey-dark font-subheading text-xs font-semibold uppercase tracking-wide">
+                              {size}: {qty}
+                            </span>
+                          ))}
                       </div>
+                    )}
+
+                    {/* Total qty + remove */}
+                    <div className="flex items-center gap-3 mt-3">
+                      <span className="font-subheading text-xs font-semibold uppercase tracking-wide text-brand-black/50">
+                        {item.quantity} pcs total
+                      </span>
                       <button
                         onClick={() => removeItem(item.id)}
                         className="p-1.5 text-brand-black/30 hover:text-brand-red transition-colors"
