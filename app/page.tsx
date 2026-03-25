@@ -3,6 +3,22 @@ import Image from "next/image";
 import { StorefrontLayout } from "@/components/layout/StorefrontLayout";
 import { getTenantFromHeaders } from "@/lib/tenant";
 import { ArrowRight, Zap, Clock, Shield, Truck, Printer } from "lucide-react";
+import type { Metadata } from "next";
+
+export const metadata: Metadata = {
+  title: "Zillions | Custom Merch. Printed Fast.",
+  description: "Screen printing, embroidery, DTF, and DTG on 900+ blanks. Instant pricing, no minimums on select methods. Toronto-based, ship anywhere in Canada.",
+  openGraph: {
+    title: "Zillions | Custom Merch. Printed Fast.",
+    description: "Screen printing, embroidery, DTF, and DTG on 900+ blanks. Instant pricing, no minimums on select methods.",
+    images: [{ url: "/Logo.png", width: 1200, height: 630 }],
+  },
+  twitter: {
+    card: "summary_large_image",
+    title: "Zillions | Custom Merch. Printed Fast.",
+    description: "Screen printing, embroidery, DTF, and DTG on 900+ blanks.",
+  },
+};
 
 // Custom SVG icons for each service method
 function SqueegeeIcon({ className }: { className?: string }) {
