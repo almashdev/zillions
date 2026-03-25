@@ -63,8 +63,15 @@ const CONFIRMATION_BODY = `<div style="font-family:Arial,sans-serif;max-width:48
     If you didn't create an Almash account, you can safely ignore this email.
   </p>
   <hr style="border:none;border-top:1px solid rgba(255,255,255,0.1);margin:32px 0;" />
-  <p style="font-size:11px;color:rgba(255,255,255,0.4);margin:0 0 6px;">
-    One Almash account works across all our services &mdash; <a href="https://zillions.ca" style="color:rgba(255,255,255,0.5);text-decoration:none;">zillions.ca</a>, <a href="https://cleanguys.ca" style="color:rgba(255,255,255,0.5);text-decoration:none;">cleanguys.ca</a>, <a href="https://almashauto.ca" style="color:rgba(255,255,255,0.5);text-decoration:none;">almashauto.ca</a>, <a href="https://adrunners.ca" style="color:rgba(255,255,255,0.5);text-decoration:none;">adrunners.ca</a>, and <a href="https://buybackprogram.ca" style="color:rgba(255,255,255,0.5);text-decoration:none;">buybackprogram.ca</a>.
+  <p style="font-size:11px;color:rgba(255,255,255,0.4);margin:0 0 8px;">
+    One Almash account, one login across all our services:
+  </p>
+  <p style="font-size:11px;color:rgba(255,255,255,0.35);line-height:1.8;margin:0 0 6px;">
+    <a href="https://zillions.ca" style="color:rgba(255,255,255,0.5);text-decoration:none;">Zillions</a> &mdash; Custom merch &amp; print-on-demand &bull;
+    <a href="https://cleanguys.ca" style="color:rgba(255,255,255,0.5);text-decoration:none;">Clean Guys</a> &mdash; Cleaning services &bull;
+    <a href="https://almashauto.ca" style="color:rgba(255,255,255,0.5);text-decoration:none;">Almash Auto</a> &mdash; Automotive &bull;
+    <a href="https://adrunners.ca" style="color:rgba(255,255,255,0.5);text-decoration:none;">Ad Runners</a> &mdash; Advertising &bull;
+    <a href="https://buybackprogram.ca" style="color:rgba(255,255,255,0.5);text-decoration:none;">Buyback Program</a> &mdash; Device buyback
   </p>
   <p style="font-size:11px;color:rgba(255,255,255,0.2);margin:0;">
     &copy; ${year} Almash &bull; almash.ca
@@ -79,14 +86,21 @@ const INVITE_BODY = `<div style="font-family:Arial,sans-serif;max-width:480px;ma
   </div>
   <h1 style="font-size:24px;font-weight:700;letter-spacing:0.15em;margin:0 0 12px;">You're invited</h1>
   <p style="font-size:14px;color:rgba(255,255,255,0.6);line-height:1.6;margin:0 0 28px;">
-    An account has been created for you. Click the button below to set your password and get started.
+    An account has been created for you. Click the button below to set your password and get started. Your login will work across all Almash services.
   </p>
   <a href="{{ .ConfirmationURL }}" style="display:inline-block;background:#cc0000;color:#fff;font-size:13px;font-weight:700;letter-spacing:0.12em;text-transform:uppercase;padding:14px 28px;text-decoration:none;">
     Set Password &amp; Sign In
   </a>
   <hr style="border:none;border-top:1px solid rgba(255,255,255,0.1);margin:32px 0;" />
-  <p style="font-size:11px;color:rgba(255,255,255,0.4);margin:0 0 6px;">
-    One Almash account works across all our services &mdash; <a href="https://zillions.ca" style="color:rgba(255,255,255,0.5);text-decoration:none;">zillions.ca</a>, <a href="https://cleanguys.ca" style="color:rgba(255,255,255,0.5);text-decoration:none;">cleanguys.ca</a>, <a href="https://almashauto.ca" style="color:rgba(255,255,255,0.5);text-decoration:none;">almashauto.ca</a>, <a href="https://adrunners.ca" style="color:rgba(255,255,255,0.5);text-decoration:none;">adrunners.ca</a>, and <a href="https://buybackprogram.ca" style="color:rgba(255,255,255,0.5);text-decoration:none;">buybackprogram.ca</a>.
+  <p style="font-size:11px;color:rgba(255,255,255,0.4);margin:0 0 8px;">
+    One Almash account, one login across all our services:
+  </p>
+  <p style="font-size:11px;color:rgba(255,255,255,0.35);line-height:1.8;margin:0 0 6px;">
+    <a href="https://zillions.ca" style="color:rgba(255,255,255,0.5);text-decoration:none;">Zillions</a> &mdash; Custom merch &amp; print-on-demand &bull;
+    <a href="https://cleanguys.ca" style="color:rgba(255,255,255,0.5);text-decoration:none;">Clean Guys</a> &mdash; Cleaning services &bull;
+    <a href="https://almashauto.ca" style="color:rgba(255,255,255,0.5);text-decoration:none;">Almash Auto</a> &mdash; Automotive &bull;
+    <a href="https://adrunners.ca" style="color:rgba(255,255,255,0.5);text-decoration:none;">Ad Runners</a> &mdash; Advertising &bull;
+    <a href="https://buybackprogram.ca" style="color:rgba(255,255,255,0.5);text-decoration:none;">Buyback Program</a> &mdash; Device buyback
   </p>
   <p style="font-size:11px;color:rgba(255,255,255,0.2);margin:0;">
     &copy; ${year} Almash &bull; almash.ca
@@ -101,7 +115,7 @@ const RECOVERY_BODY = `<div style="font-family:Arial,sans-serif;max-width:480px;
   </div>
   <h1 style="font-size:24px;font-weight:700;letter-spacing:0.15em;margin:0 0 12px;">Reset your password</h1>
   <p style="font-size:14px;color:rgba(255,255,255,0.6);line-height:1.6;margin:0 0 28px;">
-    We received a request to reset your Almash account password. Click the button below. This link expires in 1 hour.
+    We received a request to reset your Almash account password. This one password resets your login across all Almash services. Click the button below — this link expires in 1 hour.
   </p>
   <a href="{{ .ConfirmationURL }}" style="display:inline-block;background:#cc0000;color:#fff;font-size:13px;font-weight:700;letter-spacing:0.12em;text-transform:uppercase;padding:14px 28px;text-decoration:none;">
     Reset Password
@@ -110,8 +124,15 @@ const RECOVERY_BODY = `<div style="font-family:Arial,sans-serif;max-width:480px;
     If you didn't request a password reset, you can safely ignore this email.
   </p>
   <hr style="border:none;border-top:1px solid rgba(255,255,255,0.1);margin:32px 0;" />
-  <p style="font-size:11px;color:rgba(255,255,255,0.4);margin:0 0 6px;">
-    One Almash account works across all our services &mdash; <a href="https://zillions.ca" style="color:rgba(255,255,255,0.5);text-decoration:none;">zillions.ca</a>, <a href="https://cleanguys.ca" style="color:rgba(255,255,255,0.5);text-decoration:none;">cleanguys.ca</a>, <a href="https://almashauto.ca" style="color:rgba(255,255,255,0.5);text-decoration:none;">almashauto.ca</a>, <a href="https://adrunners.ca" style="color:rgba(255,255,255,0.5);text-decoration:none;">adrunners.ca</a>, and <a href="https://buybackprogram.ca" style="color:rgba(255,255,255,0.5);text-decoration:none;">buybackprogram.ca</a>.
+  <p style="font-size:11px;color:rgba(255,255,255,0.4);margin:0 0 8px;">
+    One Almash account, one login across all our services:
+  </p>
+  <p style="font-size:11px;color:rgba(255,255,255,0.35);line-height:1.8;margin:0 0 6px;">
+    <a href="https://zillions.ca" style="color:rgba(255,255,255,0.5);text-decoration:none;">Zillions</a> &mdash; Custom merch &amp; print-on-demand &bull;
+    <a href="https://cleanguys.ca" style="color:rgba(255,255,255,0.5);text-decoration:none;">Clean Guys</a> &mdash; Cleaning services &bull;
+    <a href="https://almashauto.ca" style="color:rgba(255,255,255,0.5);text-decoration:none;">Almash Auto</a> &mdash; Automotive &bull;
+    <a href="https://adrunners.ca" style="color:rgba(255,255,255,0.5);text-decoration:none;">Ad Runners</a> &mdash; Advertising &bull;
+    <a href="https://buybackprogram.ca" style="color:rgba(255,255,255,0.5);text-decoration:none;">Buyback Program</a> &mdash; Device buyback
   </p>
   <p style="font-size:11px;color:rgba(255,255,255,0.2);margin:0;">
     &copy; ${year} Almash &bull; almash.ca
