@@ -4,7 +4,7 @@ import { useState, useEffect } from "react";
 import Link from "next/link";
 import Image from "next/image";
 import type { Tenant, Order, Quote, TenantPricing, PrintMethod } from "@/types/database";
-import { formatCADFromDollars } from "@/lib/utils";
+import { useCurrency } from "@/lib/currency/context";
 import { format } from "date-fns";
 import {
   ShoppingBag, DollarSign, Settings, Palette, BarChart3,
@@ -54,6 +54,7 @@ const STATUS_COLORS: Record<string, string> = {
 export function DecoratorDashboardClient({
   tenant, orders, quotes,
 }: DecoratorDashboardClientProps) {
+  const { formatPrice } = useCurrency();
   const [activeTab, setActiveTab] = useState<Tab>("orders");
 
   // Invoices state
@@ -173,7 +174,7 @@ export function DecoratorDashboardClient({
         <div className="max-w-6xl mx-auto grid grid-cols-2 md:grid-cols-4 gap-6">
           {[
             { label: "Total Orders", value: orders.length.toString() },
-            { label: "Revenue", value: formatCADFromDollars(totalRevenue) },
+            { label: "Revenue", value: formatPrice(totalRevenue) },
             { label: "Pending Quotes", value: quotes.filter((q) => q.status === "new").length.toString() },
             { label: "Platform Fee", value: `${tenant.platform_fee_pct}%` },
           ].map((stat) => (
@@ -264,7 +265,7 @@ export function DecoratorDashboardClient({
                           <span className="text-xs text-brand-black/40">{order.customer_email}</span>
                         </td>
                         <td className="px-4 py-3 font-body text-sm font-semibold">
-                          {formatCADFromDollars(Number(order.total_cad))}
+                          {formatPrice(Number(order.total_cad))}
                         </td>
                         <td className="px-4 py-3">
                           <span className={cn("px-2 py-1 rounded text-xs font-semibold font-subheading uppercase tracking-wide", STATUS_COLORS[order.status] ?? "bg-grey-100 text-grey-600")}>
@@ -322,8 +323,8 @@ export function DecoratorDashboardClient({
                         <td className="px-4 py-3 font-body text-sm">
                           {quote.estimated_low && quote.estimated_high ? (
                             <span>
-                              {formatCADFromDollars(Number(quote.estimated_low))} –{" "}
-                              {formatCADFromDollars(Number(quote.estimated_high))}
+                              {formatPrice(Number(quote.estimated_low))} –{" "}
+                              {formatPrice(Number(quote.estimated_high))}
                             </span>
                           ) : "-"}
                         </td>
