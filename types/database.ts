@@ -153,6 +153,7 @@ export type Tenant = {
   stripe_customer_id: string | null;
   stripe_subscription_id: string | null;
   platform_fee_pct: number; // e.g. 5 = 5%
+  is_zillions: boolean;
   is_active: boolean;
   owner_user_id: string;
   contact_email: string;
