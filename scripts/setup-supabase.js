@@ -121,6 +121,7 @@ async function main() {
     site_url: SITE_URL,
     uri_allow_list: [
       `${SITE_URL}/**`,
+      `${SITE_URL}/auth/callback`,
       `${SITE_URL}/decorator/login`,
       `${SITE_URL}/account/orders`,
       `${SITE_URL}/decorator/dashboard`,
@@ -140,27 +141,17 @@ async function main() {
   });
   console.log(`   FROM: ${SMTP_FROM_NAME} <${SMTP_FROM_EMAIL}>\n`);
 
-  // 3. Email subjects
-  console.log("3. Setting email subjects...");
+  // 3. Email subjects + templates (flat field names required by Supabase Management API)
+  console.log("3. Setting email subjects and templates...");
   await patch(`projects/${PROJECT_REF}/config/auth`, {
-    mailer_subjects: {
-      confirmation: CONFIRMATION_SUBJECT,
-      invite: INVITE_SUBJECT,
-      recovery: RECOVERY_SUBJECT,
-      magic_link: "Your Zillions sign-in link",
-      email_change: "Confirm your new Zillions email",
-    },
-  });
-  console.log("   Done.\n");
-
-  // 4. Email templates
-  console.log("4. Setting email templates...");
-  await patch(`projects/${PROJECT_REF}/config/auth`, {
-    mailer_templates: {
-      confirmation: { content: CONFIRMATION_BODY },
-      invite: { content: INVITE_BODY },
-      recovery: { content: RECOVERY_BODY },
-    },
+    mailer_subjects_confirmation: CONFIRMATION_SUBJECT,
+    mailer_subjects_invite: INVITE_SUBJECT,
+    mailer_subjects_recovery: RECOVERY_SUBJECT,
+    mailer_subjects_magic_link: "Your Zillions sign-in link",
+    mailer_subjects_email_change: "Confirm your new Zillions email",
+    mailer_templates_confirmation_content: CONFIRMATION_BODY,
+    mailer_templates_invite_content: INVITE_BODY,
+    mailer_templates_recovery_content: RECOVERY_BODY,
   });
   console.log("   Done.\n");
 

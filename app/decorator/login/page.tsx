@@ -113,15 +113,15 @@ export default function LoginPage() {
 
           <div className="mt-6 text-center font-body text-sm text-brand-black/40 space-y-2">
             <p>
-              New customer?{" "}
-              <Link href="/account/signup" className="text-brand-red hover:underline">
-                Create an account
-              </Link>
-            </p>
-            <p>
               Print shop?{" "}
               <Link href="/decorator/signup" className="text-brand-red hover:underline">
                 Create a storefront
+              </Link>
+            </p>
+            <p>
+              New customer?{" "}
+              <Link href="/account/signup" className="text-brand-red hover:underline">
+                Create an account
               </Link>
             </p>
           </div>
