@@ -1,10 +1,23 @@
 "use client";
 
-import { useActionState } from "react";
+import { useFormState, useFormStatus } from "react-dom";
 import { adminLogin } from "./actions";
 
+function SubmitButton() {
+  const { pending } = useFormStatus();
+  return (
+    <button
+      type="submit"
+      disabled={pending}
+      className="w-full py-3 bg-brand-red text-white font-subheading font-semibold uppercase tracking-widest text-sm hover:bg-brand-red-dark transition-colors disabled:opacity-50"
+    >
+      {pending ? "..." : "Enter"}
+    </button>
+  );
+}
+
 export default function AdminLoginForm() {
-  const [state, formAction, pending] = useActionState(adminLogin, null);
+  const [state, formAction] = useFormState(adminLogin, null);
 
   return (
     <div className="min-h-screen bg-brand-black flex items-center justify-center px-4">
@@ -30,13 +43,7 @@ export default function AdminLoginForm() {
           {state?.error && (
             <p className="font-body text-sm text-red-600">{state.error}</p>
           )}
-          <button
-            type="submit"
-            disabled={pending}
-            className="w-full py-3 bg-brand-red text-white font-subheading font-semibold uppercase tracking-widest text-sm hover:bg-brand-red-dark transition-colors disabled:opacity-50"
-          >
-            {pending ? "..." : "Enter"}
-          </button>
+          <SubmitButton />
         </form>
       </div>
     </div>
