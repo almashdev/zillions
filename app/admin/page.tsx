@@ -1,18 +1,13 @@
-import { redirect } from "next/navigation";
-import { createClient, createServiceClient } from "@/lib/supabase/server";
+import { cookies } from "next/headers";
+import { createServiceClient } from "@/lib/supabase/server";
 import { formatCADFromDollars } from "@/lib/utils";
 import { format } from "date-fns";
 import Link from "next/link";
 import AdminLoginForm from "./LoginForm";
 
-// Simple admin protection - check user email against the owner's email
-const ADMIN_EMAIL = "info@zillions.ca";
-
 export default async function AdminPage() {
-  const supabase = await createClient();
-  const { data: { user } } = await supabase.auth.getUser();
-
-  if (!user || user.email !== ADMIN_EMAIL) {
+  const cookieStore = await cookies();
+  if (cookieStore.get("admin_auth")?.value !== "1") {
     return <AdminLoginForm />;
   }
 
