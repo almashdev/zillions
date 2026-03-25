@@ -1,0 +1,25 @@
+name: Setup Supabase (run once)
+
+on:
+  workflow_dispatch:
+    inputs:
+      supabase_token:
+        description: "Supabase access token (sbp_...)"
+        required: true
+      resend_api_key:
+        description: "Resend API key (re_...)"
+        required: true
+
+jobs:
+  setup:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 20
+      - name: Run Supabase setup
+        env:
+          SUPABASE_ACCESS_TOKEN: ${{ github.event.inputs.supabase_token }}
+          RESEND_API_KEY: ${{ github.event.inputs.resend_api_key }}
+        run: node scripts/setup-supabase.js
