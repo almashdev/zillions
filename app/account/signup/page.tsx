@@ -31,6 +31,9 @@ export default function AccountSignupPage() {
       const { error } = await supabase.auth.signUp({
         email: form.email,
         password: form.password,
+        options: {
+          emailRedirectTo: `${window.location.origin}/account/orders`,
+        },
       });
       if (error) throw error;
 
@@ -49,11 +52,11 @@ export default function AccountSignupPage() {
         <div className="text-center mb-10">
           <Link href="/" className="inline-block">
             <Image
-              src="/zillions-logo.svg"
+              src="/zillions logo white.png"
               alt="Zillions"
-              width={160}
-              height={44}
-              className="h-10 w-auto mx-auto"
+              width={200}
+              height={54}
+              className="h-12 w-auto mx-auto"
             />
           </Link>
         </div>
