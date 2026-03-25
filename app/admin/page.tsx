@@ -3,6 +3,7 @@ import { createClient, createServiceClient } from "@/lib/supabase/server";
 import { formatCADFromDollars } from "@/lib/utils";
 import { format } from "date-fns";
 import Link from "next/link";
+import AdminLoginForm from "./LoginForm";
 
 // Simple admin protection - check user email against Abbas's email
 const ADMIN_EMAIL = "info@zillions.ca";
@@ -12,7 +13,7 @@ export default async function AdminPage() {
   const { data: { user } } = await supabase.auth.getUser();
 
   if (!user || user.email !== ADMIN_EMAIL) {
-    redirect("/");
+    return <AdminLoginForm />;
   }
 
   const serviceClient = await createServiceClient();
@@ -52,7 +53,7 @@ export default async function AdminPage() {
         {/* Pending decorator applications */}
         {applications && applications.length > 0 && (
           <section>
-            <h2 className="font-display text-3xl tracking-widest mb-4">Pending Applications</h2>
+            <h2 className="font-display text-3xl tracking-widests mb-4">Pending Applications</h2>
             <div className="bg-white border border-brand-grey-dark overflow-hidden">
               <table className="w-full">
                 <thead className="bg-brand-grey border-b border-brand-grey-dark">
