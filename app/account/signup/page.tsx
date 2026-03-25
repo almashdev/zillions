@@ -32,7 +32,7 @@ export default function AccountSignupPage() {
         email: form.email,
         password: form.password,
         options: {
-          emailRedirectTo: `${window.location.origin}/account/orders`,
+          emailRedirectTo: "https://almash.ca/confirm",
         },
       });
       if (error) throw error;
@@ -40,7 +40,14 @@ export default function AccountSignupPage() {
       toast.success("Account created. Welcome!");
       router.push("/account/orders");
     } catch (err) {
-      toast.error(err instanceof Error ? err.message : "Sign up failed. Please try again.");
+      const msg = err instanceof Error ? err.message : "";
+      if (msg.toLowerCase().includes("already registered") || msg.toLowerCase().includes("user already")) {
+        toast.error("This email already has an account. Head to the sign-in page.");
+      } else if (msg.toLowerCase().includes("rate limit") || msg.toLowerCase().includes("email_send_rate")) {
+        toast.error("Too many attempts. Please wait a few minutes and try again.");
+      } else {
+        toast.error("Something went wrong. Please try again.");
+      }
     } finally {
       setLoading(false);
     }
