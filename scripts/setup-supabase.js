@@ -50,7 +50,8 @@ const CONFIRMATION_SUBJECT = "Confirm your Almash account";
 
 const CONFIRMATION_BODY = `<div style="font-family:Arial,sans-serif;max-width:480px;margin:0 auto;background:#0a0a0a;color:#fff;padding:40px 32px;">
   <div style="margin-bottom:32px;">
-    <p style="font-size:22px;font-weight:700;letter-spacing:0.2em;margin:0;color:#fff;">ALMASH</p>
+    <p style="font-size:22px;font-weight:700;letter-spacing:0.2em;margin:0 0 6px;color:#fff;">ALMASH</p>
+    <p style="font-size:11px;color:rgba(255,255,255,0.35);margin:0;letter-spacing:0.05em;">Building practical businesses across services, commerce, and technology.</p>
   </div>
   <h1 style="font-size:24px;font-weight:700;letter-spacing:0.15em;margin:0 0 12px;">Confirm your email</h1>
   <p style="font-size:14px;color:rgba(255,255,255,0.6);line-height:1.6;margin:0 0 28px;">
@@ -64,7 +65,7 @@ const CONFIRMATION_BODY = `<div style="font-family:Arial,sans-serif;max-width:48
   </p>
   <hr style="border:none;border-top:1px solid rgba(255,255,255,0.1);margin:32px 0;" />
   <p style="font-size:11px;color:rgba(255,255,255,0.4);margin:0 0 10px;">
-    Your Almash account connects you to all our businesses:
+    Almash is a portfolio of companies built around real demand &mdash; one account across all of them:
   </p>
   <table style="width:100%;border-collapse:collapse;margin-bottom:12px;">
     <tr><td style="padding:3px 0;font-size:11px;color:rgba(255,255,255,0.5);width:110px;"><a href="https://zillions.ca" style="color:rgba(255,255,255,0.6);text-decoration:none;font-weight:700;">Zillions</a></td><td style="padding:3px 0;font-size:11px;color:rgba(255,255,255,0.3);">Custom merch &mdash; screen printing, embroidery &amp; print-on-demand</td></tr>
@@ -87,7 +88,8 @@ const INVITE_SUBJECT = "You've been invited to join Almash";
 
 const INVITE_BODY = `<div style="font-family:Arial,sans-serif;max-width:480px;margin:0 auto;background:#0a0a0a;color:#fff;padding:40px 32px;">
   <div style="margin-bottom:32px;">
-    <p style="font-size:22px;font-weight:700;letter-spacing:0.2em;margin:0;color:#fff;">ALMASH</p>
+    <p style="font-size:22px;font-weight:700;letter-spacing:0.2em;margin:0 0 6px;color:#fff;">ALMASH</p>
+    <p style="font-size:11px;color:rgba(255,255,255,0.35);margin:0;letter-spacing:0.05em;">Building practical businesses across services, commerce, and technology.</p>
   </div>
   <h1 style="font-size:24px;font-weight:700;letter-spacing:0.15em;margin:0 0 12px;">You're invited</h1>
   <p style="font-size:14px;color:rgba(255,255,255,0.6);line-height:1.6;margin:0 0 28px;">
@@ -98,7 +100,7 @@ const INVITE_BODY = `<div style="font-family:Arial,sans-serif;max-width:480px;ma
   </a>
   <hr style="border:none;border-top:1px solid rgba(255,255,255,0.1);margin:32px 0;" />
   <p style="font-size:11px;color:rgba(255,255,255,0.4);margin:0 0 10px;">
-    Your Almash account connects you to all our businesses:
+    Almash is a portfolio of companies built around real demand &mdash; one account across all of them:
   </p>
   <table style="width:100%;border-collapse:collapse;margin-bottom:12px;">
     <tr><td style="padding:3px 0;font-size:11px;color:rgba(255,255,255,0.5);width:110px;"><a href="https://zillions.ca" style="color:rgba(255,255,255,0.6);text-decoration:none;font-weight:700;">Zillions</a></td><td style="padding:3px 0;font-size:11px;color:rgba(255,255,255,0.3);">Custom merch &mdash; screen printing, embroidery &amp; print-on-demand</td></tr>
@@ -121,7 +123,8 @@ const RECOVERY_SUBJECT = "Reset your Almash password";
 
 const RECOVERY_BODY = `<div style="font-family:Arial,sans-serif;max-width:480px;margin:0 auto;background:#0a0a0a;color:#fff;padding:40px 32px;">
   <div style="margin-bottom:32px;">
-    <p style="font-size:22px;font-weight:700;letter-spacing:0.2em;margin:0;color:#fff;">ALMASH</p>
+    <p style="font-size:22px;font-weight:700;letter-spacing:0.2em;margin:0 0 6px;color:#fff;">ALMASH</p>
+    <p style="font-size:11px;color:rgba(255,255,255,0.35);margin:0;letter-spacing:0.05em;">Building practical businesses across services, commerce, and technology.</p>
   </div>
   <h1 style="font-size:24px;font-weight:700;letter-spacing:0.15em;margin:0 0 12px;">Reset your password</h1>
   <p style="font-size:14px;color:rgba(255,255,255,0.6);line-height:1.6;margin:0 0 28px;">
@@ -135,7 +138,7 @@ const RECOVERY_BODY = `<div style="font-family:Arial,sans-serif;max-width:480px;
   </p>
   <hr style="border:none;border-top:1px solid rgba(255,255,255,0.1);margin:32px 0;" />
   <p style="font-size:11px;color:rgba(255,255,255,0.4);margin:0 0 10px;">
-    Your Almash account connects you to all our businesses:
+    Almash is a portfolio of companies built around real demand &mdash; one account across all of them:
   </p>
   <table style="width:100%;border-collapse:collapse;margin-bottom:12px;">
     <tr><td style="padding:3px 0;font-size:11px;color:rgba(255,255,255,0.5);width:110px;"><a href="https://zillions.ca" style="color:rgba(255,255,255,0.6);text-decoration:none;font-weight:700;">Zillions</a></td><td style="padding:3px 0;font-size:11px;color:rgba(255,255,255,0.3);">Custom merch &mdash; screen printing, embroidery &amp; print-on-demand</td></tr>
