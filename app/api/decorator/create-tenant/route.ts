@@ -26,7 +26,7 @@ export async function POST(request: NextRequest) {
         slug: finalSlug,
         name: businessName,
         plan: "free" as const,
-        platform_fee_pct: 5,
+        platform_fee_pct: 7,
         is_zillions: false,
         is_active: true,
         owner_user_id: userId,
