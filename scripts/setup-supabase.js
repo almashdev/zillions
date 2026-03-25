@@ -133,11 +133,10 @@ async function main() {
   await patch(`projects/${PROJECT_REF}/config/auth`, {
     smtp_admin_email: SMTP_FROM_EMAIL,
     smtp_host: "smtp.resend.com",
-    smtp_port: 465,
+    smtp_port: "465",
     smtp_user: "resend",
     smtp_pass: resendKey,
     smtp_sender_name: SMTP_FROM_NAME,
-    external_email_enabled: true,
   });
   console.log(`   FROM: ${SMTP_FROM_NAME} <${SMTP_FROM_EMAIL}>\n`);
 
