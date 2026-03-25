@@ -19,10 +19,10 @@ export function Footer({ tenant }: { tenant: { name: string; contact_email: stri
   return (
     <footer className="bg-brand-black text-white mt-auto">
       <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-16">
-        <div className="grid grid-cols-1 md:grid-cols-4 gap-10">
+        <div className="grid grid-cols-2 md:grid-cols-4 gap-10">
 
           {/* Brand */}
-          <div className="md:col-span-2">
+          <div className="col-span-2 md:col-span-2">
             {tenant.is_zillions ? (
               <Image
                 src="/zillions logo white.png"

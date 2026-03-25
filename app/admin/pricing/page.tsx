@@ -6,6 +6,12 @@ import type { TenantPricing, PrintMethod } from "@/types/database";
 import { Plus, Trash2, ArrowLeft } from "lucide-react";
 import { cn } from "@/lib/utils";
 import toast from "react-hot-toast";
+import {
+  SCREEN_PRINT_RATES,
+  EMBROIDERY_RATES,
+  DTF_RATES_BY_SIZE,
+  DTG_RATES_BY_SIZE,
+} from "@/lib/pricing/matrices";
 
 const METHODS: { value: PrintMethod; label: string }[] = [
   { value: "screen_print", label: "Screen Print" },
@@ -23,29 +29,9 @@ const QTY_TIERS = [
   { min: 500, max: null },
 ];
 
-// Base rates from matrices (shown as reference)
-const BASE_SCREEN_PRINT: Record<string, Record<number, number>> = {
-  "1-23": { 1: 3.9, 2: 4.9, 3: 5.9, 4: 6.9, 5: 7.9, 6: 8.9 },
-  "24-49": { 1: 3.5, 2: 4.0, 3: 4.5, 4: 5.0, 5: 5.5, 6: 6.0 },
-  "50-99": { 1: 3.0, 2: 3.5, 3: 4.0, 4: 4.5, 5: 5.0, 6: 5.5 },
-  "100-249": { 1: 2.5, 2: 3.0, 3: 3.5, 4: 4.0, 5: 4.5, 6: 5.0 },
-  "250-499": { 1: 2.0, 2: 2.5, 3: 3.0, 4: 3.5, 5: 4.0, 6: 4.5 },
-  "500+": { 1: 1.5, 2: 1.8, 3: 2.1, 4: 2.4, 5: 2.7, 6: 3.0 },
-};
-
-const BASE_EMBROIDERY: Record<string, Record<number, number>> = {
-  "1-98": { 5000: 9.0, 6000: 10.0, 7000: 11.0, 8000: 12.0, 9000: 13.0, 10000: 14.0 },
-  "99-499": { 5000: 8.0, 6000: 9.0, 7000: 10.0, 8000: 11.0, 9000: 12.0, 10000: 13.0 },
-  "500+": { 5000: 7.0, 6000: 8.0, 7000: 9.0, 8000: 10.0, 9000: 11.0, 10000: 12.0 },
-};
-
-const BASE_DTF: Record<string, number> = {
-  "1-23": 8.0, "24-49": 6.5, "50-99": 5.5, "100-249": 4.5, "250-499": 3.5, "500+": 2.5,
-};
-
-const BASE_DTG: Record<string, number> = {
-  "1-23": 10.0, "24-49": 8.0, "50-99": 6.5, "100-249": 5.5, "250-499": 4.5, "500+": 3.5,
-};
+function tierLabel(min: number, max: number | null) {
+  return max == null ? `${min}+` : `${min}-${max}`;
+}
 
 export default function AdminPricingPage() {
   const [rows, setRows] = useState<TenantPricing[]>([]);
@@ -123,8 +109,7 @@ export default function AdminPricingPage() {
         <div className="mb-6">
           <h1 className="font-display text-4xl tracking-widest mb-2">Base Pricing</h1>
           <p className="font-body text-sm text-brand-black/60">
-            Overrides stored here apply to the Zillions storefront and any decorator who has not set their own custom rates.
-            Rows with no override use the hardcoded matrices as fallback.
+            These are the live customer-facing rates from the pricing engine. Use overrides below to replace specific tiers for the Zillions storefront.
           </p>
         </div>
 
@@ -141,11 +126,12 @@ export default function AdminPricingPage() {
         </div>
 
         <div className="bg-white border border-brand-grey-dark p-6">
-          {/* Base rate reference */}
+          {/* Live base rate reference from matrices.ts */}
           <div className="mb-6">
             <p className="font-subheading text-xs font-semibold uppercase tracking-widest text-brand-black/40 mb-3">
-              Current Base Rates (hardcoded fallback)
+              Live Base Rates (from pricing engine)
             </p>
+
             {activeMethod === "screen_print" && (
               <div className="overflow-x-auto">
                 <table className="text-xs border-collapse w-full">
@@ -153,23 +139,27 @@ export default function AdminPricingPage() {
                     <tr className="bg-brand-grey">
                       <th className="text-left px-3 py-1.5 font-subheading uppercase tracking-wide">Qty</th>
                       {[1, 2, 3, 4, 5, 6].map((c) => (
-                        <th key={c} className="px-3 py-1.5 font-subheading uppercase tracking-wide">{c}c</th>
+                        <th key={c} className="px-3 py-1.5 font-subheading uppercase tracking-wide">{c} colour{c > 1 ? "s" : ""}</th>
                       ))}
                     </tr>
                   </thead>
                   <tbody>
-                    {Object.entries(BASE_SCREEN_PRINT).map(([tier, colors]) => (
-                      <tr key={tier} className="border-t border-brand-grey-dark">
-                        <td className="px-3 py-1.5 font-semibold">{tier}</td>
+                    {SCREEN_PRINT_RATES.map((tier) => (
+                      <tr key={tier.minQty} className="border-t border-brand-grey-dark">
+                        <td className="px-3 py-1.5 font-semibold">{tierLabel(tier.minQty, tier.maxQty)}</td>
                         {[1, 2, 3, 4, 5, 6].map((c) => (
-                          <td key={c} className="px-3 py-1.5 text-center text-brand-black/60">${colors[c]?.toFixed(2)}</td>
+                          <td key={c} className="px-3 py-1.5 text-center text-brand-black/60">
+                            ${(tier.byColors[c] ?? 0).toFixed(2)}
+                          </td>
                         ))}
                       </tr>
                     ))}
                   </tbody>
                 </table>
+                <p className="mt-2 font-body text-xs text-brand-black/40">Setup fee: $100 per colour per location</p>
               </div>
             )}
+
             {activeMethod === "embroidery" && (
               <div className="overflow-x-auto">
                 <table className="text-xs border-collapse w-full">
@@ -177,16 +167,47 @@ export default function AdminPricingPage() {
                     <tr className="bg-brand-grey">
                       <th className="text-left px-3 py-1.5 font-subheading uppercase tracking-wide">Qty</th>
                       {[5000, 6000, 7000, 8000, 9000, 10000].map((s) => (
-                        <th key={s} className="px-3 py-1.5 font-subheading uppercase tracking-wide">{s / 1000}k</th>
+                        <th key={s} className="px-3 py-1.5 font-subheading uppercase tracking-wide">{s / 1000}k stitches</th>
                       ))}
                     </tr>
                   </thead>
                   <tbody>
-                    {Object.entries(BASE_EMBROIDERY).map(([tier, stitches]) => (
-                      <tr key={tier} className="border-t border-brand-grey-dark">
-                        <td className="px-3 py-1.5 font-semibold">{tier}</td>
+                    {EMBROIDERY_RATES.map((tier) => (
+                      <tr key={tier.minQty} className="border-t border-brand-grey-dark">
+                        <td className="px-3 py-1.5 font-semibold">{tierLabel(tier.minQty, tier.maxQty)}</td>
                         {[5000, 6000, 7000, 8000, 9000, 10000].map((s) => (
-                          <td key={s} className="px-3 py-1.5 text-center text-brand-black/60">${stitches[s]?.toFixed(2)}</td>
+                          <td key={s} className="px-3 py-1.5 text-center text-brand-black/60">
+                            ${(tier.byStitches[s] ?? 0).toFixed(2)}
+                          </td>
+                        ))}
+                      </tr>
+                    ))}
+                  </tbody>
+                </table>
+                <p className="mt-2 font-body text-xs text-brand-black/40">Digitizing fee: $180 base + $14/1k stitches above 8k</p>
+              </div>
+            )}
+
+            {activeMethod === "dtf" && (
+              <div className="overflow-x-auto">
+                <table className="text-xs border-collapse w-full">
+                  <thead>
+                    <tr className="bg-brand-grey">
+                      <th className="text-left px-3 py-1.5 font-subheading uppercase tracking-wide">Qty</th>
+                      <th className="px-3 py-1.5 font-subheading uppercase tracking-wide">Small (&le;5x5)</th>
+                      <th className="px-3 py-1.5 font-subheading uppercase tracking-wide">Medium (5-10)</th>
+                      <th className="px-3 py-1.5 font-subheading uppercase tracking-wide">Large (10-14)</th>
+                      <th className="px-3 py-1.5 font-subheading uppercase tracking-wide">XL (14+)</th>
+                    </tr>
+                  </thead>
+                  <tbody>
+                    {DTF_RATES_BY_SIZE.map((tier) => (
+                      <tr key={tier.minQty} className="border-t border-brand-grey-dark">
+                        <td className="px-3 py-1.5 font-semibold">{tierLabel(tier.minQty, tier.maxQty)}</td>
+                        {(["small", "medium", "large", "xl"] as const).map((sz) => (
+                          <td key={sz} className="px-3 py-1.5 text-center text-brand-black/60">
+                            ${tier.bySize[sz].toFixed(2)}
+                          </td>
                         ))}
                       </tr>
                     ))}
@@ -194,24 +215,41 @@ export default function AdminPricingPage() {
                 </table>
               </div>
             )}
-            {(activeMethod === "dtf" || activeMethod === "dtg") && (
-              <div className="overflow-x-auto">
-                <table className="text-xs border-collapse w-full max-w-xs">
-                  <thead>
-                    <tr className="bg-brand-grey">
-                      <th className="text-left px-3 py-1.5 font-subheading uppercase tracking-wide">Qty</th>
-                      <th className="px-3 py-1.5 font-subheading uppercase tracking-wide">$/Side</th>
-                    </tr>
-                  </thead>
-                  <tbody>
-                    {Object.entries(activeMethod === "dtf" ? BASE_DTF : BASE_DTG).map(([tier, price]) => (
-                      <tr key={tier} className="border-t border-brand-grey-dark">
-                        <td className="px-3 py-1.5 font-semibold">{tier}</td>
-                        <td className="px-3 py-1.5 text-center text-brand-black/60">${price.toFixed(2)}</td>
-                      </tr>
-                    ))}
-                  </tbody>
-                </table>
+
+            {activeMethod === "dtg" && (
+              <div className="flex flex-col gap-4">
+                {(["light", "colored"] as const).map((type) => (
+                  <div key={type}>
+                    <p className="font-subheading text-xs font-semibold uppercase tracking-widest text-brand-black/50 mb-2">
+                      {type === "light" ? "Light Garments" : "Dark / Coloured Garments"}
+                    </p>
+                    <div className="overflow-x-auto">
+                      <table className="text-xs border-collapse w-full">
+                        <thead>
+                          <tr className="bg-brand-grey">
+                            <th className="text-left px-3 py-1.5 font-subheading uppercase tracking-wide">Qty</th>
+                            <th className="px-3 py-1.5 font-subheading uppercase tracking-wide">Small</th>
+                            <th className="px-3 py-1.5 font-subheading uppercase tracking-wide">Medium</th>
+                            <th className="px-3 py-1.5 font-subheading uppercase tracking-wide">Large</th>
+                            <th className="px-3 py-1.5 font-subheading uppercase tracking-wide">XL</th>
+                          </tr>
+                        </thead>
+                        <tbody>
+                          {DTG_RATES_BY_SIZE[type].map((tier) => (
+                            <tr key={tier.minQty} className="border-t border-brand-grey-dark">
+                              <td className="px-3 py-1.5 font-semibold">{tierLabel(tier.minQty, tier.maxQty)}</td>
+                              {(["small", "medium", "large", "xl"] as const).map((sz) => (
+                                <td key={sz} className="px-3 py-1.5 text-center text-brand-black/60">
+                                  ${tier.bySize[sz].toFixed(2)}
+                                </td>
+                              ))}
+                            </tr>
+                          ))}
+                        </tbody>
+                      </table>
+                    </div>
+                  </div>
+                ))}
               </div>
             )}
           </div>
@@ -256,7 +294,7 @@ export default function AdminPricingPage() {
                 </table>
               </div>
             ) : (
-              <p className="font-body text-sm text-brand-black/40 py-2 mb-4">No overrides. Base rates apply.</p>
+              <p className="font-body text-sm text-brand-black/40 py-2 mb-4">No overrides. Live base rates apply.</p>
             )}
 
             {adding ? (
@@ -272,7 +310,7 @@ export default function AdminPricingPage() {
                         setNewRow({ ...newRow, qty_tier_min: tier?.min ?? 1, qty_tier_max: tier?.max ?? 23 });
                       }}>
                       {QTY_TIERS.map((t) => (
-                        <option key={t.min} value={t.min}>{t.min}-{t.max ?? "+"}</option>
+                        <option key={t.min} value={t.min}>{tierLabel(t.min, t.max)}</option>
                       ))}
                     </select>
                   </div>
