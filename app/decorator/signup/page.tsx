@@ -2,6 +2,7 @@
 
 import { useState } from "react";
 import Link from "next/link";
+import Image from "next/image";
 import { createClient } from "@/lib/supabase/client";
 import toast from "react-hot-toast";
 import { useRouter } from "next/navigation";
@@ -37,6 +38,7 @@ export default function DecoratorSignupPage() {
         password: form.password,
         options: {
           data: { business_name: form.businessName },
+          emailRedirectTo: `${window.location.origin}/decorator/login`,
         },
       });
 
@@ -69,7 +71,14 @@ export default function DecoratorSignupPage() {
       toast.success("Account created! Redirecting to setup...");
       router.push("/decorator/onboarding");
     } catch (err) {
-      toast.error(err instanceof Error ? err.message : "Sign up failed");
+      const msg = err instanceof Error ? err.message : "Sign up failed";
+      if (msg.toLowerCase().includes("rate limit") || msg.toLowerCase().includes("email_send_rate")) {
+        toast.error("Too many sign-up attempts. Please wait a few minutes and try again.");
+      } else if (msg.toLowerCase().includes("already registered") || msg.toLowerCase().includes("user already")) {
+        toast.error("This email is already registered. Please sign in instead.");
+      } else {
+        toast.error(msg);
+      }
     } finally {
       setLoading(false);
     }
@@ -79,10 +88,16 @@ export default function DecoratorSignupPage() {
     <div className="min-h-screen bg-brand-black flex items-center justify-center px-4 py-16">
       <div className="w-full max-w-md">
         <div className="text-center mb-10">
-          <Link href="/" className="font-display text-4xl tracking-widest text-brand-red">
-            ZILLIONS
+          <Link href="/" className="inline-block">
+            <Image
+              src="/zillions logo white.png"
+              alt="Zillions"
+              width={200}
+              height={54}
+              className="h-12 w-auto mx-auto"
+            />
           </Link>
-          <p className="font-subheading text-sm text-white/50 uppercase tracking-widest mt-2">
+          <p className="font-subheading text-sm text-white/50 uppercase tracking-widest mt-3">
             Decorator Portal
           </p>
         </div>
