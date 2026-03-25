@@ -38,7 +38,7 @@ export default function DecoratorSignupPage() {
         password: form.password,
         options: {
           data: { business_name: form.businessName },
-          emailRedirectTo: `${window.location.origin}/decorator/login`,
+          emailRedirectTo: `${window.location.origin}/auth/callback`,
         },
       });
 
