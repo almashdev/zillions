@@ -10,14 +10,19 @@ on:
         description: "Resend API key (re_...)"
         required: true
 
+permissions:
+  contents: read
+
 jobs:
   setup:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
       - uses: actions/setup-node@v4
         with:
-          node-version: 20
+          node-version: 22
       - name: Run Supabase setup
         env:
           SUPABASE_ACCESS_TOKEN: ${{ github.event.inputs.supabase_token }}
