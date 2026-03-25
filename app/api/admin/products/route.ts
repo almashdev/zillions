@@ -3,7 +3,7 @@ import { createClient, createServiceClient } from "@/lib/supabase/server";
 
 const ADMIN_EMAIL = "info@zillions.ca";
 
-// GET /api/admin/products — list all products
+// GET /api/admin/products - list all products
 export async function GET() {
   const supabase = await createClient();
   const { data: { user } } = await supabase.auth.getUser();
@@ -21,7 +21,7 @@ export async function GET() {
   return NextResponse.json({ products: data ?? [] });
 }
 
-// POST /api/admin/products — create a product
+// POST /api/admin/products - create a product
 export async function POST(req: NextRequest) {
   const supabase = await createClient();
   const { data: { user } } = await supabase.auth.getUser();

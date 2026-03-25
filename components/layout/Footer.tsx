@@ -14,7 +14,7 @@ function formatPhone(raw: string): string {
   return raw;
 }
 
-// Server component — read tenant from context via prop
+// Server component - read tenant from context via prop
 export function Footer({ tenant }: { tenant: { name: string; contact_email: string; contact_phone: string | null; is_zillions: boolean; plan: string } }) {
   return (
     <footer className="bg-brand-black text-white mt-auto">
@@ -104,7 +104,10 @@ export function Footer({ tenant }: { tenant: { name: string; contact_email: stri
                 { label: "Bundles", href: "/bundles" },
                 { label: "Get a Quote", href: "/quote" },
                 ...(tenant.is_zillions
-                  ? [{ label: "For Print Shops", href: "/for-print-shops" }]
+                  ? [
+                      { label: "For Print Shops", href: "/for-print-shops" },
+                      { label: "Blog", href: "/blog" },
+                    ]
                   : []),
               ].map((l, i) => (
                 <li key={`${l.href}-${i}`}>
@@ -139,7 +142,7 @@ export function Footer({ tenant }: { tenant: { name: string; contact_email: stri
             </a>
           )}
 
-          {/* "Powered by Zillions" — only shows for free-tier decorators */}
+          {/* "Powered by Zillions" - only shows for free-tier decorators */}
           {!tenant.is_zillions && tenant.plan === "free" && (
             <a
               href="https://zillions.ca"

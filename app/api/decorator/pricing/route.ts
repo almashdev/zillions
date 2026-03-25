@@ -1,7 +1,7 @@
 import { NextRequest, NextResponse } from "next/server";
 import { createClient, createServiceClient } from "@/lib/supabase/server";
 
-// GET /api/decorator/pricing — fetch tenant's custom pricing rows
+// GET /api/decorator/pricing - fetch tenant's custom pricing rows
 export async function GET() {
   try {
     const supabase = await createClient();
@@ -31,7 +31,7 @@ export async function GET() {
   }
 }
 
-// POST /api/decorator/pricing — upsert a pricing row
+// POST /api/decorator/pricing - upsert a pricing row
 export async function POST(request: NextRequest) {
   try {
     const supabase = await createClient();
@@ -71,7 +71,7 @@ export async function POST(request: NextRequest) {
   }
 }
 
-// DELETE /api/decorator/pricing — delete a pricing row by id
+// DELETE /api/decorator/pricing - delete a pricing row by id
 export async function DELETE(request: NextRequest) {
   try {
     const supabase = await createClient();
