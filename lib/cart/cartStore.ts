@@ -23,8 +23,8 @@ export interface CartItem {
   productName: string;
   productType: ProductType;
   color: string;
-  size: string;
-  quantity: number;
+  sizeBreakdown: Record<string, number>; // e.g. { S: 4, M: 12, L: 8 }
+  quantity: number;                    // total units = sum of sizeBreakdown values
   printMethod: PrintMethod;
   locations: PrintLocation[];
   specs: CartItemSpecs;
@@ -87,7 +87,7 @@ export const useCartStore = create<CartStore>()(
     }),
     {
       name: "zillions-cart",
-      version: 1,
+      version: 2, // bumped: size -> sizeBreakdown
     }
   )
 );
