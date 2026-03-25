@@ -3,13 +3,13 @@
 import { useState } from "react";
 import Link from "next/link";
 import Image from "next/image";
-import { useRouter } from "next/navigation";
 import { createClient } from "@/lib/supabase/client";
 import toast from "react-hot-toast";
 
 export default function AccountSignupPage() {
-  const router = useRouter();
   const [loading, setLoading] = useState(false);
+  const [submitted, setSubmitted] = useState(false);
+  const [submittedEmail, setSubmittedEmail] = useState("");
   const [form, setForm] = useState({ email: "", password: "", confirmPassword: "" });
 
   const handleSubmit = async (e: React.FormEvent) => {
@@ -32,19 +32,65 @@ export default function AccountSignupPage() {
         email: form.email,
         password: form.password,
         options: {
-          emailRedirectTo: `${window.location.origin}/account/orders`,
+          emailRedirectTo: "https://almash.ca/confirm",
         },
       });
       if (error) throw error;
 
-      toast.success("Account created. Welcome!");
-      router.push("/account/orders");
+      setSubmittedEmail(form.email);
+      setSubmitted(true);
     } catch (err) {
-      toast.error(err instanceof Error ? err.message : "Sign up failed. Please try again.");
+      const msg = err instanceof Error ? err.message : "";
+      if (msg.toLowerCase().includes("already registered") || msg.toLowerCase().includes("user already")) {
+        toast.error("This email already has an account. Head to the sign-in page.");
+      } else if (msg.toLowerCase().includes("rate limit") || msg.toLowerCase().includes("email_send_rate")) {
+        toast.error("Too many attempts. Please wait a few minutes and try again.");
+      } else {
+        toast.error("Something went wrong. Please try again.");
+      }
     } finally {
       setLoading(false);
     }
   };
+
+  if (submitted) {
+    return (
+      <div className="min-h-screen bg-brand-black flex items-center justify-center px-4 py-16">
+        <div className="w-full max-w-md">
+          <div className="text-center mb-10">
+            <Link href="/" className="inline-block">
+              <Image
+                src="/zillions logo white.png"
+                alt="Zillions"
+                width={200}
+                height={54}
+                className="h-12 w-auto mx-auto"
+              />
+            </Link>
+          </div>
+          <div className="bg-white p-8 text-center">
+            <div className="text-4xl mb-4">✉️</div>
+            <h1 className="font-display text-2xl tracking-widest mb-3">Check your inbox</h1>
+            <p className="font-body text-sm text-brand-black/60 mb-2">
+              We sent a confirmation link to:
+            </p>
+            <p className="font-subheading text-sm font-semibold text-brand-black mb-6 break-all">
+              {submittedEmail}
+            </p>
+            <p className="font-body text-sm text-brand-black/50 mb-8">
+              Click the link in the email to activate your account. Check your spam folder if you don&apos;t see it within a minute. The email comes from <span className="text-brand-black/70">Almash</span>.
+            </p>
+            <Link
+              href="/account/login"
+              className="inline-block w-full py-4 bg-brand-red text-white font-subheading font-semibold uppercase tracking-widest text-sm hover:bg-brand-red-dark transition-colors text-center"
+            >
+              Go to Sign In
+            </Link>
+          </div>
+        </div>
+      </div>
+    );
+  }
 
   return (
     <div className="min-h-screen bg-brand-black flex items-center justify-center px-4 py-16">
