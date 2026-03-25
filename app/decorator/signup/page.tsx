@@ -5,11 +5,11 @@ import Link from "next/link";
 import Image from "next/image";
 import { createClient } from "@/lib/supabase/client";
 import toast from "react-hot-toast";
-import { useRouter } from "next/navigation";
 
 export default function DecoratorSignupPage() {
-  const router = useRouter();
   const [loading, setLoading] = useState(false);
+  const [submitted, setSubmitted] = useState(false);
+  const [submittedEmail, setSubmittedEmail] = useState("");
   const [form, setForm] = useState({
     businessName: "",
     email: "",
@@ -68,8 +68,8 @@ export default function DecoratorSignupPage() {
         throw new Error(err.error ?? "Failed to create storefront");
       }
 
-      toast.success("Account created! Redirecting to setup...");
-      router.push("/decorator/onboarding");
+      setSubmittedEmail(form.email);
+      setSubmitted(true);
     } catch (err) {
       const msg = err instanceof Error ? err.message : "";
       if (msg.toLowerCase().includes("rate limit") || msg.toLowerCase().includes("email_send_rate") || msg.toLowerCase().includes("over_email_send_rate")) {
@@ -87,6 +87,48 @@ export default function DecoratorSignupPage() {
       setLoading(false);
     }
   };
+
+  if (submitted) {
+    return (
+      <div className="min-h-screen bg-brand-black flex items-center justify-center px-4 py-16">
+        <div className="w-full max-w-md">
+          <div className="text-center mb-10">
+            <Link href="/" className="inline-block">
+              <Image
+                src="/zillions logo white.png"
+                alt="Zillions"
+                width={200}
+                height={54}
+                className="h-12 w-auto mx-auto"
+              />
+            </Link>
+            <p className="font-subheading text-sm text-white/50 uppercase tracking-widest mt-3">
+              Decorator Portal
+            </p>
+          </div>
+          <div className="bg-white p-8 text-center">
+            <div className="text-4xl mb-4">✉️</div>
+            <h1 className="font-display text-2xl tracking-widest mb-3">Check your inbox</h1>
+            <p className="font-body text-sm text-brand-black/60 mb-2">
+              We sent a confirmation link to:
+            </p>
+            <p className="font-subheading text-sm font-semibold text-brand-black mb-6 break-all">
+              {submittedEmail}
+            </p>
+            <p className="font-body text-sm text-brand-black/50 mb-8">
+              Click the link to confirm your email and activate your storefront. Check your spam folder if you don&apos;t see it within a minute. The email comes from <span className="text-brand-black/70">Almash</span>.
+            </p>
+            <Link
+              href="/decorator/login"
+              className="inline-block w-full py-4 bg-brand-red text-white font-subheading font-semibold uppercase tracking-widest text-sm hover:bg-brand-red-dark transition-colors text-center"
+            >
+              Go to Sign In
+            </Link>
+          </div>
+        </div>
+      </div>
+    );
+  }
 
   return (
     <div className="min-h-screen bg-brand-black flex items-center justify-center px-4 py-16">
