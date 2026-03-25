@@ -19,7 +19,6 @@ import { LocationSelector } from "./LocationSelector";
 import { ColorCountSelector } from "./ColorCountSelector";
 import { StitchCountSelector } from "./StitchCountSelector";
 import { PrintSizeSelector } from "./PrintSizeSelector";
-import { QuantityInput } from "./QuantityInput";
 import { SpeedSelector } from "./SpeedSelector";
 import { PriceBreakdownPanel } from "./PriceBreakdownPanel";
 import { UpsellSection } from "./UpsellSection";
@@ -48,7 +47,20 @@ export function CanvasEditor({ product, printAreas, tenantPricing, tenantId }: C
   );
   const [designFileUrl, setDesignFileUrl] = useState<string | null>(null);
   const [selectedColor, setSelectedColor] = useState(product.variants[0]?.color ?? "");
-  const [selectedSize, setSelectedSize] = useState(product.variants[0]?.sizes?.[0] ?? "M");
+
+  // Per-size quantity breakdown — total drives pricing
+  const initBreakdown = () => {
+    const sizes = product.variants[0]?.sizes ?? [];
+    const bd: Record<string, number> = {};
+    sizes.forEach((s, i) => { bd[s] = i === 1 ? 24 : 0; }); // default 24 in second size (M usually)
+    return bd;
+  };
+  const [sizeBreakdown, setSizeBreakdown] = useState<Record<string, number>>(initBreakdown);
+
+  const updateSizeQty = useCallback((size: string, qty: number) => {
+    setSizeBreakdown((prev) => ({ ...prev, [size]: Math.max(0, qty) }));
+  }, []);
+
   const [printMethod, setPrintMethod] = useState<PrintMethod>(
     product.available_methods[0] ?? "screen_print"
   );
@@ -66,7 +78,8 @@ export function CanvasEditor({ product, printAreas, tenantPricing, tenantId }: C
     medium: 8000,
     large: 12000,
   };
-  const [quantity, setQuantity] = useState(24);
+  // Derived total quantity — drives pricing and bulk tier
+  const quantity = Math.max(1, Object.values(sizeBreakdown).reduce((sum, n) => sum + (n || 0), 0));
   const [speedTier, setSpeedTier] = useState<SpeedTier>("economy");
   const [canvasRenderUrl, setCanvasRenderUrl] = useState<string | null>(null);
   const [isAddingToCart, setIsAddingToCart] = useState(false);
@@ -184,6 +197,16 @@ export function CanvasEditor({ product, printAreas, tenantPricing, tenantId }: C
     loadDesignOntoCanvas(fabricRef.current, designFileUrl, bounds);
   }, [designFileUrl, activePrintArea]);
 
+  // Sync size breakdown when selected color changes (different colors may have different sizes)
+  useEffect(() => {
+    const sizes = product.variants.find((v) => v.color === selectedColor)?.sizes ?? [];
+    setSizeBreakdown((prev) => {
+      const next: Record<string, number> = {};
+      sizes.forEach((s) => { next[s] = prev[s] ?? 0; });
+      return next;
+    });
+  }, [selectedColor]); // eslint-disable-line react-hooks/exhaustive-deps
+
   // Auto-update stitch count when print size changes in embroidery mode
   useEffect(() => {
     if (printMethod === "embroidery") {
@@ -222,7 +245,7 @@ export function CanvasEditor({ product, printAreas, tenantPricing, tenantId }: C
         productName: product.name,
         productType: product.product_type,
         color: selectedColor,
-        size: selectedSize,
+        sizeBreakdown,
         quantity,
         printMethod,
         locations: selectedLocations,
@@ -247,7 +270,7 @@ export function CanvasEditor({ product, printAreas, tenantPricing, tenantId }: C
       setIsAddingToCart(false);
     }
   }, [
-    designFileUrl, selectedLocations, product, selectedColor, selectedSize,
+    designFileUrl, selectedLocations, product, selectedColor, sizeBreakdown,
     quantity, printMethod, colorCount, stitchCount, threadColors, printSize, priceBreakdown,
     speedTier, addItem,
   ]);
@@ -326,27 +349,54 @@ export function CanvasEditor({ product, printAreas, tenantPricing, tenantId }: C
             </div>
           </div>
 
-          {/* Size selector */}
-          <div>
-            <p className="font-subheading text-xs font-semibold uppercase tracking-widest text-brand-black/40 mb-2">
-              Size
-            </p>
-            <div className="flex flex-wrap gap-2">
-              {(product.variants.find((v) => v.color === selectedColor)?.sizes ?? []).map((size) => (
-                <button
-                  key={size}
-                  onClick={() => setSelectedSize(size)}
-                  className={`px-3 py-1.5 font-subheading text-sm font-semibold uppercase tracking-wide border transition-colors ${
-                    selectedSize === size
-                      ? "bg-brand-black text-white border-brand-black"
-                      : "border-brand-grey-dark text-brand-black hover:border-brand-red hover:text-brand-red"
-                  }`}
-                >
-                  {size}
-                </button>
-              ))}
+          {/* Size breakdown — qty per size */}
+          {(product.variants.find((v) => v.color === selectedColor)?.sizes ?? []).length > 0 && (
+            <div>
+              <div className="flex items-center justify-between mb-2">
+                <p className="font-subheading text-xs font-semibold uppercase tracking-widest text-brand-black/40">
+                  Sizes &amp; Quantities
+                </p>
+                <p className="font-subheading text-xs font-semibold text-brand-black">
+                  Total: {quantity} pcs
+                </p>
+              </div>
+              <div className="flex flex-col gap-1.5">
+                {(product.variants.find((v) => v.color === selectedColor)?.sizes ?? []).map((size) => (
+                  <div key={size} className="flex items-center gap-3">
+                    <span className="font-subheading text-sm font-semibold uppercase w-8 flex-shrink-0">
+                      {size}
+                    </span>
+                    <div className="flex items-center border border-brand-grey-dark">
+                      <button
+                        onClick={() => updateSizeQty(size, (sizeBreakdown[size] ?? 0) - 1)}
+                        className="w-8 h-8 font-subheading font-semibold hover:bg-brand-grey transition-colors flex items-center justify-center"
+                        aria-label={`Decrease ${size}`}
+                      >
+                        −
+                      </button>
+                      <input
+                        type="number"
+                        min={0}
+                        value={sizeBreakdown[size] ?? 0}
+                        onChange={(e) => {
+                          const n = parseInt(e.target.value, 10);
+                          updateSizeQty(size, isNaN(n) ? 0 : n);
+                        }}
+                        className="w-14 h-8 text-center border-x border-brand-grey-dark font-subheading text-sm focus:outline-none focus:border-brand-black"
+                      />
+                      <button
+                        onClick={() => updateSizeQty(size, (sizeBreakdown[size] ?? 0) + 1)}
+                        className="w-8 h-8 font-subheading font-semibold hover:bg-brand-grey transition-colors flex items-center justify-center"
+                        aria-label={`Increase ${size}`}
+                      >
+                        +
+                      </button>
+                    </div>
+                  </div>
+                ))}
+              </div>
             </div>
-          </div>
+          )}
 
           {/* Print method */}
           <PrintMethodSelector
@@ -399,8 +449,15 @@ export function CanvasEditor({ product, printAreas, tenantPricing, tenantId }: C
           {/* Print size */}
           <PrintSizeSelector value={printSize} onChange={setPrintSize} printArea={activePrintArea} />
 
-          {/* Quantity */}
-          <QuantityInput value={quantity} onChange={setQuantity} nudge={qtyNudge} />
+          {/* Qty nudge — jump to next tier */}
+          {qtyNudge.nextTierQty && qtyNudge.savingsPerUnit > 0 && (
+            <div className="flex items-start gap-2 p-2.5 bg-brand-grey border border-brand-grey-dark">
+              <svg className="w-4 h-4 text-green-600 flex-shrink-0 mt-0.5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M13 17h8m0 0V9m0 8l-8-8-4 4-6-6" /></svg>
+              <p className="font-body text-xs text-brand-black/70 leading-relaxed">
+                Add <span className="font-semibold text-brand-black">{qtyNudge.nextTierQty - quantity} more</span> to reach <span className="font-semibold text-brand-black">{qtyNudge.nextTierQty} units</span> and save <span className="font-semibold text-green-700">{formatPrice(qtyNudge.savingsPerUnit)}/pc</span>
+              </p>
+            </div>
+          )}
 
           {/* Speed */}
           <SpeedSelector value={speedTier} onChange={setSpeedTier} />
