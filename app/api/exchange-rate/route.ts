@@ -7,7 +7,7 @@
 export const revalidate = 3600; // cache 1 hour
 
 const FALLBACK_RATE = 0.73;
-const FEE_MARKUP = 0.025; // 2.5% fee — we give slightly less USD per CAD
+const FEE_MARKUP = 0.025; // 2.5% fee - we give slightly less USD per CAD
 
 export async function GET() {
   try {

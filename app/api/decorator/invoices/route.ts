@@ -1,7 +1,7 @@
 import { NextRequest, NextResponse } from "next/server";
 import { createClient, createServiceClient } from "@/lib/supabase/server";
 
-// GET /api/decorator/invoices — list invoices for this decorator's tenant
+// GET /api/decorator/invoices - list invoices for this decorator's tenant
 export async function GET() {
   const supabase = await createClient();
   const { data: { user } } = await supabase.auth.getUser();
@@ -26,7 +26,7 @@ export async function GET() {
   return NextResponse.json({ invoices: data ?? [], plan: tenant.plan });
 }
 
-// POST /api/decorator/invoices — create invoice (free and paid tiers)
+// POST /api/decorator/invoices - create invoice (free and paid tiers)
 export async function POST(req: NextRequest) {
   const supabase = await createClient();
   const { data: { user } } = await supabase.auth.getUser();

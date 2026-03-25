@@ -133,7 +133,7 @@ export async function POST(request: NextRequest) {
         console.error("[create-payment-intent] order insert error:", orderError.message);
       }
     } catch (dbErr) {
-      // Don't fail the payment intent if DB write fails — log and continue
+      // Don't fail the payment intent if DB write fails - log and continue
       console.error("[create-payment-intent] DB error:", dbErr);
     }
 
