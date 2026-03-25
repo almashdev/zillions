@@ -64,7 +64,7 @@ const CONFIRMATION_BODY = `<div style="font-family:Arial,sans-serif;max-width:48
   </p>
   <hr style="border:none;border-top:1px solid rgba(255,255,255,0.1);margin:32px 0;" />
   <p style="font-size:11px;color:rgba(255,255,255,0.4);margin:0 0 6px;">
-    Your Almash account works across all Almash services &mdash; one login for Zillions, Clean Guys, and more.
+    Your Almash account works across all Almash services &mdash; one login for <a href="https://zillions.ca" style="color:rgba(255,255,255,0.5);text-decoration:none;">zillions.ca</a>, <a href="https://cleanguys.ca" style="color:rgba(255,255,255,0.5);text-decoration:none;">cleanguys.ca</a>, <a href="https://almashauto.ca" style="color:rgba(255,255,255,0.5);text-decoration:none;">almashauto.ca</a>, <a href="https://adrunners.ca" style="color:rgba(255,255,255,0.5);text-decoration:none;">adrunners.ca</a>, and <a href="https://buybackprogram.ca" style="color:rgba(255,255,255,0.5);text-decoration:none;">buybackprogram.ca</a>.
   </p>
   <p style="font-size:11px;color:rgba(255,255,255,0.2);margin:0;">
     &copy; ${year} Almash &bull; almash.ca
