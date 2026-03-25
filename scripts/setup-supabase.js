@@ -63,15 +63,20 @@ const CONFIRMATION_BODY = `<div style="font-family:Arial,sans-serif;max-width:48
     If you didn't create an Almash account, you can safely ignore this email.
   </p>
   <hr style="border:none;border-top:1px solid rgba(255,255,255,0.1);margin:32px 0;" />
-  <p style="font-size:11px;color:rgba(255,255,255,0.4);margin:0 0 8px;">
-    One Almash account, one login across all our services:
+  <p style="font-size:11px;color:rgba(255,255,255,0.4);margin:0 0 10px;">
+    Your Almash account connects you to all our businesses:
   </p>
-  <p style="font-size:11px;color:rgba(255,255,255,0.35);line-height:1.8;margin:0 0 6px;">
-    <a href="https://zillions.ca" style="color:rgba(255,255,255,0.5);text-decoration:none;">Zillions</a> &mdash; Custom merch &amp; print-on-demand &bull;
-    <a href="https://cleanguys.ca" style="color:rgba(255,255,255,0.5);text-decoration:none;">Clean Guys</a> &mdash; Cleaning services &bull;
-    <a href="https://almashauto.ca" style="color:rgba(255,255,255,0.5);text-decoration:none;">Almash Auto</a> &mdash; Automotive &bull;
-    <a href="https://adrunners.ca" style="color:rgba(255,255,255,0.5);text-decoration:none;">Ad Runners</a> &mdash; Advertising &bull;
-    <a href="https://buybackprogram.ca" style="color:rgba(255,255,255,0.5);text-decoration:none;">Buyback Program</a> &mdash; Device buyback
+  <table style="width:100%;border-collapse:collapse;margin-bottom:12px;">
+    <tr><td style="padding:3px 0;font-size:11px;color:rgba(255,255,255,0.5);width:110px;"><a href="https://zillions.ca" style="color:rgba(255,255,255,0.6);text-decoration:none;font-weight:700;">Zillions</a></td><td style="padding:3px 0;font-size:11px;color:rgba(255,255,255,0.3);">Custom merch &mdash; screen printing, embroidery &amp; print-on-demand</td></tr>
+    <tr><td style="padding:3px 0;font-size:11px;color:rgba(255,255,255,0.5);"><a href="https://cleanguys.ca" style="color:rgba(255,255,255,0.6);text-decoration:none;font-weight:700;">Clean Guys</a></td><td style="padding:3px 0;font-size:11px;color:rgba(255,255,255,0.3);">Exterior property services &mdash; windows, gutters, pressure washing &amp; more</td></tr>
+    <tr><td style="padding:3px 0;font-size:11px;color:rgba(255,255,255,0.5);"><a href="https://almashauto.ca" style="color:rgba(255,255,255,0.6);text-decoration:none;font-weight:700;">Almash Auto</a></td><td style="padding:3px 0;font-size:11px;color:rgba(255,255,255,0.3);">Private Mercedes rental fleet</td></tr>
+    <tr><td style="padding:3px 0;font-size:11px;color:rgba(255,255,255,0.5);"><a href="https://ejar.ca" style="color:rgba(255,255,255,0.6);text-decoration:none;font-weight:700;">Ejar</a></td><td style="padding:3px 0;font-size:11px;color:rgba(255,255,255,0.3);">Peer-to-peer rental marketplace</td></tr>
+    <tr><td style="padding:3px 0;font-size:11px;color:rgba(255,255,255,0.5);"><a href="https://tokenrocket.ca" style="color:rgba(255,255,255,0.6);text-decoration:none;font-weight:700;">TokenRocket</a></td><td style="padding:3px 0;font-size:11px;color:rgba(255,255,255,0.3);">Web3 marketing for token launches &amp; crypto projects</td></tr>
+    <tr><td style="padding:3px 0;font-size:11px;color:rgba(255,255,255,0.5);"><a href="https://adrunners.ca" style="color:rgba(255,255,255,0.6);text-decoration:none;font-weight:700;">Ad Runners</a></td><td style="padding:3px 0;font-size:11px;color:rgba(255,255,255,0.3);">Door hanger printing &amp; distribution for local businesses</td></tr>
+    <tr><td style="padding:3px 0;font-size:11px;color:rgba(255,255,255,0.5);"><a href="https://buybackprogram.ca" style="color:rgba(255,255,255,0.6);text-decoration:none;font-weight:700;">Buyback Program</a></td><td style="padding:3px 0;font-size:11px;color:rgba(255,255,255,0.3);">Buy and sell used phones</td></tr>
+  </table>
+  <p style="font-size:11px;color:rgba(255,255,255,0.3);margin:0 0 6px;">
+    Sign in with this account at <a href="https://zillions.ca" style="color:rgba(255,255,255,0.5);text-decoration:none;">zillions.ca</a>, <a href="https://cleanguys.ca" style="color:rgba(255,255,255,0.5);text-decoration:none;">cleanguys.ca</a>, <a href="https://almashauto.ca" style="color:rgba(255,255,255,0.5);text-decoration:none;">almashauto.ca</a>, <a href="https://adrunners.ca" style="color:rgba(255,255,255,0.5);text-decoration:none;">adrunners.ca</a>, and <a href="https://buybackprogram.ca" style="color:rgba(255,255,255,0.5);text-decoration:none;">buybackprogram.ca</a>.
   </p>
   <p style="font-size:11px;color:rgba(255,255,255,0.2);margin:0;">
     &copy; ${year} Almash &bull; almash.ca
@@ -92,15 +97,20 @@ const INVITE_BODY = `<div style="font-family:Arial,sans-serif;max-width:480px;ma
     Set Password &amp; Sign In
   </a>
   <hr style="border:none;border-top:1px solid rgba(255,255,255,0.1);margin:32px 0;" />
-  <p style="font-size:11px;color:rgba(255,255,255,0.4);margin:0 0 8px;">
-    One Almash account, one login across all our services:
+  <p style="font-size:11px;color:rgba(255,255,255,0.4);margin:0 0 10px;">
+    Your Almash account connects you to all our businesses:
   </p>
-  <p style="font-size:11px;color:rgba(255,255,255,0.35);line-height:1.8;margin:0 0 6px;">
-    <a href="https://zillions.ca" style="color:rgba(255,255,255,0.5);text-decoration:none;">Zillions</a> &mdash; Custom merch &amp; print-on-demand &bull;
-    <a href="https://cleanguys.ca" style="color:rgba(255,255,255,0.5);text-decoration:none;">Clean Guys</a> &mdash; Cleaning services &bull;
-    <a href="https://almashauto.ca" style="color:rgba(255,255,255,0.5);text-decoration:none;">Almash Auto</a> &mdash; Automotive &bull;
-    <a href="https://adrunners.ca" style="color:rgba(255,255,255,0.5);text-decoration:none;">Ad Runners</a> &mdash; Advertising &bull;
-    <a href="https://buybackprogram.ca" style="color:rgba(255,255,255,0.5);text-decoration:none;">Buyback Program</a> &mdash; Device buyback
+  <table style="width:100%;border-collapse:collapse;margin-bottom:12px;">
+    <tr><td style="padding:3px 0;font-size:11px;color:rgba(255,255,255,0.5);width:110px;"><a href="https://zillions.ca" style="color:rgba(255,255,255,0.6);text-decoration:none;font-weight:700;">Zillions</a></td><td style="padding:3px 0;font-size:11px;color:rgba(255,255,255,0.3);">Custom merch &mdash; screen printing, embroidery &amp; print-on-demand</td></tr>
+    <tr><td style="padding:3px 0;font-size:11px;color:rgba(255,255,255,0.5);"><a href="https://cleanguys.ca" style="color:rgba(255,255,255,0.6);text-decoration:none;font-weight:700;">Clean Guys</a></td><td style="padding:3px 0;font-size:11px;color:rgba(255,255,255,0.3);">Exterior property services &mdash; windows, gutters, pressure washing &amp; more</td></tr>
+    <tr><td style="padding:3px 0;font-size:11px;color:rgba(255,255,255,0.5);"><a href="https://almashauto.ca" style="color:rgba(255,255,255,0.6);text-decoration:none;font-weight:700;">Almash Auto</a></td><td style="padding:3px 0;font-size:11px;color:rgba(255,255,255,0.3);">Private Mercedes rental fleet</td></tr>
+    <tr><td style="padding:3px 0;font-size:11px;color:rgba(255,255,255,0.5);"><a href="https://ejar.ca" style="color:rgba(255,255,255,0.6);text-decoration:none;font-weight:700;">Ejar</a></td><td style="padding:3px 0;font-size:11px;color:rgba(255,255,255,0.3);">Peer-to-peer rental marketplace</td></tr>
+    <tr><td style="padding:3px 0;font-size:11px;color:rgba(255,255,255,0.5);"><a href="https://tokenrocket.ca" style="color:rgba(255,255,255,0.6);text-decoration:none;font-weight:700;">TokenRocket</a></td><td style="padding:3px 0;font-size:11px;color:rgba(255,255,255,0.3);">Web3 marketing for token launches &amp; crypto projects</td></tr>
+    <tr><td style="padding:3px 0;font-size:11px;color:rgba(255,255,255,0.5);"><a href="https://adrunners.ca" style="color:rgba(255,255,255,0.6);text-decoration:none;font-weight:700;">Ad Runners</a></td><td style="padding:3px 0;font-size:11px;color:rgba(255,255,255,0.3);">Door hanger printing &amp; distribution for local businesses</td></tr>
+    <tr><td style="padding:3px 0;font-size:11px;color:rgba(255,255,255,0.5);"><a href="https://buybackprogram.ca" style="color:rgba(255,255,255,0.6);text-decoration:none;font-weight:700;">Buyback Program</a></td><td style="padding:3px 0;font-size:11px;color:rgba(255,255,255,0.3);">Buy and sell used phones</td></tr>
+  </table>
+  <p style="font-size:11px;color:rgba(255,255,255,0.3);margin:0 0 6px;">
+    Sign in with this account at <a href="https://zillions.ca" style="color:rgba(255,255,255,0.5);text-decoration:none;">zillions.ca</a>, <a href="https://cleanguys.ca" style="color:rgba(255,255,255,0.5);text-decoration:none;">cleanguys.ca</a>, <a href="https://almashauto.ca" style="color:rgba(255,255,255,0.5);text-decoration:none;">almashauto.ca</a>, <a href="https://adrunners.ca" style="color:rgba(255,255,255,0.5);text-decoration:none;">adrunners.ca</a>, and <a href="https://buybackprogram.ca" style="color:rgba(255,255,255,0.5);text-decoration:none;">buybackprogram.ca</a>.
   </p>
   <p style="font-size:11px;color:rgba(255,255,255,0.2);margin:0;">
     &copy; ${year} Almash &bull; almash.ca
@@ -124,15 +134,20 @@ const RECOVERY_BODY = `<div style="font-family:Arial,sans-serif;max-width:480px;
     If you didn't request a password reset, you can safely ignore this email.
   </p>
   <hr style="border:none;border-top:1px solid rgba(255,255,255,0.1);margin:32px 0;" />
-  <p style="font-size:11px;color:rgba(255,255,255,0.4);margin:0 0 8px;">
-    One Almash account, one login across all our services:
+  <p style="font-size:11px;color:rgba(255,255,255,0.4);margin:0 0 10px;">
+    Your Almash account connects you to all our businesses:
   </p>
-  <p style="font-size:11px;color:rgba(255,255,255,0.35);line-height:1.8;margin:0 0 6px;">
-    <a href="https://zillions.ca" style="color:rgba(255,255,255,0.5);text-decoration:none;">Zillions</a> &mdash; Custom merch &amp; print-on-demand &bull;
-    <a href="https://cleanguys.ca" style="color:rgba(255,255,255,0.5);text-decoration:none;">Clean Guys</a> &mdash; Cleaning services &bull;
-    <a href="https://almashauto.ca" style="color:rgba(255,255,255,0.5);text-decoration:none;">Almash Auto</a> &mdash; Automotive &bull;
-    <a href="https://adrunners.ca" style="color:rgba(255,255,255,0.5);text-decoration:none;">Ad Runners</a> &mdash; Advertising &bull;
-    <a href="https://buybackprogram.ca" style="color:rgba(255,255,255,0.5);text-decoration:none;">Buyback Program</a> &mdash; Device buyback
+  <table style="width:100%;border-collapse:collapse;margin-bottom:12px;">
+    <tr><td style="padding:3px 0;font-size:11px;color:rgba(255,255,255,0.5);width:110px;"><a href="https://zillions.ca" style="color:rgba(255,255,255,0.6);text-decoration:none;font-weight:700;">Zillions</a></td><td style="padding:3px 0;font-size:11px;color:rgba(255,255,255,0.3);">Custom merch &mdash; screen printing, embroidery &amp; print-on-demand</td></tr>
+    <tr><td style="padding:3px 0;font-size:11px;color:rgba(255,255,255,0.5);"><a href="https://cleanguys.ca" style="color:rgba(255,255,255,0.6);text-decoration:none;font-weight:700;">Clean Guys</a></td><td style="padding:3px 0;font-size:11px;color:rgba(255,255,255,0.3);">Exterior property services &mdash; windows, gutters, pressure washing &amp; more</td></tr>
+    <tr><td style="padding:3px 0;font-size:11px;color:rgba(255,255,255,0.5);"><a href="https://almashauto.ca" style="color:rgba(255,255,255,0.6);text-decoration:none;font-weight:700;">Almash Auto</a></td><td style="padding:3px 0;font-size:11px;color:rgba(255,255,255,0.3);">Private Mercedes rental fleet</td></tr>
+    <tr><td style="padding:3px 0;font-size:11px;color:rgba(255,255,255,0.5);"><a href="https://ejar.ca" style="color:rgba(255,255,255,0.6);text-decoration:none;font-weight:700;">Ejar</a></td><td style="padding:3px 0;font-size:11px;color:rgba(255,255,255,0.3);">Peer-to-peer rental marketplace</td></tr>
+    <tr><td style="padding:3px 0;font-size:11px;color:rgba(255,255,255,0.5);"><a href="https://tokenrocket.ca" style="color:rgba(255,255,255,0.6);text-decoration:none;font-weight:700;">TokenRocket</a></td><td style="padding:3px 0;font-size:11px;color:rgba(255,255,255,0.3);">Web3 marketing for token launches &amp; crypto projects</td></tr>
+    <tr><td style="padding:3px 0;font-size:11px;color:rgba(255,255,255,0.5);"><a href="https://adrunners.ca" style="color:rgba(255,255,255,0.6);text-decoration:none;font-weight:700;">Ad Runners</a></td><td style="padding:3px 0;font-size:11px;color:rgba(255,255,255,0.3);">Door hanger printing &amp; distribution for local businesses</td></tr>
+    <tr><td style="padding:3px 0;font-size:11px;color:rgba(255,255,255,0.5);"><a href="https://buybackprogram.ca" style="color:rgba(255,255,255,0.6);text-decoration:none;font-weight:700;">Buyback Program</a></td><td style="padding:3px 0;font-size:11px;color:rgba(255,255,255,0.3);">Buy and sell used phones</td></tr>
+  </table>
+  <p style="font-size:11px;color:rgba(255,255,255,0.3);margin:0 0 6px;">
+    Sign in with this account at <a href="https://zillions.ca" style="color:rgba(255,255,255,0.5);text-decoration:none;">zillions.ca</a>, <a href="https://cleanguys.ca" style="color:rgba(255,255,255,0.5);text-decoration:none;">cleanguys.ca</a>, <a href="https://almashauto.ca" style="color:rgba(255,255,255,0.5);text-decoration:none;">almashauto.ca</a>, <a href="https://adrunners.ca" style="color:rgba(255,255,255,0.5);text-decoration:none;">adrunners.ca</a>, and <a href="https://buybackprogram.ca" style="color:rgba(255,255,255,0.5);text-decoration:none;">buybackprogram.ca</a>.
   </p>
   <p style="font-size:11px;color:rgba(255,255,255,0.2);margin:0;">
     &copy; ${year} Almash &bull; almash.ca
