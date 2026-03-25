@@ -46,67 +46,112 @@ async function patch(path, body) {
 
 const year = new Date().getFullYear();
 
-const CONFIRMATION_SUBJECT = "Confirm your Zillions account";
+const CONFIRMATION_SUBJECT = "Confirm your Almash account";
 
 const CONFIRMATION_BODY = `<div style="font-family:Arial,sans-serif;max-width:480px;margin:0 auto;background:#0a0a0a;color:#fff;padding:40px 32px;">
   <div style="margin-bottom:32px;">
-    <img src="https://zillions.ca/zillions logo white.png" alt="Zillions" style="height:36px;width:auto;" />
+    <p style="font-size:22px;font-weight:700;letter-spacing:0.2em;margin:0 0 6px;color:#fff;">ALMASH</p>
+    <p style="font-size:11px;color:rgba(255,255,255,0.35);margin:0;letter-spacing:0.05em;">Building practical businesses across services, commerce, and technology.</p>
   </div>
   <h1 style="font-size:24px;font-weight:700;letter-spacing:0.15em;margin:0 0 12px;">Confirm your email</h1>
   <p style="font-size:14px;color:rgba(255,255,255,0.6);line-height:1.6;margin:0 0 28px;">
-    You're one step away from setting up your Zillions account. Click the button below to confirm your email address.
+    Click the button below to confirm your email address and activate your Almash account.
   </p>
   <a href="{{ .ConfirmationURL }}" style="display:inline-block;background:#cc0000;color:#fff;font-size:13px;font-weight:700;letter-spacing:0.12em;text-transform:uppercase;padding:14px 28px;text-decoration:none;">
     Confirm Email
   </a>
   <p style="margin-top:28px;font-size:12px;color:rgba(255,255,255,0.3);">
-    If you didn't sign up for Zillions, you can safely ignore this email.
+    If you didn't create an Almash account, you can safely ignore this email.
   </p>
   <hr style="border:none;border-top:1px solid rgba(255,255,255,0.1);margin:32px 0;" />
-  <p style="font-size:11px;color:rgba(255,255,255,0.4);margin:0 0 6px;">
-    Your Almash account works across all Almash services &mdash; one login for <a href="https://zillions.ca" style="color:rgba(255,255,255,0.5);text-decoration:none;">zillions.ca</a>, <a href="https://cleanguys.ca" style="color:rgba(255,255,255,0.5);text-decoration:none;">cleanguys.ca</a>, <a href="https://almashauto.ca" style="color:rgba(255,255,255,0.5);text-decoration:none;">almashauto.ca</a>, <a href="https://adrunners.ca" style="color:rgba(255,255,255,0.5);text-decoration:none;">adrunners.ca</a>, and <a href="https://buybackprogram.ca" style="color:rgba(255,255,255,0.5);text-decoration:none;">buybackprogram.ca</a>.
+  <p style="font-size:11px;color:rgba(255,255,255,0.4);margin:0 0 10px;">
+    Almash is a portfolio of companies built around real demand, one account across all of them:
+  </p>
+  <table style="width:100%;border-collapse:collapse;margin-bottom:12px;">
+    <tr><td style="padding:3px 0;font-size:11px;color:rgba(255,255,255,0.5);width:110px;"><a href="https://zillions.ca" style="color:rgba(255,255,255,0.6);text-decoration:none;font-weight:700;">Zillions</a></td><td style="padding:3px 0;font-size:11px;color:rgba(255,255,255,0.3);">Custom merch: screen printing, embroidery &amp; print-on-demand</td></tr>
+    <tr><td style="padding:3px 0;font-size:11px;color:rgba(255,255,255,0.5);"><a href="https://cleanguys.ca" style="color:rgba(255,255,255,0.6);text-decoration:none;font-weight:700;">Clean Guys</a></td><td style="padding:3px 0;font-size:11px;color:rgba(255,255,255,0.3);">Exterior property services: windows, gutters, pressure washing &amp; more</td></tr>
+    <tr><td style="padding:3px 0;font-size:11px;color:rgba(255,255,255,0.5);"><a href="https://almashauto.ca" style="color:rgba(255,255,255,0.6);text-decoration:none;font-weight:700;">Almash Auto</a></td><td style="padding:3px 0;font-size:11px;color:rgba(255,255,255,0.3);">Private Mercedes rental fleet</td></tr>
+    <tr><td style="padding:3px 0;font-size:11px;color:rgba(255,255,255,0.5);"><a href="https://ejar.ca" style="color:rgba(255,255,255,0.6);text-decoration:none;font-weight:700;">Ejar</a></td><td style="padding:3px 0;font-size:11px;color:rgba(255,255,255,0.3);">Peer-to-peer rental marketplace</td></tr>
+    <tr><td style="padding:3px 0;font-size:11px;color:rgba(255,255,255,0.5);"><a href="https://tokenrocket.ca" style="color:rgba(255,255,255,0.6);text-decoration:none;font-weight:700;">TokenRocket</a></td><td style="padding:3px 0;font-size:11px;color:rgba(255,255,255,0.3);">Web3 marketing for token launches &amp; crypto projects</td></tr>
+    <tr><td style="padding:3px 0;font-size:11px;color:rgba(255,255,255,0.5);"><a href="https://adrunners.ca" style="color:rgba(255,255,255,0.6);text-decoration:none;font-weight:700;">Ad Runners</a></td><td style="padding:3px 0;font-size:11px;color:rgba(255,255,255,0.3);">Door hanger printing &amp; distribution for local businesses</td></tr>
+    <tr><td style="padding:3px 0;font-size:11px;color:rgba(255,255,255,0.5);"><a href="https://buybackprogram.ca" style="color:rgba(255,255,255,0.6);text-decoration:none;font-weight:700;">Buyback Program</a></td><td style="padding:3px 0;font-size:11px;color:rgba(255,255,255,0.3);">Buy and sell used phones</td></tr>
+  </table>
+  <p style="font-size:11px;color:rgba(255,255,255,0.3);margin:0 0 6px;">
+    Sign in with this account at <a href="https://zillions.ca" style="color:rgba(255,255,255,0.5);text-decoration:none;">zillions.ca</a>, <a href="https://cleanguys.ca" style="color:rgba(255,255,255,0.5);text-decoration:none;">cleanguys.ca</a>, <a href="https://almashauto.ca" style="color:rgba(255,255,255,0.5);text-decoration:none;">almashauto.ca</a>, <a href="https://adrunners.ca" style="color:rgba(255,255,255,0.5);text-decoration:none;">adrunners.ca</a>, and <a href="https://buybackprogram.ca" style="color:rgba(255,255,255,0.5);text-decoration:none;">buybackprogram.ca</a>.
   </p>
   <p style="font-size:11px;color:rgba(255,255,255,0.2);margin:0;">
     &copy; ${year} Almash &bull; almash.ca
   </p>
 </div>`;
 
-const INVITE_SUBJECT = "You've been invited to Zillions";
+const INVITE_SUBJECT = "You've been invited to join Almash";
 
 const INVITE_BODY = `<div style="font-family:Arial,sans-serif;max-width:480px;margin:0 auto;background:#0a0a0a;color:#fff;padding:40px 32px;">
   <div style="margin-bottom:32px;">
-    <img src="https://zillions.ca/zillions logo white.png" alt="Zillions" style="height:36px;width:auto;" />
+    <p style="font-size:22px;font-weight:700;letter-spacing:0.2em;margin:0 0 6px;color:#fff;">ALMASH</p>
+    <p style="font-size:11px;color:rgba(255,255,255,0.35);margin:0;letter-spacing:0.05em;">Building practical businesses across services, commerce, and technology.</p>
   </div>
   <h1 style="font-size:24px;font-weight:700;letter-spacing:0.15em;margin:0 0 12px;">You're invited</h1>
   <p style="font-size:14px;color:rgba(255,255,255,0.6);line-height:1.6;margin:0 0 28px;">
-    An admin has created a Zillions decorator account for you. Click the button below to set your password and get started.
+    An account has been created for you. Click the button below to set your password and get started. Your login will work across all Almash services.
   </p>
   <a href="{{ .ConfirmationURL }}" style="display:inline-block;background:#cc0000;color:#fff;font-size:13px;font-weight:700;letter-spacing:0.12em;text-transform:uppercase;padding:14px 28px;text-decoration:none;">
     Set Password &amp; Sign In
   </a>
   <hr style="border:none;border-top:1px solid rgba(255,255,255,0.1);margin:32px 0;" />
+  <p style="font-size:11px;color:rgba(255,255,255,0.4);margin:0 0 10px;">
+    Almash is a portfolio of companies built around real demand, one account across all of them:
+  </p>
+  <table style="width:100%;border-collapse:collapse;margin-bottom:12px;">
+    <tr><td style="padding:3px 0;font-size:11px;color:rgba(255,255,255,0.5);width:110px;"><a href="https://zillions.ca" style="color:rgba(255,255,255,0.6);text-decoration:none;font-weight:700;">Zillions</a></td><td style="padding:3px 0;font-size:11px;color:rgba(255,255,255,0.3);">Custom merch: screen printing, embroidery &amp; print-on-demand</td></tr>
+    <tr><td style="padding:3px 0;font-size:11px;color:rgba(255,255,255,0.5);"><a href="https://cleanguys.ca" style="color:rgba(255,255,255,0.6);text-decoration:none;font-weight:700;">Clean Guys</a></td><td style="padding:3px 0;font-size:11px;color:rgba(255,255,255,0.3);">Exterior property services: windows, gutters, pressure washing &amp; more</td></tr>
+    <tr><td style="padding:3px 0;font-size:11px;color:rgba(255,255,255,0.5);"><a href="https://almashauto.ca" style="color:rgba(255,255,255,0.6);text-decoration:none;font-weight:700;">Almash Auto</a></td><td style="padding:3px 0;font-size:11px;color:rgba(255,255,255,0.3);">Private Mercedes rental fleet</td></tr>
+    <tr><td style="padding:3px 0;font-size:11px;color:rgba(255,255,255,0.5);"><a href="https://ejar.ca" style="color:rgba(255,255,255,0.6);text-decoration:none;font-weight:700;">Ejar</a></td><td style="padding:3px 0;font-size:11px;color:rgba(255,255,255,0.3);">Peer-to-peer rental marketplace</td></tr>
+    <tr><td style="padding:3px 0;font-size:11px;color:rgba(255,255,255,0.5);"><a href="https://tokenrocket.ca" style="color:rgba(255,255,255,0.6);text-decoration:none;font-weight:700;">TokenRocket</a></td><td style="padding:3px 0;font-size:11px;color:rgba(255,255,255,0.3);">Web3 marketing for token launches &amp; crypto projects</td></tr>
+    <tr><td style="padding:3px 0;font-size:11px;color:rgba(255,255,255,0.5);"><a href="https://adrunners.ca" style="color:rgba(255,255,255,0.6);text-decoration:none;font-weight:700;">Ad Runners</a></td><td style="padding:3px 0;font-size:11px;color:rgba(255,255,255,0.3);">Door hanger printing &amp; distribution for local businesses</td></tr>
+    <tr><td style="padding:3px 0;font-size:11px;color:rgba(255,255,255,0.5);"><a href="https://buybackprogram.ca" style="color:rgba(255,255,255,0.6);text-decoration:none;font-weight:700;">Buyback Program</a></td><td style="padding:3px 0;font-size:11px;color:rgba(255,255,255,0.3);">Buy and sell used phones</td></tr>
+  </table>
+  <p style="font-size:11px;color:rgba(255,255,255,0.3);margin:0 0 6px;">
+    Sign in with this account at <a href="https://zillions.ca" style="color:rgba(255,255,255,0.5);text-decoration:none;">zillions.ca</a>, <a href="https://cleanguys.ca" style="color:rgba(255,255,255,0.5);text-decoration:none;">cleanguys.ca</a>, <a href="https://almashauto.ca" style="color:rgba(255,255,255,0.5);text-decoration:none;">almashauto.ca</a>, <a href="https://adrunners.ca" style="color:rgba(255,255,255,0.5);text-decoration:none;">adrunners.ca</a>, and <a href="https://buybackprogram.ca" style="color:rgba(255,255,255,0.5);text-decoration:none;">buybackprogram.ca</a>.
+  </p>
   <p style="font-size:11px;color:rgba(255,255,255,0.2);margin:0;">
     &copy; ${year} Almash &bull; almash.ca
   </p>
 </div>`;
 
-const RECOVERY_SUBJECT = "Reset your Zillions password";
+const RECOVERY_SUBJECT = "Reset your Almash password";
 
 const RECOVERY_BODY = `<div style="font-family:Arial,sans-serif;max-width:480px;margin:0 auto;background:#0a0a0a;color:#fff;padding:40px 32px;">
   <div style="margin-bottom:32px;">
-    <img src="https://zillions.ca/zillions logo white.png" alt="Zillions" style="height:36px;width:auto;" />
+    <p style="font-size:22px;font-weight:700;letter-spacing:0.2em;margin:0 0 6px;color:#fff;">ALMASH</p>
+    <p style="font-size:11px;color:rgba(255,255,255,0.35);margin:0;letter-spacing:0.05em;">Building practical businesses across services, commerce, and technology.</p>
   </div>
   <h1 style="font-size:24px;font-weight:700;letter-spacing:0.15em;margin:0 0 12px;">Reset your password</h1>
   <p style="font-size:14px;color:rgba(255,255,255,0.6);line-height:1.6;margin:0 0 28px;">
-    We received a request to reset your Zillions password. Click the button below. This link expires in 1 hour.
+    We received a request to reset your Almash account password. This one password resets your login across all Almash services. Click the button below — this link expires in 1 hour.
   </p>
   <a href="{{ .ConfirmationURL }}" style="display:inline-block;background:#cc0000;color:#fff;font-size:13px;font-weight:700;letter-spacing:0.12em;text-transform:uppercase;padding:14px 28px;text-decoration:none;">
     Reset Password
   </a>
   <p style="margin-top:28px;font-size:12px;color:rgba(255,255,255,0.3);">
-    If you didn't request a password reset, ignore this email.
+    If you didn't request a password reset, you can safely ignore this email.
   </p>
   <hr style="border:none;border-top:1px solid rgba(255,255,255,0.1);margin:32px 0;" />
+  <p style="font-size:11px;color:rgba(255,255,255,0.4);margin:0 0 10px;">
+    Almash is a portfolio of companies built around real demand, one account across all of them:
+  </p>
+  <table style="width:100%;border-collapse:collapse;margin-bottom:12px;">
+    <tr><td style="padding:3px 0;font-size:11px;color:rgba(255,255,255,0.5);width:110px;"><a href="https://zillions.ca" style="color:rgba(255,255,255,0.6);text-decoration:none;font-weight:700;">Zillions</a></td><td style="padding:3px 0;font-size:11px;color:rgba(255,255,255,0.3);">Custom merch: screen printing, embroidery &amp; print-on-demand</td></tr>
+    <tr><td style="padding:3px 0;font-size:11px;color:rgba(255,255,255,0.5);"><a href="https://cleanguys.ca" style="color:rgba(255,255,255,0.6);text-decoration:none;font-weight:700;">Clean Guys</a></td><td style="padding:3px 0;font-size:11px;color:rgba(255,255,255,0.3);">Exterior property services: windows, gutters, pressure washing &amp; more</td></tr>
+    <tr><td style="padding:3px 0;font-size:11px;color:rgba(255,255,255,0.5);"><a href="https://almashauto.ca" style="color:rgba(255,255,255,0.6);text-decoration:none;font-weight:700;">Almash Auto</a></td><td style="padding:3px 0;font-size:11px;color:rgba(255,255,255,0.3);">Private Mercedes rental fleet</td></tr>
+    <tr><td style="padding:3px 0;font-size:11px;color:rgba(255,255,255,0.5);"><a href="https://ejar.ca" style="color:rgba(255,255,255,0.6);text-decoration:none;font-weight:700;">Ejar</a></td><td style="padding:3px 0;font-size:11px;color:rgba(255,255,255,0.3);">Peer-to-peer rental marketplace</td></tr>
+    <tr><td style="padding:3px 0;font-size:11px;color:rgba(255,255,255,0.5);"><a href="https://tokenrocket.ca" style="color:rgba(255,255,255,0.6);text-decoration:none;font-weight:700;">TokenRocket</a></td><td style="padding:3px 0;font-size:11px;color:rgba(255,255,255,0.3);">Web3 marketing for token launches &amp; crypto projects</td></tr>
+    <tr><td style="padding:3px 0;font-size:11px;color:rgba(255,255,255,0.5);"><a href="https://adrunners.ca" style="color:rgba(255,255,255,0.6);text-decoration:none;font-weight:700;">Ad Runners</a></td><td style="padding:3px 0;font-size:11px;color:rgba(255,255,255,0.3);">Door hanger printing &amp; distribution for local businesses</td></tr>
+    <tr><td style="padding:3px 0;font-size:11px;color:rgba(255,255,255,0.5);"><a href="https://buybackprogram.ca" style="color:rgba(255,255,255,0.6);text-decoration:none;font-weight:700;">Buyback Program</a></td><td style="padding:3px 0;font-size:11px;color:rgba(255,255,255,0.3);">Buy and sell used phones</td></tr>
+  </table>
+  <p style="font-size:11px;color:rgba(255,255,255,0.3);margin:0 0 6px;">
+    Sign in with this account at <a href="https://zillions.ca" style="color:rgba(255,255,255,0.5);text-decoration:none;">zillions.ca</a>, <a href="https://cleanguys.ca" style="color:rgba(255,255,255,0.5);text-decoration:none;">cleanguys.ca</a>, <a href="https://almashauto.ca" style="color:rgba(255,255,255,0.5);text-decoration:none;">almashauto.ca</a>, <a href="https://adrunners.ca" style="color:rgba(255,255,255,0.5);text-decoration:none;">adrunners.ca</a>, and <a href="https://buybackprogram.ca" style="color:rgba(255,255,255,0.5);text-decoration:none;">buybackprogram.ca</a>.
+  </p>
   <p style="font-size:11px;color:rgba(255,255,255,0.2);margin:0;">
     &copy; ${year} Almash &bull; almash.ca
   </p>
@@ -147,8 +192,8 @@ async function main() {
     mailer_subjects_confirmation: CONFIRMATION_SUBJECT,
     mailer_subjects_invite: INVITE_SUBJECT,
     mailer_subjects_recovery: RECOVERY_SUBJECT,
-    mailer_subjects_magic_link: "Your Zillions sign-in link",
-    mailer_subjects_email_change: "Confirm your new Zillions email",
+    mailer_subjects_magic_link: "Your Almash sign-in link",
+    mailer_subjects_email_change: "Confirm your new Almash email address",
     mailer_templates_confirmation_content: CONFIRMATION_BODY,
     mailer_templates_invite_content: INVITE_BODY,
     mailer_templates_recovery_content: RECOVERY_BODY,
