@@ -6,6 +6,7 @@ import type { TenantPricing, PrintMethod } from "@/types/database";
 import { Plus, Trash2, ArrowLeft } from "lucide-react";
 import { cn } from "@/lib/utils";
 import toast from "react-hot-toast";
+import Image from "next/image";
 import {
   SCREEN_PRINT_RATES,
   EMBROIDERY_RATES,
@@ -101,7 +102,7 @@ export default function AdminPricingPage() {
         <Link href="/admin" className="text-white/40 hover:text-white transition-colors">
           <ArrowLeft className="w-5 h-5" />
         </Link>
-        <span className="font-display text-2xl tracking-widest text-brand-red">ZILLIONS</span>
+        <Image src="/zillions logo white.png" alt="Zillions" width={120} height={32} className="h-8 w-auto" />
         <span className="font-subheading text-sm text-white/40 uppercase tracking-widest">Pricing Matrix</span>
       </div>
 
