@@ -13,7 +13,7 @@
 
 const PROJECT_REF = "paiooahgaalwhhdwocel";
 const SITE_URL = "https://zillions.ca";
-const SMTP_FROM_NAME = "Zillions";
+const SMTP_FROM_NAME = "Almash";
 const SMTP_FROM_EMAIL = "noreply@almash.ca";
 
 const token = process.env.SUPABASE_ACCESS_TOKEN;
@@ -63,8 +63,11 @@ const CONFIRMATION_BODY = `<div style="font-family:Arial,sans-serif;max-width:48
     If you didn't sign up for Zillions, you can safely ignore this email.
   </p>
   <hr style="border:none;border-top:1px solid rgba(255,255,255,0.1);margin:32px 0;" />
-  <p style="font-size:11px;color:rgba(255,255,255,0.25);margin:0;">
-    &copy; ${year} Zillions &bull; zillions.ca
+  <p style="font-size:11px;color:rgba(255,255,255,0.4);margin:0 0 6px;">
+    Your Almash account works across all Almash services &mdash; one login for Zillions, Clean Guys, and more.
+  </p>
+  <p style="font-size:11px;color:rgba(255,255,255,0.2);margin:0;">
+    &copy; ${year} Almash &bull; almash.ca
   </p>
 </div>`;
 
@@ -82,8 +85,8 @@ const INVITE_BODY = `<div style="font-family:Arial,sans-serif;max-width:480px;ma
     Set Password &amp; Sign In
   </a>
   <hr style="border:none;border-top:1px solid rgba(255,255,255,0.1);margin:32px 0;" />
-  <p style="font-size:11px;color:rgba(255,255,255,0.25);margin:0;">
-    &copy; ${year} Zillions &bull; zillions.ca
+  <p style="font-size:11px;color:rgba(255,255,255,0.2);margin:0;">
+    &copy; ${year} Almash &bull; almash.ca
   </p>
 </div>`;
 
@@ -104,8 +107,8 @@ const RECOVERY_BODY = `<div style="font-family:Arial,sans-serif;max-width:480px;
     If you didn't request a password reset, ignore this email.
   </p>
   <hr style="border:none;border-top:1px solid rgba(255,255,255,0.1);margin:32px 0;" />
-  <p style="font-size:11px;color:rgba(255,255,255,0.25);margin:0;">
-    &copy; ${year} Zillions &bull; zillions.ca
+  <p style="font-size:11px;color:rgba(255,255,255,0.2);margin:0;">
+    &copy; ${year} Almash &bull; almash.ca
   </p>
 </div>`;
 
