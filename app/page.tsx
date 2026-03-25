@@ -105,7 +105,7 @@ export default async function HomePage() {
       <section className="bg-brand-black text-white py-28 px-4 text-center relative overflow-hidden min-h-[520px] flex flex-col justify-center">
         {/* Background photo */}
         <Image
-          src="https://images.unsplash.com/photo-1576566588028-4147f3842f27?auto=format&fit=crop&w=1920&q=80"
+          src="https://images.unsplash.com/photo-4JeCx1lZAQQ?auto=format&fit=crop&w=1920&q=80"
           alt=""
           fill
           className="object-cover opacity-35"
