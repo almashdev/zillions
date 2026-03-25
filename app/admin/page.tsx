@@ -108,7 +108,7 @@ export default async function AdminPage() {
 
         {/* Orders */}
         <AdminOrdersSection
-          orders={allOrders as Parameters<typeof AdminOrdersSection>[0]["orders"]}
+          orders={allOrders as unknown as Parameters<typeof AdminOrdersSection>[0]["orders"]}
           tenants={allTenants}
           zillionsTenantId={zillionsTenantId}
         />
