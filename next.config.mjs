@@ -19,6 +19,7 @@ const nextConfig = {
       { protocol: "https", hostname: "placehold.co" },
       // Stock photography for hero backgrounds
       { protocol: "https", hostname: "images.unsplash.com" },
+      { protocol: "https", hostname: "images.pexels.com" },
     ],
   },
 
