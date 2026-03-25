@@ -38,7 +38,7 @@ export default function DecoratorSignupPage() {
         password: form.password,
         options: {
           data: { business_name: form.businessName },
-          emailRedirectTo: `${window.location.origin}/auth/callback`,
+          emailRedirectTo: "https://almash.ca/confirm",
         },
       });
 
@@ -71,13 +71,17 @@ export default function DecoratorSignupPage() {
       toast.success("Account created! Redirecting to setup...");
       router.push("/decorator/onboarding");
     } catch (err) {
-      const msg = err instanceof Error ? err.message : "Sign up failed";
-      if (msg.toLowerCase().includes("rate limit") || msg.toLowerCase().includes("email_send_rate")) {
-        toast.error("Too many sign-up attempts. Please wait a few minutes and try again.");
+      const msg = err instanceof Error ? err.message : "";
+      if (msg.toLowerCase().includes("rate limit") || msg.toLowerCase().includes("email_send_rate") || msg.toLowerCase().includes("over_email_send_rate")) {
+        toast.error("Too many attempts. Please wait a few minutes and try again.");
       } else if (msg.toLowerCase().includes("already registered") || msg.toLowerCase().includes("user already")) {
-        toast.error("This email is already registered. Please sign in instead.");
+        toast.error("This email already has an account. Head to the sign-in page.");
+      } else if (msg.toLowerCase().includes("invalid email")) {
+        toast.error("Please enter a valid email address.");
+      } else if (msg.toLowerCase().includes("password")) {
+        toast.error("Password must be at least 8 characters.");
       } else {
-        toast.error(msg);
+        toast.error("Something went wrong creating your account. Please try again.");
       }
     } finally {
       setLoading(false);

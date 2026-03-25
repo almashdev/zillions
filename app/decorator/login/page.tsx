@@ -45,10 +45,18 @@ export default function LoginPage() {
         return;
       }
 
-      // Regular customer - route to account orders
-      router.push("/account/orders");
+      // Signed in but no print shop account — don't silently dump them in customer portal
+      await supabase.auth.signOut();
+      toast.error("No print shop account found for this email. Looking to track an order? Sign in at the customer portal instead.");
     } catch (err) {
-      toast.error(err instanceof Error ? err.message : "Login failed");
+      const msg = err instanceof Error ? err.message : "";
+      if (msg.toLowerCase().includes("invalid login") || msg.toLowerCase().includes("invalid credentials")) {
+        toast.error("Wrong email or password. Please try again.");
+      } else if (msg.toLowerCase().includes("email not confirmed")) {
+        toast.error("Please confirm your email first. Check your inbox for a confirmation link from Almash.");
+      } else {
+        toast.error("Sign in failed. Please try again.");
+      }
     } finally {
       setLoading(false);
     }
