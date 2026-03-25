@@ -121,7 +121,7 @@ async function main() {
     site_url: SITE_URL,
     uri_allow_list: [
       `${SITE_URL}/**`,
-      `${SITE_URL}/auth/callback`,
+      "https://almash.ca/confirm",
       `${SITE_URL}/decorator/login`,
       `${SITE_URL}/account/orders`,
       `${SITE_URL}/decorator/dashboard`,
