@@ -19,15 +19,34 @@ export default function AccountLoginPage() {
     setLoading(true);
     try {
       const supabase = createClient();
-      const { error } = await supabase.auth.signInWithPassword({
+      const { data, error } = await supabase.auth.signInWithPassword({
         email: form.email,
         password: form.password,
       });
       if (error) throw error;
 
+      // Route decorators to their dashboard automatically
+      const { data: tenant } = await supabase
+        .from("tenants")
+        .select("id")
+        .eq("owner_user_id", data.user.id)
+        .maybeSingle();
+
+      if (tenant) {
+        router.push("/decorator/dashboard");
+        return;
+      }
+
       router.push("/account/orders");
     } catch (err) {
-      toast.error(err instanceof Error ? err.message : "Login failed. Please try again.");
+      const msg = err instanceof Error ? err.message : "";
+      if (msg.toLowerCase().includes("invalid login") || msg.toLowerCase().includes("invalid credentials")) {
+        toast.error("Wrong email or password. Please try again.");
+      } else if (msg.toLowerCase().includes("email not confirmed")) {
+        toast.error("Please confirm your email before signing in. Check your inbox for a confirmation link.");
+      } else {
+        toast.error("Sign in failed. Please try again.");
+      }
     } finally {
       setLoading(false);
     }
