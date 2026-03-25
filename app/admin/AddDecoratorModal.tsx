@@ -4,7 +4,7 @@ import { useState } from "react";
 import { X } from "lucide-react";
 import toast from "react-hot-toast";
 
-export function AddDecoratorButton({ onAdded }: { onAdded: () => void }) {
+export function AddDecoratorButton() {
   const [open, setOpen] = useState(false);
   const [loading, setLoading] = useState(false);
   const [form, setForm] = useState({
@@ -35,7 +35,7 @@ export function AddDecoratorButton({ onAdded }: { onAdded: () => void }) {
       toast.success(`Decorator "${data.tenant.name}" created`);
       setOpen(false);
       setForm({ businessName: "", email: "", password: "", plan: "free", platformFeePct: "5" });
-      onAdded();
+      window.location.reload();
     } catch (err) {
       toast.error(err instanceof Error ? err.message : "Failed");
     } finally {

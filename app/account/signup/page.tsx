@@ -32,7 +32,7 @@ export default function AccountSignupPage() {
         email: form.email,
         password: form.password,
         options: {
-          emailRedirectTo: "https://almash.ca/confirm",
+          emailRedirectTo: "https://zillions.ca/auth/callback",
         },
       });
       if (error) throw error;
@@ -43,8 +43,8 @@ export default function AccountSignupPage() {
       const msg = err instanceof Error ? err.message : "";
       if (msg.toLowerCase().includes("already registered") || msg.toLowerCase().includes("user already")) {
         toast.error("This email already has an account. Head to the sign-in page.");
-      } else if (msg.toLowerCase().includes("rate limit") || msg.toLowerCase().includes("email_send_rate")) {
-        toast.error("Too many attempts. Please wait a few minutes and try again.");
+      } else if (msg.toLowerCase().includes("rate limit") || msg.toLowerCase().includes("email_send_rate") || msg.toLowerCase().includes("security purposes") || msg.toLowerCase().includes("only request this")) {
+        toast.error("A confirmation email was already sent. Check your inbox (and spam folder).");
       } else {
         toast.error("Something went wrong. Please try again.");
       }

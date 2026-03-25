@@ -117,7 +117,7 @@ export default async function AdminPage() {
         <section>
           <div className="flex items-center justify-between mb-4">
             <h2 className="font-display text-3xl tracking-widest">All Storefronts</h2>
-            <AddDecoratorButton onAdded={() => { /* refresh handled client-side */ }} />
+            <AddDecoratorButton />
           </div>
           <div className="bg-white border border-brand-grey-dark overflow-hidden">
             <table className="w-full">
