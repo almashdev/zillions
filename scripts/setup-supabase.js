@@ -65,11 +65,11 @@ const CONFIRMATION_BODY = `<div style="font-family:Arial,sans-serif;max-width:48
   </p>
   <hr style="border:none;border-top:1px solid rgba(255,255,255,0.1);margin:32px 0;" />
   <p style="font-size:11px;color:rgba(255,255,255,0.4);margin:0 0 10px;">
-    Almash is a portfolio of companies built around real demand &mdash; one account across all of them:
+    Almash is a portfolio of companies built around real demand, one account across all of them:
   </p>
   <table style="width:100%;border-collapse:collapse;margin-bottom:12px;">
-    <tr><td style="padding:3px 0;font-size:11px;color:rgba(255,255,255,0.5);width:110px;"><a href="https://zillions.ca" style="color:rgba(255,255,255,0.6);text-decoration:none;font-weight:700;">Zillions</a></td><td style="padding:3px 0;font-size:11px;color:rgba(255,255,255,0.3);">Custom merch &mdash; screen printing, embroidery &amp; print-on-demand</td></tr>
-    <tr><td style="padding:3px 0;font-size:11px;color:rgba(255,255,255,0.5);"><a href="https://cleanguys.ca" style="color:rgba(255,255,255,0.6);text-decoration:none;font-weight:700;">Clean Guys</a></td><td style="padding:3px 0;font-size:11px;color:rgba(255,255,255,0.3);">Exterior property services &mdash; windows, gutters, pressure washing &amp; more</td></tr>
+    <tr><td style="padding:3px 0;font-size:11px;color:rgba(255,255,255,0.5);width:110px;"><a href="https://zillions.ca" style="color:rgba(255,255,255,0.6);text-decoration:none;font-weight:700;">Zillions</a></td><td style="padding:3px 0;font-size:11px;color:rgba(255,255,255,0.3);">Custom merch: screen printing, embroidery &amp; print-on-demand</td></tr>
+    <tr><td style="padding:3px 0;font-size:11px;color:rgba(255,255,255,0.5);"><a href="https://cleanguys.ca" style="color:rgba(255,255,255,0.6);text-decoration:none;font-weight:700;">Clean Guys</a></td><td style="padding:3px 0;font-size:11px;color:rgba(255,255,255,0.3);">Exterior property services: windows, gutters, pressure washing &amp; more</td></tr>
     <tr><td style="padding:3px 0;font-size:11px;color:rgba(255,255,255,0.5);"><a href="https://almashauto.ca" style="color:rgba(255,255,255,0.6);text-decoration:none;font-weight:700;">Almash Auto</a></td><td style="padding:3px 0;font-size:11px;color:rgba(255,255,255,0.3);">Private Mercedes rental fleet</td></tr>
     <tr><td style="padding:3px 0;font-size:11px;color:rgba(255,255,255,0.5);"><a href="https://ejar.ca" style="color:rgba(255,255,255,0.6);text-decoration:none;font-weight:700;">Ejar</a></td><td style="padding:3px 0;font-size:11px;color:rgba(255,255,255,0.3);">Peer-to-peer rental marketplace</td></tr>
     <tr><td style="padding:3px 0;font-size:11px;color:rgba(255,255,255,0.5);"><a href="https://tokenrocket.ca" style="color:rgba(255,255,255,0.6);text-decoration:none;font-weight:700;">TokenRocket</a></td><td style="padding:3px 0;font-size:11px;color:rgba(255,255,255,0.3);">Web3 marketing for token launches &amp; crypto projects</td></tr>
@@ -100,11 +100,11 @@ const INVITE_BODY = `<div style="font-family:Arial,sans-serif;max-width:480px;ma
   </a>
   <hr style="border:none;border-top:1px solid rgba(255,255,255,0.1);margin:32px 0;" />
   <p style="font-size:11px;color:rgba(255,255,255,0.4);margin:0 0 10px;">
-    Almash is a portfolio of companies built around real demand &mdash; one account across all of them:
+    Almash is a portfolio of companies built around real demand, one account across all of them:
   </p>
   <table style="width:100%;border-collapse:collapse;margin-bottom:12px;">
-    <tr><td style="padding:3px 0;font-size:11px;color:rgba(255,255,255,0.5);width:110px;"><a href="https://zillions.ca" style="color:rgba(255,255,255,0.6);text-decoration:none;font-weight:700;">Zillions</a></td><td style="padding:3px 0;font-size:11px;color:rgba(255,255,255,0.3);">Custom merch &mdash; screen printing, embroidery &amp; print-on-demand</td></tr>
-    <tr><td style="padding:3px 0;font-size:11px;color:rgba(255,255,255,0.5);"><a href="https://cleanguys.ca" style="color:rgba(255,255,255,0.6);text-decoration:none;font-weight:700;">Clean Guys</a></td><td style="padding:3px 0;font-size:11px;color:rgba(255,255,255,0.3);">Exterior property services &mdash; windows, gutters, pressure washing &amp; more</td></tr>
+    <tr><td style="padding:3px 0;font-size:11px;color:rgba(255,255,255,0.5);width:110px;"><a href="https://zillions.ca" style="color:rgba(255,255,255,0.6);text-decoration:none;font-weight:700;">Zillions</a></td><td style="padding:3px 0;font-size:11px;color:rgba(255,255,255,0.3);">Custom merch: screen printing, embroidery &amp; print-on-demand</td></tr>
+    <tr><td style="padding:3px 0;font-size:11px;color:rgba(255,255,255,0.5);"><a href="https://cleanguys.ca" style="color:rgba(255,255,255,0.6);text-decoration:none;font-weight:700;">Clean Guys</a></td><td style="padding:3px 0;font-size:11px;color:rgba(255,255,255,0.3);">Exterior property services: windows, gutters, pressure washing &amp; more</td></tr>
     <tr><td style="padding:3px 0;font-size:11px;color:rgba(255,255,255,0.5);"><a href="https://almashauto.ca" style="color:rgba(255,255,255,0.6);text-decoration:none;font-weight:700;">Almash Auto</a></td><td style="padding:3px 0;font-size:11px;color:rgba(255,255,255,0.3);">Private Mercedes rental fleet</td></tr>
     <tr><td style="padding:3px 0;font-size:11px;color:rgba(255,255,255,0.5);"><a href="https://ejar.ca" style="color:rgba(255,255,255,0.6);text-decoration:none;font-weight:700;">Ejar</a></td><td style="padding:3px 0;font-size:11px;color:rgba(255,255,255,0.3);">Peer-to-peer rental marketplace</td></tr>
     <tr><td style="padding:3px 0;font-size:11px;color:rgba(255,255,255,0.5);"><a href="https://tokenrocket.ca" style="color:rgba(255,255,255,0.6);text-decoration:none;font-weight:700;">TokenRocket</a></td><td style="padding:3px 0;font-size:11px;color:rgba(255,255,255,0.3);">Web3 marketing for token launches &amp; crypto projects</td></tr>
@@ -138,11 +138,11 @@ const RECOVERY_BODY = `<div style="font-family:Arial,sans-serif;max-width:480px;
   </p>
   <hr style="border:none;border-top:1px solid rgba(255,255,255,0.1);margin:32px 0;" />
   <p style="font-size:11px;color:rgba(255,255,255,0.4);margin:0 0 10px;">
-    Almash is a portfolio of companies built around real demand &mdash; one account across all of them:
+    Almash is a portfolio of companies built around real demand, one account across all of them:
   </p>
   <table style="width:100%;border-collapse:collapse;margin-bottom:12px;">
-    <tr><td style="padding:3px 0;font-size:11px;color:rgba(255,255,255,0.5);width:110px;"><a href="https://zillions.ca" style="color:rgba(255,255,255,0.6);text-decoration:none;font-weight:700;">Zillions</a></td><td style="padding:3px 0;font-size:11px;color:rgba(255,255,255,0.3);">Custom merch &mdash; screen printing, embroidery &amp; print-on-demand</td></tr>
-    <tr><td style="padding:3px 0;font-size:11px;color:rgba(255,255,255,0.5);"><a href="https://cleanguys.ca" style="color:rgba(255,255,255,0.6);text-decoration:none;font-weight:700;">Clean Guys</a></td><td style="padding:3px 0;font-size:11px;color:rgba(255,255,255,0.3);">Exterior property services &mdash; windows, gutters, pressure washing &amp; more</td></tr>
+    <tr><td style="padding:3px 0;font-size:11px;color:rgba(255,255,255,0.5);width:110px;"><a href="https://zillions.ca" style="color:rgba(255,255,255,0.6);text-decoration:none;font-weight:700;">Zillions</a></td><td style="padding:3px 0;font-size:11px;color:rgba(255,255,255,0.3);">Custom merch: screen printing, embroidery &amp; print-on-demand</td></tr>
+    <tr><td style="padding:3px 0;font-size:11px;color:rgba(255,255,255,0.5);"><a href="https://cleanguys.ca" style="color:rgba(255,255,255,0.6);text-decoration:none;font-weight:700;">Clean Guys</a></td><td style="padding:3px 0;font-size:11px;color:rgba(255,255,255,0.3);">Exterior property services: windows, gutters, pressure washing &amp; more</td></tr>
     <tr><td style="padding:3px 0;font-size:11px;color:rgba(255,255,255,0.5);"><a href="https://almashauto.ca" style="color:rgba(255,255,255,0.6);text-decoration:none;font-weight:700;">Almash Auto</a></td><td style="padding:3px 0;font-size:11px;color:rgba(255,255,255,0.3);">Private Mercedes rental fleet</td></tr>
     <tr><td style="padding:3px 0;font-size:11px;color:rgba(255,255,255,0.5);"><a href="https://ejar.ca" style="color:rgba(255,255,255,0.6);text-decoration:none;font-weight:700;">Ejar</a></td><td style="padding:3px 0;font-size:11px;color:rgba(255,255,255,0.3);">Peer-to-peer rental marketplace</td></tr>
     <tr><td style="padding:3px 0;font-size:11px;color:rgba(255,255,255,0.5);"><a href="https://tokenrocket.ca" style="color:rgba(255,255,255,0.6);text-decoration:none;font-weight:700;">TokenRocket</a></td><td style="padding:3px 0;font-size:11px;color:rgba(255,255,255,0.3);">Web3 marketing for token launches &amp; crypto projects</td></tr>
