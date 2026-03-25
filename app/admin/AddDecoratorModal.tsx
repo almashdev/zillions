@@ -12,7 +12,7 @@ export function AddDecoratorButton() {
     email: "",
     password: "",
     plan: "free" as "free" | "paid",
-    platformFeePct: "5",
+    platformFeePct: "7",
   });
 
   const handleSubmit = async (e: React.FormEvent) => {
@@ -34,7 +34,7 @@ export function AddDecoratorButton() {
       if (!res.ok) throw new Error(data.error ?? "Failed to create decorator");
       toast.success(`Decorator "${data.tenant.name}" created`);
       setOpen(false);
-      setForm({ businessName: "", email: "", password: "", plan: "free", platformFeePct: "5" });
+      setForm({ businessName: "", email: "", password: "", plan: "free", platformFeePct: "7" });
       window.location.reload();
     } catch (err) {
       toast.error(err instanceof Error ? err.message : "Failed");
