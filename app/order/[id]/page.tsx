@@ -1,6 +1,6 @@
 import { StorefrontLayout } from "@/components/layout/StorefrontLayout";
 import { createServiceClient } from "@/lib/supabase/server";
-import { formatCADFromDollars } from "@/lib/utils";
+import { CurrencyPrice } from "@/components/ui/CurrencyPrice";
 import { format } from "date-fns";
 import { CheckCircle } from "lucide-react";
 import Link from "next/link";
@@ -50,7 +50,7 @@ export default async function OrderPage({ params }: OrderPageProps) {
                 </div>
                 <div>
                   <p className="text-brand-black/40">Total</p>
-                  <p className="font-semibold">{formatCADFromDollars(Number(order.total_cad))}</p>
+                  <p className="font-semibold"><CurrencyPrice amount={Number(order.total_cad)} /></p>
                 </div>
                 <div>
                   <p className="text-brand-black/40">Speed</p>
