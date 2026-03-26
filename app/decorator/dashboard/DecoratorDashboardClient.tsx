@@ -213,11 +213,11 @@ export function DecoratorDashboardClient({
     <div className="min-h-screen bg-brand-grey">
       {/* Top bar */}
       <div className="bg-brand-black text-white px-6 py-4 flex items-center justify-between">
-        <div>
-          <Link href="/" className="font-display text-2xl tracking-widest text-brand-red">
-            ZILLIONS
+        <div className="flex items-center gap-3">
+          <Link href="/">
+            <Image src="/zillions logo white.png" alt="Zillions" width={100} height={28} className="h-7 w-auto" />
           </Link>
-          <span className="ml-3 font-subheading text-sm text-white/40 uppercase tracking-widest">
+          <span className="font-subheading text-sm text-white/40 uppercase tracking-widest">
             Dashboard
           </span>
         </div>
