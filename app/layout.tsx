@@ -1,4 +1,4 @@
-import type { Metadata } from "next";
+import type { Metadata, Viewport } from "next";
 import { Bebas_Neue, Barlow_Condensed, Barlow } from "next/font/google";
 import { Toaster } from "react-hot-toast";
 import { getTenantFromHeaders } from "@/lib/tenant";
@@ -26,6 +26,11 @@ const barlow = Barlow({
   variable: "--font-barlow",
   display: "swap",
 });
+
+export const viewport: Viewport = {
+  width: "device-width",
+  initialScale: 1,
+};
 
 export async function generateMetadata(): Promise<Metadata> {
   try {
@@ -55,13 +60,11 @@ export async function generateMetadata(): Promise<Metadata> {
         description: desc,
       },
       robots: { index: true, follow: true },
-      viewport: "width=device-width, initial-scale=1",
     };
   } catch {
     return {
       title: "Zillions",
       description: "Custom merch production house, Toronto.",
-      viewport: "width=device-width, initial-scale=1",
     };
   }
 }

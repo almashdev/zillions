@@ -68,7 +68,7 @@ export default function LoginPage() {
         <div className="text-center mb-10">
           <Link href="/" className="inline-block">
             <Image
-              src="/zillions logo white.png"
+              src="/zillions-logo-white.png"
               alt="Zillions"
               width={200}
               height={54}
