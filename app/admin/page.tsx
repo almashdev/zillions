@@ -40,7 +40,7 @@ export default async function AdminPage() {
       <div className="bg-brand-black text-white px-6 py-4 flex items-center gap-4">
         <Link href="/" className="flex-shrink-0">
           <Image
-            src="/zillions logo white.png"
+            src="/zillions-logo-white.png"
             alt="Zillions"
             width={140}
             height={38}
