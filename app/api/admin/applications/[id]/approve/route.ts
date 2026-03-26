@@ -1,17 +1,14 @@
 import { NextRequest, NextResponse } from "next/server";
-import { createClient, createServiceClient } from "@/lib/supabase/server";
+import { cookies } from "next/headers";
+import { createServiceClient } from "@/lib/supabase/server";
 import { redirect } from "next/navigation";
-
-const ADMIN_EMAIL = "info@zillions.ca";
 
 export async function POST(
   _request: NextRequest,
   { params }: { params: { id: string } }
 ) {
-  const supabase = await createClient();
-  const { data: { user } } = await supabase.auth.getUser();
-
-  if (!user || user.email !== ADMIN_EMAIL) {
+  const cookieStore = await cookies();
+  if (cookieStore.get("admin_auth")?.value !== "1") {
     return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
   }
 

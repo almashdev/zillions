@@ -1,15 +1,15 @@
 import { NextRequest, NextResponse } from "next/server";
-import { createClient, createServiceClient } from "@/lib/supabase/server";
+import { cookies } from "next/headers";
+import { createServiceClient } from "@/lib/supabase/server";
 
-const ADMIN_EMAIL = "info@zillions.ca";
+async function checkAdmin() {
+  const cookieStore = await cookies();
+  return cookieStore.get("admin_auth")?.value === "1";
+}
 
 // GET /api/admin/invoices - list all invoices
 export async function GET() {
-  const supabase = await createClient();
-  const { data: { user } } = await supabase.auth.getUser();
-  if (!user || user.email !== ADMIN_EMAIL) {
-    return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
-  }
+  if (!await checkAdmin()) return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
 
   const serviceClient = await createServiceClient();
   const { data, error } = await serviceClient
@@ -23,11 +23,7 @@ export async function GET() {
 
 // POST /api/admin/invoices - create a new invoice
 export async function POST(req: NextRequest) {
-  const supabase = await createClient();
-  const { data: { user } } = await supabase.auth.getUser();
-  if (!user || user.email !== ADMIN_EMAIL) {
-    return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
-  }
+  if (!await checkAdmin()) return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
 
   const body = await req.json();
   const { client_name, client_email, line_items, notes, tenant_id } = body;
@@ -50,7 +46,7 @@ export async function POST(req: NextRequest) {
       status: "unpaid",
       payment_method: null,
       tenant_id: tenant_id ?? null,
-      created_by: user.id,
+      created_by: null,
     })
     .select()
     .single();

@@ -37,7 +37,9 @@ export function Footer({ tenant }: { tenant: { name: string; contact_email: stri
               </span>
             )}
             <p className="mt-4 font-body text-sm text-white/60 max-w-xs leading-relaxed">
-              Custom merch production house. Screen printing, embroidery, DTF, and DTG. Toronto&apos;s source for quality branded goods.
+              {tenant.is_zillions
+                ? "Custom merch production house. Screen printing, embroidery, DTF, and DTG. Toronto\u2019s source for quality branded goods."
+                : "Custom merch and branded products. Screen printing, embroidery, DTF, and DTG."}
             </p>
             <div className="mt-6 flex flex-col gap-2.5">
               <a

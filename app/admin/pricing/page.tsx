@@ -1,9 +1,8 @@
 "use client";
 
-import { useState, useEffect } from "react";
+import { useState, useEffect, useCallback } from "react";
 import Link from "next/link";
-import type { TenantPricing, PrintMethod } from "@/types/database";
-import { Plus, Trash2, ArrowLeft } from "lucide-react";
+import { ArrowLeft, RotateCcw } from "lucide-react";
 import { cn } from "@/lib/utils";
 import toast from "react-hot-toast";
 import Image from "next/image";
@@ -14,6 +13,8 @@ import {
   DTG_RATES_BY_SIZE,
 } from "@/lib/pricing/matrices";
 
+type PrintMethod = "screen_print" | "embroidery" | "dtf" | "dtg";
+
 const METHODS: { value: PrintMethod; label: string }[] = [
   { value: "screen_print", label: "Screen Print" },
   { value: "embroidery", label: "Embroidery" },
@@ -21,80 +22,153 @@ const METHODS: { value: PrintMethod; label: string }[] = [
   { value: "dtg", label: "DTG" },
 ];
 
-const QTY_TIERS = [
-  { min: 1, max: 23 },
-  { min: 24, max: 49 },
-  { min: 50, max: 99 },
-  { min: 100, max: 249 },
-  { min: 250, max: 499 },
-  { min: 500, max: null },
-];
+const SP_QTY_TIERS = SCREEN_PRINT_RATES.map((r) => ({ min: r.minQty, max: r.maxQty }));
+const SP_COLORS = [1, 2, 3, 4, 5, 6];
+const EMB_QTY_TIERS = EMBROIDERY_RATES.map((r) => ({ min: r.minQty, max: r.maxQty }));
+const EMB_STITCHES = [5000, 6000, 7000, 8000, 9000, 10000];
 
 function tierLabel(min: number, max: number | null) {
-  return max == null ? `${min}+` : `${min}-${max}`;
+  return max == null ? `${min}+` : `${min}–${max}`;
 }
 
-export default function AdminPricingPage() {
-  const [rows, setRows] = useState<TenantPricing[]>([]);
-  const [loading, setLoading] = useState(true);
-  const [activeMethod, setActiveMethod] = useState<PrintMethod>("screen_print");
-  const [adding, setAdding] = useState(false);
-  const [newRow, setNewRow] = useState({
-    qty_tier_min: 1, qty_tier_max: 23, color_count: 1, stitch_count: 5000,
-    price_per_piece: "", setup_fee: "",
-  });
+function spKey(min: number, colors: number) { return `sp_${min}_${colors}`; }
+function embKey(min: number, stitches: number) { return `emb_${min}_${stitches}`; }
 
-  useEffect(() => {
-    fetch("/api/admin/pricing")
-      .then((r) => r.json())
-      .then((d) => setRows(d.rows ?? []))
-      .catch(() => toast.error("Failed to load pricing"))
-      .finally(() => setLoading(false));
+type CellMap = Record<string, string>; // key -> display value
+type OverrideIdMap = Record<string, string>; // key -> DB row id
+
+export default function AdminPricingPage() {
+  const [activeMethod, setActiveMethod] = useState<PrintMethod>("screen_print");
+  const [cells, setCells] = useState<CellMap>({});
+  const [overrideIds, setOverrideIds] = useState<OverrideIdMap>({});
+  const [saving, setSaving] = useState(false);
+  const [loading, setLoading] = useState(true);
+
+  // Build base rate map for screen print
+  const spBase: CellMap = {};
+  for (const tier of SCREEN_PRINT_RATES) {
+    for (const c of SP_COLORS) {
+      spBase[spKey(tier.minQty, c)] = (tier.byColors[c] ?? 0).toFixed(2);
+    }
+  }
+
+  // Build base rate map for embroidery
+  const embBase: CellMap = {};
+  for (const tier of EMBROIDERY_RATES) {
+    for (const s of EMB_STITCHES) {
+      const val = (tier.byStitches as Record<number, number>)[s];
+      embBase[embKey(tier.minQty, s)] = val != null ? val.toFixed(2) : "";
+    }
+  }
+
+  const baseMap = activeMethod === "screen_print" ? spBase : activeMethod === "embroidery" ? embBase : {};
+
+  const loadPricing = useCallback(async () => {
+    setLoading(true);
+    try {
+      const d = await fetch("/api/admin/pricing").then((r) => r.json());
+      const rows: { id: string; method: string; qty_tier_min: number; color_count: number | null; stitch_count: number | null; price_per_piece: number }[] = d.rows ?? [];
+
+      const newCells: CellMap = {};
+      const newIds: OverrideIdMap = {};
+
+      for (const row of rows) {
+        let key: string | null = null;
+        if (row.method === "screen_print" && row.color_count != null) {
+          key = spKey(row.qty_tier_min, row.color_count);
+        } else if (row.method === "embroidery" && row.stitch_count != null) {
+          key = embKey(row.qty_tier_min, row.stitch_count);
+        }
+        if (key) {
+          newCells[key] = Number(row.price_per_piece).toFixed(2);
+          newIds[key] = row.id;
+        }
+      }
+
+      setCells(newCells);
+      setOverrideIds(newIds);
+    } catch {
+      toast.error("Failed to load pricing");
+    } finally {
+      setLoading(false);
+    }
   }, []);
 
-  const methodRows = rows.filter((r) => r.method === activeMethod);
+  useEffect(() => { loadPricing(); }, [loadPricing]);
 
-  const handleAdd = async () => {
-    if (!newRow.price_per_piece) return toast.error("Enter a price");
-    try {
-      const body: Record<string, unknown> = {
-        method: activeMethod,
-        qty_tier_min: newRow.qty_tier_min,
-        qty_tier_max: newRow.qty_tier_max,
-        price_per_piece: parseFloat(newRow.price_per_piece),
-        setup_fee: parseFloat(newRow.setup_fee || "0"),
-      };
-      if (activeMethod === "screen_print") body.color_count = newRow.color_count;
-      if (activeMethod === "embroidery") body.stitch_count = newRow.stitch_count;
+  function effectiveValue(key: string): string {
+    return cells[key] ?? baseMap[key] ?? "";
+  }
 
-      const res = await fetch("/api/admin/pricing", {
-        method: "POST",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify(body),
-      });
-      if (!res.ok) throw new Error("Failed");
-      const updated = await fetch("/api/admin/pricing").then((r) => r.json());
-      setRows(updated.rows ?? []);
-      setAdding(false);
-      toast.success("Pricing saved");
-    } catch {
-      toast.error("Failed to save");
-    }
-  };
+  function isModified(key: string): boolean {
+    const override = cells[key];
+    if (override == null) return false;
+    const base = baseMap[key];
+    return base == null || parseFloat(override) !== parseFloat(base);
+  }
 
-  const handleDelete = async (id: string) => {
-    try {
+  function handleChange(key: string, val: string) {
+    setCells((prev) => ({ ...prev, [key]: val }));
+  }
+
+  async function handleReset(key: string) {
+    const id = overrideIds[key];
+    if (id) {
       await fetch("/api/admin/pricing", {
         method: "DELETE",
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({ id }),
       });
-      setRows((prev) => prev.filter((r) => r.id !== id));
-      toast.success("Removed. Base rate now applies.");
-    } catch {
-      toast.error("Failed to remove");
+      setOverrideIds((prev) => { const n = { ...prev }; delete n[key]; return n; });
     }
-  };
+    setCells((prev) => { const n = { ...prev }; delete n[key]; return n; });
+  }
+
+  async function handleSave() {
+    setSaving(true);
+    try {
+      const saves: Promise<unknown>[] = [];
+
+      for (const [key, val] of Object.entries(cells)) {
+        const price = parseFloat(val);
+        if (isNaN(price)) continue;
+        const base = baseMap[key];
+        if (base != null && parseFloat(base) === price) continue; // unchanged
+
+        let body: Record<string, unknown> = { price_per_piece: price, setup_fee: 0 };
+
+        if (key.startsWith("sp_")) {
+          const [, minStr, colorStr] = key.split("_");
+          const min = parseInt(minStr);
+          const tier = SCREEN_PRINT_RATES.find((r) => r.minQty === min);
+          body = { ...body, method: "screen_print", qty_tier_min: min, qty_tier_max: tier?.maxQty ?? null, color_count: parseInt(colorStr) };
+        } else if (key.startsWith("emb_")) {
+          const [, minStr, stitchStr] = key.split("_");
+          const min = parseInt(minStr);
+          const tier = EMBROIDERY_RATES.find((r) => r.minQty === min);
+          body = { ...body, method: "embroidery", qty_tier_min: min, qty_tier_max: tier?.maxQty ?? null, stitch_count: parseInt(stitchStr) };
+        }
+
+        saves.push(
+          fetch("/api/admin/pricing", {
+            method: "POST",
+            headers: { "Content-Type": "application/json" },
+            body: JSON.stringify(body),
+          })
+        );
+      }
+
+      await Promise.all(saves);
+      await loadPricing();
+      toast.success("Pricing saved");
+    } catch {
+      toast.error("Failed to save");
+    } finally {
+      setSaving(false);
+    }
+  }
+
+  const hasChanges = Object.entries(cells).some(([key]) => isModified(key));
 
   return (
     <div className="min-h-screen bg-brand-grey">
@@ -107,11 +181,20 @@ export default function AdminPricingPage() {
       </div>
 
       <div className="max-w-5xl mx-auto px-4 sm:px-6 py-8">
-        <div className="mb-6">
-          <h1 className="font-display text-4xl tracking-widest mb-2">Base Pricing</h1>
-          <p className="font-body text-sm text-brand-black/60">
-            These are the live customer-facing rates from the pricing engine. Use overrides below to replace specific tiers for the Zillions storefront.
-          </p>
+        <div className="flex items-center justify-between mb-6">
+          <div>
+            <h1 className="font-display text-4xl tracking-widest mb-1">Pricing</h1>
+            <p className="font-body text-sm text-brand-black/60">Edit cells directly. Highlighted cells differ from built-in defaults.</p>
+          </div>
+          {hasChanges && (
+            <button
+              onClick={handleSave}
+              disabled={saving}
+              className="px-6 py-2.5 bg-brand-red text-white font-subheading text-sm font-semibold uppercase tracking-wide hover:bg-brand-red-dark disabled:opacity-50 transition-colors"
+            >
+              {saving ? "Saving..." : "Save Changes"}
+            </button>
+          )}
         </div>
 
         {/* Method tabs */}
@@ -126,87 +209,134 @@ export default function AdminPricingPage() {
           ))}
         </div>
 
-        <div className="bg-white border border-brand-grey-dark p-6">
-          {/* Live base rate reference from matrices.ts */}
-          <div className="mb-6">
-            <p className="font-subheading text-xs font-semibold uppercase tracking-widest text-brand-black/40 mb-3">
-              Live Base Rates (from pricing engine)
-            </p>
+        {loading ? (
+          <p className="font-body text-sm text-brand-black/40">Loading...</p>
+        ) : (
+          <div className="bg-white border border-brand-grey-dark p-6 overflow-x-auto">
 
             {activeMethod === "screen_print" && (
-              <div className="overflow-x-auto">
-                <table className="text-xs border-collapse w-full">
+              <>
+                <p className="font-body text-xs text-brand-black/40 mb-4">Setup fee: $100 per colour per location (fixed). Edit price per piece below.</p>
+                <table className="border-collapse text-sm w-full">
                   <thead>
                     <tr className="bg-brand-grey">
-                      <th className="text-left px-3 py-1.5 font-subheading uppercase tracking-wide">Qty</th>
-                      {[1, 2, 3, 4, 5, 6].map((c) => (
-                        <th key={c} className="px-3 py-1.5 font-subheading uppercase tracking-wide">{c} colour{c > 1 ? "s" : ""}</th>
+                      <th className="text-left px-3 py-2 font-subheading text-xs uppercase tracking-wide border border-brand-grey-dark">Qty</th>
+                      {SP_COLORS.map((c) => (
+                        <th key={c} className="px-3 py-2 font-subheading text-xs uppercase tracking-wide border border-brand-grey-dark text-center">
+                          {c} colour{c > 1 ? "s" : ""}
+                        </th>
                       ))}
                     </tr>
                   </thead>
                   <tbody>
-                    {SCREEN_PRINT_RATES.map((tier) => (
-                      <tr key={tier.minQty} className="border-t border-brand-grey-dark">
-                        <td className="px-3 py-1.5 font-semibold">{tierLabel(tier.minQty, tier.maxQty)}</td>
-                        {[1, 2, 3, 4, 5, 6].map((c) => (
-                          <td key={c} className="px-3 py-1.5 text-center text-brand-black/60">
-                            ${(tier.byColors[c] ?? 0).toFixed(2)}
-                          </td>
-                        ))}
+                    {SP_QTY_TIERS.map((tier) => (
+                      <tr key={tier.min}>
+                        <td className="px-3 py-2 font-subheading text-xs font-semibold border border-brand-grey-dark bg-brand-grey/50">
+                          {tierLabel(tier.min, tier.max)}
+                        </td>
+                        {SP_COLORS.map((c) => {
+                          const key = spKey(tier.min, c);
+                          const modified = isModified(key);
+                          return (
+                            <td key={c} className={cn("border border-brand-grey-dark p-0", modified && "bg-yellow-50")}>
+                              <div className="flex items-center">
+                                <span className="pl-2 text-brand-black/40 text-xs">$</span>
+                                <input
+                                  type="number"
+                                  step="0.01"
+                                  min="0"
+                                  className="w-full h-9 px-1 font-body text-sm text-center focus:outline-none bg-transparent"
+                                  value={effectiveValue(key)}
+                                  onChange={(e) => handleChange(key, e.target.value)}
+                                />
+                                {modified && (
+                                  <button onClick={() => handleReset(key)} className="pr-1 text-brand-black/20 hover:text-brand-red transition-colors" title="Reset to default">
+                                    <RotateCcw className="w-3 h-3" />
+                                  </button>
+                                )}
+                              </div>
+                            </td>
+                          );
+                        })}
                       </tr>
                     ))}
                   </tbody>
                 </table>
-                <p className="mt-2 font-body text-xs text-brand-black/40">Setup fee: $100 per colour per location</p>
-              </div>
+              </>
             )}
 
             {activeMethod === "embroidery" && (
-              <div className="overflow-x-auto">
-                <table className="text-xs border-collapse w-full">
+              <>
+                <p className="font-body text-xs text-brand-black/40 mb-4">Digitizing fee: $180 base + $14/1k stitches above 8k (fixed). Edit price per piece below.</p>
+                <table className="border-collapse text-sm w-full">
                   <thead>
                     <tr className="bg-brand-grey">
-                      <th className="text-left px-3 py-1.5 font-subheading uppercase tracking-wide">Qty</th>
-                      {[5000, 6000, 7000, 8000, 9000, 10000].map((s) => (
-                        <th key={s} className="px-3 py-1.5 font-subheading uppercase tracking-wide">{s / 1000}k stitches</th>
+                      <th className="text-left px-3 py-2 font-subheading text-xs uppercase tracking-wide border border-brand-grey-dark">Qty</th>
+                      {EMB_STITCHES.map((s) => (
+                        <th key={s} className="px-3 py-2 font-subheading text-xs uppercase tracking-wide border border-brand-grey-dark text-center">
+                          {s / 1000}k stitches
+                        </th>
                       ))}
                     </tr>
                   </thead>
                   <tbody>
-                    {EMBROIDERY_RATES.map((tier) => (
-                      <tr key={tier.minQty} className="border-t border-brand-grey-dark">
-                        <td className="px-3 py-1.5 font-semibold">{tierLabel(tier.minQty, tier.maxQty)}</td>
-                        {[5000, 6000, 7000, 8000, 9000, 10000].map((s) => (
-                          <td key={s} className="px-3 py-1.5 text-center text-brand-black/60">
-                            ${(tier.byStitches[s] ?? 0).toFixed(2)}
-                          </td>
-                        ))}
+                    {EMB_QTY_TIERS.map((tier) => (
+                      <tr key={tier.min}>
+                        <td className="px-3 py-2 font-subheading text-xs font-semibold border border-brand-grey-dark bg-brand-grey/50">
+                          {tierLabel(tier.min, tier.max)}
+                        </td>
+                        {EMB_STITCHES.map((s) => {
+                          const key = embKey(tier.min, s);
+                          const val = effectiveValue(key);
+                          if (!val) return <td key={s} className="border border-brand-grey-dark px-3 py-2 text-center text-brand-black/20">—</td>;
+                          const modified = isModified(key);
+                          return (
+                            <td key={s} className={cn("border border-brand-grey-dark p-0", modified && "bg-yellow-50")}>
+                              <div className="flex items-center">
+                                <span className="pl-2 text-brand-black/40 text-xs">$</span>
+                                <input
+                                  type="number"
+                                  step="0.01"
+                                  min="0"
+                                  className="w-full h-9 px-1 font-body text-sm text-center focus:outline-none bg-transparent"
+                                  value={val}
+                                  onChange={(e) => handleChange(key, e.target.value)}
+                                />
+                                {modified && (
+                                  <button onClick={() => handleReset(key)} className="pr-1 text-brand-black/20 hover:text-brand-red transition-colors" title="Reset to default">
+                                    <RotateCcw className="w-3 h-3" />
+                                  </button>
+                                )}
+                              </div>
+                            </td>
+                          );
+                        })}
                       </tr>
                     ))}
                   </tbody>
                 </table>
-                <p className="mt-2 font-body text-xs text-brand-black/40">Digitizing fee: $180 base + $14/1k stitches above 8k</p>
-              </div>
+              </>
             )}
 
             {activeMethod === "dtf" && (
-              <div className="overflow-x-auto">
-                <table className="text-xs border-collapse w-full">
+              <>
+                <p className="font-body text-xs text-brand-black/40 mb-4">DTF rates (read-only reference). Per-size customization is not yet supported.</p>
+                <table className="border-collapse text-xs w-full">
                   <thead>
                     <tr className="bg-brand-grey">
-                      <th className="text-left px-3 py-1.5 font-subheading uppercase tracking-wide">Qty</th>
-                      <th className="px-3 py-1.5 font-subheading uppercase tracking-wide">Small (&le;5x5)</th>
-                      <th className="px-3 py-1.5 font-subheading uppercase tracking-wide">Medium (5-10)</th>
-                      <th className="px-3 py-1.5 font-subheading uppercase tracking-wide">Large (10-14)</th>
-                      <th className="px-3 py-1.5 font-subheading uppercase tracking-wide">XL (14+)</th>
+                      <th className="text-left px-3 py-2 font-subheading uppercase tracking-wide border border-brand-grey-dark">Qty</th>
+                      <th className="px-3 py-2 font-subheading uppercase tracking-wide border border-brand-grey-dark text-center">Small (&le;5&quot;)</th>
+                      <th className="px-3 py-2 font-subheading uppercase tracking-wide border border-brand-grey-dark text-center">Medium (5–10&quot;)</th>
+                      <th className="px-3 py-2 font-subheading uppercase tracking-wide border border-brand-grey-dark text-center">Large (10–14&quot;)</th>
+                      <th className="px-3 py-2 font-subheading uppercase tracking-wide border border-brand-grey-dark text-center">XL (14+&quot;)</th>
                     </tr>
                   </thead>
                   <tbody>
                     {DTF_RATES_BY_SIZE.map((tier) => (
-                      <tr key={tier.minQty} className="border-t border-brand-grey-dark">
-                        <td className="px-3 py-1.5 font-semibold">{tierLabel(tier.minQty, tier.maxQty)}</td>
+                      <tr key={tier.minQty}>
+                        <td className="px-3 py-2 font-semibold border border-brand-grey-dark bg-brand-grey/50">{tierLabel(tier.minQty, tier.maxQty)}</td>
                         {(["small", "medium", "large", "xl"] as const).map((sz) => (
-                          <td key={sz} className="px-3 py-1.5 text-center text-brand-black/60">
+                          <td key={sz} className="px-3 py-2 border border-brand-grey-dark text-center text-brand-black/70">
                             ${tier.bySize[sz].toFixed(2)}
                           </td>
                         ))}
@@ -214,161 +344,46 @@ export default function AdminPricingPage() {
                     ))}
                   </tbody>
                 </table>
-              </div>
+              </>
             )}
 
             {activeMethod === "dtg" && (
-              <div className="flex flex-col gap-4">
+              <div className="flex flex-col gap-6">
+                <p className="font-body text-xs text-brand-black/40">DTG rates (read-only reference). Per-size customization is not yet supported.</p>
                 {(["light", "colored"] as const).map((type) => (
                   <div key={type}>
                     <p className="font-subheading text-xs font-semibold uppercase tracking-widest text-brand-black/50 mb-2">
                       {type === "light" ? "Light Garments" : "Dark / Coloured Garments"}
                     </p>
-                    <div className="overflow-x-auto">
-                      <table className="text-xs border-collapse w-full">
-                        <thead>
-                          <tr className="bg-brand-grey">
-                            <th className="text-left px-3 py-1.5 font-subheading uppercase tracking-wide">Qty</th>
-                            <th className="px-3 py-1.5 font-subheading uppercase tracking-wide">Small</th>
-                            <th className="px-3 py-1.5 font-subheading uppercase tracking-wide">Medium</th>
-                            <th className="px-3 py-1.5 font-subheading uppercase tracking-wide">Large</th>
-                            <th className="px-3 py-1.5 font-subheading uppercase tracking-wide">XL</th>
-                          </tr>
-                        </thead>
-                        <tbody>
-                          {DTG_RATES_BY_SIZE[type].map((tier) => (
-                            <tr key={tier.minQty} className="border-t border-brand-grey-dark">
-                              <td className="px-3 py-1.5 font-semibold">{tierLabel(tier.minQty, tier.maxQty)}</td>
-                              {(["small", "medium", "large", "xl"] as const).map((sz) => (
-                                <td key={sz} className="px-3 py-1.5 text-center text-brand-black/60">
-                                  ${tier.bySize[sz].toFixed(2)}
-                                </td>
-                              ))}
-                            </tr>
+                    <table className="border-collapse text-xs w-full">
+                      <thead>
+                        <tr className="bg-brand-grey">
+                          <th className="text-left px-3 py-2 font-subheading uppercase tracking-wide border border-brand-grey-dark">Qty</th>
+                          {(["small", "medium", "large", "xl"] as const).map((sz) => (
+                            <th key={sz} className="px-3 py-2 font-subheading uppercase tracking-wide border border-brand-grey-dark text-center capitalize">{sz}</th>
                           ))}
-                        </tbody>
-                      </table>
-                    </div>
+                        </tr>
+                      </thead>
+                      <tbody>
+                        {DTG_RATES_BY_SIZE[type].map((tier) => (
+                          <tr key={tier.minQty}>
+                            <td className="px-3 py-2 font-semibold border border-brand-grey-dark bg-brand-grey/50">{tierLabel(tier.minQty, tier.maxQty)}</td>
+                            {(["small", "medium", "large", "xl"] as const).map((sz) => (
+                              <td key={sz} className="px-3 py-2 border border-brand-grey-dark text-center text-brand-black/70">
+                                ${tier.bySize[sz].toFixed(2)}
+                              </td>
+                            ))}
+                          </tr>
+                        ))}
+                      </tbody>
+                    </table>
                   </div>
                 ))}
               </div>
             )}
+
           </div>
-
-          {/* Custom overrides */}
-          <div>
-            <p className="font-subheading text-xs font-semibold uppercase tracking-widest text-brand-black/40 mb-3">
-              Active Overrides (stored in DB, take priority over base)
-            </p>
-
-            {loading ? (
-              <p className="font-body text-sm text-brand-black/40 py-4">Loading...</p>
-            ) : methodRows.length > 0 ? (
-              <div className="overflow-x-auto mb-4">
-                <table className="w-full border-collapse text-sm">
-                  <thead>
-                    <tr className="bg-brand-grey">
-                      <th className="text-left px-3 py-2 font-subheading text-xs uppercase tracking-wide">Qty Range</th>
-                      {activeMethod === "screen_print" && <th className="px-3 py-2 font-subheading text-xs uppercase tracking-wide">Colours</th>}
-                      {activeMethod === "embroidery" && <th className="px-3 py-2 font-subheading text-xs uppercase tracking-wide">Stitches</th>}
-                      <th className="px-3 py-2 font-subheading text-xs uppercase tracking-wide">$/Piece</th>
-                      <th className="px-3 py-2 font-subheading text-xs uppercase tracking-wide">Setup Fee</th>
-                      <th className="px-3 py-2" />
-                    </tr>
-                  </thead>
-                  <tbody>
-                    {methodRows.map((row) => (
-                      <tr key={row.id} className="border-t border-brand-grey-dark">
-                        <td className="px-3 py-2 font-body">{row.qty_tier_min}-{row.qty_tier_max ?? "+"}</td>
-                        {activeMethod === "screen_print" && <td className="px-3 py-2 font-body text-center">{row.color_count}</td>}
-                        {activeMethod === "embroidery" && <td className="px-3 py-2 font-body text-center">{row.stitch_count?.toLocaleString()}</td>}
-                        <td className="px-3 py-2 font-body text-center font-semibold text-brand-red">${row.price_per_piece.toFixed(2)}</td>
-                        <td className="px-3 py-2 font-body text-center">${row.setup_fee.toFixed(2)}</td>
-                        <td className="px-3 py-2 text-right">
-                          <button onClick={() => handleDelete(row.id)} className="text-brand-black/30 hover:text-brand-red transition-colors">
-                            <Trash2 className="w-3.5 h-3.5" />
-                          </button>
-                        </td>
-                      </tr>
-                    ))}
-                  </tbody>
-                </table>
-              </div>
-            ) : (
-              <p className="font-body text-sm text-brand-black/40 py-2 mb-4">No overrides. Live base rates apply.</p>
-            )}
-
-            {adding ? (
-              <div className="border border-brand-grey-dark p-4 flex flex-col gap-3">
-                <p className="font-subheading text-xs font-semibold uppercase tracking-widest">Add Override</p>
-                <div className="grid grid-cols-2 sm:grid-cols-4 gap-2">
-                  <div>
-                    <label className="block label-red mb-1">Qty Range</label>
-                    <select className="w-full h-9 px-2 border border-brand-grey-dark font-body text-xs bg-white"
-                      value={newRow.qty_tier_min}
-                      onChange={(e) => {
-                        const tier = QTY_TIERS.find((t) => t.min === parseInt(e.target.value));
-                        setNewRow({ ...newRow, qty_tier_min: tier?.min ?? 1, qty_tier_max: tier?.max ?? 23 });
-                      }}>
-                      {QTY_TIERS.map((t) => (
-                        <option key={t.min} value={t.min}>{tierLabel(t.min, t.max)}</option>
-                      ))}
-                    </select>
-                  </div>
-                  {activeMethod === "screen_print" && (
-                    <div>
-                      <label className="block label-red mb-1">Colours</label>
-                      <select className="w-full h-9 px-2 border border-brand-grey-dark font-body text-xs bg-white"
-                        value={newRow.color_count}
-                        onChange={(e) => setNewRow({ ...newRow, color_count: parseInt(e.target.value) })}>
-                        {[1, 2, 3, 4, 5, 6].map((n) => <option key={n} value={n}>{n}</option>)}
-                      </select>
-                    </div>
-                  )}
-                  {activeMethod === "embroidery" && (
-                    <div>
-                      <label className="block label-red mb-1">Stitches</label>
-                      <select className="w-full h-9 px-2 border border-brand-grey-dark font-body text-xs bg-white"
-                        value={newRow.stitch_count}
-                        onChange={(e) => setNewRow({ ...newRow, stitch_count: parseInt(e.target.value) })}>
-                        {[5000, 6000, 7000, 8000, 9000, 10000].map((s) => <option key={s} value={s}>{s.toLocaleString()}</option>)}
-                      </select>
-                    </div>
-                  )}
-                  <div>
-                    <label className="block label-red mb-1">$/Piece</label>
-                    <input type="number" step="0.01" min="0" placeholder="0.00"
-                      className="w-full h-9 px-2 border border-brand-grey-dark font-body text-xs focus:outline-none"
-                      value={newRow.price_per_piece}
-                      onChange={(e) => setNewRow({ ...newRow, price_per_piece: e.target.value })} />
-                  </div>
-                  <div>
-                    <label className="block label-red mb-1">Setup Fee</label>
-                    <input type="number" step="0.01" min="0" placeholder="0.00"
-                      className="w-full h-9 px-2 border border-brand-grey-dark font-body text-xs focus:outline-none"
-                      value={newRow.setup_fee}
-                      onChange={(e) => setNewRow({ ...newRow, setup_fee: e.target.value })} />
-                  </div>
-                </div>
-                <div className="flex gap-2">
-                  <button onClick={handleAdd}
-                    className="px-4 py-2 bg-brand-red text-white font-subheading text-xs font-semibold uppercase tracking-wide hover:bg-brand-red-dark transition-colors">
-                    Save Override
-                  </button>
-                  <button onClick={() => setAdding(false)}
-                    className="px-4 py-2 border border-brand-grey-dark font-subheading text-xs font-semibold uppercase tracking-wide hover:border-brand-red hover:text-brand-red transition-colors">
-                    Cancel
-                  </button>
-                </div>
-              </div>
-            ) : (
-              <button onClick={() => setAdding(true)}
-                className="flex items-center gap-2 px-4 py-2 border border-dashed border-brand-grey-dark font-subheading text-xs font-semibold uppercase tracking-wide hover:border-brand-red hover:text-brand-red transition-colors">
-                <Plus className="w-3.5 h-3.5" /> Add Override
-              </button>
-            )}
-          </div>
-        </div>
+        )}
       </div>
     </div>
   );
