@@ -118,7 +118,7 @@ export default async function HomePage() {
           <p className="label-red text-brand-red mb-4">Waterloo&apos;s Custom Merch House</p>
           {tenant.is_zillions ? (
             <div className="flex justify-center mb-6">
-              <Image src="/zillions logo white.png" alt="Zillions" width={320} height={80} className="h-20 w-auto" />
+              <Image src="/zillions-logo-white.png" alt="Zillions" width={320} height={80} className="h-20 w-auto" />
             </div>
           ) : (
             <h1 className="font-display text-7xl md:text-9xl tracking-widest leading-none mb-6">
