@@ -10,7 +10,7 @@ import { useCurrency } from "@/lib/currency/context";
 import { createClient } from "@/lib/supabase/client";
 import { cn } from "@/lib/utils";
 
-const ZILLIONS_LOGO = "/zillions logo white.png";
+const ZILLIONS_LOGO = "/zillions-logo-white.png";
 
 const SHOP_DROPDOWN = [
   { label: "T-Shirts", href: "/catalog?type=t-shirt" },
