@@ -3,6 +3,7 @@
 import { useState } from "react";
 import { useRouter } from "next/navigation";
 import Link from "next/link";
+import Image from "next/image";
 import { Check, ArrowRight } from "lucide-react";
 import toast from "react-hot-toast";
 
@@ -21,8 +22,8 @@ export default function DecoratorOnboardingPage() {
     <div className="min-h-screen bg-brand-grey flex flex-col items-center justify-center px-4 py-16">
       <div className="w-full max-w-xl">
         <div className="text-center mb-10">
-          <Link href="/" className="font-display text-4xl tracking-widest text-brand-red">
-            ZILLIONS
+          <Link href="/">
+            <Image src="/zillions logo white.png" alt="Zillions" width={140} height={40} className="h-10 w-auto mx-auto invert" />
           </Link>
           <h1 className="font-display text-4xl tracking-widest mt-4">Let&apos;s Get You Set Up</h1>
           <p className="font-body text-brand-black/50 mt-2 text-sm">

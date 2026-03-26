@@ -4,7 +4,7 @@ import { useState } from "react";
 import { format } from "date-fns";
 import { formatCADFromDollars } from "@/lib/utils";
 import type { Order, Tenant, OrderStatus } from "@/types/database";
-import { ExternalLink, ChevronDown } from "lucide-react";
+import { ExternalLink, ChevronDown, Plus, X } from "lucide-react";
 import toast from "react-hot-toast";
 
 const ORDER_STATUSES: OrderStatus[] = [
@@ -43,8 +43,62 @@ export function AdminOrdersSection({ orders: initialOrders, tenants, zillionsTen
   const [orders, setOrders] = useState(initialOrders);
   const [filterStatus, setFilterStatus] = useState<string>("all");
   const [expandedId, setExpandedId] = useState<string | null>(null);
+  const [showCreateOrder, setShowCreateOrder] = useState(false);
+  const [showCreateQuote, setShowCreateQuote] = useState(false);
+  const [creating, setCreating] = useState(false);
+  const [orderForm, setOrderForm] = useState({
+    tenant_id: zillionsTenantId,
+    customer_name: "", customer_email: "", customer_phone: "", notes: "", total_cad: "",
+    items: [{ product_name: "", quantity: "1", line_total: "" }] as { product_name: string; quantity: string; line_total: string }[],
+  });
+  const [quoteForm, setQuoteForm] = useState({
+    tenant_id: zillionsTenantId,
+    name: "", email: "", phone: "", product_type: "t-shirt", quantity: "1", method: "screen_print", notes: "", estimated_low: "", estimated_high: "",
+  });
 
   const decorators = tenants.filter((t) => !t.is_active || t.id !== zillionsTenantId);
+
+  const handleCreateOrder = async () => {
+    setCreating(true);
+    try {
+      const res = await fetch("/api/admin/orders", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({
+          ...orderForm,
+          items: orderForm.items.map((i) => ({ ...i, quantity: parseInt(i.quantity), line_total: parseFloat(i.line_total) })),
+        }),
+      });
+      const data = await res.json();
+      if (!res.ok) throw new Error(data.error);
+      toast.success("Order created");
+      setShowCreateOrder(false);
+      window.location.reload();
+    } catch (err) {
+      toast.error(err instanceof Error ? err.message : "Failed");
+    } finally {
+      setCreating(false);
+    }
+  };
+
+  const handleCreateQuote = async () => {
+    setCreating(true);
+    try {
+      const res = await fetch("/api/admin/quotes", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify(quoteForm),
+      });
+      const data = await res.json();
+      if (!res.ok) throw new Error(data.error);
+      toast.success("Quote created");
+      setShowCreateQuote(false);
+    } catch (err) {
+      toast.error(err instanceof Error ? err.message : "Failed");
+    } finally {
+      setCreating(false);
+    }
+  };
 
   const filtered = filterStatus === "all"
     ? orders
@@ -75,6 +129,14 @@ export function AdminOrdersSection({ orders: initialOrders, tenants, zillionsTen
       <div className="flex items-center justify-between mb-4">
         <h2 className="font-display text-3xl tracking-widest">Orders</h2>
         <div className="flex items-center gap-2">
+          <button onClick={() => setShowCreateQuote(true)}
+            className="flex items-center gap-1.5 px-3 py-2 border border-brand-grey-dark font-subheading text-xs font-semibold uppercase tracking-wide hover:border-brand-red hover:text-brand-red transition-colors">
+            <Plus className="w-3.5 h-3.5" /> New Quote
+          </button>
+          <button onClick={() => setShowCreateOrder(true)}
+            className="flex items-center gap-1.5 px-3 py-2 bg-brand-black text-white font-subheading text-xs font-semibold uppercase tracking-wide hover:bg-brand-red transition-colors">
+            <Plus className="w-3.5 h-3.5" /> New Order
+          </button>
           <select
             className="h-9 px-3 border border-brand-grey-dark font-subheading text-xs font-semibold uppercase tracking-wide bg-white focus:outline-none"
             value={filterStatus}
@@ -232,6 +294,165 @@ export function AdminOrdersSection({ orders: initialOrders, tenants, zillionsTen
           </tbody>
         </table>
       </div>
+
+      {/* Create Order Modal */}
+      {showCreateOrder && (
+        <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/60 px-4 overflow-y-auto">
+          <div className="bg-white w-full max-w-lg my-8">
+            <div className="flex items-center justify-between px-6 py-4 border-b border-brand-grey-dark">
+              <h2 className="font-display text-2xl tracking-widest">New Order</h2>
+              <button onClick={() => setShowCreateOrder(false)}><X className="w-5 h-5 text-brand-black/40" /></button>
+            </div>
+            <div className="px-6 py-5 flex flex-col gap-4">
+              <div>
+                <label className="block font-subheading text-xs font-semibold uppercase tracking-widests text-brand-black/40 mb-1">Storefront</label>
+                <select className="w-full h-9 px-2 border border-brand-grey-dark font-body text-sm bg-white focus:outline-none"
+                  value={orderForm.tenant_id} onChange={(e) => setOrderForm({ ...orderForm, tenant_id: e.target.value })}>
+                  {tenants.map((t) => <option key={t.id} value={t.id}>{t.name}</option>)}
+                </select>
+              </div>
+              <div className="grid grid-cols-2 gap-3">
+                {[
+                  { label: "Customer Name", field: "customer_name" },
+                  { label: "Email", field: "customer_email" },
+                  { label: "Phone", field: "customer_phone" },
+                  { label: "Total ($)", field: "total_cad" },
+                ].map((f) => (
+                  <div key={f.field}>
+                    <label className="block font-subheading text-xs font-semibold uppercase tracking-widests text-brand-black/40 mb-1">{f.label}</label>
+                    <input type={f.field === "total_cad" ? "number" : "text"} step={f.field === "total_cad" ? "0.01" : undefined}
+                      className="w-full h-9 px-3 border border-brand-grey-dark font-body text-sm focus:outline-none"
+                      value={orderForm[f.field as keyof typeof orderForm] as string}
+                      onChange={(e) => setOrderForm({ ...orderForm, [f.field]: e.target.value })} />
+                  </div>
+                ))}
+              </div>
+              <div>
+                <label className="block font-subheading text-xs font-semibold uppercase tracking-widests text-brand-black/40 mb-2">Line Items</label>
+                {orderForm.items.map((item, idx) => (
+                  <div key={idx} className="grid grid-cols-4 gap-2 mb-2">
+                    <input placeholder="Description" className="col-span-2 h-9 px-2 border border-brand-grey-dark font-body text-xs focus:outline-none"
+                      value={item.product_name} onChange={(e) => {
+                        const items = [...orderForm.items]; items[idx] = { ...items[idx], product_name: e.target.value };
+                        setOrderForm({ ...orderForm, items });
+                      }} />
+                    <input type="number" placeholder="Qty" className="h-9 px-2 border border-brand-grey-dark font-body text-xs focus:outline-none"
+                      value={item.quantity} onChange={(e) => {
+                        const items = [...orderForm.items]; items[idx] = { ...items[idx], quantity: e.target.value };
+                        setOrderForm({ ...orderForm, items });
+                      }} />
+                    <input type="number" step="0.01" placeholder="Total $" className="h-9 px-2 border border-brand-grey-dark font-body text-xs focus:outline-none"
+                      value={item.line_total} onChange={(e) => {
+                        const items = [...orderForm.items]; items[idx] = { ...items[idx], line_total: e.target.value };
+                        setOrderForm({ ...orderForm, items });
+                      }} />
+                  </div>
+                ))}
+                <button onClick={() => setOrderForm({ ...orderForm, items: [...orderForm.items, { product_name: "", quantity: "1", line_total: "" }] })}
+                  className="font-subheading text-xs text-brand-black/40 hover:text-brand-red uppercase tracking-wide">+ Add Item</button>
+              </div>
+              <div>
+                <label className="block font-subheading text-xs font-semibold uppercase tracking-widests text-brand-black/40 mb-1">Notes</label>
+                <textarea rows={2} className="w-full px-3 py-2 border border-brand-grey-dark font-body text-sm focus:outline-none resize-none"
+                  value={orderForm.notes} onChange={(e) => setOrderForm({ ...orderForm, notes: e.target.value })} />
+              </div>
+              <div className="flex gap-3">
+                <button onClick={handleCreateOrder} disabled={creating}
+                  className="flex-1 py-3 bg-brand-red text-white font-subheading text-sm font-semibold uppercase tracking-widests hover:bg-brand-red-dark disabled:opacity-50 transition-colors">
+                  {creating ? "Creating..." : "Create Order"}
+                </button>
+                <button onClick={() => setShowCreateOrder(false)}
+                  className="px-5 py-3 border border-brand-grey-dark font-subheading text-sm font-semibold uppercase tracking-wide hover:border-brand-red hover:text-brand-red transition-colors">
+                  Cancel
+                </button>
+              </div>
+            </div>
+          </div>
+        </div>
+      )}
+
+      {/* Create Quote Modal */}
+      {showCreateQuote && (
+        <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/60 px-4 overflow-y-auto">
+          <div className="bg-white w-full max-w-lg my-8">
+            <div className="flex items-center justify-between px-6 py-4 border-b border-brand-grey-dark">
+              <h2 className="font-display text-2xl tracking-widest">New Quote</h2>
+              <button onClick={() => setShowCreateQuote(false)}><X className="w-5 h-5 text-brand-black/40" /></button>
+            </div>
+            <div className="px-6 py-5 flex flex-col gap-4">
+              <div>
+                <label className="block font-subheading text-xs font-semibold uppercase tracking-widests text-brand-black/40 mb-1">Storefront</label>
+                <select className="w-full h-9 px-2 border border-brand-grey-dark font-body text-sm bg-white focus:outline-none"
+                  value={quoteForm.tenant_id} onChange={(e) => setQuoteForm({ ...quoteForm, tenant_id: e.target.value })}>
+                  {tenants.map((t) => <option key={t.id} value={t.id}>{t.name}</option>)}
+                </select>
+              </div>
+              <div className="grid grid-cols-2 gap-3">
+                {[
+                  { label: "Customer Name", field: "name" },
+                  { label: "Email", field: "email" },
+                  { label: "Phone", field: "phone" },
+                  { label: "Quantity", field: "quantity" },
+                ].map((f) => (
+                  <div key={f.field}>
+                    <label className="block font-subheading text-xs font-semibold uppercase tracking-widests text-brand-black/40 mb-1">{f.label}</label>
+                    <input type={f.field === "quantity" ? "number" : "text"}
+                      className="w-full h-9 px-3 border border-brand-grey-dark font-body text-sm focus:outline-none"
+                      value={quoteForm[f.field as keyof typeof quoteForm]}
+                      onChange={(e) => setQuoteForm({ ...quoteForm, [f.field]: e.target.value })} />
+                  </div>
+                ))}
+              </div>
+              <div className="grid grid-cols-2 gap-3">
+                <div>
+                  <label className="block font-subheading text-xs font-semibold uppercase tracking-widests text-brand-black/40 mb-1">Product Type</label>
+                  <select className="w-full h-9 px-2 border border-brand-grey-dark font-body text-sm bg-white focus:outline-none"
+                    value={quoteForm.product_type} onChange={(e) => setQuoteForm({ ...quoteForm, product_type: e.target.value })}>
+                    {["t-shirt", "hoodie", "crewneck", "hat-snapback", "hat-fitted", "tote-bag", "long-sleeve", "polo", "jacket", "promo"].map((t) => (
+                      <option key={t} value={t}>{t}</option>
+                    ))}
+                  </select>
+                </div>
+                <div>
+                  <label className="block font-subheading text-xs font-semibold uppercase tracking-widests text-brand-black/40 mb-1">Method</label>
+                  <select className="w-full h-9 px-2 border border-brand-grey-dark font-body text-sm bg-white focus:outline-none"
+                    value={quoteForm.method} onChange={(e) => setQuoteForm({ ...quoteForm, method: e.target.value })}>
+                    <option value="screen_print">Screen Print</option>
+                    <option value="embroidery">Embroidery</option>
+                    <option value="dtf">DTF</option>
+                    <option value="dtg">DTG</option>
+                  </select>
+                </div>
+                <div>
+                  <label className="block font-subheading text-xs font-semibold uppercase tracking-widests text-brand-black/40 mb-1">Est. Low ($)</label>
+                  <input type="number" step="0.01" className="w-full h-9 px-3 border border-brand-grey-dark font-body text-sm focus:outline-none"
+                    value={quoteForm.estimated_low} onChange={(e) => setQuoteForm({ ...quoteForm, estimated_low: e.target.value })} />
+                </div>
+                <div>
+                  <label className="block font-subheading text-xs font-semibold uppercase tracking-widests text-brand-black/40 mb-1">Est. High ($)</label>
+                  <input type="number" step="0.01" className="w-full h-9 px-3 border border-brand-grey-dark font-body text-sm focus:outline-none"
+                    value={quoteForm.estimated_high} onChange={(e) => setQuoteForm({ ...quoteForm, estimated_high: e.target.value })} />
+                </div>
+              </div>
+              <div>
+                <label className="block font-subheading text-xs font-semibold uppercase tracking-widests text-brand-black/40 mb-1">Notes</label>
+                <textarea rows={2} className="w-full px-3 py-2 border border-brand-grey-dark font-body text-sm focus:outline-none resize-none"
+                  value={quoteForm.notes} onChange={(e) => setQuoteForm({ ...quoteForm, notes: e.target.value })} />
+              </div>
+              <div className="flex gap-3">
+                <button onClick={handleCreateQuote} disabled={creating}
+                  className="flex-1 py-3 bg-brand-red text-white font-subheading text-sm font-semibold uppercase tracking-widests hover:bg-brand-red-dark disabled:opacity-50 transition-colors">
+                  {creating ? "Creating..." : "Create Quote"}
+                </button>
+                <button onClick={() => setShowCreateQuote(false)}
+                  className="px-5 py-3 border border-brand-grey-dark font-subheading text-sm font-semibold uppercase tracking-wide hover:border-brand-red hover:text-brand-red transition-colors">
+                  Cancel
+                </button>
+              </div>
+            </div>
+          </div>
+        </div>
+      )}
     </section>
   );
 }

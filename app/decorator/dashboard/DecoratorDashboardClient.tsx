@@ -1,6 +1,6 @@
 "use client";
 
-import { useState, useEffect } from "react";
+import { useState, useEffect, useCallback } from "react";
 import Link from "next/link";
 import Image from "next/image";
 import type { Tenant, Order, Quote, TenantPricing, PrintMethod } from "@/types/database";
@@ -8,10 +8,16 @@ import { useCurrency } from "@/lib/currency/context";
 import { format } from "date-fns";
 import {
   ShoppingBag, DollarSign, Settings, Palette, BarChart3,
-  ExternalLink, Zap, CheckCircle, AlertCircle, Plus, Trash2, Upload, FileText, X,
+  ExternalLink, Zap, CheckCircle, AlertCircle, Plus, Trash2, Upload, FileText, X, RotateCcw,
 } from "lucide-react";
 import { cn } from "@/lib/utils";
 import toast from "react-hot-toast";
+import {
+  SCREEN_PRINT_RATES,
+  EMBROIDERY_RATES,
+  DTF_RATES_BY_SIZE,
+  DTG_RATES_BY_SIZE,
+} from "@/lib/pricing/matrices";
 
 type Tab = "orders" | "quotes" | "invoices" | "branding" | "pricing" | "settings";
 
@@ -126,6 +132,70 @@ export function DecoratorDashboardClient({
     }
   };
 
+  // Create Order state
+  const [showCreateOrder, setShowCreateOrder] = useState(false);
+  const [orderSubmitting, setOrderSubmitting] = useState(false);
+  const [orderForm, setOrderForm] = useState({
+    customer_name: "", customer_email: "", customer_phone: "", notes: "", total_cad: "",
+    items: [{ product_name: "", quantity: "1", print_method: "screen_print", line_total: "" }] as { product_name: string; quantity: string; print_method: string; line_total: string }[],
+  });
+
+  const handleCreateOrder = async () => {
+    setOrderSubmitting(true);
+    try {
+      const res = await fetch("/api/decorator/orders", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({
+          customer_name: orderForm.customer_name,
+          customer_email: orderForm.customer_email,
+          customer_phone: orderForm.customer_phone || null,
+          notes: orderForm.notes || null,
+          total_cad: orderForm.total_cad,
+          items: orderForm.items.map((i) => ({ ...i, quantity: parseInt(i.quantity), line_total: parseFloat(i.line_total) })),
+        }),
+      });
+      const data = await res.json();
+      if (!res.ok) throw new Error(data.error);
+      toast.success("Order created");
+      setShowCreateOrder(false);
+      setOrderForm({ customer_name: "", customer_email: "", customer_phone: "", notes: "", total_cad: "", items: [{ product_name: "", quantity: "1", print_method: "screen_print", line_total: "" }] });
+      window.location.reload();
+    } catch (err) {
+      toast.error(err instanceof Error ? err.message : "Failed");
+    } finally {
+      setOrderSubmitting(false);
+    }
+  };
+
+  // Create Quote state
+  const [showCreateQuote, setShowCreateQuote] = useState(false);
+  const [quoteSubmitting, setQuoteSubmitting] = useState(false);
+  const [quoteForm, setQuoteForm] = useState({
+    name: "", email: "", phone: "", product_type: "t-shirt", quantity: "1", method: "screen_print", notes: "", estimated_low: "", estimated_high: "",
+  });
+
+  const handleCreateQuote = async () => {
+    setQuoteSubmitting(true);
+    try {
+      const res = await fetch("/api/decorator/quotes", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify(quoteForm),
+      });
+      const data = await res.json();
+      if (!res.ok) throw new Error(data.error);
+      toast.success("Quote created");
+      setShowCreateQuote(false);
+      setQuoteForm({ name: "", email: "", phone: "", product_type: "t-shirt", quantity: "1", method: "screen_print", notes: "", estimated_low: "", estimated_high: "" });
+      window.location.reload();
+    } catch (err) {
+      toast.error(err instanceof Error ? err.message : "Failed");
+    } finally {
+      setQuoteSubmitting(false);
+    }
+  };
+
   const TABS = [
     { id: "orders" as Tab, label: "Orders", icon: ShoppingBag, count: orders.length },
     { id: "quotes" as Tab, label: "Quotes", icon: DollarSign, count: quotes.length },
@@ -143,11 +213,11 @@ export function DecoratorDashboardClient({
     <div className="min-h-screen bg-brand-grey">
       {/* Top bar */}
       <div className="bg-brand-black text-white px-6 py-4 flex items-center justify-between">
-        <div>
-          <Link href="/" className="font-display text-2xl tracking-widest text-brand-red">
-            ZILLIONS
+        <div className="flex items-center gap-3">
+          <Link href="/">
+            <Image src="/zillions logo white.png" alt="Zillions" width={100} height={28} className="h-7 w-auto" />
           </Link>
-          <span className="ml-3 font-subheading text-sm text-white/40 uppercase tracking-widest">
+          <span className="font-subheading text-sm text-white/40 uppercase tracking-widest">
             Dashboard
           </span>
         </div>
@@ -235,11 +305,19 @@ export function DecoratorDashboardClient({
         {/* Orders tab */}
         {activeTab === "orders" && (
           <div>
+            <div className="flex justify-end mb-4">
+              <button
+                onClick={() => setShowCreateOrder(true)}
+                className="flex items-center gap-2 px-4 py-2 bg-brand-black text-white font-subheading text-xs font-semibold uppercase tracking-wide hover:bg-brand-red transition-colors"
+              >
+                <Plus className="w-3.5 h-3.5" /> New Order
+              </button>
+            </div>
             {orders.length === 0 ? (
               <div className="text-center py-16 text-brand-black/40">
                 <ShoppingBag className="w-12 h-12 mx-auto mb-4 opacity-30" />
                 <p className="font-subheading text-lg uppercase tracking-wide">No orders yet</p>
-                <p className="font-body text-sm mt-2">Orders from your storefront will appear here.</p>
+                <p className="font-body text-sm mt-2">Orders from your storefront will appear here, or create one manually above.</p>
               </div>
             ) : (
               <div className="bg-white border border-brand-grey-dark overflow-hidden">
@@ -292,6 +370,14 @@ export function DecoratorDashboardClient({
         {/* Quotes tab */}
         {activeTab === "quotes" && (
           <div>
+            <div className="flex justify-end mb-4">
+              <button
+                onClick={() => setShowCreateQuote(true)}
+                className="flex items-center gap-2 px-4 py-2 bg-brand-black text-white font-subheading text-xs font-semibold uppercase tracking-wide hover:bg-brand-red transition-colors"
+              >
+                <Plus className="w-3.5 h-3.5" /> New Quote
+              </button>
+            </div>
             {quotes.length === 0 ? (
               <div className="text-center py-16 text-brand-black/40">
                 <DollarSign className="w-12 h-12 mx-auto mb-4 opacity-30" />
@@ -529,6 +615,156 @@ export function DecoratorDashboardClient({
           <PricingTab />
         )}
       </div>
+
+      {/* Create Order Modal */}
+      {showCreateOrder && (
+        <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/60 px-4 overflow-y-auto">
+          <div className="bg-white w-full max-w-lg my-8">
+            <div className="flex items-center justify-between px-6 py-4 border-b border-brand-grey-dark">
+              <h2 className="font-display text-2xl tracking-widest">New Order</h2>
+              <button onClick={() => setShowCreateOrder(false)}><X className="w-5 h-5 text-brand-black/40 hover:text-brand-black" /></button>
+            </div>
+            <div className="px-6 py-5 flex flex-col gap-4">
+              <div className="grid grid-cols-2 gap-3">
+                {[
+                  { label: "Customer Name", field: "customer_name", type: "text" },
+                  { label: "Email", field: "customer_email", type: "email" },
+                  { label: "Phone", field: "customer_phone", type: "tel" },
+                  { label: "Total ($)", field: "total_cad", type: "number" },
+                ].map((f) => (
+                  <div key={f.field}>
+                    <label className="block font-subheading text-xs font-semibold uppercase tracking-widest text-brand-black/40 mb-1">{f.label}</label>
+                    <input type={f.type} step={f.type === "number" ? "0.01" : undefined}
+                      className="w-full h-9 px-3 border border-brand-grey-dark font-body text-sm focus:outline-none"
+                      value={orderForm[f.field as keyof typeof orderForm] as string}
+                      onChange={(e) => setOrderForm({ ...orderForm, [f.field]: e.target.value })} />
+                  </div>
+                ))}
+              </div>
+
+              <div>
+                <label className="block font-subheading text-xs font-semibold uppercase tracking-widests text-brand-black/40 mb-1">Notes</label>
+                <textarea rows={2} className="w-full px-3 py-2 border border-brand-grey-dark font-body text-sm focus:outline-none resize-none"
+                  value={orderForm.notes} onChange={(e) => setOrderForm({ ...orderForm, notes: e.target.value })} />
+              </div>
+
+              <div>
+                <p className="font-subheading text-xs font-semibold uppercase tracking-widests text-brand-black/40 mb-2">Line Items</p>
+                {orderForm.items.map((item, idx) => (
+                  <div key={idx} className="grid grid-cols-4 gap-2 mb-2">
+                    <input placeholder="Item description" className="col-span-2 h-9 px-2 border border-brand-grey-dark font-body text-xs focus:outline-none"
+                      value={item.product_name} onChange={(e) => {
+                        const items = [...orderForm.items]; items[idx] = { ...items[idx], product_name: e.target.value };
+                        setOrderForm({ ...orderForm, items });
+                      }} />
+                    <input type="number" placeholder="Qty" className="h-9 px-2 border border-brand-grey-dark font-body text-xs focus:outline-none"
+                      value={item.quantity} onChange={(e) => {
+                        const items = [...orderForm.items]; items[idx] = { ...items[idx], quantity: e.target.value };
+                        setOrderForm({ ...orderForm, items });
+                      }} />
+                    <input type="number" step="0.01" placeholder="Total $" className="h-9 px-2 border border-brand-grey-dark font-body text-xs focus:outline-none"
+                      value={item.line_total} onChange={(e) => {
+                        const items = [...orderForm.items]; items[idx] = { ...items[idx], line_total: e.target.value };
+                        setOrderForm({ ...orderForm, items });
+                      }} />
+                  </div>
+                ))}
+                <button onClick={() => setOrderForm({ ...orderForm, items: [...orderForm.items, { product_name: "", quantity: "1", print_method: "screen_print", line_total: "" }] })}
+                  className="font-subheading text-xs text-brand-black/40 hover:text-brand-red uppercase tracking-wide">
+                  + Add Item
+                </button>
+              </div>
+
+              <div className="flex gap-3 mt-2">
+                <button onClick={handleCreateOrder} disabled={orderSubmitting}
+                  className="flex-1 py-3 bg-brand-red text-white font-subheading font-semibold uppercase tracking-widests text-sm hover:bg-brand-red-dark disabled:opacity-50 transition-colors">
+                  {orderSubmitting ? "Creating..." : "Create Order"}
+                </button>
+                <button onClick={() => setShowCreateOrder(false)}
+                  className="px-5 py-3 border border-brand-grey-dark font-subheading text-sm font-semibold uppercase tracking-wide hover:border-brand-red hover:text-brand-red transition-colors">
+                  Cancel
+                </button>
+              </div>
+            </div>
+          </div>
+        </div>
+      )}
+
+      {/* Create Quote Modal */}
+      {showCreateQuote && (
+        <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/60 px-4 overflow-y-auto">
+          <div className="bg-white w-full max-w-lg my-8">
+            <div className="flex items-center justify-between px-6 py-4 border-b border-brand-grey-dark">
+              <h2 className="font-display text-2xl tracking-widest">New Quote</h2>
+              <button onClick={() => setShowCreateQuote(false)}><X className="w-5 h-5 text-brand-black/40 hover:text-brand-black" /></button>
+            </div>
+            <div className="px-6 py-5 flex flex-col gap-4">
+              <div className="grid grid-cols-2 gap-3">
+                {[
+                  { label: "Customer Name", field: "name", type: "text" },
+                  { label: "Email", field: "email", type: "email" },
+                  { label: "Phone", field: "phone", type: "tel" },
+                  { label: "Quantity", field: "quantity", type: "number" },
+                ].map((f) => (
+                  <div key={f.field}>
+                    <label className="block font-subheading text-xs font-semibold uppercase tracking-widests text-brand-black/40 mb-1">{f.label}</label>
+                    <input type={f.type}
+                      className="w-full h-9 px-3 border border-brand-grey-dark font-body text-sm focus:outline-none"
+                      value={quoteForm[f.field as keyof typeof quoteForm]}
+                      onChange={(e) => setQuoteForm({ ...quoteForm, [f.field]: e.target.value })} />
+                  </div>
+                ))}
+              </div>
+              <div className="grid grid-cols-2 gap-3">
+                <div>
+                  <label className="block font-subheading text-xs font-semibold uppercase tracking-widests text-brand-black/40 mb-1">Product Type</label>
+                  <select className="w-full h-9 px-2 border border-brand-grey-dark font-body text-sm bg-white focus:outline-none"
+                    value={quoteForm.product_type} onChange={(e) => setQuoteForm({ ...quoteForm, product_type: e.target.value })}>
+                    {["t-shirt", "hoodie", "crewneck", "hat-snapback", "hat-fitted", "tote-bag", "long-sleeve", "polo", "jacket", "promo"].map((t) => (
+                      <option key={t} value={t}>{t}</option>
+                    ))}
+                  </select>
+                </div>
+                <div>
+                  <label className="block font-subheading text-xs font-semibold uppercase tracking-widests text-brand-black/40 mb-1">Method</label>
+                  <select className="w-full h-9 px-2 border border-brand-grey-dark font-body text-sm bg-white focus:outline-none"
+                    value={quoteForm.method} onChange={(e) => setQuoteForm({ ...quoteForm, method: e.target.value })}>
+                    <option value="screen_print">Screen Print</option>
+                    <option value="embroidery">Embroidery</option>
+                    <option value="dtf">DTF</option>
+                    <option value="dtg">DTG</option>
+                  </select>
+                </div>
+                <div>
+                  <label className="block font-subheading text-xs font-semibold uppercase tracking-widests text-brand-black/40 mb-1">Est. Low ($)</label>
+                  <input type="number" step="0.01" className="w-full h-9 px-3 border border-brand-grey-dark font-body text-sm focus:outline-none"
+                    value={quoteForm.estimated_low} onChange={(e) => setQuoteForm({ ...quoteForm, estimated_low: e.target.value })} />
+                </div>
+                <div>
+                  <label className="block font-subheading text-xs font-semibold uppercase tracking-widests text-brand-black/40 mb-1">Est. High ($)</label>
+                  <input type="number" step="0.01" className="w-full h-9 px-3 border border-brand-grey-dark font-body text-sm focus:outline-none"
+                    value={quoteForm.estimated_high} onChange={(e) => setQuoteForm({ ...quoteForm, estimated_high: e.target.value })} />
+                </div>
+              </div>
+              <div>
+                <label className="block font-subheading text-xs font-semibold uppercase tracking-widests text-brand-black/40 mb-1">Notes</label>
+                <textarea rows={2} className="w-full px-3 py-2 border border-brand-grey-dark font-body text-sm focus:outline-none resize-none"
+                  value={quoteForm.notes} onChange={(e) => setQuoteForm({ ...quoteForm, notes: e.target.value })} />
+              </div>
+              <div className="flex gap-3 mt-2">
+                <button onClick={handleCreateQuote} disabled={quoteSubmitting}
+                  className="flex-1 py-3 bg-brand-red text-white font-subheading font-semibold uppercase tracking-widests text-sm hover:bg-brand-red-dark disabled:opacity-50 transition-colors">
+                  {quoteSubmitting ? "Creating..." : "Create Quote"}
+                </button>
+                <button onClick={() => setShowCreateQuote(false)}
+                  className="px-5 py-3 border border-brand-grey-dark font-subheading text-sm font-semibold uppercase tracking-wide hover:border-brand-red hover:text-brand-red transition-colors">
+                  Cancel
+                </button>
+              </div>
+            </div>
+          </div>
+        </div>
+      )}
     </div>
   );
 }
@@ -740,97 +976,140 @@ function SettingsTab({ tenant }: { tenant: Tenant }) {
 
 // ─── Pricing Tab ──────────────────────────────────────────────────────────────
 
-const METHODS: { value: PrintMethod; label: string }[] = [
+const PRICE_METHODS: { value: PrintMethod; label: string }[] = [
   { value: "screen_print", label: "Screen Print" },
   { value: "embroidery", label: "Embroidery" },
   { value: "dtf", label: "DTF" },
   { value: "dtg", label: "DTG" },
 ];
 
-const QTY_TIERS = [
-  { min: 1, max: 23 },
-  { min: 24, max: 49 },
-  { min: 50, max: 99 },
-  { min: 100, max: 249 },
-  { min: 250, max: 499 },
-  { min: 500, max: null },
-];
+const SP_QTY_TIERS_DEC = SCREEN_PRINT_RATES.map((r) => ({ min: r.minQty, max: r.maxQty }));
+const SP_COLORS_DEC = [1, 2, 3, 4, 5, 6];
+const EMB_QTY_TIERS_DEC = EMBROIDERY_RATES.map((r) => ({ min: r.minQty, max: r.maxQty }));
+const EMB_STITCHES_DEC = [5000, 6000, 7000, 8000, 9000, 10000];
+
+function tierLabelDec(min: number, max: number | null) {
+  return max == null ? `${min}+` : `${min}–${max}`;
+}
+function spKeyDec(min: number, colors: number) { return `sp_${min}_${colors}`; }
+function embKeyDec(min: number, stitches: number) { return `emb_${min}_${stitches}`; }
+
+type CellMapDec = Record<string, string>;
+type OverrideIdMapDec = Record<string, string>;
 
 function PricingTab() {
-  const [rows, setRows] = useState<TenantPricing[]>([]);
-  const [loading, setLoading] = useState(true);
   const [activeMethod, setActiveMethod] = useState<PrintMethod>("screen_print");
-  const [adding, setAdding] = useState(false);
-  const [newRow, setNewRow] = useState({
-    qty_tier_min: 1, qty_tier_max: 23, color_count: 1, stitch_count: 5000, price_per_piece: "", setup_fee: "",
-  });
+  const [cells, setCells] = useState<CellMapDec>({});
+  const [overrideIds, setOverrideIds] = useState<OverrideIdMapDec>({});
+  const [saving, setSaving] = useState(false);
+  const [loading, setLoading] = useState(true);
 
-  useEffect(() => {
-    fetch("/api/decorator/pricing")
-      .then((r) => r.json())
-      .then((d) => setRows(d.rows ?? []))
-      .catch(() => toast.error("Failed to load pricing"))
-      .finally(() => setLoading(false));
+  // Build base rate maps
+  const spBase: CellMapDec = {};
+  for (const tier of SCREEN_PRINT_RATES) {
+    for (const c of SP_COLORS_DEC) {
+      spBase[spKeyDec(tier.minQty, c)] = (tier.byColors[c] ?? 0).toFixed(2);
+    }
+  }
+  const embBase: CellMapDec = {};
+  for (const tier of EMBROIDERY_RATES) {
+    for (const s of EMB_STITCHES_DEC) {
+      const val = (tier.byStitches as Record<number, number>)[s];
+      embBase[embKeyDec(tier.minQty, s)] = val != null ? val.toFixed(2) : "";
+    }
+  }
+  const baseMap = activeMethod === "screen_print" ? spBase : activeMethod === "embroidery" ? embBase : {};
+
+  const loadPricing = useCallback(async () => {
+    setLoading(true);
+    try {
+      const d = await fetch("/api/decorator/pricing").then((r) => r.json());
+      const rows: { id: string; method: string; qty_tier_min: number; color_count: number | null; stitch_count: number | null; price_per_piece: number }[] = d.rows ?? [];
+      const newCells: CellMapDec = {};
+      const newIds: OverrideIdMapDec = {};
+      for (const row of rows) {
+        let key: string | null = null;
+        if (row.method === "screen_print" && row.color_count != null) key = spKeyDec(row.qty_tier_min, row.color_count);
+        else if (row.method === "embroidery" && row.stitch_count != null) key = embKeyDec(row.qty_tier_min, row.stitch_count);
+        if (key) { newCells[key] = Number(row.price_per_piece).toFixed(2); newIds[key] = row.id; }
+      }
+      setCells(newCells);
+      setOverrideIds(newIds);
+    } catch { toast.error("Failed to load pricing"); }
+    finally { setLoading(false); }
   }, []);
 
-  const methodRows = rows.filter((r) => r.method === activeMethod);
+  useEffect(() => { loadPricing(); }, [loadPricing]);
 
-  const handleAdd = async () => {
-    if (!newRow.price_per_piece) return toast.error("Enter a price");
+  function effectiveValue(key: string) { return cells[key] ?? baseMap[key] ?? ""; }
+  function isModified(key: string) {
+    const override = cells[key];
+    if (override == null) return false;
+    const base = baseMap[key];
+    return base == null || parseFloat(override) !== parseFloat(base);
+  }
+  function handleChange(key: string, val: string) { setCells((prev) => ({ ...prev, [key]: val })); }
+
+  async function handleReset(key: string) {
+    const id = overrideIds[key];
+    if (id) {
+      await fetch("/api/decorator/pricing", { method: "DELETE", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ id }) });
+      setOverrideIds((prev) => { const n = { ...prev }; delete n[key]; return n; });
+    }
+    setCells((prev) => { const n = { ...prev }; delete n[key]; return n; });
+  }
+
+  async function handleSave() {
+    setSaving(true);
     try {
-      const body: Record<string, unknown> = {
-        method: activeMethod,
-        qty_tier_min: newRow.qty_tier_min,
-        qty_tier_max: newRow.qty_tier_max,
-        price_per_piece: parseFloat(newRow.price_per_piece),
-        setup_fee: parseFloat(newRow.setup_fee || "0"),
-      };
-      if (activeMethod === "screen_print") body.color_count = newRow.color_count;
-      if (activeMethod === "embroidery") body.stitch_count = newRow.stitch_count;
-
-      const res = await fetch("/api/decorator/pricing", {
-        method: "POST",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify(body),
-      });
-      if (!res.ok) throw new Error("Failed");
-      const updated = await fetch("/api/decorator/pricing").then((r) => r.json());
-      setRows(updated.rows ?? []);
-      setAdding(false);
+      const saves: Promise<unknown>[] = [];
+      for (const [key, val] of Object.entries(cells)) {
+        const price = parseFloat(val);
+        if (isNaN(price)) continue;
+        const base = baseMap[key];
+        if (base != null && parseFloat(base) === price) continue;
+        let body: Record<string, unknown> = { price_per_piece: price, setup_fee: 0 };
+        if (key.startsWith("sp_")) {
+          const [, minStr, colorStr] = key.split("_");
+          const min = parseInt(minStr);
+          const tier = SCREEN_PRINT_RATES.find((r) => r.minQty === min);
+          body = { ...body, method: "screen_print", qty_tier_min: min, qty_tier_max: tier?.maxQty ?? null, color_count: parseInt(colorStr) };
+        } else if (key.startsWith("emb_")) {
+          const [, minStr, stitchStr] = key.split("_");
+          const min = parseInt(minStr);
+          const tier = EMBROIDERY_RATES.find((r) => r.minQty === min);
+          body = { ...body, method: "embroidery", qty_tier_min: min, qty_tier_max: tier?.maxQty ?? null, stitch_count: parseInt(stitchStr) };
+        }
+        saves.push(fetch("/api/decorator/pricing", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify(body) }));
+      }
+      await Promise.all(saves);
+      await loadPricing();
       toast.success("Pricing saved");
-    } catch {
-      toast.error("Failed to save");
-    }
-  };
+    } catch { toast.error("Failed to save"); }
+    finally { setSaving(false); }
+  }
 
-  const handleDelete = async (id: string) => {
-    try {
-      await fetch("/api/decorator/pricing", {
-        method: "DELETE",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ id }),
-      });
-      setRows((prev) => prev.filter((r) => r.id !== id));
-      toast.success("Removed");
-    } catch {
-      toast.error("Failed to remove");
-    }
-  };
+  const hasChanges = Object.entries(cells).some(([key]) => isModified(key));
 
   return (
     <div className="bg-white border border-brand-grey-dark p-6">
-      <div className="flex items-start justify-between mb-6">
+      <div className="flex items-center justify-between mb-6">
         <div>
-          <h2 className="font-display text-3xl tracking-widest mb-1">Custom Pricing</h2>
+          <h2 className="font-display text-3xl tracking-widest mb-1">Pricing</h2>
           <p className="font-body text-sm text-brand-black/50">
-            Override Zillions base rates. Your customers only see your prices.
+            Your customer-facing rates. Edit any cell directly. Yellow cells differ from Zillions defaults.
           </p>
         </div>
+        {hasChanges && (
+          <button onClick={handleSave} disabled={saving}
+            className="px-5 py-2.5 bg-brand-red text-white font-subheading text-xs font-semibold uppercase tracking-wide hover:bg-brand-red-dark disabled:opacity-50 transition-colors">
+            {saving ? "Saving..." : "Save Changes"}
+          </button>
+        )}
       </div>
 
-      {/* Method tabs */}
       <div className="flex gap-1 mb-6 border-b border-brand-grey-dark">
-        {METHODS.map((m) => (
+        {PRICE_METHODS.map((m) => (
           <button key={m.value} onClick={() => setActiveMethod(m.value)}
             className={cn("px-4 py-2 font-subheading text-xs font-semibold uppercase tracking-wide border-b-2 transition-colors -mb-px",
               activeMethod === m.value ? "border-brand-red text-brand-red" : "border-transparent text-brand-black/50 hover:text-brand-black"
@@ -843,116 +1122,163 @@ function PricingTab() {
       {loading ? (
         <p className="font-body text-sm text-brand-black/40 py-8 text-center">Loading...</p>
       ) : (
-        <>
-          {/* Rows table */}
-          {methodRows.length > 0 ? (
-            <div className="overflow-x-auto mb-4">
-              <table className="w-full border-collapse text-sm">
+        <div className="overflow-x-auto">
+          {activeMethod === "screen_print" && (
+            <>
+              <p className="font-body text-xs text-brand-black/40 mb-3">Setup fee: $100 per colour per location (fixed).</p>
+              <table className="border-collapse text-sm w-full">
                 <thead>
                   <tr className="bg-brand-grey">
-                    <th className="text-left px-3 py-2 font-subheading text-xs uppercase tracking-wide">Qty Range</th>
-                    {activeMethod === "screen_print" && <th className="px-3 py-2 font-subheading text-xs uppercase tracking-wide">Colours</th>}
-                    {activeMethod === "embroidery" && <th className="px-3 py-2 font-subheading text-xs uppercase tracking-wide">Stitches</th>}
-                    <th className="px-3 py-2 font-subheading text-xs uppercase tracking-wide">$/Piece</th>
-                    <th className="px-3 py-2 font-subheading text-xs uppercase tracking-wide">Setup Fee</th>
-                    <th className="px-3 py-2" />
+                    <th className="text-left px-3 py-2 font-subheading text-xs uppercase tracking-wide border border-brand-grey-dark">Qty</th>
+                    {SP_COLORS_DEC.map((c) => (
+                      <th key={c} className="px-3 py-2 font-subheading text-xs uppercase tracking-wide border border-brand-grey-dark text-center">
+                        {c} colour{c > 1 ? "s" : ""}
+                      </th>
+                    ))}
                   </tr>
                 </thead>
                 <tbody>
-                  {methodRows.map((row) => (
-                    <tr key={row.id} className="border-t border-brand-grey-dark">
-                      <td className="px-3 py-2 font-body">{row.qty_tier_min}–{row.qty_tier_max ?? "+"}</td>
-                      {activeMethod === "screen_print" && <td className="px-3 py-2 font-body text-center">{row.color_count}</td>}
-                      {activeMethod === "embroidery" && <td className="px-3 py-2 font-body text-center">{row.stitch_count?.toLocaleString()}</td>}
-                      <td className="px-3 py-2 font-body text-center">${row.price_per_piece.toFixed(2)}</td>
-                      <td className="px-3 py-2 font-body text-center">${row.setup_fee.toFixed(2)}</td>
-                      <td className="px-3 py-2 text-right">
-                        <button onClick={() => handleDelete(row.id)} className="text-brand-black/30 hover:text-brand-red transition-colors">
-                          <Trash2 className="w-3.5 h-3.5" />
-                        </button>
+                  {SP_QTY_TIERS_DEC.map((tier) => (
+                    <tr key={tier.min}>
+                      <td className="px-3 py-2 font-subheading text-xs font-semibold border border-brand-grey-dark bg-brand-grey/50">
+                        {tierLabelDec(tier.min, tier.max)}
                       </td>
+                      {SP_COLORS_DEC.map((c) => {
+                        const key = spKeyDec(tier.min, c);
+                        const modified = isModified(key);
+                        return (
+                          <td key={c} className={cn("border border-brand-grey-dark p-0", modified && "bg-yellow-50")}>
+                            <div className="flex items-center">
+                              <span className="pl-2 text-brand-black/40 text-xs">$</span>
+                              <input type="number" step="0.01" min="0"
+                                className="w-full h-9 px-1 font-body text-sm text-center focus:outline-none bg-transparent"
+                                value={effectiveValue(key)}
+                                onChange={(e) => handleChange(key, e.target.value)} />
+                              {modified && (
+                                <button onClick={() => handleReset(key)} className="pr-1 text-brand-black/20 hover:text-brand-red transition-colors" title="Reset to default">
+                                  <RotateCcw className="w-3 h-3" />
+                                </button>
+                              )}
+                            </div>
+                          </td>
+                        );
+                      })}
                     </tr>
                   ))}
                 </tbody>
               </table>
-            </div>
-          ) : (
-            <p className="font-body text-sm text-brand-black/40 py-4 mb-4">
-              No custom rates set for {activeMethod.replace("_", " ")}. Zillions base rates apply.
-            </p>
+            </>
           )}
 
-          {/* Add row form */}
-          {adding ? (
-            <div className="border border-brand-grey-dark p-4 flex flex-col gap-3">
-              <p className="font-subheading text-xs font-semibold uppercase tracking-widest">Add Override</p>
-              <div className="grid grid-cols-2 sm:grid-cols-4 gap-2">
-                <div>
-                  <label className="block label-red mb-1">Qty Min</label>
-                  <select className="w-full h-9 px-2 border border-brand-grey-dark font-body text-xs bg-white"
-                    value={newRow.qty_tier_min}
-                    onChange={(e) => {
-                      const tier = QTY_TIERS.find((t) => t.min === parseInt(e.target.value));
-                      setNewRow({ ...newRow, qty_tier_min: tier?.min ?? 1, qty_tier_max: tier?.max ?? 23 });
-                    }}>
-                    {QTY_TIERS.map((t) => (
-                      <option key={t.min} value={t.min}>{t.min}–{t.max ?? "+"}</option>
+          {activeMethod === "embroidery" && (
+            <>
+              <p className="font-body text-xs text-brand-black/40 mb-3">Digitizing fee: $180 base + $14/1k stitches above 8k (fixed).</p>
+              <table className="border-collapse text-sm w-full">
+                <thead>
+                  <tr className="bg-brand-grey">
+                    <th className="text-left px-3 py-2 font-subheading text-xs uppercase tracking-wide border border-brand-grey-dark">Qty</th>
+                    {EMB_STITCHES_DEC.map((s) => (
+                      <th key={s} className="px-3 py-2 font-subheading text-xs uppercase tracking-wide border border-brand-grey-dark text-center">
+                        {s / 1000}k stitches
+                      </th>
                     ))}
-                  </select>
-                </div>
-                {activeMethod === "screen_print" && (
-                  <div>
-                    <label className="block label-red mb-1">Colours</label>
-                    <select className="w-full h-9 px-2 border border-brand-grey-dark font-body text-xs bg-white"
-                      value={newRow.color_count}
-                      onChange={(e) => setNewRow({ ...newRow, color_count: parseInt(e.target.value) })}>
-                      {[1, 2, 3, 4, 5, 6].map((n) => <option key={n} value={n}>{n}</option>)}
-                    </select>
-                  </div>
-                )}
-                {activeMethod === "embroidery" && (
-                  <div>
-                    <label className="block label-red mb-1">Stitches</label>
-                    <select className="w-full h-9 px-2 border border-brand-grey-dark font-body text-xs bg-white"
-                      value={newRow.stitch_count}
-                      onChange={(e) => setNewRow({ ...newRow, stitch_count: parseInt(e.target.value) })}>
-                      {[5000, 6000, 7000, 8000, 9000, 10000].map((s) => <option key={s} value={s}>{s.toLocaleString()}</option>)}
-                    </select>
-                  </div>
-                )}
-                <div>
-                  <label className="block label-red mb-1">$/Piece</label>
-                  <input type="number" step="0.01" min="0" placeholder="0.00"
-                    className="w-full h-9 px-2 border border-brand-grey-dark font-body text-xs focus:outline-none"
-                    value={newRow.price_per_piece}
-                    onChange={(e) => setNewRow({ ...newRow, price_per_piece: e.target.value })} />
-                </div>
-                <div>
-                  <label className="block label-red mb-1">Setup Fee</label>
-                  <input type="number" step="0.01" min="0" placeholder="0.00"
-                    className="w-full h-9 px-2 border border-brand-grey-dark font-body text-xs focus:outline-none"
-                    value={newRow.setup_fee}
-                    onChange={(e) => setNewRow({ ...newRow, setup_fee: e.target.value })} />
-                </div>
-              </div>
-              <div className="flex gap-2">
-                <button onClick={handleAdd}
-                  className="px-4 py-2 bg-brand-red text-white font-subheading text-xs font-semibold uppercase tracking-wide hover:bg-brand-red-dark transition-colors">
-                  Save
-                </button>
-                <button onClick={() => setAdding(false)}
-                  className="px-4 py-2 border border-brand-grey-dark font-subheading text-xs font-semibold uppercase tracking-wide hover:border-brand-red hover:text-brand-red transition-colors">
-                  Cancel
-                </button>
-              </div>
-            </div>
-          ) : (
-            <button onClick={() => setAdding(true)}
-              className="flex items-center gap-2 px-4 py-2 border border-dashed border-brand-grey-dark font-subheading text-xs font-semibold uppercase tracking-wide hover:border-brand-red hover:text-brand-red transition-colors">
-              <Plus className="w-3.5 h-3.5" /> Add Rate Override
-            </button>
+                  </tr>
+                </thead>
+                <tbody>
+                  {EMB_QTY_TIERS_DEC.map((tier) => (
+                    <tr key={tier.min}>
+                      <td className="px-3 py-2 font-subheading text-xs font-semibold border border-brand-grey-dark bg-brand-grey/50">
+                        {tierLabelDec(tier.min, tier.max)}
+                      </td>
+                      {EMB_STITCHES_DEC.map((s) => {
+                        const key = embKeyDec(tier.min, s);
+                        const val = effectiveValue(key);
+                        if (!val) return <td key={s} className="border border-brand-grey-dark px-3 py-2 text-center text-brand-black/20">—</td>;
+                        const modified = isModified(key);
+                        return (
+                          <td key={s} className={cn("border border-brand-grey-dark p-0", modified && "bg-yellow-50")}>
+                            <div className="flex items-center">
+                              <span className="pl-2 text-brand-black/40 text-xs">$</span>
+                              <input type="number" step="0.01" min="0"
+                                className="w-full h-9 px-1 font-body text-sm text-center focus:outline-none bg-transparent"
+                                value={val}
+                                onChange={(e) => handleChange(key, e.target.value)} />
+                              {modified && (
+                                <button onClick={() => handleReset(key)} className="pr-1 text-brand-black/20 hover:text-brand-red transition-colors" title="Reset to default">
+                                  <RotateCcw className="w-3 h-3" />
+                                </button>
+                              )}
+                            </div>
+                          </td>
+                        );
+                      })}
+                    </tr>
+                  ))}
+                </tbody>
+              </table>
+            </>
           )}
-        </>
+
+          {activeMethod === "dtf" && (
+            <>
+              <p className="font-body text-xs text-brand-black/40 mb-3">DTF rates (reference only — per-size customization coming soon).</p>
+              <table className="border-collapse text-xs w-full">
+                <thead>
+                  <tr className="bg-brand-grey">
+                    <th className="text-left px-3 py-2 font-subheading uppercase tracking-wide border border-brand-grey-dark">Qty</th>
+                    <th className="px-3 py-2 font-subheading uppercase tracking-wide border border-brand-grey-dark text-center">Small (&le;5&quot;)</th>
+                    <th className="px-3 py-2 font-subheading uppercase tracking-wide border border-brand-grey-dark text-center">Medium (5–10&quot;)</th>
+                    <th className="px-3 py-2 font-subheading uppercase tracking-wide border border-brand-grey-dark text-center">Large (10–14&quot;)</th>
+                    <th className="px-3 py-2 font-subheading uppercase tracking-wide border border-brand-grey-dark text-center">XL (14+&quot;)</th>
+                  </tr>
+                </thead>
+                <tbody>
+                  {DTF_RATES_BY_SIZE.map((tier) => (
+                    <tr key={tier.minQty}>
+                      <td className="px-3 py-2 font-semibold border border-brand-grey-dark bg-brand-grey/50">{tierLabelDec(tier.minQty, tier.maxQty)}</td>
+                      {(["small", "medium", "large", "xl"] as const).map((sz) => (
+                        <td key={sz} className="px-3 py-2 border border-brand-grey-dark text-center text-brand-black/70">${tier.bySize[sz].toFixed(2)}</td>
+                      ))}
+                    </tr>
+                  ))}
+                </tbody>
+              </table>
+            </>
+          )}
+
+          {activeMethod === "dtg" && (
+            <div className="flex flex-col gap-6">
+              <p className="font-body text-xs text-brand-black/40">DTG rates (reference only — per-size customization coming soon).</p>
+              {(["light", "colored"] as const).map((type) => (
+                <div key={type}>
+                  <p className="font-subheading text-xs font-semibold uppercase tracking-widest text-brand-black/50 mb-2">
+                    {type === "light" ? "Light Garments" : "Dark / Coloured Garments"}
+                  </p>
+                  <table className="border-collapse text-xs w-full">
+                    <thead>
+                      <tr className="bg-brand-grey">
+                        <th className="text-left px-3 py-2 font-subheading uppercase tracking-wide border border-brand-grey-dark">Qty</th>
+                        {(["small", "medium", "large", "xl"] as const).map((sz) => (
+                          <th key={sz} className="px-3 py-2 font-subheading uppercase tracking-wide border border-brand-grey-dark text-center capitalize">{sz}</th>
+                        ))}
+                      </tr>
+                    </thead>
+                    <tbody>
+                      {DTG_RATES_BY_SIZE[type].map((tier) => (
+                        <tr key={tier.minQty}>
+                          <td className="px-3 py-2 font-semibold border border-brand-grey-dark bg-brand-grey/50">{tierLabelDec(tier.minQty, tier.maxQty)}</td>
+                          {(["small", "medium", "large", "xl"] as const).map((sz) => (
+                            <td key={sz} className="px-3 py-2 border border-brand-grey-dark text-center text-brand-black/70">${tier.bySize[sz].toFixed(2)}</td>
+                          ))}
+                        </tr>
+                      ))}
+                    </tbody>
+                  </table>
+                </div>
+              ))}
+            </div>
+          )}
+        </div>
       )}
     </div>
   );
