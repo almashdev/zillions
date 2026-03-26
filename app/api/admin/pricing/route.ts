@@ -1,13 +1,12 @@
 import { NextRequest, NextResponse } from "next/server";
-import { createClient, createServiceClient } from "@/lib/supabase/server";
+import { cookies } from "next/headers";
+import { createServiceClient } from "@/lib/supabase/server";
 
-const ADMIN_EMAIL = "info@zillions.ca";
 const ZILLIONS_SLUG = "zillions";
 
 async function getAdminAndTenant() {
-  const supabase = await createClient();
-  const { data: { user } } = await supabase.auth.getUser();
-  if (!user || user.email !== ADMIN_EMAIL) return { user: null, tenant: null, serviceClient: null };
+  const cookieStore = await cookies();
+  if (cookieStore.get("admin_auth")?.value !== "1") return { authorized: false, tenant: null, serviceClient: null };
 
   const serviceClient = await createServiceClient();
   const { data: tenant } = await serviceClient
@@ -16,12 +15,12 @@ async function getAdminAndTenant() {
     .eq("slug", ZILLIONS_SLUG)
     .single();
 
-  return { user, tenant, serviceClient };
+  return { authorized: true, tenant, serviceClient };
 }
 
 export async function GET() {
-  const { user, tenant, serviceClient } = await getAdminAndTenant();
-  if (!user || !tenant || !serviceClient) return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
+  const { authorized, tenant, serviceClient } = await getAdminAndTenant();
+  if (!authorized || !tenant || !serviceClient) return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
 
   const { data: rows } = await serviceClient
     .from("tenant_pricing")
@@ -34,8 +33,8 @@ export async function GET() {
 }
 
 export async function POST(request: NextRequest) {
-  const { user, tenant, serviceClient } = await getAdminAndTenant();
-  if (!user || !tenant || !serviceClient) return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
+  const { authorized, tenant, serviceClient } = await getAdminAndTenant();
+  if (!authorized || !tenant || !serviceClient) return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
 
   const body = await request.json();
   const { method, qty_tier_min, qty_tier_max, color_count, stitch_count, price_per_piece, setup_fee } = body;
@@ -58,8 +57,8 @@ export async function POST(request: NextRequest) {
 }
 
 export async function DELETE(request: NextRequest) {
-  const { user, tenant, serviceClient } = await getAdminAndTenant();
-  if (!user || !tenant || !serviceClient) return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
+  const { authorized, tenant, serviceClient } = await getAdminAndTenant();
+  if (!authorized || !tenant || !serviceClient) return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
 
   const { id } = await request.json();
   const { error } = await serviceClient
