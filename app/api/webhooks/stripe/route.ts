@@ -3,6 +3,7 @@ import { getStripe } from "@/lib/stripe/client";
 import { createServiceClient } from "@/lib/supabase/server";
 import {
   sendOrderConfirmationEmail,
+  sendNewStorefrontOrderEmail,
   sendSubscriptionUpgradedEmail,
   sendSubscriptionCancelledEmail,
 } from "@/lib/email/sendOrderConfirmation";
@@ -106,7 +107,7 @@ async function handlePaymentSucceeded(
     .single();
 
   if (order) {
-    // Send order confirmation email
+    // Email to customer
     try {
       await sendOrderConfirmationEmail({
         orderId: order.id,
@@ -117,7 +118,28 @@ async function handlePaymentSucceeded(
         tenantId,
       });
     } catch (err) {
-      console.error("[stripe-webhook] Failed to send confirmation email:", err);
+      console.error("[stripe-webhook] Failed to send customer confirmation email:", err);
+    }
+
+    // Email to decorator (if not Zillions itself)
+    try {
+      const { data: tenant } = await supabase
+        .from("tenants")
+        .select("name, contact_email, is_zillions")
+        .eq("id", tenantId)
+        .maybeSingle();
+      if (tenant && !tenant.is_zillions && tenant.contact_email) {
+        await sendNewStorefrontOrderEmail({
+          decoratorEmail: tenant.contact_email,
+          decoratorBusinessName: tenant.name,
+          orderId: order.id,
+          customerEmail,
+          customerName: customerName ?? customerEmail,
+          orderTotal: Number(order.total_cad),
+        });
+      }
+    } catch (err) {
+      console.error("[stripe-webhook] Failed to send decorator order notification:", err);
     }
   }
 }

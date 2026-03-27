@@ -1,5 +1,6 @@
 import { NextRequest, NextResponse } from "next/server";
 import { createClient, createServiceClient } from "@/lib/supabase/server";
+import { sendInvoiceSentEmail } from "@/lib/email/sendOrderConfirmation";
 
 // GET /api/decorator/invoices - list invoices for this decorator's tenant
 export async function GET() {
@@ -35,7 +36,7 @@ export async function POST(req: NextRequest) {
   const serviceClient = await createServiceClient();
   const { data: tenant } = await serviceClient
     .from("tenants")
-    .select("id, plan")
+    .select("id, plan, name")
     .eq("owner_user_id", user.id)
     .maybeSingle();
 
@@ -67,5 +68,15 @@ export async function POST(req: NextRequest) {
     .single();
 
   if (error) return NextResponse.json({ error: error.message }, { status: 500 });
+
+  await sendInvoiceSentEmail({
+    invoiceId: data.id,
+    clientEmail: client_email,
+    clientName: client_name,
+    totalCad: total_cad,
+    storeName: tenant.name,
+    lineItems: line_items,
+  });
+
   return NextResponse.json({ invoice: data }, { status: 201 });
 }
