@@ -35,7 +35,7 @@ export async function POST(request: NextRequest) {
     .replace(/^-|-$/g, "");
 
   // Ensure slug uniqueness
-  const { data: existing } = await supabase.from("tenants").select("id").eq("slug", slug).single();
+  const { data: existing } = await supabase.from("tenants").select("id").eq("slug", slug).maybeSingle();
   const finalSlug = existing ? `${slug}-${Date.now().toString(36)}` : slug;
 
   const { data: tenant, error: tenantError } = await supabase
@@ -44,7 +44,7 @@ export async function POST(request: NextRequest) {
       slug: finalSlug,
       name: businessName,
       plan: (plan ?? "free") as "free" | "paid",
-      platform_fee_pct: platformFeePct ?? 5,
+      platform_fee_pct: platformFeePct ?? 7,
       is_zillions: false,
       is_active: true,
       owner_user_id: userData.user.id,
