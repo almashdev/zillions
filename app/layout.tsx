@@ -4,6 +4,7 @@ import { Toaster } from "react-hot-toast";
 import { getTenantFromHeaders } from "@/lib/tenant";
 import { TenantProvider } from "@/components/providers/TenantProvider";
 import { CurrencyProvider } from "@/lib/currency/context";
+import { CookieBanner } from "@/components/CookieBanner";
 import "./globals.css";
 
 const bebasNeue = Bebas_Neue({
@@ -92,6 +93,7 @@ export default async function RootLayout({
               },
             }}
           />
+          <CookieBanner />
         </TenantProvider>
       </body>
     </html>
