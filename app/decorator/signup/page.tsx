@@ -37,7 +37,7 @@ export default function DecoratorSignupPage() {
         email: form.email,
         password: form.password,
         options: {
-          data: { business_name: form.businessName },
+          data: { business_name: form.businessName, source: "zillions" },
           emailRedirectTo: "https://zillions.ca/auth/callback",
         },
       });
