@@ -105,6 +105,7 @@ export function Footer({ tenant }: { tenant: { name: string; contact_email: stri
                 { label: "DTG Printing", href: "/services/dtg" },
                 { label: "Bundles", href: "/bundles" },
                 { label: "Get a Quote", href: "/quote" },
+                { label: "Contact", href: "/contact" },
                 ...(tenant.is_zillions
                   ? [
                       { label: "For Print Shops", href: "/for-print-shops" },
