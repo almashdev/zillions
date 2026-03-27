@@ -175,6 +175,29 @@ export async function sendSubscriptionCancelledEmail(params: {
   });
 }
 
+export async function sendStorefrontInquiryEmail(params: {
+  decoratorEmail: string;
+  decoratorBusinessName: string;
+  customerName: string;
+  customerEmail: string;
+  customerPhone?: string;
+  message: string;
+}) {
+  await notify({
+    source: "zillions",
+    type: "storefront_inquiry",
+    to: params.decoratorEmail,
+    name: params.decoratorBusinessName,
+    data: {
+      store_name: params.decoratorBusinessName,
+      customer_name: params.customerName,
+      customer_email: params.customerEmail,
+      customer_phone: params.customerPhone ?? null,
+      message: params.message,
+    },
+  });
+}
+
 export async function sendPaymentFailedEmail(params: {
   customerEmail: string;
   customerName: string;
