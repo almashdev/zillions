@@ -1,7 +1,11 @@
 import { NextRequest, NextResponse } from "next/server";
 import { getStripe } from "@/lib/stripe/client";
 import { createServiceClient } from "@/lib/supabase/server";
-import { sendOrderConfirmationEmail } from "@/lib/email/sendOrderConfirmation";
+import {
+  sendOrderConfirmationEmail,
+  sendSubscriptionUpgradedEmail,
+  sendSubscriptionCancelledEmail,
+} from "@/lib/email/sendOrderConfirmation";
 import type Stripe from "stripe";
 
 export async function POST(request: NextRequest) {
@@ -61,10 +65,18 @@ export async function POST(request: NextRequest) {
 
     case "customer.subscription.deleted": {
       const sub = event.data.object as Stripe.Subscription;
-      await supabase
+      const { data: cancelledTenant } = await supabase
         .from("tenants")
         .update({ plan: "free", platform_fee_pct: 7, stripe_subscription_id: null })
-        .eq("stripe_subscription_id", sub.id);
+        .eq("stripe_subscription_id", sub.id)
+        .select("name, contact_email")
+        .maybeSingle();
+      if (cancelledTenant?.contact_email) {
+        await sendSubscriptionCancelledEmail({
+          email: cancelledTenant.contact_email,
+          businessName: cancelledTenant.name,
+        });
+      }
       break;
     }
 
@@ -118,12 +130,21 @@ async function handleSubscriptionUpdated(
   const plan = status === "active" ? "paid" : "free";
   const platformFee = plan === "paid" ? 3 : 7;
 
-  await supabase
+  const { data: tenant } = await supabase
     .from("tenants")
     .update({
       plan,
       platform_fee_pct: platformFee,
       stripe_subscription_id: plan === "paid" ? sub.id : null,
     })
-    .eq("stripe_subscription_id", sub.id);
+    .eq("stripe_subscription_id", sub.id)
+    .select("name, contact_email")
+    .maybeSingle();
+
+  if (plan === "paid" && tenant?.contact_email) {
+    await sendSubscriptionUpgradedEmail({
+      email: tenant.contact_email,
+      businessName: tenant.name,
+    });
+  }
 }

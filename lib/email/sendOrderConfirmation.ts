@@ -2,26 +2,33 @@ const NOTIFY_URL = "https://almash.ca/api/notify";
 
 async function notify(payload: Record<string, unknown>) {
   try {
-    await fetch(NOTIFY_URL, {
+    const headers: Record<string, string> = { "Content-Type": "application/json" };
+    if (process.env.NOTIFY_SECRET) {
+      headers["Authorization"] = `Bearer ${process.env.NOTIFY_SECRET}`;
+    }
+    const res = await fetch(NOTIFY_URL, {
       method: "POST",
-      headers: { "Content-Type": "application/json" },
+      headers,
       body: JSON.stringify(payload),
     });
+    if (!res.ok) {
+      const body = await res.text().catch(() => "");
+      console.error(`[notify] Non-200 response (${res.status}):`, body);
+    }
   } catch (err) {
     console.error("[notify] Failed to reach almash.ca/api/notify:", err);
   }
 }
 
-interface SendOrderConfirmationParams {
+export async function sendOrderConfirmationEmail(params: {
   orderId: string;
   customerEmail: string;
   customerName: string;
   orderTotal: number;
   expectedDeliveryDate: string;
   tenantId: string;
-}
-
-export async function sendOrderConfirmationEmail(params: SendOrderConfirmationParams) {
+  storeName?: string;
+}) {
   await notify({
     source: "zillions",
     type: "order_confirmation",
@@ -32,10 +39,143 @@ export async function sendOrderConfirmationEmail(params: SendOrderConfirmationPa
       order_total: params.orderTotal,
       expected_delivery_date: params.expectedDeliveryDate,
       tenant_id: params.tenantId,
+      store_name: params.storeName ?? "Zillions",
     },
   });
 }
 
+export async function sendOrderStatusUpdateEmail(params: {
+  orderId: string;
+  customerEmail: string;
+  customerName: string;
+  newStatus: string;
+  storeName: string;
+}) {
+  await notify({
+    source: "zillions",
+    type: "order_status_update",
+    to: params.customerEmail,
+    name: params.customerName,
+    data: {
+      order_id: params.orderId,
+      new_status: params.newStatus,
+      store_name: params.storeName,
+    },
+  });
+}
+
+export async function sendQuoteSentEmail(params: {
+  quoteId: string;
+  customerEmail: string;
+  customerName: string;
+  storeName: string;
+  decorationType?: string;
+  colorCount?: number | null;
+  stitchCount?: number | null;
+  speedTier?: string | null;
+  estimatedLow?: number | null;
+  estimatedHigh?: number | null;
+}) {
+  await notify({
+    source: "zillions",
+    type: "quote_sent",
+    to: params.customerEmail,
+    name: params.customerName,
+    data: {
+      quote_id: params.quoteId,
+      store_name: params.storeName,
+      decoration_type: params.decorationType ?? null,
+      color_count: params.colorCount ?? null,
+      stitch_count: params.stitchCount ?? null,
+      speed_tier: params.speedTier ?? null,
+      estimated_low: params.estimatedLow ?? null,
+      estimated_high: params.estimatedHigh ?? null,
+    },
+  });
+}
+
+export async function sendQuoteAcceptedEmail(params: {
+  quoteId: string;
+  customerEmail: string;
+  customerName: string;
+  storeName: string;
+}) {
+  await notify({
+    source: "zillions",
+    type: "quote_accepted",
+    to: params.customerEmail,
+    name: params.customerName,
+    data: {
+      quote_id: params.quoteId,
+      store_name: params.storeName,
+    },
+  });
+}
+
+export async function sendDecoratorApplicationEmail(params: {
+  businessName: string;
+  email: string;
+}) {
+  await notify({
+    source: "zillions",
+    type: "decorator_application_received",
+    to: params.email,
+    name: params.businessName,
+    data: {
+      business_name: params.businessName,
+      contact_email: params.email,
+    },
+  });
+}
+
+export async function sendDecoratorApprovedEmail(params: {
+  businessName: string;
+  email: string;
+}) {
+  await notify({
+    source: "zillions",
+    type: "decorator_approved",
+    to: params.email,
+    name: params.businessName,
+    data: {
+      business_name: params.businessName,
+      portal_url: "https://zillions.ca/decorator/dashboard",
+    },
+  });
+}
+
+export async function sendSubscriptionUpgradedEmail(params: {
+  email: string;
+  businessName: string;
+}) {
+  await notify({
+    source: "zillions",
+    type: "subscription_upgraded",
+    to: params.email,
+    name: params.businessName,
+    data: {
+      business_name: params.businessName,
+      plan: "paid",
+    },
+  });
+}
+
+export async function sendSubscriptionCancelledEmail(params: {
+  email: string;
+  businessName: string;
+}) {
+  await notify({
+    source: "zillions",
+    type: "subscription_cancelled",
+    to: params.email,
+    name: params.businessName,
+    data: {
+      business_name: params.businessName,
+    },
+  });
+}
+
+// Legacy alias
 export async function sendQuoteConfirmationEmail(params: {
   name: string;
   email: string;
@@ -53,18 +193,5 @@ export async function sendQuoteConfirmationEmail(params: {
       estimated_high: params.estimatedHigh,
       tenant_contact_email: params.tenantContactEmail,
     },
-  });
-}
-
-export async function sendDecoratorApplicationEmail(params: {
-  businessName: string;
-  email: string;
-}) {
-  await notify({
-    source: "zillions",
-    type: "decorator_application",
-    to: params.email,
-    name: params.businessName,
-    data: {},
   });
 }

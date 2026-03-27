@@ -1,6 +1,7 @@
 import { NextRequest, NextResponse } from "next/server";
 import { cookies } from "next/headers";
 import { createServiceClient } from "@/lib/supabase/server";
+import { sendOrderConfirmationEmail } from "@/lib/email/sendOrderConfirmation";
 
 // POST /api/admin/orders - create a manual order for any tenant
 export async function POST(req: NextRequest) {
@@ -80,6 +81,20 @@ export async function POST(req: NextRequest) {
 
   const { error: itemsError } = await serviceClient.from("order_items").insert(orderItems);
   if (itemsError) return NextResponse.json({ error: itemsError.message }, { status: 500 });
+
+  // Fetch tenant name for email
+  const { data: tenant } = await serviceClient.from("tenants").select("name").eq("id", resolvedTenantId).maybeSingle();
+  const expectedDelivery = new Date();
+  expectedDelivery.setDate(expectedDelivery.getDate() + 14);
+  await sendOrderConfirmationEmail({
+    orderId: order.id,
+    customerEmail: customer_email,
+    customerName: customer_name,
+    orderTotal: parseFloat(total_cad),
+    expectedDeliveryDate: expectedDelivery.toISOString().split("T")[0],
+    tenantId: resolvedTenantId,
+    storeName: tenant?.name ?? "Zillions",
+  });
 
   return NextResponse.json({ orderId: order.id }, { status: 201 });
 }
