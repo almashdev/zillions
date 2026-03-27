@@ -58,10 +58,11 @@ const STATUS_COLORS: Record<string, string> = {
 };
 
 export function DecoratorDashboardClient({
-  tenant, orders, quotes,
+  tenant, orders: initialOrders, quotes,
 }: DecoratorDashboardClientProps) {
   const { formatPrice } = useCurrency();
   const [activeTab, setActiveTab] = useState<Tab>("orders");
+  const [orders, setOrders] = useState<Order[]>(initialOrders);
 
   // Invoices state
   const [invoices, setInvoices] = useState<Invoice[]>([]);
@@ -129,6 +130,42 @@ export function DecoratorDashboardClient({
       toast.error(err instanceof Error ? err.message : "Failed to mark paid");
     } finally {
       setInvoiceSubmitting(false);
+    }
+  };
+
+  // Update order status state
+  const [statusUpdateOrder, setStatusUpdateOrder] = useState<Order | null>(null);
+  const [newStatus, setNewStatus] = useState("");
+  const [trackingInput, setTrackingInput] = useState("");
+  const [statusUpdating, setStatusUpdating] = useState(false);
+
+  const openStatusUpdate = (order: Order) => {
+    setStatusUpdateOrder(order);
+    setNewStatus(order.status);
+    setTrackingInput("");
+  };
+
+  const handleUpdateStatus = async () => {
+    if (!statusUpdateOrder || !newStatus) return;
+    setStatusUpdating(true);
+    try {
+      const res = await fetch(`/api/decorator/orders/${statusUpdateOrder.id}`, {
+        method: "PATCH",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({
+          status: newStatus,
+          tracking_number: newStatus === "shipped" && trackingInput ? trackingInput : undefined,
+        }),
+      });
+      const data = await res.json();
+      if (!res.ok) throw new Error(data.error);
+      setOrders((prev) => prev.map((o) => o.id === statusUpdateOrder.id ? { ...o, status: newStatus as Order["status"] } : o));
+      setStatusUpdateOrder(null);
+      toast.success("Order updated");
+    } catch (err) {
+      toast.error(err instanceof Error ? err.message : "Failed to update order");
+    } finally {
+      setStatusUpdating(false);
     }
   };
 
@@ -324,7 +361,7 @@ export function DecoratorDashboardClient({
                 <table className="w-full">
                   <thead className="bg-brand-grey border-b border-brand-grey-dark">
                     <tr>
-                      {["Order ID", "Customer", "Total", "Status", "Date", ""].map((h) => (
+                      {["Order ID", "Customer", "Total", "Status", "Date", "Actions"].map((h) => (
                         <th key={h} className="px-4 py-3 text-left font-subheading text-xs font-semibold uppercase tracking-widest text-brand-black/40">
                           {h}
                         </th>
@@ -354,9 +391,19 @@ export function DecoratorDashboardClient({
                           {format(new Date(order.created_at), "MMM d, yyyy")}
                         </td>
                         <td className="px-4 py-3">
-                          <Link href={`/decorator/orders/${order.id}`} className="font-body text-xs text-brand-red hover:underline">
-                            View
-                          </Link>
+                          <div className="flex items-center gap-3">
+                            <Link href={`/decorator/orders/${order.id}`} className="font-body text-xs text-brand-red hover:underline">
+                              View
+                            </Link>
+                            {!["cancelled", "refunded", "completed"].includes(order.status) && (
+                              <button
+                                onClick={() => openStatusUpdate(order)}
+                                className="font-body text-xs text-brand-black/40 hover:text-brand-black transition-colors"
+                              >
+                                Update Status
+                              </button>
+                            )}
+                          </div>
                         </td>
                       </tr>
                     ))}
@@ -615,6 +662,66 @@ export function DecoratorDashboardClient({
           <PricingTab />
         )}
       </div>
+
+      {/* Update Order Status Modal */}
+      {statusUpdateOrder && (
+        <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/60 px-4">
+          <div className="bg-white w-full max-w-sm">
+            <div className="flex items-center justify-between px-6 py-4 border-b border-brand-grey-dark">
+              <h2 className="font-display text-2xl tracking-widest">Update Status</h2>
+              <button onClick={() => setStatusUpdateOrder(null)}><X className="w-5 h-5 text-brand-black/40 hover:text-brand-black" /></button>
+            </div>
+            <div className="px-6 py-5 flex flex-col gap-4">
+              <div>
+                <p className="font-subheading text-xs font-semibold uppercase tracking-widest text-brand-black/40 mb-1">
+                  Order #{statusUpdateOrder.id.slice(0, 8).toUpperCase()}
+                </p>
+                <p className="font-body text-sm text-brand-black/60">{statusUpdateOrder.customer_name}</p>
+              </div>
+              <div>
+                <label className="block font-subheading text-xs font-semibold uppercase tracking-widest text-brand-black/40 mb-1.5">New Status</label>
+                <select
+                  className="w-full h-10 px-3 border border-brand-grey-dark font-body text-sm bg-white focus:outline-none focus:border-brand-black"
+                  value={newStatus}
+                  onChange={(e) => setNewStatus(e.target.value)}
+                >
+                  {["confirmed", "in_production", "shipped", "completed", "cancelled"]
+                    .map((s) => (
+                      <option key={s} value={s}>{s.replace("_", " ").replace(/\b\w/g, (c) => c.toUpperCase())}</option>
+                    ))}
+                </select>
+              </div>
+              {newStatus === "shipped" && (
+                <div>
+                  <label className="block font-subheading text-xs font-semibold uppercase tracking-widest text-brand-black/40 mb-1.5">Tracking Number (optional)</label>
+                  <input
+                    type="text"
+                    className="w-full h-10 px-3 border border-brand-grey-dark font-body text-sm focus:outline-none focus:border-brand-black"
+                    placeholder="e.g. 1Z999AA10123456784"
+                    value={trackingInput}
+                    onChange={(e) => setTrackingInput(e.target.value)}
+                  />
+                </div>
+              )}
+            </div>
+            <div className="px-6 py-4 border-t border-brand-grey-dark flex justify-end gap-3">
+              <button
+                onClick={() => setStatusUpdateOrder(null)}
+                className="px-4 py-2 font-subheading text-xs font-semibold uppercase tracking-widest border border-brand-grey-dark hover:border-brand-black transition-colors"
+              >
+                Cancel
+              </button>
+              <button
+                onClick={handleUpdateStatus}
+                disabled={statusUpdating || newStatus === statusUpdateOrder.status}
+                className="px-4 py-2 bg-brand-red text-white font-subheading text-xs font-semibold uppercase tracking-widest hover:bg-brand-red-dark transition-colors disabled:opacity-50"
+              >
+                {statusUpdating ? "Saving..." : "Save"}
+              </button>
+            </div>
+          </div>
+        </div>
+      )}
 
       {/* Create Order Modal */}
       {showCreateOrder && (
