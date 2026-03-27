@@ -175,6 +175,72 @@ export async function sendSubscriptionCancelledEmail(params: {
   });
 }
 
+export async function sendInvoiceSentEmail(params: {
+  invoiceId: string;
+  clientEmail: string;
+  clientName: string;
+  totalCad: number;
+  storeName: string;
+  lineItems: { description: string; amount: number }[];
+}) {
+  await notify({
+    source: "zillions",
+    type: "invoice_sent",
+    to: params.clientEmail,
+    name: params.clientName,
+    data: {
+      invoice_id: params.invoiceId,
+      total_cad: params.totalCad,
+      store_name: params.storeName,
+      line_items: params.lineItems,
+    },
+  });
+}
+
+export async function sendInvoicePaidEmail(params: {
+  invoiceId: string;
+  clientEmail: string;
+  clientName: string;
+  totalCad: number;
+  storeName: string;
+  paymentMethod: string;
+}) {
+  await notify({
+    source: "zillions",
+    type: "invoice_paid",
+    to: params.clientEmail,
+    name: params.clientName,
+    data: {
+      invoice_id: params.invoiceId,
+      total_cad: params.totalCad,
+      store_name: params.storeName,
+      payment_method: params.paymentMethod,
+    },
+  });
+}
+
+export async function sendNewStorefrontOrderEmail(params: {
+  decoratorEmail: string;
+  decoratorBusinessName: string;
+  orderId: string;
+  customerEmail: string;
+  customerName: string;
+  orderTotal: number;
+}) {
+  await notify({
+    source: "zillions",
+    type: "new_storefront_order",
+    to: params.decoratorEmail,
+    name: params.decoratorBusinessName,
+    data: {
+      order_id: params.orderId,
+      customer_email: params.customerEmail,
+      customer_name: params.customerName,
+      order_total: params.orderTotal,
+    },
+  });
+}
+
 // Legacy alias
 export async function sendQuoteConfirmationEmail(params: {
   name: string;
