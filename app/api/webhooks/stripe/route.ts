@@ -63,7 +63,7 @@ export async function POST(request: NextRequest) {
       const sub = event.data.object as Stripe.Subscription;
       await supabase
         .from("tenants")
-        .update({ plan: "free", platform_fee_pct: 5, stripe_subscription_id: null })
+        .update({ plan: "free", platform_fee_pct: 7, stripe_subscription_id: null })
         .eq("stripe_subscription_id", sub.id);
       break;
     }
@@ -116,7 +116,7 @@ async function handleSubscriptionUpdated(
 ) {
   const status = sub.status;
   const plan = status === "active" ? "paid" : "free";
-  const platformFee = plan === "paid" ? 3 : 5;
+  const platformFee = plan === "paid" ? 3 : 7;
 
   await supabase
     .from("tenants")
