@@ -3,6 +3,7 @@ import { getStripe } from "@/lib/stripe/client";
 import { createServiceClient } from "@/lib/supabase/server";
 import {
   sendOrderConfirmationEmail,
+  sendPaymentFailedEmail,
   sendNewStorefrontOrderEmail,
   sendSubscriptionUpgradedEmail,
   sendSubscriptionCancelledEmail,
@@ -44,6 +45,21 @@ export async function POST(request: NextRequest) {
         .from("orders")
         .update({ status: "cancelled" })
         .eq("stripe_payment_intent_id", pi.id);
+      const customerEmail = pi.metadata?.customer_email;
+      const customerName = pi.metadata?.customer_name;
+      const tenantId = pi.metadata?.tenant_id;
+      if (customerEmail && tenantId) {
+        const { data: failTenant } = await supabase
+          .from("tenants")
+          .select("name")
+          .eq("id", tenantId)
+          .maybeSingle();
+        await sendPaymentFailedEmail({
+          customerEmail,
+          customerName: customerName ?? customerEmail,
+          storeName: failTenant?.name ?? "Zillions",
+        });
+      }
       break;
     }
 

@@ -175,6 +175,22 @@ export async function sendSubscriptionCancelledEmail(params: {
   });
 }
 
+export async function sendPaymentFailedEmail(params: {
+  customerEmail: string;
+  customerName: string;
+  storeName: string;
+}) {
+  await notify({
+    source: "zillions",
+    type: "payment_failed",
+    to: params.customerEmail,
+    name: params.customerName,
+    data: {
+      store_name: params.storeName,
+    },
+  });
+}
+
 export async function sendInvoiceSentEmail(params: {
   invoiceId: string;
   clientEmail: string;
