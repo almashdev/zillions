@@ -84,8 +84,6 @@ export async function POST(req: NextRequest) {
 
   // Fetch tenant name for email
   const { data: tenant } = await serviceClient.from("tenants").select("name").eq("id", resolvedTenantId).maybeSingle();
-  const expectedDelivery = new Date();
-  expectedDelivery.setDate(expectedDelivery.getDate() + 14);
   await sendOrderConfirmationEmail({
     orderId: order.id,
     customerEmail: customer_email,
