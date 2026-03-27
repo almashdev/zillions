@@ -44,23 +44,64 @@ export async function sendOrderConfirmationEmail(params: {
   });
 }
 
-export async function sendOrderStatusUpdateEmail(params: {
+type OrderStatusEmailBase = {
   orderId: string;
   customerEmail: string;
   customerName: string;
-  newStatus: string;
   storeName: string;
-}) {
+};
+
+export async function sendOrderInProductionEmail(params: OrderStatusEmailBase) {
   await notify({
     source: "zillions",
-    type: "order_status_update",
+    type: "order_in_production",
+    to: params.customerEmail,
+    name: params.customerName,
+    data: { order_id: params.orderId, store_name: params.storeName },
+  });
+}
+
+export async function sendOrderShippedEmail(params: OrderStatusEmailBase & { trackingNumber?: string | null }) {
+  await notify({
+    source: "zillions",
+    type: "order_shipped",
     to: params.customerEmail,
     name: params.customerName,
     data: {
       order_id: params.orderId,
-      new_status: params.newStatus,
       store_name: params.storeName,
+      tracking_number: params.trackingNumber ?? null,
     },
+  });
+}
+
+export async function sendOrderCompletedEmail(params: OrderStatusEmailBase) {
+  await notify({
+    source: "zillions",
+    type: "order_completed",
+    to: params.customerEmail,
+    name: params.customerName,
+    data: { order_id: params.orderId, store_name: params.storeName },
+  });
+}
+
+export async function sendOrderCancelledEmail(params: OrderStatusEmailBase) {
+  await notify({
+    source: "zillions",
+    type: "order_cancelled",
+    to: params.customerEmail,
+    name: params.customerName,
+    data: { order_id: params.orderId, store_name: params.storeName },
+  });
+}
+
+export async function sendOrderRefundedEmail(params: OrderStatusEmailBase) {
+  await notify({
+    source: "zillions",
+    type: "order_refunded",
+    to: params.customerEmail,
+    name: params.customerName,
+    data: { order_id: params.orderId, store_name: params.storeName },
   });
 }
 

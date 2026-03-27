@@ -3,6 +3,7 @@ import { getStripe } from "@/lib/stripe/client";
 import { createServiceClient } from "@/lib/supabase/server";
 import {
   sendOrderConfirmationEmail,
+  sendOrderRefundedEmail,
   sendPaymentFailedEmail,
   sendNewStorefrontOrderEmail,
   sendSubscriptionUpgradedEmail,
@@ -66,10 +67,25 @@ export async function POST(request: NextRequest) {
     case "charge.refunded": {
       const charge = event.data.object as Stripe.Charge;
       if (charge.payment_intent) {
-        await supabase
+        const { data: refundedOrder } = await supabase
           .from("orders")
           .update({ status: "refunded" })
-          .eq("stripe_payment_intent_id", charge.payment_intent as string);
+          .eq("stripe_payment_intent_id", charge.payment_intent as string)
+          .select("id, customer_email, customer_name, tenant_id")
+          .maybeSingle();
+        if (refundedOrder) {
+          const { data: refundTenant } = await supabase
+            .from("tenants")
+            .select("name")
+            .eq("id", refundedOrder.tenant_id)
+            .maybeSingle();
+          await sendOrderRefundedEmail({
+            orderId: refundedOrder.id,
+            customerEmail: refundedOrder.customer_email,
+            customerName: refundedOrder.customer_name ?? refundedOrder.customer_email,
+            storeName: refundTenant?.name ?? "Zillions",
+          });
+        }
       }
       break;
     }
