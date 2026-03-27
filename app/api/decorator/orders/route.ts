@@ -1,5 +1,6 @@
 import { NextRequest, NextResponse } from "next/server";
 import { createClient, createServiceClient } from "@/lib/supabase/server";
+import { sendOrderConfirmationEmail } from "@/lib/email/sendOrderConfirmation";
 
 // POST /api/decorator/orders - create a manual order
 export async function POST(req: NextRequest) {
@@ -10,7 +11,7 @@ export async function POST(req: NextRequest) {
   const serviceClient = await createServiceClient();
   const { data: tenant } = await serviceClient
     .from("tenants")
-    .select("id")
+    .select("id, name")
     .eq("owner_user_id", user.id)
     .maybeSingle();
 
@@ -79,6 +80,18 @@ export async function POST(req: NextRequest) {
 
   const { error: itemsError } = await serviceClient.from("order_items").insert(orderItems);
   if (itemsError) return NextResponse.json({ error: itemsError.message }, { status: 500 });
+
+  const expectedDelivery = new Date();
+  expectedDelivery.setDate(expectedDelivery.getDate() + 14);
+  await sendOrderConfirmationEmail({
+    orderId: order.id,
+    customerEmail: customer_email,
+    customerName: customer_name,
+    orderTotal: parseFloat(total_cad),
+    expectedDeliveryDate: expectedDelivery.toISOString().split("T")[0],
+    tenantId: tenant.id,
+    storeName: tenant.name,
+  });
 
   return NextResponse.json({ orderId: order.id }, { status: 201 });
 }
