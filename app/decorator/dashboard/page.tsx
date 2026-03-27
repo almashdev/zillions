@@ -17,7 +17,7 @@ export default async function DecoratorDashboardPage() {
     .from("tenants")
     .select("*")
     .eq("owner_user_id", user.id)
-    .single();
+    .maybeSingle();
 
   if (!tenant) {
     redirect("/decorator/signup");

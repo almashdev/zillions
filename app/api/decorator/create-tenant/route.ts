@@ -16,7 +16,7 @@ export async function POST(request: NextRequest) {
       .from("tenants")
       .select("id")
       .eq("slug", slug)
-      .single();
+      .maybeSingle();
 
     const finalSlug = existing ? `${slug}-${Date.now().toString(36)}` : slug;
 
