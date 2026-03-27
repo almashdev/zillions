@@ -1,5 +1,6 @@
 import { NextRequest, NextResponse } from "next/server";
 import { createClient, createServiceClient } from "@/lib/supabase/server";
+import { sendQuoteSentEmail } from "@/lib/email/sendOrderConfirmation";
 
 // POST /api/decorator/quotes - create a quote manually
 export async function POST(req: NextRequest) {
@@ -10,7 +11,7 @@ export async function POST(req: NextRequest) {
   const serviceClient = await createServiceClient();
   const { data: tenant } = await serviceClient
     .from("tenants")
-    .select("id")
+    .select("id, name")
     .eq("owner_user_id", user.id)
     .maybeSingle();
 
@@ -48,5 +49,15 @@ export async function POST(req: NextRequest) {
     .single();
 
   if (error) return NextResponse.json({ error: error.message }, { status: 500 });
+
+  await sendQuoteSentEmail({
+    quoteId: data.id,
+    customerEmail: email,
+    customerName: name,
+    storeName: tenant.name,
+    estimatedLow: data.estimated_low,
+    estimatedHigh: data.estimated_high,
+  });
+
   return NextResponse.json({ quote: data }, { status: 201 });
 }

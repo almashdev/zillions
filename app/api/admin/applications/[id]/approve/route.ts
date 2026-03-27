@@ -1,6 +1,7 @@
 import { NextRequest, NextResponse } from "next/server";
 import { cookies } from "next/headers";
 import { createServiceClient } from "@/lib/supabase/server";
+import { sendDecoratorApprovedEmail } from "@/lib/email/sendOrderConfirmation";
 import { redirect } from "next/navigation";
 
 export async function POST(
@@ -25,18 +26,10 @@ export async function POST(
     return NextResponse.json({ error: "Application not found" }, { status: 404 });
   }
 
-  // Notify applicant via almash.ca
-  fetch("https://almash.ca/api/notify", {
-    method: "POST",
-    headers: { "Content-Type": "application/json" },
-    body: JSON.stringify({
-      source: "zillions",
-      type: "decorator_application_approved",
-      to: application.email,
-      name: application.business_name,
-      data: {},
-    }),
-  }).catch((err) => console.error("[notify] Failed to send approval email:", err));
+  await sendDecoratorApprovedEmail({
+    businessName: application.business_name,
+    email: application.email,
+  });
 
   redirect("/admin");
 }

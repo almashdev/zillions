@@ -1,6 +1,7 @@
 import { NextRequest, NextResponse } from "next/server";
 import { cookies } from "next/headers";
 import { createServiceClient } from "@/lib/supabase/server";
+import { sendQuoteSentEmail } from "@/lib/email/sendOrderConfirmation";
 
 // POST /api/admin/quotes - create a quote manually for any tenant
 export async function POST(req: NextRequest) {
@@ -49,5 +50,16 @@ export async function POST(req: NextRequest) {
     .single();
 
   if (error) return NextResponse.json({ error: error.message }, { status: 500 });
+
+  const { data: tenant } = await serviceClient.from("tenants").select("name").eq("id", resolvedTenantId).maybeSingle();
+  await sendQuoteSentEmail({
+    quoteId: data.id,
+    customerEmail: email,
+    customerName: name,
+    storeName: tenant?.name ?? "Zillions",
+    estimatedLow: data.estimated_low,
+    estimatedHigh: data.estimated_high,
+  });
+
   return NextResponse.json({ quote: data }, { status: 201 });
 }
