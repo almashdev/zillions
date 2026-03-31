@@ -7,7 +7,7 @@ import { CheckCircle, Mail, Phone } from "lucide-react";
 import toast from "react-hot-toast";
 
 export default function ContactPage() {
-  const { tenant } = useTenant();
+  const tenant = useTenant();
   const [submitting, setSubmitting] = useState(false);
   const [submitted, setSubmitted] = useState(false);
   const [form, setForm] = useState({ name: "", email: "", phone: "", message: "" });
