@@ -33,26 +33,7 @@ export async function POST(request: NextRequest) {
 
     if (error) throw error;
 
-    // Notify applicant and internal team via almash.ca
     await sendDecoratorApplicationEmail({ businessName, email });
-
-    await fetch("https://almash.ca/api/notify", {
-      method: "POST",
-      headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({
-        source: "zillions",
-        type: "decorator_application_internal",
-        to: "info@zillions.ca",
-        name: "Zillions Team",
-        data: {
-          business_name: businessName,
-          email,
-          location,
-          equipment,
-          decoration_types: decorationTypes,
-        },
-      }),
-    }).catch((err) => console.error("[notify] Internal application notify failed:", err));
 
     return NextResponse.json({ id: data?.id, success: true });
   } catch (err) {

@@ -32,6 +32,7 @@ export default function AccountSignupPage() {
         email: form.email,
         password: form.password,
         options: {
+          data: { source: "zillions" },
           emailRedirectTo: "https://zillions.ca/auth/callback",
         },
       });
