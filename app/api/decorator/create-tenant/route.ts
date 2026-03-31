@@ -11,14 +11,25 @@ export async function POST(request: NextRequest) {
 
     const supabase = await createServiceClient();
 
+    // Idempotent: if tenant already exists for this user, return it
+    const { data: existingTenant } = await supabase
+      .from("tenants")
+      .select("id, slug")
+      .eq("owner_user_id", userId)
+      .maybeSingle();
+
+    if (existingTenant) {
+      return NextResponse.json({ tenantId: existingTenant.id, slug: existingTenant.slug });
+    }
+
     // Check slug uniqueness
-    const { data: existing } = await supabase
+    const { data: slugTaken } = await supabase
       .from("tenants")
       .select("id")
       .eq("slug", slug)
       .maybeSingle();
 
-    const finalSlug = existing ? `${slug}-${Date.now().toString(36)}` : slug;
+    const finalSlug = slugTaken ? `${slug}-${Date.now().toString(36)}` : slug;
 
     const { data: tenant, error } = await supabase
       .from("tenants")

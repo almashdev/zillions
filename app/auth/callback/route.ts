@@ -24,6 +24,10 @@ export async function GET(request: NextRequest) {
       type: type as "email" | "signup" | "recovery" | "invite",
     });
     if (!error) {
+      // Password reset — send to the reset password page (session is now active)
+      if (type === "recovery") {
+        return NextResponse.redirect(new URL("/account/reset-password", request.url));
+      }
       return NextResponse.redirect("https://almash.ca/confirm?confirmed=true");
     }
   }

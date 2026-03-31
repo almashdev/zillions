@@ -1,7 +1,14 @@
 import { NextRequest, NextResponse } from "next/server";
 import { getStripe } from "@/lib/stripe/client";
 import { createServiceClient } from "@/lib/supabase/server";
-import { sendOrderConfirmationEmail } from "@/lib/email/sendOrderConfirmation";
+import {
+  sendOrderConfirmationEmail,
+  sendOrderRefundedEmail,
+  sendPaymentFailedEmail,
+  sendNewStorefrontOrderEmail,
+  sendSubscriptionUpgradedEmail,
+  sendSubscriptionCancelledEmail,
+} from "@/lib/email/sendOrderConfirmation";
 import type Stripe from "stripe";
 
 export async function POST(request: NextRequest) {
@@ -39,16 +46,46 @@ export async function POST(request: NextRequest) {
         .from("orders")
         .update({ status: "cancelled" })
         .eq("stripe_payment_intent_id", pi.id);
+      const customerEmail = pi.metadata?.customer_email;
+      const customerName = pi.metadata?.customer_name;
+      const tenantId = pi.metadata?.tenant_id;
+      if (customerEmail && tenantId) {
+        const { data: failTenant } = await supabase
+          .from("tenants")
+          .select("name")
+          .eq("id", tenantId)
+          .maybeSingle();
+        await sendPaymentFailedEmail({
+          customerEmail,
+          customerName: customerName ?? customerEmail,
+          storeName: failTenant?.name ?? "Zillions",
+        });
+      }
       break;
     }
 
     case "charge.refunded": {
       const charge = event.data.object as Stripe.Charge;
       if (charge.payment_intent) {
-        await supabase
+        const { data: refundedOrder } = await supabase
           .from("orders")
           .update({ status: "refunded" })
-          .eq("stripe_payment_intent_id", charge.payment_intent as string);
+          .eq("stripe_payment_intent_id", charge.payment_intent as string)
+          .select("id, customer_email, customer_name, tenant_id")
+          .maybeSingle();
+        if (refundedOrder) {
+          const { data: refundTenant } = await supabase
+            .from("tenants")
+            .select("name")
+            .eq("id", refundedOrder.tenant_id)
+            .maybeSingle();
+          await sendOrderRefundedEmail({
+            orderId: refundedOrder.id,
+            customerEmail: refundedOrder.customer_email,
+            customerName: refundedOrder.customer_name ?? refundedOrder.customer_email,
+            storeName: refundTenant?.name ?? "Zillions",
+          });
+        }
       }
       break;
     }
@@ -61,10 +98,18 @@ export async function POST(request: NextRequest) {
 
     case "customer.subscription.deleted": {
       const sub = event.data.object as Stripe.Subscription;
-      await supabase
+      const { data: cancelledTenant } = await supabase
         .from("tenants")
         .update({ plan: "free", platform_fee_pct: 7, stripe_subscription_id: null })
-        .eq("stripe_subscription_id", sub.id);
+        .eq("stripe_subscription_id", sub.id)
+        .select("name, contact_email")
+        .maybeSingle();
+      if (cancelledTenant?.contact_email) {
+        await sendSubscriptionCancelledEmail({
+          email: cancelledTenant.contact_email,
+          businessName: cancelledTenant.name,
+        });
+      }
       break;
     }
 
@@ -94,7 +139,7 @@ async function handlePaymentSucceeded(
     .single();
 
   if (order) {
-    // Send order confirmation email
+    // Email to customer
     try {
       await sendOrderConfirmationEmail({
         orderId: order.id,
@@ -105,7 +150,28 @@ async function handlePaymentSucceeded(
         tenantId,
       });
     } catch (err) {
-      console.error("[stripe-webhook] Failed to send confirmation email:", err);
+      console.error("[stripe-webhook] Failed to send customer confirmation email:", err);
+    }
+
+    // Email to decorator (if not Zillions itself)
+    try {
+      const { data: tenant } = await supabase
+        .from("tenants")
+        .select("name, contact_email, is_zillions")
+        .eq("id", tenantId)
+        .maybeSingle();
+      if (tenant && !tenant.is_zillions && tenant.contact_email) {
+        await sendNewStorefrontOrderEmail({
+          decoratorEmail: tenant.contact_email,
+          decoratorBusinessName: tenant.name,
+          orderId: order.id,
+          customerEmail,
+          customerName: customerName ?? customerEmail,
+          orderTotal: Number(order.total_cad),
+        });
+      }
+    } catch (err) {
+      console.error("[stripe-webhook] Failed to send decorator order notification:", err);
     }
   }
 }
@@ -118,12 +184,21 @@ async function handleSubscriptionUpdated(
   const plan = status === "active" ? "paid" : "free";
   const platformFee = plan === "paid" ? 3 : 7;
 
-  await supabase
+  const { data: tenant } = await supabase
     .from("tenants")
     .update({
       plan,
       platform_fee_pct: platformFee,
       stripe_subscription_id: plan === "paid" ? sub.id : null,
     })
-    .eq("stripe_subscription_id", sub.id);
+    .eq("stripe_subscription_id", sub.id)
+    .select("name, contact_email")
+    .maybeSingle();
+
+  if (plan === "paid" && tenant?.contact_email) {
+    await sendSubscriptionUpgradedEmail({
+      email: tenant.contact_email,
+      businessName: tenant.name,
+    });
+  }
 }
