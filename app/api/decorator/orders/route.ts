@@ -81,8 +81,6 @@ export async function POST(req: NextRequest) {
   const { error: itemsError } = await serviceClient.from("order_items").insert(orderItems);
   if (itemsError) return NextResponse.json({ error: itemsError.message }, { status: 500 });
 
-  const expectedDelivery = new Date();
-  expectedDelivery.setDate(expectedDelivery.getDate() + 14);
   await sendOrderConfirmationEmail({
     orderId: order.id,
     customerEmail: customer_email,
