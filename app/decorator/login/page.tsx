@@ -7,8 +7,6 @@ import { useRouter } from "next/navigation";
 import { createClient } from "@/lib/supabase/client";
 import toast from "react-hot-toast";
 
-const ADMIN_EMAIL = "info@zillions.ca";
-
 export default function LoginPage() {
   const router = useRouter();
   const [loading, setLoading] = useState(false);
@@ -26,12 +24,6 @@ export default function LoginPage() {
       if (error) throw error;
 
       const user = data.user;
-
-      // Admin routes to admin dashboard
-      if (user?.email === ADMIN_EMAIL) {
-        router.push("/admin");
-        return;
-      }
 
       // Check if user is a decorator (owns a tenant)
       const { data: tenant } = await supabase
