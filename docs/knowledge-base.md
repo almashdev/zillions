@@ -1,7 +1,7 @@
 # Zillions knowledge base
 
 Read this at the start of every session. It says what the business is, what is built, where things live and what is next.
-Updated at the end of each release. Last update: 2026-11-13, R1 built (see "R1 status"); next is R2.
+Updated at the end of each release. Last update: 2026-11-13, R1 built, R2 part 1 (staff quotes) built; next is the rest of R2 (see "R2 status").
 
 ## The business
 
@@ -30,6 +30,7 @@ Production, Finance; Supplier; White-label brand owner; Customer.
 | Sessions | `src/server/session.ts`: customers (email link, cookie `zil_session`), staff (hub SSO, kit session cookie) |
 | Pricing engine | `src/lib/pricing/` (engine, matrices as defaults, `line.ts` = a cart line in cents). Price tables are the `pricing` setting |
 | Checkout | `src/server/checkout.ts` (server pricing), `/api/checkout`, `/api/checkout/quote`, `/api/webhooks/stripe`, `app.order_create`, `app.stripe_event_apply` |
+| Quotes | `db/migrations/0017_quotes.sql`, `src/server/quotes.ts`, `src/server/quote-actions.ts`, `src/features/quotes/`, `/q/<token>`, `/api/quote/{totals,approve,decline}`, `/staff/quotes` |
 | Emails | `emails/theme.ts` (the Zillions layout), `emails/templates.ts` (catalogue), `src/server/email.ts` (render jobs, outbox) |
 | Timed work | `src/server/tick.ts` (jobs), `POST /api/tick` with `TICK_SECRET` |
 | Internal API for the hub | `src/server/internal.ts`, `/internal/v1/*`, read models in `db/migrations/0012_internal_api.sql` |
@@ -42,11 +43,12 @@ Production, Finance; Supplier; White-label brand owner; Customer.
 `/`, `/catalog` (type, method, search), `/product/<slug>` (designer), `/cart`, `/checkout`, `/order/<token>`, `/quote`,
 `/contact`, `/bundles`, `/services` and four method pages, `/for-print-shops`, `/blog`, `/careers` (from the hub feed),
 `/cost` and `/cost/custom-<product>/<method>/<qty>` (189 pages), `/custom`, `/custom/<product>`, `/custom/<product>/<place>`
-and `/shipping`, `/shipping/<place>` (place pages are noindex until carrier rates exist), `/account/login`, `/account/orders`.
+and `/shipping`, `/shipping/<place>` (place pages are noindex until carrier rates exist), `/account/login`, `/account/orders`,
+`/q/<token>` (a customer's quote, by link only, noindex).
 
 ## Staff portal
 
-`/staff` (today, alerts), `/staff/orders`, `/staff/orders/<id>`, `/staff/leads`, `/staff/leads/<id>`, `/staff/visitors`, `/staff/guides`
+`/staff` (today, alerts), `/staff/orders`, `/staff/orders/<id>`, `/staff/leads`, `/staff/leads/<id>`, `/staff/quotes`, `/staff/quotes/new?lead=`, `/staff/quotes/<id>`, `/staff/customers`, `/staff/visitors`, `/staff/guides`
 for every staff role; `/admin/settings`, `/admin/seo`, `/admin/ops`, `/admin/audit` for Admin. Lists are newest first and refresh live
 (`src/features/staff/Live.tsx` polls `/api/live`). Production and Admin move orders along the flow; payments and refunds
 come only from the payment provider.
@@ -65,10 +67,10 @@ come only from the payment provider.
 
 ## R1 status (BUILD_PLAN "R1. Storefront MVP on the new platform", 376 inventory rows)
 
-Done and checked locally (CHECKS_LINE):
+Done and checked locally (`bash scripts/check-all.sh`: text check, lint, types, 146 unit tests, both import dry runs, 292 database assertions on a fresh database, generated types compared, production build, 113 smoke checks on the build, `npm audit --omit=dev`):
 
 - Import of the existing site into the new layout; security items 1 to 9 of EXISTING.md fixed (token file removed from the whole history, admin cookie gone, server pricing, order token, uploads, tenant headers, no open CORS, tenant map cached).
-- Sections 1, 2, 4: standalone build, 16 numbered migrations, RLS and grants with tests, schema marker and `/api/health`, minute tick, CI workflow file, env documentation, hosting note, generated database types (`npm run db:types`, compared in the combined check; `call()` only takes a function of that list).
+- Sections 1, 2, 4: standalone build, 19 numbered migrations, RLS and grants with tests, schema marker and `/api/health`, minute tick, CI workflow file, env documentation, hosting note, generated database types (`npm run db:types`, compared in the combined check; `call()` only takes a function of that list).
 - Section 3: server reports (backup age, restore test, disk, watchdog with self-heal restart) through `infra/zillions-ops.sh` to `/api/ops/heartbeat`; `app.ops_watch` emails the team on a failed, old or missing report and on recovery; daily usage; Admin > Server. The Almash platform makes the backups and restore tests themselves.
 - Section 5 and 6: nonce CSP and headers, cross-site write guard, rate limits on every visitor write, upload byte checks, webhook signature checks, audit log, hub SSO, customer email-link sign-in, break-glass admin (`/staff/break-glass`, off unless `BREAK_GLASS=1`; set with `scripts/break-glass.mjs`).
 - Section 7 and 8: one staff portal on the shared UI kit (`src/features/staff/kit.ts`, `portal.css`), role checks in the database, live lists, guides in the portal (`/staff/guides` renders `docs/guides/*.md`; `admin-*.md` for Admin only).
@@ -89,6 +91,25 @@ Left from R1 (needs a live server, a live source or another team):
 4. The legal list of 444 Ontario municipalities when the shared place set is published (today: GeoNames populated places).
 5. The kit style sheet covers only part of the portal classes; `src/features/staff/portal.css` fills the rest and should move into the kit.
 
+## R2 status (BUILD_PLAN "R2. Quotes, order flow and customer portal", 189 inventory rows)
+
+Built and checked locally, part 1 (staff quotes):
+
+- Quote request > one staff quote > the customer approves with a shipping address and pays on the hosted payment page; decline with a reason; withdraw; send again.
+- Reminder before the last days; expiry tells the customer and returns the lead to the list as new with its history (tick job `quotes`).
+- An order made from a quote has lines with no product and no colour (`product_id` null); it follows the same payment webhook and status flow as a cart order.
+- `payForOrder` in `src/server/checkout.ts` is the one way to open the payment page of an unpaid order.
+
+Part 2: `/staff/customers` (search for every role, CSV import for Admin through `admin_do:customers_import`, `src/lib/csv.ts`); a quote for someone who is not a lead (`/staff/quotes/new` with no lead). Kit 0.1.2 vendored: email routed by category (migration 0019).
+
+Next in R2, in this order:
+
+1. Order page in sections (items, artwork, proof, payment, shipping, messages) and artwork approval sign-off with the document store.
+2. Refunds with role limits and no self-approval (with the money step-up), pay links, manual payments, disputes, overdue chase.
+3. Customer portal: proofs, reorder, documents, profile, delete my account.
+4. Manual orders without a quote (today a manual order is a quote the customer approves).
+5. Change requests and cancellations, staff digests, the reminders engine, the remaining emails of the R2 list.
+
 ## Adapters and their test doubles
 
 | Outside service | Adapter | Test double (env, refused in production) |
@@ -105,3 +126,4 @@ Left from R1 (needs a live server, a live source or another team):
 | Release | Date | State | Notes |
 |---|---|---|---|
 | R1 | 2026-11-13 | Built and checked locally; browser tests written for CI; not deployed (no server or GitHub connection yet) | `docs/releases/r1.md` |
+| R2 | 2026-11-13 | Part 1 (staff quotes) built and checked locally; the rest is listed under "R2 status" | `docs/releases/r2.md` |

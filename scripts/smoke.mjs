@@ -163,6 +163,42 @@ try {
   check('live visitors page opens for staff', (await get('/staff/visitors')).status === 200);
   check('admin settings and audit open for an admin', (await get('/admin/settings')).status === 200 && (await get('/admin/audit')).status === 200);
 
+  // ---- R2: a staff quote for the lead, approved and paid by the customer through the link
+  const { default: postgres } = await import('postgres');
+  const sql = postgres(DB, { max: 1, onnotice: () => {} });
+  const doorDo = async (name, p) => (await sql.unsafe('select app.door($1, $2, $3, $4, $5) as r', [STAFF_ID, 'aal2', 'staff_do', name, p]))[0].r;
+  const qSaved = await doorDo('quote_save', { lead: leadId, lines: [{ description: 'Heavy hoodie, left chest logo', print_method: 'embroidery', quantity: 50, unit_cents: 3200, setup_cents: 9000 }], discount_cents: 1000 });
+  await doorDo('quote_send', { id: qSaved.id });
+  const qTok = (await sql.unsafe('select app.quote_detail($1) as r', [qSaved.id]))[0].r.token;
+  await sql.end();
+  const qPage = await (await fetch(`${BASE}/q/${qTok}`)).text();
+  check('the customer opens the quote by its link', qPage.includes(qSaved.number) && qPage.includes('Heavy hoodie, left chest logo') && qPage.includes('Approve and pay'));
+  check('the quote page is closed to search engines and to the edge cache', /noindex/.test((await fetch(`${BASE}/q/${qTok}`)).headers.get('x-robots-tag') ?? '') && !(await fetch(`${BASE}/q/${qTok}`)).headers.get('cdn-cache-control'));
+  check('an unknown quote link answers 404', (await fetch(`${BASE}/q/${'0'.repeat(48)}`)).status === 404);
+  const qTot = await (await post('/api/quote/totals', { token: qTok, province: 'ON' })).json();
+  check('the quote totals add shipping and Ontario tax', qTot.ok && qTot.totals.subtotal_cents === 169000 && qTot.totals.tax_cents === Math.round((169000 - 1000 + qTot.totals.shipping_cents) * 0.13), JSON.stringify(qTot));
+  const qMiss = await post('/api/quote/approve', { token: qTok, address: { city: 'Toronto' } });
+  check('approving without the address lists what is missing', qMiss.status === 422 && (await qMiss.json()).missing.length >= 2);
+  const qOk = await (await post('/api/quote/approve', { token: qTok, name: 'Quinn Example', address: { line1: '100 Example St', city: 'Toronto', province: 'ON', postal_code: 'M5V 2T6' } })).json();
+  check('approving makes the order and opens the payment page', qOk.ok && /\/checkout\/test-pay\?token=[0-9a-f]{48}$/.test(qOk.payUrl ?? ''), JSON.stringify(qOk).slice(0, 200));
+  const qAgain = await (await post('/api/quote/approve', { token: qTok })).json();
+  check('an approved, unpaid quote reopens the same payment page', qAgain.ok && qAgain.payUrl === qOk.payUrl);
+  const qPayTok = new URL(qOk.payUrl).searchParams.get('token');
+  const qPayPage = await (await get(`/checkout/test-pay?token=${qPayTok}`)).text();
+  const qAction = /name="\$ACTION_ID_([0-9a-f]+)"/.exec(qPayPage)?.[1];
+  const qForm = new FormData(); qForm.append(`$ACTION_ID_${qAction}`, ''); qForm.append('token', qPayTok); qForm.append('outcome', 'pay');
+  const qPaid = await fetch(`${BASE}/checkout/test-pay?token=${qPayTok}`, { method: 'POST', body: qForm, redirect: 'manual', headers: { origin: BASE, 'sec-fetch-site': 'same-origin' } });
+  check('the test payment settles the quote order', [302, 303, 307].includes(qPaid.status) && (qPaid.headers.get('location') ?? '').includes(`/order/${qPayTok}`), `${qPaid.status} action=${qAction}`);
+  check('the quote page then points to the paid order', (await (await fetch(`${BASE}/q/${qTok}`)).text()).includes('Follow your order'));
+  const qList = await (await get('/staff/quotes')).text();
+  check('staff see the approved quote in the list', qList.includes(qSaved.number) && qList.includes('data-status="approved"'));
+  check('the quote page of staff shows the paid order', (await (await get(`/staff/quotes/${qSaved.id}`)).text()).includes('(paid)'));
+  check('a declined-after-approval try is refused', (await post('/api/quote/decline', { token: qTok, reason: 'late' })).status === 409);
+  check('the quote job runs', (await tick('quotes')).ok);
+  const custPage = await (await get('/staff/customers?q=quinn')).text();
+  check('staff search the customers; an admin sees the import', custPage.includes('data-testid="customers"') && custPage.includes('quinn@example.test') && custPage.includes('Import customers'));
+  check('a quote can be started for someone who is not a lead', (await (await get('/staff/quotes/new')).text()).includes('Who the quote is for'));
+
   // ---- the rest of R1: kit portal pages, guides, texts box, server reports, search, edge cache, emergency sign-in
   const guidesPage = await (await get('/staff/guides')).text();
   check('the guides list shows the staff guides', guidesPage.includes('Leads (Staff portal)') && guidesPage.includes('/staff/guides/staff-texts'));
