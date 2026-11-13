@@ -2,7 +2,7 @@ import { call } from '@/server/db';
 import { allowed, callerKey } from '@/server/session';
 import { body, dbRefusal, json, refuse, str, tooMany } from '@/server/http';
 
-// The discount game (from CarmaCars 0069 and 0081): the database draws the prize before the game is shown and makes the
+// The discount game (ported, see db/migrations/0009_leads_games.sql): the database draws the prize before the game is shown and makes the
 // code on the claim. One play a day per visitor, one code per email address.
 export async function POST(req: Request) {
   const b = await body(req, 4000);

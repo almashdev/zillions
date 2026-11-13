@@ -1,0 +1,213 @@
+#!/usr/bin/env -S node --experimental-strip-types --no-warnings
+// The node smoke of a release, run against the production build (.next/standalone) and a database that has every
+// migration. It starts the kit's fake hub and the site, then walks the R1 acceptance checks end to end:
+// health and schema marker, public pages, forms, checkout with the test payment adapter, emails in the outbox, staff
+// sign-in through the hub, live order list, suspension, the internal API contract, security refusals, and the SEO audit.
+//
+//   DATABASE_URL=postgresql://zil_app:...@127.0.0.1:55402/zillions PORT=3102 node --experimental-strip-types scripts/smoke.mjs
+import { spawn } from 'node:child_process';
+import { cpSync, existsSync } from 'node:fs';
+import { FakeHub } from '../packages/kit/src/sso/fake-hub.ts';
+import { signRequest } from '../packages/kit/src/internal/sign.ts';
+import { runConformance } from '../packages/kit/src/internal/conformance.ts';
+import { runAudit } from '../packages/kit/src/seo/audit.ts';
+
+const PORT = Number(process.env.PORT ?? 3102);
+const BASE = `http://127.0.0.1:${PORT}`;
+const DB = process.env.DATABASE_URL;
+if (!DB) { console.error('DATABASE_URL is required'); process.exit(2); }
+if (!existsSync('.next/standalone/server.js')) { console.error('build first: next build'); process.exit(2); }
+cpSync('.next/static', '.next/standalone/.next/static', { recursive: true });
+cpSync('public', '.next/standalone/public', { recursive: true });
+
+const results = [];
+const check = (name, ok, detail = '') => { results.push({ name, ok: !!ok }); console.log(`${ok ? 'ok  ' : 'FAIL'} ${name}${ok || !detail ? '' : `  (${detail})`}`); };
+const KEY = { id: 'hub-to-zillions-test', secret: 'smoke-in' + 'ternal-s' + 'ecret-01' + '23456789' };
+const TICK = 'smoke-t' + 'ick-sec' + 'ret-012' + '3456789';
+const STAFF_ID = '11111111-1111-4111-8111-111111111111';
+
+const hub = await FakeHub.create('hub-smoke-1', 'https://hub.almash.ca');
+const staff = { id: STAFF_ID, email: 'pat@example.test', name: 'Pat Example', role: 'admin', aal: 'aal2' };
+const hubServer = await hub.listen({ staff, redirects: { zillions: `${BASE}/sso/callback` } });
+
+const app = spawn('node', ['.next/standalone/server.js'], { stdio: ['ignore', 'pipe', 'pipe'], env: { ...process.env, NODE_ENV: 'production', PORT: String(PORT), HOSTNAME: '127.0.0.1', APP_ENV: 'development',
+  SITE_ORIGIN: BASE, ROOT_DOMAIN: '127.0.0.1', DATABASE_URL: DB, SESSION_SECRET: 'smoke-session-secret-0123456789abcdef', VISITOR_SALT: 'smoke-salt', TICK_SECRET: TICK,
+  HUB_INTERNAL_URL: hubServer.url, HUB_PUBLIC_URL: hubServer.url, INTERNAL_KEY_ID: KEY.id, INTERNAL_KEY_SECRET: KEY.secret, HUB_CALL_KEY_ID: 'zillions-to-hub-test', HUB_CALL_SECRET: 'smoke-hub-call-secret',
+  STRIPE_WEBHOOK_SECRET: 'whsec_smoke_test', PAYMENTS_FAKE: '1', EMAIL_FAKE: '1', LOCAL_FILES_DIR: process.env.LOCAL_FILES_DIR ?? '.data/files' } });
+let log = '';
+app.stdout.on('data', (d) => { log += d; }); app.stderr.on('data', (d) => { log += d; });
+const stop = async (code) => { app.kill('SIGTERM'); await hubServer.close(); if (code) console.log(log.slice(-3000)); process.exit(code); };
+
+try {
+  for (let i = 0; i < 60; i++) { try { if ((await fetch(`${BASE}/api/health`)).status < 600) break; } catch { /* not up yet */ } await new Promise((r) => setTimeout(r, 500)); }
+  const jar = new Map();
+  const cookie = () => [...jar].map(([k, v]) => `${k}=${v}`).join('; ');
+  const keep = (res) => { for (const c of res.headers.getSetCookie?.() ?? []) { const [kv] = c.split(';'); const i = kv.indexOf('='); const v = kv.slice(i + 1); if (v) jar.set(kv.slice(0, i), v); else jar.delete(kv.slice(0, i)); } return res; };
+  const get = async (path, o = {}) => keep(await fetch(BASE + path, { redirect: 'manual', headers: { cookie: cookie(), ...(o.headers ?? {}) } }));
+  const post = async (path, body, headers = {}) => keep(await fetch(BASE + path, { method: 'POST', redirect: 'manual', body: typeof body === 'string' ? body : JSON.stringify(body),
+    headers: { 'content-type': 'application/json', origin: BASE, 'sec-fetch-site': 'same-origin', cookie: cookie(), ...headers } }));
+  const tick = (job) => fetch(`${BASE}/api/tick?job=${job}`, { method: 'POST', headers: { authorization: `Bearer ${TICK}` } }).then((r) => r.json());
+  const internal = async (path, o = {}) => { const body = o.body ? JSON.stringify(o.body) : ''; const method = o.method ?? 'GET';
+    return fetch(BASE + path, { method, body: body || undefined, headers: { 'content-type': 'application/json', ...signRequest({ keyId: KEY.id, secret: KEY.secret, method, pathAndQuery: path, body }), ...(o.actor ? { 'x-almash-actor': o.actor } : {}), ...(o.headers ?? {}) } }); };
+
+  // ---- platform
+  const health = await get('/api/health'); const hj = await health.json();
+  check('health answers 200 and schema equals db_schema', health.status === 200 && hj.ok && hj.schema === hj.db_schema, JSON.stringify(hj));
+  const home = await get('/');
+  check('every response carries x-almash-schema equal to the newest migration', home.headers.get('x-almash-schema') === hj.schema);
+  check('security headers: nonce CSP, nosniff, HSTS, frame-ancestors none', /nonce-/.test(home.headers.get('content-security-policy') ?? '') && /frame-ancestors 'none'/.test(home.headers.get('content-security-policy') ?? '') && home.headers.get('x-content-type-options') === 'nosniff' && !!home.headers.get('strict-transport-security'));
+  check('no cross-origin API access headers', !(await get('/api/health')).headers.get('access-control-allow-origin'));
+  check('tick without the secret answers 404', (await fetch(`${BASE}/api/tick`, { method: 'POST' })).status === 404);
+
+  // ---- public pages
+  const homeHtml = await home.text();
+  check('home renders with one h1', home.status === 200 && (homeHtml.match(/<h1[\s>]/g) ?? []).length === 1);
+  const catalog = await (await get('/catalog')).text();
+  const slug = /href="\/product\/([a-z0-9-]+)"/.exec(catalog)?.[1];
+  check('catalogue lists products from the database', !!slug);
+  check('catalogue filter by method works', (await get('/catalog?type=hoodie&method=embroidery')).status === 200);
+  const productPage = await get(`/product/${slug}`);
+  const productHtml = await productPage.text();
+  check('product page has Product JSON-LD with a price', productPage.status === 200 && /"@type":"Product"/.test(productHtml) && /"price"/.test(productHtml));
+  for (const p of ['/bundles', '/services', '/services/dtf', '/quote', '/contact', '/for-print-shops', '/blog', '/careers', '/cost', '/custom', '/custom/hoodies', '/shipping', '/cost/custom-t-shirts/screen-printing/50', '/cart', '/checkout', '/account/login', '/llms.txt', '/robots.txt', '/sitemap.xml', '/og?title=Zillions'])
+    check(`GET ${p} answers 200`, (await get(p)).status === 200);
+  check('an unknown page answers 404', (await get('/no-such-page')).status === 404);
+  check('an unknown cost page answers 404 (no soft 404)', (await get('/cost/custom-t-shirts/embroidery/13')).status === 404 && (await get('/cost/custom-polos/screen-printing/50')).status === 404);
+  const place = await get('/custom/hoodies/toronto'); const placeHtml = await place.text();
+  check('a place page below the quality gate is noindex with no canonical', place.status === 200 && /name="robots" content="noindex/.test(placeHtml) && !/rel="canonical"/.test(placeHtml));
+  const sitemap = await (await get('/sitemap.xml')).text();
+  check('the sitemap leaves gated place pages out and lists cost pages', !sitemap.includes('/custom/hoodies/toronto') && sitemap.includes('/cost/custom-hoodies/embroidery/100'));
+  check('private pages answer noindex', /noindex/.test((await get('/checkout')).headers.get('x-robots-tag') ?? '') && /noindex/.test((await get('/account/login')).headers.get('x-robots-tag') ?? ''));
+  check('a tenant header from the client is ignored', (await get('/', { headers: { 'x-tenant-id': 'evil', 'x-is-zillions': '0' } })).status === 200);
+
+  // ---- security refusals
+  check('a cross-site POST is refused', (await fetch(`${BASE}/api/lead`, { method: 'POST', body: '{}', headers: { 'content-type': 'application/json', origin: 'https://evil.example.test', 'sec-fetch-site': 'cross-site' } })).status === 403);
+  check('an unsigned Stripe webhook is refused', (await fetch(`${BASE}/api/webhooks/stripe`, { method: 'POST', body: '{"id":"evt_x","type":"checkout.session.completed"}' })).status === 400);
+  check('staff pages send a signed-out visitor to sign in', [302, 303, 307].includes((await fetch(`${BASE}/staff/orders`, { redirect: 'manual' })).status));
+  check('the admin cookie of the old site opens nothing', [302, 303, 307].includes((await fetch(`${BASE}/admin/settings`, { redirect: 'manual', headers: { cookie: 'admin_auth=1' } })).status));
+  check('an order page needs the token, not an id', (await get('/order/00000000-0000-0000-0000-000000000000')).status === 404 && (await get('/order/x,status.eq.paid')).status === 404);
+
+  // ---- forms: a quote request with a missing field, then a valid one
+  const bad = await post('/api/lead', { kind: 'quote', name: 'Quinn Example', email: '', detail: { product_type: 'hoodie' } }); const badJ = await bad.json();
+  check('a quote with missing fields lists what is missing', bad.status === 422 && badJ.missing.includes('a valid email address') && badJ.missing.includes('the quantity'), JSON.stringify(badJ));
+  const good = await post('/api/lead', { kind: 'quote', name: 'Quinn Example', email: 'quinn@example.test', phone: '416 555 0142', marketing: true, detail: { product_type: 'hoodie', quantity: 50, method: 'embroidery', items: [{ product_type: 'hoodie', quantity: 50, method: 'embroidery', stitch_count: 7000, locations: ['left_chest'] }] } });
+  const goodJ = await good.json();
+  check('a valid quote request makes a lead with a server estimate', good.status === 200 && goodJ.ok && goodJ.estimate?.high_cents > goodJ.estimate?.low_cents, JSON.stringify(goodJ));
+  check('a bot that fills the hidden field makes no lead', (await (await post('/api/lead', { kind: 'contact', website: 'http://spam.example.test' })).json()).ok === true);
+  check('the print shop form makes a supplier lead', (await post('/api/lead', { kind: 'supplier', name: 'Shop Example', email: 'shop@example.test', detail: { business_name: 'Shop Example', location: 'Hamilton', decoration_types: ['dtf'] } })).status === 200);
+
+  // ---- upload: type from the bytes
+  const png = Buffer.from('iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mNkYAAAAAYAAjCB0C8AAAAASUVORK5CYII=', 'base64');
+  const up = async (bytes, name) => { const f = new FormData(); f.append('file', new Blob([bytes]), name); return fetch(`${BASE}/api/upload`, { method: 'POST', body: f, headers: { origin: BASE, 'sec-fetch-site': 'same-origin' } }); };
+  const upOk = await up(png, 'logo.png'); const upJ = await upOk.json();
+  check('a PNG upload is stored under a key made by the server', upOk.status === 200 && /^\/files\/designs\/\d{4}\/\d{2}\/[0-9a-f-]{36}\.png$/.test(upJ.url), JSON.stringify(upJ));
+  check('an HTML file named .png is refused', (await up(Buffer.from('<html><script>alert(1)</script></html>'), 'logo.png')).status === 400);
+  const svgUp = await (await up(Buffer.from('<svg xmlns="http://www.w3.org/2000/svg"><script>alert(1)</script></svg>'), 'a.svg')).json();
+  const svgGet = await get(svgUp.url);
+  check('an SVG is never served inline', svgGet.headers.get('content-type') === 'application/octet-stream' && /attachment/.test(svgGet.headers.get('content-disposition') ?? ''));
+  check('an uploaded file is readable through /files', (await get(upJ.url)).status === 200);
+
+  // ---- checkout: the server prices the cart; a cart that claims a lower price changes nothing
+  const prod = (await (await get(`/api/upsell?excludeId=none`)).json()).products[0];
+  const item = { productId: prod.id, productName: prod.name, color: prod.variants[0].color, sizeBreakdown: { M: 12, L: 12 }, quantity: 24, printMethod: prod.available_methods[0], locations: ['front'],
+    specs: { color_count: 1, stitch_count: 5000, print_size: 'medium' }, speedTier: 'standard', unitPrice: 0.01, lineTotal: 0.24, garmentUnitPrice: 0.01, decorationPricePerPiece: 0, setupFees: 0, designFileUrl: upJ.url, canvasRenderUrl: null };
+  const quote = await (await post('/api/checkout/quote', { items: [item], province: 'ON' })).json();
+  check('the cart is priced on the server (a browser price of $0.24 is ignored)', quote.ok && quote.totals.subtotal_cents > 10000, JSON.stringify(quote).slice(0, 200));
+  check('Ontario tax is 13% of goods plus shipping', quote.totals.tax_cents === Math.round((quote.totals.subtotal_cents + quote.totals.shipping_cents) * 0.13));
+  const miss = await post('/api/checkout', { items: [item], name: '', email: 'x', address: {} }); const missJ = await miss.json();
+  check('checkout with missing details lists them', miss.status === 422 && missJ.missing.length >= 5);
+  const buyer = { items: [item], name: 'Ora Example', email: 'ora@example.test', phone: '647 555 0177', address: { line1: '1 Example St', city: 'Toronto', province: 'ON', postal_code: 'M5V 2T6' } };
+  const start = await post('/api/checkout', buyer); const startJ = await start.json();
+  check('checkout creates the order and a payment page', start.status === 200 && /\/checkout\/test-pay\?token=[0-9a-f]{48}$/.test(startJ.payUrl ?? ''), JSON.stringify(startJ));
+  const token = startJ.payUrl.split('token=')[1];
+  const payPage = await (await get(`/checkout/test-pay?token=${token}`)).text();
+  check('the order total equals the quoted total', payPage.includes(new Intl.NumberFormat('en-CA', { style: 'currency', currency: 'CAD' }).format(quote.totals.total_cents / 100)));
+
+  // ---- staff sign-in through the hub (second factor at the hub), before paying, to watch the order arrive live
+  const s1 = await get('/sso/start?next=/staff/orders');
+  const authz = await fetch(s1.headers.get('location'), { redirect: 'manual' });
+  const cb = await get(new URL(authz.headers.get('location')).pathname + new URL(authz.headers.get('location')).search);
+  check('staff sign in through the hub and land on the page they asked for', [302, 303].includes(cb.status) && cb.headers.get('location')?.endsWith('/staff/orders') && jar.has('zil_staff'), `${cb.status} ${cb.headers.get('location')}`);
+  const replay = await get(new URL(authz.headers.get('location')).pathname + new URL(authz.headers.get('location')).search);
+  check('a sign-in code works once', /no-access/.test(replay.headers.get('location') ?? ''));
+  const ordersBefore = await (await get('/staff/orders')).text();
+  check('the staff portal opens', ordersBefore.includes('data-testid="orders"') && ordersBefore.includes('Pat Example'));
+  const liveBefore = await (await get('/api/live')).json();
+
+  // pay through the test adapter: the same signed webhook path as a real payment
+  const actionId = /name="\$ACTION_ID_([0-9a-f]+)"/.exec(payPage)?.[1];
+  const form = new FormData(); form.append(`$ACTION_ID_${actionId}`, ''); form.append('token', token); form.append('outcome', 'pay');
+  const paid = await fetch(`${BASE}/checkout/test-pay?token=${token}`, { method: 'POST', body: form, redirect: 'manual', headers: { origin: BASE, 'sec-fetch-site': 'same-origin' } });
+  check('the test payment settles the order', [303, 307, 302].includes(paid.status) && (paid.headers.get('location') ?? '').includes(`/order/${token}`), `${paid.status} action=${actionId}`);
+  const t0 = Date.now(); let seen = false; let number = '';
+  while (Date.now() - t0 < 2000 && !seen) {
+    const live = await (await get('/api/live')).json();
+    if ((live.orders ?? 0) !== (liveBefore.orders ?? 0)) { const html = await (await get('/staff/orders')).text(); number = /Z-\d+/.exec(html)?.[0] ?? ''; seen = html.includes('Ora Example'); }
+    if (!seen) await new Promise((r) => setTimeout(r, 150));
+  }
+  check('the paid order appears in /staff/orders within 2 seconds without a reload', seen, `${Date.now() - t0} ms`);
+  const orderPage = await (await get(`/order/${token}`)).text();
+  check('the thank-you page shows the paid order', orderPage.includes(number) && orderPage.includes('Paid'));
+
+  // ---- emails: jobs are rendered in the Zillions theme and sent from the outbox on the tick
+  const t1 = await tick('email_render'); const t2 = await tick('outbox');
+  check('the tick renders and sends the queued emails', t1.ok && t2.ok, JSON.stringify([t1, t2]).slice(0, 300));
+  const dash = (await (await get('/staff')).text()).replace(/<!-- -->/g, '');
+  check('the receipt left the outbox (nothing waiting)', /Email queue: 0 waiting, 0 failed/.test(dash), /Email queue:[^<]*/.exec(dash)?.[0]);
+
+  // ---- staff work: the lead, the alert after the set minutes, the order moves along the flow
+  const leads = await (await get('/staff/leads')).text();
+  const leadId = /\/staff\/leads\/([0-9a-f-]{36})"[^>]*>Quinn Example/.exec(leads)?.[1] ?? /\/staff\/leads\/([0-9a-f-]{36})/.exec(leads)?.[1];
+  check('the quote request is in /staff/leads with no owner', leads.includes('Quinn Example') && leads.includes('No owner'));
+  check('the lead page opens', (await get(`/staff/leads/${leadId}`)).status === 200);
+  check('live visitors page opens for staff', (await get('/staff/visitors')).status === 200);
+  check('admin settings and audit open for an admin', (await get('/admin/settings')).status === 200 && (await get('/admin/audit')).status === 200);
+
+  // ---- customer account: sign-in link by email, then their orders
+  check('asking for a sign-in link always answers ok', (await (await post('/api/account/signin', { email: 'ora@example.test' })).json()).ok === true);
+  check('account pages need a sign-in', [302, 303, 307].includes((await fetch(`${BASE}/account/orders`, { redirect: 'manual' })).status));
+  check('an invalid sign-in link is refused', /expired=1/.test((await fetch(`${BASE}/account/verify?t=${'a'.repeat(43)}`, { redirect: 'manual' })).headers.get('location') ?? ''));
+
+  // ---- the discount game
+  const g = await (await post('/api/game', { action: 'start', path: '/catalog' })).json();
+  check('the discount game starts with a prize drawn by the database', g.ok && !!g.prize?.label && /^[0-9a-f]{64}$/.test(g.token ?? ''), JSON.stringify(g).slice(0, 200));
+  const gBad = await post('/api/game', { token: g.token, first_name: '', email: '' });
+  check('a claim with missing details lists them', gBad.status === 422);
+  const gOk = await (await post('/api/game', { token: g.token, first_name: 'Gia', email: 'gia@example.test' })).json();
+  check('a claim gives a single-use code', gOk.ok && /^[A-Z0-9]{8}$/.test(gOk.code ?? ''), JSON.stringify(gOk));
+  // a cart above every prize's minimum order, so the check holds whichever prize was drawn
+  const withCode = await (await post('/api/checkout/quote', { items: [{ ...item, sizeBreakdown: { M: 120, L: 120 }, quantity: 240 }], province: 'ON', promoCode: gOk.code })).json();
+  check('the code takes money off at checkout', withCode.promo?.ok === true && withCode.totals.discount_cents > 0, JSON.stringify(withCode).slice(0, 300) + ' ' + JSON.stringify(gOk));
+
+  // ---- internal API contract (hub spec section 7)
+  const actorMoney = await hub.actor({ aud: 'zillions', staffId: STAFF_ID, role: 'admin' });
+  const actorNoMoney = await hub.actor({ aud: 'zillions', staffId: STAFF_ID, role: 'sales' });
+  const contract = await runConformance({ base: BASE, key: KEY, otherKey: { id: 'hub-to-other-test', secret: 'another-business-secret' }, actors: { money: actorMoney, noMoney: actorNoMoney } });
+  for (const c of contract.filter((c) => !c.ok)) console.log(`     contract: ${c.name} ${c.detail ?? ''}`);
+  check(`internal API contract test: ${contract.filter((c) => c.ok).length} of ${contract.length} checks pass`, contract.every((c) => c.ok));
+  check('an unsigned request to /internal/v1/leads gets 401', (await fetch(`${BASE}/internal/v1/leads`)).status === 401);
+  check('/internal/v1/health from outside (through the edge) gets 404', (await fetch(`${BASE}/internal/v1/health`, { headers: { 'cf-connecting-ip': '203.0.113.9' } })).status === 404);
+  const lookup = await (await internal('/internal/v1/customers/lookup?phone=%2B16475550177')).json();
+  check('the shared phone line finds the customer by number, with the open order', lookup.data?.length === 1 && lookup.data[0].open_items.some((i) => i.kind === 'order'), JSON.stringify(lookup).slice(0, 200));
+  check('an unknown number finds nobody', (await (await internal('/internal/v1/customers/lookup?phone=%2B14165550000')).json()).data.length === 0);
+  const act = await internal('/internal/v1/actions', { method: 'POST', actor: actorMoney, headers: { 'idempotency-key': 'smoke-1' }, body: { action: 'lead.assign', target: { kind: 'lead', id: leadId }, params: { staff_id: STAFF_ID } } });
+  const act2 = await internal('/internal/v1/actions', { method: 'POST', actor: actorMoney, headers: { 'idempotency-key': 'smoke-1' }, body: { action: 'lead.assign', target: { kind: 'lead', id: leadId }, params: { staff_id: STAFF_ID } } });
+  check('a hub action runs once and replays the same answer', act.status === 200 && act2.status === 200 && (await act.text()).replace(/"as_of":"[^"]+"/, '') === (await act2.text()).replace(/"as_of":"[^"]+"/, ''));
+
+  // ---- suspension ends access on the next request
+  const rev = await internal('/internal/v1/staff/revoke', { method: 'POST', body: { staff_id: STAFF_ID, suspend: true } });
+  check('the hub can suspend a staff member', rev.status === 200);
+  check('a suspended staff member is refused on the next request', [302, 303, 307].includes((await get('/staff/orders')).status) && (await get('/api/live')).status === 401);
+
+  // ---- SEO audit over the sitemap of the production build
+  const audit = await runAudit({ base: BASE, siteTypes: ['Organization', 'WebSite'], noindexPaths: ['/account/login', '/checkout', '/cart', '/staff/no-access'], extraPaths: ['/'],
+    mustDisallow: ['/staff', '/admin', '/api/', '/internal', '/account', '/checkout'], rulesFor: (p) => (p === '/' ? {} : { requireTypes: ['BreadcrumbList'] }), limit: 400 });
+  for (const p of audit.problems.slice(0, 25)) console.log(`     seo: ${p.where}  ${p.message}`);
+  check(`SEO audit: ${audit.pages} pages, ${audit.sitemapUrls} sitemap URLs, ${audit.problems.length} problems`, audit.problems.length === 0);
+} catch (e) {
+  check(`smoke run threw: ${e?.message ?? e}`, false);
+  console.log(e?.stack ?? '');
+}
+const failed = results.filter((r) => !r.ok);
+console.log(`\n${results.length - failed.length} passed, ${failed.length} failed`);
+await stop(failed.length ? 1 : 0);

@@ -270,7 +270,7 @@ function ItemForm({
         <div className="bg-brand-grey px-4 py-2.5 flex items-center justify-between">
           <span className="font-subheading text-xs uppercase tracking-wide text-brand-black/50">Est. for this item</span>
           <span className="font-display text-lg tracking-widest text-brand-red">
-            {formatPrice(est.low)} – {formatPrice(est.high)}
+            {formatPrice(est.low)} to {formatPrice(est.high)}
           </span>
         </div>
       )}
@@ -429,7 +429,7 @@ export default function QuotePage() {
               <p className="label-red mb-1">Total Estimate ({items.length} item{items.length > 1 ? "s" : ""})</p>
               <p className="font-display text-3xl tracking-widest text-brand-red">
                 {totalEstimate.low > 0
-                  ? `${formatPrice(totalEstimate.low)} – ${formatPrice(totalEstimate.high)}`
+                  ? `${formatPrice(totalEstimate.low)} to ${formatPrice(totalEstimate.high)}`
                   : "-"}
               </p>
               <p className="font-body text-xs text-brand-black/30 mt-0.5">±15% of final quote</p>

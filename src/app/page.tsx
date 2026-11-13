@@ -107,9 +107,10 @@ export default async function HomePage() {
         <div className="relative z-20">
           <p className="label-red text-brand-red mb-4">Waterloo&apos;s Custom Merch House</p>
           {tenant.is_zillions ? (
-            <div className="flex justify-center mb-6">
-              <Image src="/zillions-logo-white.png" alt="Zillions" width={320} height={80} className="h-20 w-auto" />
-            </div>
+            <h1 className="flex justify-center mb-6">
+              <Image src="/zillions-logo-white.png" alt="" width={320} height={80} className="h-20 w-auto" priority />
+              <span className="sr-only">Zillions: custom merch, printed to order</span>
+            </h1>
           ) : (
             <h1 className="font-display text-7xl md:text-9xl tracking-widest leading-none mb-6">
               {tenant.name}

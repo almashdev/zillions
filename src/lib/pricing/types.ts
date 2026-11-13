@@ -6,7 +6,7 @@ export type PrintSize = "small" | "medium" | "large" | "custom";
 
 export interface ScreenPrintConfig {
   method: "screen_print";
-  colorCount: number;           // 1–6
+  colorCount: number;           // 1 to 6
   locations: PrintLocation[];
   printSize: PrintSize;
   quantity: number;
@@ -14,11 +14,11 @@ export interface ScreenPrintConfig {
 
 export interface EmbroideryConfig {
   method: "embroidery";
-  stitchCount: number;          // 5000–10000+
+  stitchCount: number;          // 5000 to 10000+
   locations: PrintLocation[];
   printSize: PrintSize;
   quantity: number;
-  threadColors?: number;        // 1–8+; affects per-piece surcharge
+  threadColors?: number;        // 1 to 8+; affects per-piece surcharge
 }
 
 export interface DTFConfig {

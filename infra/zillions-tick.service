@@ -1,0 +1,8 @@
+# The minute tick: every timed rule and outside call of Zillions runs from this one call.
+# TICK_SECRET comes from the app's environment file on the server.
+[Unit]
+Description=Zillions minute tick
+[Service]
+Type=oneshot
+EnvironmentFile=/etc/almash/zillions.env
+ExecStart=/usr/bin/curl -fsS -m 50 -X POST -H "Authorization: Bearer ${TICK_SECRET}" http://127.0.0.1:${ZILLIONS_PORT}/api/tick

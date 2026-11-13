@@ -12,7 +12,7 @@ describe("fixed pages", () => {
     expect(new Set(STATIC_PAGES.map((p) => p.title)).size).toBe(STATIC_PAGES.length);
     expect(new Set(STATIC_PAGES.map((p) => p.description)).size).toBe(STATIC_PAGES.length);
   });
-  test("copy has no long dashes", () => { for (const p of STATIC_PAGES) expect(p.title + p.description).not.toMatch(/[–—]/); });
+  test("copy has no long dashes", () => { for (const p of STATIC_PAGES) expect(p.title + p.description).not.toMatch(/[\u2013\u2014]/); });
 });
 
 describe("cost pages (ZI6)", () => {
