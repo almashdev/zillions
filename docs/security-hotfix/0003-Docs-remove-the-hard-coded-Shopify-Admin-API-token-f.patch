@@ -1,0 +1,31 @@
+From 50697ae39ce19c4aa59bcc5abc95558f737c6acd Mon Sep 17 00:00:00 2001
+From: Claude <noreply@anthropic.com>
+Date: Fri, 13 Nov 2026 04:00:35 -0500
+Subject: [PATCH 3/3] Docs: remove the hard-coded Shopify Admin API token from
+ PROJECT.md
+
+The token stays in git history. It must be revoked in Shopify; the new
+one belongs only in the hosting secrets.
+
+Co-Authored-By: Claude Fable 5.2 <noreply@anthropic.com>
+Claude-Session: https://claude.ai/code/session_01YMhTSmStG6DS7r3LoaZBec
+---
+ PROJECT.md | 2 +-
+ 1 file changed, 1 insertion(+), 1 deletion(-)
+
+diff --git a/PROJECT.md b/PROJECT.md
+index 08c194f..74c5823 100644
+--- a/PROJECT.md
++++ b/PROJECT.md
+@@ -435,7 +435,7 @@ Adding a new decorator = inserting one row into the Supabase tenants table. Zero
+ While the full platform is being built, there is an existing Shopify store at zillionsofficial.myshopify.com (zillions.ca) that was built as Phase 1. It has:
+ 
+ - Theme: Parallax 3.3.2 (theme ID: 13635420203)
+-- Admin API token: shpat_REMOVED_FROM_HISTORY
++- Admin API token: removed from this file. The old token is still in git history: revoke it in Shopify and keep the new one only in the hosting secrets.
+ - Custom theme with sections: header, hero, story, services, categories, upsell, footer
+ - 8 custom page templates: start-order, get-a-quote, our-story, screen-printing, embroidery, dtf-printing, dtg-printing, print-on-demand
+ - 5 collections: t-shirts, hoodies, hats, tote-bags, accessories
+-- 
+2.43.0
+
