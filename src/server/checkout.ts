@@ -104,15 +104,19 @@ export async function startCheckout(rawItems: unknown, b: Buyer, origin: string)
     tenant_id: b.tenantId ?? null, name: b.name, email: b.email, phone: b.phone ?? null, speed_tier: cart.speedTier, notes: b.notes ?? null, promo_code: b.promoCode?.trim() || null,
     shipping_address: { ...b.address, country: 'CA' }, items: cart.items, expected_from: win.from, expected_to: win.to
   });
-  const success = `${origin}/order/${order.token}?paid=1`, cancel = `${origin}/checkout?order=${order.number}`;
+  return { order, payUrl: await payForOrder(order, b.email, origin, `${origin}/checkout?order=${order.number}`) };
+}
+
+/** The hosted payment page of an unpaid order (a cart checkout, or an approved quote). Returns where to send the browser. */
+export async function payForOrder(order: Pick<Order, 'id' | 'number' | 'token' | 'total_cents'>, email: string, origin: string, cancelUrl: string): Promise<string> {
   if (env.paymentsFake) {
     await call('order_set_session', order.id, `cs_fake_${order.id}`);
-    return { order, payUrl: `${origin}/checkout/test-pay?token=${order.token}` };
+    return `${origin}/checkout/test-pay?token=${order.token}`;
   }
   const cfg = stripeConfig();
-  if (!cfg) throw new CartProblem('Online payment is not set up yet. Send a quote request and we will take your order by hand.');
-  const s = await checkoutSession(cfg, { amountCents: order.total_cents, currency: 'cad', name: `Zillions order ${order.number}`, successUrl: success, cancelUrl: cancel, reference: order.id, email: b.email });
+  if (!cfg) throw new CartProblem('Online payment is not set up yet. Reply to our email and we will take your payment by hand.');
+  const s = await checkoutSession(cfg, { amountCents: order.total_cents, currency: 'cad', name: `Zillions order ${order.number}`, successUrl: `${origin}/order/${order.token}?paid=1`, cancelUrl, reference: order.id, email });
   if (!s.ok) throw new CartProblem('The payment page could not be opened. Try again in a minute.');
   await call('order_set_session', order.id, s.data.id);
-  return { order, payUrl: s.data.url };
+  return s.data.url;
 }

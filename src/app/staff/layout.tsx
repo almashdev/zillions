@@ -16,7 +16,7 @@ export default async function StaffLayout({ children }: { children: React.ReactN
   if (path === "/staff/no-access" || path === "/staff/break-glass") return <>{children}</>;
   const staff = await currentStaff();
   if (!staff) redirect(`/sso/start?next=${encodeURIComponent(path)}`);
-  const nav = [["/staff", "Today"], ["/staff/orders", "Orders"], ["/staff/leads", "Leads"], ["/staff/visitors", "Visitors"], ["/staff/guides", "Guides"], ...(staff.role === "admin" ? [["/admin/settings", "Settings"], ["/admin/seo", "Search"], ["/admin/ops", "Server"], ["/admin/audit", "Audit log"]] : [])] as const;
+  const nav = [["/staff", "Today"], ["/staff/orders", "Orders"], ["/staff/leads", "Leads"], ["/staff/quotes", "Quotes"], ["/staff/customers", "Customers"], ["/staff/visitors", "Visitors"], ["/staff/guides", "Guides"], ...(staff.role === "admin" ? [["/admin/settings", "Settings"], ["/admin/seo", "Search"], ["/admin/ops", "Server"], ["/admin/audit", "Audit log"]] : [])] as const;
   return (
     <div className="min-h-screen bg-brand-grey">
       <header className="bg-brand-black text-white">

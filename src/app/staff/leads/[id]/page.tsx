@@ -4,6 +4,9 @@ import { Act } from "@/features/staff/Act";
 import { Live } from "@/features/staff/Live";
 import { needStaff, read, when } from "@/features/staff/need";
 import { TextBox } from "@/features/staff/TextBox";
+import { Badge } from "@/features/staff/kit";
+import { cad } from "@/features/orders/OrderSummary";
+import type { StaffQuote } from "@/server/quotes";
 import { KIND, type Lead } from "../page";
 
 export const metadata = { title: "Lead" };
@@ -14,6 +17,9 @@ export default async function StaffLead({ params }: { params: Promise<{ id: stri
   const staff = await needStaff();
   const [l, team] = /^[0-9a-f-]{36}$/.test(id) ? await Promise.all([read<Lead>(staff, "staff_read", "lead", { id }), read<Array<{ id: string; name: string; active: boolean }>>(staff, "staff_read", "staff")]) : [null, null];
   if (!l) notFound();
+  const quotes = (await read<{ rows: StaffQuote[] }>(staff, "staff_read", "quotes", { lead: l.id }))?.rows ?? [];
+  const openQuote = quotes.find((q) => q.status === "draft" || q.status === "sent");
+  const mayQuote = ["admin", "sales", "support"].includes(staff.role);
   const detail = Object.entries(l.detail).filter(([, v]) => v !== null && v !== "" && typeof v !== "object");
   return (
     <>
@@ -37,6 +43,14 @@ export default async function StaffLead({ params }: { params: Promise<{ id: stri
             <Act action="lead_status" label="Set status" tone="plain" fields={{ id: l.id }} done="Status changed.">
               <label className="font-body text-sm">Status<br /><select name="status" className={input} defaultValue={l.status}>{["new", "contacted", "won", "lost", "spam"].map((s) => <option key={s} value={s}>{s}</option>)}</select></label>
             </Act>
+          </section>
+          <section className="bg-white border border-brand-grey-dark p-5">
+            <h2 className="text-xl mb-3">Quotes</h2>
+            {quotes.length === 0 ? <p className="font-body text-sm mb-3">No quote yet.</p> : (
+              <ul className="flex flex-col gap-2 font-body text-sm mb-3">{quotes.map((q) => <li key={q.id} className="flex flex-wrap items-center justify-between gap-2 border-t border-brand-grey-dark pt-2"><Link href={`/staff/quotes/${q.id}`} className="underline font-semibold">{q.number}</Link><span>{cad(q.subtotal_cents - q.discount_cents)}</span><Badge s={q.status} /></li>)}</ul>
+            )}
+            {mayQuote && !openQuote && l.email && <Link href={`/staff/quotes/new?lead=${l.id}`} className="inline-flex items-center h-11 px-4 bg-brand-red text-white font-subheading font-semibold uppercase tracking-widest text-xs">Make a quote</Link>}
+            {mayQuote && !l.email && <p className="font-body text-sm">Add an email address to send a quote.</p>}
           </section>
           <TextBox staff={staff} kind="lead" id={l.id} hasPhone={!!l.phone} />
           <section className="bg-white border border-brand-grey-dark p-5">

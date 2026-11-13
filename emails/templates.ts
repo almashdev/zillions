@@ -22,6 +22,15 @@ function orderRows(v: V): Array<[string, string]> {
   rows.push(['Shipping', s(v.shipping)], ['Tax', s(v.tax)], ['Total', s(v.total)]);
   return rows;
 }
+const quoteLink = (v: V, c: Ctx) => `${c.origin}/q/${s(v.quote_token)}`;
+function quoteRows(v: V): Array<[string, string]> {
+  const items = Array.isArray(v.items) ? (v.items as Array<{ name?: string; detail?: string; total?: string }>) : [];
+  const rows: Array<[string, string]> = items.map((i) => [`${s(i.name)} (${s(i.detail)})`, s(i.total)]);
+  rows.push(['Subtotal', s(v.subtotal)]);
+  if (s(v.discount)) rows.push(['Discount', `-${s(v.discount)}`]);
+  rows.push(['Total before shipping and tax', s(v.total_before_tax)]);
+  return rows;
+}
 const orderLink = (v: V, c: Ctx) => `${c.origin}/order/${s(v.order_token)}`;
 const leadLink = (v: V, c: Ctx) => `${c.origin}/staff/leads/${s(v.lead_id)}`;
 
@@ -81,6 +90,41 @@ export const TEMPLATES: Record<string, Template> = {
     build: (v, c) => ({ subject: 'Your Zillions discount code', preheader: `${s(v.prize)}. Valid until ${s(v.expires)}.`,
       blocks: [h('You won'), p(hi(v)), p(`Here is your code for ${s(v.prize)}.`), { kind: 'code', text: s(v.code) },
         p(`Enter it at checkout. It works once and is valid until ${s(v.expires)}.`), button('Start your order', `${c.origin}/catalog`)] })
+  },
+  customer_quote_ready: {
+    trigger: 'Staff send a quote', category: 'transactional',
+    build: (v, c) => ({ subject: `Your Zillions quote ${s(v.quote_number)}`, preheader: `${s(v.total_before_tax)} before shipping and tax. Open until ${s(v.expires)}.`,
+      blocks: [h('Your quote is ready'), p(hi(v)), p(`Here is quote ${s(v.quote_number)}. It is open until ${s(v.expires)}.`), { kind: 'table', rows: quoteRows(v) }, ...(s(v.note) ? [p(s(v.note))] : []),
+        button('See the quote and approve it', quoteLink(v, c)), note('Shipping and tax are added for your province when you approve. Questions? Reply to this email.')] })
+  },
+  customer_quote_reminder: {
+    trigger: 'A sent quote is close to its last day and has no answer', category: 'transactional',
+    build: (v, c) => ({ subject: `Your quote ${s(v.quote_number)} is open until ${s(v.expires)}`, preheader: `${s(v.total_before_tax)} before shipping and tax.`,
+      blocks: [h('Your quote is still open'), p(hi(v)), p(`Quote ${s(v.quote_number)} for ${s(v.total_before_tax)} (before shipping and tax) is open until ${s(v.expires)}. After that day the prices may change.`),
+        button('See the quote', quoteLink(v, c)), note('Want a change to the quote? Reply to this email and we will send a new one.')] })
+  },
+  customer_quote_expired: {
+    trigger: 'A sent quote passes its last day with no answer', category: 'transactional',
+    build: (v, c) => ({ subject: `Your quote ${s(v.quote_number)} has expired`, preheader: 'Ask for a new one at any time.',
+      blocks: [h('Your quote has expired'), p(hi(v)), p(`Quote ${s(v.quote_number)} was open until ${s(v.expires)} and has now closed.`), p('Still planning the order? Ask for a new quote and we will send it the same business day.'),
+        button('Ask for a new quote', `${c.origin}/quote`)] })
+  },
+  customer_quote_withdrawn: {
+    trigger: 'Staff withdraw a sent quote', category: 'transactional',
+    build: (v, c) => ({ subject: `Quote ${s(v.quote_number)} was withdrawn`, preheader: 'A new quote will follow, or reply to this email.',
+      blocks: [h('We withdrew your quote'), p(hi(v)), p(`Quote ${s(v.quote_number)} is no longer open. If a new quote is on its way you will get it by email.`), button('Ask for a quote', `${c.origin}/quote`)] })
+  },
+  staff_quote_approved: {
+    trigger: 'A customer approves a quote', category: 'staff',
+    build: (v, c) => ({ subject: `Quote ${s(v.quote_number)} approved`, preheader: `${s(v.customer_name)}, ${s(v.total_before_tax)} before shipping and tax.`,
+      blocks: [h('Quote approved'), p(`${s(v.customer_name)} approved quote ${s(v.quote_number)}. Order ${s(v.order_number)} was made and is waiting for payment.`), { kind: 'table', rows: quoteRows(v) },
+        button('Open the order', `${c.origin}/staff/orders/${s(v.order_id)}`)] })
+  },
+  staff_quote_declined: {
+    trigger: 'A customer declines a quote', category: 'staff',
+    build: (v, c) => ({ subject: `Quote ${s(v.quote_number)} declined`, preheader: s(v.reason, 'No reason given.'),
+      blocks: [h('Quote declined'), p(`${s(v.customer_name)} declined quote ${s(v.quote_number)} (${s(v.total_before_tax)} before shipping and tax).`), p(s(v.reason) ? `Their reason: ${s(v.reason)}` : 'They gave no reason.'),
+        button('Open the quote', `${c.origin}/staff/quotes/${s(v.quote_id)}`)] })
   },
   staff_quote_request_new: {
     trigger: 'A new lead from any public form', category: 'staff',
