@@ -15,7 +15,7 @@ const Dice = dynamic(() => import("./games/Dice"));
 // views, never on the cart, checkout or account pages, and it can always be closed.
 interface Play { ok: boolean; token?: string; kind?: GameKind; prize?: { label: string }; prizes?: string[]; valid_days?: number }
 const SEEN_KEY = "zil-game-day";
-const QUIET = /^\/(cart|checkout|order|account|staff|admin|unsubscribe)(\/|$)/;
+const QUIET = /^\/(cart|checkout|order|q|account|staff|admin|unsubscribe)(\/|$)/;
 const today = () => new Date().toISOString().slice(0, 10);
 
 export function GamePopup() {

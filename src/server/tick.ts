@@ -61,6 +61,7 @@ export const JOBS: Job[] = [
   { name: 'outbox', every: 1, run: () => sendOutbox() },
   { name: 'leads_unassigned', every: 1, run: () => call('leads_unassigned_alert') },
   { name: 'orders_unpaid', every: 10, run: () => call('orders_unpaid_remind') },
+  { name: 'quotes', every: 10, run: () => call('quotes_tick') },
   { name: 'texts', every: 1, run: sendTexts },
   { name: 'site_watch', every: 5, run: () => call('site_watch') },
   { name: 'ops_watch', every: 5, run: () => call('ops_watch', env.isProduction) },
