@@ -2,8 +2,9 @@
 
 import { Header } from "./Header";
 import { Footer } from "./Footer";
-import { ChatWidget } from "@/components/chat/ChatWidget";
-import { useTenant } from "@/components/providers/TenantProvider";
+import { Beacon } from "@/features/track/Beacon";
+import { GamePopup } from "@/features/games/GamePopup";
+import { useTenant } from "@/features/providers/TenantProvider";
 
 export function StorefrontLayout({ children }: { children: React.ReactNode }) {
   const tenant = useTenant();
@@ -13,7 +14,8 @@ export function StorefrontLayout({ children }: { children: React.ReactNode }) {
       <Header />
       <main className="flex-1">{children}</main>
       <Footer tenant={tenant} />
-      <ChatWidget />
+      <Beacon />
+      {tenant.is_zillions && <GamePopup />}
     </div>
   );
 }

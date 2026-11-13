@@ -16,9 +16,10 @@ interface CurrencyContextValue {
 
 const CurrencyCtx = createContext<CurrencyContextValue | null>(null);
 
-export function CurrencyProvider({ children }: { children: React.ReactNode }) {
+/** `rate` is the US dollar display rate with the markup already applied (settings, refreshed hourly on the tick). */
+export function CurrencyProvider({ children, rate: given }: { children: React.ReactNode; rate?: number | null }) {
   const [currency, setCurrency] = useState<Currency>("CAD");
-  const [rate, setRate] = useState<number>(FALLBACK_RATE);
+  const rate = typeof given === "number" && given > 0 ? given : FALLBACK_RATE;
 
   // Restore persisted currency preference
   useEffect(() => {
@@ -30,23 +31,6 @@ export function CurrencyProvider({ children }: { children: React.ReactNode }) {
     } catch {
       // localStorage unavailable; use default
     }
-  }, []);
-
-  // Fetch live CAD→USD rate (already includes 2.5% fee markup from API)
-  useEffect(() => {
-    fetch("/api/exchange-rate")
-      .then((res) => {
-        if (!res.ok) throw new Error("Failed to fetch exchange rate");
-        return res.json();
-      })
-      .then((data: { rate: number }) => {
-        if (typeof data.rate === "number" && !isNaN(data.rate)) {
-          setRate(data.rate);
-        }
-      })
-      .catch(() => {
-        // Keep fallback rate on error
-      });
   }, []);
 
   const toggleCurrency = useCallback(() => {

@@ -1,8 +1,8 @@
 import Link from "next/link";
 import Image from "next/image";
-import { StorefrontLayout } from "@/components/layout/StorefrontLayout";
+import { StorefrontLayout } from "@/features/layout/StorefrontLayout";
 import { ArrowRight, Package, PackagePlus, Package2, PackageOpen, PackageCheck, PackageSearch, Check } from "lucide-react";
-import { CurrencyPrice } from "@/components/ui/CurrencyPrice";
+import { CurrencyPrice } from "@/features/ui/CurrencyPrice";
 
 export const metadata = {
   title: "Bundles and Packages | Zillions",

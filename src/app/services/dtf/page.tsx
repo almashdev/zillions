@@ -1,6 +1,6 @@
 import Link from "next/link";
 import Image from "next/image";
-import { StorefrontLayout } from "@/components/layout/StorefrontLayout";
+import { StorefrontLayout } from "@/features/layout/StorefrontLayout";
 import { ArrowRight, Check } from "lucide-react";
 import { DTF_RATES_BY_SIZE, DTF_COLOR_MULTIPLIERS } from "@/lib/pricing/matrices";
 

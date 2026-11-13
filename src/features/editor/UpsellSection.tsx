@@ -37,7 +37,7 @@ export function UpsellSection({ currentProductId, designFileUrl }: UpsellSection
         {upsellProducts.map((product) => (
           <Link
             key={product.id}
-            href={`/product/${product.id}`}
+            href={`/product/${product.slug}`}
             className="group border border-brand-grey-dark p-4 hover:border-brand-red hover:shadow-md transition-all text-center"
           >
             {/* In production: composite customer's design onto product via canvas render */}
