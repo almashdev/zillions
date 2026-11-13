@@ -119,7 +119,13 @@ begin
   perform test.eq('no consent is invented', (select count(*) from app.contact_consent where email = 'quiet@example.test'), 0::bigint);
 
   -- places
-  perform test.ok('every Ontario place is seeded', (select count(*) from zil.places where province = 'ON') >= 600);
+  perform test.eq('the ship-to places are the 444 municipalities of the official list', (select count(*) from zil.places where province = 'ON' and enabled), 444::bigint);
+  perform test.eq('every one is in the shared place set', (select count(*) from zil.places z join app.place p on p.slug = z.slug), 444::bigint);
+  perform test.ok('townships are there too', exists (select 1 from zil.places where slug = 'addington-highlands'));
+  perform test.eq('a place has no facts until they come from a named source', (app.seo_place('amherstburg') ->> 'has_facts')::boolean, false);
+  update app.place set population = 23524, lat = 42.1, lng = -83.1 where slug = 'amherstburg';
+  perform test.eq('with population and coordinates it has', (app.seo_place('amherstburg') ->> 'has_facts')::boolean, true);
+  perform test.eq('and the list says so', (select (e ->> 'has_facts')::boolean from jsonb_array_elements(app.seo_places()) e where e ->> 'slug' = 'amherstburg'), true);
   perform test.eq('place addresses are lower case with hyphens', (select count(*) from zil.places where slug !~ '^[a-z0-9][a-z0-9-]{1,60}$'), 0::bigint);
   perform test.ok('a new place page has its facts', app.seo_place('amherstburg') ->> 'name' = 'Amherstburg');
 end $$;

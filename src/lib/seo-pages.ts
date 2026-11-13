@@ -40,14 +40,15 @@ export const speedDays = (): Array<{ tier: SpeedTier; label: string; days: [numb
   (["economy", "standard", "rush"] as const).map((tier) => ({ tier, label: tier === "economy" ? "Economy" : tier === "standard" ? "Standard" : "Rush", days: getExpectedDeliveryRange(tier) }));
 export const shippingFacts = () => ({ flat: FLAT_SHIPPING_RATE, freeFrom: FREE_SHIPPING_THRESHOLD });
 
-export interface PlaceFacts { slug: string; name: string; province: string; province_name: string; tax_rate_bps: number; carrier: { carrier: string; days_min: number; days_max: number } | null; orders_12m: number }
+export interface PlaceFacts { slug: string; name: string; province: string; province_name: string; tax_rate_bps: number; carrier: { carrier: string; days_min: number; days_max: number } | null; orders_12m: number; has_facts?: boolean; official_name?: string; area?: string; population?: number | null }
 
 /** The quality gate (SEO_PAGES.md section 3): at least 8 page-specific facts including a real price; a place page also
- *  needs the delivery time to that place from a real carrier row. Below the gate the page is noindex, follow, has no
+ *  needs the delivery time to that place from a real carrier row and the place's facts. Below the gate the page is noindex, follow, has no
  *  canonical, is in no sitemap and is linked from no indexed page. */
 export function gate(o: { facts: number; hasPrice: boolean; place?: PlaceFacts | null; needsPlace?: boolean }): boolean {
   if (!o.hasPrice || o.facts < 8) return false;
-  if (o.needsPlace && !o.place?.carrier) return false;
+  // a place page also needs the place's own facts (population and coordinates from a named source, kit places hasFacts)
+  if (o.needsPlace && (!o.place?.carrier || !o.place.has_facts)) return false;
   return true;
 }
 
