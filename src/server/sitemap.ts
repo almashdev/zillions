@@ -13,8 +13,8 @@ const TEMPLATE_EPOCH = '2026-11-13';
 export async function sitemapUrls(): Promise<SitemapUrl[]> {
   const [products, posts, places] = await Promise.all([
     call<{ rows: Product[] }>('products_list', { limit: 200 }), call<Array<{ slug: string; updated_at: string }>>('posts_list'),
-    call<Array<{ slug: string; has_carrier: boolean }>>('seo_places')]);
-  const gated = places.filter((p) => p.has_carrier);
+    call<Array<{ slug: string; has_carrier: boolean; has_facts: boolean }>>('seo_places')]);
+  const gated = places.filter((p) => p.has_carrier && p.has_facts);
   return [
     ...STATIC_PAGES.map((p) => ({ path: p.path, lastmod: TEMPLATE_EPOCH })),
     { path: '/custom', lastmod: TEMPLATE_EPOCH },

@@ -9,7 +9,7 @@ import { money, shippingFacts, speedDays } from "@/lib/seo-pages";
 export const metadata = staticMeta("/shipping");
 
 export default async function ShippingHub() {
-  const [{ tax }, places] = await Promise.all([siteData(), call<Array<{ slug: string; name: string; has_carrier: boolean }>>("seo_places")]);
+  const [{ tax }, places] = await Promise.all([siteData(), call<Array<{ slug: string; name: string; has_carrier: boolean; has_facts: boolean }>>("seo_places")]);
   const ship = shippingFacts();
   const trail = [["Home", "/"], ["Shipping"]] as const;
   return (
@@ -30,7 +30,7 @@ export default async function ShippingHub() {
           </table>
         </div>
         <p className="font-body text-sm text-brand-black/80">Tax is worked out at checkout from the province you ship to.</p>
-        <LinkList title="Shipping by city" links={places.filter((p) => p.has_carrier).map((p) => ({ href: `/shipping/${p.slug}`, label: `Shipping to ${p.name}` }))} />
+        <LinkList title="Shipping by city" links={places.filter((p) => p.has_carrier && p.has_facts).map((p) => ({ href: `/shipping/${p.slug}`, label: `Shipping to ${p.name}` }))} />
       </div>
     </StorefrontLayout>
   );
