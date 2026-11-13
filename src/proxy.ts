@@ -1,9 +1,10 @@
 import { NextResponse, type NextRequest } from 'next/server';
+import { EDGE_HEADER, edgeCache } from '@/lib/edge-cache';
 
 // Runs before every page and route: a nonce CSP and the security headers, the cross-site write guard (a POST, PUT, PATCH
 // or DELETE from another origin is refused; /internal/ and the webhooks carry their own signatures), and the tenant
 // headers a client might send are removed (the storefront is decided from the host on the server, src/server/tenant.ts).
-const SIGNED = ['/internal/', '/api/webhooks/', '/api/tick'];
+const SIGNED = ['/internal/', '/api/webhooks/', '/api/tick', '/api/ops/'];
 
 export function proxy(req: NextRequest) {
   const { pathname } = req.nextUrl;
@@ -30,6 +31,9 @@ export function proxy(req: NextRequest) {
   h.set('content-security-policy', csp);
   const res = NextResponse.next({ request: { headers: h } });
   res.headers.set('content-security-policy', csp);
+  // public pages for visitors with no session may be kept at the edge, with a last-good copy (src/lib/edge-cache.ts)
+  const keep = edgeCache(method, pathname, req.headers.get('cookie'));
+  if (keep) res.headers.set(EDGE_HEADER, keep);
   res.headers.set('strict-transport-security', 'max-age=31536000; includeSubDomains');
   res.headers.set('x-content-type-options', 'nosniff');
   res.headers.set('referrer-policy', 'strict-origin-when-cross-origin');

@@ -1,0 +1,48 @@
+/* The staff portal on the shared kit: tokens.css and ui-kit.css come from @almash/kit/ui; this file sets the Zillions
+   accent and the base rules of the kit classes the portal uses (the kit sheet styles their shape on top of these). */
+.zil-portal {
+  --red-700: #aa0000; --red-600: #cc0000; --accent: #cc0000; --accent-text: #cc0000; --focus: #cc0000;
+  --ff-display: var(--font-bebas, "Bebas Neue"); --ui-r-pill: 999px; --ui-r-tile: 4px;
+}
+.zil-portal .ad-head { display: flex; flex-wrap: wrap; align-items: flex-end; justify-content: space-between; gap: 0.75rem 1.5rem; margin-bottom: 1.5rem; }
+.zil-portal .ad-head h1 { margin: 0; text-transform: none; }
+.zil-portal .pt-kicker { font-size: 0.75rem; font-weight: 600; letter-spacing: 0.14em; text-transform: uppercase; color: var(--accent-text); margin: 0 0 0.25rem; }
+.zil-portal .small { font-size: 0.875rem; }
+.zil-portal .muted { color: var(--text-2); }
+.zil-portal .ad-head__purpose { margin: 0.35rem 0 0; max-width: 60ch; }
+.zil-portal .ad-head__actions { display: flex; flex-wrap: wrap; gap: 0.5rem; }
+.zil-portal .ad-tiles { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 1rem; margin-bottom: 2rem; }
+@media (min-width: 1024px) { .zil-portal .ad-tiles { grid-template-columns: repeat(4, minmax(0, 1fr)); } }
+.zil-portal .ad-tile { display: flex; flex-direction: column; gap: 0.15rem; background: var(--white); border: 1px solid var(--line); border-radius: var(--ui-r-tile); padding: 1.1rem 1.25rem; color: var(--text); text-decoration: none; }
+.zil-portal a.ad-tile:hover, .zil-portal a.ad-tile:focus-visible { border-color: var(--accent); }
+.zil-portal .ad-tile.is-warn { border-left: 4px solid var(--accent); }
+.zil-portal .ad-tile__k { order: 2; font-size: 0.75rem; font-weight: 600; letter-spacing: 0.12em; text-transform: uppercase; }
+.zil-portal .ad-tile__v { order: 1; font-family: var(--font-display); font-size: 2rem; line-height: 1.1; letter-spacing: 0.04em; color: var(--accent-text); }
+.zil-portal .ad-tile__s { order: 3; font-size: 0.8rem; color: var(--text-2); }
+.zil-portal .ad-b { display: inline-flex; align-items: center; min-height: 1.5rem; font-size: 0.75rem; font-weight: 600; white-space: nowrap; background: var(--grey-100); color: var(--text); border: 1px solid var(--line); }
+.zil-portal .ad-b--wait { background: var(--red-50, #fdeeee); border-color: var(--accent); color: var(--red-700); }
+.zil-portal .ad-b--amber { background: #fff4d6; border-color: #8a6100; color: #5c4100; }
+.zil-portal .ad-b--dark { background: var(--black); border-color: var(--black); color: var(--white); }
+.zil-portal .ad-b--red { background: var(--accent); border-color: var(--accent); color: var(--white); }
+.zil-portal .ad-b--grey, .zil-portal .ad-b--light { background: var(--grey-100); color: var(--grey-700); }
+.zil-portal .pt-card { background: var(--white); border: 1px solid var(--line); border-radius: var(--ui-r-tile); padding: 1.25rem; margin-bottom: 1.5rem; }
+.zil-portal .pt-card__head { display: flex; flex-wrap: wrap; align-items: baseline; justify-content: space-between; gap: 0.5rem; margin-bottom: 0.75rem; }
+.zil-portal .pt-card__head h2 { margin: 0; font-size: 1.25rem; }
+.zil-portal .ad-card--warn { border-left: 4px solid var(--accent); }
+.zil-portal .ad-kv { display: grid; gap: 0; margin: 0; font-size: 0.9rem; }
+.zil-portal .ad-kv > div { display: flex; justify-content: space-between; gap: 1rem; padding: 0.4rem 0; border-bottom: 1px solid var(--line); }
+.zil-portal .ad-kv dt { color: var(--text-2); }
+.zil-portal .ad-kv dd { margin: 0; text-align: right; overflow-wrap: anywhere; }
+.zil-portal .ad-empty { padding: 1rem; font-size: 0.9rem; }
+.zil-portal .ad-scroll { overflow-x: auto; }
+.zil-portal table.ad-table { width: 100%; border-collapse: collapse; font-size: 0.875rem; background: var(--white); }
+.zil-portal table.ad-table th { text-align: left; font-size: 0.75rem; letter-spacing: 0.1em; text-transform: uppercase; padding: 0.6rem 0.75rem; border-bottom: 2px solid var(--black); white-space: nowrap; }
+.zil-portal table.ad-table td { padding: 0.6rem 0.75rem; border-bottom: 1px solid var(--line); vertical-align: top; }
+.zil-portal table.ad-table .num { text-align: right; font-variant-numeric: tabular-nums; }
+.zil-portal .guide { max-width: 70ch; font-size: 1rem; line-height: 1.6; }
+.zil-portal .guide h2 { font-size: 1.4rem; margin: 1.5rem 0 0.5rem; }
+.zil-portal .guide h3 { font-size: 1.1rem; margin: 1.25rem 0 0.4rem; }
+.zil-portal .guide ul, .zil-portal .guide ol { padding-left: 1.4rem; margin: 0.5rem 0; list-style: revert; }
+.zil-portal .guide p { margin: 0.5rem 0; }
+.zil-portal .guide a { text-decoration: underline; }
+.zil-portal .guide code { background: var(--grey-100); padding: 0 0.25rem; }
