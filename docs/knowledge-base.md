@@ -1,7 +1,7 @@
 # Zillions knowledge base
 
 Read this at the start of every session. It says what the business is, what is built, where things live and what is next.
-Updated at the end of each release. Last update: 2026-11-13, R1 in progress (core shipped locally, see "R1 status").
+Updated at the end of each release. Last update: 2026-11-13, R1 built (see "R1 status"); next is R2.
 
 ## The business
 
@@ -16,7 +16,7 @@ Production, Finance; Supplier; White-label brand owner; Customer.
 - Postgres (16 locally, 17 on the server): database `zillions`. Schema `app` holds the platform tables and every function; schema `zil` holds the business tables. The site connects as `zil_app`, which may only execute functions in `app`: no table access, no raw SQL from the app.
 - `@almash/kit` vendored in `packages/kit` (commit in `packages/kit/VENDORED_FROM`): sso, internal, db patterns, platform (tick), email, payments, storage, security, seo, guides.
 - Tailwind 3 with the brand tokens (`tailwind.config.ts`), fonts as files in `src/app/fonts`.
-- Tests: Vitest (`tests/unit`), SQL tests (`db/tests`), node smoke on the production build (`scripts/smoke.mjs`). One command: `bash scripts/check-all.sh`.
+- Tests: Vitest (`tests/unit`), SQL tests (`db/tests`), node smoke on the production build (`scripts/smoke.mjs`), Playwright (`tests/e2e`, `bash scripts/e2e.sh`). One command for everything but the browser tests: `bash scripts/check-all.sh`.
 
 ## Where things live
 
@@ -46,8 +46,8 @@ and `/shipping`, `/shipping/<place>` (place pages are noindex until carrier rate
 
 ## Staff portal
 
-`/staff` (today, alerts), `/staff/orders`, `/staff/orders/<id>`, `/staff/leads`, `/staff/leads/<id>`, `/staff/visitors`
-for every staff role; `/admin/settings`, `/admin/audit` for Admin. Lists are newest first and refresh live
+`/staff` (today, alerts), `/staff/orders`, `/staff/orders/<id>`, `/staff/leads`, `/staff/leads/<id>`, `/staff/visitors`, `/staff/guides`
+for every staff role; `/admin/settings`, `/admin/seo`, `/admin/ops`, `/admin/audit` for Admin. Lists are newest first and refresh live
 (`src/features/staff/Live.tsx` polls `/api/live`). Production and Admin move orders along the flow; payments and refunds
 come only from the payment provider.
 
@@ -59,38 +59,49 @@ come only from the payment provider.
 4. Shipping CA$25 flat, free from CA$500 (the old site's numbers).
 5. Customer sign-in is an email link (no passwords). Password and Google sign-in can be added with the Auth service later.
 6. Checkout is the hosted Stripe Checkout page (the old site used the embedded Payment Element with browser totals).
-7. Discount game: on, after 3 page views, prizes 5% (70), 10% (25), 15% (4), CA$50 off CA$500 or more (1), capped at CA$75, valid 7 days.
+7. Discount game: on (five games), after 3 page views, prizes 5% (70), 10% (25), 15% (4), CA$50 off CA$500 or more (1), capped at CA$75, valid 7 days.
 8. Unassigned lead alert after 10 minutes, team email after 24 hours.
 9. White-label storefronts are never indexed (shared catalogue).
 
 ## R1 status (BUILD_PLAN "R1. Storefront MVP on the new platform", 376 inventory rows)
 
-Done and checked locally (163 database assertions, 110 unit tests, 81 smoke checks, contract test, SEO audit of 207 pages):
+Done and checked locally (CHECKS_LINE):
 
-- Import of the existing site into the new layout; security items 1 to 9 of EXISTING.md fixed (token file removed, admin cookie gone, server pricing, order token, uploads, tenant headers, no open CORS, tenant map cached).
-- Sections 1, 2, 4 (base): standalone build, 14 numbered migrations (kit templates first, kit 0.1.1 upgrade last), RLS and grants with tests, schema marker and `/api/health`, minute tick, CI workflow file, env documentation, hosting note.
-- Section 5 and 6 (core): nonce CSP and headers, cross-site write guard, rate limits on every visitor write, upload byte checks, webhook signature checks, audit log, hub SSO (start, callback, logout, revoke, suspension), customer email-link sign-in.
-- Section 7 and 8 (core): one staff portal with role checks in the database, live lists, form problem lists that keep what was typed.
+- Import of the existing site into the new layout; security items 1 to 9 of EXISTING.md fixed (token file removed from the whole history, admin cookie gone, server pricing, order token, uploads, tenant headers, no open CORS, tenant map cached).
+- Sections 1, 2, 4: standalone build, 16 numbered migrations, RLS and grants with tests, schema marker and `/api/health`, minute tick, CI workflow file, env documentation, hosting note, generated database types (`npm run db:types`, compared in the combined check; `call()` only takes a function of that list).
+- Section 3: server reports (backup age, restore test, disk, watchdog with self-heal restart) through `infra/zillions-ops.sh` to `/api/ops/heartbeat`; `app.ops_watch` emails the team on a failed, old or missing report and on recovery; daily usage; Admin > Server. The Almash platform makes the backups and restore tests themselves.
+- Section 5 and 6: nonce CSP and headers, cross-site write guard, rate limits on every visitor write, upload byte checks, webhook signature checks, audit log, hub SSO, customer email-link sign-in, break-glass admin (`/staff/break-glass`, off unless `BREAK_GLASS=1`; set with `scripts/break-glass.mjs`).
+- Section 7 and 8: one staff portal on the shared UI kit (`src/features/staff/kit.ts`, `portal.css`), role checks in the database, live lists, guides in the portal (`/staff/guides` renders `docs/guides/*.md`; `admin-*.md` for Admin only).
 - Section 9: outbox with SES and Resend fallback, Zillions theme, 16 templates, suppression webhook, consent per business, one-click unsubscribe.
-- Section 10: customer lookup by phone for the shared line, telephony tables. Sending texts through the hub gateway is not wired yet (needs the hub gateway).
-- Section 12: beacon, live visitors with intent score, leads from every form, unassigned alerts, discount game (three games).
-- Section 13 and 14: kit SEO wired, fixed pages, product pages, cost pages, place and shipping pages behind the quality gate, careers from the hub feed, blog from own database.
+- Section 10: customer lookup by phone for the shared line; staff text the person of an open lead or order through the hub gateway (`zil.text_outbox`, tick job `texts`, `src/integrations/hub-text`). The site holds no phone key.
+- Section 12: beacon, live visitors with intent score, leads from every form, unassigned alerts, discount game (five games: wheel, scratch card, cups, coin flip, dice roll).
+- Section 13 and 14: kit SEO wired, fixed pages, product pages, cost pages, place and shipping pages behind the quality gate (600 Ontario places), careers from the hub feed, blog from own database, Search Console daily sync (Admin > Search, `src/integrations/gsc`), IndexNow (`/indexnow.txt`, queue filled by triggers), edge cache header with last-good copy (`src/lib/edge-cache.ts`, `infra/edge-cache.md`).
 - Section 16 and 17 (R1 part): quote request, checkout with tax and shipping, payment webhook with stored event ids, receipts.
 - Internal API v1 passing the contract test.
+- Imports: `scripts/import-shopify.mjs` and `scripts/import-blog.mjs`, dry run unless `--apply`, from a file unless `--live`.
+- Browser tests written: `tests/e2e` (Playwright at 375 and 1440 with axe, crawl as every role), `scripts/e2e.sh`, Lighthouse budgets (`.lighthouserc.json`). They run in CI; they have not run yet because this machine has no browser.
 
-Not done in R1 yet (carry into the next session, in this order):
+Left from R1 (needs a live server, a live source or another team):
 
-1. Playwright end to end at 375 and 1440 with axe, and the crawl-as-every-role test (the smoke run covers the flows over HTTP, not in a browser).
-2. Section 3 (backups, self-heal, usage): server-side scripts and watchdogs beyond the site watch.
-3. Search Console and IndexNow (kit `gsc.sql.tmpl` needs the vault on the server), edge page cache and last-good copies for public pages, Lighthouse in CI.
-4. The shared UI kit (`@almash/kit/ui`) in the staff portal (pages use the brand Tailwind tokens today), guides renderer in the portal, activity view per person.
-5. Texts through the hub (`comms/text`), the call pop-up data beyond lookup, web push.
-6. Break-glass local admin sign-in, money step-up, generated database types.
-7. Shopify import script and the blog import (both need the live sources), the full 444 Ontario municipality set (needs the shared place set) and carrier rates.
-8. The remaining rows of sections 5, 7, 8, 12, 13, 14, 26, 28 not named above (see BUILD_PLAN R1 table; each row's Status column).
+1. First CI run of the browser tests and Lighthouse; fix what they find.
+2. The live Shopify and blog imports (after the token is rotated), carrier rates for the place pages.
+3. Web push and the call pop-up data beyond lookup (with the hub phone gateway), money step-up (arrives with refunds in R2).
+4. The legal list of 444 Ontario municipalities when the shared place set is published (today: GeoNames populated places).
+5. The kit style sheet covers only part of the portal classes; `src/features/staff/portal.css` fills the rest and should move into the kit.
+
+## Adapters and their test doubles
+
+| Outside service | Adapter | Test double (env, refused in production) |
+|---|---|---|
+| Payments | kit payments | `PAYMENTS_FAKE=1` |
+| Email | kit email (SES, Resend) | `EMAIL_FAKE=1` |
+| Texts (hub gateway) | `src/integrations/hub-text` | `TEXTS_FAKE=1` |
+| IndexNow | `src/integrations/indexnow` | `INDEXNOW_FAKE=1` |
+| Search Console | `src/integrations/gsc` | `GSC_FAKE=1` |
+| Hub sign-in | kit sso | the kit's fake hub (smoke, e2e) |
 
 ## Release log
 
 | Release | Date | State | Notes |
 |---|---|---|---|
-| R1 | 2026-11-13 | Core built and checked locally; not deployed (no server or GitHub connection yet) | `docs/releases/r1.md` |
+| R1 | 2026-11-13 | Built and checked locally; browser tests written for CI; not deployed (no server or GitHub connection yet) | `docs/releases/r1.md` |

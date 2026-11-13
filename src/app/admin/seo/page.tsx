@@ -1,0 +1,55 @@
+import { Act } from "@/features/staff/Act";
+import { Badge, Card, Kv, PageHead, Tiles } from "@/features/staff/kit";
+import { needStaff, read, when } from "@/features/staff/need";
+import { env } from "@/server/env";
+
+export const metadata = { title: "Search" };
+interface Seo {
+  link: { status: string; account_email: string | null; property: string | null; last_sync_at: string | null; last_error: string | null; window_start: string | null; window_end: string | null;
+    clicks: number; impressions: number; ctr: number | null; position: number | null; sitemap_at: string | null; sitemap_error: string | null };
+  pages: Array<{ path: string; clicks: number; impressions: number; ctr: number | null; position: number | null }>; queries: Array<{ query: string; clicks: number; impressions: number }>;
+  index: Record<string, number>; rewrite: Array<{ path: string; reason: string; impressions: number; position: number | null }>;
+}
+const WHY: Record<string, string> = { connected: "Google Search Console is connected. The first figures arrive within a day.", refused: "Google did not give access to Search Console. Connect again and leave the Search Console box ticked.", keys: "The Google app keys are not set on the server yet (docs/handoff/OWNER_STEPS.md)." };
+const n1 = (v: number | null) => (v === null ? "" : v.toFixed(1));
+
+export default async function AdminSeo({ searchParams }: { searchParams: Promise<{ why?: string }> }) {
+  const staff = await needStaff();
+  const d = await read<Seo>(staff, "admin_read", "seo");
+  if (!d) return <p className="ad-empty">This page is for administrators.</p>;
+  const l = d.link, why = WHY[(await searchParams).why ?? ""];
+  const canConnect = env.gscFake || (!!env.google.clientId && !!env.google.clientSecret);
+  return (
+    <>
+      <PageHead title="Search" kicker="Admin" purpose="What Google shows and what people click, read once a day from Search Console. Changed pages are announced to other search engines through IndexNow.">
+        {l.status === "not_connected" ? (canConnect ? <a href="/admin/seo/connect" className="h-11 px-4 inline-flex items-center bg-brand-red text-white font-subheading font-semibold uppercase tracking-widest text-xs">Connect Google Search Console</a> : null)
+          : <Act action="gsc_disconnect" label="Disconnect" tone="plain" done="Disconnected." />}
+      </PageHead>
+      {why && <p role="status" className="ad-empty mb-4">{why}</p>}
+      {!canConnect && l.status === "not_connected" && <p className="ad-empty mb-4">{WHY.keys}</p>}
+      <Card title="Connection" aside={<Badge s={l.status} />} tone={l.status === "error" ? "warn" : undefined}>
+        <Kv rows={[["Google account", l.account_email], ["Property", l.property], ["Last read", l.last_sync_at ? when(l.last_sync_at) : null], ["Days covered", l.window_start ? `${l.window_start} to ${l.window_end}` : null],
+          ["Sitemap sent", l.sitemap_at ? when(l.sitemap_at) : null], ["Sitemap problem", l.sitemap_error], ["Last problem", l.last_error]]} />
+      </Card>
+      {l.last_sync_at && <Tiles items={[{ k: "Clicks", v: String(l.clicks) }, { k: "Times shown", v: String(l.impressions) }, { k: "Click rate", v: l.ctr === null ? "" : `${(l.ctr * 100).toFixed(1)}%` }, { k: "Average position", v: n1(l.position) }]} />}
+      <Card title="Pages">
+        {d.pages.length === 0 ? <p className="small muted">No figures yet.</p> : (
+          <div className="ad-scroll"><table className="ad-table"><thead><tr><th>Page</th><th className="num">Clicks</th><th className="num">Shown</th><th className="num">Position</th></tr></thead>
+            <tbody>{d.pages.map((p) => <tr key={p.path}><td>{p.path}</td><td className="num">{p.clicks}</td><td className="num">{p.impressions}</td><td className="num">{n1(p.position)}</td></tr>)}</tbody></table></div>
+        )}
+      </Card>
+      <Card title="Searches">
+        {d.queries.length === 0 ? <p className="small muted">No figures yet.</p> : (
+          <div className="ad-scroll"><table className="ad-table"><thead><tr><th>Search</th><th className="num">Clicks</th><th className="num">Shown</th></tr></thead>
+            <tbody>{d.queries.map((q) => <tr key={q.query}><td>{q.query}</td><td className="num">{q.clicks}</td><td className="num">{q.impressions}</td></tr>)}</tbody></table></div>
+        )}
+      </Card>
+      <Card title="Pages worth rewriting" aside={<span className="small muted">Position 8 to 20, or shown 50 times with under 1% clicks</span>}>
+        {d.rewrite.length === 0 ? <p className="small muted">None right now.</p> : <Kv rows={d.rewrite.map((r) => [r.path, `${r.reason === "position" ? "close to page one" : "shown but rarely clicked"}, shown ${r.impressions} times, position ${n1(r.position)}`])} />}
+      </Card>
+      <Card title="Index state of inspected pages">
+        {Object.keys(d.index).length === 0 ? <p className="small muted">No page inspected yet.</p> : <Kv rows={Object.entries(d.index).map(([k, v]) => [k, String(v)])} />}
+      </Card>
+    </>
+  );
+}

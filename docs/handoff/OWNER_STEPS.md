@@ -23,3 +23,11 @@ One line each, the exact button. Nothing below blocks the build; each one switch
 11. Sales tax: the site charges GST or HST by ship-to province. Provincial sales tax (BC, SK, MB, QC) is off until you confirm Zillions is registered there (Admin > Settings is not enough for this one; it is a row in the tax table).
 12. Home page figures "Since 2017", "seven years", "hundreds of thousands of pieces": confirm or tell us the right ones. The "900+ products" line was removed because the catalogue holds 14 products today.
 13. Carrier rates: send the carrier and transit days by province (or a rate card). City pages stay out of search results until real delivery times exist.
+14. Prices: the old price tests (written from the price list in the removed project file) expected half of what the live site charges. The site keeps charging the live prices. Check the 5 samples in `docs/releases/r1.md` ("Prices to confirm") and tell us if the live prices are right. Either way it is one setting (Admin > Settings > pricing).
+
+## Added with the rest of R1
+
+15. Cloudflare > zillions.ink > Rules > Cache Rules > **Create rule** "Public pages" as written in `infra/edge-cache.md` (one rule; it lets the edge keep public pages and serve the last good copy if the server is down).
+16. Google Cloud console > APIs and Services > Credentials > **Create OAuth client** (Web application), redirect address `https://zillions.ink/admin/seo/callback`, and enable the Search Console API. Then in the site: Admin > Search > **Connect Google Search Console**.
+17. Shopify import: after step 1 (new token), Shopify admin > Products > **Export** is not needed; we read the store once with the new token. Tell us when the token is rotated and we run the import (a dry run first, you see the counts).
+18. Break-glass admin: nothing to click. On the first deploy we set it up and hand you the password and the authenticator line (see `docs/guides/admin-break-glass.md`).

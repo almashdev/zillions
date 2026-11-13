@@ -2,13 +2,18 @@
 
 import { useEffect, useRef, useState } from "react";
 import { usePathname } from "next/navigation";
+import dynamic from "next/dynamic";
 import { Problems, type LeadResult } from "@/features/forms/lead";
+import { GAME_TITLE, type GameKind } from "./rules";
+
+const Coin = dynamic(() => import("./games/Coin"));
+const Dice = dynamic(() => import("./games/Dice"));
 
 // The discount game for visitors who browse (ported, see db/migrations/0009_leads_games.sql). The prize is drawn by the database before
-// the game shows; the game only reveals it. Three games, one chosen per visitor: spin the wheel, scratch the card, pick
-// a cup. Claiming needs a first name and an email; the marketing box starts unticked. Shown once a day after three page
+// the game shows; the game only reveals it. Five games, one chosen per visitor: spin the wheel, scratch the card, pick
+// a cup, flip the coin, roll the dice. Claiming needs a first name and an email; the marketing box starts unticked. Shown once a day after three page
 // views, never on the cart, checkout or account pages, and it can always be closed.
-interface Play { ok: boolean; token?: string; kind?: "wheel" | "scratch" | "cups"; prize?: { label: string }; prizes?: string[]; valid_days?: number }
+interface Play { ok: boolean; token?: string; kind?: GameKind; prize?: { label: string }; prizes?: string[]; valid_days?: number }
 const SEEN_KEY = "zil-game-day";
 const QUIET = /^\/(cart|checkout|order|account|staff|admin|unsubscribe)(\/|$)/;
 const today = () => new Date().toISOString().slice(0, 10);
@@ -22,6 +27,7 @@ export function GamePopup() {
   const [claim, setClaim] = useState<{ code: string; prize: string; expires: string } | null>(null);
   const [busy, setBusy] = useState(false);
   const dialog = useRef<HTMLDivElement>(null);
+
 
   useEffect(() => {
     if (stage !== "closed" || QUIET.test(pathname)) return;
@@ -55,6 +61,7 @@ export function GamePopup() {
   }
 
   if (stage === "closed" || !play) return null;
+  const reduced = typeof window !== "undefined" && window.matchMedia("(prefers-reduced-motion: reduce)").matches;
   const input = "w-full h-11 px-3 border border-brand-grey-dark font-body text-base text-brand-black";
   return (
     <div className="fixed inset-0 z-[60] bg-black/60 flex items-end sm:items-center justify-center p-4" onKeyDown={(e) => { if (e.key === "Escape") close(); }}>
@@ -62,7 +69,7 @@ export function GamePopup() {
         <button onClick={close} aria-label="Close the game" className="absolute top-2 right-2 w-11 h-11 text-2xl leading-none">&times;</button>
         <p className="label-red mb-1">Every play wins</p>
         <h2 id="game-title" className="font-display text-4xl tracking-widest mb-3">
-          {stage === "claimed" ? "Your code" : stage === "won" ? "You won" : play.kind === "wheel" ? "Spin the wheel" : play.kind === "scratch" ? "Scratch the card" : "Pick a cup"}
+          {stage === "claimed" ? "Your code" : stage === "won" ? "You won" : GAME_TITLE[play.kind ?? "wheel"]}
         </h2>
 
         {(stage === "invite" || stage === "playing") && (
@@ -80,6 +87,8 @@ export function GamePopup() {
                 {stage === "playing" ? "Scratching" : "Scratch here"}
               </button>
             )}
+            {play.kind === "coin" && <Coin prize={play.prize?.label ?? ""} reduced={reduced} onReveal={() => setStage("won")} />}
+            {play.kind === "dice" && <Dice prize={play.prize?.label ?? ""} reduced={reduced} onReveal={() => setStage("won")} />}
             {play.kind === "cups" && (
               <div className="grid grid-cols-3 gap-3">
                 {[1, 2, 3].map((n) => (

@@ -12,7 +12,9 @@ step "text";        bash scripts/check-text.sh
 step "lint";        npm run -s lint
 step "types";       npm run -s typecheck
 step "unit";        npm run -s test:unit
+step "imports";     node scripts/import-shopify.mjs --file tests/fixtures/shopify-export.json | grep -E "to import|left out" && node scripts/import-blog.mjs --file tests/fixtures/blog-feed.json | grep -E "to import"
 step "database";    bash scripts/test-db.sh
+step "db types";    node scripts/db-types.mjs --check
 step "build";       npx next build
 step "smoke";       ZIL_DB=zillions_smoke ZIL_RESET=1 bash scripts/migrate.sh >/dev/null
                     "$(command -v psql)" -X -q "$ZIL_PGURL" -c "alter role zil_app password 'smoke-only'" >/dev/null

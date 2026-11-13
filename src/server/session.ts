@@ -49,7 +49,9 @@ async function readStaff(): Promise<Staff | null> {
   const state = await call<{ active: boolean; revoked: boolean; role: string | null; name: string | null }>('staff_state', s.staff_id, s.sid);
   if (!state.active) return null;
   let st = standing(s, state.revoked);
-  if (st.state === 'check') {
+  // a break-glass session exists because the hub is down: it is not checked there, lasts one hour, and is still ended
+  // by the revoked list and the active flag above
+  if (st.state === 'check' && !s.sid.startsWith('bg-')) {
     let reachable = true;
     try {
       const reply = (await hubPost('/internal/v1/sso/check', { sid: s.sid, staff_id: s.staff_id })) as CheckReply;

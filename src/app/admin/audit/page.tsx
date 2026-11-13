@@ -1,4 +1,5 @@
 import { needStaff, read, when } from "@/features/staff/need";
+import { PageHead } from "@/features/staff/kit";
 
 export const metadata = { title: "Audit log" };
 
@@ -9,7 +10,7 @@ export default async function Audit({ searchParams }: { searchParams: Promise<{ 
   if (!rows) return <p className="font-body">The audit log is for administrators.</p>;
   return (
     <>
-      <h1 className="font-display text-4xl tracking-widest mb-4">Audit log</h1>
+      <PageHead title="Audit log" kicker="Admin" purpose="Every sensitive change and sign-in, newest first. It cannot be edited." />
       <div className="overflow-x-auto bg-white border border-brand-grey-dark">
         <table className="w-full font-body text-sm">
           <caption className="sr-only">Sensitive changes, newest first</caption>

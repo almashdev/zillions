@@ -20,7 +20,7 @@ env:
 jobs:
   check:
     runs-on: ubuntu-24.04
-    timeout-minutes: 25
+    timeout-minutes: 40
     services:
       postgres:
         image: postgres:17
@@ -44,6 +44,16 @@ jobs:
       # text, lint, types, unit, database suite, build, smoke (fake hub sign-in, test payment, contract test, SEO audit), npm audit
       - name: Combined check
         run: bash scripts/check-all.sh
+      # the browser tests: 375 and 1440 wide with axe, sign-in through the kit's fake hub, the crawl as every role
+      - name: Browsers for the end to end tests
+        run: npx playwright install --with-deps chromium
+      - name: End to end (375 and 1440, accessibility, crawl as every role)
+        run: bash scripts/e2e.sh
+      - name: Lighthouse (LCP under 2.5 s, no layout shift, accessibility and SEO scores)
+        run: bash scripts/lighthouse.sh
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with: { name: e2e-traces, path: test-results, retention-days: 7 }
       - uses: actions/upload-artifact@v4
         with: { name: standalone, path: .next, retention-days: 3, include-hidden-files: true }
 

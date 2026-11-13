@@ -1,4 +1,5 @@
 import Link from "next/link";
+import { TextBox } from "@/features/staff/TextBox";
 import { notFound } from "next/navigation";
 import { Act } from "@/features/staff/Act";
 import { Live } from "@/features/staff/Live";
@@ -38,6 +39,7 @@ export default async function StaffOrder({ params }: { params: Promise<{ id: str
               </div>
             )}
           </section>
+          <TextBox staff={staff} kind="order" id={o.id} hasPhone={!!o.customer_phone} />
           <section className="bg-white border border-brand-grey-dark p-5">
             <h2 className="text-xl mb-3">Notes and history</h2>
             <Act action="order_note" label="Add note" tone="plain" fields={{ id: o.id }} done="Note added."><label className="font-body text-sm basis-full">Note<br /><textarea name="note" className={`${input} w-full h-20 py-2`} maxLength={2000} /></label></Act>
