@@ -68,9 +68,9 @@ export function Footer({ tenant }: { tenant: { name: string; contact_email: stri
 
           {/* Shop */}
           <div>
-            <h3 className="font-subheading text-sm font-semibold uppercase tracking-widest text-brand-red mb-4">
+            <h2 className="font-subheading text-sm font-semibold uppercase tracking-widest text-brand-red mb-4">
               Shop
-            </h3>
+            </h2>
             <ul className="space-y-2.5">
               {[
                 { label: "T-Shirts", href: "/catalog?type=t-shirt" },
@@ -93,9 +93,9 @@ export function Footer({ tenant }: { tenant: { name: string; contact_email: stri
 
           {/* Services */}
           <div>
-            <h3 className="font-subheading text-sm font-semibold uppercase tracking-widest text-brand-red mb-4">
+            <h2 className="font-subheading text-sm font-semibold uppercase tracking-widest text-brand-red mb-4">
               Services
-            </h3>
+            </h2>
             <ul className="space-y-2.5">
               {[
                 { label: "Screen Printing", href: "/services/screen-printing" },

@@ -438,7 +438,7 @@ language sql stable security definer set search_path = '' as $$
   select jsonb_build_object('product', app.product_json(x),
     'print_areas', (select coalesce(jsonb_agg(to_jsonb(a) - 'created_at' order by a.label), '[]'::jsonb) from zil.product_print_areas a where a.product_type = x.product_type))
   from zil.products x
-  where x.is_active and (x.slug = p_ref or (p_ref ~ '^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$' and x.id = p_ref::uuid))
+  where x.is_active and (x.slug = p_ref or x.id::text = p_ref)
 $$;
 
 revoke all on function app.tenant_map(), app.product_json(zil.products), app.products_list(jsonb), app.product_get(text) from public, anon, authenticated;

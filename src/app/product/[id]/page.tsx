@@ -7,7 +7,7 @@ import { JsonLd, Crumbs } from "@/features/seo/JsonLd";
 import { call } from "@/server/db";
 import { siteData } from "@/server/settings";
 import { currentTenant } from "@/server/tenant";
-import { dynamicMeta } from "@/lib/pages";
+import { dynamicMeta, fit } from "@/lib/pages";
 import { SITE, METHOD_LABEL } from "@/lib/site-seo";
 import { priceLine } from "@/lib/pricing/line";
 import type { Product, ProductPrintArea } from "@/types/database";
@@ -28,7 +28,7 @@ export async function generateMetadata({ params }: Props): Promise<Metadata> {
   if (!r) return { title: "Product not found", robots: { index: false, follow: false } };
   const p = r.product;
   const methods = p.available_methods.map((m) => METHOD_LABEL[m]).join(", ");
-  const title = `Custom ${p.name}`.slice(0, 49);
+  const title = fit(`Custom ${p.name}`, 49);
   return dynamicMeta({ title, path: `/product/${p.slug}`, description: `Add your logo to the ${p.name} with ${methods}. Choose colours and sizes, upload artwork and see your price update as you design.`.slice(0, 160) });
 }
 

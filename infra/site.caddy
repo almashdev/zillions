@@ -1,0 +1,24 @@
+# Zillions behind Caddy on the Almash server. Cloudflare is DNS and proxy only.
+# /internal/ is for the hub on the private network: it is never served to the public side.
+zillions.ink, www.zillions.ink, *.zillions.ink {
+	encode zstd gzip
+	@internal path /internal/*
+	respond @internal 404
+	@www host www.zillions.ink
+	redir @www https://zillions.ink{uri} 301
+	reverse_proxy zillions-web:3000 {
+		header_up X-Forwarded-Host {host}
+		health_uri /healthz
+		health_interval 15s
+	}
+}
+# Paid custom domains of storefronts: a certificate is issued only for hosts the app knows
+# (the global on_demand_tls block asks http://zillions-web:3000/internal/tls-allowed).
+https:// {
+	tls { on_demand }
+	@internal path /internal/*
+	respond @internal 404
+	reverse_proxy zillions-web:3000 {
+		header_up X-Forwarded-Host {host}
+	}
+}

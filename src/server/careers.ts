@@ -18,16 +18,27 @@ export function readRoles(raw: unknown, applyUrl: string): Role[] {
     const id = text(o.id ?? o.slug, 80), title = text(o.title, 120);
     const biz = text(o.business ?? o.biz, 40);
     if (!id || !title || !/^[A-Za-z0-9_-]+$/.test(id) || (biz && biz !== 'zillions') || o.open === false) continue;
-    out.push({ id, title, summary: text(o.summary, 400), location: text(o.location, 80), type: text(o.type, 40), applyUrl: `${applyUrl}?role=${encodeURIComponent(id)}&business=zillions` });
+    // the feed gives each role its apply_url on the central site; anything else falls back to the central application
+    const given = text(o.apply_url, 300);
+    const central = given && /^https:\/\/([a-z0-9-]+\.)?almash\.ca\//.test(given) ? given : `${applyUrl}?role=${encodeURIComponent(id)}&business=zillions`;
+    out.push({ id, title, summary: text(o.summary, 400), location: text(o.location, 80), type: text(o.type, 40), applyUrl: central });
   }
   return out;
+}
+
+/** The feed contract: GET https://almash.ca/api/careers/roles?business=zillions answering { roles: [{ id, title, business,
+ *  type, location, summary, apply_url }], updated_at }. CAREERS_FEED_URL overrides the host (staging, tests). */
+function feedUrl(fromSetting: string): string {
+  const o = process.env.CAREERS_FEED_URL;
+  if (!o) return fromSetting;
+  try { const u = new URL(fromSetting); const h = new URL(o); u.protocol = h.protocol; u.host = h.host; return u.toString(); } catch { return fromSetting; }
 }
 
 export async function openRoles(): Promise<{ roles: Role[]; allRolesUrl: string; reachable: boolean }> {
   const c = await setting<CareersSetting>('careers');
   try {
     const roles = await cached('careers_feed', 10 * 60_000, async () => {
-      const r = await fetch(c.feed_url, { signal: AbortSignal.timeout(4000), headers: { accept: 'application/json' } });
+      const r = await fetch(feedUrl(c.feed_url), { signal: AbortSignal.timeout(4000), headers: { accept: 'application/json' } });
       if (!r.ok) throw new Error(`feed ${r.status}`);
       return readRoles(await r.json(), c.apply_url);
     });

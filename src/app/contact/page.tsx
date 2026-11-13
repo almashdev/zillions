@@ -43,7 +43,7 @@ export default function ContactPage() {
           <p className="label-red mb-2">Get in Touch</p>
           <h1 className="font-display text-5xl md:text-6xl tracking-widest">Contact Us</h1>
           <p className="font-body text-brand-black/60 mt-3 max-w-xl">
-            Questions about an order, custom work, or anything else — send us a message and we&apos;ll follow up shortly.
+            Questions about an order, custom work, or anything else, send us a message and we&apos;ll follow up shortly.
           </p>
         </div>
 

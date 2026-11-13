@@ -23,7 +23,7 @@ describe("email catalogue", () => {
     expect(r.html).toContain(BRAND.logoPath);
     expect(r.html).toContain('alt="Zillions"');
     expect(r.html + r.text).not.toMatch(OTHER_BRANDS);
-    expect(r.html + r.text + r.subject).not.toMatch(/[–—]/);
+    expect(r.html + r.text + r.subject).not.toMatch(/[\u2013\u2014]/);
     expect(r.html + r.text).not.toMatch(/undefined|null|\[object/);
     expect(r.html).not.toMatch(/unsubscribe/i);          // transactional and staff mail carries no unsubscribe link
     expect(r.text.length).toBeGreaterThan(40);

@@ -47,6 +47,7 @@ export function Header() {
 
           {/* Logo */}
           <Link href="/" className="flex items-center gap-3 flex-shrink-0">
+            <span className="sr-only">{tenant.name} home</span>
             {tenant.logo_url ? (
               <Image
                 src={tenant.logo_url}
@@ -180,9 +181,9 @@ export function Header() {
             <Link
               href="/cart"
               className="relative ml-2 p-2 hover:text-brand-red transition-colors"
-              aria-label="Shopping cart"
-            >
-              <ShoppingCart className="w-5 h-5" />
+                          >
+              <ShoppingCart className="w-5 h-5" aria-hidden="true" />
+              <span className="sr-only">Cart</span>
               {itemCount > 0 && (
                 <span className="absolute -top-1 -right-1 bg-brand-red text-white text-xs font-bold w-5 h-5 rounded-full flex items-center justify-center font-body">
                   {itemCount > 999 ? "999+" : itemCount}
@@ -193,8 +194,9 @@ export function Header() {
 
           {/* Mobile: cart + hamburger */}
           <div className="flex items-center gap-3 md:hidden">
-            <Link href="/cart" className="relative p-2" aria-label="Cart">
-              <ShoppingCart className="w-5 h-5" />
+            <Link href="/cart" className="relative p-2">
+              <ShoppingCart className="w-5 h-5" aria-hidden="true" />
+              <span className="sr-only">Cart</span>
               {itemCount > 0 && (
                 <span className="absolute -top-1 -right-1 bg-brand-red text-white text-xs font-bold w-5 h-5 rounded-full flex items-center justify-center">
                   {itemCount > 999 ? "999+" : itemCount}

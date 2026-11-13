@@ -52,7 +52,7 @@ export function SpeedSelector({ value, onChange }: SpeedSelectorProps) {
                   value === s.value ? "text-white/50" : "text-brand-black/40"
                 )}
               >
-                {min}–{max} days
+                {min} to {max} days
               </span>
             </button>
           );
