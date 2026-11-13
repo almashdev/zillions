@@ -9,7 +9,7 @@ import { currentStaff, door } from "./session";
 // plain words (shown beside the button).
 export interface ActionState { ok: boolean; message: string }
 type Kind = "staff_do" | "ops_do" | "admin_do";
-const ALLOWED: Record<string, Kind> = { order_note: "staff_do", order_status: "ops_do", lead_assign: "staff_do", lead_note: "staff_do", lead_status: "staff_do", alert_read: "staff_do", text_send: "staff_do", setting_set: "admin_do", gsc_disconnect: "admin_do" };
+const ALLOWED: Record<string, Kind> = { order_note: "staff_do", order_status: "ops_do", lead_assign: "staff_do", lead_note: "staff_do", lead_status: "staff_do", alert_read: "staff_do", text_send: "staff_do", quote_send: "staff_do", quote_withdraw: "staff_do", setting_set: "admin_do", gsc_disconnect: "admin_do" };
 
 export async function doorAction(_prev: ActionState, form: FormData): Promise<ActionState> {
   const staff = await currentStaff();

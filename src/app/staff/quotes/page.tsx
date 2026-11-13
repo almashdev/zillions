@@ -1,0 +1,36 @@
+import Link from "next/link";
+import { Live } from "@/features/staff/Live";
+import { Badge, PageHead } from "@/features/staff/kit";
+import { needStaff, read, when } from "@/features/staff/need";
+import { cad } from "@/features/orders/OrderSummary";
+import type { StaffQuote } from "@/server/quotes";
+
+export const metadata = { title: "Quotes" };
+const FILTERS = ["", "draft", "sent", "approved", "declined", "expired", "withdrawn"];
+
+export default async function StaffQuotes({ searchParams }: { searchParams: Promise<{ status?: string }> }) {
+  const staff = await needStaff();
+  const sp = await searchParams;
+  const status = FILTERS.includes(sp.status ?? "") ? (sp.status ?? "") : "";
+  const r = (await read<{ rows: StaffQuote[] }>(staff, "staff_read", "quotes", { status }))!;
+  return (
+    <>
+      <Live topics={["quotes"]} />
+      <PageHead title="Quotes" purpose="Quotes, newest first. Open a lead and press Make a quote, or start one here for someone who has not asked through the site. A quote nobody answers expires and its lead comes back to the list.">
+        {["admin", "sales", "support"].includes(staff.role) && <Link href="/staff/quotes/new" className="h-11 px-4 inline-flex items-center bg-brand-red text-white font-subheading font-semibold uppercase tracking-widest text-xs">New quote</Link>}
+      </PageHead>
+      <nav aria-label="Quote status" className="flex flex-wrap gap-2 mb-4 font-subheading text-xs uppercase tracking-widest">
+        {FILTERS.map((f) => <Link key={f} href={f ? `/staff/quotes?status=${f}` : "/staff/quotes"} aria-current={f === status ? "page" : undefined} className={`px-3 py-2 border ${f === status ? "bg-brand-black text-white border-brand-black" : "bg-white border-brand-grey-dark"}`}>{f || "All"}</Link>)}
+      </nav>
+      {r.rows.length === 0 ? <p className="ad-empty">No quotes here yet.</p> : (
+        <div className="ad-scroll"><table className="ad-table" data-testid="quotes">
+          <thead><tr><th>Quote</th><th>Customer</th><th>State</th><th className="num">Before tax</th><th>Sent</th><th>Open until</th><th>By</th></tr></thead>
+          <tbody>{r.rows.map((q) => (
+            <tr key={q.id}><td><Link href={`/staff/quotes/${q.id}`} className="underline font-semibold">{q.number}</Link></td><td>{q.customer_name}</td><td><Badge s={q.status} /></td>
+              <td className="num">{cad(q.subtotal_cents - q.discount_cents)}</td><td>{when(q.sent_at)}</td><td>{when(q.expires_at)}</td><td>{q.created_by_name ?? ""}</td></tr>
+          ))}</tbody>
+        </table></div>
+      )}
+    </>
+  );
+}

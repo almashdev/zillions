@@ -3,7 +3,7 @@
 // reads and browsers ignore, so a browser always asks again and a signed-in person is never served a kept page.
 // stale-while-revalidate and stale-if-error are the last-good copy: when the server is slow or down the edge keeps
 // serving the page it has (infra/edge-cache.md holds the one cache rule this needs).
-const PRIVATE = /^\/(api|internal|sso|staff|admin|account|cart|checkout|order|files|unsubscribe|healthz|og)(\/|$)|^\/indexnow\.txt$/;
+const PRIVATE = /^\/(api|internal|sso|staff|admin|account|cart|checkout|order|q|files|unsubscribe|healthz|og)(\/|$)|^\/indexnow\.txt$/;
 const SESSION = /(?:^|;\s*)(?:__Host-)?(?:zil_session|zil_staff|zillions_staff|zil_sso|zillions_sso|zil_gsc)=/;
 const FAST = /^\/(catalog|product|cost|bundles)(\/|$)/;
 export const EDGE_HEADER = 'cdn-cache-control';

@@ -46,13 +46,14 @@ export async function renderEmailJobs(): Promise<number> {
 
 export const fakeMail = new FakeSender();
 
-/** Tick job: send due outbox rows. SES first, Resend as the fallback for transactional mail (kit email runOutbox). */
+/** Tick job: send due outbox rows. The category picks the provider (kit 0.1.2): transactional and staff mail through
+ *  Amazon SES, marketing through Resend only. Without a Resend key marketing waits; it never moves to SES. */
 export async function sendOutbox(): Promise<number> {
   const due = await call<{ rows: OutboxRow[]; suppressed: string[]; ses_today: number; resend_today: number }>('outbox_due', 50);
   if (due.rows.length === 0) return 0;
   const s = await sender();
   const ses = sesConfig((k) => process.env[k]);
-  const senders: Senders = env.emailFake ? { ses: fakeMail } : { ses: ses ? sesSender(ses) : undefined, resend: env.resendKey ? resendSender(env.resendKey) : undefined };
+  const senders: Senders = env.emailFake ? { ses: fakeMail, resend: fakeMail } : { ses: ses ? sesSender(ses) : undefined, resend: env.resendKey ? resendSender(env.resendKey) : undefined };
   const out = await runOutbox(due.rows.map((r) => ({ ...r, replyTo: s.replyTo })), `${s.fromName} <${s.fromAddress}>`, senders, {
     now: Date.now(), suppressed: new Set(due.suppressed), sesUsedToday: due.ses_today, sesDailyCap: s.cap, sesEnabled: true, resendUsedToday: due.resend_today, resendDailyCap: 100,
     quiet: { from: 21 * 60, until: 8 * 60, offsetMinutes: -300 }
