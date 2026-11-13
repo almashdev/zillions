@@ -1,4 +1,5 @@
 import Link from "next/link";
+import { staticMeta } from "@/lib/pages";
 import Image from "next/image";
 import { StorefrontLayout } from "@/features/layout/StorefrontLayout";
 import { ArrowRight, Check } from "lucide-react";
@@ -7,10 +8,7 @@ import {
   SCREEN_PRINT_SETUP_PER_COLOR,
 } from "@/lib/pricing/matrices";
 
-export const metadata = {
-  title: "Screen Printing | Zillions",
-  description: "High-quality screen printing on t-shirts, hoodies, and more. Vibrant, durable prints for bulk orders. Instant pricing.",
-};
+export const metadata = staticMeta("/services/screen-printing");
 
 const PROS = [
   "Best price per piece at volume (50+ units)",

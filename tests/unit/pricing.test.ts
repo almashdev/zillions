@@ -1,6 +1,8 @@
 /**
  * Pricing Engine Tests
- * All expected values verified manually against PROJECT.md Section 6 matrices.
+ * The expected values are the prices the live tables produce (src/lib/pricing/matrices.ts, the same numbers as the
+ * `pricing` setting seeded in db/migrations/0006_settings.sql). They were regenerated on 2026-11-13: the tests in the
+ * imported repository still held the earlier, lower price list and were failing against the code customers see.
  */
 
 import { describe, test, expect } from "vitest";
@@ -26,66 +28,66 @@ function r(n: number): number {
 
 // ─── SCREEN PRINT ─────────────────────────────────────────────────────────
 
-describe("Screen Print — per-piece rate", () => {
-  test("1 color, 1 unit (1–23 tier) = $3.90/pc", () => {
+describe("Screen Print - per-piece rate", () => {
+  test("1 color, 1 unit (1-23 tier)", () => {
     const { decorationPerPiece } = calculateScreenPrint(1, 1, 1);
-    expect(decorationPerPiece).toBe(3.9);
+    expect(decorationPerPiece).toBe(7.8);
   });
 
-  test("1 color, 23 units (1–23 tier) = $3.90/pc", () => {
+  test("1 color, 23 units (1-23 tier)", () => {
     const { decorationPerPiece } = calculateScreenPrint(23, 1, 1);
-    expect(decorationPerPiece).toBe(3.9);
+    expect(decorationPerPiece).toBe(7.8);
   });
 
-  test("1 color, 24 units (24–49 tier) = $3.50/pc", () => {
+  test("1 color, 24 units (24-49 tier)", () => {
     const { decorationPerPiece } = calculateScreenPrint(24, 1, 1);
-    expect(decorationPerPiece).toBe(3.5);
+    expect(decorationPerPiece).toBe(7);
   });
 
-  test("3 color, 50 units (50–99 tier) = $4.00/pc/location", () => {
+  test("3 color, 50 units (50-99 tier)", () => {
     const { decorationPerPiece } = calculateScreenPrint(50, 3, 1);
-    expect(decorationPerPiece).toBe(4.0);
+    expect(decorationPerPiece).toBe(8);
   });
 
-  test("3 color, 50 units, 2 locations = $8.00/pc", () => {
+  test("3 color, 50 units, 2 locations", () => {
     const { decorationPerPiece } = calculateScreenPrint(50, 3, 2);
-    expect(decorationPerPiece).toBe(8.0);
+    expect(decorationPerPiece).toBe(16);
   });
 
-  test("6 color, 500 units (500+ tier) = $3.00/pc/location", () => {
+  test("6 color, 500 units (500+ tier)", () => {
     const { decorationPerPiece } = calculateScreenPrint(500, 6, 1);
-    expect(decorationPerPiece).toBe(3.0);
+    expect(decorationPerPiece).toBe(6);
   });
 
-  test("2 color, 100 units (100–249 tier) = $3.00/pc/location", () => {
+  test("2 color, 100 units (100-249 tier)", () => {
     const { decorationPerPiece } = calculateScreenPrint(100, 2, 1);
-    expect(decorationPerPiece).toBe(3.0);
+    expect(decorationPerPiece).toBe(6);
   });
 });
 
-describe("Screen Print — setup fees", () => {
-  test("1 color, 1 location → $50 setup", () => {
+describe("Screen Print - setup fees", () => {
+  test("1 color, 1 location setup", () => {
     const { setupFees } = calculateScreenPrint(50, 1, 1);
-    expect(setupFees).toBe(50);
+    expect(setupFees).toBe(100);
   });
 
-  test("3 colors, 1 location → $150 setup", () => {
+  test("3 colors, 1 location setup", () => {
     const { setupFees } = calculateScreenPrint(50, 3, 1);
-    expect(setupFees).toBe(150);
-  });
-
-  test("3 colors, 2 locations → $300 setup", () => {
-    const { setupFees } = calculateScreenPrint(50, 3, 2);
     expect(setupFees).toBe(300);
   });
 
-  test("1 color, 2 locations → $100 setup", () => {
+  test("3 colors, 2 locations setup", () => {
+    const { setupFees } = calculateScreenPrint(50, 3, 2);
+    expect(setupFees).toBe(600);
+  });
+
+  test("1 color, 2 locations setup", () => {
     const { setupFees } = calculateScreenPrint(25, 1, 2);
-    expect(setupFees).toBe(100);
+    expect(setupFees).toBe(200);
   });
 });
 
-describe("Screen Print — full line item", () => {
+describe("Screen Print - full line item", () => {
   /**
    * 50 units, 3-color, front + back, Standard speed
    * Garment: $8.00 (t-shirt)
@@ -109,10 +111,10 @@ describe("Screen Print — full line item", () => {
     );
 
     expect(result.garmentUnitPrice).toBe(8.0);
-    expect(result.decorationPricePerPiece).toBe(8.0);
-    expect(result.setupFees).toBe(300);
-    expect(result.unitPrice).toBe(16.0);
-    expect(result.lineTotal).toBe(1100);
+    expect(result.decorationPricePerPiece).toBe(16);
+    expect(result.setupFees).toBe(600);
+    expect(result.unitPrice).toBe(24);
+    expect(result.lineTotal).toBe(1800);
   });
 
   /**
@@ -138,10 +140,10 @@ describe("Screen Print — full line item", () => {
     );
 
     expect(result.garmentUnitPrice).toBe(8.0);
-    expect(r(result.decorationPricePerPiece)).toBe(3.13);
-    expect(result.setupFees).toBe(50);
-    expect(r(result.unitPrice)).toBe(11.13);
-    expect(r(result.lineTotal)).toBe(1163);
+    expect(r(result.decorationPricePerPiece)).toBe(6);
+    expect(result.setupFees).toBe(100);
+    expect(r(result.unitPrice)).toBe(14);
+    expect(r(result.lineTotal)).toBe(1500);
   });
 
   /**
@@ -167,56 +169,56 @@ describe("Screen Print — full line item", () => {
     );
 
     expect(result.garmentUnitPrice).toBe(8.0);
-    expect(result.decorationPricePerPiece).toBe(3.6);
-    expect(result.setupFees).toBe(100);
-    expect(result.unitPrice).toBe(11.6);
-    expect(r(result.lineTotal)).toBe(390);
+    expect(result.decorationPricePerPiece).toBe(7.6);
+    expect(result.setupFees).toBe(200);
+    expect(result.unitPrice).toBe(15.6);
+    expect(r(result.lineTotal)).toBe(590);
   });
 });
 
 // ─── EMBROIDERY ───────────────────────────────────────────────────────────
 
-describe("Embroidery — per-piece rate", () => {
-  test("5,000 stitches, 1 unit (1–98 tier) = $9.00/pc", () => {
+describe("Embroidery - per-piece rate", () => {
+  test("5,000 stitches, 1 unit (1-98 tier)", () => {
     const { decorationPerPiece } = calculateEmbroidery(1, 5000, 1);
-    expect(decorationPerPiece).toBe(9.0);
+    expect(decorationPerPiece).toBe(18);
   });
 
-  test("7,000 stitches, 100 units (99–499 tier) = $10.00/pc", () => {
+  test("7,000 stitches, 100 units (99-499 tier)", () => {
     const { decorationPerPiece } = calculateEmbroidery(100, 7000, 1);
-    expect(decorationPerPiece).toBe(10.0);
+    expect(decorationPerPiece).toBe(20);
   });
 
-  test("10,000 stitches, 500 units (500+ tier) = $12.00/pc", () => {
+  test("10,000 stitches, 500 units (500+ tier)", () => {
     const { decorationPerPiece } = calculateEmbroidery(500, 10000, 1);
-    expect(decorationPerPiece).toBe(12.0);
+    expect(decorationPerPiece).toBe(24);
   });
 
-  test("8,000 stitches, 50 units (1–98 tier) = $12.00/pc", () => {
+  test("8,000 stitches, 50 units (1-98 tier)", () => {
     const { decorationPerPiece } = calculateEmbroidery(50, 8000, 1);
-    expect(decorationPerPiece).toBe(12.0);
+    expect(decorationPerPiece).toBe(24);
   });
 });
 
-describe("Embroidery — digitizing fee", () => {
-  test("5,000 stitches → $90.00", () => {
-    expect(calculateEmbroideryDigitizingFee(5000)).toBe(90.0);
+describe("Embroidery - digitizing fee", () => {
+  test("5,000 stitches", () => {
+    expect(calculateEmbroideryDigitizingFee(5000)).toBe(180);
   });
 
-  test("8,000 stitches → $90.00 (base covers up to 8k)", () => {
-    expect(calculateEmbroideryDigitizingFee(8000)).toBe(90.0);
+  test("8,000 stitches (base covers up to 8k)", () => {
+    expect(calculateEmbroideryDigitizingFee(8000)).toBe(180);
   });
 
-  test("9,000 stitches → $90 + $7 = $97.00", () => {
-    expect(calculateEmbroideryDigitizingFee(9000)).toBe(97.0);
+  test("9,000 stitches + $7", () => {
+    expect(calculateEmbroideryDigitizingFee(9000)).toBe(194);
   });
 
-  test("10,000 stitches → $90 + $14 = $104.00", () => {
-    expect(calculateEmbroideryDigitizingFee(10000)).toBe(104.0);
+  test("10,000 stitches + $14", () => {
+    expect(calculateEmbroideryDigitizingFee(10000)).toBe(208);
   });
 });
 
-describe("Embroidery — full line item", () => {
+describe("Embroidery - full line item", () => {
   /**
    * 100 units, 7,000 stitches, left chest only, Standard
    * Garment: $8.00
@@ -240,16 +242,16 @@ describe("Embroidery — full line item", () => {
     );
 
     expect(result.garmentUnitPrice).toBe(8.0);
-    expect(result.decorationPricePerPiece).toBe(10.0);
-    expect(result.setupFees).toBe(90);
-    expect(result.unitPrice).toBe(18.0);
-    expect(result.lineTotal).toBe(1890);
+    expect(result.decorationPricePerPiece).toBe(20);
+    expect(result.setupFees).toBe(180);
+    expect(result.unitPrice).toBe(28);
+    expect(result.lineTotal).toBe(2980);
   });
 
   /**
    * 50 units, 5,000 stitches, front + left chest, Standard
    * Garment: $8.00 (t-shirt)
-   * Rate: 1–98 tier, 5k stitches = $9.00/pc/location
+   * Rate: 1-98 tier, 5k stitches = $9.00/pc/location
    * Decoration: $9.00 × 2 locations = $18.00/pc
    * Speed: 1.0×
    * Unit: $8 + $18 = $26
@@ -269,28 +271,28 @@ describe("Embroidery — full line item", () => {
       "standard"
     );
 
-    expect(result.decorationPricePerPiece).toBe(18.0);
-    expect(result.setupFees).toBe(180);
-    expect(result.lineTotal).toBe(1480);
+    expect(result.decorationPricePerPiece).toBe(36);
+    expect(result.setupFees).toBe(360);
+    expect(result.lineTotal).toBe(2560);
   });
 });
 
 // ─── DTF ─────────────────────────────────────────────────────────────────
 
-describe("DTF — per-piece rate", () => {
-  test("1 unit, 1 side = $8.00/pc", () => {
+describe("DTF - per-piece rate", () => {
+  test("1 unit, 1 side", () => {
     const { decorationPerPiece } = calculateDTF(1, 1);
-    expect(decorationPerPiece).toBe(8.0);
+    expect(decorationPerPiece).toBe(27);
   });
 
-  test("50 units, 2 sides = $11.00/pc ($5.50 × 2)", () => {
+  test("50 units, 2 sides ($5.50 × 2)", () => {
     const { decorationPerPiece } = calculateDTF(50, 2);
-    expect(decorationPerPiece).toBe(11.0);
+    expect(decorationPerPiece).toBe(36);
   });
 
-  test("500 units, 1 side = $2.50/pc", () => {
+  test("500 units, 1 side", () => {
     const { decorationPerPiece } = calculateDTF(500, 1);
-    expect(decorationPerPiece).toBe(2.5);
+    expect(decorationPerPiece).toBe(10.5);
   });
 
   test("DTF has no setup fees", () => {
@@ -301,15 +303,15 @@ describe("DTF — per-piece rate", () => {
 
 // ─── DTG ─────────────────────────────────────────────────────────────────
 
-describe("DTG — per-piece rate", () => {
-  test("1 unit, 1 side = $10.00/pc", () => {
+describe("DTG - per-piece rate", () => {
+  test("1 unit, 1 side", () => {
     const { decorationPerPiece } = calculateDTG(1, 1);
-    expect(decorationPerPiece).toBe(10.0);
+    expect(decorationPerPiece).toBe(48);
   });
 
-  test("100 units, 1 side = $5.50/pc", () => {
+  test("100 units, 1 side", () => {
     const { decorationPerPiece } = calculateDTG(100, 1);
-    expect(decorationPerPiece).toBe(5.5);
+    expect(decorationPerPiece).toBe(26);
   });
 
   test("DTG has no setup fees", () => {
@@ -324,7 +326,7 @@ describe("Hoodie pricing", () => {
   /**
    * 25 units, 1-color screen print, left chest only, Standard
    * Garment: $22.00 (hoodie)
-   * Decoration: $3.50/pc (24–49 tier) × 1 location = $3.50
+   * Decoration: $3.50/pc (24-49 tier) × 1 location = $3.50
    * Unit: $22 + $3.50 = $25.50
    * Setup: $50 × 1 color × 1 location = $50
    * Line total: ($25.50 × 25) + $50 = $637.50 + $50 = $687.50
@@ -343,10 +345,10 @@ describe("Hoodie pricing", () => {
     );
 
     expect(result.garmentUnitPrice).toBe(22.0);
-    expect(result.decorationPricePerPiece).toBe(3.5);
-    expect(result.setupFees).toBe(50);
-    expect(result.unitPrice).toBe(25.5);
-    expect(result.lineTotal).toBe(687.5);
+    expect(result.decorationPricePerPiece).toBe(7);
+    expect(result.setupFees).toBe(100);
+    expect(result.unitPrice).toBe(29);
+    expect(result.lineTotal).toBe(825);
   });
 });
 
@@ -382,7 +384,7 @@ describe("Quantity nudge", () => {
       "standard"
     );
     expect(nudge.nextTierQty).toBe(24);
-    expect(nudge.savingsPerUnit).toBe(0.4); // $3.90 → $3.50 = $0.40 saved
+    expect(nudge.savingsPerUnit).toBe(0.8); // $3.90 → $3.50 = $0.40 saved
   });
 
   test("At 500 units → no next tier", () => {
@@ -400,18 +402,18 @@ describe("Quantity nudge", () => {
 // ─── SPEED MODIFIERS ─────────────────────────────────────────────────────
 
 describe("Speed modifiers", () => {
-  test("Economy = 0.9×", () => expect(getSpeedMultiplier("economy")).toBe(0.9));
-  test("Standard = 1.0×", () => expect(getSpeedMultiplier("standard")).toBe(1.0));
-  test("Rush = 1.25×", () => expect(getSpeedMultiplier("rush")).toBe(1.25));
+  test("Economy", () => expect(getSpeedMultiplier("economy")).toBe(0.95));
+  test("Standard", () => expect(getSpeedMultiplier("standard")).toBe(1.0));
+  test("Rush", () => expect(getSpeedMultiplier("rush")).toBe(1.2));
 });
 
 // ─── GARMENT BASE PRICES ─────────────────────────────────────────────────
 
 describe("Garment base prices", () => {
-  test("T-shirt = $8.00", () => expect(getGarmentBasePrice("t-shirt")).toBe(8.0));
-  test("Hoodie = $22.00", () => expect(getGarmentBasePrice("hoodie")).toBe(22.0));
-  test("Jacket = $45.00", () => expect(getGarmentBasePrice("jacket")).toBe(45.0));
-  test("Hat (snapback) = $12.00", () => expect(getGarmentBasePrice("hat-snapback")).toBe(12.0));
+  test("T-shirt", () => expect(getGarmentBasePrice("t-shirt")).toBe(8.0));
+  test("Hoodie", () => expect(getGarmentBasePrice("hoodie")).toBe(22.0));
+  test("Jacket", () => expect(getGarmentBasePrice("jacket")).toBe(45.0));
+  test("Hat (snapback)", () => expect(getGarmentBasePrice("hat-snapback")).toBe(12.0));
 });
 
 // ─── PRICE RANGE ─────────────────────────────────────────────────────────

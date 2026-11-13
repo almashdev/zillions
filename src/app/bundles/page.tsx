@@ -1,13 +1,12 @@
 import Link from "next/link";
+import { siteData } from "@/server/settings";
+import { staticMeta } from "@/lib/pages";
 import Image from "next/image";
 import { StorefrontLayout } from "@/features/layout/StorefrontLayout";
 import { ArrowRight, Package, PackagePlus, Package2, PackageOpen, PackageCheck, PackageSearch, Check } from "lucide-react";
 import { CurrencyPrice } from "@/features/ui/CurrencyPrice";
 
-export const metadata = {
-  title: "Bundles and Packages | Zillions",
-  description: "Pre-configured custom apparel bundles for teams, events, and businesses. Save on mix-and-match orders with set pricing.",
-};
+export const metadata = staticMeta("/bundles");
 
 interface BundleItem {
   product: string;
@@ -122,7 +121,10 @@ const INCLUDED = [
 ];
 
 
-export default function BundlesPage() {
+export default async function BundlesPage() {
+  // Bundle prices are a setting (cents); the constants above are the defaults when the setting has no row for a bundle.
+  const prices = (await siteData().catch(() => null))?.settings.bundles ?? {};
+  const bundles = BUNDLES.map((b) => ({ ...b, priceCAD: prices[b.id] ? prices[b.id]! / 100 : b.priceCAD }));
   return (
     <StorefrontLayout>
       {/* Hero */}
@@ -188,7 +190,7 @@ export default function BundlesPage() {
           </div>
 
           <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
-            {BUNDLES.map((bundle) => (
+            {bundles.map((bundle) => (
               <div
                 key={bundle.id}
                 className={`relative flex flex-col border ${bundle.highlight ? "border-brand-red" : "border-brand-grey-dark"} bg-white`}

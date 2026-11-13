@@ -5,7 +5,6 @@ import { StorefrontLayout } from "@/features/layout/StorefrontLayout";
 import { sendLead, Problems, type LeadResult } from "@/features/forms/lead";
 import { useTenant } from "@/features/providers/TenantProvider";
 import { CheckCircle, Mail, Phone } from "lucide-react";
-import toast from "react-hot-toast";
 
 export default function ContactPage() {
   const tenant = useTenant();

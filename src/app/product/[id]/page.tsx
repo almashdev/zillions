@@ -47,7 +47,7 @@ export default async function ProductPage({ params }: Props) {
         <h1 className="font-display text-4xl sm:text-5xl tracking-widest">Custom {product.name}</h1>
         <p className="font-body text-brand-black/70 max-w-3xl mt-2">{product.description}</p>
       </div>
-      <EditorLoader product={product} printAreas={print_areas} tenantId={tenant.id} />
+      <EditorLoader product={product} printAreas={print_areas} />
     </StorefrontLayout>
   );
 }

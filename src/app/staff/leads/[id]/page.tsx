@@ -1,0 +1,49 @@
+import Link from "next/link";
+import { notFound } from "next/navigation";
+import { Act } from "@/features/staff/Act";
+import { Live } from "@/features/staff/Live";
+import { needStaff, read, when } from "@/features/staff/need";
+import { KIND, type Lead } from "../page";
+
+export const metadata = { title: "Lead" };
+const input = "h-11 px-3 border border-brand-grey-dark font-body text-sm bg-white";
+
+export default async function StaffLead({ params }: { params: Promise<{ id: string }> }) {
+  const { id } = await params;
+  const staff = await needStaff();
+  const [l, team] = /^[0-9a-f-]{36}$/.test(id) ? await Promise.all([read<Lead>(staff, "staff_read", "lead", { id }), read<Array<{ id: string; name: string; active: boolean }>>(staff, "staff_read", "staff")]) : [null, null];
+  if (!l) notFound();
+  const detail = Object.entries(l.detail).filter(([, v]) => v !== null && v !== "" && typeof v !== "object");
+  return (
+    <>
+      <Live topics={["leads"]} />
+      <p className="font-body text-sm mb-3"><Link href="/staff/leads" className="underline">All leads</Link></p>
+      <p className="label-red mb-1">{KIND[l.kind] ?? l.kind}, {l.status}</p>
+      <h1 className="font-display text-4xl tracking-widest mb-2">{l.name ?? "Lead"}</h1>
+      <p className="font-body text-sm mb-6">{[l.email, l.phone].filter(Boolean).join(", ")}. Received {when(l.created_at)}. Owner: {l.owner_name ?? "nobody yet"}.</p>
+      <div className="grid grid-cols-1 lg:grid-cols-3 gap-8">
+        <div className="lg:col-span-2 bg-white border border-brand-grey-dark p-5">
+          {l.message && <p className="font-body whitespace-pre-line mb-4">{l.message}</p>}
+          <dl className="font-body text-sm grid grid-cols-1 sm:grid-cols-2 gap-x-6 gap-y-1">{detail.map(([k, v]) => <div key={k} className="flex justify-between border-b border-brand-grey-dark py-1"><dt className="capitalize">{k.replace(/_/g, " ")}</dt><dd>{k.endsWith("_cents") ? `$${(Number(v) / 100).toFixed(2)}` : String(v)}</dd></div>)}</dl>
+        </div>
+        <aside className="flex flex-col gap-6">
+          <section className="bg-white border border-brand-grey-dark p-5 flex flex-col gap-3">
+            <h2 className="text-xl">Owner and status</h2>
+            {l.owner_id !== staff.id && <Act action="lead_assign" label="Take this lead" fields={{ id: l.id, owner: "me" }} done="The lead is yours." />}
+            <Act action="lead_assign" label="Assign" tone="plain" fields={{ id: l.id }} done="Owner changed.">
+              <label className="font-body text-sm">Assign to<br /><select name="owner" className={input} defaultValue={l.owner_id ?? ""}><option value="">Nobody</option>{(team ?? []).filter((t) => t.active).map((t) => <option key={t.id} value={t.id}>{t.name}</option>)}</select></label>
+            </Act>
+            <Act action="lead_status" label="Set status" tone="plain" fields={{ id: l.id }} done="Status changed.">
+              <label className="font-body text-sm">Status<br /><select name="status" className={input} defaultValue={l.status}>{["new", "contacted", "won", "lost", "spam"].map((s) => <option key={s} value={s}>{s}</option>)}</select></label>
+            </Act>
+          </section>
+          <section className="bg-white border border-brand-grey-dark p-5">
+            <h2 className="text-xl mb-3">Notes</h2>
+            <Act action="lead_note" label="Add note" tone="plain" fields={{ id: l.id }} done="Note added."><label className="font-body text-sm basis-full">Note<br /><textarea name="note" className={`${input} w-full h-20 py-2`} maxLength={2000} /></label></Act>
+            <ol className="mt-4 flex flex-col gap-2 font-body text-sm">{(l.notes ?? []).map((n, i) => <li key={i} className="border-t border-brand-grey-dark pt-2"><span className="text-brand-black/70">{when(n.at)}{n.by ? `, ${n.by}` : ""}</span><br />{n.note}</li>)}</ol>
+          </section>
+        </aside>
+      </div>
+    </>
+  );
+}

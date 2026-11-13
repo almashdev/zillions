@@ -1,0 +1,31 @@
+import type { Metadata } from "next";
+import Link from "next/link";
+import { headers } from "next/headers";
+import { redirect } from "next/navigation";
+import { currentStaff } from "@/server/session";
+
+export const metadata: Metadata = { title: { default: "Staff", template: "%s | Zillions staff" }, robots: { index: false, follow: false } };
+
+// One portal for every staff role. Sign-in is at the Almash hub; a person who is signed out, suspended or whose session
+// was ended is sent to sign in again on the next request. The database decides what each role may do.
+export default async function StaffLayout({ children }: { children: React.ReactNode }) {
+  const path = (await headers()).get("x-pathname") ?? "/staff";
+  if (path === "/staff/no-access") return <>{children}</>;
+  const staff = await currentStaff();
+  if (!staff) redirect(`/sso/start?next=${encodeURIComponent(path)}`);
+  const nav = [["/staff", "Today"], ["/staff/orders", "Orders"], ["/staff/leads", "Leads"], ["/staff/visitors", "Visitors"], ...(staff.role === "admin" ? [["/admin/settings", "Settings"], ["/admin/audit", "Audit log"]] : [])] as const;
+  return (
+    <div className="min-h-screen bg-brand-grey">
+      <header className="bg-brand-black text-white">
+        <div className="max-w-7xl mx-auto px-4 py-3 flex flex-wrap items-center gap-x-6 gap-y-2">
+          <Link href="/staff" className="font-display text-2xl tracking-widest">Zillions staff</Link>
+          <nav aria-label="Staff" className="flex flex-wrap gap-x-5 gap-y-1 font-subheading text-sm uppercase tracking-widest">
+            {nav.map(([href, label]) => <Link key={href} href={href} className="py-2 hover:text-brand-red" aria-current={path === href ? "page" : undefined}>{label}</Link>)}
+          </nav>
+          <form action="/sso/logout" method="post" className="ml-auto flex items-center gap-3 font-body text-sm"><span>{staff.name} ({staff.role})</span><button className="underline py-2">Sign out</button></form>
+        </div>
+      </header>
+      <main className="max-w-7xl mx-auto px-4 py-8">{children}</main>
+    </div>
+  );
+}

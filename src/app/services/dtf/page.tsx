@@ -1,13 +1,11 @@
 import Link from "next/link";
+import { staticMeta } from "@/lib/pages";
 import Image from "next/image";
 import { StorefrontLayout } from "@/features/layout/StorefrontLayout";
 import { ArrowRight, Check } from "lucide-react";
 import { DTF_RATES_BY_SIZE, DTF_COLOR_MULTIPLIERS } from "@/lib/pricing/matrices";
 
-export const metadata = {
-  title: "DTF Printing | Zillions",
-  description: "Direct-to-film (DTF) transfers. Full colour, no minimums, works on any fabric. Great for small runs and complex artwork.",
-};
+export const metadata = staticMeta("/services/dtf");
 
 const PROS = [
   "No minimums - order as few as 1 piece",

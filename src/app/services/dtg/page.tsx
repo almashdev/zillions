@@ -1,13 +1,11 @@
 import Link from "next/link";
+import { staticMeta } from "@/lib/pages";
 import Image from "next/image";
 import { StorefrontLayout } from "@/features/layout/StorefrontLayout";
 import { ArrowRight, Check } from "lucide-react";
 import { DTG_RATES_BY_SIZE } from "@/lib/pricing/matrices";
 
-export const metadata = {
-  title: "DTG Printing | Zillions",
-  description: "Direct-to-garment (DTG) printing. Photographic quality, full colour, printed directly onto cotton. Perfect for detailed artwork.",
-};
+export const metadata = staticMeta("/services/dtg");
 
 const PROS = [
   "Photographic quality and detail",
