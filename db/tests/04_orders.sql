@@ -51,7 +51,9 @@ begin
   -- status flow
   perform test.throws('paid cannot jump to delivered', format('select app.order_status_set(%L, %L, %L)', oid, 'delivered', s), 'cannot go');
   perform test.throws('staff cannot mark an order paid', format('select app.order_status_set(%L, %L, %L)', oid, 'paid', s), 'payment provider');
+  update zil.settings set value = value || '{"required_before_production": false}' where key = 'proof';   -- proofs: db/tests/10_proofs.sql
   perform app.order_status_set(oid, 'in_production', s);
+  update zil.settings set value = value || '{"required_before_production": true}' where key = 'proof';
   perform app.order_status_set(oid, 'shipped', s, null, 'TRACK123');
   perform test.eq('tracking is saved', (select tracking from zil.orders where id = oid), 'TRACK123');
   perform app.order_status_set(oid, 'delivered', s);

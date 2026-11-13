@@ -9,6 +9,7 @@ import { siteData } from './settings';
 import { FakeTextGateway, hubGateway, type TextJob } from '@/integrations/hub-text';
 import { FakeIndexNow, indexNow, validKey } from '@/integrations/indexnow';
 import { gscConfig, syncSearchConsole } from '@/integrations/gsc';
+import { runSignedCopies } from './proofs';
 
 async function exchangeRate(): Promise<void> {
   const r = await fetch('https://open.er-api.com/v6/latest/CAD', { signal: AbortSignal.timeout(5000) });
@@ -62,6 +63,8 @@ export const JOBS: Job[] = [
   { name: 'leads_unassigned', every: 1, run: () => call('leads_unassigned_alert') },
   { name: 'orders_unpaid', every: 10, run: () => call('orders_unpaid_remind') },
   { name: 'quotes', every: 10, run: () => call('quotes_tick') },
+  { name: 'proofs', every: 30, run: () => call('proofs_tick') },
+  { name: 'signed_copies', every: 1, run: runSignedCopies },
   { name: 'texts', every: 1, run: sendTexts },
   { name: 'site_watch', every: 5, run: () => call('site_watch') },
   { name: 'ops_watch', every: 5, run: () => call('ops_watch', env.isProduction) },
