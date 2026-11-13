@@ -1,0 +1,46 @@
+import { expect, test } from '@playwright/test';
+import { checkPage } from './helpers';
+
+// Every public page family, at 375 and 1440 (the two projects), with the page rules of helpers.checkPage.
+const PAGES = ['/', '/catalog', '/quote', '/contact', '/bundles', '/services', '/for-print-shops', '/blog', '/careers', '/cost', '/custom', '/shipping', '/cart', '/account/login',
+  '/cost/custom-t-shirts/screen-printing/24', '/custom/t-shirts', '/custom/t-shirts/toronto', '/shipping/toronto'];
+
+for (const path of PAGES) {
+  test(`public page ${path}`, async ({ page }) => {
+    const res = await page.goto(path);
+    expect(res?.status(), `${path} answers 200`).toBe(200);
+    await checkPage(page, path);
+  });
+}
+
+test('a product page opens from the catalogue', async ({ page }) => {
+  await page.goto('/catalog');
+  const first = page.locator('a[href^="/product/"]').first();
+  await expect(first).toBeVisible();
+  await first.click();
+  await expect(page).toHaveURL(/\/product\//);
+  await checkPage(page, 'product page');
+});
+
+test('a missing page answers 404 with a way back', async ({ page }) => {
+  const res = await page.goto('/no-such-page-here');
+  expect(res?.status()).toBe(404);
+  await expect(page.locator('h1')).toHaveCount(1);
+  await expect(page.locator('a[href="/"]').first()).toBeVisible();
+});
+
+test('private pages are closed to search engines and to visitors', async ({ request }) => {
+  for (const path of ['/staff', '/admin/settings', '/account/orders']) {
+    const r = await request.get(path, { maxRedirects: 0 });
+    expect([302, 303, 307, 308, 401, 404], `${path} does not open`).toContain(r.status());
+    expect(r.headers()['x-robots-tag'] ?? '', `${path} is noindex`).toContain('noindex');
+  }
+  const robots = await (await request.get('/robots.txt')).text();
+  for (const closed of ['/staff', '/admin', '/api', '/internal']) expect(robots).toContain(`Disallow: ${closed}`);
+});
+
+test('public pages may be kept at the edge, private ones never', async ({ request }) => {
+  expect((await request.get('/')).headers()['cdn-cache-control']).toContain('stale-if-error');
+  expect((await request.get('/cart')).headers()['cdn-cache-control']).toBeUndefined();
+  expect((await request.get('/api/health')).headers()['cdn-cache-control']).toBeUndefined();
+});

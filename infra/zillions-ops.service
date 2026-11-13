@@ -1,0 +1,9 @@
+# Server reports and self-heal for Zillions (infra/zillions-ops.sh): backup age, restore test, disk, site health.
+[Unit]
+Description=Zillions server reports and self-heal
+After=docker.service
+[Service]
+Type=oneshot
+EnvironmentFile=/etc/almash/zillions.env
+ExecStart=/opt/almash/sites/zillions/infra/zillions-ops.sh
+Nice=10

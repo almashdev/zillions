@@ -1,4 +1,5 @@
 import { Live } from "@/features/staff/Live";
+import { PageHead } from "@/features/staff/kit";
 import { needStaff, read, when } from "@/features/staff/need";
 
 export const metadata = { title: "Visitors" };
@@ -12,7 +13,7 @@ export default async function Visitors() {
   return (
     <>
       <Live topics={["visitors"]} />
-      <h1 className="font-display text-4xl tracking-widest mb-4">Visitors now</h1>
+      <PageHead title="Visitors now" purpose="People on the site in the last few minutes and how likely each is to order." />
       <div className="overflow-x-auto bg-white border border-brand-grey-dark">
         <table className="w-full font-body text-sm">
           <caption className="sr-only">Visitors in the last 30 minutes, most recent first</caption>

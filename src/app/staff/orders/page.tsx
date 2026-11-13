@@ -1,4 +1,5 @@
 import Link from "next/link";
+import { Badge, PageHead } from "@/features/staff/kit";
 import { Live } from "@/features/staff/Live";
 import { needStaff, read, when } from "@/features/staff/need";
 import { cad, STATUS_LABEL } from "@/features/orders/OrderSummary";
@@ -15,7 +16,7 @@ export default async function StaffOrders({ searchParams }: { searchParams: Prom
   return (
     <>
       <Live topics={["orders"]} />
-      <h1 className="font-display text-4xl tracking-widest mb-4">Orders</h1>
+      <PageHead title="Orders" purpose="Every order, newest first. Production moves an order along; payments and refunds come from the payment provider." />
       <nav aria-label="Order status" className="flex flex-wrap gap-2 mb-4 font-subheading text-xs uppercase tracking-widest">
         {FILTERS.map((f) => <Link key={f} href={f ? `/staff/orders?status=${f}` : "/staff/orders"} aria-current={f === status ? "page" : undefined} className={`px-3 py-2 border ${f === status ? "bg-brand-black text-white border-brand-black" : "bg-white border-brand-grey-dark hover:border-brand-red"}`}>{f ? STATUS_LABEL[f] : "All paid"}</Link>)}
       </nav>
@@ -28,7 +29,7 @@ export default async function StaffOrders({ searchParams }: { searchParams: Prom
             {r.rows.map((o) => (
               <tr key={o.id} className="border-t border-brand-grey-dark">
                 <th scope="row" className="p-3 text-left"><Link href={`/staff/orders/${o.id}`} className="underline underline-offset-2 font-semibold">{o.number}</Link>{o.speed_tier === "rush" && <span className="ml-2 text-brand-red font-subheading text-xs uppercase">Rush</span>}</th>
-                <td className="p-3">{o.customer_name}</td><td className="p-3">{STATUS_LABEL[o.status]}</td><td className="p-3 text-right">{o.pieces}</td><td className="p-3 text-right">{cad(o.total_cents)}</td><td className="p-3">{when(o.created_at)}</td>
+                <td className="p-3">{o.customer_name}</td><td className="p-3"><Badge s={o.status}>{STATUS_LABEL[o.status]}</Badge></td><td className="p-3 text-right">{o.pieces}</td><td className="p-3 text-right">{cad(o.total_cents)}</td><td className="p-3">{when(o.created_at)}</td>
               </tr>
             ))}
           </tbody>

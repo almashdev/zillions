@@ -2,6 +2,13 @@ import 'server-only';
 import { tick, type Job } from '@almash/kit/platform';
 import { call, clearCache } from './db';
 import { renderEmailJobs, sendOutbox } from './email';
+import { env } from './env';
+import { hubPost } from './session';
+import { sitemapUrls } from './sitemap';
+import { siteData } from './settings';
+import { FakeTextGateway, hubGateway, type TextJob } from '@/integrations/hub-text';
+import { FakeIndexNow, indexNow, validKey } from '@/integrations/indexnow';
+import { gscConfig, syncSearchConsole } from '@/integrations/gsc';
 
 async function exchangeRate(): Promise<void> {
   const r = await fetch('https://open.er-api.com/v6/latest/CAD', { signal: AbortSignal.timeout(5000) });
@@ -12,6 +19,41 @@ async function exchangeRate(): Promise<void> {
   clearCache('settings_public');
 }
 
+/** Queued texts go to the hub's gateway, one after another; the hub's answer decides sent, held, failed or try again. */
+export const fakeTexts = new FakeTextGateway();
+async function sendTexts(): Promise<void> {
+  const jobs = await call<TextJob[]>('texts_take', 10);
+  if (jobs.length === 0) return;
+  const gateway = env.textsFake ? fakeTexts : hubGateway(hubPost);
+  for (const j of jobs) {
+    const r = await gateway.send(j);
+    await call('text_result', j.id, r.state, r.state === 'sent' ? r.hubId : null, r.state === 'sent' ? null : r.error);
+  }
+}
+
+/** Changed addresses are announced through IndexNow. The key is made with the database (setting seo.indexnow_key). */
+export const fakeIndexNow = new FakeIndexNow();
+async function announce(): Promise<void> {
+  const seo = await call<{ indexnow_on?: boolean; indexnow_key?: string } | null>('setting', 'seo');
+  const key = env.indexNowKey ?? seo?.indexnow_key;
+  if (seo?.indexnow_on === false || (!env.indexNowFake && !validKey(key))) return;
+  const paths = await call<string[]>('indexnow_take', 500);
+  if (paths.length === 0) return;
+  const origin = (await siteData()).settings.site.origin;
+  const r = await (env.indexNowFake ? fakeIndexNow : indexNow(origin, key!)).submit(paths);
+  if (!r.ok) throw new Error(`indexnow ${r.status}`);
+  await call('indexnow_sent', paths);
+}
+
+/** Search Console once a day (the database says when it is due). */
+async function searchConsole(): Promise<void> {
+  const origin = (await siteData()).settings.site.origin;
+  const pages = (await sitemapUrls()).map((u) => u.path);
+  const r = await syncSearchConsole({ config: gscConfig({ origin, ...env.google }), fake: env.gscFake, pages,
+    db: { begin: (p) => call('gsc_begin', p), finish: (p) => call('gsc_finish', p) } });
+  if (r.status === 'error') throw new Error(r.error ?? 'search console');
+}
+
 // The minute tick (kit platform): every outside call and every timed rule runs from here, one after another; one job
 // failing never stops the next, and a failure is recorded and emailed to staff once a day (app.job_ran).
 export const JOBS: Job[] = [
@@ -19,7 +61,11 @@ export const JOBS: Job[] = [
   { name: 'outbox', every: 1, run: () => sendOutbox() },
   { name: 'leads_unassigned', every: 1, run: () => call('leads_unassigned_alert') },
   { name: 'orders_unpaid', every: 10, run: () => call('orders_unpaid_remind') },
+  { name: 'texts', every: 1, run: sendTexts },
   { name: 'site_watch', every: 5, run: () => call('site_watch') },
+  { name: 'ops_watch', every: 5, run: () => call('ops_watch', env.isProduction) },
+  { name: 'indexnow', every: 10, run: announce },
+  { name: 'search_console', every: 30, run: searchConsole },
   { name: 'exchange_rate', every: 60, run: exchangeRate },
   { name: 'daily', dailyAt: '03:30', run: () => call('daily_purge') }
 ];
