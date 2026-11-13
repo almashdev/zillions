@@ -1,3 +1,5 @@
+> **Claude Code project: start by reading docs/handoff/START_HERE.md and do everything in it. The owner may say only "go".**
+
 # Zillions (zillions.ink)
 
 Custom merch platform. Customers design and order custom products. Suppliers have their own logins to take and fulfil orders. Brands can get a white-label site of their own. Today it runs on Shopify plus custom SaaS pieces in the existing repo, which this plan builds on rather than rewrites.
