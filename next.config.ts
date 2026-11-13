@@ -5,7 +5,7 @@ import { SCHEMA_MARKER } from './src/lib/schema-marker';
 // which schema the build was made for. Private trees answer noindex. No cross-origin API access (the old site sent
 // Access-Control-Allow-Origin: * with credentials on every API route).
 const noindex = [{ key: 'X-Robots-Tag', value: 'noindex, nofollow' }];
-const PRIVATE = ['/account', '/staff', '/admin', '/api', '/internal', '/sso', '/cart', '/checkout', '/order', '/q', '/files', '/unsubscribe'];
+const PRIVATE = ['/account', '/staff', '/admin', '/api', '/internal', '/sso', '/cart', '/checkout', '/order', '/q', '/files', '/sign', '/unsubscribe'];
 
 const config: NextConfig = {
   output: 'standalone',

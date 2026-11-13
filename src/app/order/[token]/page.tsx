@@ -4,6 +4,7 @@ import Link from "next/link";
 import { StorefrontLayout } from "@/features/layout/StorefrontLayout";
 import { OrderSummary, STATUS_LABEL } from "@/features/orders/OrderSummary";
 import { ClearCart } from "@/features/orders/ClearCart";
+import { OrderProofs } from "@/features/proofs/OrderProofs";
 import { call } from "@/server/db";
 import { privateMeta } from "@/lib/pages";
 import type { Order } from "@/types/database";
@@ -27,6 +28,7 @@ export default async function OrderPage({ params }: { params: Promise<{ token: s
           {order.status === "new" ? "We are waiting for your payment to finish. This page updates when it does." : paid ? "Thank you. Your receipt is on its way to your email." : "This order was cancelled."}
         </p>
         <OrderSummary order={order} />
+        <OrderProofs token={token} />
         <p className="mt-10 font-body text-sm">
           {order.status === "new" ? <Link href="/cart" className="underline hover:text-brand-red">Return to your cart</Link> : <Link href="/account/login" className="underline hover:text-brand-red">Sign in to see all your orders</Link>}
         </p>
