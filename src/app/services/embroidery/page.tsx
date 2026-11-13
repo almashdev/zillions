@@ -1,4 +1,5 @@
 import Link from "next/link";
+import { staticMeta } from "@/lib/pages";
 import Image from "next/image";
 import { StorefrontLayout } from "@/features/layout/StorefrontLayout";
 import { ArrowRight, Check } from "lucide-react";
@@ -10,10 +11,7 @@ import {
   EMBROIDERY_THREAD_COLOR_SURCHARGE,
 } from "@/lib/pricing/matrices";
 
-export const metadata = {
-  title: "Embroidery | Zillions",
-  description: "Custom embroidery on hats, polos, jackets, and more. Premium thread decoration with fast turnaround. Instant pricing.",
-};
+export const metadata = staticMeta("/services/embroidery");
 
 const STITCH_COUNTS = [5000, 6000, 7000, 8000, 9000, 10000] as const;
 

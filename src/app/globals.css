@@ -56,3 +56,11 @@
     user-select: none;
   }
 }
+
+/* Blog post body (rendered from the kit's Markdown subset) */
+.post-body h2 { @apply text-3xl mt-8 mb-3; }
+.post-body h3 { @apply text-xl mt-6 mb-2; }
+.post-body p { @apply mb-4; }
+.post-body ul { @apply list-disc pl-6 mb-4; }
+.post-body ol { @apply list-decimal pl-6 mb-4; }
+.post-body a { @apply underline underline-offset-2 text-brand-red; }

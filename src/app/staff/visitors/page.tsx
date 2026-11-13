@@ -1,0 +1,29 @@
+import { Live } from "@/features/staff/Live";
+import { needStaff, read, when } from "@/features/staff/need";
+
+export const metadata = { title: "Visitors" };
+interface V { visitor: string; pages: number; last_path: string; last_at: string; score: number; place: string | null; source: string | null }
+
+// Live visitors of the last 30 minutes with an intent score (page 1, product 3, cart 8, quote form 10, checkout 15).
+// Every staff role sees this page. No visitor is identified: the key is a salted daily hash, shortened.
+export default async function Visitors() {
+  const staff = await needStaff();
+  const rows = (await read<V[]>(staff, "staff_read", "visitors")) ?? [];
+  return (
+    <>
+      <Live topics={["visitors"]} />
+      <h1 className="font-display text-4xl tracking-widest mb-4">Visitors now</h1>
+      <div className="overflow-x-auto bg-white border border-brand-grey-dark">
+        <table className="w-full font-body text-sm">
+          <caption className="sr-only">Visitors in the last 30 minutes, most recent first</caption>
+          <thead><tr className="text-left bg-brand-grey"><th scope="col" className="p-3">Visitor</th><th scope="col" className="p-3">Looking at</th><th scope="col" className="p-3 text-right">Pages</th><th scope="col" className="p-3 text-right">Intent</th><th scope="col" className="p-3">Place</th><th scope="col" className="p-3">Came from</th><th scope="col" className="p-3">Last seen</th></tr></thead>
+          <tbody>
+            {rows.length === 0 && <tr><td colSpan={7} className="p-6 text-center">Nobody is on the site right now.</td></tr>}
+            {rows.map((v) => <tr key={v.visitor} className="border-t border-brand-grey-dark"><th scope="row" className="p-3 text-left font-mono">{v.visitor}</th><td className="p-3">{v.last_path}</td><td className="p-3 text-right">{v.pages}</td>
+              <td className={`p-3 text-right font-semibold ${v.score >= 15 ? "text-brand-red" : ""}`}>{v.score}</td><td className="p-3">{v.place ?? ""}</td><td className="p-3">{v.source ?? "Direct"}</td><td className="p-3">{when(v.last_at)}</td></tr>)}
+          </tbody>
+        </table>
+      </div>
+    </>
+  );
+}

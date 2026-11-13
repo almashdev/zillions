@@ -26,6 +26,7 @@ export function UpsellSection({ currentProductId, designFileUrl }: UpsellSection
   }, [currentProductId]);
 
   if (upsellProducts.length === 0) return null;
+  const showDesign = !!designFileUrl && /\.(png|jpg)$/.test(designFileUrl);
 
   return (
     <div className="mt-16 pt-10 border-t border-brand-grey-dark">
@@ -40,15 +41,13 @@ export function UpsellSection({ currentProductId, designFileUrl }: UpsellSection
             href={`/product/${product.slug}`}
             className="group border border-brand-grey-dark p-4 hover:border-brand-red hover:shadow-md transition-all text-center"
           >
-            {/* In production: composite customer's design onto product via canvas render */}
-            <div className="aspect-square bg-brand-grey mb-3 flex items-center justify-center">
-              <span className="font-display text-4xl text-brand-grey-dark">
-                {product.product_type === "t-shirt" && "👕"}
-                {product.product_type === "hoodie" && "🧥"}
-                {(product.product_type.startsWith("hat")) && "🧢"}
-                {product.product_type === "tote-bag" && "🛍️"}
-                {!["t-shirt", "hoodie", "tote-bag"].includes(product.product_type) && !product.product_type.startsWith("hat") && "🎁"}
-              </span>
+            <div className="relative aspect-square bg-brand-grey mb-3 flex items-center justify-center overflow-hidden">
+              {showDesign ? (
+                // the customer's own artwork (a PNG or JPEG they just uploaded), shown on each suggested product
+                <img src={designFileUrl!} alt={`Your design on ${product.name}`} className="max-w-[55%] max-h-[55%] object-contain" />
+              ) : (
+                <span className="font-display text-2xl tracking-widest text-brand-black/60 px-2">{product.product_type.replace("-", " ")}</span>
+              )}
             </div>
             <h3 className="font-subheading text-xs font-semibold uppercase tracking-wide group-hover:text-brand-red transition-colors">
               {product.name}
