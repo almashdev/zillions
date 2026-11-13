@@ -47,7 +47,7 @@ export function CanvasEditor({ product, printAreas, tenantPricing }: CanvasEdito
   const [designFileUrl, setDesignFileUrl] = useState<string | null>(null);
   const [selectedColor, setSelectedColor] = useState(product.variants[0]?.color ?? "");
 
-  // Per-size quantity breakdown — total drives pricing
+  // Per-size quantity breakdown, total drives pricing
   const initBreakdown = () => {
     const sizes = product.variants[0]?.sizes ?? [];
     const bd: Record<string, number> = {};
@@ -77,7 +77,7 @@ export function CanvasEditor({ product, printAreas, tenantPricing }: CanvasEdito
     medium: 8000,
     large: 12000,
   };
-  // Derived total quantity — drives pricing and bulk tier
+  // Derived total quantity, drives pricing and bulk tier
   const quantity = Math.max(1, Object.values(sizeBreakdown).reduce((sum, n) => sum + (n || 0), 0));
   const [speedTier, setSpeedTier] = useState<SpeedTier>("economy");
   const [isAddingToCart, setIsAddingToCart] = useState(false);
@@ -356,7 +356,7 @@ export function CanvasEditor({ product, printAreas, tenantPricing }: CanvasEdito
             </div>
           </div>
 
-          {/* Size breakdown — qty per size */}
+          {/* Size breakdown, qty per size */}
           {(product.variants.find((v) => v.color === selectedColor)?.sizes ?? []).length > 0 && (
             <div>
               <div className="flex items-center justify-between mb-2">
@@ -456,7 +456,7 @@ export function CanvasEditor({ product, printAreas, tenantPricing }: CanvasEdito
           {/* Print size */}
           <PrintSizeSelector value={printSize} onChange={setPrintSize} printArea={activePrintArea} />
 
-          {/* Qty nudge — jump to next tier */}
+          {/* Qty nudge, jump to next tier */}
           {qtyNudge.nextTierQty && qtyNudge.savingsPerUnit > 0 && (
             <div className="flex items-start gap-2 p-2.5 bg-brand-grey border border-brand-grey-dark">
               <svg className="w-4 h-4 text-green-600 flex-shrink-0 mt-0.5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M13 17h8m0 0V9m0 8l-8-8-4 4-6-6" /></svg>

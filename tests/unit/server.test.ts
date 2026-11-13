@@ -79,6 +79,11 @@ describe("careers feed", () => {
     expect(JSON.stringify(roles)).not.toMatch(/secret|salary|pay/);
     expect(roles[0]!.applyUrl).toBe("https://almash.example.test/careers/apply?role=printer-1&business=zillions");
   });
+  test("the role's own apply address on the central site is used; any other host is not", () => {
+    const roles = readRoles({ roles: [{ id: "a", title: "Role A", business: "zillions", apply_url: "https://almash.ca/careers/apply/a" }, { id: "b", title: "Role B", business: "zillions", apply_url: "https://evil.example.test/apply" }] }, "https://almash.ca/careers/apply");
+    expect(roles[0]!.applyUrl).toBe("https://almash.ca/careers/apply/a");
+    expect(roles[1]!.applyUrl).toBe("https://almash.ca/careers/apply?role=b&business=zillions");
+  });
   test("a feed of the wrong shape gives no roles", () => { expect(readRoles("<html>", "x")).toEqual([]); expect(readRoles(null, "x")).toEqual([]); });
 });
 

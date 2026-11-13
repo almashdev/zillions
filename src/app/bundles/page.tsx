@@ -1,4 +1,5 @@
 import Link from "next/link";
+import { JsonLd } from "@/features/seo/JsonLd";
 import { siteData } from "@/server/settings";
 import { staticMeta } from "@/lib/pages";
 import Image from "next/image";
@@ -127,6 +128,7 @@ export default async function BundlesPage() {
   const bundles = BUNDLES.map((b) => ({ ...b, priceCAD: prices[b.id] ? prices[b.id]! / 100 : b.priceCAD }));
   return (
     <StorefrontLayout>
+      <JsonLd path="/bundles" trail={[["Home", "/"], ["Bundles"]]} />
       {/* Hero */}
       <section className="bg-brand-black text-white py-20 px-4 relative overflow-hidden min-h-[420px] flex flex-col justify-center">
         <Image

@@ -1,6 +1,6 @@
 // The email catalogue of Zillions. Each template is a pure function of its variables; the database queues a job with the
 // template code and variables (zil.email_jobs) and the minute tick renders it here in the Zillions theme.
-// Ported from the CarmaCars catalogue (emails/src/emails/<code>.mjs), renamed: renter_* is customer_*, booking is order.
+// Ported from the platform catalogue this business copies from (see docs/handoff/BUILD_PLAN.md, "Emails"), with the nouns of a merch shop.
 import type { Block, EmailContent } from './theme.ts';
 
 type V = Record<string, unknown>;

@@ -1,4 +1,5 @@
 import Link from "next/link";
+import { JsonLd } from "@/features/seo/JsonLd";
 import { staticMeta } from "@/lib/pages";
 import Image from "next/image";
 import { StorefrontLayout } from "@/features/layout/StorefrontLayout";
@@ -44,6 +45,7 @@ function fmtColors(min: number, max: number | null) {
 export default function DTFPage() {
   return (
     <StorefrontLayout>
+      <JsonLd path="/services/dtf" trail={[["Home", "/"], ["Decoration methods", "/services"], ["DTF printing"]]} />
       {/* Hero */}
       <section className="bg-brand-black text-white py-20 px-4 relative overflow-hidden min-h-[420px] flex flex-col justify-center">
         <Image

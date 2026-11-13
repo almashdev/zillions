@@ -5,7 +5,7 @@ import { siteData } from "@/server/settings";
 import { dynamicMeta } from "@/lib/pages";
 import { fromPrice, METHOD_LABEL, money, PRODUCT_TYPES } from "@/lib/seo-pages";
 
-export const metadata: Metadata = dynamicMeta({ path: "/custom", title: "Custom Merch by Product", description: "Custom T-shirts, hoodies, crewnecks, polos, jackets, hats and tote bags from Zillions, each with its decoration methods and a from-price at 12, 50 and 100 pieces." });
+export const metadata: Metadata = dynamicMeta({ path: "/custom", title: "Custom Merch by Product", description: "Custom T-shirts, hoodies, crewnecks, polos, jackets, hats and tote bags from Zillions, each with its decoration methods and prices at 12, 50 and 100 pieces." });
 
 export default async function CustomHub() {
   await siteData();

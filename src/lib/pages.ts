@@ -33,4 +33,6 @@ export function staticMeta(path: string): Metadata {
 /** Metadata for a generated page. `index: false` gives noindex and no canonical (kit pageMeta). */
 export const dynamicMeta = (o: { title: string; description: string; path: string; index?: boolean; type?: 'website' | 'article'; published?: string | null; modified?: string | null }): Metadata =>
   pageMeta(SITE, { title: o.title, description: o.description, path: o.path, noindex: o.index === false, type: o.type, published: o.published, modified: o.modified }) as Metadata;
-export const privateMeta = (title: string): Metadata => ({ title, robots: { index: false, follow: false } });
+export const privateMeta = (title: string): Metadata => ({ title: `${title}${SITE.titleSuffix}`, robots: { index: false, follow: false } });
+/** Shorten to a length at a word boundary (titles are cut between words, never inside one). */
+export const fit = (s: string, max: number): string => (s.length <= max ? s : s.slice(0, s.lastIndexOf(' ', max)).replace(/[\s,:&-]+$/, ''));
