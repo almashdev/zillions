@@ -1,7 +1,6 @@
 import Link from "next/link";
 import Image from "next/image";
 import { Instagram, Mail, Phone, MapPin } from "lucide-react";
-import { useTenant } from "@/features/providers/TenantProvider";
 
 function formatPhone(raw: string): string {
   const digits = raw.replace(/\D/g, "");
@@ -103,6 +102,7 @@ export function Footer({ tenant }: { tenant: { name: string; contact_email: stri
                 { label: "Embroidery", href: "/services/embroidery" },
                 { label: "DTF Printing", href: "/services/dtf" },
                 { label: "DTG Printing", href: "/services/dtg" },
+                { label: "Compare Methods", href: "/services" },
                 { label: "Bundles", href: "/bundles" },
                 { label: "Get a Quote", href: "/quote" },
                 { label: "Contact", href: "/contact" },
@@ -110,6 +110,10 @@ export function Footer({ tenant }: { tenant: { name: string; contact_email: stri
                   ? [
                       { label: "For Print Shops", href: "/for-print-shops" },
                       { label: "Blog", href: "/blog" },
+                      { label: "Price Guides", href: "/cost" },
+                      { label: "Custom Merch by Product", href: "/custom" },
+                      { label: "Shipping", href: "/shipping" },
+                      { label: "Careers", href: "/careers" },
                     ]
                   : []),
               ].map((l, i) => (

@@ -9,6 +9,6 @@ const CanvasEditor = dynamic(() => import("./CanvasEditor").then((m) => m.Canvas
   loading: () => <div className="max-w-7xl mx-auto px-4 py-16 font-subheading uppercase tracking-widest text-brand-black/60" role="status">Loading the designer</div>,
 });
 
-export function EditorLoader(props: { product: Product; printAreas: ProductPrintArea[]; tenantId: string }) {
+export function EditorLoader(props: { product: Product; printAreas: ProductPrintArea[] }) {
   return <CanvasEditor {...props} tenantPricing={null} />;
 }

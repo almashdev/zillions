@@ -20,7 +20,7 @@ export const STATIC_PAGES: StaticPage[] = [
   { path: '/for-print-shops', label: 'For print shops', section: 'company', title: 'Print Shop Partner Programme', description: 'Run your print shop storefront on Zillions: your own branded store, your pricing, online ordering and payments. Apply with your equipment and capacity.' },
   { path: '/contact', label: 'Contact', section: 'company', title: 'Contact Zillions in Toronto', description: 'Questions about an order, artwork or a large run? Send Zillions a message and a person on the team replies by email within one business day.' },
   { path: '/blog', label: 'Blog', section: 'company', title: 'Custom Merch Guides and News', description: 'Guides from the Zillions production floor: choosing a decoration method, preparing artwork for print, planning quantities and ordering merch for a team.' },
-  { path: '/careers', label: 'Careers', section: 'company', title: 'Careers at Zillions', description: 'Open roles at Zillions, the custom merch production house in Toronto. See what we are hiring for and apply through the Almash careers application.' }
+  { path: '/careers', label: 'Careers', section: 'company', title: "Careers and Open Roles at Zillions", description: 'Open roles at Zillions, the custom merch production house in Toronto. See what we are hiring for and apply through the Almash careers application.' }
 ];
 const BY_PATH = new Map(STATIC_PAGES.map((p) => [p.path, p]));
 

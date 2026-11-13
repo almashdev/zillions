@@ -236,7 +236,6 @@ export function calculateDTF(
   printSize: PrintSize = "large",
   colorCount = 7
 ): { decorationPerPiece: number; setupFees: number } {
-  let pricePerSide: number;
 
   if (tenantPricing) {
     const row = tenantPricing.find(
@@ -256,7 +255,7 @@ export function calculateDTF(
 
   const sizeKey = printSizeToKey(printSize);
   const tier = findQtyTier(DTF_RATES_BY_SIZE, qty);
-  pricePerSide = tier.bySize[sizeKey];
+  const pricePerSide = tier.bySize[sizeKey];
 
   // Apply color multiplier
   const colorEntry = DTF_COLOR_MULTIPLIERS.find(
