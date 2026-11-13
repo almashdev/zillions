@@ -1,0 +1,116 @@
+"use client";
+
+import { useEffect, useRef, useState } from "react";
+import { usePathname } from "next/navigation";
+import { Problems, type LeadResult } from "@/features/forms/lead";
+
+// The discount game for visitors who browse (from CarmaCars' discount games). The prize is drawn by the database before
+// the game shows; the game only reveals it. Three games, one chosen per visitor: spin the wheel, scratch the card, pick
+// a cup. Claiming needs a first name and an email; the marketing box starts unticked. Shown once a day after three page
+// views, never on the cart, checkout or account pages, and it can always be closed.
+interface Play { ok: boolean; token?: string; kind?: "wheel" | "scratch" | "cups"; prize?: { label: string }; prizes?: string[]; valid_days?: number }
+const SEEN_KEY = "zil-game-day";
+const QUIET = /^\/(cart|checkout|order|account|staff|admin|unsubscribe)(\/|$)/;
+const today = () => new Date().toISOString().slice(0, 10);
+
+export function GamePopup() {
+  const pathname = usePathname();
+  const [play, setPlay] = useState<Play | null>(null);
+  const [stage, setStage] = useState<"closed" | "invite" | "playing" | "won" | "claimed">("closed");
+  const [form, setForm] = useState({ first_name: "", email: "", phone: "", marketing: false });
+  const [result, setResult] = useState<LeadResult | null>(null);
+  const [claim, setClaim] = useState<{ code: string; prize: string; expires: string } | null>(null);
+  const [busy, setBusy] = useState(false);
+  const dialog = useRef<HTMLDivElement>(null);
+
+  useEffect(() => {
+    if (stage !== "closed" || QUIET.test(pathname)) return;
+    let views = 0;
+    try { if (localStorage.getItem(SEEN_KEY) === today()) return; views = Number(sessionStorage.getItem("zil-views") ?? 0); } catch { return; }
+    if (views < 3) return;
+    const t = setTimeout(() => {
+      fetch("/api/game", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ action: "start", path: pathname }) })
+        .then((r) => r.json())
+        .then((d: Play) => { if (d.ok && d.token) { setPlay(d); setStage("invite"); } else { try { localStorage.setItem(SEEN_KEY, today()); } catch { /* storage off */ } } })
+        .catch(() => {});
+    }, 4000);
+    return () => clearTimeout(t);
+  }, [pathname, stage]);
+
+  useEffect(() => { if (stage !== "closed") dialog.current?.focus(); }, [stage]);
+
+  const close = () => { try { localStorage.setItem(SEEN_KEY, today()); } catch { /* storage off */ } setStage("closed"); setPlay(null); };
+  const reveal = () => { setStage("playing"); setTimeout(() => setStage("won"), play?.kind === "wheel" ? 2600 : 900); };
+
+  async function send(e: React.FormEvent) {
+    e.preventDefault();
+    setBusy(true); setResult(null);
+    try {
+      const res = await fetch("/api/game", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ token: play?.token, ...form }) });
+      const d = (await res.json()) as LeadResult & { code?: string; prize?: string; expires?: string };
+      if (d.ok && d.code) { setClaim({ code: d.code, prize: d.prize ?? "", expires: d.expires ?? "" }); setStage("claimed"); try { localStorage.setItem(SEEN_KEY, today()); } catch { /* storage off */ } }
+      else setResult({ ...d, ok: false });
+    } catch { setResult({ ok: false, message: "You seem to be offline. Check your connection and try again." }); }
+    setBusy(false);
+  }
+
+  if (stage === "closed" || !play) return null;
+  const input = "w-full h-11 px-3 border border-brand-grey-dark font-body text-base text-brand-black";
+  return (
+    <div className="fixed inset-0 z-[60] bg-black/60 flex items-end sm:items-center justify-center p-4" onKeyDown={(e) => { if (e.key === "Escape") close(); }}>
+      <div ref={dialog} role="dialog" aria-modal="true" aria-labelledby="game-title" tabIndex={-1} className="bg-white w-full max-w-md p-6 relative outline-none max-h-[92vh] overflow-y-auto">
+        <button onClick={close} aria-label="Close the game" className="absolute top-2 right-2 w-11 h-11 text-2xl leading-none">&times;</button>
+        <p className="label-red mb-1">Every play wins</p>
+        <h2 id="game-title" className="font-display text-4xl tracking-widest mb-3">
+          {stage === "claimed" ? "Your code" : stage === "won" ? "You won" : play.kind === "wheel" ? "Spin the wheel" : play.kind === "scratch" ? "Scratch the card" : "Pick a cup"}
+        </h2>
+
+        {(stage === "invite" || stage === "playing") && (
+          <>
+            <p className="font-body text-sm mb-4">Play once for a discount on your first order. Prizes: {play.prizes?.join("; ")}.</p>
+            {play.kind === "wheel" && (
+              <div className="flex flex-col items-center gap-4">
+                <div aria-hidden="true" className="w-44 h-44 rounded-full border-8 border-brand-black transition-transform ease-out"
+                  style={{ background: "conic-gradient(#cc0000 0 25%, #0a0a0a 0 50%, #cc0000 0 75%, #0a0a0a 0)", transitionDuration: "2500ms", transform: stage === "playing" ? "rotate(1260deg)" : "rotate(0deg)" }} />
+                <button onClick={reveal} disabled={stage === "playing"} className="h-12 px-8 bg-brand-red text-white font-subheading font-semibold uppercase tracking-widest text-sm disabled:opacity-60">Spin</button>
+              </div>
+            )}
+            {play.kind === "scratch" && (
+              <button onClick={reveal} disabled={stage === "playing"} className="w-full h-32 bg-brand-black text-white font-subheading font-semibold uppercase tracking-widest">
+                {stage === "playing" ? "Scratching" : "Scratch here"}
+              </button>
+            )}
+            {play.kind === "cups" && (
+              <div className="grid grid-cols-3 gap-3">
+                {[1, 2, 3].map((n) => (
+                  <button key={n} onClick={reveal} disabled={stage === "playing"} aria-label={`Cup ${n}`} className="h-24 bg-brand-black text-white font-display text-3xl tracking-widest hover:bg-brand-red disabled:opacity-60">{n}</button>
+                ))}
+              </div>
+            )}
+          </>
+        )}
+
+        {stage === "won" && (
+          <form noValidate onSubmit={send} className="flex flex-col gap-3">
+            <p className="font-body" role="status"><strong>{play.prize?.label}.</strong> Tell us where to send your code. It is valid for {play.valid_days} days and works once.</p>
+            <label className="block"><span className="block label-red mb-1">First name</span><input className={input} name="first_name" autoComplete="given-name" value={form.first_name} onChange={(e) => setForm({ ...form, first_name: e.target.value })} /></label>
+            <label className="block"><span className="block label-red mb-1">Email</span><input className={input} name="email" type="email" autoComplete="email" value={form.email} onChange={(e) => setForm({ ...form, email: e.target.value })} /></label>
+            <label className="block"><span className="block label-red mb-1">Mobile (optional)</span><input className={input} name="phone" type="tel" autoComplete="tel" value={form.phone} onChange={(e) => setForm({ ...form, phone: e.target.value })} /></label>
+            <label className="flex gap-2 items-start font-body text-sm"><input type="checkbox" className="mt-1 w-4 h-4" checked={form.marketing} onChange={(e) => setForm({ ...form, marketing: e.target.checked })} /><span>Send me Zillions news and offers by email. I can unsubscribe at any time.</span></label>
+            <Problems result={result} />
+            <button type="submit" disabled={busy} className="h-12 bg-brand-red text-white font-subheading font-semibold uppercase tracking-widest text-sm disabled:opacity-60">{busy ? "Sending" : "Send my code"}</button>
+          </form>
+        )}
+
+        {stage === "claimed" && claim && (
+          <div className="flex flex-col gap-3" role="status">
+            <p className="font-body">{claim.prize}. We also emailed it to you.</p>
+            <p className="border-2 border-dashed border-brand-red bg-brand-grey text-center font-display text-4xl tracking-[0.3em] py-4">{claim.code}</p>
+            <p className="font-body text-sm">Enter it at checkout before {claim.expires}.</p>
+            <a href="/catalog" className="h-12 flex items-center justify-center bg-brand-red text-white font-subheading font-semibold uppercase tracking-widest text-sm">Start your order</a>
+          </div>
+        )}
+      </div>
+    </div>
+  );
+}

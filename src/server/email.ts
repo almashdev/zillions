@@ -1,0 +1,67 @@
+import 'server-only';
+import { FakeSender, resendSender, runOutbox, sesConfig, sesSender, type OutboxRow, type Senders } from '@almash/kit/email';
+import { call } from './db';
+import { env } from './env';
+import { setting } from './settings';
+import { layout, type Sender } from '../../emails/theme';
+import { TEMPLATES } from '../../emails/templates';
+
+interface EmailSetting { from_name: string; from_address: string; reply_to: string; staff_address: string; daily_cap: number; footer_address: string }
+interface Job { id: string; template: string; to: string; vars: Record<string, unknown>; category: 'transactional' | 'marketing' | 'staff' }
+
+async function sender(): Promise<Sender & { cap: number }> {
+  const [e, site] = await Promise.all([setting<EmailSetting>('email'), setting<{ origin: string; support_email: string }>('site')]);
+  return { origin: env.isProduction ? site.origin : env.origin, fromName: e.from_name, fromAddress: e.from_address, replyTo: e.reply_to, footerAddress: e.footer_address, supportEmail: site.support_email, cap: e.daily_cap };
+}
+
+/** Render one email now and put it in the outbox (used where the link must not sit in a job row, such as sign-in). */
+export async function queueEmail(template: string, to: string, vars: Record<string, unknown>): Promise<void> {
+  const id = await call<string | null>('email_enqueue', template, to, {}, TEMPLATES[template]?.category ?? 'transactional', null);
+  if (!id) return;
+  const s = await sender();
+  const r = layout(TEMPLATES[template]!.build(vars, { origin: s.origin }), s);
+  await call('email_job_done', id, r.subject, r.html, r.text, null, null);
+}
+
+/** Tick job: render waiting jobs in the Zillions theme and move them to the outbox. */
+export async function renderEmailJobs(): Promise<number> {
+  const jobs = await call<Job[]>('email_jobs_take', 25);
+  if (jobs.length === 0) return 0;
+  const s = await sender();
+  for (const j of jobs) {
+    const t = TEMPLATES[j.template];
+    if (!t) { await call('email_job_done', j.id, null, null, null, null, `unknown template ${j.template}`); continue; }
+    try {
+      let unsub: string | null = null;
+      if (t.category === 'marketing') {
+        if (!(await call<boolean>('may_market_email', j.to))) { await call('email_job_done', j.id, null, null, null, null, 'no marketing consent'); continue; }
+        unsub = `${s.origin}/unsubscribe?t=${await call<string>('unsubscribe_token', j.to)}`;
+      }
+      const r = layout(t.build(j.vars, { origin: s.origin }), s, unsub);
+      await call('email_job_done', j.id, r.subject, r.html, r.text, unsub, null);
+    } catch (e) { await call('email_job_done', j.id, null, null, null, null, e instanceof Error ? e.name : 'render error'); }
+  }
+  return jobs.length;
+}
+
+export const fakeMail = new FakeSender();
+
+/** Tick job: send due outbox rows. SES first, Resend as the fallback for transactional mail (kit email runOutbox). */
+export async function sendOutbox(): Promise<number> {
+  const due = await call<{ rows: OutboxRow[]; suppressed: string[]; ses_today: number; resend_today: number }>('outbox_due', 50);
+  if (due.rows.length === 0) return 0;
+  const s = await sender();
+  const ses = sesConfig((k) => process.env[k]);
+  const senders: Senders = env.emailFake ? { ses: fakeMail } : { ses: ses ? sesSender(ses) : undefined, resend: env.resendKey ? resendSender(env.resendKey) : undefined };
+  const out = await runOutbox(due.rows.map((r) => ({ ...r, replyTo: s.replyTo })), `${s.fromName} <${s.fromAddress}>`, senders, {
+    now: Date.now(), suppressed: new Set(due.suppressed), sesUsedToday: due.ses_today, sesDailyCap: s.cap, sesEnabled: true, resendUsedToday: due.resend_today, resendDailyCap: 100,
+    quiet: { from: 21 * 60, until: 8 * 60, offsetMinutes: -300 }
+  });
+  for (const o of out) {
+    if (o.status === 'sent') await call('outbox_result', o.id, 'sent', o.provider, o.messageId, null, null);
+    else if (o.status === 'retry') await call('outbox_result', o.id, 'retry', null, null, o.error, new Date(o.retryAt));
+    else if (o.status === 'failed') await call('outbox_result', o.id, 'failed', null, null, o.error, null);
+    else if (o.status === 'suppressed') await call('outbox_result', o.id, 'suppressed', null, null, 'address is suppressed', null);
+  }
+  return out.filter((o) => o.status === 'sent').length;
+}

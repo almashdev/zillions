@@ -1,10 +1,15 @@
 import type { Metadata, Viewport } from "next";
 import { Bebas_Neue, Barlow_Condensed, Barlow } from "next/font/google";
 import { Toaster } from "react-hot-toast";
-import { getTenantFromHeaders } from "@/lib/tenant";
-import { TenantProvider } from "@/components/providers/TenantProvider";
+import { headers } from "next/headers";
+import { notFound } from "next/navigation";
+import { graph, jsonLdScript, organization, website } from "@almash/kit/seo";
+import { currentTenant } from "@/server/tenant";
+import { siteData } from "@/server/settings";
+import { SITE, ORG } from "@/lib/site-seo";
+import { TenantProvider } from "@/features/providers/TenantProvider";
 import { CurrencyProvider } from "@/lib/currency/context";
-import { CookieBanner } from "@/components/CookieBanner";
+import { CookieBanner } from "@/features/layout/CookieBanner";
 import "./globals.css";
 
 const bebasNeue = Bebas_Neue({
@@ -34,65 +39,35 @@ export const viewport: Viewport = {
 };
 
 export async function generateMetadata(): Promise<Metadata> {
-  try {
-    const tenant = await getTenantFromHeaders();
-    const desc = tenant.is_zillions
-      ? "Toronto's custom merch production house. Screen printing, embroidery, DTF, and DTG on 900+ products. Live pricing, instant ordering."
-      : `${tenant.name}: Custom merch and branded products. Screen printing, embroidery, DTF, and DTG.`;
-    return {
-      title: {
-        default: tenant.name,
-        template: `%s | ${tenant.name}`,
-      },
-      description: desc,
-      openGraph: {
-        type: "website",
-        siteName: tenant.name,
-        description: desc,
-        images: [{ url: "/Logo.png", width: 800, height: 400, alt: tenant.name }],
-      },
-      icons: {
-        icon: "/Icon.png",
-        apple: "/Icon.png",
-      },
-      twitter: {
-        card: "summary",
-        title: tenant.name,
-        description: desc,
-      },
-      robots: { index: true, follow: true },
-    };
-  } catch {
-    return {
-      title: "Zillions",
-      description: "Custom merch production house, Toronto.",
-    };
-  }
+  const tenant = await currentTenant().catch(() => null);
+  const name = tenant?.name ?? "Zillions";
+  return {
+    metadataBase: new URL(SITE.origin),
+    title: { default: name, template: `%s | ${name}` },
+    description: ORG.description,
+    icons: { icon: "/Icon.png", apple: "/Icon.png" },
+    // a white-label storefront shares the catalogue: it is never indexed (docs/handoff/SEO_PAGES.md, canonical rules)
+    ...(tenant && !tenant.is_zillions ? { robots: { index: false, follow: true } } : {}),
+  };
 }
 
-export default async function RootLayout({
-  children,
-}: {
-  children: React.ReactNode;
-}) {
-  const tenant = await getTenantFromHeaders();
+export default async function RootLayout({ children }: { children: React.ReactNode }) {
+  const [tenant, data, h] = await Promise.all([currentTenant(), siteData().catch(() => null), headers()]);
+  if (!tenant) notFound();
+  const nonce = h.get("x-nonce") ?? undefined;
+  const currency = data?.settings.currency;
 
   return (
-    <html lang="en" className={`${bebasNeue.variable} ${barlowCondensed.variable} ${barlow.variable}`}>
+    <html lang="en-CA" className={`${bebasNeue.variable} ${barlowCondensed.variable} ${barlow.variable}`}>
       <body className="font-body bg-white text-brand-black antialiased">
-        <TenantProvider tenant={tenant}>
-          <CurrencyProvider>
+        {tenant.is_zillions && (
+          <script type="application/ld+json" nonce={nonce} dangerouslySetInnerHTML={{ __html: jsonLdScript(graph([organization(SITE, ORG), website(SITE)])) }} />
+        )}
+        <TenantProvider tenant={tenant} pricing={data?.settings.pricing ?? null}>
+          <CurrencyProvider rate={currency ? (currency.rate ?? currency.fallback_rate) * (1 - currency.usd_markup_pct / 100) : null}>
             {children}
           </CurrencyProvider>
-          <Toaster
-            position="top-right"
-            toastOptions={{
-              style: {
-                fontFamily: "var(--font-barlow)",
-                fontSize: "14px",
-              },
-            }}
-          />
+          <Toaster position="top-right" toastOptions={{ style: { fontFamily: "var(--font-barlow)", fontSize: "14px" } }} />
           <CookieBanner />
         </TenantProvider>
       </body>

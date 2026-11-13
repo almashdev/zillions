@@ -155,6 +155,81 @@ language sql security definer set search_path = '' as $$
   insert into zil.idempotency (key, answer, expires_at) values (p_key, p_answer, now() + make_interval(secs => p_ttl_s))
   on conflict (key) do update set answer = excluded.answer, expires_at = excluded.expires_at where zil.idempotency.expires_at <= now() $$;
 
+-- A checkout started and left unpaid: one reminder after an hour, with the link back to the cart (transactional: it is
+-- about an order the person started; from CarmaCars renter_continue_request).
+alter table zil.orders add column reminded_at timestamptz;
+create index orders_unpaid on zil.orders (created_at) where status = 'new' and reminded_at is null;
+create function app.orders_unpaid_remind() returns integer
+language plpgsql security definer set search_path = '' as $$
+declare o zil.orders; n integer := 0;
+begin
+  for o in select * from zil.orders where status = 'new' and reminded_at is null and created_at between now() - interval '24 hours' and now() - interval '1 hour' for update skip locked loop
+    perform app.email_enqueue('customer_continue_order', (select email from zil.customers where id = o.customer_id), app.order_email_vars(o), 'transactional', 'continue:' || o.id);
+    update zil.orders set reminded_at = now() where id = o.id;
+    n := n + 1;
+  end loop;
+  return n;
+end $$;
+
+-- The site watches its own email queue and jobs. A problem raises one staff email (staff_site_alert) and one when it
+-- clears (staff_site_recovered); a failed job raises staff_job_failed once a day per job.
+create table zil.site_state (
+  id         boolean primary key default true check (id),
+  problem    text,
+  since      timestamptz,
+  updated_at timestamptz not null default now()
+);
+insert into zil.site_state (id) values (true);
+create table zil.job_runs (
+  id     bigint generated always as identity primary key,
+  name   text not null,
+  at     timestamptz not null default now(),
+  ok     boolean not null,
+  ms     integer not null default 0,
+  error  text
+);
+create index job_runs_at on zil.job_runs (at desc);
+alter table zil.site_state enable row level security;
+alter table zil.job_runs enable row level security;
+revoke all on zil.site_state, zil.job_runs from public, anon, authenticated;
+
+create function app.site_watch() returns jsonb
+language plpgsql security definer set search_path = '' as $$
+declare v_problem text; s zil.site_state;
+begin
+  select case
+    when (select count(*) from app.notification_outbox where status = 'queued' and send_after < now() - interval '30 minutes') > 0 then 'Emails have been waiting to send for more than 30 minutes.'
+    when (select count(*) from app.notification_outbox where status = 'failed' and created_at > now() - interval '1 hour') > 0 then 'Emails failed to send in the last hour.'
+    when (select count(*) from zil.email_jobs where error is not null and created_at > now() - interval '1 hour') > 0 then 'An email could not be prepared in the last hour.'
+  end into v_problem;
+  select * into s from zil.site_state where id for update;
+  if v_problem is not null and s.problem is null then
+    update zil.site_state set problem = v_problem, since = now(), updated_at = now() where id;
+    perform app.email_staff('staff_site_alert', jsonb_build_object('problem', v_problem), 'site_alert:' || to_char(now(), 'YYYYMMDDHH24MI'));
+  elsif v_problem is null and s.problem is not null then
+    update zil.site_state set problem = null, since = null, updated_at = now() where id;
+    perform app.email_staff('staff_site_recovered', jsonb_build_object('problem', s.problem, 'since', to_char(s.since at time zone 'America/Toronto', 'FMMonth FMDD, HH24:MI')), 'site_ok:' || to_char(now(), 'YYYYMMDDHH24MI'));
+  end if;
+  return jsonb_build_object('problem', v_problem);
+end $$;
+
+create function app.job_ran(p_name text, p_ok boolean, p_ms integer, p_error text default null) returns void
+language plpgsql security definer set search_path = '' as $$
+begin
+  if p_ok and p_name <> 'daily' then return; end if;
+  insert into zil.job_runs (name, ok, ms, error) values (p_name, p_ok, p_ms, left(p_error, 200));
+  if not p_ok then perform app.email_staff('staff_job_failed', jsonb_build_object('job', p_name, 'error', coalesce(left(p_error, 200), 'error')), 'job_failed:' || p_name || ':' || current_date); end if;
+  delete from zil.job_runs where at < now() - interval '30 days';
+end $$;
+
+create function app.db_schema() returns integer
+language sql stable security definer set search_path = '' as $$ select version from app.schema_marker $$;
+
+-- The hourly exchange rate for the US dollar display (fetched on the tick, never per visitor).
+create function app.currency_rate_set(p_rate numeric) returns void
+language sql security definer set search_path = '' as $$
+  update zil.settings set value = value || jsonb_build_object('rate', p_rate, 'rate_at', now()), updated_at = now() where key = 'currency' and p_rate between 0.3 and 1.5 $$;
+
 -- Housekeeping the tick runs once a day.
 create function app.daily_purge() returns jsonb
 language plpgsql security definer set search_path = '' as $$

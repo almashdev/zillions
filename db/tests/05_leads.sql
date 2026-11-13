@@ -12,7 +12,7 @@ begin
   perform test.eq('the phone is stored in E.164', (select phone from app.lead where id = lid), '+14165550103');
   perform test.eq('the estimate becomes the lead value', (select value_cents from app.lead where id = lid), 135000::bigint);
   perform test.eq('the customer gets a received email', (select count(*) from zil.email_jobs where template = 'customer_request_received' and to_address = 'quinn@example.test'), 1::bigint);
-  perform test.eq('staff get a new request email', (select count(*) from zil.email_jobs where template = 'staff_quote_request_new'), 1::bigint);
+  perform test.eq('staff get a new request email', (select count(*) from zil.email_jobs where template = 'staff_quote_request_new' and vars ->> 'lead_id' = lid::text), 1::bigint);
   r2 := app.lead_create('{"kind":"quote","name":"Quinn Test","email":"quinn@example.test","detail":{"product_type":"hoodie","quantity":75}}');
   perform test.eq('sending again within a day updates the same lead', r2 ->> 'id', lid::text);
   perform test.eq('the update is kept', (select detail ->> 'quantity' from app.lead where id = lid), '75');

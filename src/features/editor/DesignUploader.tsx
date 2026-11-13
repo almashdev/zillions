@@ -43,7 +43,6 @@ export function DesignUploader({ onUploaded, tenantId }: DesignUploaderProps) {
       try {
         const formData = new FormData();
         formData.append("file", file);
-        formData.append("tenantId", tenantId);
 
         setProgress(30);
 
@@ -56,7 +55,7 @@ export function DesignUploader({ onUploaded, tenantId }: DesignUploaderProps) {
 
         if (!res.ok) {
           const error = await res.json();
-          throw new Error(error.error ?? "Upload failed");
+          throw new Error(error.message ?? "Upload failed");
         }
 
         const { url } = await res.json();

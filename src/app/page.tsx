@@ -1,24 +1,13 @@
 import Link from "next/link";
 import Image from "next/image";
-import { StorefrontLayout } from "@/components/layout/StorefrontLayout";
-import { getTenantFromHeaders } from "@/lib/tenant";
+import { StorefrontLayout } from "@/features/layout/StorefrontLayout";
+import { notFound } from "next/navigation";
+import { currentTenant } from "@/server/tenant";
+import { staticMeta } from "@/lib/pages";
 import { ArrowRight, Zap, Clock, Shield, Truck, Printer } from "lucide-react";
 import type { Metadata } from "next";
 
-export const metadata: Metadata = {
-  title: "Zillions | Custom Merch. Printed Fast.",
-  description: "Screen printing, embroidery, DTF, and DTG on 900+ blanks. Instant pricing, no minimums on select methods. Toronto-based, ship anywhere in Canada.",
-  openGraph: {
-    title: "Zillions | Custom Merch. Printed Fast.",
-    description: "Screen printing, embroidery, DTF, and DTG on 900+ blanks. Instant pricing, no minimums on select methods.",
-    images: [{ url: "/Logo.png", width: 1200, height: 630 }],
-  },
-  twitter: {
-    card: "summary_large_image",
-    title: "Zillions | Custom Merch. Printed Fast.",
-    description: "Screen printing, embroidery, DTF, and DTG on 900+ blanks.",
-  },
-};
+export const metadata: Metadata = staticMeta("/");
 
 // Custom SVG icons for each service method
 function SqueegeeIcon({ className }: { className?: string }) {
@@ -97,7 +86,8 @@ const TRUST_ITEMS = [
 ];
 
 export default async function HomePage() {
-  const tenant = await getTenantFromHeaders();
+  const tenant = await currentTenant();
+  if (!tenant) notFound();
 
   return (
     <StorefrontLayout>
@@ -126,7 +116,7 @@ export default async function HomePage() {
             </h1>
           )}
           <p className="font-subheading text-xl md:text-2xl text-white/70 max-w-xl mx-auto mb-10 tracking-wide">
-            Screen printing, embroidery, DTF &amp; DTG on 900+ products.
+            Screen printing, embroidery, DTF &amp; DTG on apparel and promo products.
             <br />
             Your logo on anything. Live price. Instant order.
           </p>
@@ -199,7 +189,7 @@ export default async function HomePage() {
       <section className="py-24 px-4 bg-brand-grey">
         <div className="max-w-7xl mx-auto">
           <div className="text-center mb-14">
-            <p className="label-red mb-3">900+ Products</p>
+            <p className="label-red mb-3">The Catalogue</p>
             <h2 className="font-display text-5xl md:text-6xl tracking-widest">
               Shop by Category
             </h2>
@@ -243,7 +233,7 @@ export default async function HomePage() {
         </div>
         <div className="grid grid-cols-1 md:grid-cols-4 gap-8">
           {[
-            { step: "01", title: "Pick a Product", desc: "Browse 900+ blanks. Filter by type, color, and brand." },
+            { step: "01", title: "Pick a Product", desc: "Browse the catalogue. Filter by type and decoration method." },
             { step: "02", title: "Upload Your Logo", desc: "Drop your file directly onto the product canvas. Drag, resize, and position it exactly where you want it." },
             { step: "03", title: "Set Your Specs", desc: "Choose your print method, locations, color count, quantity, and speed. Price updates live." },
             { step: "04", title: "Check Out", desc: "Pay securely. You get an order confirmation with your full spec and mockup." },
@@ -287,7 +277,7 @@ export default async function HomePage() {
               <div className="grid grid-cols-2 gap-4">
                 {[
                   { value: "2017", label: "Year Founded" },
-                  { value: "900+", label: "Products" },
+                  { value: "Canada", label: "Ships Across" },
                   { value: "4", label: "Print Methods" },
                   { value: "Waterloo", label: "Based In" },
                 ].map((stat) => (

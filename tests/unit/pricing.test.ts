@@ -3,6 +3,7 @@
  * All expected values verified manually against PROJECT.md Section 6 matrices.
  */
 
+import { describe, test, expect } from "vitest";
 import {
   calculateScreenPrint,
   calculateEmbroidery,

@@ -1,0 +1,123 @@
+// The email catalogue of Zillions. Each template is a pure function of its variables; the database queues a job with the
+// template code and variables (zil.email_jobs) and the minute tick renders it here in the Zillions theme.
+// Ported from the CarmaCars catalogue (emails/src/emails/<code>.mjs), renamed: renter_* is customer_*, booking is order.
+import type { Block, EmailContent } from './theme.ts';
+
+type V = Record<string, unknown>;
+type Ctx = { origin: string };
+type Template = { trigger: string; category: 'transactional' | 'staff' | 'marketing'; build: (v: V, c: Ctx) => EmailContent };
+
+const s = (v: unknown, fallback = ''): string => (typeof v === 'string' && v.trim() ? v.trim() : fallback);
+const hi = (v: V): string => (s(v.first_name) ? `Hi ${s(v.first_name)},` : 'Hi,');
+const p = (text: string): Block => ({ kind: 'p', text });
+const h = (text: string): Block => ({ kind: 'h', text });
+const button = (text: string, href: string): Block => ({ kind: 'button', text, href });
+const note = (text: string): Block => ({ kind: 'note', text });
+
+function orderRows(v: V): Array<[string, string]> {
+  const items = Array.isArray(v.items) ? (v.items as Array<{ name?: string; detail?: string; total?: string }>) : [];
+  const rows: Array<[string, string]> = items.map((i) => [`${s(i.name)} (${s(i.detail)})`, s(i.total)]);
+  rows.push(['Subtotal', s(v.subtotal)]);
+  if (s(v.discount)) rows.push(['Discount', `-${s(v.discount)}`]);
+  rows.push(['Shipping', s(v.shipping)], ['Tax', s(v.tax)], ['Total', s(v.total)]);
+  return rows;
+}
+const orderLink = (v: V, c: Ctx) => `${c.origin}/order/${s(v.order_token)}`;
+const leadLink = (v: V, c: Ctx) => `${c.origin}/staff/leads/${s(v.lead_id)}`;
+
+export const TEMPLATES: Record<string, Template> = {
+  account_sign_in_link: {
+    trigger: 'A customer asks to sign in', category: 'transactional',
+    build: (v) => ({ subject: 'Your Zillions sign-in link', preheader: 'Use this link within 15 minutes to sign in.',
+      blocks: [h('Sign in to Zillions'), p(hi(v)), p('Use the button below to sign in. The link works once and for 15 minutes.'), button('Sign in', s(v.link)),
+        note('If you did not ask for this link, you can ignore this email. Nobody can sign in without it.')] })
+  },
+  account_security_notice: {
+    trigger: 'A sign-in to an existing customer account', category: 'transactional',
+    build: (v, c) => ({ subject: 'New sign-in to your Zillions account', preheader: 'Your account was opened with a sign-in link.',
+      blocks: [h('New sign-in'), p(`Your Zillions account was opened with a sign-in link on ${s(v.when, 'today')} (Toronto time).`),
+        p('If this was you, there is nothing to do.'), p('If it was not you, reply to this email and we will secure your account.'), button('View your orders', `${c.origin}/account/orders`)] })
+  },
+  customer_account_created: {
+    trigger: 'First sign-in of a new customer', category: 'transactional',
+    build: (v, c) => ({ subject: 'Welcome to Zillions', preheader: 'Your account is ready. Your orders and artwork live here.',
+      blocks: [h('Your account is ready'), p('Thanks for joining Zillions. Your account keeps your orders, their status and your receipts in one place.'),
+        p('You sign in with a link we send to this email address. There is no password to remember.'), button('Browse the catalogue', `${c.origin}/catalog`)] })
+  },
+  customer_continue_order: {
+    trigger: 'A checkout was started and left unpaid for an hour', category: 'transactional',
+    build: (v, c) => ({ subject: `Your Zillions order ${s(v.order_number)} is waiting`, preheader: 'Your cart is saved. Finish paying when you are ready.',
+      blocks: [h('Finish your order'), p(hi(v)), p(`You started order ${s(v.order_number)} and it is saved. Your items are still in your cart on the device you used.`),
+        { kind: 'table', rows: orderRows(v) }, button('Return to checkout', `${c.origin}/cart`), note('Need a hand or a custom quote? Reply to this email.')] })
+  },
+  customer_request_received: {
+    trigger: 'A quote request, contact message or print shop application is sent', category: 'transactional',
+    build: (v) => ({ subject: 'We got your request', preheader: 'A person at Zillions will reply within one business day.',
+      blocks: [h('Request received'), p(hi(v)), p('Thanks for writing to Zillions. A person on our team reads every request and replies within one business day.'),
+        { kind: 'table', rows: [['Your request', s(v.summary, 'Message')], ...(s(v.estimate) ? [['Estimate', s(v.estimate)] as [string, string]] : [])] },
+        note(s(v.estimate) ? 'The estimate is a range. Your final price is confirmed in the quote we send.' : 'You can reply to this email to add details or artwork.')] })
+  },
+  customer_payment_receipt: {
+    trigger: 'A payment succeeds', category: 'transactional',
+    build: (v, c) => ({ subject: `Receipt for Zillions order ${s(v.order_number)}`, preheader: `We received ${s(v.total)}. Thank you.`,
+      blocks: [h('Payment received'), p(hi(v)), p(`We received your payment of ${s(v.total)} (CAD) for order ${s(v.order_number)}.`), { kind: 'table', rows: orderRows(v) },
+        button('View your order', orderLink(v, c)), note('Keep this email as your receipt.')] })
+  },
+  customer_payment_failed: {
+    trigger: 'A payment fails', category: 'transactional',
+    build: (v, c) => ({ subject: `Payment for order ${s(v.order_number)} did not go through`, preheader: 'No money was taken. You can try again with the same cart.',
+      blocks: [h('Payment did not go through'), p(hi(v)), p(`Your payment for order ${s(v.order_number)} was not completed, so no money was taken.`),
+        p('Your cart is saved. You can try again with the same card or another one.'), button('Try again', `${c.origin}/cart`), note('If it keeps happening, reply to this email and we will help.')] })
+  },
+  customer_order_confirmed: {
+    trigger: 'An order is paid', category: 'transactional',
+    build: (v, c) => ({ subject: `Order ${s(v.order_number)} is confirmed`, preheader: 'Your order is with our production team.',
+      blocks: [h('Order confirmed'), p(hi(v)), p(`Order ${s(v.order_number)} is confirmed and with our production team.`),
+        { kind: 'table', rows: [['Order', s(v.order_number)], ['Ships to', s(v.ship_to)], ...(s(v.expected_to) ? [['Expected delivery', `${s(v.expected_from)} to ${s(v.expected_to)}`] as [string, string]] : [])] },
+        p('We check your artwork before printing. If anything needs your attention we will email you first.'), button('Follow your order', orderLink(v, c))] })
+  },
+  customer_game_code: {
+    trigger: 'A discount game prize is claimed', category: 'transactional',
+    build: (v, c) => ({ subject: 'Your Zillions discount code', preheader: `${s(v.prize)}. Valid until ${s(v.expires)}.`,
+      blocks: [h('You won'), p(hi(v)), p(`Here is your code for ${s(v.prize)}.`), { kind: 'code', text: s(v.code) },
+        p(`Enter it at checkout. It works once and is valid until ${s(v.expires)}.`), button('Start your order', `${c.origin}/catalog`)] })
+  },
+  staff_quote_request_new: {
+    trigger: 'A new lead from any public form', category: 'staff',
+    build: (v, c) => ({ subject: `New ${s(v.kind, 'lead')} lead`, preheader: s(v.summary),
+      blocks: [h('New lead'), p(s(v.summary, 'A new lead came in.')), ...(s(v.estimate) ? [p(`Estimate shown to the customer: ${s(v.estimate)}.`)] : []), button('Open the lead', leadLink(v, c)),
+        note('Take it in the portal so the rest of the team knows it has an owner.')] })
+  },
+  staff_request_waiting: {
+    trigger: 'A lead has no owner after the set hours', category: 'staff',
+    build: (v, c) => ({ subject: 'A lead is still waiting for an owner', preheader: `No one has taken it in ${s(String(v.hours ?? ''), '24')} hours.`,
+      blocks: [h('Lead still waiting'), p(`A ${s(v.kind, 'new')} lead has had no owner for ${s(String(v.hours ?? ''), '24')} hours.`), button('Open the lead', leadLink(v, c))] })
+  },
+  staff_order_paid: {
+    trigger: 'An order is paid', category: 'staff',
+    build: (v, c) => ({ subject: `Order ${s(v.order_number)} paid: ${s(v.total)}`, preheader: `Ships to ${s(v.ship_to)}.`,
+      blocks: [h('New paid order'), p(`Order ${s(v.order_number)} was paid in full.`), { kind: 'table', rows: orderRows(v) }, button('Open orders', `${c.origin}/staff/orders`)] })
+  },
+  staff_payment_failed: {
+    trigger: 'A payment fails or does not match the order', category: 'staff',
+    build: (v, c) => ({ subject: `Payment problem on order ${s(v.order_number)}`, preheader: s(v.reason),
+      blocks: [h('Payment problem'), p(`Order ${s(v.order_number)} (${s(v.total)}): ${s(v.reason, 'the payment failed.')}`), button('Open orders', `${c.origin}/staff/orders`)] })
+  },
+  staff_site_alert: {
+    trigger: 'The site finds a problem with its email queue or jobs', category: 'staff',
+    build: (v, c) => ({ subject: 'Zillions site alert', preheader: s(v.problem),
+      blocks: [h('Site alert'), p(s(v.problem, 'The site found a problem.')), p('The site keeps trying. You get one more email when it clears.'), button('Open the staff portal', `${c.origin}/staff`)] })
+  },
+  staff_site_recovered: {
+    trigger: 'The problem of a site alert has cleared', category: 'staff',
+    build: (v) => ({ subject: 'Zillions site recovered', preheader: 'The earlier problem has cleared.',
+      blocks: [h('Site recovered'), p(`This has cleared: ${s(v.problem)}`), ...(s(v.since) ? [note(`It started ${s(v.since)} (Toronto time).`)] : [])] })
+  },
+  staff_job_failed: {
+    trigger: 'A scheduled job fails (once a day per job)', category: 'staff',
+    build: (v, c) => ({ subject: `Scheduled job failed: ${s(v.job)}`, preheader: 'The job runs again on its next turn.',
+      blocks: [h('Job failed'), p(`The scheduled job "${s(v.job)}" failed (${s(v.error, 'error')}). It runs again on its next turn.`), button('Open the staff portal', `${c.origin}/staff`)] })
+  }
+};
+
+export const TEMPLATE_CODES = Object.keys(TEMPLATES);

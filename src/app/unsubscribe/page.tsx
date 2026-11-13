@@ -1,0 +1,19 @@
+import type { Metadata } from "next";
+import { call } from "@/server/db";
+import { privateMeta } from "@/lib/pages";
+
+export const metadata: Metadata = privateMeta("Unsubscribe");
+
+// One click from a marketing email: the link's token withdraws Zillions marketing consent for that address. Emails
+// about an order still arrive. (RFC 8058 one-click posts land on the route beside this page.)
+export default async function Unsubscribe({ searchParams }: { searchParams: Promise<{ t?: string }> }) {
+  const t = (await searchParams).t ?? "";
+  const r = /^[0-9a-f]{48}$/.test(t) ? await call<{ ok: boolean }>("unsubscribe", t) : { ok: false };
+  return (
+    <main className="max-w-lg mx-auto px-4 py-20 text-center">
+      <h1 className="font-display text-4xl tracking-widest mb-4">{r.ok ? "You are unsubscribed" : "This link has expired"}</h1>
+      <p className="font-body">{r.ok ? "You will get no more news and offers from Zillions. Emails about your orders still arrive." : "Use the unsubscribe link in a recent Zillions email, or reply to it and we will remove you."}</p>
+      <p className="mt-6"><a href="/" className="underline hover:text-brand-red">Back to Zillions</a></p>
+    </main>
+  );
+}

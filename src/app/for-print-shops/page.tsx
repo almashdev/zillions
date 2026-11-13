@@ -2,8 +2,9 @@
 
 import Image from "next/image";
 import { useState } from "react";
-import { StorefrontLayout } from "@/components/layout/StorefrontLayout";
+import { StorefrontLayout } from "@/features/layout/StorefrontLayout";
 import toast from "react-hot-toast";
+import { sendLead, Problems, type LeadResult } from "@/features/forms/lead";
 import { CheckCircle, Check } from "lucide-react";
 import type { PrintMethod } from "@/types/database";
 
@@ -38,6 +39,7 @@ const DECORATION_TYPES: { value: PrintMethod; label: string }[] = [
 
 export default function ForPrintShopsPage() {
   const [submitted, setSubmitted] = useState(false);
+  const [result, setResult] = useState<LeadResult | null>(null);
   const [submitting, setSubmitting] = useState(false);
   const [selectedTypes, setSelectedTypes] = useState<PrintMethod[]>([]);
   const [form, setForm] = useState({
@@ -63,20 +65,13 @@ export default function ForPrintShopsPage() {
     }
 
     setSubmitting(true);
-    try {
-      const res = await fetch("/api/decorator-applications", {
-        method: "POST",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ ...form, decorationTypes: selectedTypes }),
-      });
-      const data = await res.json();
-      if (!res.ok) throw new Error(data.error);
-      setSubmitted(true);
-    } catch (err) {
-      toast.error(err instanceof Error ? err.message : "Submission failed");
-    } finally {
-      setSubmitting(false);
-    }
+    const r = await sendLead({
+      kind: "supplier", name: form.businessName, email: form.email, phone: form.phone,
+      detail: { business_name: form.businessName, location: form.location, equipment: form.equipment, decoration_types: selectedTypes, monthly_capacity: Number(form.monthlyCapacity) || undefined },
+    });
+    setResult(r);
+    if (r.ok) setSubmitted(true);
+    setSubmitting(false);
   };
 
   if (submitted) {
@@ -178,7 +173,7 @@ export default function ForPrintShopsPage() {
             </p>
           </div>
 
-          <form onSubmit={handleSubmit} className="flex flex-col gap-4">
+          <form noValidate onSubmit={handleSubmit} className="flex flex-col gap-4">
             <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
               <div>
                 <label className="block label-red mb-1.5">Business Name *</label>
@@ -231,6 +226,7 @@ export default function ForPrintShopsPage() {
                 value={form.monthlyCapacity} onChange={(e) => setForm({ ...form, monthlyCapacity: e.target.value })} />
             </div>
 
+            <Problems result={result} />
             <button type="submit" disabled={submitting}
               className="mt-2 w-full py-4 bg-brand-red text-white font-subheading font-semibold uppercase tracking-widest text-sm hover:bg-brand-red-dark transition-colors disabled:opacity-50">
               {submitting ? "Submitting..." : "Submit Application"}

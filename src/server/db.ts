@@ -1,0 +1,49 @@
+import 'server-only';
+import postgres from 'postgres';
+
+// The one module that imports the database driver. The site's role may only execute functions in schema app
+// (db/migrations/0013_staff_door.sql), so every read and write is a function call by name.
+type Sql = ReturnType<typeof postgres>;
+let pool: Sql | null = null;
+
+function db(): Sql {
+  if (!pool) {
+    const url = process.env.DATABASE_URL;
+    if (!url) throw new Error('DATABASE_URL is not set');
+    pool = postgres(url, { max: Number(process.env.DB_POOL ?? 10), idle_timeout: 30, connect_timeout: 5, prepare: true, onnotice: () => {}, connection: { application_name: 'zillions-web' } });
+  }
+  return pool;
+}
+
+const NAME = /^[a-z][a-z0-9_]{1,62}$/;
+export type JsonArg = { readonly [k: string]: unknown } | readonly unknown[];
+export type Arg = string | number | boolean | null | undefined | Date | JsonArg;
+
+/** select app.<fn>($1, ...) as r. Parameters go untyped, so Postgres types them from the function's signature. */
+export async function call<T = unknown>(fn: string, ...args: Arg[]): Promise<T> {
+  if (!NAME.test(fn)) throw new Error(`bad function name: ${fn}`);
+  const ph = args.map((_, i) => `$${i + 1}`).join(', ');
+  const rows = await db().unsafe(`select app.${fn}(${ph}) as r`, args.map((a) => (a === undefined ? null : a)) as never[]);
+  return (rows[0] as unknown as { r: T } | undefined)?.r as T;
+}
+
+/** The database's refusal as a plain sentence (the functions raise with wording meant for people). */
+export function dbMessage(e: unknown): string {
+  const m = (e as { message?: string })?.message ?? '';
+  const code = (e as { code?: string })?.code ?? '';
+  if (['42501', '22023', 'P0002', '42883'].includes(code) && m) return m;
+  if (code === '23505') return 'That already exists.';
+  if (code === '23514') return 'A value is not in the allowed form.';
+  if (code === '23503') return 'That refers to something that does not exist.';
+  return 'Something went wrong. Try again.';
+}
+
+/** A small time cache with a last-good copy: a failed refresh keeps serving the previous value. */
+const cache = new Map<string, { at: number; value: unknown }>();
+export async function cached<T>(key: string, ttlMs: number, load: () => Promise<T>): Promise<T> {
+  const hit = cache.get(key);
+  if (hit && Date.now() - hit.at < ttlMs) return hit.value as T;
+  try { const value = await load(); cache.set(key, { at: Date.now(), value }); return value; }
+  catch (e) { if (hit) return hit.value as T; throw e; }
+}
+export const clearCache = (key?: string) => { if (key) cache.delete(key); else cache.clear(); };

@@ -3,8 +3,8 @@
 import Link from "next/link";
 import Image from "next/image";
 import { useCartStore } from "@/lib/cart/cartStore";
-import { StorefrontLayout } from "@/components/layout/StorefrontLayout";
-import { getShippingStatus } from "@/lib/pricing/engine";
+import { StorefrontLayout } from "@/features/layout/StorefrontLayout";
+import { calculateShipping, getShippingStatus } from "@/lib/pricing/engine";
 import { useCurrency } from "@/lib/currency/context";
 import { Trash2, ArrowRight, Truck } from "lucide-react";
 
@@ -13,7 +13,7 @@ export default function CartPage() {
   const { formatPrice } = useCurrency();
   const sub = subtotal();
   const shippingStatus = getShippingStatus(sub);
-  const shipping = shippingStatus.isFreeShipping ? 0 : 25;
+  const shipping = calculateShipping(sub);
   const total = sub + shipping;
 
   return (
@@ -143,7 +143,7 @@ export default function CartPage() {
                   </div>
                   <div className="flex justify-between pt-3 border-t border-brand-grey-dark">
                     <span className="font-subheading font-semibold uppercase tracking-wide text-xs">
-                      Total
+                      Total before tax
                     </span>
                     <span className="font-subheading font-semibold text-lg">
                       {formatPrice(total)}
