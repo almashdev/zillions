@@ -41,6 +41,7 @@ describe("cost pages (ZI6)", () => {
 describe("the quality gate", () => {
   const place = { slug: "toronto", name: "Toronto", province: "ON", province_name: "Ontario", tax_rate_bps: 1300, carrier: null, orders_12m: 0 };
   test("a place page without a real carrier time is not indexable", () => { expect(gate({ facts: 9, hasPrice: true, place, needsPlace: true })).toBe(false); });
-  test("with a carrier row it is", () => { expect(gate({ facts: 9, hasPrice: true, place: { ...place, carrier: { carrier: "Carrier", days_min: 1, days_max: 3 } }, needsPlace: true })).toBe(true); });
+  test("a carrier row alone is not enough: the place needs its facts too", () => { expect(gate({ facts: 9, hasPrice: true, place: { ...place, carrier: { carrier: "Carrier", days_min: 1, days_max: 3 } }, needsPlace: true })).toBe(false); });
+  test("with a carrier row and the place facts it is", () => { expect(gate({ facts: 9, hasPrice: true, place: { ...place, has_facts: true, carrier: { carrier: "Carrier", days_min: 1, days_max: 3 } }, needsPlace: true })).toBe(true); });
   test("fewer than 8 facts or no price fails", () => { expect(gate({ facts: 7, hasPrice: true })).toBe(false); expect(gate({ facts: 20, hasPrice: false })).toBe(false); });
 });

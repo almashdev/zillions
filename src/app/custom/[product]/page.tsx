@@ -27,7 +27,7 @@ export async function generateMetadata({ params }: Props): Promise<Metadata> {
 export default async function CustomProduct({ params }: Props) {
   const p = productBySlug((await params).product);
   if (!p) notFound();
-  const [, list, places] = await Promise.all([siteData(), call<{ rows: Product[] }>("products_list", { type: p.type, limit: 8 }), call<Array<{ slug: string; name: string; has_carrier: boolean }>>("seo_places")]);
+  const [, list, places] = await Promise.all([siteData(), call<{ rows: Product[] }>("products_list", { type: p.type, limit: 8 }), call<Array<{ slug: string; name: string; has_carrier: boolean; has_facts: boolean }>>("seo_places")]);
   const path = `/custom/${p.slug}`;
   const trail = [["Home", "/"], ["Custom merch", "/custom"], [`Custom ${p.plural}`]] as const;
   const from = [12, 50, 100].map((q) => ({ q, ...fromPrice(p, q) }));
@@ -40,7 +40,7 @@ export default async function CustomProduct({ params }: Props) {
     { question: `What does shipping cost?`, answer: `${money(ship.flat)} flat in Canada, and free on orders of ${money(ship.freeFrom)} or more.` }
   ];
   // only places that pass the gate are linked from this indexed page
-  const gated = places.filter((pl) => pl.has_carrier);
+  const gated = places.filter((pl) => pl.has_carrier && pl.has_facts);
   if (!gate({ facts: 3 + speeds.length + p.methods.length + 2, hasPrice: true })) notFound();
   return (
     <StorefrontLayout>
