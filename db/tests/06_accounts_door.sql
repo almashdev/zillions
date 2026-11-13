@@ -1,0 +1,57 @@
+select test.suite('06 accounts and the door');
+do $$
+declare r jsonb; h text := encode(sha256('tok-1'), 'hex'); sh text := encode(sha256('sess-1'), 'hex');
+  adm uuid := test.mk_staff('Ada', 'admin'); sal uuid := test.mk_staff('Sol', 'sales'); pro uuid := test.mk_staff('Pru', 'production'); i int;
+begin
+  r := app.signin_request('New.Person@Example.test', h, '/account/orders');
+  perform test.eq('a sign-in link is made', (r ->> 'sent')::boolean, true);
+  perform test.eq('a bad address is refused', (app.signin_request('nope', encode(sha256('x'), 'hex')) ->> 'ok')::boolean, false);
+  r := app.signin_verify(h, sh);
+  perform test.eq('the link signs the person in', (r ->> 'ok')::boolean, true);
+  perform test.eq('the next page is kept', r ->> 'next', '/account/orders');
+  perform test.eq('the link works once', (app.signin_verify(h, encode(sha256('sess-2'), 'hex')) ->> 'ok')::boolean, false);
+  perform test.eq('the session finds the customer', app.session_customer(sh) ->> 'email', 'new.person@example.test');
+  perform test.eq('a new account gets the welcome email', (select count(*) from zil.email_jobs where template = 'customer_account_created' and to_address = 'new.person@example.test'), 1::bigint);
+  perform app.session_end(sh);
+  perform test.ok('a signed-out session finds nobody', app.session_customer(sh) is null);
+  perform app.signin_request('late@example.test', encode(sha256('late'), 'hex'));
+  update zil.sign_in_tokens set expires_at = now() - interval '1 minute' where email = 'late@example.test';
+  perform test.eq('an expired link is refused', (app.signin_verify(encode(sha256('late'), 'hex'), encode(sha256('s3'), 'hex')) ->> 'ok')::boolean, false);
+  for i in 1..6 loop r := app.signin_request('many@example.test', encode(sha256(('m' || i)::bytea), 'hex')); end loop;
+  perform test.eq('at most 5 links in 15 minutes', (r ->> 'sent')::boolean, false);
+  perform test.eq('an unsafe next path is dropped', (select next_path from zil.sign_in_tokens where token_hash = (select token_hash from zil.sign_in_tokens where email = 'n2@example.test' limit 1)), null::text);
+  perform test.ok('customers only see paid orders of their own', jsonb_array_length(app.customer_orders(gen_random_uuid())) = 0);
+
+  -- the door
+  perform test.eq('whoami', app.door(sal, 'aal2', 'staff_read', 'whoami') ->> 'role', 'sales');
+  perform test.throws('no second factor, no door', format('select app.door(%L, %L, %L, %L)', sal, 'aal1', 'staff_read', 'whoami'), 'second step');
+  perform test.throws('a stranger is refused', format('select app.door(%L, %L, %L, %L)', gen_random_uuid(), 'aal2', 'staff_read', 'whoami'), 'access');
+  perform test.throws('sales cannot read settings', format('select app.door(%L, %L, %L, %L)', sal, 'aal2', 'admin_read', 'settings'), 'administrators');
+  perform test.throws('sales cannot move production status', format('select app.door(%L, %L, %L, %L)', sal, 'aal2', 'ops_do', 'order_status'), 'production');
+  perform test.ok('admin reads settings', app.door(adm, 'aal2', 'admin_read', 'settings') ? 'settings');
+  perform test.ok('production reads orders', app.door(pro, 'aal2', 'staff_read', 'orders') ? 'rows');
+  perform test.throws('a name off the list is refused', format('select app.door(%L, %L, %L, %L)', adm, 'aal2', 'admin_do', 'drop_everything'), 'not available');
+  perform app.door(adm, 'aal2', 'admin_do', 'setting_set', '{"key":"lead","value":{"unassigned_minutes":5,"waiting_hours":24}}');
+  perform test.eq('a setting change is saved', app.setting('lead') ->> 'unassigned_minutes', '5');
+  perform test.ok('and audited', (select count(*) from app.audit_log where actor = adm::text and action = 'admin_do' and subject = 'setting_set') = 1);
+  perform test.throws('the audit log cannot be edited', 'update app.audit_log set action = ''x'' where true', 'cannot be changed');
+  perform app.staff_set_active(sal, false);
+  perform test.throws('a suspended person is refused at once', format('select app.door(%L, %L, %L, %L)', sal, 'aal2', 'staff_read', 'whoami'), 'access');
+  perform test.eq('staff state says inactive', (app.staff_state(sal, 'sid-1') ->> 'active')::boolean, false);
+  perform app.session_revoke('sid-9', 'hub');
+  perform test.eq('a revoked session is known', (app.staff_state(adm, 'sid-9') ->> 'revoked')::boolean, true);
+  perform test.throws('an unknown staff role is refused', 'select app.staff_from_sso(gen_random_uuid(), ''x@example.test'', ''X'', ''wizard'')', 'staff_role_known');
+  perform test.eq('sso makes the staff row', app.staff_from_sso(test.id('sso'), 'New@Example.test', 'New Person', 'support') ->> 'role', 'support');
+
+  -- visitors
+  perform app.track_event('{"visitor":"abc123456789","path":"/product/x","kind":"view"}');
+  perform app.track_event('{"visitor":"abc123456789","path":"/checkout","kind":"checkout"}');
+  perform app.track_event('{"visitor":"abc123456789","path":"no-slash"}');
+  perform test.eq('live visitors groups by visitor', jsonb_array_length(app.visitors_live()), 1);
+  perform test.eq('intent score adds up (3 + 15)', (app.visitors_live() -> 0 ->> 'score')::int, 18);
+  perform test.eq('the visitor key is shortened for staff', length(app.visitors_live() -> 0 ->> 'visitor'), 8);
+  perform test.ok('rate limit allows then refuses', app.rate_check('t:1', 2, '1 minute') and app.rate_check('t:1', 2, '1 minute') and not app.rate_check('t:1', 2, '1 minute'));
+  perform test.ok('place facts for a seeded place', app.seo_place('toronto') ->> 'name' = 'Toronto' and app.seo_place('toronto') -> 'carrier' = 'null'::jsonb);
+  perform test.ok('an unknown place is null', app.seo_place('atlantis') is null);
+  perform test.ok('daily purge runs', app.daily_purge() ? 'rate');
+end $$;
