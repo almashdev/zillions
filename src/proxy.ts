@@ -1,0 +1,40 @@
+import { NextResponse, type NextRequest } from 'next/server';
+
+// Runs before every page and route: a nonce CSP and the security headers, the cross-site write guard (a POST, PUT, PATCH
+// or DELETE from another origin is refused; /internal/ and the webhooks carry their own signatures), and the tenant
+// headers a client might send are removed (the storefront is decided from the host on the server, src/server/tenant.ts).
+const SIGNED = ['/internal/', '/api/webhooks/', '/api/tick'];
+
+export function proxy(req: NextRequest) {
+  const { pathname } = req.nextUrl;
+  const method = req.method.toUpperCase();
+  if (pathname.startsWith('/internal/') && req.headers.get('cf-connecting-ip')) return new NextResponse('Not found', { status: 404 });
+  if (!SIGNED.some((p) => pathname.startsWith(p)) && !['GET', 'HEAD', 'OPTIONS'].includes(method)) {
+    const origin = req.headers.get('origin');
+    const site = req.headers.get('sec-fetch-site');
+    const host = req.headers.get('x-forwarded-host') ?? req.headers.get('host');
+    const sameOrigin = origin ? (() => { try { return new URL(origin).host === host; } catch { return false; } })() : site === 'same-origin' || site === null;
+    if (!sameOrigin || (site && site !== 'same-origin' && site !== 'none')) return new NextResponse('This form was sent from another website, so it was not accepted. Open the site and try again.', { status: 403 });
+  }
+  const nonce = Buffer.from(crypto.randomUUID()).toString('base64');
+  const dev = process.env.NODE_ENV === 'development';
+  const csp = [
+    "default-src 'self'", `script-src 'self' 'nonce-${nonce}' 'strict-dynamic' https://challenges.cloudflare.com${dev ? " 'unsafe-eval'" : ''}`, "style-src 'self' 'unsafe-inline'",
+    "img-src 'self' data: blob:", "font-src 'self' data:", "connect-src 'self'", "frame-src https://challenges.cloudflare.com", "object-src 'none'", "base-uri 'none'",
+    "form-action 'self' https://checkout.stripe.com", "frame-ancestors 'none'"
+  ].join('; ');
+  const h = new Headers(req.headers);
+  for (const k of [...h.keys()]) if (k.startsWith('x-tenant') || k === 'x-is-zillions') h.delete(k);
+  h.set('x-nonce', nonce);
+  h.set('x-pathname', pathname);
+  h.set('content-security-policy', csp);
+  const res = NextResponse.next({ request: { headers: h } });
+  res.headers.set('content-security-policy', csp);
+  res.headers.set('strict-transport-security', 'max-age=31536000; includeSubDomains');
+  res.headers.set('x-content-type-options', 'nosniff');
+  res.headers.set('referrer-policy', 'strict-origin-when-cross-origin');
+  res.headers.set('permissions-policy', 'camera=(), microphone=(), geolocation=()');
+  return res;
+}
+
+export const config = { matcher: ['/((?!_next/static|_next/image|favicon.ico|.*\\.(?:png|jpg|jpeg|svg|webp|ico|woff2?)$).*)'] };

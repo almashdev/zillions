@@ -32,7 +32,7 @@ begin
   if (select count(*) from zil.sign_in_tokens where email = v_email and created_at > now() - interval '15 minutes') >= 5 then
     return jsonb_build_object('ok', true, 'sent', false);
   end if;
-  insert into zil.sign_in_tokens (token_hash, email, next_path, expires_at) values (p_token_hash, v_email, case when p_next ~ '^/[a-zA-Z0-9/_-]*$' then p_next end, now() + interval '15 minutes');
+  insert into zil.sign_in_tokens (token_hash, email, next_path, expires_at) values (p_token_hash, v_email, case when p_next ~ '^/[a-zA-Z0-9_-][a-zA-Z0-9/_-]*$' then p_next end, now() + interval '15 minutes');
   return jsonb_build_object('ok', true, 'sent', true, 'first_name', (select split_part(name, ' ', 1) from zil.customers where email = v_email));
 end $$;
 
@@ -46,7 +46,8 @@ begin
   v_customer := app.customer_upsert(t.email);
   update zil.customers set email_verified = true, updated_at = now() where id = v_customer;
   insert into zil.customer_sessions (token_hash, customer_id, expires_at) values (p_session_hash, v_customer, now() + interval '30 days');
-  if v_new then perform app.email_enqueue('customer_account_created', t.email, '{}'::jsonb, 'transactional', 'welcome:' || v_customer); end if;
+  if v_new then perform app.email_enqueue('customer_account_created', t.email, '{}'::jsonb, 'transactional', 'welcome:' || v_customer);
+  else perform app.email_enqueue('account_security_notice', t.email, jsonb_build_object('when', to_char(now() at time zone 'America/Toronto', 'FMMonth FMDD, YYYY at HH24:MI')), 'transactional', 'signin:' || p_session_hash); end if;
   return jsonb_build_object('ok', true, 'customer_id', v_customer, 'next', t.next_path);
 end $$;
 

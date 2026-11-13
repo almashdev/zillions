@@ -141,17 +141,17 @@ declare
   v_lead app.lead; v_customer uuid; v_new boolean := false;
   v_vars jsonb;
 begin
-  if v_name is null then v_missing := v_missing || 'your name'; end if;
-  if v_email is null or v_email !~ '^[^@\s]+@[^@\s]+\.[^@\s]+$' then v_missing := v_missing || 'a valid email address'; end if;
-  if nullif(trim(p ->> 'phone'), '') is not null and v_phone is null then v_missing := v_missing || 'a phone number with area code'; end if;
+  if v_name is null then v_missing := array_append(v_missing, 'your name'); end if;
+  if v_email is null or v_email !~ '^[^@\s]+@[^@\s]+\.[^@\s]+$' then v_missing := array_append(v_missing, 'a valid email address'); end if;
+  if nullif(trim(p ->> 'phone'), '') is not null and v_phone is null then v_missing := array_append(v_missing, 'a phone number with area code'); end if;
   if v_kind = 'quote' then
-    if nullif(p #>> '{detail,product_type}', '') is null then v_missing := v_missing || 'the product'; end if;
-    if coalesce((p #>> '{detail,quantity}')::integer, 0) < 1 then v_missing := v_missing || 'the quantity'; end if;
+    if nullif(p #>> '{detail,product_type}', '') is null then v_missing := array_append(v_missing, 'the product'); end if;
+    if coalesce((p #>> '{detail,quantity}')::integer, 0) < 1 then v_missing := array_append(v_missing, 'the quantity'); end if;
   elsif v_kind = 'contact' then
-    if coalesce(length(trim(p ->> 'message')), 0) < 5 then v_missing := v_missing || 'your message'; end if;
+    if coalesce(length(trim(p ->> 'message')), 0) < 5 then v_missing := array_append(v_missing, 'your message'); end if;
   elsif v_kind = 'supplier' then
-    if nullif(trim(p #>> '{detail,business_name}'), '') is null then v_missing := v_missing || 'the business name'; end if;
-    if nullif(trim(p #>> '{detail,location}'), '') is null then v_missing := v_missing || 'where the shop is'; end if;
+    if nullif(trim(p #>> '{detail,business_name}'), '') is null then v_missing := array_append(v_missing, 'the business name'); end if;
+    if nullif(trim(p #>> '{detail,location}'), '') is null then v_missing := array_append(v_missing, 'where the shop is'); end if;
   end if;
   if cardinality(v_missing) > 0 then return jsonb_build_object('ok', false, 'missing', to_jsonb(v_missing)); end if;
 
@@ -300,9 +300,9 @@ begin
   select * into v_play from zil.game_plays where token = p ->> 'token' for update;
   if not found or v_play.created_at < now() - interval '1 day' then return jsonb_build_object('ok', false, 'message', 'This game has ended. Reload the page.'); end if;
   if v_play.claimed_at is not null then return jsonb_build_object('ok', false, 'message', 'This prize was already claimed.'); end if;
-  if v_name is null then v_missing := v_missing || 'your first name'; end if;
-  if v_email is null or v_email !~ '^[^@\s]+@[^@\s]+\.[^@\s]+$' then v_missing := v_missing || 'a valid email address'; end if;
-  if nullif(trim(p ->> 'phone'), '') is not null and app.e164(p ->> 'phone') is null then v_missing := v_missing || 'a phone number with area code'; end if;
+  if v_name is null then v_missing := array_append(v_missing, 'your first name'); end if;
+  if v_email is null or v_email !~ '^[^@\s]+@[^@\s]+\.[^@\s]+$' then v_missing := array_append(v_missing, 'a valid email address'); end if;
+  if nullif(trim(p ->> 'phone'), '') is not null and app.e164(p ->> 'phone') is null then v_missing := array_append(v_missing, 'a phone number with area code'); end if;
   if cardinality(v_missing) > 0 then return jsonb_build_object('ok', false, 'missing', to_jsonb(v_missing)); end if;
   if exists (select 1 from zil.promo_codes where email = v_email and source = 'game') then return jsonb_build_object('ok', false, 'message', 'A code was already sent to this email address. Check your inbox.'); end if;
   v_exp := now() + make_interval(days => (g ->> 'code_valid_days')::integer);

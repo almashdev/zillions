@@ -19,7 +19,8 @@ begin
   perform test.eq('an expired link is refused', (app.signin_verify(encode(sha256('late'), 'hex'), encode(sha256('s3'), 'hex')) ->> 'ok')::boolean, false);
   for i in 1..6 loop r := app.signin_request('many@example.test', encode(sha256(('m' || i)::bytea), 'hex')); end loop;
   perform test.eq('at most 5 links in 15 minutes', (r ->> 'sent')::boolean, false);
-  perform test.eq('an unsafe next path is dropped', (select next_path from zil.sign_in_tokens where token_hash = (select token_hash from zil.sign_in_tokens where email = 'n2@example.test' limit 1)), null::text);
+  perform app.signin_request('n2@example.test', encode(sha256('n2'), 'hex'), '//evil.example.test');
+  perform test.ok('an unsafe next path is dropped', (select next_path is null from zil.sign_in_tokens where email = 'n2@example.test'));
   perform test.ok('customers only see paid orders of their own', jsonb_array_length(app.customer_orders(gen_random_uuid())) = 0);
 
   -- the door
@@ -54,4 +55,29 @@ begin
   perform test.ok('place facts for a seeded place', app.seo_place('toronto') ->> 'name' = 'Toronto' and app.seo_place('toronto') -> 'carrier' = 'null'::jsonb);
   perform test.ok('an unknown place is null', app.seo_place('atlantis') is null);
   perform test.ok('daily purge runs', app.daily_purge() ? 'rate');
+end $$;
+do $$
+declare o jsonb; pid uuid := (select id from zil.products order by name limit 1);
+begin
+  o := app.order_create(jsonb_build_object('name', 'Una Test', 'email', 'una@example.test', 'shipping_address', '{"line1":"3 Test Rd","city":"Ottawa","province":"ON","postal_code":"K1A 0B1"}'::jsonb,
+    'items', jsonb_build_array(jsonb_build_object('product_id', pid, 'color', 'Black', 'sizes', '{"M":10}'::jsonb, 'quantity', 10, 'print_method', 'dtf', 'locations', '["front"]'::jsonb,
+      'garment_unit_cents', 800, 'decoration_unit_cents', 1000, 'unit_cents', 1800, 'setup_cents', 0, 'line_total_cents', 18000))));
+  perform test.eq('no reminder in the first hour', app.orders_unpaid_remind(), 0);
+  update zil.orders set created_at = now() - interval '2 hours' where id = (o ->> 'id')::uuid;
+  perform test.eq('one reminder for an unpaid checkout', app.orders_unpaid_remind(), 1);
+  perform test.eq('the reminder is sent once', app.orders_unpaid_remind(), 0);
+  perform test.eq('the reminder email is queued', (select count(*) from zil.email_jobs where template = 'customer_continue_order' and to_address = 'una@example.test'), 1::bigint);
+  perform test.ok('a healthy site has no problem', app.site_watch() -> 'problem' = 'null'::jsonb);
+  insert into app.notification_outbox (to_address, subject, html, body_text, category, send_after) values ('x@example.test', 's', 'h', 't', 'transactional', now() - interval '40 minutes');
+  perform test.ok('a stuck queue is a problem', app.site_watch() ->> 'problem' like 'Emails have been waiting%');
+  perform app.site_watch();
+  perform test.eq('the alert email is sent once', (select count(*) from zil.email_jobs where template = 'staff_site_alert'), 1::bigint);
+  delete from app.notification_outbox where to_address = 'x@example.test';
+  perform app.site_watch();
+  perform test.eq('recovery is announced', (select count(*) from zil.email_jobs where template = 'staff_site_recovered'), 1::bigint);
+  perform app.job_ran('outbox', false, 12, 'boom'); perform app.job_ran('outbox', false, 12, 'boom');
+  perform test.eq('a failed job emails staff once a day', (select count(*) from zil.email_jobs where template = 'staff_job_failed'), 1::bigint);
+  perform app.signin_request('una@example.test', encode(sha256('u1'), 'hex'));
+  perform app.signin_verify(encode(sha256('u1'), 'hex'), encode(sha256('us1'), 'hex'));
+  perform test.eq('a sign-in to an existing account sends the security notice', (select count(*) from zil.email_jobs where template = 'account_security_notice' and to_address = 'una@example.test'), 1::bigint);
 end $$;

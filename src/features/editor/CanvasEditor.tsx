@@ -235,7 +235,18 @@ export function CanvasEditor({ product, printAreas, tenantPricing, tenantId }: C
       // Export canvas render
       let renderUrl: string | null = null;
       if (fabricRef.current) {
-        renderUrl = exportCanvasPNG(fabricRef.current);
+        const dataUrl = exportCanvasPNG(fabricRef.current);
+        // The render is stored on the server (private) and the cart keeps only its address: a data URL in the cart
+        // would fill the browser's storage after a few items.
+        try {
+          const form = new FormData();
+          form.append("file", await (await fetch(dataUrl)).blob(), "render.png");
+          form.append("kind", "render");
+          const up = await fetch("/api/upload", { method: "POST", body: form });
+          if (up.ok) renderUrl = ((await up.json()) as { url: string }).url;
+        } catch {
+          renderUrl = null;
+        }
         setCanvasRenderUrl(renderUrl);
       }
 
@@ -324,7 +335,7 @@ export function CanvasEditor({ product, printAreas, tenantPricing, tenantId }: C
             <p className="font-subheading text-sm text-brand-black/40 uppercase tracking-wide mb-1">
               {product.brand}
             </p>
-            <h1 className="font-display text-4xl tracking-widest">{product.name}</h1>
+            <h2 className="font-display text-4xl tracking-widest">Design your {product.name}</h2>
           </div>
 
           {/* Color selector */}

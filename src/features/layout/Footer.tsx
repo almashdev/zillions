@@ -1,7 +1,7 @@
 import Link from "next/link";
 import Image from "next/image";
 import { Instagram, Mail, Phone, MapPin } from "lucide-react";
-import { useTenant } from "@/components/providers/TenantProvider";
+import { useTenant } from "@/features/providers/TenantProvider";
 
 function formatPhone(raw: string): string {
   const digits = raw.replace(/\D/g, "");

@@ -1,8 +1,9 @@
 "use client";
 
 import { useState } from "react";
-import { StorefrontLayout } from "@/components/layout/StorefrontLayout";
-import { useTenant } from "@/components/providers/TenantProvider";
+import { StorefrontLayout } from "@/features/layout/StorefrontLayout";
+import { sendLead, Problems, type LeadResult } from "@/features/forms/lead";
+import { useTenant } from "@/features/providers/TenantProvider";
 import { CheckCircle, Mail, Phone } from "lucide-react";
 import toast from "react-hot-toast";
 
@@ -10,27 +11,16 @@ export default function ContactPage() {
   const tenant = useTenant();
   const [submitting, setSubmitting] = useState(false);
   const [submitted, setSubmitted] = useState(false);
+  const [result, setResult] = useState<LeadResult | null>(null);
   const [form, setForm] = useState({ name: "", email: "", phone: "", message: "" });
 
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
     setSubmitting(true);
-    try {
-      const res = await fetch("/api/contact", {
-        method: "POST",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify(form),
-      });
-      if (!res.ok) {
-        const err = await res.json();
-        throw new Error(err.error ?? "Failed to send message");
-      }
-      setSubmitted(true);
-    } catch (err) {
-      toast.error(err instanceof Error ? err.message : "Something went wrong. Please try again.");
-    } finally {
-      setSubmitting(false);
-    }
+    const r = await sendLead({ kind: "contact", ...form });
+    setResult(r);
+    if (r.ok) setSubmitted(true);
+    setSubmitting(false);
   };
 
   if (submitted) {
@@ -87,7 +77,7 @@ export default function ContactPage() {
 
           {/* Form */}
           <div className="md:col-span-2">
-            <form onSubmit={handleSubmit} className="flex flex-col gap-4">
+            <form noValidate onSubmit={handleSubmit} className="flex flex-col gap-4">
               <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
                 <div>
                   <label className="block label-red mb-1.5">Name *</label>
@@ -130,6 +120,7 @@ export default function ContactPage() {
                   onChange={(e) => setForm({ ...form, message: e.target.value })}
                 />
               </div>
+              <Problems result={result} />
               <button
                 type="submit"
                 disabled={submitting}

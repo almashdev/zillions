@@ -5,7 +5,7 @@
 
 // ─── SCREEN PRINT ─────────────────────────────────────────────────────────
 
-export const SCREEN_PRINT_RATES: ReadonlyArray<{
+export let SCREEN_PRINT_RATES: ReadonlyArray<{
   minQty: number;
   maxQty: number | null;
   byColors: Readonly<Record<number, number>>;
@@ -43,11 +43,11 @@ export const SCREEN_PRINT_RATES: ReadonlyArray<{
 ];
 
 /** Setup fee per color per location — customer-facing */
-export const SCREEN_PRINT_SETUP_PER_COLOR = 100.0;
+export let SCREEN_PRINT_SETUP_PER_COLOR = 100.0;
 
 // ─── EMBROIDERY ───────────────────────────────────────────────────────────
 
-export const EMBROIDERY_RATES: ReadonlyArray<{
+export let EMBROIDERY_RATES: ReadonlyArray<{
   minQty: number;
   maxQty: number | null;
   byStitches: Readonly<Record<number, number>>;
@@ -91,19 +91,19 @@ export const EMBROIDERY_RATES: ReadonlyArray<{
 ];
 
 /** Rate per 1,000 stitches above 10,000 — customer-facing */
-export const EMBROIDERY_RATE_PER_1K_ABOVE_10K = 2.8;
+export let EMBROIDERY_RATE_PER_1K_ABOVE_10K = 2.8;
 
 /** Digitizing fee up to 8,000 stitches — customer-facing */
-export const EMBROIDERY_DIGITIZING_BASE = 180.0;
+export let EMBROIDERY_DIGITIZING_BASE = 180.0;
 
 /** Digitizing per 1,000 stitches above 8,000 — customer-facing */
-export const EMBROIDERY_DIGITIZING_PER_1K_ABOVE_8K = 14.0;
+export let EMBROIDERY_DIGITIZING_PER_1K_ABOVE_8K = 14.0;
 
 /**
  * Thread color surcharge per piece per location.
  * 1-3 colors: no surcharge; 4-5: +$2.00; 6-7: +$3.50; 8+: +$5.00
  */
-export const EMBROIDERY_THREAD_COLOR_SURCHARGE: ReadonlyArray<{
+export let EMBROIDERY_THREAD_COLOR_SURCHARGE: ReadonlyArray<{
   minColors: number;
   maxColors: number | null;
   surchargePerPiecePerLocation: number;
@@ -122,7 +122,7 @@ export const EMBROIDERY_THREAD_COLOR_SURCHARGE: ReadonlyArray<{
  *
  * Sizes: small (<=5x5), medium (5x5-10x10), large (10x10-14x15), xl (14x15+)
  */
-export const DTF_RATES_BY_SIZE: ReadonlyArray<{
+export let DTF_RATES_BY_SIZE: ReadonlyArray<{
   minQty: number;
   maxQty: number | null;
   bySize: Readonly<Record<"small" | "medium" | "large" | "xl", number>>;
@@ -162,7 +162,7 @@ export const DTF_RATES_BY_SIZE: ReadonlyArray<{
 /**
  * DTF color count multipliers applied on top of the base size rate.
  */
-export const DTF_COLOR_MULTIPLIERS: ReadonlyArray<{
+export let DTF_COLOR_MULTIPLIERS: ReadonlyArray<{
   minColors: number;
   maxColors: number | null;
   multiplier: number;
@@ -180,7 +180,7 @@ export const DTF_COLOR_MULTIPLIERS: ReadonlyArray<{
  *
  * Sizes: small (<=5x5), medium (5x5-10x10), large (10x10-14x15), xl (14x15+)
  */
-export const DTG_RATES_BY_SIZE: Readonly<{
+export let DTG_RATES_BY_SIZE: Readonly<{
   light: ReadonlyArray<{
     minQty: number;
     maxQty: number | null;
@@ -250,7 +250,7 @@ export const DTG_RATES_BY_SIZE: Readonly<{
 
 // ─── GARMENT BASE COSTS ───────────────────────────────────────────────────
 
-export const GARMENT_BASE_PRICES: Readonly<Record<string, number>> = {
+export let GARMENT_BASE_PRICES: Readonly<Record<string, number>> = {
   "t-shirt": 8.0,
   hoodie: 22.0,
   crewneck: 18.0,
@@ -266,15 +266,15 @@ export const GARMENT_BASE_PRICES: Readonly<Record<string, number>> = {
 
 // ─── SPEED MODIFIERS ─────────────────────────────────────────────────────
 
-export const SPEED_MULTIPLIERS: Readonly<Record<string, number>> = {
+export let SPEED_MULTIPLIERS: Readonly<Record<string, number>> = {
   economy: 0.95,
   standard: 1.0,
   rush: 1.20,
 };
 
-export const RUSH_MINIMUM_SURCHARGE = 50.0;
+export let RUSH_MINIMUM_SURCHARGE = 50.0;
 
-export const SPEED_BUSINESS_DAYS: Readonly<Record<string, [number, number]>> = {
+export let SPEED_BUSINESS_DAYS: Readonly<Record<string, [number, number]>> = {
   economy: [15, 20],
   standard: [12, 15],
   rush: [7, 12],
@@ -282,9 +282,53 @@ export const SPEED_BUSINESS_DAYS: Readonly<Record<string, [number, number]>> = {
 
 // ─── SHIPPING ─────────────────────────────────────────────────────────────
 
-export const FREE_SHIPPING_THRESHOLD = 500.0;
-export const FLAT_SHIPPING_RATE = 25.0;
+export let FREE_SHIPPING_THRESHOLD = 500.0;
+export let FLAT_SHIPPING_RATE = 25.0;
 
 // ─── QTY TIER BOUNDARIES ─────────────────────────────────────────────────
 
-export const QTY_TIER_BOUNDARIES = [24, 50, 100, 250, 500] as const;
+export let QTY_TIER_BOUNDARIES = [24, 50, 100, 250, 500];
+
+// ─── Settings ───────────────────────────────────────────────────────────────
+// The values above are the defaults. The `pricing` setting (db/migrations/0006_settings.sql) holds the same shape and an
+// Admin may change it; the server and the editor call applyPricing() with it before any price is computed.
+export type PricingSettings = Partial<{
+  SCREEN_PRINT_RATES: typeof SCREEN_PRINT_RATES;
+  SCREEN_PRINT_SETUP_PER_COLOR: typeof SCREEN_PRINT_SETUP_PER_COLOR;
+  EMBROIDERY_RATES: typeof EMBROIDERY_RATES;
+  EMBROIDERY_RATE_PER_1K_ABOVE_10K: typeof EMBROIDERY_RATE_PER_1K_ABOVE_10K;
+  EMBROIDERY_DIGITIZING_BASE: typeof EMBROIDERY_DIGITIZING_BASE;
+  EMBROIDERY_DIGITIZING_PER_1K_ABOVE_8K: typeof EMBROIDERY_DIGITIZING_PER_1K_ABOVE_8K;
+  EMBROIDERY_THREAD_COLOR_SURCHARGE: typeof EMBROIDERY_THREAD_COLOR_SURCHARGE;
+  DTF_RATES_BY_SIZE: typeof DTF_RATES_BY_SIZE;
+  DTF_COLOR_MULTIPLIERS: typeof DTF_COLOR_MULTIPLIERS;
+  DTG_RATES_BY_SIZE: typeof DTG_RATES_BY_SIZE;
+  GARMENT_BASE_PRICES: typeof GARMENT_BASE_PRICES;
+  SPEED_MULTIPLIERS: typeof SPEED_MULTIPLIERS;
+  RUSH_MINIMUM_SURCHARGE: typeof RUSH_MINIMUM_SURCHARGE;
+  SPEED_BUSINESS_DAYS: typeof SPEED_BUSINESS_DAYS;
+  FREE_SHIPPING_THRESHOLD: typeof FREE_SHIPPING_THRESHOLD;
+  FLAT_SHIPPING_RATE: typeof FLAT_SHIPPING_RATE;
+  QTY_TIER_BOUNDARIES: typeof QTY_TIER_BOUNDARIES;
+}>;
+
+export function applyPricing(p: PricingSettings | null | undefined): void {
+  if (!p) return;
+  if (p.SCREEN_PRINT_RATES !== undefined) SCREEN_PRINT_RATES = p.SCREEN_PRINT_RATES;
+  if (p.SCREEN_PRINT_SETUP_PER_COLOR !== undefined) SCREEN_PRINT_SETUP_PER_COLOR = p.SCREEN_PRINT_SETUP_PER_COLOR;
+  if (p.EMBROIDERY_RATES !== undefined) EMBROIDERY_RATES = p.EMBROIDERY_RATES;
+  if (p.EMBROIDERY_RATE_PER_1K_ABOVE_10K !== undefined) EMBROIDERY_RATE_PER_1K_ABOVE_10K = p.EMBROIDERY_RATE_PER_1K_ABOVE_10K;
+  if (p.EMBROIDERY_DIGITIZING_BASE !== undefined) EMBROIDERY_DIGITIZING_BASE = p.EMBROIDERY_DIGITIZING_BASE;
+  if (p.EMBROIDERY_DIGITIZING_PER_1K_ABOVE_8K !== undefined) EMBROIDERY_DIGITIZING_PER_1K_ABOVE_8K = p.EMBROIDERY_DIGITIZING_PER_1K_ABOVE_8K;
+  if (p.EMBROIDERY_THREAD_COLOR_SURCHARGE !== undefined) EMBROIDERY_THREAD_COLOR_SURCHARGE = p.EMBROIDERY_THREAD_COLOR_SURCHARGE;
+  if (p.DTF_RATES_BY_SIZE !== undefined) DTF_RATES_BY_SIZE = p.DTF_RATES_BY_SIZE;
+  if (p.DTF_COLOR_MULTIPLIERS !== undefined) DTF_COLOR_MULTIPLIERS = p.DTF_COLOR_MULTIPLIERS;
+  if (p.DTG_RATES_BY_SIZE !== undefined) DTG_RATES_BY_SIZE = p.DTG_RATES_BY_SIZE;
+  if (p.GARMENT_BASE_PRICES !== undefined) GARMENT_BASE_PRICES = p.GARMENT_BASE_PRICES;
+  if (p.SPEED_MULTIPLIERS !== undefined) SPEED_MULTIPLIERS = p.SPEED_MULTIPLIERS;
+  if (p.RUSH_MINIMUM_SURCHARGE !== undefined) RUSH_MINIMUM_SURCHARGE = p.RUSH_MINIMUM_SURCHARGE;
+  if (p.SPEED_BUSINESS_DAYS !== undefined) SPEED_BUSINESS_DAYS = p.SPEED_BUSINESS_DAYS;
+  if (p.FREE_SHIPPING_THRESHOLD !== undefined) FREE_SHIPPING_THRESHOLD = p.FREE_SHIPPING_THRESHOLD;
+  if (p.FLAT_SHIPPING_RATE !== undefined) FLAT_SHIPPING_RATE = p.FLAT_SHIPPING_RATE;
+  if (p.QTY_TIER_BOUNDARIES !== undefined) QTY_TIER_BOUNDARIES = p.QTY_TIER_BOUNDARIES;
+}
