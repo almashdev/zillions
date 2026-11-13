@@ -14,7 +14,7 @@
 const PROJECT_REF = "paiooahgaalwhhdwocel";
 const SITE_URL = "https://zillions.ca";
 const SMTP_FROM_NAME = "Almash";
-const SMTP_FROM_EMAIL = "noreply@almash.ca";
+const SMTP_FROM_EMAIL = "noreply@example.test";
 
 const token = process.env.SUPABASE_ACCESS_TOKEN;
 if (!token) {
