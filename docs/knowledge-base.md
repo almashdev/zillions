@@ -70,14 +70,14 @@ come only from the payment provider.
 Done and checked locally (`bash scripts/check-all.sh`: text check, lint, types, 146 unit tests, both import dry runs, 292 database assertions on a fresh database, generated types compared, production build, 113 smoke checks on the build, `npm audit --omit=dev`):
 
 - Import of the existing site into the new layout; security items 1 to 9 of EXISTING.md fixed (token file removed from the whole history, admin cookie gone, server pricing, order token, uploads, tenant headers, no open CORS, tenant map cached).
-- Sections 1, 2, 4: standalone build, 19 numbered migrations, RLS and grants with tests, schema marker and `/api/health`, minute tick, CI workflow file, env documentation, hosting note, generated database types (`npm run db:types`, compared in the combined check; `call()` only takes a function of that list).
+- Sections 1, 2, 4: standalone build, 20 numbered migrations, RLS and grants with tests, schema marker and `/api/health`, minute tick, CI workflow file, env documentation, hosting note, generated database types (`npm run db:types`, compared in the combined check; `call()` only takes a function of that list).
 - Section 3: server reports (backup age, restore test, disk, watchdog with self-heal restart) through `infra/zillions-ops.sh` to `/api/ops/heartbeat`; `app.ops_watch` emails the team on a failed, old or missing report and on recovery; daily usage; Admin > Server. The Almash platform makes the backups and restore tests themselves.
 - Section 5 and 6: nonce CSP and headers, cross-site write guard, rate limits on every visitor write, upload byte checks, webhook signature checks, audit log, hub SSO, customer email-link sign-in, break-glass admin (`/staff/break-glass`, off unless `BREAK_GLASS=1`; set with `scripts/break-glass.mjs`).
 - Section 7 and 8: one staff portal on the shared UI kit (`src/features/staff/kit.ts`, `portal.css`), role checks in the database, live lists, guides in the portal (`/staff/guides` renders `docs/guides/*.md`; `admin-*.md` for Admin only).
 - Section 9: outbox with SES and Resend fallback, Zillions theme, 16 templates, suppression webhook, consent per business, one-click unsubscribe.
 - Section 10: customer lookup by phone for the shared line; staff text the person of an open lead or order through the hub gateway (`zil.text_outbox`, tick job `texts`, `src/integrations/hub-text`). The site holds no phone key.
 - Section 12: beacon, live visitors with intent score, leads from every form, unassigned alerts, discount game (five games: wheel, scratch card, cups, coin flip, dice roll).
-- Section 13 and 14: kit SEO wired, fixed pages, product pages, cost pages, place and shipping pages behind the quality gate (600 Ontario places), careers from the hub feed, blog from own database, Search Console daily sync (Admin > Search, `src/integrations/gsc`), IndexNow (`/indexnow.txt`, queue filled by triggers), edge cache header with last-good copy (`src/lib/edge-cache.ts`, `infra/edge-cache.md`).
+- Section 13 and 14: kit SEO wired, fixed pages, product pages, cost pages, place and shipping pages behind the quality gate (the 444 Ontario municipalities of the official list, from the kit's place set; a place page also needs the place's facts), careers from the hub feed, blog from own database, Search Console daily sync (Admin > Search, `src/integrations/gsc`), IndexNow (`/indexnow.txt`, queue filled by triggers), edge cache header with last-good copy (`src/lib/edge-cache.ts`, `infra/edge-cache.md`).
 - Section 16 and 17 (R1 part): quote request, checkout with tax and shipping, payment webhook with stored event ids, receipts.
 - Internal API v1 passing the contract test.
 - Imports: `scripts/import-shopify.mjs` and `scripts/import-blog.mjs`, dry run unless `--apply`, from a file unless `--live`.
@@ -88,7 +88,7 @@ Left from R1 (needs a live server, a live source or another team):
 1. First CI run of the browser tests and Lighthouse; fix what they find.
 2. The live Shopify and blog imports (after the token is rotated), carrier rates for the place pages.
 3. Web push and the call pop-up data beyond lookup (with the hub phone gateway), money step-up (arrives with refunds in R2).
-4. The legal list of 444 Ontario municipalities when the shared place set is published (today: GeoNames populated places).
+4. Population and coordinates for the 444 places from a named source (2021 census), and carrier rates: until both exist every place page stays noindex.
 5. The kit style sheet covers only part of the portal classes; `src/features/staff/portal.css` fills the rest and should move into the kit.
 
 ## R2 status (BUILD_PLAN "R2. Quotes, order flow and customer portal", 189 inventory rows)
@@ -100,7 +100,7 @@ Built and checked locally, part 1 (staff quotes):
 - An order made from a quote has lines with no product and no colour (`product_id` null); it follows the same payment webhook and status flow as a cart order.
 - `payForOrder` in `src/server/checkout.ts` is the one way to open the payment page of an unpaid order.
 
-Part 2: `/staff/customers` (search for every role, CSV import for Admin through `admin_do:customers_import`, `src/lib/csv.ts`); a quote for someone who is not a lead (`/staff/quotes/new` with no lead). Kit 0.1.2 vendored: email routed by category (migration 0019).
+Part 2: `/staff/customers` (search for every role, CSV import for Admin through `admin_do:customers_import`, `src/lib/csv.ts`); a quote for someone who is not a lead (`/staff/quotes/new` with no lead). Kit 0.1.2 vendored: email routed by category (migration 0019). Kit 0.1.3 vendored: the ship-to places are the 444 official municipalities (`app.place`, migration 0020).
 
 Next in R2, in this order:
 
