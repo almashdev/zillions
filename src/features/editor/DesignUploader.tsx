@@ -19,10 +19,9 @@ const MAX_FILE_SIZE_MB = 50;
 
 interface DesignUploaderProps {
   onUploaded: (url: string) => void;
-  tenantId: string;
 }
 
-export function DesignUploader({ onUploaded, tenantId }: DesignUploaderProps) {
+export function DesignUploader({ onUploaded }: DesignUploaderProps) {
   const [uploading, setUploading] = useState(false);
   const [uploadedName, setUploadedName] = useState<string | null>(null);
   const [progress, setProgress] = useState(0);
@@ -71,7 +70,7 @@ export function DesignUploader({ onUploaded, tenantId }: DesignUploaderProps) {
         setProgress(0);
       }
     },
-    [onUploaded, tenantId]
+    [onUploaded]
   );
 
   const { getRootProps, getInputProps, isDragActive } = useDropzone({

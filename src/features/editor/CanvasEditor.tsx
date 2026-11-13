@@ -34,10 +34,9 @@ interface CanvasEditorProps {
   product: Product;
   printAreas: ProductPrintArea[];
   tenantPricing: TenantPricingRow[] | null;
-  tenantId: string;
 }
 
-export function CanvasEditor({ product, printAreas, tenantPricing, tenantId }: CanvasEditorProps) {
+export function CanvasEditor({ product, printAreas, tenantPricing }: CanvasEditorProps) {
   const canvasRef = useRef<HTMLCanvasElement>(null);
   const fabricRef = useRef<FabricCanvas | null>(null);
 
@@ -81,7 +80,6 @@ export function CanvasEditor({ product, printAreas, tenantPricing, tenantId }: C
   // Derived total quantity — drives pricing and bulk tier
   const quantity = Math.max(1, Object.values(sizeBreakdown).reduce((sum, n) => sum + (n || 0), 0));
   const [speedTier, setSpeedTier] = useState<SpeedTier>("economy");
-  const [canvasRenderUrl, setCanvasRenderUrl] = useState<string | null>(null);
   const [isAddingToCart, setIsAddingToCart] = useState(false);
   const [hasCanvasContent, setHasCanvasContent] = useState(false);
 
@@ -247,7 +245,6 @@ export function CanvasEditor({ product, printAreas, tenantPricing, tenantId }: C
         } catch {
           renderUrl = null;
         }
-        setCanvasRenderUrl(renderUrl);
       }
 
       addItem({
@@ -281,7 +278,7 @@ export function CanvasEditor({ product, printAreas, tenantPricing, tenantId }: C
       setIsAddingToCart(false);
     }
   }, [
-    designFileUrl, selectedLocations, product, selectedColor, sizeBreakdown,
+    designFileUrl, hasCanvasContent, selectedLocations, product, selectedColor, sizeBreakdown,
     quantity, printMethod, colorCount, stitchCount, threadColors, printSize, priceBreakdown,
     speedTier, addItem,
   ]);
@@ -318,7 +315,6 @@ export function CanvasEditor({ product, printAreas, tenantPricing, tenantId }: C
           {/* Design uploader */}
           <DesignUploader
             onUploaded={handleDesignUploaded}
-            tenantId={tenantId}
           />
 
           {/* Text + Clipart tools */}

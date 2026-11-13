@@ -1,8 +1,7 @@
 import type { Metadata, Viewport } from "next";
-import { Bebas_Neue, Barlow_Condensed, Barlow } from "next/font/google";
+import localFont from "next/font/local";
 import { Toaster } from "react-hot-toast";
 import { headers } from "next/headers";
-import { notFound } from "next/navigation";
 import { graph, jsonLdScript, organization, website } from "@almash/kit/seo";
 import { currentTenant } from "@/server/tenant";
 import { siteData } from "@/server/settings";
@@ -12,25 +11,25 @@ import { CurrencyProvider } from "@/lib/currency/context";
 import { CookieBanner } from "@/features/layout/CookieBanner";
 import "./globals.css";
 
-const bebasNeue = Bebas_Neue({
-  weight: "400",
-  subsets: ["latin"],
-  variable: "--font-bebas",
-  display: "swap",
+// Brand fonts are files in the repository (SIL Open Font License, src/app/fonts): no request to a font service at build
+// time or from the visitor's browser.
+const bebasNeue = localFont({ src: "./fonts/bebas-neue-latin-400-normal.woff2", weight: "400", variable: "--font-bebas", display: "swap" });
+const barlowCondensed = localFont({
+  src: [
+    { path: "./fonts/barlow-condensed-latin-400-normal.woff2", weight: "400", style: "normal" },
+    { path: "./fonts/barlow-condensed-latin-500-normal.woff2", weight: "500", style: "normal" },
+    { path: "./fonts/barlow-condensed-latin-600-normal.woff2", weight: "600", style: "normal" },
+    { path: "./fonts/barlow-condensed-latin-700-normal.woff2", weight: "700", style: "normal" },
+  ],
+  variable: "--font-barlow-condensed", display: "swap",
 });
-
-const barlowCondensed = Barlow_Condensed({
-  weight: ["400", "500", "600", "700"],
-  subsets: ["latin"],
-  variable: "--font-barlow-condensed",
-  display: "swap",
-});
-
-const barlow = Barlow({
-  weight: ["400", "500", "600"],
-  subsets: ["latin"],
-  variable: "--font-barlow",
-  display: "swap",
+const barlow = localFont({
+  src: [
+    { path: "./fonts/barlow-latin-400-normal.woff2", weight: "400", style: "normal" },
+    { path: "./fonts/barlow-latin-500-normal.woff2", weight: "500", style: "normal" },
+    { path: "./fonts/barlow-latin-600-normal.woff2", weight: "600", style: "normal" },
+  ],
+  variable: "--font-barlow", display: "swap",
 });
 
 export const viewport: Viewport = {
@@ -53,7 +52,10 @@ export async function generateMetadata(): Promise<Metadata> {
 
 export default async function RootLayout({ children }: { children: React.ReactNode }) {
   const [tenant, data, h] = await Promise.all([currentTenant(), siteData().catch(() => null), headers()]);
-  if (!tenant) notFound();
+  if (!tenant) {
+    // a host that is not a storefront (the server only routes known hosts here, so this is a retired storefront)
+    return (<html lang="en-CA"><body><main style={{ padding: "4rem 1rem", textAlign: "center", fontFamily: "sans-serif" }}><h1>Storefront not found</h1><p>This address is not an active store.</p></main></body></html>);
+  }
   const nonce = h.get("x-nonce") ?? undefined;
   const currency = data?.settings.currency;
 

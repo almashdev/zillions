@@ -1,4 +1,5 @@
 import type { Metadata } from "next";
+import Link from "next/link";
 import { call } from "@/server/db";
 import { privateMeta } from "@/lib/pages";
 
@@ -13,7 +14,7 @@ export default async function Unsubscribe({ searchParams }: { searchParams: Prom
     <main className="max-w-lg mx-auto px-4 py-20 text-center">
       <h1 className="font-display text-4xl tracking-widest mb-4">{r.ok ? "You are unsubscribed" : "This link has expired"}</h1>
       <p className="font-body">{r.ok ? "You will get no more news and offers from Zillions. Emails about your orders still arrive." : "Use the unsubscribe link in a recent Zillions email, or reply to it and we will remove you."}</p>
-      <p className="mt-6"><a href="/" className="underline hover:text-brand-red">Back to Zillions</a></p>
+      <p className="mt-6"><Link href="/" className="underline hover:text-brand-red">Back to Zillions</Link></p>
     </main>
   );
 }

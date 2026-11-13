@@ -1,4 +1,5 @@
 import 'server-only';
+import { cache } from 'react';
 import { cookies, headers } from 'next/headers';
 import { createHash, randomBytes } from 'node:crypto';
 import { open, seal, standing, applyCheck, cookieName, type StaffSession, type CheckReply } from '@almash/kit/sso';
@@ -37,7 +38,8 @@ export { hubPost };
 
 /** The signed-in staff member, or null. Checked on every request: the session cookie's signature and age, the database's
  *  revoked list and active flag (a suspended person is refused at once), and the hub every 5 minutes (kit sso standing). */
-export async function currentStaff(): Promise<Staff | null> {
+export const currentStaff = cache(readStaff);
+async function readStaff(): Promise<Staff | null> {
   if (!env.sessionSecret) return null;
   const jar = await cookies();
   const name = env.isProduction ? cookieName(env.slug) : 'zil_staff';   // the same name as STAFF_COOKIE in sso.ts

@@ -1,0 +1,21 @@
+"use client";
+
+import { useActionState } from "react";
+import { doorAction, type ActionState } from "@/server/staff-actions";
+
+const START: ActionState = { ok: true, message: "" };
+
+/** A form that calls one door action and shows the answer beside its button. */
+export function Act({ action, done, label, children, tone = "red", fields = {} }: { action: string; done?: string; label: string; children?: React.ReactNode; tone?: "red" | "plain"; fields?: Record<string, string> }) {
+  const [state, run, pending] = useActionState(doorAction, START);
+  return (
+    <form action={run} className="flex flex-wrap items-end gap-2">
+      <input type="hidden" name="_action" value={action} />
+      {done && <input type="hidden" name="_done" value={done} />}
+      {Object.entries(fields).map(([k, v]) => <input key={k} type="hidden" name={k} value={v} />)}
+      {children}
+      <button disabled={pending} className={`h-11 px-4 font-subheading font-semibold uppercase tracking-widest text-xs disabled:opacity-60 ${tone === "red" ? "bg-brand-red text-white hover:bg-brand-red-dark" : "border border-brand-black hover:border-brand-red hover:text-brand-red"}`}>{pending ? "Saving" : label}</button>
+      {state.message && <p role={state.ok ? "status" : "alert"} className={`font-body text-sm basis-full ${state.ok ? "text-green-800" : "text-brand-red"}`}>{state.message}</p>}
+    </form>
+  );
+}

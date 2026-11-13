@@ -2,7 +2,7 @@ import { safeNext } from '@almash/kit/security';
 import { call } from '@/server/db';
 import { queueEmail } from '@/server/email';
 import { allowed, newToken, sha256 } from '@/server/session';
-import { body, json, originOf, refuse, str, tooMany } from '@/server/http';
+import { body, json, originOf, str, tooMany } from '@/server/http';
 
 // Ask for a sign-in link. The answer is the same whether or not the address has an account.
 export async function POST(req: Request) {
