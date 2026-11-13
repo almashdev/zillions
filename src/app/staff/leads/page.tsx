@@ -1,4 +1,5 @@
 import Link from "next/link";
+import { Badge, PageHead } from "@/features/staff/kit";
 import { Live } from "@/features/staff/Live";
 import { needStaff, read, when } from "@/features/staff/need";
 import { cad } from "@/features/orders/OrderSummary";
@@ -17,7 +18,7 @@ export default async function StaffLeads({ searchParams }: { searchParams: Promi
   return (
     <>
       <Live topics={["leads"]} />
-      <h1 className="font-display text-4xl tracking-widest mb-4">Leads</h1>
+      <PageHead title="Leads" purpose="Quote requests, messages, print shop applications and game claims, newest first. A lead with no owner alerts the team after 10 minutes." />
       <nav aria-label="Lead status" className="flex flex-wrap gap-2 mb-4 font-subheading text-xs uppercase tracking-widest">
         {FILTERS.map((f) => <Link key={f} href={f ? `/staff/leads?status=${f}` : "/staff/leads"} aria-current={f === status ? "page" : undefined} className={`px-3 py-2 border ${f === status ? "bg-brand-black text-white border-brand-black" : "bg-white border-brand-grey-dark hover:border-brand-red"}`}>{f || "All"}</Link>)}
       </nav>
@@ -30,7 +31,7 @@ export default async function StaffLeads({ searchParams }: { searchParams: Promi
             {r.rows.map((l) => (
               <tr key={l.id} className="border-t border-brand-grey-dark">
                 <th scope="row" className="p-3 text-left"><Link href={`/staff/leads/${l.id}`} className="underline underline-offset-2 font-semibold">{l.name ?? "No name"}</Link></th>
-                <td className="p-3">{KIND[l.kind] ?? l.kind}</td><td className="p-3 capitalize">{l.status}</td><td className="p-3">{l.owner_name ?? <span className="text-brand-red font-semibold">No owner</span>}</td>
+                <td className="p-3">{KIND[l.kind] ?? l.kind}</td><td className="p-3"><Badge s={l.status} /></td><td className="p-3">{l.owner_name ?? <span className="text-brand-red font-semibold">No owner</span>}</td>
                 <td className="p-3 text-right">{l.value_cents ? cad(l.value_cents) : ""}</td><td className="p-3">{when(l.created_at)}</td>
               </tr>
             ))}

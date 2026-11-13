@@ -23,6 +23,7 @@ export async function GET(req: Request) {
   const v = await verifyAssertion(assertion, { slug: env.slug, nonce: flow.nonce, roles: STAFF_ROLES, jti: jtiStore, keys: hubKeys(), issuer: env.hubIssuer });
   if (!v.ok) return fail(v.reason);
   const c = v.claims;
+  if (c.sid.startsWith('bg-')) return fail('code');   // that prefix marks the local break-glass session only
   let row: { active: boolean };
   try { row = await call<{ active: boolean }>('staff_from_sso', c.sub, c.email, c.name, c.role, c.owner); } catch { return fail('role'); }
   if (!row.active) return fail('suspended');

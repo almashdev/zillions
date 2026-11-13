@@ -47,3 +47,8 @@ next-env.d.ts
 /.next-*/
 /test-results/
 /.data/
+
+# browser tests
+/test-results
+/playwright-report
+/.data

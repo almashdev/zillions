@@ -1,4 +1,5 @@
 import { Act } from "@/features/staff/Act";
+import { PageHead } from "@/features/staff/kit";
 import { needStaff, read, when } from "@/features/staff/need";
 
 export const metadata = { title: "Settings" };
@@ -11,7 +12,7 @@ export default async function Settings() {
   if (!s) return <p className="font-body">Settings are for administrators.</p>;
   return (
     <>
-      <h1 className="font-display text-4xl tracking-widest mb-2">Settings</h1>
+      <PageHead title="Settings" kicker="Admin" />
       <p className="font-body text-sm text-brand-black/80 mb-6">Each group is saved on its own and takes effect within a minute. Money is in cents. Every change is in the audit log.</p>
       <div className="flex flex-col gap-6">
         {s.settings.map((x) => (

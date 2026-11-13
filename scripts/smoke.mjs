@@ -33,7 +33,7 @@ const hubServer = await hub.listen({ staff, redirects: { zillions: `${BASE}/sso/
 const app = spawn('node', ['.next/standalone/server.js'], { stdio: ['ignore', 'pipe', 'pipe'], env: { ...process.env, NODE_ENV: 'production', PORT: String(PORT), HOSTNAME: '127.0.0.1', APP_ENV: 'development',
   SITE_ORIGIN: BASE, ROOT_DOMAIN: '127.0.0.1', DATABASE_URL: DB, SESSION_SECRET: 'smoke-session-secret-0123456789abcdef', VISITOR_SALT: 'smoke-salt', TICK_SECRET: TICK,
   HUB_INTERNAL_URL: hubServer.url, HUB_PUBLIC_URL: hubServer.url, INTERNAL_KEY_ID: KEY.id, INTERNAL_KEY_SECRET: KEY.secret, HUB_CALL_KEY_ID: 'zillions-to-hub-test', HUB_CALL_SECRET: 'smoke-hub-call-secret',
-  STRIPE_WEBHOOK_SECRET: 'whsec_smoke_test', PAYMENTS_FAKE: '1', EMAIL_FAKE: '1', LOCAL_FILES_DIR: process.env.LOCAL_FILES_DIR ?? '.data/files' } });
+  STRIPE_WEBHOOK_SECRET: 'whsec_smoke_test', PAYMENTS_FAKE: '1', EMAIL_FAKE: '1', TEXTS_FAKE: '1', INDEXNOW_FAKE: '1', GSC_FAKE: '1', LOCAL_FILES_DIR: process.env.LOCAL_FILES_DIR ?? '.data/files' } });
 let log = '';
 app.stdout.on('data', (d) => { log += d; }); app.stderr.on('data', (d) => { log += d; });
 const stop = async (code) => { app.kill('SIGTERM'); await hubServer.close(); if (code) console.log(log.slice(-3000)); process.exit(code); };
@@ -162,6 +162,34 @@ try {
   check('the lead page opens', (await get(`/staff/leads/${leadId}`)).status === 200);
   check('live visitors page opens for staff', (await get('/staff/visitors')).status === 200);
   check('admin settings and audit open for an admin', (await get('/admin/settings')).status === 200 && (await get('/admin/audit')).status === 200);
+
+  // ---- the rest of R1: kit portal pages, guides, texts box, server reports, search, edge cache, emergency sign-in
+  const guidesPage = await (await get('/staff/guides')).text();
+  check('the guides list shows the staff guides', guidesPage.includes('Leads (Staff portal)') && guidesPage.includes('/staff/guides/staff-texts'));
+  check('a guide opens', (await (await get('/staff/guides/staff-leads')).text()).includes('Take a lead'));
+  check('the lead page offers a text through the shared line', (await (await get(`/staff/leads/${leadId}`)).text()).includes('Send text'));
+  check('the text job runs with the test gateway', (await tick('texts')).ok);
+  const beat = (body, auth = `Bearer ${TICK}`) => fetch(`${BASE}/api/ops/heartbeat`, { method: 'POST', headers: { authorization: auth, 'content-type': 'application/json' }, body: JSON.stringify(body) });
+  check('a server report without the secret answers 404', (await beat({ name: 'disk', ok: true }, 'Bearer nope')).status === 404);
+  check('an unknown report name is refused', (await beat({ name: 'other', ok: true })).status === 400);
+  check('the server reports backup and disk', (await beat({ name: 'backup', ok: true, detail: { age_hours: 2 } })).status === 200 && (await beat({ name: 'disk', ok: true, detail: { used_pct: 91 } })).status === 200);
+  check('the watch turns a full disk into a problem', (await tick('ops_watch')).ok);
+  const opsPage = await (await get('/admin/ops')).text();
+  check('Admin, Server shows the reports and the problem', opsPage.includes('Nightly backup') && opsPage.includes('The server disk is nearly full.'), opsPage.slice(0, 200));
+  await beat({ name: 'disk', ok: true, detail: { used_pct: 40 } }); await tick('ops_watch');
+  check('the problem clears when the disk has room again', !(await (await get('/admin/ops')).text()).includes('nearly full'));
+  const connect = await get('/admin/seo/connect');
+  check('an admin connects Search Console (test adapter)', [302, 303].includes(connect.status) && (connect.headers.get('location') ?? '').includes('why=connected'));
+  const gsc = await tick('search_console');
+  const seoPage = await (await get('/admin/seo')).text();
+  check('the daily Search Console sync stores the figures', gsc.ok && seoPage.includes('custom t-shirts') && seoPage.includes('sc-domain:'), JSON.stringify(gsc).slice(0, 200));
+  check('changed addresses are announced through IndexNow (test adapter)', (await tick('indexnow')).ok);
+  const keyFile = await fetch(`${BASE}/indexnow.txt`);
+  check('the IndexNow key file is served', keyFile.status === 200 && /^[0-9a-f]{32}$/.test(await keyFile.text()));
+  const edge = (r) => r.headers.get('cdn-cache-control');
+  check('public pages may be kept at the edge with a last-good copy', /stale-if-error=604800/.test(edge(await fetch(`${BASE}/`)) ?? '') && /max-age=60,/.test(edge(await fetch(`${BASE}/catalog`)) ?? ''));
+  check('private pages, signed-in people and writes are never kept', !edge(await fetch(`${BASE}/cart`)) && !edge(await get('/')) && !edge(await fetch(`${BASE}/api/health`)));
+  check('the emergency sign-in does not exist unless switched on', (await fetch(`${BASE}/staff/break-glass`)).status === 404 && (await post('/sso/break-glass', 'password=x&code=123456', { 'content-type': 'application/x-www-form-urlencoded' })).status === 404);
 
   // ---- customer account: sign-in link by email, then their orders
   check('asking for a sign-in link always answers ok', (await (await post('/api/account/signin', { email: 'ora@example.test' })).json()).ok === true);

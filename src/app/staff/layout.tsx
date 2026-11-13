@@ -3,6 +3,9 @@ import Link from "next/link";
 import { headers } from "next/headers";
 import { redirect } from "next/navigation";
 import { currentStaff } from "@/server/session";
+import "@almash/kit/ui/tokens.css";
+import "@almash/kit/ui/ui-kit.css";
+import "@/features/staff/portal.css";
 
 export const metadata: Metadata = { title: { default: "Staff", template: "%s | Zillions staff" }, robots: { index: false, follow: false } };
 
@@ -10,10 +13,10 @@ export const metadata: Metadata = { title: { default: "Staff", template: "%s | Z
 // was ended is sent to sign in again on the next request. The database decides what each role may do.
 export default async function StaffLayout({ children }: { children: React.ReactNode }) {
   const path = (await headers()).get("x-pathname") ?? "/staff";
-  if (path === "/staff/no-access") return <>{children}</>;
+  if (path === "/staff/no-access" || path === "/staff/break-glass") return <>{children}</>;
   const staff = await currentStaff();
   if (!staff) redirect(`/sso/start?next=${encodeURIComponent(path)}`);
-  const nav = [["/staff", "Today"], ["/staff/orders", "Orders"], ["/staff/leads", "Leads"], ["/staff/visitors", "Visitors"], ...(staff.role === "admin" ? [["/admin/settings", "Settings"], ["/admin/audit", "Audit log"]] : [])] as const;
+  const nav = [["/staff", "Today"], ["/staff/orders", "Orders"], ["/staff/leads", "Leads"], ["/staff/visitors", "Visitors"], ["/staff/guides", "Guides"], ...(staff.role === "admin" ? [["/admin/settings", "Settings"], ["/admin/seo", "Search"], ["/admin/ops", "Server"], ["/admin/audit", "Audit log"]] : [])] as const;
   return (
     <div className="min-h-screen bg-brand-grey">
       <header className="bg-brand-black text-white">
@@ -25,7 +28,7 @@ export default async function StaffLayout({ children }: { children: React.ReactN
           <form action="/sso/logout" method="post" className="ml-auto flex items-center gap-3 font-body text-sm"><span>{staff.name} ({staff.role})</span><button className="underline py-2">Sign out</button></form>
         </div>
       </header>
-      <main className="max-w-7xl mx-auto px-4 py-8">{children}</main>
+      <main className="ad zil-portal max-w-7xl mx-auto px-4 py-8">{children}</main>
     </div>
   );
 }

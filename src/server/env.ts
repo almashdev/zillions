@@ -28,5 +28,11 @@ export const env = {
   resendKey: e.RESEND_API_KEY,
   turnstileSecret: e.TURNSTILE_SECRET,
   storage: { endpoint: e.STORAGE_ENDPOINT, bucket: e.STORAGE_BUCKET, accessKeyId: e.STORAGE_ACCESS_KEY_ID, secretAccessKey: e.STORAGE_SECRET_ACCESS_KEY, region: e.STORAGE_REGION ?? 'auto' },
-  snsTopicArn: e.SES_SNS_TOPIC_ARN
+  snsTopicArn: e.SES_SNS_TOPIC_ARN,
+  /** Test adapters for texts, IndexNow and Search Console: nothing leaves the server. Refused in production. */
+  textsFake: flag(e.TEXTS_FAKE) && e.APP_ENV !== 'production',
+  indexNowKey: e.INDEXNOW_KEY, indexNowFake: flag(e.INDEXNOW_FAKE) && e.APP_ENV !== 'production',
+  google: { clientId: e.GOOGLE_OAUTH_CLIENT_ID, clientSecret: e.GOOGLE_OAUTH_CLIENT_SECRET }, gscFake: flag(e.GSC_FAKE) && e.APP_ENV !== 'production',
+  /** The break-glass admin page answers only when this is 1 (set it on the server while the hub is down, then unset it). */
+  breakGlass: flag(e.BREAK_GLASS)
 };

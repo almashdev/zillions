@@ -1,0 +1,9 @@
+{
+  "blogs": [
+    { "slug": "screen-printing-vs-dtf", "title": "Screen printing or DTF: which one fits your order", "excerpt": "How to choose between screen printing and DTF transfers by quantity, colours and fabric.",
+      "content": "<h2>Start with the quantity</h2><p>Screen printing has a setup cost for each colour, so it suits <strong>larger runs</strong>.</p><ul><li>Under 24 pieces: DTF</li><li>Over 48 pieces: screen printing</li></ul><p>Read the <a href=\"/services\">services page</a> for more.</p>",
+      "cover": "https://cdn.example.test/cover.jpg", "published_at": "2026-03-02T15:00:00Z" },
+    { "title": "A draft about embroidery thread and stitch counts", "content": "Embroidery prices follow the stitch count of the logo. A small left chest logo is usually between four and seven thousand stitches." },
+    { "slug": "x", "title": "Hi", "content": "" }
+  ]
+}

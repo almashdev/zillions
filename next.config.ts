@@ -12,6 +12,8 @@ const config: NextConfig = {
   reactStrictMode: true,
   poweredByHeader: false,
   transpilePackages: ['@almash/kit'],
+  // the portal's guides are the Markdown files of docs/guides, read at run time (src/server/guides.ts)
+  outputFileTracingIncludes: { '/staff/guides': ['./docs/guides/*.md'], '/staff/guides/[slug]': ['./docs/guides/*.md'] },
   serverExternalPackages: ['postgres'],
   images: { unoptimized: true },
   async headers() {

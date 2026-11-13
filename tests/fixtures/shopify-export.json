@@ -1,0 +1,16 @@
+{
+  "products": [
+    { "handle": "classic-heavy-tee", "title": "Classic Heavy Tee", "body_html": "<p>A heavy cotton tee for <strong>screen printing</strong>.</p>", "product_type": "T-Shirts", "vendor": "Example Mills", "status": "active",
+      "options": [{ "name": "Color", "values": ["Black", "White"] }, { "name": "Size", "values": ["M", "L"] }],
+      "variants": [{ "option1": "Black", "option2": "M", "price": "9.50", "image_id": 11 }, { "option1": "Black", "option2": "L", "price": "9.50", "image_id": 11 }, { "option1": "White", "option2": "M", "price": "8.75" }],
+      "images": [{ "id": 11, "src": "https://cdn.example.test/tee-black.jpg" }, { "id": 12, "src": "https://cdn.example.test/tee-white.jpg" }] },
+    { "handle": "pullover-hoodie", "title": "Pullover Hoodie", "body_html": "Warm fleece.", "product_type": "Hoodies", "vendor": "Example Mills", "status": "draft",
+      "options": [{ "name": "Size", "values": ["M"] }], "variants": [{ "option1": "M", "price": "28.00" }], "images": [] },
+    { "handle": "gift-card", "title": "Gift Card", "body_html": "", "product_type": "Gift Cards", "vendor": "Example", "status": "active", "options": [], "variants": [{ "price": "25.00" }], "images": [] }
+  ],
+  "customers": [
+    { "email": "Jo.Sample@example.test", "first_name": "Jo", "last_name": "Sample", "phone": "+1 416 555 0101", "email_marketing_consent": { "state": "subscribed" } },
+    { "email": "lee@example.test", "first_name": "Lee", "last_name": "Sample", "accepts_marketing": false },
+    { "first_name": "No", "last_name": "Email" }
+  ]
+}

@@ -3,6 +3,7 @@ import { Act } from "@/features/staff/Act";
 import { Live } from "@/features/staff/Live";
 import { needStaff, read, when } from "@/features/staff/need";
 import { cad } from "@/features/orders/OrderSummary";
+import { PageHead, Tiles } from "@/features/staff/kit";
 
 export const metadata = { title: "Today" };
 interface Dash { orders_open: number; orders_today: number; paid_today_cents: number; leads_new: number; leads_unassigned: number; emails_queued: number; emails_failed: number;
@@ -11,15 +12,13 @@ interface Dash { orders_open: number; orders_today: number; paid_today_cents: nu
 export default async function StaffHome() {
   const staff = await needStaff();
   const d = (await read<Dash>(staff, "staff_read", "dashboard"))!;
-  const tiles: Array<[string, string, string]> = [["Orders in production", String(d.orders_open), "/staff/orders"], ["Paid today", `${d.orders_today} (${cad(d.paid_today_cents)})`, "/staff/orders"],
-    ["New leads", String(d.leads_new), "/staff/leads"], ["Leads with no owner", String(d.leads_unassigned), "/staff/leads"]];
+  const tiles = [{ k: "Orders in production", v: String(d.orders_open), href: "/staff/orders?status=in_production" }, { k: "Paid today", v: String(d.orders_today), sub: cad(d.paid_today_cents), href: "/staff/orders" },
+    { k: "New leads", v: String(d.leads_new), href: "/staff/leads?status=new" }, { k: "Leads with no owner", v: String(d.leads_unassigned), href: "/staff/leads", warn: d.leads_unassigned > 0 }];
   return (
     <>
       <Live topics={["orders", "leads", "alerts", "money"]} />
-      <h1 className="font-display text-4xl tracking-widest mb-6">Today</h1>
-      <ul className="grid grid-cols-2 lg:grid-cols-4 gap-4 mb-8">
-        {tiles.map(([label, value, href]) => <li key={label}><Link href={href} className="block bg-white border border-brand-grey-dark p-5 hover:border-brand-red"><span className="block font-display text-3xl tracking-widest text-brand-red">{value}</span><span className="font-subheading text-xs uppercase tracking-widest">{label}</span></Link></li>)}
-      </ul>
+      <PageHead title="Today" kicker={`${staff.name}, ${staff.role}`} purpose="What needs you now: orders, leads and alerts. It updates by itself." />
+      <Tiles items={tiles} />
       <h2 className="text-2xl mb-3">Alerts</h2>
       {d.alerts.length === 0 ? <p className="font-body bg-white border border-brand-grey-dark p-4">Nothing needs you right now.</p> : (
         <ul className="flex flex-col gap-2">

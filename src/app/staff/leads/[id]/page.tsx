@@ -3,6 +3,7 @@ import { notFound } from "next/navigation";
 import { Act } from "@/features/staff/Act";
 import { Live } from "@/features/staff/Live";
 import { needStaff, read, when } from "@/features/staff/need";
+import { TextBox } from "@/features/staff/TextBox";
 import { KIND, type Lead } from "../page";
 
 export const metadata = { title: "Lead" };
@@ -37,6 +38,7 @@ export default async function StaffLead({ params }: { params: Promise<{ id: stri
               <label className="font-body text-sm">Status<br /><select name="status" className={input} defaultValue={l.status}>{["new", "contacted", "won", "lost", "spam"].map((s) => <option key={s} value={s}>{s}</option>)}</select></label>
             </Act>
           </section>
+          <TextBox staff={staff} kind="lead" id={l.id} hasPhone={!!l.phone} />
           <section className="bg-white border border-brand-grey-dark p-5">
             <h2 className="text-xl mb-3">Notes</h2>
             <Act action="lead_note" label="Add note" tone="plain" fields={{ id: l.id }} done="Note added."><label className="font-body text-sm basis-full">Note<br /><textarea name="note" className={`${input} w-full h-20 py-2`} maxLength={2000} /></label></Act>

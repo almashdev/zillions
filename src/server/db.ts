@@ -1,5 +1,6 @@
 import 'server-only';
 import postgres from 'postgres';
+import type { AppFunction } from '@/lib/db/types';
 
 // The one module that imports the database driver. The site's role may only execute functions in schema app
 // (db/migrations/0013_staff_door.sql), so every read and write is a function call by name.
@@ -19,8 +20,9 @@ const NAME = /^[a-z][a-z0-9_]{1,62}$/;
 export type JsonArg = { readonly [k: string]: unknown } | readonly unknown[];
 export type Arg = string | number | boolean | null | undefined | Date | JsonArg;
 
-/** select app.<fn>($1, ...) as r. Parameters go untyped, so Postgres types them from the function's signature. */
-export async function call<T = unknown>(fn: string, ...args: Arg[]): Promise<T> {
+/** select app.<fn>($1, ...) as r. The name must be a function of the generated list (src/lib/db/types.ts), so a call to a
+ *  function that no migration makes fails the type check. Parameters go untyped, so Postgres types them from the function's signature. */
+export async function call<T = unknown>(fn: AppFunction, ...args: Arg[]): Promise<T> {
   if (!NAME.test(fn)) throw new Error(`bad function name: ${fn}`);
   const ph = args.map((_, i) => `$${i + 1}`).join(', ');
   const rows = await db().unsafe(`select app.${fn}(${ph}) as r`, args.map((a) => (a === undefined ? null : a)) as never[]);
