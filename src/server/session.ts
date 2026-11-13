@@ -80,5 +80,6 @@ export async function callerKey(): Promise<string> {
 
 /** True when the caller is within the limit for this action (app.rate_check). */
 export async function allowed(action: string, max: number, window = '1 minute'): Promise<boolean> {
-  try { return await call<boolean>('rate_check', `${action}:${await callerKey()}`, max, window); } catch { return true; }
+  // fails closed: when the limit cannot be checked the write is refused (kit 0.1.1 rule)
+  try { return await call<boolean>('rate_check', `${action}:${await callerKey()}`, max, window); } catch { return false; }
 }

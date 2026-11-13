@@ -4,7 +4,7 @@ import { useEffect, useRef, useState } from "react";
 import { usePathname } from "next/navigation";
 import { Problems, type LeadResult } from "@/features/forms/lead";
 
-// The discount game for visitors who browse (from CarmaCars' discount games). The prize is drawn by the database before
+// The discount game for visitors who browse (ported, see db/migrations/0009_leads_games.sql). The prize is drawn by the database before
 // the game shows; the game only reveals it. Three games, one chosen per visitor: spin the wheel, scratch the card, pick
 // a cup. Claiming needs a first name and an email; the marketing box starts unticked. Shown once a day after three page
 // views, never on the cart, checkout or account pages, and it can always be closed.

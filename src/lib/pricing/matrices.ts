@@ -42,7 +42,7 @@ export let SCREEN_PRINT_RATES: ReadonlyArray<{
   },
 ];
 
-/** Setup fee per color per location — customer-facing */
+/** Setup fee per color per location, customer-facing */
 export let SCREEN_PRINT_SETUP_PER_COLOR = 100.0;
 
 // ─── EMBROIDERY ───────────────────────────────────────────────────────────
@@ -90,13 +90,13 @@ export let EMBROIDERY_RATES: ReadonlyArray<{
   },
 ];
 
-/** Rate per 1,000 stitches above 10,000 — customer-facing */
+/** Rate per 1,000 stitches above 10,000, customer-facing */
 export let EMBROIDERY_RATE_PER_1K_ABOVE_10K = 2.8;
 
-/** Digitizing fee up to 8,000 stitches — customer-facing */
+/** Digitizing fee up to 8,000 stitches, customer-facing */
 export let EMBROIDERY_DIGITIZING_BASE = 180.0;
 
-/** Digitizing per 1,000 stitches above 8,000 — customer-facing */
+/** Digitizing per 1,000 stitches above 8,000, customer-facing */
 export let EMBROIDERY_DIGITIZING_PER_1K_ABOVE_8K = 14.0;
 
 /**

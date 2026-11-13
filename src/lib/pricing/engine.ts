@@ -1,7 +1,7 @@
 /**
  * Zillions Pricing Engine
  *
- * Pure functions — no side effects, no DB calls, no HTTP.
+ * Pure functions, no side effects, no DB calls, no HTTP.
  * All inputs in plain numbers (CAD dollars). All outputs in CAD dollars.
  * Tested exhaustively in __tests__/pricing.test.ts.
  */
@@ -203,7 +203,7 @@ export function getThreadColorSurcharge(threadColors: number): number {
 
 /**
  * Calculate total decoration cost for an embroidery order.
- * @param threadColors - number of thread colors (1–8+); defaults to 1 (no surcharge)
+ * @param threadColors - number of thread colors (1 to 8+); defaults to 1 (no surcharge)
  */
 export function calculateEmbroidery(
   qty: number,

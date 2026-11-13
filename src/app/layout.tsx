@@ -42,7 +42,7 @@ export async function generateMetadata(): Promise<Metadata> {
   const name = tenant?.name ?? "Zillions";
   return {
     metadataBase: new URL(SITE.origin),
-    title: { default: name, template: `%s | ${name}` },
+    title: name,   // pages set their full title (the brand suffix is added once, by pageMeta)
     description: ORG.description,
     icons: { icon: "/Icon.png", apple: "/Icon.png" },
     // a white-label storefront shares the catalogue: it is never indexed (docs/handoff/SEO_PAGES.md, canonical rules)

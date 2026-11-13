@@ -1,0 +1,76 @@
+# ONE workflow, two jobs, no scheduled runs (from @almash/kit src/ci/ci.yml, slug zillions). The check job needs no
+# secrets: it runs against a throwaway Postgres with test data. Deploy only from a manual run on main or a tag rNN,
+# after check passes, to the Almash server over SSH; the live check rolls back on failure.
+name: ci
+on:
+  pull_request:
+  push:
+    branches: [main]
+    tags: ['r*']
+  workflow_dispatch:
+    inputs:
+      action: { description: deploy or rollback, type: choice, options: [deploy, rollback], default: deploy }
+permissions:
+  contents: read
+concurrency:
+  group: ${{ github.event_name == 'workflow_dispatch' && 'deploy-zillions' || format('ci-{0}', github.ref) }}
+  cancel-in-progress: ${{ github.event_name != 'workflow_dispatch' }}
+env:
+  NEXT_TELEMETRY_DISABLED: '1'
+jobs:
+  check:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 25
+    services:
+      postgres:
+        image: postgres:17
+        env: { POSTGRES_PASSWORD: postgres }
+        ports: ['5432:5432']
+        options: >-
+          --health-cmd "pg_isready -U postgres" --health-interval 5s --health-timeout 5s --health-retries 20
+    env:
+      ZIL_PGURL: postgresql://postgres:postgres@localhost:5432/postgres
+      PORT: '3102'
+    steps:
+      - uses: actions/checkout@v4
+        with: { fetch-depth: 0 }
+      - uses: gitleaks/gitleaks-action@v2
+        env: { GITHUB_TOKEN: '${{ secrets.GITHUB_TOKEN }}' }
+      - uses: actions/setup-node@v4
+        with: { node-version: 22, cache: npm }
+      - run: npm ci
+      - name: Migration guard (names, numbers, nothing on main changed)
+        run: node packages/kit/bin/check-migrations.mjs
+      # text, lint, types, unit, database suite, build, smoke (fake hub sign-in, test payment, contract test, SEO audit), npm audit
+      - name: Combined check
+        run: bash scripts/check-all.sh
+      - uses: actions/upload-artifact@v4
+        with: { name: standalone, path: .next, retention-days: 3, include-hidden-files: true }
+
+  deploy:
+    needs: check
+    if: github.event_name == 'workflow_dispatch' && github.ref == 'refs/heads/main' || startsWith(github.ref, 'refs/tags/r')
+    runs-on: ubuntu-24.04
+    environment: production
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/download-artifact@v4
+        with: { name: standalone, path: .next }
+      - name: SSH key
+        run: |
+          install -m 700 -d ~/.ssh
+          printf '%s\n' "${{ secrets.DEPLOY_SSH_KEY }}" > ~/.ssh/id; chmod 600 ~/.ssh/id
+          ssh-keyscan -H "${{ vars.DEPLOY_HOST }}" >> ~/.ssh/known_hosts
+      # the deploy user's key can only run `almash deploy|migrate|rollback zillions` (forced command), nothing else
+      - name: Deploy or rollback
+        run: |
+          ACTION="${{ inputs.action || 'deploy' }}"
+          if [ "$ACTION" = rollback ]; then ssh -i ~/.ssh/id "deploy-zillions@${{ vars.DEPLOY_HOST }}" almash rollback zillions; exit 0; fi
+          docker build -f infra/Dockerfile --target final --build-arg VERSION=${{ github.sha }} -t almash-zillions:${{ github.sha }} .
+          docker save almash-zillions:${{ github.sha }} | zstd -T0 | ssh -i ~/.ssh/id "deploy-zillions@${{ vars.DEPLOY_HOST }}" "almash deploy zillions ${{ github.sha }}"
+      - name: Verify live (rolls back when the site is not healthy on the new schema)
+        run: |
+          curl -fsS "https://${{ vars.PUBLIC_HOST }}/api/health" | tee health.json
+          node -e 'const h=require("./health.json");if(!h.ok||h.version!=="${{ github.sha }}"||h.schema!==h.db_schema)process.exit(1)' \
+            || { ssh -i ~/.ssh/id "deploy-zillions@${{ vars.DEPLOY_HOST }}" almash rollback zillions; exit 1; }

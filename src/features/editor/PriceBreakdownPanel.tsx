@@ -69,7 +69,7 @@ export function PriceBreakdownPanel({
 
         <div className="flex justify-between font-body text-xs text-brand-black/40">
           <span>{formatPrice(breakdown.unitPrice)}/pc (incl. decoration)</span>
-          <span>Est. delivery: {minDays}–{maxDays} business days</span>
+          <span>Est. delivery: {minDays} to {maxDays} business days</span>
         </div>
       </div>
 

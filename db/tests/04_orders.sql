@@ -28,6 +28,11 @@ begin
   perform test.throws('an unknown product is refused', format('select app.order_create(%L)', jsonb_set(base, '{items,0,product_id}', to_jsonb(gen_random_uuid()))), 'no longer');
   perform test.throws('a quantity over the limit is refused', format('select app.order_create(%L)', jsonb_set(jsonb_set(jsonb_set(base, '{items,0,quantity}', '20000'), '{items,0,sizes}', '{"M":20000}'), '{items,0,line_total_cents}', '25010000')), 'quantity');
 
+  perform test.eq('a product is found by its slug', app.product_get((select slug from zil.products where id = pid)) #>> '{product,id}', pid::text);
+  perform test.eq('and by its id', app.product_get(pid::text) #>> '{product,id}', pid::text);
+  perform test.ok('an unknown product is null', app.product_get('no-such-product') is null);
+  perform test.ok('the catalogue filters by type and method', (app.products_list('{"type":"hoodie","method":"embroidery"}') ->> 'total')::int >= 1 and (app.products_list('{"q":"zzzz"}') ->> 'total')::int = 0);
+
   -- payment: wrong amount, then right amount, then the same event again
   r := app.stripe_event_apply(jsonb_build_object('id', 'evt_bad', 'type', 'checkout.session.completed', 'reference', oid, 'amount_cents', 100));
   perform test.eq('a payment of the wrong amount does not mark the order paid', r ->> 'reason', 'amount_mismatch');
