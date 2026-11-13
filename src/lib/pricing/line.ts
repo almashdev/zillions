@@ -1,0 +1,55 @@
+// One implementation of "a cart line to a price": the editor shows it and the server charges it. Money leaves here in
+// integer cents. The rush minimum of the engine is carried in setupCents, so lineTotal = unit x quantity + setup always holds.
+import { calculateLineItemPrice, getExpectedDeliveryRange } from "./engine";
+import type { DecorationConfig, PrintSize } from "./types";
+import type { PrintLocation, PrintMethod, Product, SpeedTier } from "@/types/database";
+
+export interface LineInput {
+  color: string;
+  sizes: Record<string, number>;
+  printMethod: PrintMethod;
+  locations: PrintLocation[];
+  printSize: PrintSize;
+  colorCount?: number;
+  stitchCount?: number;
+  threadColors?: number;
+  speedTier: SpeedTier;
+}
+export interface PricedLine { quantity: number; garmentUnitCents: number; decorationUnitCents: number; unitCents: number; setupCents: number; lineTotalCents: number }
+
+const cents = (dollars: number) => Math.round(dollars * 100);
+
+/** Light or coloured garment for DTG, from the variant colour (relative luminance above 0.4 is light). */
+export function dtgShirtType(hex: string | undefined): "light" | "colored" {
+  const h = (hex ?? "#ffffff").replace("#", "");
+  const r = parseInt(h.slice(0, 2), 16) / 255, g = parseInt(h.slice(2, 4), 16) / 255, b = parseInt(h.slice(4, 6), 16) / 255;
+  return 0.2126 * r + 0.7152 * g + 0.0722 * b > 0.4 ? "light" : "colored";
+}
+
+export function decorationConfig(product: Pick<Product, "variants">, l: LineInput, quantity: number): DecorationConfig {
+  const base = { locations: l.locations, printSize: l.printSize, quantity };
+  if (l.printMethod === "screen_print") return { ...base, method: "screen_print", colorCount: l.colorCount ?? 1 };
+  if (l.printMethod === "embroidery") return { ...base, method: "embroidery", stitchCount: l.stitchCount ?? 5000, threadColors: l.threadColors };
+  if (l.printMethod === "dtf") return { ...base, method: "dtf", colorCount: l.colorCount };
+  return { ...base, method: "dtg", dtgShirtType: dtgShirtType(product.variants.find((v) => v.color === l.color)?.color_hex) };
+}
+
+export function priceLine(product: Pick<Product, "variants" | "product_type">, l: LineInput): PricedLine {
+  const quantity = Object.values(l.sizes).reduce((a, n) => a + (Number.isInteger(n) && n > 0 ? n : 0), 0);
+  const b = calculateLineItemPrice(product.product_type, decorationConfig(product, l, quantity), l.speedTier);
+  const garmentUnitCents = cents(b.garmentUnitPrice), decorationUnitCents = cents(b.decorationPricePerPiece);
+  const unitCents = garmentUnitCents + decorationUnitCents;
+  const lineTotalCents = Math.max(cents(b.lineTotal), unitCents * quantity);
+  return { quantity, garmentUnitCents, decorationUnitCents, unitCents, setupCents: lineTotalCents - unitCents * quantity, lineTotalCents };
+}
+
+/** Business days from today, skipping weekends. */
+export function addBusinessDays(from: Date, days: number): Date {
+  const d = new Date(from);
+  for (let left = days; left > 0;) { d.setUTCDate(d.getUTCDate() + 1); const w = d.getUTCDay(); if (w !== 0 && w !== 6) left--; }
+  return d;
+}
+export function expectedWindow(speedTier: SpeedTier, from = new Date()): { from: string; to: string } {
+  const [min, max] = getExpectedDeliveryRange(speedTier);
+  return { from: addBusinessDays(from, min).toISOString().slice(0, 10), to: addBusinessDays(from, max).toISOString().slice(0, 10) };
+}

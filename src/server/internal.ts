@@ -1,0 +1,74 @@
+import 'server-only';
+import { ApiFailure, createInternalHandler, decodeCursor, healthPayload, page, REQUIRED_ACTIONS, type Route, type RouteContext } from '@almash/kit/internal';
+import { HubKeys } from '@almash/kit/sso';
+import { call, dbMessage } from './db';
+import { env } from './env';
+import { STAFF_ROLES } from './session';
+import { SCHEMA_MARKER } from '@/lib/schema-marker';
+
+// The internal API v1 the Almash hub reads (hub spec section 7): signed requests only, an actor token for anything a
+// person is looking at, money for Admin and Finance. Lists page by keyset: one extra row is read to know there is more.
+type Row = Record<string, unknown>;
+const MONEY_ROLES = ['admin', 'finance'];
+const day = (v: string | null, fallback: number) => (v && /^\d{4}-\d{2}-\d{2}$/.test(v) ? v : new Date(Date.now() + fallback * 86400_000).toISOString().slice(0, 10));
+
+function list(fn: (c: RouteContext, cur: Row | null) => Promise<Row[]>, cursorOf: (last: Row) => unknown): Route {
+  return { async handle(c) {
+    const rows = await fn(c, decodeCursor<Row>(c.cursor));
+    const p = page(rows, c.limit, cursorOf);
+    return { data: p.rows, next_cursor: p.next };
+  } };
+}
+
+const routes: Record<string, Route> = {
+  'GET /health': { async handle() { return { data: healthPayload({ slug: env.slug, version: env.version, schema: SCHEMA_MARKER, dbSchema: String(await call<number>('db_schema')).padStart(4, '0') }) }; } },
+  'GET /meta': { async handle() { return { data: { biz: env.slug, name: 'Zillions', roles: [...STAFF_ROLES], order_kinds: ['order'], lead_statuses: ['new', 'contacted', 'won', 'lost', 'spam'],
+    order_statuses: ['new', 'paid', 'in_production', 'shipped', 'delivered', 'cancelled', 'refunded'], actions: [...REQUIRED_ACTIONS], metrics: ['leads_new', 'leads_unassigned', 'orders_open', 'todos_open', 'alerts_open'] } }; } },
+  'GET /changes': { async handle() {
+    const [todos, alerts, activity, counts] = await Promise.all([call<Row[]>('internal_todos', 'open', 20, null, null), call<Row[]>('internal_alerts', true, 20, null), call<Row[]>('internal_activity', 20, null), call<Row>('internal_counts')]);
+    return { data: { todos, alerts, activity, counts } };
+  } },
+  'GET /todos': list((c, cur) => call<Row[]>('internal_todos', c.url.searchParams.get('status'), c.limit + 1, (cur?.at as string) ?? null, (cur?.id as string) ?? null), (r) => ({ at: r.opened_at, id: r.id })),
+  'GET /alerts': list((c, cur) => call<Row[]>('internal_alerts', c.url.searchParams.get('open') === '1', c.limit + 1, (cur?.at as string) ?? null), (r) => ({ at: r.raised_at })),
+  'GET /activity': list((c, cur) => call<Row[]>('internal_activity', c.limit + 1, cur?.id ? Number(cur.id) : null), (r) => ({ id: r.id })),
+  'GET /leads': list((c, cur) => call<Row[]>('internal_leads', c.limit + 1, (cur?.at as string) ?? null, (cur?.id as string) ?? null), (r) => ({ at: r.created_at, id: r.id })),
+  'GET /orders': list((c, cur) => call<Row[]>('internal_orders', c.limit + 1, (cur?.at as string) ?? null, (cur?.id as string) ?? null, c.url.searchParams.get('customer_id')), (r) => ({ at: r.placed_at, id: r.id })),
+  'GET /staff': list((c, cur) => call<Row[]>('internal_staff', c.limit + 1, (cur?.id as string) ?? null), (r) => ({ id: r.staff_id })),
+  'GET /money/summary': { actor: true, roles: MONEY_ROLES, async handle(c) { return { data: await call('internal_money_summary', day(c.url.searchParams.get('from'), -30), day(c.url.searchParams.get('to'), 0)) }; } },
+  'GET /money/days': { async handle(c) { return { data: await call('internal_money_days', day(c.url.searchParams.get('from'), -30), day(c.url.searchParams.get('to'), 0)) }; } },
+  'GET /customers/changes': list((c, cur) => call<Row[]>('internal_customer_changes', c.limit + 1, (cur?.at as string) ?? null, (cur?.id as string) ?? null), (r) => ({ at: r.updated_at, id: r.id })),
+  'GET /customers/lookup': { async handle(c) { return { data: await call('internal_customer_lookup', c.url.searchParams.get('phone') ?? '') }; } },
+  'GET /customers/:id': { actor: true, async handle(c) {
+    if (!/^[0-9a-f-]{36}$/.test(c.params.id ?? '')) throw new ApiFailure(404, 'not_found', 'Not found.');
+    const r = await call<Row | null>('internal_customer', c.params.id);
+    if (!r) throw new ApiFailure(404, 'not_found', 'Not found.');
+    return { data: r };
+  } },
+  'POST /staff/revoke': { async handle(c) {
+    const b = (c.body ?? {}) as { sid?: unknown; staff_id?: unknown; suspend?: unknown };
+    if (typeof b.sid === 'string' && b.sid.length <= 100) await call('session_revoke', b.sid, 'hub');
+    if (typeof b.staff_id === 'string' && /^[0-9a-f-]{36}$/.test(b.staff_id) && b.suspend === true) await call('staff_set_active', b.staff_id, false);
+    return { data: { ok: true } };
+  } },
+  'POST /actions': { actor: true, async handle(c) {
+    if (!c.idempotencyKey) throw new ApiFailure(400, 'idempotency_key_required', 'Idempotency-Key header is required.');
+    const key = `${c.keyId}:${c.idempotencyKey}`.slice(0, 200);
+    const prior = await call<Row | null>('idem_get', key);
+    if (prior) return { data: prior };
+    let answer: Row;
+    try { answer = await call<Row>('internal_action', (c.body ?? {}) as Row, c.actor!.staff_id); }
+    catch (e) { throw new ApiFailure((e as { code?: string }).code === '42501' ? 403 : 422, 'refused', dbMessage(e)); }
+    await call('idem_put', key, answer, 86400);
+    return { data: answer };
+  } }
+};
+
+let handler: ((req: Request) => Promise<Response>) | null = null;
+export function internalHandler(): (req: Request) => Promise<Response> {
+  if (!handler) {
+    const keys: Record<string, string | undefined> = {};
+    for (const [k, v] of Object.entries(env.internalKeys)) if (k) keys[k] = v;
+    handler = createInternalHandler({ slug: env.slug, schemaMarker: SCHEMA_MARKER, keys, hubKeys: new HubKeys(env.hubInternalUrl ?? 'http://hub.invalid'), routes });
+  }
+  return handler;
+}

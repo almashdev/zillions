@@ -2,7 +2,7 @@ import type { Metadata } from "next";
 import Link from "next/link";
 import Image from "next/image";
 import { notFound } from "next/navigation";
-import { StorefrontLayout } from "@/components/layout/StorefrontLayout";
+import { StorefrontLayout } from "@/features/layout/StorefrontLayout";
 import { ArrowLeft, Calendar, User } from "lucide-react";
 
 interface BlogPost {
@@ -153,7 +153,7 @@ export default async function BlogPostPage({ params }: { params: { slug: string 
         <div className="mt-16 p-8 bg-brand-black text-white text-center">
           <h2 className="font-display text-3xl tracking-widests mb-3">Ready to create something?</h2>
           <p className="font-body text-sm text-white/70 mb-6">
-            Browse 900+ blanks and get instant pricing on screen printing, embroidery, DTF, and DTG.
+            Browse the catalogue and get instant pricing on screen printing, embroidery, DTF, and DTG.
           </p>
           <Link
             href="/catalog"

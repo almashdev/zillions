@@ -2,7 +2,7 @@
 
 import Link from "next/link";
 import Image from "next/image";
-import { CurrencyPrice } from "@/components/ui/CurrencyPrice";
+import { CurrencyPrice } from "@/features/ui/CurrencyPrice";
 import type { Product } from "@/types/database";
 
 interface ProductCardProps {
@@ -15,7 +15,7 @@ export function ProductCard({ product }: ProductCardProps) {
 
   return (
     <Link
-      href={`/product/${product.id}`}
+      href={`/product/${product.slug}`}
       className="group flex flex-col bg-white border border-brand-grey-dark hover:border-brand-red hover:shadow-md transition-all"
     >
       {/* Image */}

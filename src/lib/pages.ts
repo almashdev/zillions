@@ -1,0 +1,36 @@
+import type { Metadata } from 'next';
+import { pageMeta } from '@almash/kit/seo';
+import { SITE } from './site-seo';
+
+// The fixed public pages: one place for their titles and descriptions, read by each page's metadata, the sitemap,
+// llms.txt and the unit test that checks lengths and duplicates (tests/unit/seo.test.ts).
+export interface StaticPage { path: string; title: string; description: string; label: string; section: 'shop' | 'services' | 'company' | 'guides' }
+export const STATIC_PAGES: StaticPage[] = [
+  { path: '/', label: 'Home', section: 'shop', title: 'Custom Merch, Printed in Toronto', description: 'Custom T-shirts, hoodies, hats and totes with screen printing, embroidery, DTF and DTG. See your price as you design, order online, shipped across Canada.' },
+  { path: '/catalog', label: 'Catalogue', section: 'shop', title: 'Custom Apparel Catalogue', description: 'Browse blank T-shirts, hoodies, crewnecks, hats and tote bags ready for your logo. Pick a product, add your design and see the price for your quantity.' },
+  { path: '/bundles', label: 'Bundles', section: 'shop', title: 'Custom Merch Bundles at Fixed Prices', description: 'Six ready-made merch bundles for teams, events and brand launches. One fixed price in Canadian dollars covers the garments, the decoration and the setup.' },
+  { path: '/quote', label: 'Get a quote', section: 'shop', title: 'Get a Custom Merch Quote', description: 'Tell us the products, quantities and decoration you need and see an estimate as you type. A person at Zillions confirms your quote within one business day.' },
+  { path: '/services', label: 'Decoration methods', section: 'services', title: 'Decoration Methods Compared', description: 'Screen printing, embroidery, DTF and DTG compared: what each method is best for, where it prints, how it is priced and how to choose for your order.' },
+  { path: '/services/screen-printing', label: 'Screen printing', section: 'services', title: 'Custom Screen Printing in Toronto', description: 'Screen printing for custom T-shirts, hoodies and totes. Priced by ink colours and quantity, with the setup cost shown up front. Best value from 24 pieces.' },
+  { path: '/services/embroidery', label: 'Embroidery', section: 'services', title: 'Custom Embroidery in Toronto', description: 'Embroidered logos on hats, polos, jackets and hoodies. Priced by stitch count and quantity, with a one-time digitizing fee shown before you order.' },
+  { path: '/services/dtf', label: 'DTF printing', section: 'services', title: 'DTF Printing for Custom Apparel', description: 'Direct to film transfers for full-colour designs on cotton, polyester and blends. Priced by print size and quantity with no setup fee and low minimums.' },
+  { path: '/services/dtg', label: 'DTG printing', section: 'services', title: 'DTG Printing for Custom T-Shirts', description: 'Direct to garment printing for detailed, full-colour artwork on cotton. Priced by print size and garment colour, with no setup fee, from a single piece.' },
+  { path: '/cost', label: 'Price guides', section: 'guides', title: 'Custom Merch Price Guides', description: 'What custom T-shirts, hoodies, hats and totes cost at 12 to 1,000 pieces, by decoration method. Every figure comes from the same pricing our checkout uses.' },
+  { path: '/shipping', label: 'Shipping', section: 'guides', title: 'Shipping Custom Merch Across Canada', description: 'How Zillions ships custom merch in Canada: the flat shipping price, the order value that ships free, production times by speed and the sales tax by province.' },
+  { path: '/for-print-shops', label: 'For print shops', section: 'company', title: 'Print Shop Partner Programme', description: 'Run your print shop storefront on Zillions: your own branded store, your pricing, online ordering and payments. Apply with your equipment and capacity.' },
+  { path: '/contact', label: 'Contact', section: 'company', title: 'Contact Zillions in Toronto', description: 'Questions about an order, artwork or a large run? Send Zillions a message and a person on the team replies by email within one business day.' },
+  { path: '/blog', label: 'Blog', section: 'company', title: 'Custom Merch Guides and News', description: 'Guides from the Zillions production floor: choosing a decoration method, preparing artwork for print, planning quantities and ordering merch for a team.' },
+  { path: '/careers', label: 'Careers', section: 'company', title: 'Careers at Zillions', description: 'Open roles at Zillions, the custom merch production house in Toronto. See what we are hiring for and apply through the Almash careers application.' }
+];
+const BY_PATH = new Map(STATIC_PAGES.map((p) => [p.path, p]));
+
+/** Next.js metadata for a fixed page. */
+export function staticMeta(path: string): Metadata {
+  const p = BY_PATH.get(path);
+  if (!p) throw new Error(`no static page ${path}`);
+  return pageMeta(SITE, { title: p.title, description: p.description, path }) as Metadata;
+}
+/** Metadata for a generated page. `index: false` gives noindex and no canonical (kit pageMeta). */
+export const dynamicMeta = (o: { title: string; description: string; path: string; index?: boolean; type?: 'website' | 'article'; published?: string | null; modified?: string | null }): Metadata =>
+  pageMeta(SITE, { title: o.title, description: o.description, path: o.path, noindex: o.index === false, type: o.type, published: o.published, modified: o.modified }) as Metadata;
+export const privateMeta = (title: string): Metadata => ({ title, robots: { index: false, follow: false } });

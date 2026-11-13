@@ -2,12 +2,13 @@
 
 import { useState, useCallback, useEffect } from "react";
 import { useSearchParams } from "next/navigation";
-import { StorefrontLayout } from "@/components/layout/StorefrontLayout";
+import { StorefrontLayout } from "@/features/layout/StorefrontLayout";
 import { useCurrency } from "@/lib/currency/context";
 import { calculatePriceRange } from "@/lib/pricing/engine";
 import type { PrintMethod, PrintLocation, SpeedTier } from "@/types/database";
 import type { DecorationConfig, PrintSize } from "@/lib/pricing/types";
 import toast from "react-hot-toast";
+import { sendLead, Problems, type LeadResult } from "@/features/forms/lead";
 import { CheckCircle, Plus, Trash2 } from "lucide-react";
 
 // Bundle pre-fill configs matching bundles page IDs
@@ -281,6 +282,7 @@ export default function QuotePage() {
   const { formatPrice } = useCurrency();
   const searchParams = useSearchParams();
   const [submitted, setSubmitted] = useState(false);
+  const [result, setResult] = useState<LeadResult | null>(null);
   const [submitting, setSubmitting] = useState(false);
   const [items, setItems] = useState<QuoteItem[]>([makeItem()]);
   const [contact, setContact] = useState({ name: "", email: "", phone: "", notes: "" });
@@ -330,28 +332,16 @@ export default function QuotePage() {
         return `Item ${i + 1}: ${it.quantity}x ${productDesc} / ${methodDetail} / locations: ${locs} / ${it.speedTier} speed${it.notes ? ` / notes: ${it.notes}` : ""}`;
       });
 
-      const res = await fetch("https://almash.ca/api/contact", {
-        method: "POST",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({
-          source: "zillions",
-          name: contact.name,
-          email: contact.email,
-          phone: contact.phone,
-          inquiry: `Quote request: ${items.length} item(s)`,
-          form_data: {
-            items: itemSummaries,
-            general_notes: contact.notes,
-            estimated_total_low: totalEstimate.low,
-            estimated_total_high: totalEstimate.high,
-          },
-        }),
+      const r = await sendLead({
+        kind: "quote", name: contact.name, email: contact.email, phone: contact.phone,
+        message: [...itemSummaries, contact.notes].filter(Boolean).join("\n"),
+        detail: {
+          product_type: items[0]?.productType, quantity: items[0]?.quantity, method: items[0]?.method,
+          items: items.map((it) => ({ product_type: it.productType, quantity: it.quantity, method: it.method, color_count: it.colorCount, stitch_count: it.stitchCount, locations: it.locations, speed_tier: it.speedTier })),
+        },
       });
-      const data = await res.json();
-      if (!res.ok) throw new Error(data.error);
-      setSubmitted(true);
-    } catch (err) {
-      toast.error(err instanceof Error ? err.message : "Submission failed");
+      setResult(r);
+      if (r.ok) setSubmitted(true);
     } finally {
       setSubmitting(false);
     }
@@ -382,7 +372,7 @@ export default function QuotePage() {
           </p>
         </div>
 
-        <form onSubmit={handleSubmit} className="flex flex-col gap-6">
+        <form noValidate onSubmit={handleSubmit} className="flex flex-col gap-6">
           {/* Contact info */}
           <div className="border border-brand-grey-dark p-6">
             <p className="font-subheading text-sm font-semibold uppercase tracking-widest mb-4">Your Info</p>
@@ -444,6 +434,7 @@ export default function QuotePage() {
               </p>
               <p className="font-body text-xs text-brand-black/30 mt-0.5">±15% of final quote</p>
             </div>
+            <Problems result={result} />
             <button type="submit" disabled={submitting}
               className="sm:w-auto w-full px-8 py-4 bg-brand-red text-white font-subheading font-semibold uppercase tracking-widest text-sm hover:bg-brand-red-dark transition-colors disabled:opacity-50">
               {submitting ? "Submitting..." : "Submit Quote Request"}

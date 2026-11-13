@@ -448,10 +448,13 @@ export function getShippingStatus(subtotal: number): {
  * Tell the customer how many more units they need to reach the next price tier
  * and how much they'd save per unit.
  */
+/** Omit that keeps each member of a union (plain Omit collapses DecorationConfig to its shared fields). */
+type DistributiveOmit<T, K extends PropertyKey> = T extends unknown ? Omit<T, K> : never;
+
 export function getQtyNudge(
   currentQty: number,
   productType: ProductType,
-  config: Omit<DecorationConfig, "quantity">,
+  config: DistributiveOmit<DecorationConfig, "quantity">,
   speedTier: SpeedTier,
   tenantPricing?: TenantPricingRow[]
 ): QtyNudge {

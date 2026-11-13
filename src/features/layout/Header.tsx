@@ -4,10 +4,9 @@ import Link from "next/link";
 import Image from "next/image";
 import { useState, useEffect } from "react";
 import { Menu, X, ShoppingCart, ChevronDown, ArrowLeftRight } from "lucide-react";
-import { useTenant } from "@/components/providers/TenantProvider";
+import { useTenant } from "@/features/providers/TenantProvider";
 import { useCartStore } from "@/lib/cart/cartStore";
 import { useCurrency } from "@/lib/currency/context";
-import { createClient } from "@/lib/supabase/client";
 import { cn } from "@/lib/utils";
 
 const ZILLIONS_LOGO = "/zillions-logo-white.png";
@@ -38,12 +37,7 @@ export function Header() {
   const [isLoggedIn, setIsLoggedIn] = useState(false);
 
   useEffect(() => {
-    const supabase = createClient();
-    supabase.auth.getUser().then(({ data }) => setIsLoggedIn(!!data.user));
-    const { data: { subscription } } = supabase.auth.onAuthStateChange((_, session) => {
-      setIsLoggedIn(!!session?.user);
-    });
-    return () => subscription.unsubscribe();
+    fetch("/api/account/me").then((r) => r.json()).then((d: { signedIn?: boolean }) => setIsLoggedIn(!!d.signedIn)).catch(() => {});
   }, []);
 
   return (

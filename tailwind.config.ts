@@ -1,24 +1,12 @@
 import type { Config } from "tailwindcss";
 
+// Brand tokens for the public site and every portal: one palette, one type scale.
 const config: Config = {
-  content: [
-    "./pages/**/*.{js,ts,jsx,tsx,mdx}",
-    "./components/**/*.{js,ts,jsx,tsx,mdx}",
-    "./app/**/*.{js,ts,jsx,tsx,mdx}",
-    "./emails/**/*.{js,ts,jsx,tsx,mdx}",
-  ],
+  content: ["./src/**/*.{ts,tsx}"],
   theme: {
     extend: {
       colors: {
-        brand: {
-          red: "#cc0000",
-          "red-dark": "#aa0000",
-          black: "#0a0a0a",
-          white: "#ffffff",
-          grey: "#f5f5f5",
-          "grey-dark": "#e0e0e0",
-          "grey-mid": "#888888",
-        },
+        brand: { red: "#cc0000", "red-dark": "#aa0000", black: "#0a0a0a", white: "#ffffff", grey: "#f5f5f5", "grey-dark": "#e0e0e0", "grey-mid": "#6b6b6b" },
       },
       fontFamily: {
         display: ["var(--font-bebas)", "sans-serif"],
