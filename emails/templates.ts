@@ -137,6 +137,31 @@ export const TEMPLATES: Record<string, Template> = {
     build: (v, c) => ({ subject: 'A lead is still waiting for an owner', preheader: `No one has taken it in ${s(String(v.hours ?? ''), '24')} hours.`,
       blocks: [h('Lead still waiting'), p(`A ${s(v.kind, 'new')} lead has had no owner for ${s(String(v.hours ?? ''), '24')} hours.`), button('Open the lead', leadLink(v, c))] })
   },
+  customer_proof_ready: {
+    trigger: 'Staff send an artwork proof', category: 'transactional',
+    build: (v, c) => ({ subject: `Your proof for order ${s(v.order_number)} is ready`, preheader: 'Check it and approve it, or ask for changes.',
+      blocks: [h('Your proof is ready'), p(hi(v)), p(`Proof ${s(String(v.proof_version ?? ''), '1')} for order ${s(v.order_number)} is ready. Please check every word, colour, size and placement: we print exactly what you approve.`),
+        ...(s(v.proof_note) ? [p(s(v.proof_note))] : []), button('See the proof and approve it', `${c.origin}/sign/${s(v.sign_token)}`),
+        note('Something to change? Open the proof and choose Ask for changes. Production starts once you approve.')] })
+  },
+  customer_proof_reminder: {
+    trigger: 'A sent proof has no answer after the set days', category: 'transactional',
+    build: (v, c) => ({ subject: `Your proof for order ${s(v.order_number)} is waiting`, preheader: 'Production starts once you approve it.',
+      blocks: [h('Your proof is waiting'), p(hi(v)), p(`Proof ${s(String(v.proof_version ?? ''), '1')} for order ${s(v.order_number)} is waiting for your answer. Production starts once you approve it.`),
+        button('Open your order', orderLink(v, c)), note('On the order page choose Review and approve.')] })
+  },
+  staff_proof_approved: {
+    trigger: 'A customer signs a proof', category: 'staff',
+    build: (v, c) => ({ subject: `Proof approved on order ${s(v.order_number)}`, preheader: `${s(v.customer_name)} signed proof ${s(String(v.proof_version ?? ''))}.`,
+      blocks: [h('Proof approved'), p(`${s(v.customer_name)} approved and signed proof ${s(String(v.proof_version ?? ''))} of order ${s(v.order_number)}.`),
+        p(v.in_production === true ? 'The order is paid and has moved to production.' : 'The order moves to production once it is paid.'), button('Open the order', `${c.origin}/staff/orders/${s(v.order_id)}#proofs`)] })
+  },
+  staff_proof_changes: {
+    trigger: 'A customer asks for changes to a proof', category: 'staff',
+    build: (v, c) => ({ subject: `Changes asked on order ${s(v.order_number)}`, preheader: s(v.changes),
+      blocks: [h('Changes asked'), p(`${s(v.customer_name)} asked for changes to proof ${s(String(v.proof_version ?? ''))} of order ${s(v.order_number)}.`), p(`Their words: ${s(v.changes)}`),
+        button('Open the order', `${c.origin}/staff/orders/${s(v.order_id)}#proofs`), note('Send a new proof from the order page when it is ready.')] })
+  },
   staff_order_paid: {
     trigger: 'An order is paid', category: 'staff',
     build: (v, c) => ({ subject: `Order ${s(v.order_number)} paid: ${s(v.total)}`, preheader: `Ships to ${s(v.ship_to)}.`,

@@ -1,6 +1,7 @@
 import 'server-only';
 import { mkdir, readFile, writeFile } from 'node:fs/promises';
 import { dirname, join } from 'node:path';
+import { createHash } from 'node:crypto';
 import { s3Store, safeKey, type Store } from '@almash/kit/storage';
 import { storageKey } from '@almash/kit/security';
 import { env } from './env';
@@ -55,6 +56,30 @@ export async function saveDesign(bytes: Uint8Array, prefix: 'designs' | 'renders
   const key = storageKey(prefix, kind.ext);
   await files().put(key, bytes, kind.contentType);
   return { ok: true, key, kind };
+}
+
+/** A proof file: PNG, JPEG or PDF only (what a customer can look at in a browser), read from the bytes. */
+export async function saveProof(bytes: Uint8Array): Promise<{ ok: true; key: string; kind: DesignKind; sha256: string } | { ok: false; message: string }> {
+  if (bytes.length === 0) return { ok: false, message: 'The file is empty.' };
+  if (bytes.length > MAX_PROOF_BYTES) return { ok: false, message: 'The proof is larger than 25 MB.' };
+  const kind = sniffDesign(bytes);
+  if (!kind || !['png', 'jpg', 'pdf'].includes(kind.ext)) return { ok: false, message: 'Upload the proof as a PNG, JPEG or PDF file.' };
+  const key = storageKey('proofs', kind.ext);
+  await files().put(key, bytes, kind.contentType);
+  return { ok: true, key, kind, sha256: createHash('sha256').update(bytes).digest('hex') };
+}
+export const MAX_PROOF_BYTES = 25 * 1024 * 1024;
+
+/** A stored document as a response: images inline, PDF inline in a sandbox, nothing ever runs in the site's origin. */
+export async function serveStored(f: { storage_key: string; content_type: string; filename: string | null } | null, download = false): Promise<Response> {
+  if (!f) return new Response('Not found', { status: 404 });
+  const got = await files().get(f.storage_key);
+  if (!got) return new Response('Not found', { status: 404 });
+  const safe = ['image/png', 'image/jpeg', 'application/pdf'].includes(f.content_type) ? f.content_type : 'application/octet-stream';
+  const name = (f.filename ?? 'document').replace(/[^A-Za-z0-9._-]+/g, '-').slice(0, 80) || 'document';
+  return new Response(Buffer.from(got.body), { headers: {
+    'content-type': safe, 'content-disposition': `${download || safe === 'application/octet-stream' ? 'attachment' : 'inline'}; filename="${name}"`,
+    'cache-control': 'private, no-store', 'x-content-type-options': 'nosniff', 'content-security-policy': "default-src 'none'; img-src 'self'; style-src 'unsafe-inline'; sandbox", 'x-robots-tag': 'noindex' } });
 }
 
 export const isOwnKey = (k: unknown): k is string => typeof k === 'string' && /^(designs|renders)\/\d{4}\/\d{2}\/[0-9a-f-]{36}\.(png|jpg|pdf|eps|psd|svg)$/.test(k);

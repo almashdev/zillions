@@ -1,5 +1,5 @@
 import { describe, test, expect } from "vitest";
-import { readFileSync } from "node:fs";
+import { readdirSync, readFileSync } from "node:fs";
 import { BRAND, layout, type Sender } from "../../emails/theme";
 import { TEMPLATES, TEMPLATE_CODES } from "../../emails/templates";
 
@@ -44,5 +44,5 @@ describe("email catalogue", () => {
 });
 function readdirSyncSql(): string {
   const dir = new URL("../../db/migrations/", import.meta.url);
-  return ["0008_orders.sql", "0009_leads_games.sql", "0010_accounts_staff.sql", "0012_internal_api.sql"].map((f) => readFileSync(new URL(f, dir), "utf8")).join("\n");
+  return readdirSync(dir).filter((f) => f.endsWith(".sql")).map((f) => readFileSync(new URL(f, dir), "utf8")).join("\n");
 }

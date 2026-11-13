@@ -29,6 +29,17 @@ export async function call<T = unknown>(fn: AppFunction, ...args: Arg[]): Promis
   return (rows[0] as unknown as { r: T } | undefined)?.r as T;
 }
 
+/** select app.<fn>(name => $1, ...): named arguments, for the kit modules that call functions by parameter name
+ *  (kit esign). Names are checked the same way as the function name. */
+export async function callNamed<T = unknown>(fn: AppFunction, args: Record<string, Arg> = {}): Promise<T> {
+  if (!NAME.test(fn)) throw new Error(`bad function name: ${fn}`);
+  const keys = Object.keys(args);
+  for (const k of keys) if (!NAME.test(k)) throw new Error(`bad argument name: ${k}`);
+  const ph = keys.map((k, i) => `${k} => $${i + 1}`).join(', ');
+  const rows = await db().unsafe(`select app.${fn}(${ph}) as r`, keys.map((k) => (args[k] === undefined ? null : args[k])) as never[]);
+  return (rows[0] as unknown as { r: T } | undefined)?.r as T;
+}
+
 /** The database's refusal as a plain sentence (the functions raise with wording meant for people). */
 export function dbMessage(e: unknown): string {
   const m = (e as { message?: string })?.message ?? '';

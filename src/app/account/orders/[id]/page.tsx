@@ -3,6 +3,7 @@ import Link from "next/link";
 import { notFound, redirect } from "next/navigation";
 import { StorefrontLayout } from "@/features/layout/StorefrontLayout";
 import { OrderSummary, STATUS_LABEL } from "@/features/orders/OrderSummary";
+import { OrderProofs } from "@/features/proofs/OrderProofs";
 import { call } from "@/server/db";
 import { currentCustomer } from "@/server/session";
 import { privateMeta } from "@/lib/pages";
@@ -23,6 +24,7 @@ export default async function AccountOrder({ params }: { params: Promise<{ id: s
         <p className="label-red mb-2">{STATUS_LABEL[order.status]}</p>
         <h1 className="font-display text-5xl tracking-widest mb-8">Order {order.number}</h1>
         <OrderSummary order={order} />
+        {order.token && <OrderProofs token={order.token} />}
       </div>
     </StorefrontLayout>
   );
