@@ -51,7 +51,7 @@ export default function ContactPage() {
           {/* Contact info */}
           <div className="flex flex-col gap-5">
             <div>
-              <p className="font-subheading text-xs font-semibold uppercase tracking-widest text-brand-black/40 mb-2">Email</p>
+              <p className="font-subheading text-xs font-semibold uppercase tracking-widest text-brand-black/60 mb-2">Email</p>
               <a
                 href={`mailto:${tenant.contact_email}`}
                 className="flex items-center gap-2 font-body text-sm text-brand-black hover:text-brand-red transition-colors"
@@ -62,7 +62,7 @@ export default function ContactPage() {
             </div>
             {tenant.contact_phone && (
               <div>
-                <p className="font-subheading text-xs font-semibold uppercase tracking-widest text-brand-black/40 mb-2">Phone</p>
+                <p className="font-subheading text-xs font-semibold uppercase tracking-widest text-brand-black/60 mb-2">Phone</p>
                 <a
                   href={`tel:${tenant.contact_phone}`}
                   className="flex items-center gap-2 font-body text-sm text-brand-black hover:text-brand-red transition-colors"
@@ -79,8 +79,8 @@ export default function ContactPage() {
             <form noValidate onSubmit={handleSubmit} className="flex flex-col gap-4">
               <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
                 <div>
-                  <label className="block label-red mb-1.5">Name *</label>
-                  <input
+                  <label htmlFor="contact-name" className="block label-red mb-1.5">Name *</label>
+                  <input id="contact-name"
                     required
                     type="text"
                     className="w-full h-11 px-3 border border-brand-grey-dark font-body text-sm focus:outline-none focus:border-brand-black"
@@ -89,8 +89,8 @@ export default function ContactPage() {
                   />
                 </div>
                 <div>
-                  <label className="block label-red mb-1.5">Email *</label>
-                  <input
+                  <label htmlFor="contact-email" className="block label-red mb-1.5">Email *</label>
+                  <input id="contact-email"
                     required
                     type="email"
                     className="w-full h-11 px-3 border border-brand-grey-dark font-body text-sm focus:outline-none focus:border-brand-black"
@@ -100,8 +100,8 @@ export default function ContactPage() {
                 </div>
               </div>
               <div>
-                <label className="block label-red mb-1.5">Phone</label>
-                <input
+                <label htmlFor="contact-phone" className="block label-red mb-1.5">Phone</label>
+                <input id="contact-phone"
                   type="tel"
                   className="w-full h-11 px-3 border border-brand-grey-dark font-body text-sm focus:outline-none focus:border-brand-black"
                   value={form.phone}
@@ -109,8 +109,8 @@ export default function ContactPage() {
                 />
               </div>
               <div>
-                <label className="block label-red mb-1.5">Message *</label>
-                <textarea
+                <label htmlFor="contact-message" className="block label-red mb-1.5">Message *</label>
+                <textarea id="contact-message"
                   required
                   rows={5}
                   className="w-full px-3 py-2.5 border border-brand-grey-dark font-body text-sm focus:outline-none focus:border-brand-black resize-none"

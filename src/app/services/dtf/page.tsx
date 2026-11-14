@@ -113,9 +113,9 @@ export default function DTFPage() {
             <div className="text-center mb-10">
               <p className="label-red mb-3">Transparent Pricing</p>
               <h2 className="font-display text-4xl tracking-widest">Base Rate by Size (CAD)</h2>
-              <p className="font-body text-sm text-brand-black/50 mt-2">Per side per piece. Colour multipliers apply on top.</p>
+              <p className="font-body text-sm text-brand-black/60 mt-2">Per side per piece. Colour multipliers apply on top.</p>
             </div>
-            <div className="overflow-x-auto">
+            <div role="region" aria-label="DTF prices" tabIndex={0} className="overflow-x-auto">
               <table className="w-full border-collapse">
                 <thead>
                   <tr className="bg-brand-black text-white">
@@ -156,7 +156,7 @@ export default function DTFPage() {
           {/* Colour multiplier table */}
           <div>
             <h3 className="font-display text-2xl tracking-widest mb-6 text-center">Colour Count Multipliers</h3>
-            <div className="overflow-x-auto">
+            <div role="region" aria-label="DTF prices" tabIndex={0} className="overflow-x-auto">
               <table className="w-full border-collapse">
                 <thead>
                   <tr className="bg-brand-black text-white">
@@ -185,7 +185,7 @@ export default function DTFPage() {
                 </tbody>
               </table>
             </div>
-            <p className="font-body text-xs text-brand-black/50 mt-3 text-center">
+            <p className="font-body text-xs text-brand-black/60 mt-3 text-center">
               Multiplier applied to the base rate per piece. Full-colour (7+ colours) = 1.5x base.
             </p>
           </div>

@@ -33,8 +33,11 @@ test('a role sees only what it may: sales cannot open Admin, an admin can', asyn
 test('signing out ends the session', async ({ page }) => {
   await signInAs(page, 'support');
   await page.getByRole('button', { name: 'Sign out' }).click();
-  await page.goto('/staff');
-  await expect(page).not.toHaveURL(/\/staff$/);
+  await expect(page).toHaveURL(/\/$/);
+  // the portal now asks for a sign-in again (a plain goto would follow it through the fake hub, which signs in at once)
+  const r = await page.request.get('/staff', { maxRedirects: 0 });
+  expect(r.status()).toBeGreaterThanOrEqual(300);
+  expect(r.headers().location ?? '').toContain('/sso/start');
 });
 
 test('the emergency sign-in does not exist unless it is switched on for the server', async ({ request }) => {

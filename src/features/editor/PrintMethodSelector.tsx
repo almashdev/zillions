@@ -19,7 +19,7 @@ interface PrintMethodSelectorProps {
 export function PrintMethodSelector({ availableMethods, selected, onChange }: PrintMethodSelectorProps) {
   return (
     <div>
-      <p className="font-subheading text-xs font-semibold uppercase tracking-widest text-brand-black/40 mb-2">
+      <p className="font-subheading text-xs font-semibold uppercase tracking-widest text-brand-black/60 mb-2">
         Print Method
       </p>
       <div className="grid grid-cols-2 gap-2">
@@ -42,7 +42,7 @@ export function PrintMethodSelector({ availableMethods, selected, onChange }: Pr
               <span
                 className={cn(
                   "font-body text-xs mt-0.5",
-                  selected === method ? "text-white/60" : "text-brand-black/40"
+                  selected === method ? "text-white/60" : "text-brand-black/60"
                 )}
               >
                 {desc}

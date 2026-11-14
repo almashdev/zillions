@@ -37,7 +37,7 @@ export function PrintSizeSelector({ value, onChange, printArea }: PrintSizeSelec
 
   return (
     <div>
-      <p className="font-subheading text-xs font-semibold uppercase tracking-widest text-brand-black/40 mb-2">
+      <p className="font-subheading text-xs font-semibold uppercase tracking-widest text-brand-black/60 mb-2">
         Print Size
       </p>
       <div className="grid grid-cols-4 gap-1.5">
@@ -58,7 +58,7 @@ export function PrintSizeSelector({ value, onChange, printArea }: PrintSizeSelec
             <span
               className={cn(
                 "font-body text-xs mt-0.5",
-                effectiveValue === s.value ? "text-white/50" : "text-brand-black/40"
+                effectiveValue === s.value ? "text-white/60" : "text-brand-black/60"
               )}
             >
               {s.desc}

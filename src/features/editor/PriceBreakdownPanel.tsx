@@ -41,7 +41,7 @@ export function PriceBreakdownPanel({
           <span className="text-brand-black/60">
             Decoration ({quantity} × {formatPrice(breakdown.decorationPricePerPiece)})
             {breakdown.speedMultiplier !== 1 && (
-              <span className="ml-1 text-brand-black/40">
+              <span className="ml-1 text-brand-black/60">
                 ×{breakdown.speedMultiplier}
               </span>
             )}
@@ -67,7 +67,7 @@ export function PriceBreakdownPanel({
           </span>
         </div>
 
-        <div className="flex justify-between font-body text-xs text-brand-black/40">
+        <div className="flex justify-between font-body text-xs text-brand-black/60">
           <span>{formatPrice(breakdown.unitPrice)}/pc (incl. decoration)</span>
           <span>Est. delivery: {minDays} to {maxDays} business days</span>
         </div>
@@ -86,7 +86,7 @@ export function PriceBreakdownPanel({
               </span>
             )}
           </div>
-          <span className="font-body text-xs text-brand-black/40">$500 threshold</span>
+          <span className="font-body text-xs text-brand-black/60">$500 threshold</span>
         </div>
         <div className="h-1.5 bg-white rounded-full overflow-hidden">
           <div

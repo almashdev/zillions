@@ -43,7 +43,7 @@ export function Footer({ tenant }: { tenant: { name: string; contact_email: stri
             <div className="mt-6 flex flex-col gap-2.5">
               <a
                 href={`mailto:${tenant.contact_email}`}
-                className="flex items-center gap-2.5 text-sm text-white/70 hover:text-brand-red transition-colors"
+                className="flex items-center gap-2.5 text-sm text-white/70 hover:text-brand-red-on-dark transition-colors"
               >
                 <Mail className="w-4 h-4 flex-shrink-0" />
                 {tenant.contact_email}
@@ -51,7 +51,7 @@ export function Footer({ tenant }: { tenant: { name: string; contact_email: stri
               {tenant.contact_phone && (
                 <a
                   href={`tel:${tenant.contact_phone}`}
-                  className="flex items-center gap-2.5 text-sm text-white/70 hover:text-brand-red transition-colors"
+                  className="flex items-center gap-2.5 text-sm text-white/70 hover:text-brand-red-on-dark transition-colors"
                 >
                   <Phone className="w-4 h-4 flex-shrink-0" />
                   {formatPhone(tenant.contact_phone)}
@@ -68,7 +68,7 @@ export function Footer({ tenant }: { tenant: { name: string; contact_email: stri
 
           {/* Shop */}
           <div>
-            <h2 className="font-subheading text-sm font-semibold uppercase tracking-widest text-brand-red mb-4">
+            <h2 className="font-subheading text-sm font-semibold uppercase tracking-widest text-brand-red-on-dark mb-4">
               Shop
             </h2>
             <ul className="space-y-2.5">
@@ -93,7 +93,7 @@ export function Footer({ tenant }: { tenant: { name: string; contact_email: stri
 
           {/* Services */}
           <div>
-            <h2 className="font-subheading text-sm font-semibold uppercase tracking-widest text-brand-red mb-4">
+            <h2 className="font-subheading text-sm font-semibold uppercase tracking-widest text-brand-red-on-dark mb-4">
               Services
             </h2>
             <ul className="space-y-2.5">
@@ -132,7 +132,7 @@ export function Footer({ tenant }: { tenant: { name: string; contact_email: stri
 
         {/* Bottom bar */}
         <div className="mt-12 pt-8 border-t border-white/10 flex flex-col sm:flex-row items-center justify-between gap-4">
-          <p className="text-xs text-white/40">
+          <p className="text-xs text-white/60">
             &copy; {new Date().getFullYear()} {tenant.name}. All rights reserved.
           </p>
 
@@ -141,8 +141,8 @@ export function Footer({ tenant }: { tenant: { name: string; contact_email: stri
               href="https://instagram.com/zillions.ca"
               target="_blank"
               rel="noopener noreferrer"
-              className="flex items-center gap-2 text-xs text-white/40 hover:text-brand-red transition-colors"
-              aria-label="Zillions on Instagram"
+              className="flex items-center gap-2 text-xs text-white/60 hover:text-brand-red-on-dark transition-colors"
+              aria-label="@zillions.ca on Instagram"
             >
               <Instagram className="w-4 h-4" />
               @zillions.ca
@@ -155,7 +155,7 @@ export function Footer({ tenant }: { tenant: { name: string; contact_email: stri
               href="https://zillions.ca"
               target="_blank"
               rel="noopener noreferrer"
-              className="text-xs text-white/30 hover:text-white/60 transition-colors"
+              className="text-xs text-white/60 hover:text-white/60 transition-colors"
             >
               Powered by Zillions
             </a>

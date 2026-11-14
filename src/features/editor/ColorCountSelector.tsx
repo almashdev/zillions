@@ -10,7 +10,7 @@ interface ColorCountSelectorProps {
 export function ColorCountSelector({ value, onChange }: ColorCountSelectorProps) {
   return (
     <div>
-      <p className="font-subheading text-xs font-semibold uppercase tracking-widest text-brand-black/40 mb-2">
+      <p className="font-subheading text-xs font-semibold uppercase tracking-widest text-brand-black/60 mb-2">
         Ink Colors: <span className="text-brand-black">{value}</span>
       </p>
       <div className="flex gap-1.5">
@@ -29,7 +29,7 @@ export function ColorCountSelector({ value, onChange }: ColorCountSelectorProps)
           </button>
         ))}
       </div>
-      <p className="mt-1.5 font-body text-xs text-brand-black/40">
+      <p className="mt-1.5 font-body text-xs text-brand-black/60">
         More colors = higher price. Setup fee: $50/color/location.
       </p>
     </div>

@@ -3,7 +3,7 @@ import { money, type Priced } from "@/lib/seo-pages";
 /** The price table of a product and decoration across the quantity bands, from the pricing engine. */
 export function PriceTable({ rows, caption, current }: { rows: Priced[]; caption: string; current?: number }) {
   return (
-    <div className="overflow-x-auto border border-brand-grey-dark">
+    <div role="region" aria-label="Price table" tabIndex={0} className="overflow-x-auto border border-brand-grey-dark">
       <table className="w-full font-body text-sm">
         <caption className="text-left p-3 font-subheading font-semibold uppercase tracking-wide text-xs bg-brand-grey">{caption}</caption>
         <thead><tr className="text-left border-t border-brand-grey-dark">

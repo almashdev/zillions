@@ -144,7 +144,7 @@ function ItemForm({
           Item {index + 1}
         </p>
         {canRemove && (
-          <button type="button" onClick={onRemove} className="text-brand-black/30 hover:text-brand-red transition-colors">
+          <button type="button" onClick={onRemove} aria-label={`Remove item ${index + 1}`} className="text-brand-black/60 hover:text-brand-red transition-colors">
             <Trash2 className="w-4 h-4" />
           </button>
         )}
@@ -153,22 +153,22 @@ function ItemForm({
       {/* Product + Qty */}
       <div className="grid grid-cols-2 gap-3">
         <div>
-          <label className="block label-red mb-1">Product Type</label>
-          <select className="w-full h-10 px-3 border border-brand-grey-dark font-body text-sm bg-white focus:outline-none focus:border-brand-black"
+          <label htmlFor={`q${index}-product-type`} className="block label-red mb-1">Product Type</label>
+          <select id={`q${index}-product-type`} className="w-full h-10 px-3 border border-brand-grey-dark font-body text-sm bg-white focus:outline-none focus:border-brand-black"
             value={item.productType} onChange={(e) => set({ productType: e.target.value })}>
             {PRODUCT_TYPES.map((t) => <option key={t.value} value={t.value}>{t.label}</option>)}
           </select>
         </div>
         <div>
-          <label className="block label-red mb-1">Quantity</label>
-          <input type="number" min={1} required
+          <label htmlFor={`q${index}-quantity`} className="block label-red mb-1">Quantity</label>
+          <input id={`q${index}-quantity`} type="number" min={1} required
             className="w-full h-10 px-3 border border-brand-grey-dark font-body text-sm focus:outline-none focus:border-brand-black"
             value={item.quantity} onChange={(e) => set({ quantity: parseInt(e.target.value) || 1 })} />
         </div>
       </div>
       <div>
-        <label className="block label-red mb-1">Brand / Style (optional)</label>
-        <input type="text"
+        <label htmlFor={`q${index}-brand-style`} className="block label-red mb-1">Brand / Style (optional)</label>
+        <input id={`q${index}-brand-style`} type="text"
           className="w-full h-10 px-3 border border-brand-grey-dark font-body text-sm focus:outline-none focus:border-brand-black"
           placeholder="e.g. Gildan 18500 Heavy Blend Hoodie, Black"
           value={item.productStyle} onChange={(e) => set({ productStyle: e.target.value })} />
@@ -238,7 +238,7 @@ function ItemForm({
                 </button>
               ))}
             </div>
-            <p className="font-body text-xs text-brand-black/40 mt-1">Number of thread colors in your design</p>
+            <p className="font-body text-xs text-brand-black/60 mt-1">Number of thread colors in your design</p>
           </div>
         </>
       )}
@@ -258,8 +258,8 @@ function ItemForm({
 
       {/* Item notes */}
       <div>
-        <label className="block label-red mb-1">Notes for this item (optional)</label>
-        <textarea rows={2}
+        <label htmlFor={`q${index}-notes-for-this-item`} className="block label-red mb-1">Notes for this item (optional)</label>
+        <textarea id={`q${index}-notes-for-this-item`} rows={2}
           className="w-full px-3 py-2 border border-brand-grey-dark font-body text-sm focus:outline-none focus:border-brand-black resize-none"
           placeholder="Colors, artwork details, special requirements..."
           value={item.notes} onChange={(e) => set({ notes: e.target.value })} />
@@ -268,7 +268,7 @@ function ItemForm({
       {/* Item estimate */}
       {est && (
         <div className="bg-brand-grey px-4 py-2.5 flex items-center justify-between">
-          <span className="font-subheading text-xs uppercase tracking-wide text-brand-black/50">Est. for this item</span>
+          <span className="font-subheading text-xs uppercase tracking-wide text-brand-black/60">Est. for this item</span>
           <span className="font-display text-lg tracking-widest text-brand-red">
             {formatPrice(est.low)} to {formatPrice(est.high)}
           </span>
@@ -378,18 +378,18 @@ export default function QuotePage() {
             <p className="font-subheading text-sm font-semibold uppercase tracking-widest mb-4">Your Info</p>
             <div className="grid grid-cols-1 sm:grid-cols-3 gap-4">
               <div>
-                <label className="block label-red mb-1.5">Name *</label>
-                <input required className="w-full h-11 px-3 border border-brand-grey-dark font-body text-sm focus:outline-none focus:border-brand-black"
+                <label htmlFor="quote-name" className="block label-red mb-1.5">Name *</label>
+                <input id="quote-name" required className="w-full h-11 px-3 border border-brand-grey-dark font-body text-sm focus:outline-none focus:border-brand-black"
                   value={contact.name} onChange={(e) => setContact({ ...contact, name: e.target.value })} />
               </div>
               <div>
-                <label className="block label-red mb-1.5">Email *</label>
-                <input required type="email" className="w-full h-11 px-3 border border-brand-grey-dark font-body text-sm focus:outline-none focus:border-brand-black"
+                <label htmlFor="quote-email" className="block label-red mb-1.5">Email *</label>
+                <input id="quote-email" required type="email" className="w-full h-11 px-3 border border-brand-grey-dark font-body text-sm focus:outline-none focus:border-brand-black"
                   value={contact.email} onChange={(e) => setContact({ ...contact, email: e.target.value })} />
               </div>
               <div>
-                <label className="block label-red mb-1.5">Phone</label>
-                <input type="tel" className="w-full h-11 px-3 border border-brand-grey-dark font-body text-sm focus:outline-none focus:border-brand-black"
+                <label htmlFor="quote-phone" className="block label-red mb-1.5">Phone</label>
+                <input id="quote-phone" type="tel" className="w-full h-11 px-3 border border-brand-grey-dark font-body text-sm focus:outline-none focus:border-brand-black"
                   value={contact.phone} onChange={(e) => setContact({ ...contact, phone: e.target.value })} />
               </div>
             </div>
@@ -416,8 +416,8 @@ export default function QuotePage() {
 
           {/* General notes */}
           <div>
-            <label className="block label-red mb-1.5">General Notes (optional)</label>
-            <textarea rows={3}
+            <label htmlFor="quote-general-notes" className="block label-red mb-1.5">General Notes (optional)</label>
+            <textarea id="quote-general-notes" rows={3}
               className="w-full px-3 py-2.5 border border-brand-grey-dark font-body text-sm focus:outline-none focus:border-brand-black resize-none"
               placeholder="Overall artwork notes, deadline, or anything else..."
               value={contact.notes} onChange={(e) => setContact({ ...contact, notes: e.target.value })} />
@@ -432,7 +432,7 @@ export default function QuotePage() {
                   ? `${formatPrice(totalEstimate.low)} to ${formatPrice(totalEstimate.high)}`
                   : "-"}
               </p>
-              <p className="font-body text-xs text-brand-black/30 mt-0.5">±15% of final quote</p>
+              <p className="font-body text-xs text-brand-black/60 mt-0.5">±15% of final quote</p>
             </div>
             <Problems result={result} />
             <button type="submit" disabled={submitting}

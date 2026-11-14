@@ -24,7 +24,7 @@ export function QuantityInput({ value, onChange, nudge }: QuantityInputProps) {
 
   return (
     <div>
-      <p className="font-subheading text-xs font-semibold uppercase tracking-widest text-brand-black/40 mb-2">
+      <p className="font-subheading text-xs font-semibold uppercase tracking-widest text-brand-black/60 mb-2">
         Quantity
       </p>
       <div className="flex items-center gap-2">

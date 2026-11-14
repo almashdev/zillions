@@ -141,7 +141,7 @@ export default async function BundlesPage() {
         <div className="absolute top-0 left-0 w-full h-1 bg-brand-red z-10" />
         <div className="absolute inset-0 bg-gradient-to-b from-brand-black/60 via-transparent to-brand-black/80 z-10" />
         <div className="relative z-20 max-w-4xl mx-auto w-full">
-          <p className="label-red text-brand-red mb-4">Bundles and Packages</p>
+          <p className="label-red !text-brand-red-on-dark mb-4">Bundles and Packages</p>
           <h1 className="font-display text-6xl md:text-8xl tracking-widest leading-none mb-6">
             More.<br />For Less.
           </h1>
@@ -186,7 +186,7 @@ export default async function BundlesPage() {
           <div className="text-center mb-12">
             <p className="label-red mb-3">Available Packages</p>
             <h2 className="font-display text-5xl tracking-widest">Choose Your Bundle</h2>
-            <p className="font-body text-sm text-brand-black/50 mt-3">
+            <p className="font-body text-sm text-brand-black/60 mt-3">
               All prices in CAD. Garment colour and exact styles chosen at order time. Mix sizes freely.
             </p>
           </div>
@@ -210,7 +210,7 @@ export default async function BundlesPage() {
                     </div>
                     <div>
                       <h3 className="font-display text-xl tracking-widest">{bundle.name}</h3>
-                      <span className="font-body text-xs text-brand-black/40">{bundle.totalPieces} pieces total</span>
+                      <span className="font-body text-xs text-brand-black/60">{bundle.totalPieces} pieces total</span>
                     </div>
                   </div>
 
@@ -224,7 +224,7 @@ export default async function BundlesPage() {
                           <span className="font-subheading text-xs font-semibold uppercase tracking-wide">
                             {item.qty} {item.product}
                           </span>
-                          <span className="font-body text-xs text-brand-black/40 ml-2">
+                          <span className="font-body text-xs text-brand-black/60 ml-2">
                             {item.method} / {item.detail}
                           </span>
                         </div>
@@ -234,9 +234,9 @@ export default async function BundlesPage() {
 
                   <div className="flex items-baseline gap-2">
                     <CurrencyPrice amount={bundle.priceCAD} className="font-display text-4xl tracking-widest" />
-                    <span className="font-body text-xs text-brand-black/40">all-in</span>
+                    <span className="font-body text-xs text-brand-black/60">all-in</span>
                   </div>
-                  <p className="font-body text-xs text-brand-black/40 mt-1">
+                  <p className="font-body text-xs text-brand-black/60 mt-1">
                     <CurrencyPrice amount={Math.round(bundle.priceCAD / bundle.totalPieces)} /> per piece
                   </p>
                 </div>
@@ -263,7 +263,7 @@ export default async function BundlesPage() {
       <section className="py-20 px-4 bg-brand-black text-white text-center relative">
         <div className="absolute top-0 left-0 w-full h-1 bg-brand-red" />
         <div className="max-w-3xl mx-auto">
-          <p className="label-red text-brand-red mb-4">Need Something Different?</p>
+          <p className="label-red !text-brand-red-on-dark mb-4">Need Something Different?</p>
           <h2 className="font-display text-5xl md:text-6xl tracking-widests mb-6">Build Your Own</h2>
           <p className="font-subheading text-base text-white/60 tracking-wide mb-8 max-w-xl mx-auto">
             Need a different quantity, decoration method, or product mix? Use the quote form to configure exactly what you need. We price every order by hand.

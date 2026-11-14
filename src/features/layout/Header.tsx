@@ -154,7 +154,7 @@ export function Header() {
             ) : (
               <Link
                 href="/account/login"
-                className="px-4 py-2 font-subheading text-xs font-semibold tracking-wide uppercase text-white/40 hover:text-white transition-colors"
+                className="px-4 py-2 font-subheading text-xs font-semibold tracking-wide uppercase text-white/60 hover:text-white transition-colors"
               >
                 Login
               </Link>
@@ -171,7 +171,7 @@ export function Header() {
             <button
               onClick={toggleCurrency}
               className="flex items-center gap-1 ml-2 px-2 py-1 font-subheading text-xs font-semibold tracking-widest border border-white/20 hover:border-brand-red transition-colors"
-              aria-label="Toggle currency"
+              aria-label={`${currency}, switch currency`}
             >
               <ArrowLeftRight className="w-3 h-3" />
               {currency}
@@ -220,7 +220,7 @@ export function Header() {
           <nav className="px-4 py-3 flex flex-col">
 
             {/* Shop */}
-            <p className="font-subheading text-xs font-semibold uppercase tracking-widest text-white/30 pt-3 pb-1">Shop</p>
+            <p className="font-subheading text-xs font-semibold uppercase tracking-widest text-white/60 pt-3 pb-1">Shop</p>
             {SHOP_DROPDOWN.map((item) => (
               <Link
                 key={item.href}
@@ -235,7 +235,7 @@ export function Header() {
             <div className="my-2 border-t border-white/10" />
 
             {/* Services */}
-            <p className="font-subheading text-xs font-semibold uppercase tracking-widest text-white/30 pt-1 pb-1">Services</p>
+            <p className="font-subheading text-xs font-semibold uppercase tracking-widest text-white/60 pt-1 pb-1">Services</p>
             {SERVICES_DROPDOWN.map((item) => (
               <Link
                 key={item.href}
@@ -288,7 +288,7 @@ export function Header() {
                 <Link
                   href="/account/login"
                   onClick={() => setMobileOpen(false)}
-                  className="font-subheading text-xs font-semibold uppercase tracking-wide text-white/40 hover:text-white transition-colors"
+                  className="font-subheading text-xs font-semibold uppercase tracking-wide text-white/60 hover:text-white transition-colors"
                 >
                   Login
                 </Link>
@@ -296,7 +296,7 @@ export function Header() {
               <button
                 onClick={toggleCurrency}
                 className="flex items-center gap-1.5 font-subheading text-xs font-semibold tracking-widest border border-white/20 hover:border-brand-red transition-colors px-2 py-1"
-                aria-label="Toggle currency"
+                aria-label={`${currency}, switch currency`}
               >
                 <ArrowLeftRight className="w-3 h-3" />
                 {currency}

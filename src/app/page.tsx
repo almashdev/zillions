@@ -105,7 +105,7 @@ export default async function HomePage() {
         <div className="absolute top-0 left-0 w-full h-1 bg-brand-red z-10" />
         <div className="absolute inset-0 bg-gradient-to-b from-brand-black/60 via-transparent to-brand-black/80 z-10" />
         <div className="relative z-20">
-          <p className="label-red text-brand-red mb-4">Waterloo&apos;s Custom Merch House</p>
+          <p className="label-red !text-brand-red-on-dark mb-4">Waterloo&apos;s Custom Merch House</p>
           {tenant.is_zillions ? (
             <h1 className="flex justify-center mb-6">
               <Image src="/zillions-logo-white.png" alt="" width={320} height={80} className="h-20 w-auto" priority />
@@ -206,7 +206,7 @@ export default async function HomePage() {
                   {cat.label}
                 </span>
                 {cat.from && (
-                  <span className="mt-1 font-body text-xs text-brand-black/40">
+                  <span className="mt-1 font-body text-xs text-brand-black/60">
                     from ${cat.from}
                   </span>
                 )}
@@ -284,7 +284,7 @@ export default async function HomePage() {
                 ].map((stat) => (
                   <div key={stat.label} className="min-w-0 bg-white border border-brand-grey-dark p-4 sm:p-6 text-center">
                     <p className="font-display text-3xl sm:text-4xl tracking-wide sm:tracking-widest text-brand-red break-words">{stat.value}</p>
-                    <p className="font-subheading text-xs uppercase tracking-widest text-brand-black/50 mt-2">{stat.label}</p>
+                    <p className="font-subheading text-xs uppercase tracking-widest text-brand-black/60 mt-2">{stat.label}</p>
                   </div>
                 ))}
               </div>
@@ -297,7 +297,7 @@ export default async function HomePage() {
       {tenant.is_zillions && (
         <section className="py-20 px-4 bg-brand-black text-white">
           <div className="max-w-4xl mx-auto text-center">
-            <p className="label-red text-brand-red mb-4">Attention Print Shops</p>
+            <p className="label-red !text-brand-red-on-dark mb-4">Attention Print Shops</p>
             <h2 className="font-display text-5xl md:text-6xl tracking-widest mb-6">
               Run Your Business on Our Platform
             </h2>
@@ -307,7 +307,7 @@ export default async function HomePage() {
             </p>
             <Link
               href="/for-print-shops"
-              className="inline-flex items-center gap-2 px-8 py-4 border border-brand-red text-brand-red font-subheading font-semibold uppercase tracking-widest text-sm hover:bg-brand-red hover:text-white transition-colors"
+              className="inline-flex items-center gap-2 px-8 py-4 border border-brand-red-on-dark text-brand-red-on-dark font-subheading font-semibold uppercase tracking-widest text-sm hover:bg-brand-red hover:text-white transition-colors"
             >
               Learn More <ArrowRight className="w-4 h-4" />
             </Link>

@@ -22,7 +22,7 @@ export default async function StaffLeads({ searchParams }: { searchParams: Promi
       <nav aria-label="Lead status" className="flex flex-wrap gap-2 mb-4 font-subheading text-xs uppercase tracking-widest">
         {FILTERS.map((f) => <Link key={f} href={f ? `/staff/leads?status=${f}` : "/staff/leads"} aria-current={f === status ? "page" : undefined} className={`px-3 py-2 border ${f === status ? "bg-brand-black text-white border-brand-black" : "bg-white border-brand-grey-dark hover:border-brand-red"}`}>{f || "All"}</Link>)}
       </nav>
-      <div className="overflow-x-auto bg-white border border-brand-grey-dark">
+      <div role="region" aria-label="Leads" tabIndex={0} className="overflow-x-auto bg-white border border-brand-grey-dark">
         <table className="w-full font-body text-sm" data-testid="leads">
           <caption className="sr-only">Leads, newest first</caption>
           <thead><tr className="text-left bg-brand-grey"><th scope="col" className="p-3">Lead</th><th scope="col" className="p-3">Kind</th><th scope="col" className="p-3">Status</th><th scope="col" className="p-3">Owner</th><th scope="col" className="p-3 text-right">Value</th><th scope="col" className="p-3">Received</th></tr></thead>
