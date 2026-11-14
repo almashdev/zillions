@@ -49,3 +49,6 @@ export async function fitsPhone(page: Page, what: string): Promise<void> {
   }).filter(Boolean));
   expect(out, `${what}: menu labels inside their buttons`).toEqual([]);
 }
+
+/** The page's own alert. Next.js keeps an empty route announcer with role alert on every page, so a bare getByRole('alert') matches two. */
+export const alertOf = (page: Page) => page.getByRole('alert').and(page.locator(':not(#__next-route-announcer__)'));
