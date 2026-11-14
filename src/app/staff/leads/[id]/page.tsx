@@ -8,6 +8,7 @@ import { Badge } from "@/features/staff/kit";
 import { cad } from "@/features/orders/OrderSummary";
 import type { StaffQuote } from "@/server/quotes";
 import { KIND, type Lead } from "../page";
+import { CallButton } from "@/features/staff/CallButton";
 
 export const metadata = { title: "Lead" };
 const input = "h-11 px-3 border border-brand-grey-dark font-body text-sm bg-white";
@@ -37,6 +38,7 @@ export default async function StaffLead({ params }: { params: Promise<{ id: stri
           <section className="bg-white border border-brand-grey-dark p-5 flex flex-col gap-3">
             <h2 className="text-xl">Owner and status</h2>
             {l.owner_id !== staff.id && <Act action="lead_assign" label="Take this lead" fields={{ id: l.id, owner: "me" }} done="The lead is yours." />}
+            {l.phone && l.owner_id === staff.id && <CallButton id={l.id} />}
             <Act action="lead_assign" label="Assign" tone="plain" fields={{ id: l.id }} done="Owner changed.">
               <label className="font-body text-sm">Assign to<br /><select name="owner" className={input} defaultValue={l.owner_id ?? ""}><option value="">Nobody</option>{(team ?? []).filter((t) => t.active).map((t) => <option key={t.id} value={t.id}>{t.name}</option>)}</select></label>
             </Act>

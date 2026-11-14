@@ -28,7 +28,6 @@ export default async function SignPage({ params }: { params: Promise<{ token: st
       <h1 className="font-display text-5xl tracking-widest mb-6">Proof {proof.version}</h1>
       <figure className="mb-6 border border-brand-grey-dark bg-white p-3">
         {image
-          // eslint-disable-next-line @next/next/no-img-element
           ? <img src={`/sign/${token}/proof`} alt={`Artwork proof ${proof.version} for order ${proof.order_number}`} className="w-full h-auto" />
           : <p className="font-body p-4"><a href={`/sign/${token}/proof`} className="underline text-brand-red" target="_blank" rel="noopener">Open proof {proof.version} (PDF)</a></p>}
         {proof.note && <figcaption className="font-body text-sm mt-3 whitespace-pre-line">{proof.note}</figcaption>}
