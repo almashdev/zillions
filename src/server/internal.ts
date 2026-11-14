@@ -31,7 +31,8 @@ const routes: Record<string, Route> = {
   'GET /todos': list((c, cur) => call<Row[]>('internal_todos', c.url.searchParams.get('status'), c.limit + 1, (cur?.at as string) ?? null, (cur?.id as string) ?? null), (r) => ({ at: r.opened_at, id: r.id })),
   'GET /alerts': list((c, cur) => call<Row[]>('internal_alerts', c.url.searchParams.get('open') === '1', c.limit + 1, (cur?.at as string) ?? null), (r) => ({ at: r.raised_at })),
   'GET /activity': list((c, cur) => call<Row[]>('internal_activity', c.limit + 1, cur?.id ? Number(cur.id) : null), (r) => ({ id: r.id })),
-  'GET /leads': list((c, cur) => call<Row[]>('internal_leads', c.limit + 1, (cur?.at as string) ?? null, (cur?.id as string) ?? null), (r) => ({ at: r.created_at, id: r.id })),
+  // r44 port (0022): a Sales actor reads their own leads and the open pool, never another person's
+  'GET /leads': list((c, cur) => call<Row[]>('internal_leads_for', c.limit + 1, (cur?.at as string) ?? null, (cur?.id as string) ?? null, c.actor?.role === 'sales' ? c.actor.staff_id : null), (r) => ({ at: r.created_at, id: r.id })),
   'GET /orders': list((c, cur) => call<Row[]>('internal_orders', c.limit + 1, (cur?.at as string) ?? null, (cur?.id as string) ?? null, c.url.searchParams.get('customer_id')), (r) => ({ at: r.placed_at, id: r.id })),
   'GET /staff': list((c, cur) => call<Row[]>('internal_staff', c.limit + 1, (cur?.id as string) ?? null), (r) => ({ id: r.staff_id })),
   'GET /money/summary': { actor: true, roles: MONEY_ROLES, async handle(c) { return { data: await call('internal_money_summary', day(c.url.searchParams.get('from'), -30), day(c.url.searchParams.get('to'), 0)) }; } },
