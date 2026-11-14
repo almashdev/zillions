@@ -1,8 +1,10 @@
 import type { Order } from "@/types/database";
+import { longDay } from "@/lib/clock";
 
 export const cad = (cents: number) => new Intl.NumberFormat("en-CA", { style: "currency", currency: "CAD" }).format(cents / 100);
 export const STATUS_LABEL: Record<string, string> = { new: "Waiting for payment", paid: "Paid", in_production: "In production", shipped: "Shipped", delivered: "Delivered", cancelled: "Cancelled", refunded: "Refunded" };
-export const day = (iso: string | null) => (iso ? new Intl.DateTimeFormat("en-CA", { dateStyle: "long", timeZone: "America/Toronto" }).format(new Date(iso.length === 10 ? `${iso}T12:00:00Z` : iso)) : "");
+// the same words on the server and in the browser (the reference platform's Release 46)
+export const day = (iso: string | null) => (iso ? longDay(iso) : "");
 const STEPS = ["paid", "in_production", "shipped", "delivered"] as const;
 
 /** The order as the customer and staff both read it: status steps, lines, totals, where it ships. */

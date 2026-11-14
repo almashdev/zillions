@@ -1,9 +1,53 @@
 ---
 title: Customer guide
-blurb: Design, order and track your merch.
+blurb: Design, order, approve your proof and track your merch.
 audience: public
 sort: 10
 ---
-## Getting started {#getting-started}
+## Design and order {#design-order}
 > kind: start
-This guide is being written. Its chapters will show here.
+> blurb: Pick a product, add your design, check out.
+
+1. Open the catalogue and pick a product.
+2. Press **Upload Your Design**, or add text and clipart in the designer.
+3. Choose the print method, the print locations, the size, the quantity and the production speed. The price updates as you go.
+4. Press Add to Cart. Open your cart to check the items, the subtotal and the shipping.
+5. Press **Continue to payment**, fill in your contact details and where to ship, and pay on the secure page. We never see your card number.
+6. Your order page and the receipt in your email show what happens next.
+
+> Tip: A **Discount code** goes in at checkout before you press **Continue to payment**.
+
+## Ask for a quote {#quote}
+> blurb: Bulk orders, embroidery and anything special.
+
+1. Open Get a Quote. For each item, choose the **Product Type**, the **Quantity**, the **Print Method** and the **Print Locations**.
+2. Fill in **Your Info** and any notes, then press **Submit Quote Request**.
+3. We email you a link to your quote. Open it to see each line, the setup fees and the total.
+4. To go ahead, tell us where to ship and press **Approve and pay**. Shipping and tax are added for your province, then you pay on the secure page.
+5. Not for you? Press **Decline this quote** and tell us what would have made it work.
+
+## Approve your proof {#proof}
+> blurb: Check the artwork before we print.
+
+1. When your proof is ready we email you. Open your order and press **Review and approve**.
+2. Look at the proof carefully: spelling, colours, size and placement.
+3. Press **Approve and sign** to approve that exact file. Your order goes into production and a signed copy is kept with your order.
+4. Something to change? Press **Ask for changes**, say what to change and press **Send the changes**. We send a new proof.
+
+## Your account and orders {#account}
+> blurb: Sign in with a link by email.
+
+1. Open Your account, type your **Email** and press **Sign in**. Open the link we email you.
+2. **Your orders** lists every order. Open one to see its status, its proofs and its tracking number once it ships.
+
+## If something goes wrong {#trouble}
+> kind: reference
+
+| What you see | What to do |
+| --- | --- |
+| "Please upload a design, add text, or add clipart first." | Add your design before adding to the cart |
+| "We could not start the payment" | Wait a minute and press **Continue to payment** again |
+| "We are waiting for your payment to finish" | Keep the page open; it updates when the payment is done |
+| "That sign-in link has expired or was already used" | Ask for a new one on the sign-in page |
+| "You seem to be offline" | Check your connection; what you typed is kept |
+| Your quote was withdrawn | Ask us for a new one, or reply to our email |

@@ -1,0 +1,78 @@
+{
+  "slug": "money-basics",
+  "title": "Money basics",
+  "blurb": "Payments come from the provider; prices and limits are settings.",
+  "lessons": [
+    {
+      "title": "Payments",
+      "scenes": [
+        {
+          "caption": "Customers pay on a secure page run by the payment provider. We never see a card number.",
+          "points": [
+            "Paid and Refunded come from the provider"
+          ]
+        }
+      ]
+    },
+    {
+      "title": "Settings in cents",
+      "scenes": [
+        {
+          "caption": "Prices, shipping and limits are settings an Admin changes, never constants in code. Money in settings is in cents: 2500 is $25.00."
+        }
+      ]
+    }
+  ],
+  "questions": [
+    {
+      "prompt": "Who sees the customer's card number?",
+      "options": [
+        "Nobody at Zillions: the provider's page takes it",
+        "Finance",
+        "Admins"
+      ],
+      "answer": 0,
+      "explain": "Payment runs on the provider's secure page."
+    },
+    {
+      "prompt": "A setting says 2500. How much is that?",
+      "options": [
+        "$2,500.00",
+        "$25.00",
+        "$250.00"
+      ],
+      "answer": 1,
+      "explain": "Money in settings is in cents."
+    },
+    {
+      "prompt": "Where does a Refunded state come from?",
+      "options": [
+        "A staff member's click",
+        "The customer's email",
+        "The payment provider"
+      ],
+      "answer": 2,
+      "explain": "Money states are never set by hand."
+    },
+    {
+      "prompt": "Where is the free shipping threshold changed?",
+      "options": [
+        "Settings, by an Admin",
+        "In the code",
+        "On each order"
+      ],
+      "answer": 0,
+      "explain": "Values an Admin may change live in Settings."
+    },
+    {
+      "prompt": "Where does Finance see what a customer paid?",
+      "options": [
+        "Visitors",
+        "Customers, with their orders and paid total",
+        "Search"
+      ],
+      "answer": 1,
+      "explain": "Customers shows each person's orders and what they paid."
+    }
+  ]
+}

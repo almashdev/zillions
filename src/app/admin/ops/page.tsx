@@ -27,14 +27,14 @@ export default async function AdminOps() {
       </Card>
       <Card title="Reports from the server" aside={<span className="small muted">Database schema {String(d.schema).padStart(4, "0")}</span>}>
         {d.heartbeats.length === 0 ? <p className="small muted">No report yet. The server sends them once it is set up (docs/hosting).</p> : (
-          <div className="ad-scroll"><table className="ad-table"><thead><tr><th>Report</th><th>State</th><th>Last</th><th>Detail</th></tr></thead>
+          <div className="ad-scroll" tabIndex={0}><table className="ad-table"><thead><tr><th>Report</th><th>State</th><th>Last</th><th>Detail</th></tr></thead>
             <tbody>{d.heartbeats.map((h) => <tr key={h.name}><td>{NAME[h.name] ?? h.name}</td><td><Badge s={h.ok ? "ok" : "failed"} /></td><td>{when(h.at)}</td>
               <td>{Object.entries(h.detail).map(([k, v]) => `${k.replace(/_/g, " ")}: ${String(v)}`).join(", ")}</td></tr>)}</tbody></table></div>
         )}
       </Card>
       <Card title="Usage by day">
         {d.usage.length === 0 ? <p className="small muted">The first day is recorded tonight.</p> : (
-          <div className="ad-scroll"><table className="ad-table"><thead><tr><th>Day</th><th className="num">Orders</th><th className="num">Paid</th><th className="num">Leads</th><th className="num">Visitors</th><th className="num">Emails</th><th className="num">Texts</th><th className="num">Database</th></tr></thead>
+          <div className="ad-scroll" tabIndex={0}><table className="ad-table"><thead><tr><th>Day</th><th className="num">Orders</th><th className="num">Paid</th><th className="num">Leads</th><th className="num">Visitors</th><th className="num">Emails</th><th className="num">Texts</th><th className="num">Database</th></tr></thead>
             <tbody>{d.usage.map((u) => <tr key={u.day}><td>{u.day}</td><td className="num">{u.orders}</td><td className="num">{cad(u.paid_cents)}</td><td className="num">{u.leads}</td><td className="num">{u.visitors}</td><td className="num">{u.emails_sent}</td><td className="num">{u.texts_sent}</td><td className="num">{mb(u.db_bytes)}</td></tr>)}</tbody></table></div>
         )}
       </Card>

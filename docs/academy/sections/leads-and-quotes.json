@@ -1,0 +1,99 @@
+{
+  "slug": "leads-and-quotes",
+  "title": "Leads and quotes",
+  "blurb": "Take the lead, make the quote, send it.",
+  "lessons": [
+    {
+      "title": "Leads",
+      "scenes": [
+        {
+          "caption": "Every quote request, contact message, print shop application and game claim is a lead. Take this lead makes it yours.",
+          "points": [
+            "No owner after 10 minutes: an alert to all staff",
+            "After 24 hours: an email to the team inbox"
+          ]
+        },
+        {
+          "caption": "Set the status: new, contacted, won, lost or spam, and add a note of what was said."
+        }
+      ]
+    },
+    {
+      "title": "Quotes",
+      "scenes": [
+        {
+          "caption": "Make a quote from the lead: one line per item with the method, pieces, price each and setup fee. Save the draft, check the total, then Send to the customer.",
+          "points": [
+            "Open 14 days unless you change it",
+            "One reminder 3 days before the end"
+          ]
+        },
+        {
+          "caption": "A sent quote cannot be changed: withdraw it and make a new one. Shipping and tax are added when the customer approves."
+        }
+      ]
+    }
+  ],
+  "questions": [
+    {
+      "prompt": "A lead has no owner. What do you press to make it yours?",
+      "options": [
+        "Assign",
+        "Take this lead",
+        "Make a quote"
+      ],
+      "answer": 1,
+      "explain": "Taking it clears the waiting alert for everyone."
+    },
+    {
+      "prompt": "When is the quote email sent?",
+      "options": [
+        "When you save the draft",
+        "When you add the first line",
+        "Only when you press Send to the customer"
+      ],
+      "answer": 2,
+      "explain": "Nothing is sent before you press Send."
+    },
+    {
+      "prompt": "A customer wants a change to a sent quote. What do you do?",
+      "options": [
+        "Withdraw the quote and make a new one",
+        "Edit the sent quote",
+        "Tell them to pay anyway"
+      ],
+      "answer": 0,
+      "explain": "A sent quote cannot be changed."
+    },
+    {
+      "prompt": "How long does a quote stay open unless you change it?",
+      "options": [
+        "3 days",
+        "14 days",
+        "30 days"
+      ],
+      "answer": 1,
+      "explain": "The default is a setting: 14 days, with a reminder 3 days before the end."
+    },
+    {
+      "prompt": "Are shipping and tax part of the quote lines?",
+      "options": [
+        "Yes, always",
+        "Only for rush orders",
+        "No, they are added for the customer's province when they approve"
+      ],
+      "answer": 2,
+      "explain": "The customer sees them before paying."
+    },
+    {
+      "prompt": "The customer approved the quote. What happens to the lead?",
+      "options": [
+        "It is marked won and an order waits for payment",
+        "It is deleted",
+        "Nothing"
+      ],
+      "answer": 0,
+      "explain": "An order is made at the quoted prices."
+    }
+  ]
+}

@@ -1,0 +1,95 @@
+{
+  "slug": "texts-and-the-line",
+  "title": "Texts and the shared line",
+  "blurb": "Your name, never the business name; quiet hours and limits.",
+  "lessons": [
+    {
+      "title": "Texts",
+      "scenes": [
+        {
+          "caption": "Texts go out through the Almash shared line and are signed with your first name. Never add the business name.",
+          "points": [
+            "At most 3 a day to one number",
+            "No texts from 21:00 to 09:00"
+          ]
+        },
+        {
+          "caption": "Only an open lead or an open order can be texted."
+        }
+      ]
+    },
+    {
+      "title": "STOP and calls",
+      "scenes": [
+        {
+          "caption": "A customer who replied STOP still gets texts about an open order, and never gets offers."
+        },
+        {
+          "caption": "Call on a lead you own opens the call in the Almash hub, from the shared number. Greet with your own name."
+        }
+      ]
+    }
+  ],
+  "questions": [
+    {
+      "prompt": "How is a text signed?",
+      "options": [
+        "With your first name",
+        "With \"Zillions\"",
+        "Not at all"
+      ],
+      "answer": 0,
+      "explain": "The shared line never uses a business name."
+    },
+    {
+      "prompt": "A text shows Held at 22:00. What is wrong?",
+      "options": [
+        "The number is blocked",
+        "Nothing: it is night for the customer",
+        "The text failed"
+      ],
+      "answer": 1,
+      "explain": "Texts wait for quiet hours to end."
+    },
+    {
+      "prompt": "Can you text a lead marked lost?",
+      "options": [
+        "Yes",
+        "Only once",
+        "No, only open leads and orders"
+      ],
+      "answer": 2,
+      "explain": "Closed records cannot be texted."
+    },
+    {
+      "prompt": "A customer replied STOP. Can they still get a text about their open order?",
+      "options": [
+        "Yes",
+        "No",
+        "Only by email"
+      ],
+      "answer": 0,
+      "explain": "STOP ends offers, not messages about their order."
+    },
+    {
+      "prompt": "How many texts a day may go to one number?",
+      "options": [
+        "10",
+        "3",
+        "No limit"
+      ],
+      "answer": 1,
+      "explain": "An Admin can change the limit in Settings."
+    },
+    {
+      "prompt": "How do you greet someone on a call from the hub?",
+      "options": [
+        "With \"Zillions, hello\"",
+        "With the owner's name",
+        "With your own name"
+      ],
+      "answer": 2,
+      "explain": "One line serves several businesses."
+    }
+  ]
+}

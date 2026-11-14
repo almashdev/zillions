@@ -45,7 +45,7 @@ export function QuoteAnswer({ token, name, provinces, payOnly = false }: { token
   const primary = "h-12 px-8 bg-brand-red text-white font-subheading font-semibold uppercase tracking-widest text-sm disabled:opacity-60";
   if (declined) return <p className="font-body" role="status">Thank you for telling us. The quote is closed. You can ask for a new one at any time.</p>;
   if (payOnly) return (
-    <form onSubmit={approve} className="flex flex-col gap-3">
+    <form translate="no" onSubmit={approve} className="flex flex-col gap-3">
       <p className="font-body" role="status">You approved this quote. The order is waiting for payment.</p>
       <Problems result={result} />
       <div><button type="submit" disabled={busy} className={primary}>{busy ? "Opening" : "Pay now"}</button></div>
@@ -53,7 +53,7 @@ export function QuoteAnswer({ token, name, provinces, payOnly = false }: { token
   );
   return (
     <>
-      <form noValidate onSubmit={approve} className="flex flex-col gap-4">
+      <form translate="no" noValidate onSubmit={approve} className="flex flex-col gap-4">
         <h2 className="text-2xl">Approve and pay</h2>
         <p className="font-body text-sm">Tell us where to ship. Shipping and tax are added for your province, then you pay on a secure payment page.</p>
         <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">

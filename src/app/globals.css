@@ -64,3 +64,15 @@
 .post-body ul { @apply list-disc pl-6 mb-4; }
 .post-body ol { @apply list-decimal pl-6 mb-4; }
 .post-body a { @apply underline underline-offset-2 text-brand-red; }
+
+/* Phone net (ported from the reference platform's Release 46). At 375 and 320 px: every dialog and panel (the prize game, the proof
+   sign-off) stays inside the screen and its safe area, a long word, number or link wraps instead of running past the
+   sides, and the staff menu wraps with each label inside its own line. */
+dialog, [role="dialog"] { max-width: calc(100vw - 1rem - env(safe-area-inset-left, 0px) - env(safe-area-inset-right, 0px)); }
+@media (max-width: 47.99rem) {
+  dialog, [role="dialog"] { overflow-wrap: anywhere; }
+  :is(dialog, [role="dialog"]) :is(h1, h2, h3, p, li, label, legend, dd, dt) { min-width: 0; }
+  nav[aria-label="Staff"] a { overflow-wrap: anywhere; }
+  .zil-portal { padding-left: max(1rem, env(safe-area-inset-left, 0px)); padding-right: max(1rem, env(safe-area-inset-right, 0px)); }
+  .zil-portal :is(td, th, dd, p, li) { overflow-wrap: anywhere; }
+}

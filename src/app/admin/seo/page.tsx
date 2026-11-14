@@ -34,13 +34,13 @@ export default async function AdminSeo({ searchParams }: { searchParams: Promise
       {l.last_sync_at && <Tiles items={[{ k: "Clicks", v: String(l.clicks) }, { k: "Times shown", v: String(l.impressions) }, { k: "Click rate", v: l.ctr === null ? "" : `${(l.ctr * 100).toFixed(1)}%` }, { k: "Average position", v: n1(l.position) }]} />}
       <Card title="Pages">
         {d.pages.length === 0 ? <p className="small muted">No figures yet.</p> : (
-          <div className="ad-scroll"><table className="ad-table"><thead><tr><th>Page</th><th className="num">Clicks</th><th className="num">Shown</th><th className="num">Position</th></tr></thead>
+          <div className="ad-scroll" tabIndex={0}><table className="ad-table"><thead><tr><th>Page</th><th className="num">Clicks</th><th className="num">Shown</th><th className="num">Position</th></tr></thead>
             <tbody>{d.pages.map((p) => <tr key={p.path}><td>{p.path}</td><td className="num">{p.clicks}</td><td className="num">{p.impressions}</td><td className="num">{n1(p.position)}</td></tr>)}</tbody></table></div>
         )}
       </Card>
       <Card title="Searches">
         {d.queries.length === 0 ? <p className="small muted">No figures yet.</p> : (
-          <div className="ad-scroll"><table className="ad-table"><thead><tr><th>Search</th><th className="num">Clicks</th><th className="num">Shown</th></tr></thead>
+          <div className="ad-scroll" tabIndex={0}><table className="ad-table"><thead><tr><th>Search</th><th className="num">Clicks</th><th className="num">Shown</th></tr></thead>
             <tbody>{d.queries.map((q) => <tr key={q.query}><td>{q.query}</td><td className="num">{q.clicks}</td><td className="num">{q.impressions}</td></tr>)}</tbody></table></div>
         )}
       </Card>

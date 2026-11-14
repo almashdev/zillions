@@ -1,0 +1,86 @@
+{
+  "slug": "portal-basics",
+  "title": "The staff portal",
+  "blurb": "Sign in, Today, your menu and your role.",
+  "lessons": [
+    {
+      "title": "Sign in and Today",
+      "scenes": [
+        {
+          "caption": "You sign in through the Almash hub with your two steps, and land on Today: what needs you now.",
+          "points": [
+            "Lists are newest first",
+            "They update by themselves"
+          ]
+        },
+        {
+          "caption": "Your menu shows what your role uses. Admins also have Settings, Search, Server and the Audit log."
+        }
+      ]
+    },
+    {
+      "title": "Your role",
+      "scenes": [
+        {
+          "caption": "Sales work leads and quotes; Support answers customers; Production makes and ships orders; Finance reads what was paid.",
+          "points": [
+            "Every role can add notes",
+            "The database checks every action"
+          ]
+        }
+      ]
+    }
+  ],
+  "questions": [
+    {
+      "prompt": "Where do you sign in to the Zillions staff portal?",
+      "options": [
+        "On the customer sign-in page",
+        "Through the Almash hub",
+        "With a shared password"
+      ],
+      "answer": 1,
+      "explain": "Staff sign in once at the hub, with the second step."
+    },
+    {
+      "prompt": "In what order are lists shown?",
+      "options": [
+        "Oldest first",
+        "By name",
+        "Newest first"
+      ],
+      "answer": 2,
+      "explain": "New items land at the top and lists update by themselves."
+    },
+    {
+      "prompt": "Who may add a note to an order?",
+      "options": [
+        "Every role",
+        "Only Admins",
+        "Only Production"
+      ],
+      "answer": 0,
+      "explain": "Notes are for everyone; moves are by role."
+    },
+    {
+      "prompt": "A step you try is refused. Where is the reason?",
+      "options": [
+        "In your email",
+        "Beside the button",
+        "Nowhere"
+      ],
+      "answer": 1,
+      "explain": "Refusals are shown in plain words next to the button."
+    },
+    {
+      "prompt": "Which role mostly makes and ships orders?",
+      "options": [
+        "Sales",
+        "Finance",
+        "Production"
+      ],
+      "answer": 2,
+      "explain": "Production and Admin move orders along."
+    }
+  ]
+}
