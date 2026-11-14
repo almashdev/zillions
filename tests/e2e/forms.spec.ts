@@ -1,4 +1,5 @@
 import { expect, test } from '@playwright/test';
+import { alertOf } from './helpers';
 
 // A form that cannot send lists what is missing beside the send button and keeps what was typed.
 test('the contact form lists what is missing and keeps what was typed', async ({ page }) => {
@@ -7,7 +8,7 @@ test('the contact form lists what is missing and keeps what was typed', async ({
   const message = form.locator('textarea').first();
   await message.fill('A question about hoodies for a team of twelve.');
   await form.locator('button[type="submit"]').click();
-  await expect(page.getByRole('alert').first()).toBeVisible();
+  await expect(alertOf(page).first()).toBeVisible();
   await expect(message).toHaveValue('A question about hoodies for a team of twelve.');
 });
 

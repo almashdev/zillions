@@ -1,5 +1,5 @@
 import { expect, test } from '@playwright/test';
-import { checkPage, signInAs } from './helpers';
+import { alertOf, checkPage, signInAs } from './helpers';
 
 // R2 acceptance: request a quote, staff sends it, the customer approves and pays by the link, staff see each step.
 test('a quote request becomes a staff quote, which the customer approves and pays', async ({ page, request, browser }) => {
@@ -32,7 +32,7 @@ test('a quote request becomes a staff quote, which the customer approves and pay
   await customer.goto(base + link);
   await checkPage(customer, 'customer quote page');
   await customer.getByRole('button', { name: 'Approve and pay' }).click();
-  await expect(customer.getByRole('alert')).toContainText('the street address');
+  await expect(alertOf(customer)).toContainText('the street address');
   await customer.getByLabel('Street address').fill('100 Example St');
   await customer.getByLabel('City').fill('Toronto');
   await customer.getByLabel('Postal code').fill('M5V 2T6');
