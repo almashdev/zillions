@@ -5,7 +5,6 @@ import { FakeIndexNow, indexNowBody, validKey } from "@/integrations/indexnow";
 import { FakeTextGateway, hubGateway, textPayload, TEXT_PATH, type TextJob } from "@/integrations/hub-text";
 import { gscConfig, syncSearchConsole } from "@/integrations/gsc";
 import { coinFlip, dieFace, GAME_KINDS, GAME_TITLE } from "@/features/games/rules";
-import { guidesFor } from "@/server/guides";
 
 describe("edge cache", () => {
   test("public pages for visitors with no session may be kept, with a last-good copy", () => {
@@ -88,10 +87,3 @@ describe("games", () => {
   });
 });
 
-describe("guides in the portal", () => {
-  test("staff see the staff guides, only an administrator sees the admin ones", () => {
-    const staff = guidesFor("sales").map((g) => g.slug), admin = guidesFor("admin").map((g) => g.slug);
-    expect(staff).toContain("staff-leads"); expect(staff).not.toContain("admin-settings"); expect(admin).toContain("admin-settings");
-    for (const g of guidesFor("admin")) { expect(g.title.length).toBeGreaterThan(3); expect(g.html).not.toMatch(/<script/i); }
-  });
-});

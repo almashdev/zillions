@@ -1,0 +1,30 @@
+[
+  {
+    "id": "r2",
+    "title": "R2: Quotes, order flow and customer portal",
+    "date": "2026-11-13",
+    "summary": "Date started: 2026-11-13. State: part 1 built and checked locally; not deployed.",
+    "points": [
+      "Sales, Support and Admin make a quote from a lead: lines with the item, print method, pieces, price each and setup fee, a discount, a note, and how long it stays open (14 days unless changed).",
+      "The customer gets a link by email, sees the quote, and approves it with a shipping address. Shipping and tax are added for the province and the customer pays on the same hosted payment page as a...",
+      "An approved quote that was not paid can be reopened from the same link (\"Pay now\").",
+      "The customer can decline with a reason. Sales see the reason on the quote and on the lead.",
+      "One reminder goes 3 days before the last day. An expired quote tells the customer and puts the lead back in the list as new, with its history.",
+      "Staff: a Quotes list with filters, the quote page (state, when it was opened, the order it became), quotes on the lead page."
+    ]
+  },
+  {
+    "id": "r1",
+    "title": "R1: Storefront MVP on the new platform",
+    "date": "2026-11-13",
+    "summary": "Date: 2026-11-13. State: built and checked locally; not deployed (the server and GitHub are not connected yet).",
+    "points": [
+      "Hosting (2026-11-13): no Vercel and no Cloudflare Workers. Next.js standalone in a container on the Almash server behind Caddy; Cloudflare is DNS and proxy only. docs/hosting/README.md.",
+      "Every email is in the Zillions theme. No other brand's name, colour or logo is in any template (unit test).",
+      "Careers show only Zillions roles from the Almash hub feed; Apply opens the central application. No pay figures in the repository.",
+      "Shared phone line: this site holds no phone key and no number of its own; it answers the hub's lookup by number.",
+      "Discount game for lead capture, ported with the same rules.",
+      "The existing site moved into the platform layout on Next.js 16, with its pages, designer, pricing engine, cart, bundles, method pages and print shop page kept."
+    ]
+  }
+]

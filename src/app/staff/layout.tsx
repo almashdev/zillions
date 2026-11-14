@@ -2,7 +2,9 @@ import type { Metadata } from "next";
 import Link from "next/link";
 import { headers } from "next/headers";
 import { redirect } from "next/navigation";
+import { gateAllows } from "@almash/kit/learn";
 import { currentStaff } from "@/server/session";
+import { learn, LEARN } from "@/features/learn/server";
 import "@almash/kit/ui/tokens.css";
 import "@almash/kit/ui/ui-kit.css";
 import "@/features/staff/portal.css";
@@ -16,7 +18,9 @@ export default async function StaffLayout({ children }: { children: React.ReactN
   if (path === "/staff/no-access" || path === "/staff/break-glass") return <>{children}</>;
   const staff = await currentStaff();
   if (!staff) redirect(`/sso/start?next=${encodeURIComponent(path)}`);
-  const nav = [["/staff", "Today"], ["/staff/orders", "Orders"], ["/staff/leads", "Leads"], ["/staff/quotes", "Quotes"], ["/staff/customers", "Customers"], ["/staff/visitors", "Visitors"], ["/staff/guides", "Guides"], ...(staff.role === "admin" ? [["/admin/settings", "Settings"], ["/admin/seo", "Search"], ["/admin/ops", "Server"], ["/admin/audit", "Audit log"]] : [])] as const;
+  // the academy gate (off unless an Admin turns it on): until their path is passed, only the academy and the guide open
+  if (!gateAllows(path, LEARN) && (await learn.gate(staff.id).catch(() => null))?.blocked) redirect(LEARN.academy);
+  const nav = [["/staff", "Today"], ["/staff/orders", "Orders"], ["/staff/leads", "Leads"], ["/staff/quotes", "Quotes"], ["/staff/customers", "Customers"], ["/staff/visitors", "Visitors"], ["/staff/guides", "Guides"], ["/staff/academy", "Academy"], ...(staff.role === "admin" ? [["/admin/settings", "Settings"], ["/admin/academy", "Academy setup"], ["/admin/deck", "Investor deck"], ["/admin/seo", "Search"], ["/admin/ops", "Server"], ["/admin/audit", "Audit log"]] : [])] as const;
   return (
     <div className="min-h-screen bg-brand-grey">
       <header className="bg-brand-black text-white">
