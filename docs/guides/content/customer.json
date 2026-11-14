@@ -1,0 +1,19 @@
+{
+  "portal": "customer",
+  "title": "Customer guide",
+  "blurb": "Design, order and track your merch.",
+  "audience": [
+    "public"
+  ],
+  "sort": 10,
+  "sections": [
+    {
+      "slug": "getting-started",
+      "kind": "start",
+      "title": "Getting started",
+      "blurb": "",
+      "body_md": "This guide is being written. Its chapters will show here.",
+      "html": "<p class=\"gd-p\">This guide is being written. Its chapters will show here.</p>"
+    }
+  ]
+}

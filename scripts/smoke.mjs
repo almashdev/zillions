@@ -201,8 +201,9 @@ try {
 
   // ---- the rest of R1: kit portal pages, guides, texts box, server reports, search, edge cache, emergency sign-in
   const guidesPage = await (await get('/staff/guides')).text();
-  check('the guides list shows the staff guides', guidesPage.includes('Leads (Staff portal)') && guidesPage.includes('/staff/guides/staff-texts'));
-  check('a guide opens', (await (await get('/staff/guides/staff-leads')).text()).includes('Take a lead'));
+  check('the guide shows the staff guide with its sections', guidesPage.includes('Zillions staff guide') && guidesPage.includes('id="leads"') && guidesPage.includes('Take a lead'));
+  check('the admin guide is a tab for an administrator', (await (await get('/staff/guides?portal=admin')).text()).includes('Emergency sign-in'));
+  for (const p of ['/staff/academy', '/admin/academy', '/admin/deck']) { const r = await get(p); check(`${p} opens`, r.status === 200 && (await r.text()).includes('<h1'), String(r.status)); }
   check('the lead page offers a text through the shared line', (await (await get(`/staff/leads/${leadId}`)).text()).includes('Send text'));
   check('the text job runs with the test gateway', (await tick('texts')).ok);
   const beat = (body, auth = `Bearer ${TICK}`) => fetch(`${BASE}/api/ops/heartbeat`, { method: 'POST', headers: { authorization: auth, 'content-type': 'application/json' }, body: JSON.stringify(body) });

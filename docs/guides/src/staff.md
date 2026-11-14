@@ -1,0 +1,113 @@
+---
+title: Zillions staff guide
+blurb: Orders, quotes, leads, customers and texts, step by step.
+audience: staff
+sort: 1
+---
+## Orders {#orders}
+Who: every staff role reads orders. Production and Admin move them.
+
+### See new orders
+
+Open **Orders**. The list is newest first and updates by itself: a paid order appears within two seconds. "All paid" hides checkouts that were started and never paid; choose **Waiting for payment** to see those.
+
+### Move an order along
+
+1. Open the order.
+2. Under **Move the order**, press the next step: **Mark in production**, then **Mark shipped** (type the tracking number first), then **Mark delivered**.
+3. The step is saved with your name and the time under **Notes and history**.
+
+An order moves one step at a time. If a step is refused, the message beside the button says why.
+
+Paid and Refunded are never set by hand: they come from the payment provider.
+
+### Add a note
+
+Type it under **Notes and history** and press **Add note**. Every role can add notes.
+
+## Quotes {#quotes}
+A quote is our price for a lead's request. Sales, Support and Admin can make one.
+
+### Make and send a quote
+
+1. Open the lead and press **Make a quote**.
+2. Add a line for each item: what it is, the print method, the pieces, the price each and the setup fee if there is one.
+3. Add a discount if you agreed one, set how many days the quote stays open (14 unless you change it) and write a note if it helps.
+4. Press **Save the draft**. Check the total, then press **Send to the customer**.
+
+The customer gets an email with a link. Nothing is sent before you press Send. A lead has one open quote at a time.
+
+### What happens next
+
+- **Opened**: the quote page shows when the customer first opened the link.
+- **Approved**: the customer entered a shipping address. An order is made at the quoted prices and waits for payment. You get an alert, and the lead is marked won.
+- **Declined**: the customer said no. Their reason is on the quote and on the lead.
+- **No answer**: one reminder goes 3 days before the last day. On the last day the quote expires and the lead comes back to the list as new, with the history.
+
+### Change or cancel
+
+- A draft can be changed. A sent quote cannot: press **Withdraw the quote**, then make a new one.
+- **Send the email again** sends the same link again.
+
+Shipping and tax are not part of the quote. They are added for the customer's province when they approve.
+
+## Leads {#leads}
+Every quote request, contact message, print shop application and discount game claim is a lead.
+
+### Take a lead
+
+1. Open **Leads**. Leads with **No owner** are waiting.
+2. Open the lead and press **Take this lead**. It is yours, and the "waiting for an owner" alert clears for everyone.
+
+A lead with no owner raises an alert for all staff after 10 minutes and an email to the team inbox after 24 hours. An Admin can change both times in **Settings** (the lead settings).
+
+### Work a lead
+
+- **Assign**: give it to a teammate.
+- **Set status**: new, contacted, won, lost or spam.
+- **Add note**: what was said and what happens next. Notes show newest first with your name.
+
+### Visitors
+
+**Visitors** shows who is on the site in the last 30 minutes, the page they are on and an intent score (a product page is 3, the cart 8, the quote form 10, checkout 15). A score of 15 or more is in red. Visitors are not named.
+
+## Customers {#customers}
+**Customers** lists everyone who ordered, signed in or was imported, newest first, with their orders and what they paid.
+
+### Find someone
+
+Type part of a name, an email address or a phone number and press **Search**.
+
+### Import a list (Admin)
+
+1. Save the list as a CSV file. The first row names the columns: `email` (needed), `name` (or `first name` and `last name`), `phone`, `notes`.
+2. In **Import customers**, choose the file or paste the rows, and press **Import**.
+3. The answer says how many were new, how many were already known and which rows were skipped (no valid email).
+
+At most 2,000 people a time. A person already in the list keeps their name and phone; only empty fields are filled.
+
+Importing does not add anyone to marketing. Only a person who ticked the box themselves gets offers.
+
+## Text a customer {#texts}
+You can text the person of an open lead or the customer of an open order. Texts go out through the Almash shared phone line.
+
+### Send a text
+
+1. Open the lead or the order.
+2. In **Text**, write the message and press **Send text**.
+3. The text is signed with your first name. Do not add the business name: the shared line never uses one.
+
+The number comes from the record. If the box says there is no mobile number, add the number by asking the customer to reply to an email, or call them.
+
+### What the states mean
+
+- Queued: waiting to go, usually under a minute.
+- Sent: the phone line accepted it.
+- Held: it is night for the customer (no texts from 21:00 to 09:00) or the line is holding it. Nothing is wrong.
+- Failed: the number cannot get texts. Use email.
+
+### Limits
+
+- At most 3 texts a day to one number. An Admin can change this in **Settings** (the texts settings).
+- A closed lead (won, lost, spam) or a finished order cannot be texted.
+- A customer who replied STOP still gets texts about an open order, and never gets offers.
