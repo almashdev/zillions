@@ -5,11 +5,12 @@ import { QuoteAnswer } from "@/features/quotes/QuoteAnswer";
 import { cad } from "@/features/orders/OrderSummary";
 import { quoteByToken } from "@/server/quotes";
 import { siteData } from "@/server/settings";
+import { longDay } from "@/lib/clock";
 
 export const metadata: Metadata = { title: "Your quote", robots: { index: false, follow: false } };
 export const dynamic = "force-dynamic";
 const METHOD: Record<string, string> = { screen_print: "Screen printing", embroidery: "Embroidery", dtf: "DTF transfer", dtg: "DTG print" };
-const day = (iso: string | null) => (iso ? new Intl.DateTimeFormat("en-CA", { dateStyle: "long", timeZone: "America/Toronto" }).format(new Date(iso)) : "");
+const day = (iso: string | null) => (iso ? longDay(iso) : "");
 
 // The customer's page of a staff quote, opened by the link in the email. Only the person with the link sees it.
 export default async function QuotePage({ params }: { params: Promise<{ token: string }> }) {

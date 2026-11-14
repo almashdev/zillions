@@ -71,7 +71,7 @@ export function CheckoutForm({ provinces }: { provinces: Array<{ code: string; n
   }
 
   return (
-    <form noValidate onSubmit={pay} className="grid grid-cols-1 lg:grid-cols-3 gap-10">
+    <form noValidate onSubmit={pay} translate="no" className="grid grid-cols-1 lg:grid-cols-3 gap-10">
       <div className="lg:col-span-2 flex flex-col gap-4">
         <h2 className="text-2xl">Contact</h2>
         <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">

@@ -31,7 +31,7 @@ export default async function StaffQuote({ params }: { params: Promise<{ id: str
             <Card title="Change the draft"><QuoteForm id={q.id} defaults={{ valid_days: q.valid_days }} initial={{ lines: q.lines, discount_cents: q.discount_cents, valid_days: q.valid_days, note: q.note, speed_tier: q.speed_tier }} /></Card>
           ) : (
             <Card title="Lines">
-              <div className="ad-scroll"><table className="ad-table"><thead><tr><th>Item</th><th>Method</th><th className="num">Pieces</th><th className="num">Each</th><th className="num">Setup</th><th className="num">Total</th></tr></thead>
+              <div className="ad-scroll" tabIndex={0}><table className="ad-table"><thead><tr><th>Item</th><th>Method</th><th className="num">Pieces</th><th className="num">Each</th><th className="num">Setup</th><th className="num">Total</th></tr></thead>
                 <tbody>{q.lines.map((l, i) => <tr key={i}><td>{l.description}</td><td>{METHOD[l.print_method] ?? l.print_method}</td><td className="num">{l.quantity}</td><td className="num">{cad(l.unit_cents)}</td><td className="num">{cad(l.setup_cents)}</td><td className="num">{cad(l.line_total_cents)}</td></tr>)}</tbody></table></div>
               {q.note && <p className="small mt-3"><strong>Note to the customer:</strong> {q.note}</p>}
             </Card>

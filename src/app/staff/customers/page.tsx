@@ -18,7 +18,7 @@ export default async function StaffCustomers({ searchParams }: { searchParams: P
         <button className="h-11 px-4 self-end border border-brand-black font-subheading font-semibold uppercase tracking-widest text-xs">Search</button>
       </form>
       {r.rows.length === 0 ? <p className="ad-empty mb-6">{q ? "Nobody matches that search." : "No customers yet."}</p> : (
-        <div className="ad-scroll mb-6"><table className="ad-table" data-testid="customers">
+        <div className="ad-scroll mb-6" tabIndex={0}><table className="ad-table" data-testid="customers">
           <thead><tr><th>Name</th><th>Email</th><th>Phone</th><th className="num">Orders</th><th className="num">Paid</th><th>Last order</th><th>Since</th><th>Notes</th></tr></thead>
           <tbody>{r.rows.map((c) => (
             <tr key={c.id}><td>{c.name ?? ""} {c.imported && <Badge s="imported">Imported</Badge>}</td><td>{c.email}</td><td>{c.phone ?? ""}</td><td className="num">{c.orders}</td><td className="num">{cad(c.paid_cents)}</td>

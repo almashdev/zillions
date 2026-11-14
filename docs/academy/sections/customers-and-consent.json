@@ -1,0 +1,81 @@
+{
+  "slug": "customers-and-consent",
+  "title": "Customers and consent",
+  "blurb": "Find people; never add anyone to marketing yourself.",
+  "lessons": [
+    {
+      "title": "Customers",
+      "scenes": [
+        {
+          "caption": "Customers lists everyone who ordered, signed in or was imported, with their orders and what they paid. Search by name, email or phone."
+        }
+      ]
+    },
+    {
+      "title": "Consent",
+      "scenes": [
+        {
+          "caption": "Only a person who ticked the box themselves gets offers. Importing a list never adds anyone to marketing.",
+          "points": [
+            "Consent for Zillions never covers another business"
+          ]
+        },
+        {
+          "caption": "Visitors are never named: the list shows pages and an intent score."
+        }
+      ]
+    }
+  ],
+  "questions": [
+    {
+      "prompt": "An Admin imported a customer list. Do those people get offers?",
+      "options": [
+        "No, only people who ticked the box themselves",
+        "Yes",
+        "Only the new ones"
+      ],
+      "answer": 0,
+      "explain": "Importing never adds anyone to marketing."
+    },
+    {
+      "prompt": "How do you find a customer?",
+      "options": [
+        "Scroll the whole list",
+        "Search by part of a name, email or phone",
+        "Ask Finance"
+      ],
+      "answer": 1,
+      "explain": "The search covers all three."
+    },
+    {
+      "prompt": "Does Visitors show a visitor's name?",
+      "options": [
+        "Yes",
+        "Only for big orders",
+        "No"
+      ],
+      "answer": 2,
+      "explain": "Visitors are not named."
+    },
+    {
+      "prompt": "A visitor has an intent score of 15 or more. What does it suggest?",
+      "options": [
+        "They reached checkout and look ready to buy",
+        "They are a robot",
+        "They left"
+      ],
+      "answer": 0,
+      "explain": "Checkout scores 15; such visitors show in red."
+    },
+    {
+      "prompt": "Does consent given to another Almash business cover Zillions?",
+      "options": [
+        "Yes",
+        "No",
+        "Only for email"
+      ],
+      "answer": 1,
+      "explain": "Consent is per business."
+    }
+  ]
+}

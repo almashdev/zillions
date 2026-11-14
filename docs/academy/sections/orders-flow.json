@@ -1,0 +1,81 @@
+{
+  "slug": "orders-flow",
+  "title": "An order's steps",
+  "blurb": "From paid to delivered, one step at a time.",
+  "lessons": [
+    {
+      "title": "The steps",
+      "scenes": [
+        {
+          "caption": "A paid order moves one step at a time: in production, shipped (type the tracking number first), delivered.",
+          "points": [
+            "Each step is saved with your name and the time"
+          ]
+        },
+        {
+          "caption": "Paid and Refunded are never set by hand: they come from the payment provider."
+        }
+      ]
+    },
+    {
+      "title": "Waiting for payment",
+      "scenes": [
+        {
+          "caption": "All paid hides checkouts that were started and never paid. Choose Waiting for payment to see those."
+        }
+      ]
+    }
+  ],
+  "questions": [
+    {
+      "prompt": "Which step needs the tracking number first?",
+      "options": [
+        "Mark in production",
+        "Mark delivered",
+        "Mark shipped"
+      ],
+      "answer": 2,
+      "explain": "Type the tracking number, then press Mark shipped."
+    },
+    {
+      "prompt": "Can staff set an order to Paid by hand?",
+      "options": [
+        "No, it comes from the payment provider",
+        "Yes, any Admin",
+        "Yes, Finance"
+      ],
+      "answer": 0,
+      "explain": "Money states come only from the provider."
+    },
+    {
+      "prompt": "Can an order skip from paid straight to delivered?",
+      "options": [
+        "Yes",
+        "No, one step at a time",
+        "Only on rush orders"
+      ],
+      "answer": 1,
+      "explain": "Orders move one step at a time."
+    },
+    {
+      "prompt": "Where do you see checkouts that were never paid?",
+      "options": [
+        "Customers",
+        "Visitors",
+        "Orders, Waiting for payment"
+      ],
+      "answer": 2,
+      "explain": "All paid hides them by default."
+    },
+    {
+      "prompt": "Where is each move recorded?",
+      "options": [
+        "Notes and history, with your name and the time",
+        "Nowhere",
+        "Only in the email"
+      ],
+      "answer": 0,
+      "explain": "Every step is kept."
+    }
+  ]
+}
