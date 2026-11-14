@@ -4,6 +4,23 @@ blurb: Orders, quotes, leads, customers and texts, step by step.
 audience: staff
 sort: 1
 ---
+## Getting started {#getting-started}
+> kind: start
+> blurb: Sign in, read Today, know your menu.
+
+1. Open the Zillions staff portal. You are sent to the Almash hub to sign in with your two steps, then brought back.
+2. You land on **Today**: what needs you now.
+3. The menu: **Orders**, **Leads**, **Quotes**, **Customers**, **Visitors**, **Guides** and **Academy**. Admins also see **Settings**, **Academy setup**, **Investor deck**, **Search**, **Server** and **Audit log**.
+4. Press **Sign out** when you finish on a shared computer.
+
+| Role | Mostly works in |
+| --- | --- |
+| Sales | Leads, Quotes, Customers, Visitors |
+| Support | Leads, Quotes, Orders, texts to customers |
+| Production | Orders: proofs, production, shipping |
+| Finance | Orders and Customers (what was paid) |
+| Admin | Everything, plus Settings |
+
 ## Orders {#orders}
 Who: every staff role reads orders. Production and Admin move them.
 
@@ -111,3 +128,32 @@ The number comes from the record. If the box says there is no mobile number, add
 - At most 3 texts a day to one number. An Admin can change this in **Settings** (the texts settings).
 - A closed lead (won, lost, spam) or a finished order cannot be texted.
 - A customer who replied STOP still gets texts about an open order, and never gets offers.
+
+## Artwork proofs {#proofs}
+Who: Production, Support and Admin send proofs; the customer approves them.
+
+### Send a proof
+
+1. Open the order. Under **Artwork proofs**, choose the **Proof file** (PNG, JPEG or PDF, up to 25 MB).
+2. Write a **Note to the customer** if it helps, then press **Send proof**.
+3. The customer gets an email and either approves that exact file by e-signature or asks for changes.
+
+### What happens next
+
+- **Approved**: a signed copy is kept with the order, and a paid order goes into production.
+- **You asked for changes**: read what they wrote, fix the artwork and send a new proof. The old one is marked replaced by a newer proof.
+
+## If something goes wrong {#trouble}
+> kind: reference
+> blurb: Quick answers to the usual problems.
+
+| What you see | What to do |
+| --- | --- |
+| You cannot sign in | Sign in to the Almash hub first; ask an Admin if your account is locked |
+| A step on an order is refused | Read the message beside the button; orders move one step at a time |
+| You cannot send a quote | A lead has one open quote at a time; withdraw the old one first |
+| The text box says there is no mobile number | Email the customer or call them |
+| A text shows Held | It is night for the customer or the line is holding it; it goes in the morning |
+| A text shows Failed | The number cannot get texts; use email |
+| "The proof could not be sent" | Check the file is PNG, JPEG or PDF under 25 MB and try again |
+| A page shows an error after an update | It reloads once by itself; if it stays, reload the page |

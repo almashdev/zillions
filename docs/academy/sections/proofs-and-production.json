@@ -1,0 +1,82 @@
+{
+  "slug": "proofs-and-production",
+  "title": "Proofs and production",
+  "blurb": "The customer approves the exact file before we print.",
+  "lessons": [
+    {
+      "title": "Sending a proof",
+      "scenes": [
+        {
+          "caption": "On the order, choose the proof file (PNG, JPEG or PDF, up to 25 MB), add a note and press Send proof."
+        },
+        {
+          "caption": "The customer approves that exact file by e-signature, or asks for changes.",
+          "points": [
+            "Approved: a signed copy is kept",
+            "Changes: send a new proof"
+          ]
+        }
+      ]
+    },
+    {
+      "title": "Into production",
+      "scenes": [
+        {
+          "caption": "A paid order goes into production when its proof is approved. Nothing is printed from an unapproved proof."
+        }
+      ]
+    }
+  ],
+  "questions": [
+    {
+      "prompt": "Which file types can a proof be?",
+      "options": [
+        "PNG, JPEG or PDF",
+        "Any image",
+        "Only PDF"
+      ],
+      "answer": 0,
+      "explain": "Up to 25 MB."
+    },
+    {
+      "prompt": "What does the customer approve?",
+      "options": [
+        "The order in general",
+        "That exact proof file, by e-signature",
+        "The price only"
+      ],
+      "answer": 1,
+      "explain": "The signed copy is kept with the order."
+    },
+    {
+      "prompt": "The customer asked for changes. What do you do?",
+      "options": [
+        "Print the old proof",
+        "Cancel the order",
+        "Fix the artwork and send a new proof"
+      ],
+      "answer": 2,
+      "explain": "The old proof is marked replaced by a newer one."
+    },
+    {
+      "prompt": "When does a paid order go into production?",
+      "options": [
+        "When its proof is approved",
+        "As soon as it is paid",
+        "When it ships"
+      ],
+      "answer": 0,
+      "explain": "Approval comes first."
+    },
+    {
+      "prompt": "Where is the signed approval kept?",
+      "options": [
+        "In your inbox",
+        "With the order",
+        "Nowhere"
+      ],
+      "answer": 1,
+      "explain": "Anyone can find it later on the order."
+    }
+  ]
+}

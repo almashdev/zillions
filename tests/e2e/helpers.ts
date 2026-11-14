@@ -36,3 +36,16 @@ export async function linksOf(page: Page, keep: RegExp): Promise<string[]> {
   for (const h of hrefs) { try { const u = new URL(h); if (u.origin === origin && keep.test(u.pathname)) out.add(u.pathname + u.search); } catch { /* not an address */ } }
   return [...out];
 }
+
+/** No sideways scroll, and each label of the staff menu inside the screen and its own line (ported from the reference platform's Release 46). */
+export async function fitsPhone(page: Page, what: string): Promise<void> {
+  const overflow = await page.evaluate(() => document.documentElement.scrollWidth - document.documentElement.clientWidth);
+  expect(overflow, `${what}: no sideways scroll`).toBeLessThanOrEqual(1);
+  const out = await page.evaluate(() => [...document.querySelectorAll('nav[aria-label="Staff"] a, header button')].filter((b) => (b as HTMLElement).offsetParent).map((b) => {
+    const range = document.createRange(); range.selectNodeContents(b);
+    const lr = range.getBoundingClientRect(); const br = b.getBoundingClientRect();
+    if (lr.width <= 1) return null;
+    return lr.left < br.left - 0.5 || lr.right > br.right + 0.5 || br.right > window.innerWidth + 0.5 ? `"${b.textContent}" ${Math.round(lr.left)}..${Math.round(lr.right)} in ${Math.round(br.left)}..${Math.round(br.right)}` : null;
+  }).filter(Boolean));
+  expect(out, `${what}: menu labels inside their buttons`).toEqual([]);
+}

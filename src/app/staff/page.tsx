@@ -11,13 +11,16 @@ interface Dash { orders_open: number; orders_today: number; paid_today_cents: nu
 
 export default async function StaffHome() {
   const staff = await needStaff();
-  const d = (await read<Dash>(staff, "staff_read", "dashboard"))!;
+  // its own fallback: a read that fails (the database busy) leaves the page up and says so (the reference platform's Release 46)
+  const got = await read<Dash>(staff, "staff_read", "dashboard").catch(() => null);
+  const d: Dash = got ?? { orders_open: 0, orders_today: 0, paid_today_cents: 0, leads_new: 0, leads_unassigned: 0, emails_queued: 0, emails_failed: 0, alerts: [] };
   const tiles = [{ k: "Orders in production", v: String(d.orders_open), href: "/staff/orders?status=in_production" }, { k: "Paid today", v: String(d.orders_today), sub: cad(d.paid_today_cents), href: "/staff/orders" },
     { k: "New leads", v: String(d.leads_new), href: "/staff/leads?status=new" }, { k: "Leads with no owner", v: String(d.leads_unassigned), href: "/staff/leads", warn: d.leads_unassigned > 0 }];
   return (
     <>
       <Live topics={["orders", "leads", "alerts", "money"]} />
       <PageHead title="Today" kicker={`${staff.name}, ${staff.role}`} purpose="What needs you now: orders, leads and alerts. It updates by itself." />
+      {got ? null : <p role="status" className="font-body bg-white border-l-4 border-brand-red p-4 mb-4">Today did not load this time. The page tries again in a moment.</p>}
       <Tiles items={tiles} />
       <h2 className="text-2xl mb-3">Alerts</h2>
       {d.alerts.length === 0 ? <p className="font-body bg-white border border-brand-grey-dark p-4">Nothing needs you right now.</p> : (

@@ -66,7 +66,7 @@ Features the existing repo has (see `EXISTING.md`) that no inventory row covers.
 | Sales reads only their own leads | `2790` | Own leads plus the open pool; take only for themselves; hub list the same | Built (0022) |
 | Payment capture asks the processor first | `s/portal/payment.ts` | Checkout captures at once; kit `captureChecked` when manual capture arrives (pay links, R2) | R2 (pay links) |
 | Phone menu stays closable | `GroupNav.tsx` | The staff nav wraps under the header and never covers the page | Not needed |
-| Listing photos to one standard with Gemini (originals only; never an image service that edits photos) | `2780` | Product photos from SanMar originals | R3 (SanMar connection) |
+| Listing photos to one standard with Gemini (originals only; never an image service that edits photos) | `2780`; Release 45: `2840`-`2843`, `f/listing/{r45,worker}.ts` (Gemini edits from the originals, a second check pass, a daily limit setting) | Product photos from SanMar originals; no product photo is edited today, so nothing to port until the feed is connected | R3 (SanMar connection) |
 | AI auto-reply waits when staff reply | `2814`, r43 | With AI answers | R5 |
 | Owner statements: cancellations only for what was kept, first periods, partial-month notice | `2781`, `2783` | Reseller and decorator statements | R4 |
 | Hiring defaults, welcome, staff terms by country | `2791`, `2820` | Central in the hub | Not here (hub) |

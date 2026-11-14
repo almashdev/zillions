@@ -4,6 +4,12 @@ blurb: Settings, the server and emergency sign-in.
 audience: admin
 sort: 2
 ---
+## Getting started as an Admin {#getting-started}
+> kind: start
+> blurb: What only an Admin does.
+
+An Admin has every staff page plus **Settings**, **Academy setup**, **Investor deck**, **Search**, **Server** and **Audit log**. Read the staff guide first: Admins work orders, leads and quotes too.
+
 ## Settings and audit log {#settings}
 ### Change a setting
 
@@ -53,3 +59,26 @@ Staff sign in through the Almash hub. If the hub cannot be reached, one administ
 4. When the hub is back, set `BREAK_GLASS=0` and restart. Change the password if anyone else saw it.
 
 It refuses to sign in while the hub is answering, and locks for 15 minutes after five wrong tries.
+
+## The academy and the investor deck {#academy}
+### The academy
+
+1. Open **Academy setup**. Set the pass mark (80% by default) and turn the gate on or off under **Pass mark and gate**, then press **Save settings**.
+2. When the gate is on, a new person opens only the academy and the guides until they pass their path. Admins are never gated.
+3. **Progress** shows each person's sections and their last try.
+4. Edit a lesson or a question and press **Save lesson** or **Save question**. The section shows **Edited here** and later updates keep your edit.
+
+### The investor deck
+
+**Investor deck** shows the slides and the **Investor updates** written from each release note. Every figure names its source; values not yet known say "to confirm".
+
+## If something goes wrong {#trouble}
+> kind: reference
+
+| What you see | What to do |
+| --- | --- |
+| A setting will not save | The message beside **Save** says what is wrong; money is in cents |
+| **Server** shows a failed or old report | Check the backup and the restore test; the team is emailed once and again on recovery |
+| Google no longer reads the site | Press **Connect Google Search Console** again and leave the Search Console box ticked |
+| The hub is down and nobody can sign in | Use the emergency sign-in above, then turn it off when the hub is back |
+| A staff member says the academy blocks them | The gate is on; check their **Progress** |

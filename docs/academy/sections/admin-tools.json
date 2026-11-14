@@ -1,0 +1,78 @@
+{
+  "slug": "admin-tools",
+  "title": "Admin tools",
+  "blurb": "Settings, the server, search and the emergency sign-in.",
+  "lessons": [
+    {
+      "title": "Settings and the audit log",
+      "scenes": [
+        {
+          "caption": "Each settings group is saved on its own and used within a minute. The audit log lists every sign-in and change and cannot be edited."
+        }
+      ]
+    },
+    {
+      "title": "Server and emergency sign-in",
+      "scenes": [
+        {
+          "caption": "Server shows the nightly backup, the weekly restore test, disk space and the watchdog. A failed report emails the team."
+        },
+        {
+          "caption": "If the hub cannot be reached, one Admin can use the break-glass sign-in: one hour, emailed to the team, locked after five wrong tries."
+        }
+      ]
+    }
+  ],
+  "questions": [
+    {
+      "prompt": "How soon does a saved setting take effect?",
+      "options": [
+        "After the next release",
+        "The next day",
+        "Within a minute"
+      ],
+      "answer": 2,
+      "explain": "Settings are read live."
+    },
+    {
+      "prompt": "Can the audit log be edited?",
+      "options": [
+        "No",
+        "Yes, by an Admin",
+        "Only the last day"
+      ],
+      "answer": 0,
+      "explain": "It is a permanent record."
+    },
+    {
+      "prompt": "When may the break-glass sign-in be used?",
+      "options": [
+        "Any time",
+        "Only when the hub cannot be reached",
+        "For new staff"
+      ],
+      "answer": 1,
+      "explain": "It refuses to sign in while the hub is answering."
+    },
+    {
+      "prompt": "How long does a break-glass session last?",
+      "options": [
+        "One day",
+        "Until sign out",
+        "One hour"
+      ],
+      "answer": 2,
+      "explain": "And the team is emailed."
+    },
+    {
+      "prompt": "Where do you see whether last night's backup ran?",
+      "options": [
+        "Server",
+        "Search",
+        "Customers"
+      ],
+      "answer": 0,
+      "explain": "Server shows backups, restore tests, disk and the watchdog."
+    }
+  ]
+}

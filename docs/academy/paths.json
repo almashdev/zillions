@@ -1,18 +1,75 @@
 {
   "paths": [
     {
-      "code": "all_staff",
-      "title": "Everyone",
-      "blurb": "",
+      "code": "sales",
+      "title": "Sales",
+      "blurb": "Leads to quotes to paid orders.",
       "roles": [
-        "admin",
-        "sales",
-        "support",
-        "production",
+        "sales"
+      ],
+      "sections": [
+        "portal-basics",
+        "leads-and-quotes",
+        "texts-and-the-line",
+        "customers-and-consent"
+      ]
+    },
+    {
+      "code": "support",
+      "title": "Support",
+      "blurb": "Answer customers, keep quotes and orders moving.",
+      "roles": [
+        "support"
+      ],
+      "sections": [
+        "portal-basics",
+        "leads-and-quotes",
+        "orders-flow",
+        "texts-and-the-line",
+        "proofs-and-production"
+      ]
+    },
+    {
+      "code": "production",
+      "title": "Production",
+      "blurb": "Proofs approved, orders made, shipped and delivered.",
+      "roles": [
+        "production"
+      ],
+      "sections": [
+        "portal-basics",
+        "orders-flow",
+        "proofs-and-production",
+        "customers-and-consent"
+      ]
+    },
+    {
+      "code": "finance",
+      "title": "Finance",
+      "blurb": "What was paid, what was refunded, and where money settings live.",
+      "roles": [
         "finance"
       ],
       "sections": [
-        "getting-started"
+        "portal-basics",
+        "orders-flow",
+        "money-basics",
+        "customers-and-consent"
+      ]
+    },
+    {
+      "code": "admin",
+      "title": "Admin",
+      "blurb": "Run Zillions: every flow plus settings, the server and search.",
+      "roles": [
+        "admin"
+      ],
+      "sections": [
+        "portal-basics",
+        "orders-flow",
+        "leads-and-quotes",
+        "money-basics",
+        "admin-tools"
       ]
     }
   ]

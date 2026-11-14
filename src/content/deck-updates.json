@@ -3,7 +3,7 @@
     "id": "r2",
     "title": "R2: Quotes, order flow and customer portal",
     "date": "2026-11-13",
-    "summary": "Date started: 2026-11-13. State: part 1 built and checked locally; not deployed.",
+    "summary": "Release 2 brings quotes approved and paid from one link, a customers list, the official Ontario place list, artwork proofs with e-signature, and full guides, a staff academy and the first investor deck.",
     "points": [
       "Sales, Support and Admin make a quote from a lead: lines with the item, print method, pieces, price each and setup fee, a discount, a note, and how long it stays open (14 days unless changed).",
       "The customer gets a link by email, sees the quote, and approves it with a shipping address. Shipping and tax are added for the province and the customer pays on the same hosted payment page as a...",

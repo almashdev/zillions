@@ -1,0 +1,16 @@
+"use client";
+import { useState } from "react";
+import { recoverInBrowser } from "@/lib/client-error/recover";
+
+// A page that failed: a page of an older deploy or a busy server reloads once by itself (the reference platform's Release 46); any other
+// failure offers Try again.
+export default function PageError({ error, reset }: { error: Error & { digest?: string }; reset: () => void }) {
+  const [reloading] = useState(() => recoverInBrowser(error));
+  return (
+    <main className="max-w-xl mx-auto px-4 py-20 text-center">
+      <h1 className="font-display text-5xl tracking-widest">{reloading ? "Loading the latest version" : "This page did not load"}</h1>
+      <p className="font-body mt-4">{reloading ? "One moment, the page reloads by itself." : "This is our problem, not yours. Nothing you typed was lost on other pages. Try again, and if it keeps happening, email us."}</p>
+      {reloading ? null : <button type="button" onClick={reset} className="mt-6 bg-brand-red text-white font-subheading uppercase tracking-widest px-6 py-3">Try again</button>}
+    </main>
+  );
+}

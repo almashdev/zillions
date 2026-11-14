@@ -74,12 +74,12 @@ export function ProductCard({ product }: ProductCardProps) {
         <h3 className="font-subheading text-sm font-semibold uppercase tracking-wide leading-tight group-hover:text-brand-red transition-colors flex-1">
           {product.name}
         </h3>
-        <div className="mt-3 flex items-center justify-between">
+        <div className="mt-3 flex items-center justify-between gap-2">
           <span className="font-body text-sm text-brand-black/60">
             from{" "}
             <CurrencyPrice amount={product.base_price} className="font-semibold text-brand-black" />
           </span>
-          <div className="flex gap-1">
+          <div className="flex min-w-0 flex-wrap justify-end gap-1">
             {product.available_methods.map((m) => (
               <span
                 key={m}

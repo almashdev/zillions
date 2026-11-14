@@ -10,6 +10,7 @@ import { TenantProvider } from "@/features/providers/TenantProvider";
 import { CurrencyProvider } from "@/lib/currency/context";
 import { CookieBanner } from "@/features/layout/CookieBanner";
 import "./globals.css";
+import { StaleGuard } from "@/lib/client-error/StaleGuard";
 
 // Brand fonts are files in the repository (SIL Open Font License, src/app/fonts): no request to a font service at build
 // time or from the visitor's browser.
@@ -35,6 +36,7 @@ const barlow = localFont({
 export const viewport: Viewport = {
   width: "device-width",
   initialScale: 1,
+  viewportFit: "cover",
 };
 
 export async function generateMetadata(): Promise<Metadata> {
@@ -62,6 +64,7 @@ export default async function RootLayout({ children }: { children: React.ReactNo
   return (
     <html lang="en-CA" className={`${bebasNeue.variable} ${barlowCondensed.variable} ${barlow.variable}`}>
       <body className="font-body bg-white text-brand-black antialiased">
+        <StaleGuard />
         {tenant.is_zillions && (
           <script type="application/ld+json" nonce={nonce} dangerouslySetInnerHTML={{ __html: jsonLdScript(graph([organization(SITE, ORG), website(SITE)])) }} />
         )}

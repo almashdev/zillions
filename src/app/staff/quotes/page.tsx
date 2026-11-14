@@ -23,7 +23,7 @@ export default async function StaffQuotes({ searchParams }: { searchParams: Prom
         {FILTERS.map((f) => <Link key={f} href={f ? `/staff/quotes?status=${f}` : "/staff/quotes"} aria-current={f === status ? "page" : undefined} className={`px-3 py-2 border ${f === status ? "bg-brand-black text-white border-brand-black" : "bg-white border-brand-grey-dark"}`}>{f || "All"}</Link>)}
       </nav>
       {r.rows.length === 0 ? <p className="ad-empty">No quotes here yet.</p> : (
-        <div className="ad-scroll"><table className="ad-table" data-testid="quotes">
+        <div className="ad-scroll" tabIndex={0}><table className="ad-table" data-testid="quotes">
           <thead><tr><th>Quote</th><th>Customer</th><th>State</th><th className="num">Before tax</th><th>Sent</th><th>Open until</th><th>By</th></tr></thead>
           <tbody>{r.rows.map((q) => (
             <tr key={q.id}><td><Link href={`/staff/quotes/${q.id}`} className="underline font-semibold">{q.number}</Link></td><td>{q.customer_name}</td><td><Badge s={q.status} /></td>

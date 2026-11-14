@@ -282,8 +282,8 @@ export default async function HomePage() {
                   { value: "4", label: "Print Methods" },
                   { value: "Waterloo", label: "Based In" },
                 ].map((stat) => (
-                  <div key={stat.label} className="bg-white border border-brand-grey-dark p-6 text-center">
-                    <p className="font-display text-4xl tracking-widest text-brand-red">{stat.value}</p>
+                  <div key={stat.label} className="min-w-0 bg-white border border-brand-grey-dark p-4 sm:p-6 text-center">
+                    <p className="font-display text-3xl sm:text-4xl tracking-wide sm:tracking-widest text-brand-red break-words">{stat.value}</p>
                     <p className="font-subheading text-xs uppercase tracking-widest text-brand-black/50 mt-2">{stat.label}</p>
                   </div>
                 ))}

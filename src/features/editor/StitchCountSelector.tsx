@@ -14,7 +14,7 @@ export function StitchCountSelector({ value, onChange }: StitchCountSelectorProp
     <div>
       <p className="font-subheading text-xs font-semibold uppercase tracking-widest text-brand-black/40 mb-2">
         Stitch Count:{" "}
-        <span className="text-brand-black">{value.toLocaleString()} stitches</span>
+        <span className="text-brand-black">{value.toLocaleString("en-CA")} stitches</span>
       </p>
       <div className="grid grid-cols-5 gap-1.5">
         {STITCH_OPTIONS.map((s) => (
