@@ -1,0 +1,18 @@
+"use client";
+
+import { useActionState } from "react";
+import { callLead, type ActionState } from "@/server/staff-actions";
+
+const START: ActionState = { ok: true, message: "" };
+
+/** Call on the shared line: opens the call in the Almash hub's browser phone. Greet with your own name. */
+export function CallButton({ id }: { id: string }) {
+  const [state, run, pending] = useActionState(callLead, START);
+  return (
+    <form action={run} className="flex flex-wrap items-end gap-2" data-testid="call-shared-line">
+      <input type="hidden" name="id" value={id} />
+      <button disabled={pending} className="h-11 px-4 font-subheading font-semibold uppercase tracking-widest text-xs disabled:opacity-60 bg-brand-red text-white hover:bg-brand-red-dark">{pending ? "Opening" : "Call"}</button>
+      {state.message && <p role="alert" className="font-body text-sm basis-full text-brand-red">{state.message}</p>}
+    </form>
+  );
+}

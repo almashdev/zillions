@@ -22,7 +22,7 @@ const box = "bg-white border border-brand-grey-dark p-5 scroll-mt-24";
 const PROOF: Record<string, string> = { draft: "Not sent", sent: "Waiting for the customer", approved: "Approved", changes: "Changes asked", replaced: "Replaced" };
 const SECTIONS = [["items", "Items and artwork"], ["proofs", "Proofs"], ["payment", "Payment"], ["shipping", "Shipping"], ["messages", "Messages"]] as const;
 
-// The order page in sections (from CarmaCars' booking page): items and artwork, proofs, payment, shipping, messages.
+// The order page in sections (ported from the reference booking page): items and artwork, proofs, payment, shipping, messages.
 // Every staff role reads it; Production and Admin move the order; Production, Sales, Support and Admin send proofs.
 export default async function StaffOrder({ params }: { params: Promise<{ id: string }> }) {
   const { id } = await params;

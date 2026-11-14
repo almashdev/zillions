@@ -58,6 +58,20 @@ Features the existing repo has (see `EXISTING.md`) that no inventory row covers.
 | Blog posts | `/blog` reads almash.ca | Exists: upgrade | R1 | Import posts once; serve from this app. |
 | Shopify store (phase 1) import and retirement | outside the repo | Exists: upgrade | R1 | Import products and customers once, then retire; rotate the leaked Admin API token first. |
 
+## Release 44 port (reference platform releases 43 and 44, 2026-11-13)
+
+| Piece | From | Zillions change | Status |
+|---|---|---|---|
+| Calls in the browser on the shared line | `2790_r44_browser_calls` | The hub places every call (kit 0.1.4); Call on an owned lead asks the hub | Built (R2 part 4, 0022) |
+| Sales reads only their own leads | `2790` | Own leads plus the open pool; take only for themselves; hub list the same | Built (0022) |
+| Payment capture asks the processor first | `s/portal/payment.ts` | Checkout captures at once; kit `captureChecked` when manual capture arrives (pay links, R2) | R2 (pay links) |
+| Phone menu stays closable | `GroupNav.tsx` | The staff nav wraps under the header and never covers the page | Not needed |
+| Listing photos to one standard with Gemini (originals only; never an image service that edits photos) | `2780` | Product photos from SanMar originals | R3 (SanMar connection) |
+| AI auto-reply waits when staff reply | `2814`, r43 | With AI answers | R5 |
+| Owner statements: cancellations only for what was kept, first periods, partial-month notice | `2781`, `2783` | Reseller and decorator statements | R4 |
+| Hiring defaults, welcome, staff terms by country | `2791`, `2820` | Central in the hub | Not here (hub) |
+| Availability, rental history, check-in lists, insurer documents, booking totals | r44 | No rentals at Zillions | Not needed |
+
 ## R1. Storefront MVP on the new platform
 
 - **Branded email theme** (CLAUDE.md, "Email branding"): every email in this business's own brand from the first send.

@@ -4,6 +4,8 @@ import { revalidatePath } from "next/cache";
 import { redirect } from "next/navigation";
 import { dbMessage } from "./db";
 import { currentStaff, door } from "./session";
+import { env } from "./env";
+import { requestHubCall } from "@almash/kit/comms";
 
 // Every staff write goes through the door as the signed-in person; the database decides and its refusal comes back in
 // plain words (shown beside the button).
@@ -27,4 +29,18 @@ export async function doorAction(_prev: ActionState, form: FormData): Promise<Ac
   catch (e) { return { ok: false, message: dbMessage(e) }; }
   revalidatePath("/staff", "layout"); revalidatePath("/admin", "layout");
   return { ok: true, message: String(form.get("_done") ?? "Saved.") };
+}
+
+/** Call on the shared line (r44 port, kit 0.1.4): the call is placed in the Almash hub's browser phone from the shared
+ *  number, never the staff member's own. The number is read on the server (Sales: only a lead they own). */
+export async function callLead(_prev: ActionState, form: FormData): Promise<ActionState> {
+  const staff = await currentStaff();
+  if (!staff) redirect("/sso/start");
+  let t: { phone: string; name: string | null; about: { kind: string; id: string } };
+  try { t = await door(staff, "staff_read", "lead_call", { id: String(form.get("id") ?? "") }) as typeof t; }
+  catch (e) { return { ok: false, message: dbMessage(e) }; }
+  const cfg = env.hubInternalUrl && env.hubCallKeyId && env.hubCallSecret ? { base: env.hubInternalUrl, keyId: env.hubCallKeyId, secret: env.hubCallSecret } : null;
+  const r = await requestHubCall(cfg, { to: t.phone, staffId: staff.id, about: t.about, name: t.name });
+  if (!r.ok) return { ok: false, message: r.message };
+  redirect(r.url);
 }
