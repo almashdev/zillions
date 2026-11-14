@@ -12,7 +12,7 @@ interface StitchCountSelectorProps {
 export function StitchCountSelector({ value, onChange }: StitchCountSelectorProps) {
   return (
     <div>
-      <p className="font-subheading text-xs font-semibold uppercase tracking-widest text-brand-black/40 mb-2">
+      <p className="font-subheading text-xs font-semibold uppercase tracking-widest text-brand-black/60 mb-2">
         Stitch Count:{" "}
         <span className="text-brand-black">{value.toLocaleString("en-CA")} stitches</span>
       </p>
@@ -32,7 +32,7 @@ export function StitchCountSelector({ value, onChange }: StitchCountSelectorProp
           </button>
         ))}
       </div>
-      <p className="mt-1.5 font-body text-xs text-brand-black/40">
+      <p className="mt-1.5 font-body text-xs text-brand-black/60">
         Digitizing fee: $90 (up to 8k stitches) + $7/1k above.
       </p>
     </div>

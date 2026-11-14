@@ -14,7 +14,7 @@ export default async function Visitors() {
     <>
       <Live topics={["visitors"]} />
       <PageHead title="Visitors now" purpose="People on the site in the last few minutes and how likely each is to order." />
-      <div className="overflow-x-auto bg-white border border-brand-grey-dark">
+      <div role="region" aria-label="Visitors" tabIndex={0} className="overflow-x-auto bg-white border border-brand-grey-dark">
         <table className="w-full font-body text-sm">
           <caption className="sr-only">Visitors in the last 30 minutes, most recent first</caption>
           <thead><tr className="text-left bg-brand-grey"><th scope="col" className="p-3">Visitor</th><th scope="col" className="p-3">Looking at</th><th scope="col" className="p-3 text-right">Pages</th><th scope="col" className="p-3 text-right">Intent</th><th scope="col" className="p-3">Place</th><th scope="col" className="p-3">Came from</th><th scope="col" className="p-3">Last seen</th></tr></thead>

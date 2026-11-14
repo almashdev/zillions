@@ -102,7 +102,7 @@ export default function ForPrintShopsPage() {
         <div className="absolute top-0 left-0 w-full h-1 bg-brand-red z-10" />
         <div className="absolute inset-0 bg-gradient-to-b from-brand-black/60 via-transparent to-brand-black/80 z-10" />
         <div className="relative z-20">
-          <p className="label-red text-brand-red mb-4">Attention Print Shops</p>
+          <p className="label-red !text-brand-red-on-dark mb-4">Attention Print Shops</p>
           <h1 className="font-display text-6xl md:text-8xl tracking-widests mb-6">
             Run Your Shop
             <br />
@@ -127,7 +127,7 @@ export default function ForPrintShopsPage() {
           <div className="border border-brand-grey-dark p-8">
             <div className="mb-6">
               <p className="font-display text-5xl tracking-widest">Free</p>
-              <p className="font-body text-brand-black/40 text-sm mt-1">$0/month forever</p>
+              <p className="font-body text-brand-black/60 text-sm mt-1">$0/month forever</p>
             </div>
             <ul className="space-y-3">
               {FREE_FEATURES.map((f) => (
@@ -148,7 +148,7 @@ export default function ForPrintShopsPage() {
             </div>
             <div className="mb-6">
               <p className="font-display text-5xl tracking-widest">$150</p>
-              <p className="font-body text-brand-black/40 text-sm mt-1">per month</p>
+              <p className="font-body text-brand-black/60 text-sm mt-1">per month</p>
             </div>
             <ul className="space-y-3">
               {PAID_FEATURES.map((f) => (
@@ -176,26 +176,26 @@ export default function ForPrintShopsPage() {
           <form noValidate onSubmit={handleSubmit} className="flex flex-col gap-4">
             <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
               <div>
-                <label className="block label-red mb-1.5">Business Name *</label>
-                <input required className="w-full h-11 px-3 border border-brand-grey-dark bg-white font-body text-sm focus:outline-none focus:border-brand-black"
+                <label htmlFor="shop-business-name" className="block label-red mb-1.5">Business Name *</label>
+                <input id="shop-business-name" required className="w-full h-11 px-3 border border-brand-grey-dark bg-white font-body text-sm focus:outline-none focus:border-brand-black"
                   value={form.businessName} onChange={(e) => setForm({ ...form, businessName: e.target.value })} />
               </div>
               <div>
-                <label className="block label-red mb-1.5">Email *</label>
-                <input required type="email" className="w-full h-11 px-3 border border-brand-grey-dark bg-white font-body text-sm focus:outline-none focus:border-brand-black"
+                <label htmlFor="shop-email" className="block label-red mb-1.5">Email *</label>
+                <input id="shop-email" required type="email" className="w-full h-11 px-3 border border-brand-grey-dark bg-white font-body text-sm focus:outline-none focus:border-brand-black"
                   value={form.email} onChange={(e) => setForm({ ...form, email: e.target.value })} />
               </div>
             </div>
 
             <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
               <div>
-                <label className="block label-red mb-1.5">Phone</label>
-                <input className="w-full h-11 px-3 border border-brand-grey-dark bg-white font-body text-sm focus:outline-none focus:border-brand-black"
+                <label htmlFor="shop-phone" className="block label-red mb-1.5">Phone</label>
+                <input id="shop-phone" className="w-full h-11 px-3 border border-brand-grey-dark bg-white font-body text-sm focus:outline-none focus:border-brand-black"
                   value={form.phone} onChange={(e) => setForm({ ...form, phone: e.target.value })} />
               </div>
               <div>
-                <label className="block label-red mb-1.5">Location *</label>
-                <input required placeholder="City, Province" className="w-full h-11 px-3 border border-brand-grey-dark bg-white font-body text-sm focus:outline-none focus:border-brand-black"
+                <label htmlFor="shop-location" className="block label-red mb-1.5">Location *</label>
+                <input id="shop-location" required placeholder="City, Province" className="w-full h-11 px-3 border border-brand-grey-dark bg-white font-body text-sm focus:outline-none focus:border-brand-black"
                   value={form.location} onChange={(e) => setForm({ ...form, location: e.target.value })} />
               </div>
             </div>
@@ -213,15 +213,15 @@ export default function ForPrintShopsPage() {
             </div>
 
             <div>
-              <label className="block label-red mb-1.5">Equipment / Setup *</label>
-              <textarea required rows={2} placeholder="e.g. 4-color manual press, commercial embroidery machine (6 heads), DTF printer..."
+              <label htmlFor="shop-equipment-setup" className="block label-red mb-1.5">Equipment / Setup *</label>
+              <textarea id="shop-equipment-setup" required rows={2} placeholder="e.g. 4-color manual press, commercial embroidery machine (6 heads), DTF printer..."
                 className="w-full px-3 py-2.5 border border-brand-grey-dark bg-white font-body text-sm focus:outline-none focus:border-brand-black resize-none"
                 value={form.equipment} onChange={(e) => setForm({ ...form, equipment: e.target.value })} />
             </div>
 
             <div>
-              <label className="block label-red mb-1.5">Monthly Capacity (units)</label>
-              <input type="number" min={0} placeholder="e.g. 5000"
+              <label htmlFor="shop-monthly-capacity" className="block label-red mb-1.5">Monthly Capacity (units)</label>
+              <input id="shop-monthly-capacity" type="number" min={0} placeholder="e.g. 5000"
                 className="w-full h-11 px-3 border border-brand-grey-dark bg-white font-body text-sm focus:outline-none focus:border-brand-black"
                 value={form.monthlyCapacity} onChange={(e) => setForm({ ...form, monthlyCapacity: e.target.value })} />
             </div>

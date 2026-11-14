@@ -6,8 +6,8 @@ import { cn } from "@/lib/utils";
 
 const SPEEDS: { value: SpeedTier; label: string; modifier: string; color: string }[] = [
   { value: "economy", label: "Economy", modifier: "−5%", color: "text-blue-600" },
-  { value: "standard", label: "Standard", modifier: "Base price", color: "text-brand-black/50" },
-  { value: "rush", label: "Rush", modifier: "+20%", color: "text-orange-600" },
+  { value: "standard", label: "Standard", modifier: "Base price", color: "text-brand-black/60" },
+  { value: "rush", label: "Rush", modifier: "+20%", color: "text-orange-700" },
 ];
 
 interface SpeedSelectorProps {
@@ -18,7 +18,7 @@ interface SpeedSelectorProps {
 export function SpeedSelector({ value, onChange }: SpeedSelectorProps) {
   return (
     <div>
-      <p className="font-subheading text-xs font-semibold uppercase tracking-widest text-brand-black/40 mb-2">
+      <p className="font-subheading text-xs font-semibold uppercase tracking-widest text-brand-black/60 mb-2">
         Production Speed
       </p>
       <div className="grid grid-cols-3 gap-2">
@@ -49,7 +49,7 @@ export function SpeedSelector({ value, onChange }: SpeedSelectorProps) {
               <span
                 className={cn(
                   "font-body text-xs mt-1",
-                  value === s.value ? "text-white/50" : "text-brand-black/40"
+                  value === s.value ? "text-white/60" : "text-brand-black/60"
                 )}
               >
                 {min} to {max} days

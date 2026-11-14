@@ -20,7 +20,7 @@ export default async function StaffOrders({ searchParams }: { searchParams: Prom
       <nav aria-label="Order status" className="flex flex-wrap gap-2 mb-4 font-subheading text-xs uppercase tracking-widest">
         {FILTERS.map((f) => <Link key={f} href={f ? `/staff/orders?status=${f}` : "/staff/orders"} aria-current={f === status ? "page" : undefined} className={`px-3 py-2 border ${f === status ? "bg-brand-black text-white border-brand-black" : "bg-white border-brand-grey-dark hover:border-brand-red"}`}>{f ? STATUS_LABEL[f] : "All paid"}</Link>)}
       </nav>
-      <div className="overflow-x-auto bg-white border border-brand-grey-dark">
+      <div role="region" aria-label="Orders" tabIndex={0} className="overflow-x-auto bg-white border border-brand-grey-dark">
         <table className="w-full font-body text-sm" data-testid="orders">
           <caption className="sr-only">Orders, newest first</caption>
           <thead><tr className="text-left bg-brand-grey"><th scope="col" className="p-3">Order</th><th scope="col" className="p-3">Customer</th><th scope="col" className="p-3">Status</th><th scope="col" className="p-3 text-right">Pieces</th><th scope="col" className="p-3 text-right">Total</th><th scope="col" className="p-3">Placed</th></tr></thead>

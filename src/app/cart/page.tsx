@@ -26,7 +26,7 @@ export default function CartPage() {
 
         {items.length === 0 ? (
           <div className="text-center py-20">
-            <p className="font-subheading text-xl uppercase tracking-wide text-brand-black/40 mb-6">
+            <p className="font-subheading text-xl uppercase tracking-wide text-brand-black/60 mb-6">
               Your cart is empty
             </p>
             <Link
@@ -70,7 +70,7 @@ export default function CartPage() {
                     <h3 className="font-subheading text-sm font-semibold uppercase tracking-wide">
                       {item.productName}
                     </h3>
-                    <p className="font-body text-xs text-brand-black/50 mt-0.5">
+                    <p className="font-body text-xs text-brand-black/60 mt-0.5">
                       {item.color} •{" "}
                       {item.printMethod.replace("_", " ").toUpperCase()} •{" "}
                       {item.locations.map((l) => l.replace("_", " ")).join(", ")}
@@ -92,12 +92,12 @@ export default function CartPage() {
 
                     {/* Total qty + remove */}
                     <div className="flex items-center gap-3 mt-3">
-                      <span className="font-subheading text-xs font-semibold uppercase tracking-wide text-brand-black/50">
+                      <span className="font-subheading text-xs font-semibold uppercase tracking-wide text-brand-black/60">
                         {item.quantity} pcs total
                       </span>
                       <button
                         onClick={() => removeItem(item.id)}
-                        className="p-1.5 text-brand-black/30 hover:text-brand-red transition-colors"
+                        className="p-1.5 text-brand-black/60 hover:text-brand-red transition-colors"
                         aria-label="Remove item"
                       >
                         <Trash2 className="w-4 h-4" />
@@ -111,11 +111,11 @@ export default function CartPage() {
                       {formatPrice(item.lineTotal)}
                     </p>
                     {item.setupFees > 0 && (
-                      <p className="font-body text-xs text-brand-black/40 mt-0.5">
+                      <p className="font-body text-xs text-brand-black/60 mt-0.5">
                         incl. {formatPrice(item.setupFees)} setup
                       </p>
                     )}
-                    <p className="font-body text-xs text-brand-black/40 mt-0.5">
+                    <p className="font-body text-xs text-brand-black/60 mt-0.5">
                       {formatPrice(item.unitPrice)}/pc
                     </p>
                   </div>
@@ -154,7 +154,7 @@ export default function CartPage() {
                 {/* Free shipping bar */}
                 {!shippingStatus.isFreeShipping && (
                   <div className="mt-4">
-                    <div className="flex items-center gap-1.5 font-body text-xs text-brand-black/50 mb-1.5">
+                    <div className="flex items-center gap-1.5 font-body text-xs text-brand-black/60 mb-1.5">
                       <Truck className="w-3.5 h-3.5" />
                       {formatPrice(shippingStatus.amountUntilFree)} more for free shipping
                     </div>
@@ -176,7 +176,7 @@ export default function CartPage() {
 
                 <Link
                   href="/catalog"
-                  className="mt-3 flex items-center justify-center font-body text-sm text-brand-black/40 hover:text-brand-red transition-colors"
+                  className="mt-3 flex items-center justify-center font-body text-sm text-brand-black/60 hover:text-brand-red transition-colors"
                 >
                   Continue Shopping
                 </Link>

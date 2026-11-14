@@ -86,7 +86,7 @@ export function DesignUploader({ onUploaded }: DesignUploaderProps) {
 
   return (
     <div>
-      <p className="font-subheading text-xs font-semibold uppercase tracking-widest text-brand-black/40 mb-2">
+      <p className="font-subheading text-xs font-semibold uppercase tracking-widest text-brand-black/60 mb-2">
         Your Design
       </p>
 
@@ -113,12 +113,12 @@ export function DesignUploader({ onUploaded }: DesignUploaderProps) {
               : "border-brand-grey-dark hover:border-brand-red"
           } ${uploading ? "opacity-50 cursor-not-allowed" : ""}`}
         >
-          <input {...getInputProps()} />
-          <Upload className="w-8 h-8 mx-auto mb-3 text-brand-black/30" />
+          <input {...getInputProps({ "aria-label": "Upload your design" })} />
+          <Upload className="w-8 h-8 mx-auto mb-3 text-brand-black/60" />
           <p className="font-subheading text-sm font-semibold uppercase tracking-wide text-brand-black/60">
             {uploading ? "Uploading..." : isDragActive ? "Drop it here" : "Upload Your Design"}
           </p>
-          <p className="font-body text-xs text-brand-black/40 mt-1">
+          <p className="font-body text-xs text-brand-black/60 mt-1">
             .ai .eps .pdf .png .svg .jpg .jpeg .psd, max {MAX_FILE_SIZE_MB}MB
           </p>
 

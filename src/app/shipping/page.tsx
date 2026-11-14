@@ -22,7 +22,7 @@ export default async function ShippingHub() {
         <h2 className="text-3xl mb-3">Production time</h2>
         <ul className="font-body list-disc pl-5 mb-8">{speedDays().map((s) => <li key={s.tier}>{s.label}: {s.days[0]} to {s.days[1]} business days in production, before shipping.</li>)}</ul>
         <h2 className="text-3xl mb-3">Sales tax by province</h2>
-        <div className="overflow-x-auto border border-brand-grey-dark mb-4">
+        <div role="region" aria-label="Shipping rates" tabIndex={0} className="overflow-x-auto border border-brand-grey-dark mb-4">
           <table className="w-full font-body text-sm">
             <caption className="sr-only">Sales tax charged by ship-to province</caption>
             <thead><tr className="text-left bg-brand-grey"><th scope="col" className="p-3">Province or territory</th><th scope="col" className="p-3 text-right">Tax charged</th></tr></thead>

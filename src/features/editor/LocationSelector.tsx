@@ -22,7 +22,7 @@ export function LocationSelector({ printAreas, selected, onChange }: LocationSel
 
   return (
     <div>
-      <p className="font-subheading text-xs font-semibold uppercase tracking-widest text-brand-black/40 mb-2">
+      <p className="font-subheading text-xs font-semibold uppercase tracking-widest text-brand-black/60 mb-2">
         Print Locations{" "}
         <span className="text-brand-black normal-case">(each adds cost)</span>
       </p>
