@@ -286,7 +286,7 @@ export function CanvasEditor({ product, printAreas, tenantPricing }: CanvasEdito
   return (
     <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-10">
       {/* Breadcrumb */}
-      <nav className="mb-6 font-body text-sm text-brand-black/40">
+      <nav className="mb-6 font-body text-sm text-brand-black/60">
         <a href="/catalog" className="hover:text-brand-red">Catalog</a>
         <span className="mx-2">/</span>
         <span>{product.name}</span>
@@ -328,7 +328,7 @@ export function CanvasEditor({ product, printAreas, tenantPricing }: CanvasEdito
         <div className="flex flex-col gap-6">
           {/* Product info */}
           <div>
-            <p className="font-subheading text-sm text-brand-black/40 uppercase tracking-wide mb-1">
+            <p className="font-subheading text-sm text-brand-black/60 uppercase tracking-wide mb-1">
               {product.brand}
             </p>
             <h2 className="font-display text-4xl tracking-widest">Design your {product.name}</h2>
@@ -336,7 +336,7 @@ export function CanvasEditor({ product, printAreas, tenantPricing }: CanvasEdito
 
           {/* Color selector */}
           <div>
-            <p className="font-subheading text-xs font-semibold uppercase tracking-widest text-brand-black/40 mb-2">
+            <p className="font-subheading text-xs font-semibold uppercase tracking-widest text-brand-black/60 mb-2">
               Color: <span className="text-brand-black">{selectedColor}</span>
             </p>
             <div className="flex flex-wrap gap-2">
@@ -360,7 +360,7 @@ export function CanvasEditor({ product, printAreas, tenantPricing }: CanvasEdito
           {(product.variants.find((v) => v.color === selectedColor)?.sizes ?? []).length > 0 && (
             <div>
               <div className="flex items-center justify-between mb-2">
-                <p className="font-subheading text-xs font-semibold uppercase tracking-widest text-brand-black/40">
+                <p className="font-subheading text-xs font-semibold uppercase tracking-widest text-brand-black/60">
                   Sizes &amp; Quantities
                 </p>
                 <p className="font-subheading text-xs font-semibold text-brand-black">
@@ -384,6 +384,7 @@ export function CanvasEditor({ product, printAreas, tenantPricing }: CanvasEdito
                       <input
                         type="number"
                         min={0}
+                        aria-label={`${size} quantity`}
                         value={sizeBreakdown[size] ?? 0}
                         onChange={(e) => {
                           const n = parseInt(e.target.value, 10);
@@ -429,7 +430,7 @@ export function CanvasEditor({ product, printAreas, tenantPricing }: CanvasEdito
             <>
               <StitchCountSelector value={stitchCount} onChange={setStitchCount} />
               <div>
-                <p className="font-subheading text-xs font-semibold uppercase tracking-widest text-brand-black/50 mb-2">
+                <p className="font-subheading text-xs font-semibold uppercase tracking-widest text-brand-black/60 mb-2">
                   Thread Colors: {threadColors}
                 </p>
                 <div className="flex gap-1.5 flex-wrap">
@@ -448,7 +449,7 @@ export function CanvasEditor({ product, printAreas, tenantPricing }: CanvasEdito
                     </button>
                   ))}
                 </div>
-                <p className="font-body text-xs text-brand-black/40 mt-1">Number of thread colors in your design</p>
+                <p className="font-body text-xs text-brand-black/60 mt-1">Number of thread colors in your design</p>
               </div>
             </>
           )}
@@ -491,7 +492,7 @@ export function CanvasEditor({ product, printAreas, tenantPricing }: CanvasEdito
           </button>
 
           {!designFileUrl && !hasCanvasContent && (
-            <p className="text-center font-body text-xs text-brand-black/40">
+            <p className="text-center font-body text-xs text-brand-black/60">
               Upload a design, add text, or choose clipart above
             </p>
           )}

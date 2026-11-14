@@ -70,7 +70,7 @@ export default async function CatalogPage({ searchParams }: CatalogPageProps) {
           <p className="label-red mb-2">Catalog</p>
           <h1 className="font-display text-5xl tracking-widest">{activeTypeLabel}</h1>
           {(
-            <p className="font-body text-sm text-brand-black/40 mt-1">
+            <p className="font-body text-sm text-brand-black/60 mt-1">
               {count} product{count !== 1 ? "s" : ""}
             </p>
           )}
@@ -79,7 +79,7 @@ export default async function CatalogPage({ searchParams }: CatalogPageProps) {
         <div className="flex flex-col md:flex-row gap-8">
           {/* Sidebar filters */}
           <aside className="w-full md:w-48 flex-shrink-0">
-            <h2 className="font-subheading text-xs font-semibold uppercase tracking-widest text-brand-black/40 mb-3">
+            <h2 className="font-subheading text-xs font-semibold uppercase tracking-widest text-brand-black/60 mb-3">
               Category
             </h2>
             <nav className="flex flex-col gap-0.5">
@@ -118,7 +118,7 @@ export default async function CatalogPage({ searchParams }: CatalogPageProps) {
           {/* Product grid */}
           <div className="flex-1">
             {products.length === 0 ? (
-              <div className="text-center py-20 text-brand-black/40">
+              <div className="text-center py-20 text-brand-black/60">
                 <p className="font-subheading text-lg uppercase tracking-wide">
                   No products found
                 </p>

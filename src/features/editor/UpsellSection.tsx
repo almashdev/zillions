@@ -52,7 +52,7 @@ export function UpsellSection({ currentProductId, designFileUrl }: UpsellSection
             <h3 className="font-subheading text-xs font-semibold uppercase tracking-wide group-hover:text-brand-red transition-colors">
               {product.name}
             </h3>
-            <p className="font-body text-xs text-brand-black/40 mt-1">
+            <p className="font-body text-xs text-brand-black/60 mt-1">
               from {formatPrice(product.base_price)}
             </p>
           </Link>

@@ -11,7 +11,7 @@ export default async function Audit({ searchParams }: { searchParams: Promise<{ 
   return (
     <>
       <PageHead title="Audit log" kicker="Admin" purpose="Every sensitive change and sign-in, newest first. It cannot be edited." />
-      <div className="overflow-x-auto bg-white border border-brand-grey-dark">
+      <div role="region" aria-label="Audit log" tabIndex={0} className="overflow-x-auto bg-white border border-brand-grey-dark">
         <table className="w-full font-body text-sm">
           <caption className="sr-only">Sensitive changes, newest first</caption>
           <thead><tr className="text-left bg-brand-grey"><th scope="col" className="p-3">When</th><th scope="col" className="p-3">Who</th><th scope="col" className="p-3">What</th><th scope="col" className="p-3">On</th></tr></thead>

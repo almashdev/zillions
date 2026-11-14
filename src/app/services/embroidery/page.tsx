@@ -112,9 +112,9 @@ export default function EmbroideryPage() {
             <div className="text-center mb-10">
               <p className="label-red mb-3">Transparent Pricing</p>
               <h2 className="font-display text-4xl tracking-widest">Per-Piece Rate (CAD)</h2>
-              <p className="font-body text-sm text-brand-black/50 mt-2">Per location. One-time digitizing fee applies.</p>
+              <p className="font-body text-sm text-brand-black/60 mt-2">Per location. One-time digitizing fee applies.</p>
             </div>
-            <div className="overflow-x-auto">
+            <div role="region" aria-label="Embroidery prices" tabIndex={0} className="overflow-x-auto">
               <table className="w-full border-collapse">
                 <thead>
                   <tr className="bg-brand-black text-white">
@@ -142,7 +142,7 @@ export default function EmbroideryPage() {
                 </tbody>
               </table>
             </div>
-            <p className="font-body text-xs text-brand-black/50 mt-3 text-center">
+            <p className="font-body text-xs text-brand-black/60 mt-3 text-center">
               Above 10,000 stitches: +${EMBROIDERY_RATE_PER_1K_ABOVE_10K.toFixed(2)} per additional 1,000 stitches per piece.
             </p>
           </div>
@@ -150,7 +150,7 @@ export default function EmbroideryPage() {
           {/* Digitizing fee table */}
           <div>
             <h3 className="font-display text-2xl tracking-widest mb-6 text-center">Digitizing Fee (One-Time)</h3>
-            <div className="overflow-x-auto">
+            <div role="region" aria-label="Embroidery prices" tabIndex={0} className="overflow-x-auto">
               <table className="w-full border-collapse">
                 <thead>
                   <tr className="bg-brand-black text-white">
@@ -186,7 +186,7 @@ export default function EmbroideryPage() {
                 </tbody>
               </table>
             </div>
-            <p className="font-body text-xs text-brand-black/50 mt-3 text-center">
+            <p className="font-body text-xs text-brand-black/60 mt-3 text-center">
               Digitizing is a one-time fee. Re-use the same design on future orders at no extra charge.
             </p>
           </div>
@@ -194,7 +194,7 @@ export default function EmbroideryPage() {
           {/* Thread colour surcharge table */}
           <div>
             <h3 className="font-display text-2xl tracking-widest mb-6 text-center">Thread Colour Surcharge</h3>
-            <div className="overflow-x-auto">
+            <div role="region" aria-label="Embroidery prices" tabIndex={0} className="overflow-x-auto">
               <table className="w-full border-collapse">
                 <thead>
                   <tr className="bg-brand-black text-white">

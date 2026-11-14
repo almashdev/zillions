@@ -58,7 +58,7 @@ export function ProductCard({ product }: ProductCardProps) {
               />
             ))}
             {product.variants.length > 5 && (
-              <span className="font-body text-xs text-white bg-black/40 px-1 rounded leading-3.5">
+              <span className="font-body text-xs text-white bg-black/75 px-1 rounded leading-3.5">
                 +{product.variants.length - 5}
               </span>
             )}
@@ -68,7 +68,7 @@ export function ProductCard({ product }: ProductCardProps) {
 
       {/* Info */}
       <div className="p-4 flex flex-col flex-1">
-        <p className="font-subheading text-xs text-brand-black/40 uppercase tracking-wide mb-1">
+        <p className="font-subheading text-xs text-brand-black/60 uppercase tracking-wide mb-1">
           {product.brand}
         </p>
         <h3 className="font-subheading text-sm font-semibold uppercase tracking-wide leading-tight group-hover:text-brand-red transition-colors flex-1">
@@ -83,7 +83,7 @@ export function ProductCard({ product }: ProductCardProps) {
             {product.available_methods.map((m) => (
               <span
                 key={m}
-                className="font-subheading text-xs uppercase tracking-wide bg-brand-grey px-1.5 py-0.5 text-brand-black/50"
+                className="font-subheading text-xs uppercase tracking-wide bg-brand-grey px-1.5 py-0.5 text-brand-black/60"
                 title={m.replace("_", " ")}
               >
                 {m === "screen_print"

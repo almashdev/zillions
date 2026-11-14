@@ -181,7 +181,7 @@ export function DesignTools({ fabricRef, onContentAdded }: DesignToolsProps) {
     <div className="flex flex-col gap-4">
       {/* Text tools */}
       <div className="flex flex-col gap-2">
-        <p className="font-subheading text-xs font-semibold uppercase tracking-widest text-brand-black/40">
+        <p className="font-subheading text-xs font-semibold uppercase tracking-widest text-brand-black/60">
           Text
         </p>
 
@@ -216,7 +216,7 @@ export function DesignTools({ fabricRef, onContentAdded }: DesignToolsProps) {
 
         {/* Text color */}
         <div className="flex items-center gap-3">
-          <label className="font-subheading text-xs font-semibold uppercase tracking-widest text-brand-black/40 whitespace-nowrap">
+          <label className="font-subheading text-xs font-semibold uppercase tracking-widest text-brand-black/60 whitespace-nowrap">
             Colour
           </label>
           <div className="flex items-center gap-2">
@@ -227,7 +227,7 @@ export function DesignTools({ fabricRef, onContentAdded }: DesignToolsProps) {
               className="w-8 h-8 cursor-pointer rounded border border-brand-grey-dark p-0.5 bg-white"
               title="Text colour"
             />
-            <span className="font-mono text-xs text-brand-black/50">{textColor.toUpperCase()}</span>
+            <span className="font-mono text-xs text-brand-black/60">{textColor.toUpperCase()}</span>
           </div>
         </div>
 
@@ -244,13 +244,13 @@ export function DesignTools({ fabricRef, onContentAdded }: DesignToolsProps) {
       {/* Clipart tools */}
       <div className="flex flex-col gap-2">
         <div className="flex items-center justify-between">
-          <p className="flex items-center gap-1.5 font-subheading text-xs font-semibold uppercase tracking-widest text-brand-black/40">
+          <p className="flex items-center gap-1.5 font-subheading text-xs font-semibold uppercase tracking-widest text-brand-black/60">
             <Shapes className="w-3.5 h-3.5" />
             Clipart
           </p>
           {/* Clipart color */}
           <div className="flex items-center gap-2">
-            <label className="font-subheading text-xs font-semibold uppercase tracking-widest text-brand-black/40 whitespace-nowrap">
+            <label className="font-subheading text-xs font-semibold uppercase tracking-widest text-brand-black/60 whitespace-nowrap">
               Colour
             </label>
             <input

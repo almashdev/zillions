@@ -28,7 +28,7 @@ export default async function QuotePage({ params }: { params: Promise<{ token: s
       <p className="label-red mb-1">Quote {q.number}</p>
       <h1 className="font-display text-5xl tracking-widest mb-2">Your quote</h1>
       <p className="font-body mb-6">Prepared for {q.customer_name}.{q.status === "sent" ? ` Open until ${day(q.expires_at)}.` : ""}</p>
-      <div className="overflow-x-auto border border-brand-grey-dark mb-6">
+      <div role="region" aria-label="Quote lines" tabIndex={0} className="overflow-x-auto border border-brand-grey-dark mb-6">
         <table className="w-full font-body text-sm">
           <caption className="sr-only">The lines of quote {q.number}</caption>
           <thead><tr className="bg-brand-black text-white text-left"><th scope="col" className="p-3">Item</th><th scope="col" className="p-3 text-right">Pieces</th><th scope="col" className="p-3 text-right">Each</th><th scope="col" className="p-3 text-right">Setup</th><th scope="col" className="p-3 text-right">Total</th></tr></thead>

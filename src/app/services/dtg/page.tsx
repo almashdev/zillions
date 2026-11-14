@@ -107,9 +107,9 @@ export default function DTGPage() {
             <div className="text-center mb-8">
               <p className="label-red mb-3">Transparent Pricing</p>
               <h2 className="font-display text-4xl tracking-widest">Light Garments (CAD)</h2>
-              <p className="font-body text-sm text-brand-black/50 mt-2">White, cream, pastels. Per side per piece, no setup fee.</p>
+              <p className="font-body text-sm text-brand-black/60 mt-2">White, cream, pastels. Per side per piece, no setup fee.</p>
             </div>
-            <div className="overflow-x-auto">
+            <div role="region" aria-label="DTG prices" tabIndex={0} className="overflow-x-auto">
               <table className="w-full border-collapse">
                 <thead>
                   <tr className="bg-brand-black text-white">
@@ -143,9 +143,9 @@ export default function DTGPage() {
           <div>
             <div className="text-center mb-8">
               <h2 className="font-display text-4xl tracking-widest">Dark / Coloured Garments (CAD)</h2>
-              <p className="font-body text-sm text-brand-black/50 mt-2">Requires white base pre-treatment. Per side per piece.</p>
+              <p className="font-body text-sm text-brand-black/60 mt-2">Requires white base pre-treatment. Per side per piece.</p>
             </div>
-            <div className="overflow-x-auto">
+            <div role="region" aria-label="DTG prices" tabIndex={0} className="overflow-x-auto">
               <table className="w-full border-collapse">
                 <thead>
                   <tr className="bg-brand-black text-white">
