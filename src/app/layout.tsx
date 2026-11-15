@@ -11,6 +11,8 @@ import { CurrencyProvider } from "@/lib/currency/context";
 import { CookieBanner } from "@/features/layout/CookieBanner";
 import "./globals.css";
 import { StaleGuard } from "@/lib/client-error/StaleGuard";
+import { DomGuard } from "@/lib/client-error/DomGuard";
+import { searchVerification } from "@almash/kit/seo";
 
 // Brand fonts are files in the repository (SIL Open Font License, src/app/fonts): no request to a font service at build
 // time or from the visitor's browser.
@@ -44,6 +46,7 @@ export async function generateMetadata(): Promise<Metadata> {
   const name = tenant?.name ?? "Zillions";
   return {
     metadataBase: new URL(SITE.origin),
+    verification: searchVerification(process.env),
     title: name,   // pages set their full title (the brand suffix is added once, by pageMeta)
     description: ORG.description,
     icons: { icon: "/Icon.png", apple: "/Icon.png" },
@@ -63,6 +66,7 @@ export default async function RootLayout({ children }: { children: React.ReactNo
 
   return (
     <html lang="en-CA" className={`${bebasNeue.variable} ${barlowCondensed.variable} ${barlow.variable}`}>
+      <head><DomGuard /></head>
       <body className="font-body bg-white text-brand-black antialiased">
         <StaleGuard />
         {tenant.is_zillions && (

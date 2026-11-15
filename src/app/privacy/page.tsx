@@ -1,0 +1,32 @@
+import Link from "next/link";
+import { ContentPage } from "@/features/site/ContentPage";
+import { staticMeta } from "@/lib/pages";
+import { ORG } from "@/lib/site-seo";
+
+export const metadata = staticMeta("/privacy");
+
+export default function Privacy() {
+  return (
+    <ContentPage path="/privacy" title="Privacy policy" lead="Last updated November 15, 2026. How Zillions collects, uses and protects personal information, under Canada&rsquo;s Personal Information Protection and Electronic Documents Act (PIPEDA).">
+      <h2>What we collect</h2>
+      <ul>
+        <li>What you give us: your name, email, phone, company, shipping address, artwork and the details of your order or quote request.</li>
+        <li>Payment: your card is handled by our payment processor; we receive only a confirmation, the card brand and its last four digits.</li>
+        <li>How you use the site: the pages you view and the forms you start, measured by our own analytics on our own server. We use no advertising trackers.</li>
+      </ul>
+      <h2>Why we use it</h2>
+      <p>To quote, make, ship and support your order; to send the emails your order needs (receipts, proofs, shipping updates); to answer your messages; to prevent fraud; and to improve the site. We keep what the law requires for tax and accounting, and delete the rest when it is no longer needed.</p>
+      <h2>Marketing emails</h2>
+      <p>We may send you news and offers by email when Canada&rsquo;s Anti-Spam Legislation (CASL) allows it, for example after you order or ask for a quote. Every marketing email has a one-click unsubscribe link, and unsubscribing never stops the emails your order needs.</p>
+      <h2>Who we share it with</h2>
+      <p>Only the service providers that help us run Zillions, each bound to protect it: our payment processor, our email providers, our shipping carriers and our hosting. We do not sell personal information. A print shop storefront on Zillions receives the orders placed in its own store.</p>
+      <h2>Cookies</h2>
+      <p>We use cookies to keep your cart and your sign-in, and a first-party cookie to count visits. You can choose in the cookie notice and clear cookies in your browser at any time.</p>
+      <h2>Your choices</h2>
+      <p>You can ask to see, correct or delete the personal information we hold about you, or withdraw consent, by writing to <a href={`mailto:${ORG.email}`}>{ORG.email}</a> or through the <Link href="/contact">contact page</Link>. We reply within 30 days. If you are not satisfied, you can contact the Office of the Privacy Commissioner of Canada.</p>
+      <h2>Security</h2>
+      <p>Information is sent over encrypted connections and stored on access-controlled servers. Staff see only what their role needs, and every sensitive change is logged.</p>
+      <p>See also our <Link href="/terms">terms of sale and use</Link>.</p>
+    </ContentPage>
+  );
+}

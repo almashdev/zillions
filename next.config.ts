@@ -16,6 +16,13 @@ const config: NextConfig = {
   outputFileTracingIncludes: { '/staff/guides': ['./docs/guides/*.md'], '/staff/guides/[slug]': ['./docs/guides/*.md'] },
   serverExternalPackages: ['postgres'],
   images: { unoptimized: true },
+  // the Search Console and Bing verification slot (kit 0.1.7)
+  async rewrites() {
+    return [
+      { source: '/:file(google[0-9a-z]+\\.html)', destination: '/api/site-verification/:file' },
+      { source: '/BingSiteAuth.xml', destination: '/api/site-verification/BingSiteAuth.xml' }
+    ];
+  },
   async headers() {
     return [
       { source: '/:path*', headers: [{ key: 'x-almash-schema', value: SCHEMA_MARKER }, { key: 'x-almash-contract', value: 'v1' }] },

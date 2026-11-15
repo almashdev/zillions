@@ -1,0 +1,19 @@
+import { StorefrontLayout } from "@/features/layout/StorefrontLayout";
+import { JsonLd, Crumbs } from "@/features/seo/JsonLd";
+import type { Node } from "@almash/kit/seo";
+
+/** A written page of the storefront (about, FAQ, terms, privacy): breadcrumbs, one heading, the copy, its JSON-LD. */
+export async function ContentPage({ path, title, lead, nodes = [], children }: { path: string; title: string; lead?: string; nodes?: Array<Node | null>; children: React.ReactNode }) {
+  const trail = [["Home", "/"], [title]] as const;
+  return (
+    <StorefrontLayout>
+      <JsonLd path={path} trail={trail} nodes={nodes} />
+      <div className="max-w-3xl mx-auto px-4 sm:px-6 lg:px-8 py-10">
+        <Crumbs trail={trail} />
+        <h1 className="font-display text-5xl tracking-widest mb-4">{title}</h1>
+        {lead ? <p className="font-body text-lg text-brand-black/80 mb-8">{lead}</p> : null}
+        <div className="prose-zil font-body text-base leading-relaxed space-y-4 [&_h2]:font-display [&_h2]:text-3xl [&_h2]:tracking-wide [&_h2]:mt-10 [&_h2]:mb-3 [&_ul]:list-disc [&_ul]:pl-5 [&_a]:text-brand-red [&_a]:underline">{children}</div>
+      </div>
+    </StorefrontLayout>
+  );
+}

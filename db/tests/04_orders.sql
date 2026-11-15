@@ -60,6 +60,11 @@ begin
   perform test.eq('events are recorded', (select count(*) from zil.order_events where order_id = oid and kind = 'status'), 3::bigint);
   r := app.stripe_event_apply(jsonb_build_object('id', 'evt_r', 'type', 'charge.refunded', 'payment_intent', 'pi_test_1', 'amount_cents', 48025));
   perform test.eq('a full refund moves the order to refunded', (select status from zil.orders where id = oid), 'refunded');
+  -- 0026: each step after payment emails the customer once, in the order's own words
+  perform test.eq('production, shipped, delivered and refunded each email the customer once',
+    (select string_agg(template, ',' order by template) from zil.email_jobs where to_address = 'ora@example.test' and template in ('customer_order_in_production', 'customer_order_shipped', 'customer_order_delivered', 'customer_order_refunded')),
+    'customer_order_delivered,customer_order_in_production,customer_order_refunded,customer_order_shipped');
+  perform test.eq('the shipped email carries the tracking number', (select vars ->> 'tracking' from zil.email_jobs where template = 'customer_order_shipped' and to_address = 'ora@example.test'), 'TRACK123');
 
   -- failed payment emails
   o2 := app.order_create(base);
