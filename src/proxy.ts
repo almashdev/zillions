@@ -1,5 +1,6 @@
 import { NextResponse, type NextRequest } from 'next/server';
 import { EDGE_HEADER, edgeCache } from '@/lib/edge-cache';
+import { isRootHost, ZILLIONS_ONLY } from '@/lib/hosts';
 
 // Runs before every page and route: a nonce CSP and the security headers, the cross-site write guard (a POST, PUT, PATCH
 // or DELETE from another origin is refused; /internal/ and the webhooks carry their own signatures), and the tenant
@@ -10,6 +11,10 @@ export function proxy(req: NextRequest) {
   const { pathname } = req.nextUrl;
   const method = req.method.toUpperCase();
   if (pathname.startsWith('/internal/') && req.headers.get('cf-connecting-ip')) return new NextResponse('Not found', { status: 404 });
+  // a print shop's store shows only the store: the pages of the Zillions brand and its portals answer 404 there
+  if (ZILLIONS_ONLY.test(pathname) && !isRootHost(req.headers.get('x-forwarded-host') ?? req.headers.get('host') ?? '', process.env.ROOT_DOMAIN ?? 'zillions.ink')) {
+    return new NextResponse('Not found', { status: 404, headers: { 'x-robots-tag': 'noindex' } });
+  }
   if (!SIGNED.some((p) => pathname.startsWith(p)) && !['GET', 'HEAD', 'OPTIONS'].includes(method)) {
     const origin = req.headers.get('origin');
     const site = req.headers.get('sec-fetch-site');

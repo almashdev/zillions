@@ -105,4 +105,9 @@ export type TenantContext = {
   stripe_account_id: string | null;
   is_active: boolean;
   is_zillions: boolean;
+  /** A print shop store's markup over the Zillions price (the floor), in percent; 0 on Zillions. */
+  markup_pct: number;
+  tagline: string | null;
+  /** The store's own address for links (its verified domain, or its subdomain); the root origin on Zillions. */
+  origin: string;
 };

@@ -98,16 +98,16 @@ export function Footer({ tenant }: { tenant: { name: string; contact_email: stri
             </h2>
             <ul className="space-y-2.5">
               {[
-                { label: "Screen Printing", href: "/services/screen-printing" },
-                { label: "Embroidery", href: "/services/embroidery" },
-                { label: "DTF Printing", href: "/services/dtf" },
-                { label: "DTG Printing", href: "/services/dtg" },
-                { label: "Compare Methods", href: "/services" },
-                { label: "Bundles", href: "/bundles" },
                 { label: "Get a Quote", href: "/quote" },
                 { label: "Contact", href: "/contact" },
                 ...(tenant.is_zillions
                   ? [
+                      { label: "Screen Printing", href: "/services/screen-printing" },
+                      { label: "Embroidery", href: "/services/embroidery" },
+                      { label: "DTF Printing", href: "/services/dtf" },
+                      { label: "DTG Printing", href: "/services/dtg" },
+                      { label: "Compare Methods", href: "/services" },
+                      { label: "Bundles", href: "/bundles" },
                       { label: "For Print Shops", href: "/for-print-shops" },
                       { label: "Blog", href: "/blog" },
                       { label: "Price Guides", href: "/cost" },
@@ -156,17 +156,6 @@ export function Footer({ tenant }: { tenant: { name: string; contact_email: stri
             </a>
           )}
 
-          {/* "Powered by Zillions" - only shows for free-tier decorators */}
-          {!tenant.is_zillions && tenant.plan === "free" && (
-            <a
-              href="https://zillions.ca"
-              target="_blank"
-              rel="noopener noreferrer"
-              className="text-xs text-white/60 hover:text-white/60 transition-colors"
-            >
-              Powered by Zillions
-            </a>
-          )}
         </div>
       </div>
     </footer>

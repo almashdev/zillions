@@ -1,3 +1,4 @@
+import { forStore } from "@/server/store-meta";
 import type { Metadata } from "next";
 import Link from "next/link";
 import { notFound, redirect } from "next/navigation";
@@ -9,7 +10,7 @@ import { currentCustomer } from "@/server/session";
 import { privateMeta } from "@/lib/pages";
 import type { Order } from "@/types/database";
 
-export const metadata: Metadata = privateMeta("Your order");
+export function generateMetadata(): Promise<Metadata> { return forStore(privateMeta("Your order")); }
 
 export default async function AccountOrder({ params }: { params: Promise<{ id: string }> }) {
   const { id } = await params;

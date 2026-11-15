@@ -14,6 +14,7 @@ import { StaleGuard } from "@/lib/client-error/StaleGuard";
 import { DomGuard } from "@/lib/client-error/DomGuard";
 import { searchVerification } from "@almash/kit/seo";
 import { AppShellMount } from "@/features/app-shell/AppShellMount";
+import { accentVars } from "@/lib/store-theme";
 
 // Brand fonts are files in the repository (SIL Open Font License, src/app/fonts): no request to a font service at build
 // time or from the visitor's browser.
@@ -66,14 +67,14 @@ export default async function RootLayout({ children }: { children: React.ReactNo
   const currency = data?.settings.currency;
 
   return (
-    <html lang="en-CA" className={`${bebasNeue.variable} ${barlowCondensed.variable} ${barlow.variable}`}>
+    <html lang="en-CA" className={`${bebasNeue.variable} ${barlowCondensed.variable} ${barlow.variable}`} style={tenant.is_zillions ? undefined : (accentVars(tenant.brand_colors.primary) ?? undefined) as React.CSSProperties | undefined}>
       <head><DomGuard /></head>
       <body className="font-body bg-white text-brand-black antialiased">
         <StaleGuard />
         {tenant.is_zillions && (
           <script type="application/ld+json" nonce={nonce} dangerouslySetInnerHTML={{ __html: jsonLdScript(graph([organization(SITE, ORG), website(SITE)])) }} />
         )}
-        <AppShellMount />
+        {tenant.is_zillions && <AppShellMount />}
         <TenantProvider tenant={tenant} pricing={data?.settings.pricing ?? null}>
           <CurrencyProvider rate={currency ? (currency.rate ?? currency.fallback_rate) * (1 - currency.usd_markup_pct / 100) : null}>
             {children}

@@ -1,0 +1,57 @@
+import { Card, Kv, PageHead } from "@/features/staff/kit";
+import { cad } from "@/features/orders/OrderSummary";
+import { NotMember } from "@/features/shop/NotMember";
+import { StoreForm, type StoreValues } from "@/features/shop/StoreForm";
+import { STATUS_LABEL } from "@/features/orders/OrderSummary";
+import { call } from "@/server/db";
+import { currentShop } from "@/server/fulfilment";
+import { env } from "@/server/env";
+import { dayClock } from "@/lib/clock";
+
+export const metadata = { title: "Your store" };
+export const dynamic = "force-dynamic";
+type Store = StoreValues & { id: string; origin: string; domain_status: string; domain_token: string | null; cname_target: string; platform_fee_pct: number; is_active: boolean };
+interface StoreRead { store: Store | null; defaults: { markup_pct: number; markup_max_pct: number; platform_fee_pct: number }; orders: Array<{ number: string; status: string; customer_name: string; email: string; total_cents: number; created_at: string }>; customers: number }
+const DOMAIN: Record<string, string> = { none: "", pending: "Waiting for your DNS records", verified: "Live", failed: "Not found yet: check the records below" };
+
+// The shop's own branded store: its name, colours, logo and prices (our price plus its markup), at a subdomain or its
+// own domain. Orders placed there come to this shop; Zillions keeps the platform fee and the blanks cost.
+export default async function ShopStore() {
+  const { me, home } = await currentShop();
+  if (!home) return <NotMember email={me?.email ?? ""} />;
+  const r = await call<StoreRead>("shop_store", me!.id);
+  const s = r.store;
+  const owner = home.shop.role === "owner";
+  return (
+    <>
+      <PageHead title="Your store" purpose={`Your own branded store with our catalogue, editor, checkout and proofs. Your customers see only your name. You set your prices above ours; we keep a ${s?.platform_fee_pct ?? r.defaults.platform_fee_pct}% platform fee and the blanks cost, and pay you the rest per job.`} />
+      {home.shop.status !== "active" && home.shop.status !== "paused" ? <p className="font-body">Your store opens once your shop is active.</p> : (
+        <div className="grid grid-cols-1 lg:grid-cols-3 gap-6">
+          <div className="lg:col-span-2 flex flex-col gap-6">
+            <Card title={s ? s.name ?? "Store" : "Open your store"} tone={s ? undefined : "next"}>
+              {s && <p className="font-body mb-4">Your store is at <a className="underline font-semibold" href={s.origin} target="_blank" rel="noopener">{s.origin.replace("https://", "")}</a>{s.is_active ? "" : " (switched off: write to us)"}.</p>}
+              {owner ? <StoreForm v={s ?? { contact_email: home.shop.email, name: home.shop.name }} isNew={!s} defaultMarkup={r.defaults.markup_pct} maxMarkup={r.defaults.markup_max_pct} root={env.rootDomain} /> : <p className="font-body">Only the shop owner changes the store.</p>}
+            </Card>
+            {s?.custom_domain && (
+              <Card title="Your own domain" tone={s.domain_status === "verified" ? undefined : "next"}>
+                <Kv rows={[["Domain", s.custom_domain], ["Status", DOMAIN[s.domain_status] ?? s.domain_status]]} />
+                {s.domain_status !== "verified" && <>
+                  <p className="font-body text-sm mt-3">At the company that holds your domain, add this record, then wait. We check every few minutes and switch the domain on (with its security certificate) as soon as we see it:</p>
+                  <div role="region" aria-label="DNS records" tabIndex={0} className="overflow-x-auto mt-2"><table className="w-full font-body text-sm"><caption className="sr-only">DNS records to add</caption>
+                    <thead><tr className="text-left"><th scope="col">Type</th><th scope="col">Name</th><th scope="col">Value</th></tr></thead>
+                    <tbody><tr><td>CNAME</td><td>{s.custom_domain}</td><td className="break-all">{s.cname_target}</td></tr>
+                      <tr><td>TXT (if your domain cannot take a CNAME)</td><td>_zillions-verify.{s.custom_domain}</td><td className="break-all">{s.domain_token}</td></tr></tbody></table></div>
+                </>}
+              </Card>
+            )}
+          </div>
+          <aside className="flex flex-col gap-6">
+            <Card title="Your customers"><p className="font-body text-sm mb-2">{r.customers} customer{r.customers === 1 ? "" : "s"}, {r.orders.length} order{r.orders.length === 1 ? "" : "s"}.</p>
+              <ul className="font-body text-sm flex flex-col gap-2" data-testid="store-orders">{r.orders.map((o) => <li key={o.number} className="border-t border-brand-grey-dark pt-2"><strong>{o.number}</strong> {STATUS_LABEL[o.status] ?? o.status}, {cad(o.total_cents)}<br />{o.customer_name}, {o.email}<br /><span className="text-brand-black/70">{dayClock(o.created_at)}</span></li>)}</ul>
+            </Card>
+          </aside>
+        </div>
+      )}
+    </>
+  );
+}
