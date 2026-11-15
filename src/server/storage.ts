@@ -70,6 +70,18 @@ export async function saveProof(bytes: Uint8Array): Promise<{ ok: true; key: str
 }
 export const MAX_PROOF_BYTES = 25 * 1024 * 1024;
 
+/** A photo (quality check or a customer's problem report): PNG or JPEG only, 15 MB at most, read from the bytes. */
+export const MAX_PHOTO_BYTES = 15 * 1024 * 1024;
+export async function savePhoto(bytes: Uint8Array, prefix: 'qc' | 'claims'): Promise<{ ok: true; key: string; contentType: string } | { ok: false; message: string }> {
+  if (bytes.length === 0) return { ok: false, message: 'The photo is empty.' };
+  if (bytes.length > MAX_PHOTO_BYTES) return { ok: false, message: 'The photo is larger than 15 MB.' };
+  const kind = sniffDesign(bytes);
+  if (!kind || !['png', 'jpg'].includes(kind.ext)) return { ok: false, message: 'Add the photo as a JPEG or PNG.' };
+  const key = storageKey(prefix, kind.ext);
+  await files().put(key, bytes, kind.contentType);
+  return { ok: true, key, contentType: kind.contentType };
+}
+
 /** A stored document as a response: images inline, PDF inline in a sandbox, nothing ever runs in the site's origin. */
 export async function serveStored(f: { storage_key: string; content_type: string; filename: string | null } | null, download = false): Promise<Response> {
   if (!f) return new Response('Not found', { status: 404 });

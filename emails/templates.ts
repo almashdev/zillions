@@ -318,6 +318,63 @@ export const TEMPLATES: Record<string, Template> = {
     build: (v, c) => ({ subject: `${s(v.shop_name, 'A print shop')} signed the partner agreement`, preheader: v.active === true ? 'The shop is active.' : 'Finish its setup to activate it.',
       blocks: [h('Agreement signed'), p(`${s(v.shop_name, 'A print shop')} signed the partner agreement.`), p(v.active === true ? 'It is active and takes jobs now.' : 'Add its methods, rates and address, then activate it.'),
         button('Open the shop', `${c.origin}/staff/print-shops/${s(v.shop_id)}`)] })
+  },
+  shop_job_delivered: {
+    trigger: 'A print shop job is marked delivered', category: 'transactional',
+    build: (v, c) => ({ subject: `Job ${s(v.job_number)} was delivered`, preheader: 'The customer has it. Thank you.',
+      blocks: [h('Delivered'), p(`Job ${s(v.job_number)} reached the customer. Thank you for a job well done.`),
+        ...(s(v.payout) ? [p(`Your payment of ${s(v.payout)} is on its schedule in your portal.`)] : []),
+        note('If the customer reports a problem with this job, we ask you first, with their photos.'), button('Open the job', `${c.origin}/shop/jobs/${s(v.job_id)}`)] })
+  },
+  shop_reprint_new: {
+    trigger: 'Staff approve a reprint for a customer problem', category: 'transactional',
+    build: (v, c) => ({ subject: `Reprint job ${s(v.job_number)}: ${s(String(v.pieces ?? ''))} pieces`, preheader: `A reprint of job ${s(v.first_job)}. Ship by ${s(v.ship_due, 'the date in your portal')}.`,
+      blocks: [h('A reprint'), p(`The customer of job ${s(v.first_job)} reported a problem (${s(v.reason, 'see the job')}). Please reprint ${s(String(v.pieces ?? ''))} pieces of ${s(v.item)}.`),
+        p(v.at_cost === true ? 'As the partner agreement sets out, a reprint of a print problem is at your cost, and the blanks are charged at cost on your statement.' : `You are paid ${s(v.payout)} for this reprint, as for any job.`),
+        p(`Fresh blanks are on their way to you. Ship by ${s(v.ship_due, 'the date in your portal')}, with the same quality check photos as any job.`),
+        button('Open the reprint', `${c.origin}/shop/jobs/${s(v.job_id)}`)] })
+  },
+  shop_info_requested: {
+    trigger: 'Admin asks a print shop applicant for more', category: 'transactional',
+    build: (v, c) => ({ subject: 'A question on your print shop application', preheader: 'One more thing and we can decide.',
+      blocks: [h('One more thing'), p(hi(v)), p(`Thanks for applying to print for Zillions as ${s(v.shop_name, 'your shop')}. Before we decide, we need this from you:`),
+        p(s(v.note)), note('Reply to this email with the answer and any files. We read every reply within one business day.'), button('Open your portal', `${c.origin}/shop`)] })
+  },
+  customer_claim_received: {
+    trigger: 'A customer reports a problem with an order', category: 'transactional',
+    build: (v, c) => ({ subject: `We got your report on order ${s(v.order_number)}`, preheader: 'A person on our team replies within one business day.',
+      blocks: [h('We are on it'), p(hi(v)), p(`Thanks for telling us. Your report ${s(v.claim_number)} (${s(v.claim_kind, 'a problem')}) is with our team, and we reply within one business day with how we will make it right.`),
+        note('Keep the pieces you reported until we reply. We may ask for one more photo.'), button('See your order', `${c.origin}/account/orders/${s(v.order_number)}`)] })
+  },
+  customer_claim_reprint: {
+    trigger: 'Staff approve a reprint for a customer report', category: 'transactional',
+    build: (v, c) => ({ subject: `We are reprinting your order ${s(v.order_number)}`, preheader: `At no cost to you. It ships by ${s(v.ship_by, 'soon')}.`,
+      blocks: [h('A reprint is on the way'), p(hi(v)), p(`We are sorry it was not right. ${s(v.resolution, 'We are reprinting the pieces you reported at no cost to you.')}`),
+        p(`It ships by ${s(v.ship_by, 'the date on your order page')}, and we email the tracking number the day it leaves.`), button('See your order', `${c.origin}/account/orders/${s(v.order_number)}`)] })
+  },
+  customer_claim_reprint_shipped: {
+    trigger: 'The reprint for a customer report ships', category: 'transactional',
+    build: (v, c) => ({ subject: `Your reprint for order ${s(v.order_number)} has shipped`, preheader: `Tracking: ${s(v.tracking)}.`,
+      blocks: [h('Your reprint shipped'), p(hi(v)), p(`The reprint for report ${s(v.claim_number)} is on its way.`), { kind: 'table', rows: [['Tracking', s(v.tracking)]] },
+        button('See your order', `${c.origin}/account/orders/${s(v.order_number)}`)] })
+  },
+  customer_claim_refund: {
+    trigger: 'Staff approve a refund for a customer report', category: 'transactional',
+    build: (v, c) => ({ subject: `A refund for order ${s(v.order_number)}`, preheader: `${s(v.refund)} back to your card.`,
+      blocks: [h('Your refund'), p(hi(v)), p(`${s(v.resolution, 'We are refunding part of your order.')} ${s(v.refund)} goes back to the card you paid with.`),
+        note('Refunds show on your statement within 5 to 10 business days, depending on your bank.'), button('See your order', `${c.origin}/account/orders/${s(v.order_number)}`)] })
+  },
+  customer_claim_declined: {
+    trigger: 'Staff close a customer report without a reprint or refund', category: 'transactional',
+    build: (v, c) => ({ subject: `About your report on order ${s(v.order_number)}`, preheader: 'Our answer, and how to reach us.',
+      blocks: [h('Our answer'), p(hi(v)), p(`We looked closely at report ${s(v.claim_number)}.`), p(s(v.resolution)),
+        note('If you see it differently, reply to this email. A person reads every reply.'), button('See your order', `${c.origin}/account/orders/${s(v.order_number)}`)] })
+  },
+  staff_claim_new: {
+    trigger: 'A customer reports a problem with an order', category: 'staff',
+    build: (v, c) => ({ subject: `Problem reported: order ${s(v.order_number)}`, preheader: `${s(v.kind, 'A problem')}, ${s(String(v.pieces ?? 0))} pieces.`,
+      blocks: [h('Problem reported'), p(`${s(v.kind, 'A problem')} on order ${s(v.order_number)} (${s(v.claim_number)}).`), p(s(v.note)),
+        button('Open the report', `${c.origin}/staff/claims/${s(v.claim_id)}`), note('A To-do is open for Support until the report is decided.')] })
   }
 };
 

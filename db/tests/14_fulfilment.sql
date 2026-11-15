@@ -107,7 +107,11 @@ begin
   perform test.ok('the shop now sees where to ship', app.shop_job(cust, j.id) #>> '{ship_to,city}' = 'Ottawa');
   perform test.throws('steps go in order', format('select app.shop_job_act(%L, %L, ''shipped'', ''{"carrier":"UPS","tracking":"1Z"}'')', cust, j.id), 'in order');
   perform app.shop_job_act(cust, j.id, 'printing');
-  perform app.shop_job_act(cust, j.id, 'printed');
+  -- the quality check (0034): two photos and the ticks before printed, the packed photo before shipped
+  perform app.shop_qc_add(cust, j.id, 'full_piece', 'qc/2026/11/' || gen_random_uuid() || '.jpg', 'image/jpeg');
+  perform app.shop_qc_add(cust, j.id, 'print_closeup', 'qc/2026/11/' || gen_random_uuid() || '.jpg', 'image/jpeg');
+  perform app.shop_job_act(cust, j.id, 'printed', '{"checks":["matches_proof","placement","colours","count"]}');
+  perform app.shop_qc_add(cust, j.id, 'packed', 'qc/2026/11/' || gen_random_uuid() || '.png', 'image/png');
   perform test.throws('shipping needs carrier and tracking', format('select app.shop_job_act(%L, %L, ''shipped'', ''{"carrier":"UPS"}'')', cust, j.id), 'carrier and the tracking');
   perform app.shop_job_act(cust, j.id, 'shipped', '{"carrier":"UPS","tracking":"1Z999"}');
   perform test.eq('the order ships when its only job ships', (select status from zil.orders where id = oid), 'shipped');

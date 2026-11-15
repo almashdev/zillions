@@ -14,6 +14,20 @@
     ]
   },
   {
+    "id": "r3",
+    "title": "Release R3: suppliers and production",
+    "date": "2026-11-15",
+    "summary": "every Zillions order is now photographed and checked by the print shop before it ships, and customers can report a problem from their order page and get a free reprint or refund within a day.",
+    "points": [
+      "Something not right? on every shipped order: choose what went wrong, the pieces by size, words and up to 6 photos. An email at once, a reply within one business day, and the answer by email and in...",
+      "Quality check on every job: a photo of a whole piece and a close-up of the print before Printed and checked, four ticks, and a photo of the packed order before Shipped. The portal names anything...",
+      "Reprint jobs arrive like any job, for the reported pieces only, with fresh blanks.",
+      "A note when a job is delivered; every shop email also shows in the account updates.",
+      "Problems (every role reads; Support, Production and Admin decide): reprint, refund (Finance sends it from its To-do) or a written answer. Each report is a Support To-do, an urgent alert and a team...",
+      "The job page shows the quality check photos, the reports on its order and, for a reprint, the job it redoes. Staff moving a job on without photos write the reason."
+    ]
+  },
+  {
     "id": "r2b",
     "title": "Release R2b: the iOS and Android apps, and every update by email, in the account, by app alert and (when urgent) by text",
     "date": "2026-11-15",
