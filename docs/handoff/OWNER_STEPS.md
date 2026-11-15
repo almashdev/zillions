@@ -48,3 +48,7 @@ One line each, the exact button. Nothing below blocks the build; each one switch
 ## Added with R4 part 5 (own domain plan)
 
 26. Nothing to click for the plan itself: it uses the Zillions Stripe account (step 3, with the three subscription events added). Confirm the price, CA$15 a month, and the 7 days of grace (Admin > Settings > white label), or tell us other numbers.
+
+## Added with R4 part 6 (company statement)
+
+27. Confirm the cancellation refund shares (all before production, half during production, nothing once shipped) in Admin > Settings > refunds, or tell us other numbers.

@@ -4,8 +4,10 @@ import { Badge, Card, PageHead } from "@/features/staff/kit";
 import { needStaff, read } from "@/features/staff/need";
 import { cad } from "@/features/orders/OrderSummary";
 import { PartnerForm } from "@/features/shop/PartnerForm";
+import { setting } from "@/server/settings";
 
 export const metadata = { title: "Partners" };
+interface App { id: string; name: string; email: string; organisation: string | null; audience: string | null }
 interface Row { id: string; code: string; name: string; kind: string; status: string; commission_pct: number; clicks: number; orders: number; pending_cents: number; approved_cents: number; paid_cents: number }
 
 // Referral partners (clubs, agencies, creators) who send customers by their link and earn a share of each order.
@@ -13,11 +15,13 @@ interface Row { id: string; code: string; name: string; kind: string; status: st
 export default async function Partners() {
   const staff = await needStaff();
   if (!["admin", "finance", "sales"].includes(staff.role)) notFound();
-  const rows = (await read<Row[]>(staff, "staff_read", "partners", {})) ?? [];
+  const [rows, apps, cfg] = await Promise.all([read<Row[]>(staff, "staff_read", "partners", {}).then((r) => r ?? []), read<App[]>(staff, "staff_read", "partner_applications", {}).then((r) => r ?? []),
+    setting<{ cookie_days?: number; approve_days_after_delivery?: number }>("partners").catch(() => ({} as { cookie_days?: number; approve_days_after_delivery?: number }))]);
   const may = staff.role === "admin" || staff.role === "finance";
   return (
     <>
-      <PageHead title="Partners" purpose="Each partner has a link. Orders placed within 30 days of a click earn the partner its share, approved 30 days after delivery and paid by Finance." />
+      <PageHead title="Partners" purpose={`Each partner has a link. Orders placed within ${cfg.cookie_days ?? 30} days of a click earn the partner its share, approved ${cfg.approve_days_after_delivery ?? 30} days after delivery and paid by Finance. People apply on the public partner page.`} />
+      {apps.length > 0 && <Card title={`Applications (${apps.length})`} tone="next"><ul className="font-body text-sm flex flex-col gap-2" data-testid="partner-applications">{apps.map((a) => <li key={a.id}><Link href={`/staff/leads/${a.id}`} className="underline font-semibold">{a.organisation || a.name}</Link>, {a.email}: {a.audience}</li>)}</ul><p className="font-body text-sm mt-2">Add the ones you accept below with the same email; mark the lead won or lost on its page.</p></Card>}
       {may && <Card title="Add a partner" tone="next"><PartnerForm /></Card>}
       <div role="region" aria-label="Partners" tabIndex={0} className="overflow-x-auto bg-white border border-brand-grey-dark mt-6">
         <table className="w-full font-body text-sm" data-testid="partners"><caption className="sr-only">Partners, newest first</caption>

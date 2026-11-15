@@ -42,7 +42,9 @@ export default async function PartnerShops() {
       <h2>Questions</h2>
       {QA.map((q) => <section key={q.question}><h3 className="font-subheading text-xl mt-4">{q.question}</h3><p>{q.answer}</p></section>)}
       <h2>Run a print shop?</h2>
-      <p>Get paid jobs with the blanks delivered, and your own branded store. <Link href="/for-print-shops">See the partner programme and apply</Link>.</p>
+      <p>Get paid jobs with the blanks delivered, and your own branded store. <Link href="/for-print-shops">See the print shop programme and apply</Link>.</p>
+      <h2>Run a club, team or audience?</h2>
+      <p>Send your people to us with your own link and earn a share of every order. <Link href="/partners">See the Zillions partner programme</Link>.</p>
     </ContentPage>
   );
 }

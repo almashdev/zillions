@@ -272,7 +272,7 @@ try {
     dbo(`select app.stripe_event_apply(jsonb_build_object('id', 'evt_smoke_store', 'type', 'checkout.session.completed', 'reference', id, 'amount_cents', total_cents)) from zil.orders where number = '${so.number}'`);
     const job = dbo(`select j.id || '|' || s.slug || '|' || j.status || '|' || j.white_label from zil.fulfilment_jobs j join zil.print_shops s on s.id = j.shop_id join zil.orders o on o.id = j.order_id where o.number = '${so.number}'`).split('|');
     check('the paid store order is a job at the store\'s shop with the blanks ordered', job[1] === 'smoke-press' && job[2] === 'blanks_ordered' && job[3] === 'true', job.join('|'));
-    for (const p of ['/staff/fulfilment', `/staff/fulfilment/${job[0]}`, '/staff/print-shops', '/staff/blanks', '/staff/payouts', '/staff/stores', '/staff/claims', '/staff/claims?filter=all', '/staff/partners', `/staff/print-shops/${dbo(`select id from zil.print_shops where slug = 'smoke-press'`)}`]) { const r = await get(p); check(`${p} opens for an admin`, r.status === 200 && (await r.text()).includes('<h1'), String(r.status)); }
+    for (const p of ['/staff/fulfilment', `/staff/fulfilment/${job[0]}`, '/staff/print-shops', '/staff/blanks', '/staff/payouts', '/staff/stores', '/staff/claims', '/staff/claims?filter=all', '/staff/partners', '/staff/money', `/staff/print-shops/${dbo(`select id from zil.print_shops where slug = 'smoke-press'`)}`]) { const r = await get(p); check(`${p} opens for an admin`, r.status === 200 && (await r.text()).includes('<h1'), String(r.status)); }
     // ---- referral partners: the link remembers the code, the private page opens by its key only
     dbo(`insert into zil.partners (code, name, email, commission_pct, portal_sha256) values ('smokeclub', 'Smoke Club', 'club@example.test', 10, encode(sha256('smoke-partner-key-0123456789'::bytea), 'hex'))`);
     const ref = await fetch(`${BASE}/r/smokeclub?to=/catalog`, { redirect: 'manual' });
@@ -282,6 +282,16 @@ try {
     const pp = await fetch(`${BASE}/partner/smoke-partner-key-0123456789`);
     check('the partner page opens by its key and is not indexed', pp.status === 200 && (await pp.text()).includes('Smoke Club') && /noindex/.test(pp.headers.get('x-robots-tag') ?? ''));
     check('a wrong partner key finds nothing', (await fetch(`${BASE}/partner/not-the-key-0123456789abc`)).status === 404);
+    const csv = await get(`/staff/money/export?month=${new Date().toISOString().slice(0, 8)}01`);
+    check('the statement CSV downloads for an admin', csv.status === 200 && (csv.headers.get('content-type') ?? '').startsWith('text/csv') && (await csv.text()).startsWith('account,line'));
+    const pdf = await get(`/staff/money/pdf?month=${new Date().toISOString().slice(0, 8)}01`);
+    check('the statement PDF downloads for an admin', pdf.status === 200 && (await pdf.text()).startsWith('%PDF-1.4'));
+    check('the money export is closed to visitors', [302, 303, 307, 404].includes((await fetch(`${BASE}/staff/money/export?month=2026-01-01`, { redirect: 'manual' })).status));
+    const pub = await fetch(`${BASE}/partners`);
+    check('the public partner page is indexable', pub.status === 200 && !/noindex/.test(pub.headers.get('x-robots-tag') ?? '') && (await pub.text()).includes('Become a Zillions partner'));
+    const pa = await fetch(`${BASE}/api/lead`, { method: 'POST', headers: { 'content-type': 'application/json', origin: BASE, 'sec-fetch-site': 'same-origin', 'x-forwarded-for': '203.0.113.77' },
+      body: JSON.stringify({ kind: 'partner', name: 'Smoke Partner', email: 'smoke-partner@example.test', detail: { organisation: 'Smoke League', audience: 'Our 40 teams' } }) });
+    check('a partner application makes a lead', pa.status === 200 && dbo(`select count(*) from app.lead where kind = 'partner' and email = 'smoke-partner@example.test'`) === '1');
     const poTok = dbo(`select vars ->> 'po_token' from zil.email_jobs where template = 'provider_purchase_order' order by created_at desc limit 1`);
     const poPage = await fetch(`${BASE}/po/${poTok}`);
     check('the provider opens its purchase order by the emailed link', poPage.status === 200 && (await poPage.text()).includes('Hamilton'));
