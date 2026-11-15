@@ -36,8 +36,8 @@
       "kind": "chapter",
       "title": "Your account and orders",
       "blurb": "Sign in with a link by email.",
-      "body_md": "1. Open Your account, type your **Email** and press **Sign in**. Open the link we email you.\n2. **Your orders** lists every order. Open one to see its status, its proofs and its tracking number once it ships.",
-      "html": "<div class=\"gd-stepblock\"><ol class=\"gd-ol\"><li><span class=\"gd-n\" aria-hidden=\"true\">1</span><div class=\"gd-t\">Open Your account, type your <b class=\"gd-ui\">Email</b> and press <b class=\"gd-ui\">Sign in</b>. Open the link we email you.</div></li><li><span class=\"gd-n\" aria-hidden=\"true\">2</span><div class=\"gd-t\"><b class=\"gd-ui\">Your orders</b> lists every order. Open one to see its status, its proofs and its tracking number once it ships.</div></li></ol></div>"
+      "body_md": "1. Open Your account, type your **Email** and press **Sign in**. Open the link we email you.\n2. **Your orders** lists every order. Open one to see its status, its proofs and its tracking number once it ships.\n3. **Download your invoice (PDF)** on the order gives you an invoice with the tax, what you paid and, if anything is still owing, how to pay it. Your receipt email has the same link.",
+      "html": "<div class=\"gd-stepblock\"><ol class=\"gd-ol\"><li><span class=\"gd-n\" aria-hidden=\"true\">1</span><div class=\"gd-t\">Open Your account, type your <b class=\"gd-ui\">Email</b> and press <b class=\"gd-ui\">Sign in</b>. Open the link we email you.</div></li><li><span class=\"gd-n\" aria-hidden=\"true\">2</span><div class=\"gd-t\"><b class=\"gd-ui\">Your orders</b> lists every order. Open one to see its status, its proofs and its tracking number once it ships.</div></li><li><span class=\"gd-n\" aria-hidden=\"true\">3</span><div class=\"gd-t\"><b class=\"gd-ui\">Download your invoice (PDF)</b> on the order gives you an invoice with the tax, what you paid and, if anything is still owing, how to pay it. Your receipt email has the same link.</div></li></ol></div>"
     },
     {
       "slug": "updates",

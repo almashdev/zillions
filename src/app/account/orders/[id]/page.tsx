@@ -29,6 +29,7 @@ export default async function AccountOrder({ params }: { params: Promise<{ id: s
         <p className="label-red mb-2">{STATUS_LABEL[order.status]}</p>
         <h1 className="font-display text-5xl tracking-widest mb-8">Order {order.number}</h1>
         <OrderSummary order={order} />
+        {order.token && order.status !== "cancelled" && <p className="mt-4 font-body text-sm"><a href={`/order/${order.token}/invoice`} download className="underline hover:text-brand-red">Download your invoice (PDF)</a></p>}
         {order.token && <OrderProofs token={order.token} />}
         {shipped && <OrderProblems order={order.number} sizes={sizes.length ? sizes : ["OS"]} claims={claims} canReport={!claims.some((c) => c.status === "open")} />}
       </div>

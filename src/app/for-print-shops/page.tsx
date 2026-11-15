@@ -63,7 +63,8 @@ export default function ForPrintShopsPage() {
     setSubmitting(true);
     const r = await sendLead({
       kind: "supplier", name: form.businessName, email: form.email, phone: form.phone,
-      detail: { business_name: form.businessName, location: form.location, equipment: form.equipment, decoration_types: selectedTypes, monthly_capacity: Number(form.monthlyCapacity) || undefined },
+      detail: { business_name: form.businessName, location: form.location, equipment: form.equipment, decoration_types: selectedTypes, monthly_capacity: Number(form.monthlyCapacity) || undefined,
+        ref: new URLSearchParams(window.location.search).get("ref")?.toLowerCase() || undefined },
     });
     setResult(r);
     if (r.ok) setSubmitted(true);

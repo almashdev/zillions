@@ -5,7 +5,7 @@ import { Badge, Card, Kv } from "@/features/staff/kit";
 import { Live } from "@/features/staff/Live";
 import { needStaff, read, when } from "@/features/staff/need";
 import { cad } from "@/features/orders/OrderSummary";
-import { JOB_STATUS, METHOD, PAYOUT_STATUS, SHOP_STATUS } from "@/features/shop/labels";
+import { JOB_STATUS, METHOD, PAYOUT_STATUS, REWARD_STATUS, SHOP_STATUS, type Referrals } from "@/features/shop/labels";
 import { ShopForm, type ShopFormValues } from "@/features/shop/ShopForm";
 import { printShopSave } from "@/server/fulfilment-actions";
 
@@ -23,6 +23,7 @@ export default async function PrintShop({ params }: { params: Promise<{ id: stri
   if (!s) notFound();
   const admin = staff.role === "admin";
   const money = admin || staff.role === "finance";
+  const refs = await read<Referrals>(staff, "staff_read", "shop_referrals", { shop_id: s.id });
   const statements = money ? (await read<Array<{ id: string; period_start: string; earned_cents: number; charges_cents: number; paid_cents: number }>>(staff, "staff_read", "shop_statements", { shop_id: s.id })) ?? [] : [];
   return (
     <>
@@ -30,7 +31,7 @@ export default async function PrintShop({ params }: { params: Promise<{ id: stri
       <p className="font-body text-sm mb-3"><Link href="/staff/print-shops" className="underline">All print shops</Link></p>
       <p className="label-red mb-1">{SHOP_STATUS[s.status] ?? s.status}</p>
       <h1 className="font-display text-4xl tracking-widest mb-2">{s.name}</h1>
-      <p className="font-body text-sm mb-6">{s.email}{s.phone ? `, ${s.phone}` : ""}. Applied {when(s.created_at)}</p>
+      <p className="font-body text-sm mb-6">{s.is_test ? "Test shop: emails go to the test inbox. " : ""}{s.email}{s.phone ? `, ${s.phone}` : ""}. Applied {when(s.created_at)}</p>
       <div className="grid grid-cols-1 lg:grid-cols-3 gap-6">
         <div className="lg:col-span-2 flex flex-col gap-6">
           <Card title="Profile and rates">{admin ? <ShopForm action={printShopSave} v={s} admin /> : (
@@ -40,6 +41,14 @@ export default async function PrintShop({ params }: { params: Promise<{ id: stri
           {money && <Card title="Statements">
             {statements.length === 0 ? <p className="font-body text-sm">None yet. Each month's statement is made on the 2nd of the next month.</p> : <ul className="font-body text-sm flex flex-col gap-1">{statements.map((x) => <li key={x.id}><Link className="underline" href={`/staff/print-shops/${s.id}/statements/${x.id}`}>{x.period_start.slice(0, 7)}</Link>: earned {cad(x.earned_cents)}, charges {cad(x.charges_cents)}, paid {cad(x.paid_cents)}</li>)}</ul>}
             <div className="mt-3"><Act action="shop_statement_make" label="Make this month's statement so far" tone="plain" fields={{ shop_id: s.id, month: new Date().toISOString().slice(0, 10) }} done="Made. It is in the list." /></div>
+          </Card>}
+          {refs && <Card title="Referrals">
+            <p className="font-body text-sm mb-2">{refs.referred_by ? <>Referred by <Link className="underline" href={`/staff/print-shops/${refs.referred_by.id}`}>{refs.referred_by.name}</Link>. </> : ""}Their link: {refs.link}</p>
+            {refs.rows.length === 0 ? <p className="font-body text-sm">No shops have joined through their link yet.</p> : <ul className="font-body text-sm flex flex-col gap-3">{refs.rows.map((r) => <li key={r.id}>
+              <Link className="underline" href={`/staff/print-shops/${r.shop_id}`}>{r.shop}</Link>: {cad(r.amount_cents)} <Badge s={r.status}>{REWARD_STATUS[r.status] ?? r.status}</Badge> {r.jobs_shipped} of {r.after_jobs} jobs shipped{r.reference ? `, reference ${r.reference}` : ""}
+              {money && r.status === "due" && <div className="mt-2"><Act action="shop_referral_pay" label="Record the payment" fields={{ id: r.id }} done="Recorded. The shop is emailed.">
+                <label className="font-body text-sm">Payment reference<br /><input name="reference" required minLength={3} maxLength={60} className="h-11 px-3 border border-brand-grey-dark font-body text-sm bg-white" /></label>
+              </Act></div>}</li>)}</ul>}
           </Card>}
           <Card title="Jobs">
             {s.jobs.length === 0 ? <p className="font-body text-sm">No jobs yet.</p> : <ul className="font-body text-sm flex flex-col gap-1">{s.jobs.map((j) => <li key={j.id}><Link href={`/staff/fulfilment/${j.id}`} className="underline">{j.number}</Link> {JOB_STATUS[j.status] ?? j.status}, {j.quantity} pieces, {cad(j.payout_cents)} <span className="text-brand-black/70">{when(j.created_at)}</span></li>)}</ul>}

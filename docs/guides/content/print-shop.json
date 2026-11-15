@@ -48,6 +48,14 @@
       "html": "<p class=\"gd-p\">On the 2nd of each month you get the statement of the month before, by email and under <b class=\"gd-ui\">Statements</b>: every job shipped and what it earned, any charges (such as blanks for a reprint at your cost), and every payment sent with its transfer reference. Earned less charges always equals what was paid plus what is still to be paid. Charges come off your next payments by themselves. Print it from the page if you need a paper copy.</p>"
     },
     {
+      "slug": "referrals",
+      "kind": "chapter",
+      "title": "Refer a print shop",
+      "blurb": "Bring a shop, earn a reward.",
+      "body_md": "1. Open **Referrals** and copy **Your link**. Send it to a print shop you trust.\n2. The shop applies on our print shop page from your link, and the application is tied to your shop. You get an email when it comes in.\n3. Once we approve them and they ship their first jobs (the number is on the page), your reward is due: we email you and send it within 7 days.\n4. When we pay, you get an email with the reference, and the line on **Referrals** shows it.",
+      "html": "<div class=\"gd-stepblock\"><ol class=\"gd-ol\"><li><span class=\"gd-n\" aria-hidden=\"true\">1</span><div class=\"gd-t\">Open <b class=\"gd-ui\">Referrals</b> and copy <b class=\"gd-ui\">Your link</b>. Send it to a print shop you trust.</div></li><li><span class=\"gd-n\" aria-hidden=\"true\">2</span><div class=\"gd-t\">The shop applies on our print shop page from your link, and the application is tied to your shop. You get an email when it comes in.</div></li><li><span class=\"gd-n\" aria-hidden=\"true\">3</span><div class=\"gd-t\">Once we approve them and they ship their first jobs (the number is on the page), your reward is due: we email you and send it within 7 days.</div></li><li><span class=\"gd-n\" aria-hidden=\"true\">4</span><div class=\"gd-t\">When we pay, you get an email with the reference, and the line on <b class=\"gd-ui\">Referrals</b> shows it.</div></li></ol></div>"
+    },
+    {
       "slug": "store",
       "kind": "chapter",
       "title": "Your own store",

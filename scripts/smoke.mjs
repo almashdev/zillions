@@ -148,6 +148,9 @@ try {
   check('the paid order appears in /staff/orders within 2 seconds without a reload', seen, `${Date.now() - t0} ms`);
   const orderPage = await (await get(`/order/${token}`)).text();
   check('the thank-you page shows the paid order', orderPage.includes(number) && orderPage.includes('Paid'));
+  const invoice = await fetch(`${BASE}/order/${token}/invoice`);
+  check('the customer downloads the invoice by the order token', invoice.status === 200 && (invoice.headers.get('content-type') ?? '') === 'application/pdf' && (await invoice.text()).startsWith('%PDF-1.4'));
+  check('a wrong token gives no invoice', (await fetch(`${BASE}/order/${'0'.repeat(48)}/invoice`)).status === 404);
 
   // ---- emails: jobs are rendered in the Zillions theme and sent from the outbox on the tick
   const t1 = await tick('email_render'); const t2 = await tick('outbox');
@@ -272,7 +275,7 @@ try {
     dbo(`select app.stripe_event_apply(jsonb_build_object('id', 'evt_smoke_store', 'type', 'checkout.session.completed', 'reference', id, 'amount_cents', total_cents)) from zil.orders where number = '${so.number}'`);
     const job = dbo(`select j.id || '|' || s.slug || '|' || j.status || '|' || j.white_label from zil.fulfilment_jobs j join zil.print_shops s on s.id = j.shop_id join zil.orders o on o.id = j.order_id where o.number = '${so.number}'`).split('|');
     check('the paid store order is a job at the store\'s shop with the blanks ordered', job[1] === 'smoke-press' && job[2] === 'blanks_ordered' && job[3] === 'true', job.join('|'));
-    for (const p of ['/staff/fulfilment', `/staff/fulfilment/${job[0]}`, '/staff/print-shops', '/staff/blanks', '/staff/payouts', '/staff/stores', '/staff/claims', '/staff/claims?filter=all', '/staff/partners', '/staff/money', `/staff/print-shops/${dbo(`select id from zil.print_shops where slug = 'smoke-press'`)}`]) { const r = await get(p); check(`${p} opens for an admin`, r.status === 200 && (await r.text()).includes('<h1'), String(r.status)); }
+    for (const p of ['/staff/fulfilment', `/staff/fulfilment/${job[0]}`, '/staff/print-shops', '/staff/blanks', '/staff/payouts', '/staff/stores', '/staff/claims', '/staff/claims?filter=all', '/staff/partners', '/staff/money', `/staff/orders/${dbo(`select id from zil.orders where number = '${so.number}'`)}`, `/staff/print-shops/${dbo(`select id from zil.print_shops where slug = 'smoke-press'`)}`]) { const r = await get(p); check(`${p} opens for an admin`, r.status === 200 && (await r.text()).includes('<h1'), String(r.status)); }
     // ---- referral partners: the link remembers the code, the private page opens by its key only
     dbo(`insert into zil.partners (code, name, email, commission_pct, portal_sha256) values ('smokeclub', 'Smoke Club', 'club@example.test', 10, encode(sha256('smoke-partner-key-0123456789'::bytea), 'hex'))`);
     const ref = await fetch(`${BASE}/r/smokeclub?to=/catalog`, { redirect: 'manual' });
@@ -282,6 +285,10 @@ try {
     const pp = await fetch(`${BASE}/partner/smoke-partner-key-0123456789`);
     check('the partner page opens by its key and is not indexed', pp.status === 200 && (await pp.text()).includes('Smoke Club') && /noindex/.test(pp.headers.get('x-robots-tag') ?? ''));
     check('a wrong partner key finds nothing', (await fetch(`${BASE}/partner/not-the-key-0123456789abc`)).status === 404);
+    const sinv = await get(`/staff/orders/${dbo(`select id from zil.orders where number = '${so.number}'`)}/invoice`);
+    check('staff download the invoice copy, in the store name for a store order', sinv.status === 200 && (await sinv.text()).startsWith('%PDF-1.4'));
+    const shopRef = await fetch(`${BASE}/shop/referrals`, { redirect: 'manual' });
+    check('the shop referrals page needs a sign-in', [302, 303, 307].includes(shopRef.status));
     const csv = await get(`/staff/money/export?month=${new Date().toISOString().slice(0, 8)}01`);
     check('the statement CSV downloads for an admin', csv.status === 200 && (csv.headers.get('content-type') ?? '').startsWith('text/csv') && (await csv.text()).startsWith('account,line'));
     const pdf = await get(`/staff/money/pdf?month=${new Date().toISOString().slice(0, 8)}01`);

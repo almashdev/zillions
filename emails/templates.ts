@@ -70,7 +70,7 @@ export const TEMPLATES: Record<string, Template> = {
     trigger: 'A payment succeeds', category: 'transactional',
     build: (v, c) => ({ subject: `Receipt for Zillions order ${s(v.order_number)}`, preheader: `We received ${s(v.total)}. Thank you.`,
       blocks: [h('Payment received'), p(hi(v)), p(`We received your payment of ${s(v.total)} (CAD) for order ${s(v.order_number)}.`), { kind: 'table', rows: orderRows(v) },
-        button('View your order', orderLink(v, c)), note('Keep this email as your receipt.')] })
+        button('View your order', orderLink(v, c)), p(`Need an invoice for your records? Download it as a PDF: ${orderLink(v, c)}/invoice`), note('Keep this email as your receipt.')] })
   },
   customer_payment_failed: {
     trigger: 'A payment fails', category: 'transactional',
@@ -450,6 +450,32 @@ export const TEMPLATES: Record<string, Template> = {
       blocks: [h('Statement draft ready'), p(`The company statement for ${s(v.month)} is drafted: money in and out by ledger account, with the expenses Finance recorded.`),
         p(Number(v.mismatches ?? 0) > 0 ? `${s(String(v.mismatches))} orders do not tie to their payments. Open them from the Checks box first.` : 'Every paid order ties to its payments.'),
         button('Check and finalise', `${c.origin}/staff/money?month=${s(v.month_iso)}`), note('A final month takes no more expenses. The CSV and PDF are on the same page for the bookkeeper.')] })
+  },
+  shop_referral_joined: {
+    trigger: 'A print shop applies through another shop\'s referral link', category: 'transactional',
+    build: (v, c) => ({ subject: `${s(v.new_shop, 'A print shop')} joined through your link`, preheader: `You earn ${s(v.reward)} once they ship their first ${s(String(v.jobs ?? 3))} jobs.`,
+      blocks: [h('Thanks for the referral'), p(`Hi ${s(v.shop_name, 'there')},`), p(`${s(v.new_shop, 'A print shop')} applied to print for Zillions through your link. Once we approve them and they ship their first ${s(String(v.jobs ?? 3))} jobs, you earn ${s(v.reward)}.`),
+        note('We check every shop before it gets work, so it can take a few days before their first job.'), button('See your referrals', `${c.origin}/shop/referrals`)] })
+  },
+  shop_referral_earned: {
+    trigger: 'A referred print shop ships the set number of jobs', category: 'transactional',
+    build: (v, c) => ({ subject: `You earned a ${s(v.reward)} referral reward`, preheader: `${s(v.new_shop, 'The shop you referred')} shipped their first jobs.`,
+      blocks: [h('Reward earned'), p(`Hi ${s(v.shop_name, 'there')},`), p(`${s(v.new_shop, 'The shop you referred')} has shipped their first jobs with us. Your reward of ${s(v.reward)} is on its way: we send it within 7 days and email you the reference.`),
+        button('See your referrals', `${c.origin}/shop/referrals`)] })
+  },
+  shop_referral_paid: {
+    trigger: 'Finance records the payment of a print shop referral reward', category: 'transactional',
+    build: (v, c) => ({ subject: `We paid your ${s(v.amount)} referral reward`, preheader: `Reference ${s(v.reference)}.`,
+      blocks: [h('Reward paid'), p(`Hi ${s(v.shop_name, 'there')},`), p(`We sent ${s(v.amount)} for referring ${s(v.new_shop, 'a print shop')}. Thank you for growing the network with us.`),
+        { kind: 'table', rows: [['Reference', s(v.reference)]] }, note('Share your link again any time: every approved shop that ships its first jobs earns you another reward.'),
+        button('See your referrals', `${c.origin}/shop/referrals`)] })
+  },
+  staff_shop_referral_due: {
+    trigger: 'A print shop referral reward becomes due', category: 'staff',
+    build: (v, c) => ({ subject: `Referral reward to pay: ${s(v.shop_name)}`, preheader: `${s(v.reward)} for bringing ${s(v.new_shop)}.`,
+      blocks: [h('Referral reward due'), p(`${s(v.new_shop)} shipped their first jobs, so ${s(v.shop_name)} has earned ${s(v.reward)} for referring them.`),
+        p('Send it by bank transfer or e-Transfer, then record the reference on the shop\'s page. The shop gets an email when you do.'),
+        button('Open the shop', `${c.origin}/staff/print-shops/${s(v.shop_id)}`), note('A To-do is open for Finance until it is paid.')] })
   },
   staff_commissions_due: {
     trigger: 'Partner commissions are approved and ready to pay (weekly)', category: 'staff',
