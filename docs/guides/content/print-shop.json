@@ -40,6 +40,14 @@
       "html": "<ul class=\"gd-ul\"><li>Each job shows <b class=\"gd-ui\">You are paid</b>: your rate per piece for the job, plus its share of the shipping the customer paid, since you ship it.</li><li>Marking a job shipped schedules its payment. It is sent to your payout account after the hold days and shows on <b class=\"gd-ui\">Payments</b> as scheduled, then sent.</li><li>Payments wait while your payout account is not ready. Press <b class=\"gd-ui\">Set up payouts</b> (or <b class=\"gd-ui\">Update payout details</b>) to finish it.</li></ul>"
     },
     {
+      "slug": "statements",
+      "kind": "chapter",
+      "title": "Statements",
+      "blurb": "Your month on one page.",
+      "body_md": "On the 2nd of each month you get the statement of the month before, by email and under **Statements**: every job shipped and what it earned, any charges (such as blanks for a reprint at your cost), and every payment sent with its transfer reference. Earned less charges always equals what was paid plus what is still to be paid. Charges come off your next payments by themselves. Print it from the page if you need a paper copy.",
+      "html": "<p class=\"gd-p\">On the 2nd of each month you get the statement of the month before, by email and under <b class=\"gd-ui\">Statements</b>: every job shipped and what it earned, any charges (such as blanks for a reprint at your cost), and every payment sent with its transfer reference. Earned less charges always equals what was paid plus what is still to be paid. Charges come off your next payments by themselves. Print it from the page if you need a paper copy.</p>"
+    },
+    {
       "slug": "store",
       "kind": "chapter",
       "title": "Your own store",

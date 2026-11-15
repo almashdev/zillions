@@ -59,6 +59,11 @@ Photos are taken with your phone from the job page (the camera opens in the app)
 - Marking a job shipped schedules its payment. It is sent to your payout account after the hold days and shows on **Payments** as scheduled, then sent.
 - Payments wait while your payout account is not ready. Press **Set up payouts** (or **Update payout details**) to finish it.
 
+## Statements {#statements}
+> blurb: Your month on one page.
+
+On the 2nd of each month you get the statement of the month before, by email and under **Statements**: every job shipped and what it earned, any charges (such as blanks for a reprint at your cost), and every payment sent with its transfer reference. Earned less charges always equals what was paid plus what is still to be paid. Charges come off your next payments by themselves. Print it from the page if you need a paper copy.
+
 ## Your own store {#store}
 > blurb: Your brand, your prices, our platform.
 

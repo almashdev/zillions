@@ -15,7 +15,7 @@ export default async function ShopLayout({ children }: { children: React.ReactNo
   const path = (await headers()).get("x-pathname") ?? "/shop";
   const me = await currentCustomer();
   if (!me) redirect(`/account/login?next=${encodeURIComponent(path)}`);
-  const nav = [["/shop", "Jobs"], ["/shop/profile", "Profile and rates"], ["/shop/store", "Your store"], ["/shop/payouts", "Payments"], ["/shop/agreement", "Agreement"]] as const;
+  const nav = [["/shop", "Jobs"], ["/shop/profile", "Profile and rates"], ["/shop/store", "Your store"], ["/shop/payouts", "Payments"], ["/shop/statements", "Statements"], ["/shop/agreement", "Agreement"]] as const;
   return (
     <div className="min-h-screen bg-brand-grey">
       <header className="bg-brand-black text-white">

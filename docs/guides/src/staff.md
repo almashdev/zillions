@@ -211,6 +211,14 @@ Compare the customer's photos with the shop's quality check photos before choosi
 
 **Payouts** lists every payout to a shop. A payout is scheduled when a job ships and sent after the hold days to the shop's payout account. Press **Hold** while a complaint is open and **Release** when it is settled.
 
+### Statements (Finance and Admin)
+
+On the 2nd of each month every print shop with jobs, charges or payments in the month before gets its statement by email and in its portal, and Finance gets one email when they are out. Open a shop on **Print shops** to see its statements; **Make this month's statement so far** shows the month to date (the final one is still made on the 2nd). A reprint at the shop's cost becomes a charge that comes off the shop's next payout by itself.
+
+### Partners (Finance, Admin; Sales reads)
+
+**Partners** lists the clubs, agencies and creators who send customers by their link (`zillions.ink/r/<code>`). A click is remembered for 30 days; an order paid in that time credits the partner once, at its share of the order before tax and shipping. A refund lowers the commission in proportion and a full refund or a cancellation removes it. Commissions are approved 30 days after delivery. Each week Finance gets an email when some are ready: send the money by bank transfer or e-transfer, then press **Record payment** on the partner's page with the reference; the partner is emailed. **Add a partner** emails them their link and a private page with their figures; tick **Send a new private link** if they lose it. Store orders never earn a partner commission.
+
 ### Stores
 
 **Stores** lists the print shops' own branded stores with their sales. Orders placed in a store go to that store's shop.

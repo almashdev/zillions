@@ -78,7 +78,7 @@ test('a print shop adds its quality check photos before a job is printed', async
   const created = sql(`do $$ declare o jsonb; oid uuid; it uuid; begin
       o := app.order_create(jsonb_build_object('name', 'Quin Check', 'email', 'quin-${stamp}@example.test', 'speed_tier', 'standard',
         'shipping_address', '{"line1":"1 Test St","city":"Ottawa","province":"ON","postal_code":"K1A 0B1"}'::jsonb,
-        'items', jsonb_build_array(jsonb_build_object('product_id', (select id from zil.products where is_active order by created_at limit 1), 'color', 'Black', 'sizes', '{"M":2}'::jsonb,
+        'items', jsonb_build_array(jsonb_build_object('product_id', (select id from zil.products where sanmar_style = 'DT6000'), 'color', 'Black', 'sizes', '{"M":2}'::jsonb,
           'quantity', 2, 'print_method', 'dtg', 'locations', '["front"]'::jsonb, 'garment_unit_cents', 800, 'decoration_unit_cents', 700, 'unit_cents', 1500, 'setup_cents', 0, 'line_total_cents', 3000))));
       oid := (o ->> 'id')::uuid;
       update zil.settings set value = value || '{"auto_route": false}' where key = 'fulfilment';
@@ -103,7 +103,8 @@ test('a print shop adds its quality check photos before a job is printed', async
   await expect(page.getByText(/Add the quality check photo first: a photo of one whole piece, laid flat, a close-up of the print\./)).toBeVisible();
   for (const i of [0, 1]) {
     await page.locator('input[name="photo"]').nth(i).setInputFiles({ name: `qc-${i}.png`, mimeType: 'image/png', buffer: PNG });
-    await page.getByRole('button', { name: 'Add photo' }).nth(i).click();
+    // the first card's button reads Replace photo once its photo is in, so the next empty card's is the first Add photo
+    await page.getByRole('button', { name: 'Add photo' }).first().click();
     await expect(page.getByText('Photo added.')).toBeVisible();
     await page.reload();
   }
