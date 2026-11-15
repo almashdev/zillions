@@ -60,7 +60,7 @@ export const TEMPLATES: Record<string, Template> = {
         { kind: 'table', rows: orderRows(v) }, button('Return to checkout', `${c.origin}/cart`), note('Need a hand or a custom quote? Reply to this email.')] })
   },
   customer_request_received: {
-    trigger: 'A quote request, contact message or print shop application is sent', category: 'transactional',
+    trigger: 'A quote request, contact message, print shop application or partner application is sent', category: 'transactional',
     build: (v) => ({ subject: 'We got your request', preheader: 'A person at Zillions will reply within one business day.',
       blocks: [h('Request received'), p(hi(v)), p('Thanks for writing to Zillions. A person on our team reads every request and replies within one business day.'),
         { kind: 'table', rows: [['Your request', s(v.summary, 'Message')], ...(s(v.estimate) ? [['Estimate', s(v.estimate)] as [string, string]] : [])] },
@@ -443,6 +443,13 @@ export const TEMPLATES: Record<string, Template> = {
     build: (v, c) => ({ subject: `We paid you ${s(v.amount)}`, preheader: `Reference ${s(v.reference)}.`,
       blocks: [h('Commission paid'), p(`Hi ${s(v.partner_name, 'there')},`), p(`We sent ${s(v.amount)} for the orders you brought us. Thank you.`), { kind: 'table', rows: [['Reference', s(v.reference)]] },
         note('Your partner page lists each order in this payment.'), button('Open Zillions', c.origin)] })
+  },
+  staff_company_statement_ready: {
+    trigger: 'The company statement of last month is drafted (the set day of the month)', category: 'staff',
+    build: (v, c) => ({ subject: `The company statement for ${s(v.month)} is ready to check`, preheader: Number(v.mismatches ?? 0) > 0 ? `${s(String(v.mismatches))} orders do not tie to their payments.` : 'Every paid order ties to its payments.',
+      blocks: [h('Statement draft ready'), p(`The company statement for ${s(v.month)} is drafted: money in and out by ledger account, with the expenses Finance recorded.`),
+        p(Number(v.mismatches ?? 0) > 0 ? `${s(String(v.mismatches))} orders do not tie to their payments. Open them from the Checks box first.` : 'Every paid order ties to its payments.'),
+        button('Check and finalise', `${c.origin}/staff/money?month=${s(v.month_iso)}`), note('A final month takes no more expenses. The CSV and PDF are on the same page for the bookkeeper.')] })
   },
   staff_commissions_due: {
     trigger: 'Partner commissions are approved and ready to pay (weekly)', category: 'staff',

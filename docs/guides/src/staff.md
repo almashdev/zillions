@@ -217,7 +217,15 @@ On the 2nd of each month every print shop with jobs, charges or payments in the 
 
 ### Partners (Finance, Admin; Sales reads)
 
-**Partners** lists the clubs, agencies and creators who send customers by their link (`zillions.ink/r/<code>`). A click is remembered for 30 days; an order paid in that time credits the partner once, at its share of the order before tax and shipping. A refund lowers the commission in proportion and a full refund or a cancellation removes it. Commissions are approved 30 days after delivery. Each week Finance gets an email when some are ready: send the money by bank transfer or e-transfer, then press **Record payment** on the partner's page with the reference; the partner is emailed. **Add a partner** emails them their link and a private page with their figures; tick **Send a new private link** if they lose it. Store orders never earn a partner commission.
+**Partners** lists the clubs, agencies and creators who send customers by their link (`zillions.ink/r/<code>`). A click is remembered for 30 days; an order paid in that time credits the partner once, at its share of the order before tax and shipping. A refund lowers the commission in proportion and a full refund or a cancellation removes it. Commissions are approved 30 days after delivery. Each week Finance gets an email when some are ready: send the money by bank transfer or e-transfer, then press **Record payment** on the partner's page with the reference; the partner is emailed. People apply on the public page zillions.ink/partners; their applications are listed at the top of **Partners** and in **Leads**. **Add a partner** emails them their link and a private page with their figures; tick **Send a new private link** if they lose it. Store orders never earn a partner commission.
+
+### Money
+
+**Money** (Finance and Admin) shows a month's company statement by ledger account: what customers paid for Zillions orders and for store orders, the sales tax inside it, refunds, blanks ordered, print shop payouts, partner commissions and the expenses. **Month before** and the month links move between months. The **Checks** box says whether every paid order ties to its payments, whether a payment from the card company is waiting for its order, and whether a print shop payout failed; each item links to what to open.
+
+To add an expense, fill in the date paid, the category, the amount in dollars and who was paid, then press **Add the expense**. **Remove** takes one back while the month is not final. **Statement CSV**, **Expenses CSV** and **Statement PDF** download the month for the bookkeeper. On the 1st, last month's statement is drafted and Admin gets a To-do and an email to check and finalise it.
+
+On an order's page, a paid order shows the refund the settings suggest if the customer cancels now: all of it before production, half during production, nothing once shipped. A printing fault is a problem report instead.
 
 ### Stores
 
