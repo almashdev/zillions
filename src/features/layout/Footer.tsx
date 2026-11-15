@@ -14,7 +14,7 @@ function formatPhone(raw: string): string {
 }
 
 // Server component - read tenant from context via prop
-export function Footer({ tenant }: { tenant: { name: string; contact_email: string; contact_phone: string | null; is_zillions: boolean; plan: string } }) {
+export function Footer({ tenant }: { tenant: { name: string; contact_email: string; contact_phone: string | null; is_platform: boolean; plan: string } }) {
   return (
     <footer className="bg-brand-black text-white mt-auto">
       <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-16">
@@ -22,7 +22,7 @@ export function Footer({ tenant }: { tenant: { name: string; contact_email: stri
 
           {/* Brand */}
           <div className="col-span-2 md:col-span-2">
-            {tenant.is_zillions ? (
+            {tenant.is_platform ? (
               <Image
                 src="/zillions-logo-white.png"
                 alt="Zillions"
@@ -36,7 +36,7 @@ export function Footer({ tenant }: { tenant: { name: string; contact_email: stri
               </span>
             )}
             <p className="mt-4 font-body text-sm text-white/60 max-w-xs leading-relaxed">
-              {tenant.is_zillions
+              {tenant.is_platform
                 ? "Custom merch production house. Screen printing, embroidery, DTF, and DTG. Toronto\u2019s source for quality branded goods."
                 : "Custom merch and branded products. Screen printing, embroidery, DTF, and DTG."}
             </p>
@@ -57,7 +57,7 @@ export function Footer({ tenant }: { tenant: { name: string; contact_email: stri
                   {formatPhone(tenant.contact_phone)}
                 </a>
               )}
-              {tenant.is_zillions && (
+              {tenant.is_platform && (
                 <span className="flex items-center gap-2.5 text-sm text-white/70">
                   <MapPin className="w-4 h-4 flex-shrink-0" />
                   Toronto, Canada
@@ -100,7 +100,7 @@ export function Footer({ tenant }: { tenant: { name: string; contact_email: stri
               {[
                 { label: "Get a Quote", href: "/quote" },
                 { label: "Contact", href: "/contact" },
-                ...(tenant.is_zillions
+                ...(tenant.is_platform
                   ? [
                       { label: "Screen Printing", href: "/services/screen-printing" },
                       { label: "Embroidery", href: "/services/embroidery" },
@@ -109,6 +109,7 @@ export function Footer({ tenant }: { tenant: { name: string; contact_email: stri
                       { label: "Compare Methods", href: "/services" },
                       { label: "Bundles", href: "/bundles" },
                       { label: "For Print Shops", href: "/for-print-shops" },
+                      { label: "Partner Print Shops", href: "/print-shops" },
                       { label: "Blog", href: "/blog" },
                       { label: "Price Guides", href: "/cost" },
                       { label: "Custom Merch by Product", href: "/custom" },
@@ -137,13 +138,13 @@ export function Footer({ tenant }: { tenant: { name: string; contact_email: stri
               &copy; {new Date().getFullYear()} {tenant.name}. All rights reserved.
             </p>
             <nav aria-label="Company" className="flex gap-4 text-xs">
-              {(tenant.is_zillions ? [["About", "/about"], ["FAQ", "/faq"]] : []).concat([["Terms", "/terms"], ["Privacy", "/privacy"]]).map(([label, href]) => (
+              {(tenant.is_platform ? [["About", "/about"], ["FAQ", "/faq"]] : []).concat([["Terms", "/terms"], ["Privacy", "/privacy"]]).map(([label, href]) => (
                 <Link key={href} href={href} className="text-white/70 hover:text-white transition-colors">{label}</Link>
               ))}
             </nav>
           </div>
 
-          {tenant.is_zillions && (
+          {tenant.is_platform && (
             <a
               href="https://instagram.com/zillions.ca"
               target="_blank"

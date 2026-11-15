@@ -162,3 +162,38 @@ Who: Production, Support and Admin send proofs; the customer approves them.
 | A text shows Failed | The number cannot get texts; use email |
 | "The proof could not be sent" | Check the file is PNG, JPEG or PDF under 25 MB and try again |
 | A page shows an error after an update | It reloads once by itself; if it stays, reload the page |
+
+## Fulfilment and print shops {#fulfilment}
+Who: every staff role reads jobs. Production and Admin work them. Finance and Admin hold payouts.
+
+### How an order is made
+
+When an order is paid, each item becomes a job. The job goes to an active print shop that offers the method, ships to the customer's province and has room, cheapest rate first. The blanks come from the provider that has every size in stock at the lowest cost; the purchase order is emailed to the provider at once and shipped to the shop. The shop prints once the customer approves the proof, ships with tracking, and the order moves to shipped by itself when every job has shipped.
+
+### The board
+
+Open **Fulfilment**. Open jobs are newest first and the tiles count **Problems** and **Late**. Every problem is also a To-do for Production until it is cleared.
+
+| Problem | What to do |
+| --- | --- |
+| Blanks out of stock | Import the provider's new stock on **Blanks**, or add another provider, then open the job and press **Route again (best shop)** |
+| No provider lists these blanks | Add the style and colour to a provider's catalogue, then route again |
+| No shop can take it | Pick a shop with **Send to this shop**, or activate one |
+| Misprint, damaged, late | Call the shop, agree the fix, then press **Problem solved** with what was done |
+| Provider has not confirmed | Call or email the provider, then record the answer on the job |
+
+### Work a job
+
+Open a job from **Fulfilment** or from the order's **Print shops** section. You can route it again, send it to another shop, resend the purchase order, move it on when a shop asks you to (**Move it on**), flag a problem, or cancel it. Cancelling an order cancels its open jobs and purchase orders and tells the shop.
+
+### Print shops
+
+**Print shops** lists every shop, newest first. A print shop application from the public form arrives here as an application. Admin approves it; the shop sets its rates and signs the agreement in its portal and becomes active by itself.
+
+### Payouts (Finance and Admin)
+
+**Payouts** lists every payout to a shop. A payout is scheduled when a job ships and sent after the hold days to the shop's payout account. Press **Hold** while a complaint is open and **Release** when it is settled.
+
+### Stores
+
+**Stores** lists the print shops' own branded stores with their sales. Orders placed in a store go to that store's shop.

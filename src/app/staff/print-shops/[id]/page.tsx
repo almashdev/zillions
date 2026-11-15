@@ -28,7 +28,7 @@ export default async function PrintShop({ params }: { params: Promise<{ id: stri
       <p className="font-body text-sm mb-3"><Link href="/staff/print-shops" className="underline">All print shops</Link></p>
       <p className="label-red mb-1">{SHOP_STATUS[s.status] ?? s.status}</p>
       <h1 className="font-display text-4xl tracking-widest mb-2">{s.name}</h1>
-      <p className="font-body text-sm mb-6">{s.email}{s.phone ? `, ${s.phone}` : ""}. Applied {when(s.created_at)}.</p>
+      <p className="font-body text-sm mb-6">{s.email}{s.phone ? `, ${s.phone}` : ""}. Applied {when(s.created_at)}</p>
       <div className="grid grid-cols-1 lg:grid-cols-3 gap-6">
         <div className="lg:col-span-2 flex flex-col gap-6">
           <Card title="Profile and rates">{admin ? <ShopForm action={printShopSave} v={s} admin /> : (

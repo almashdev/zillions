@@ -180,6 +180,12 @@ begin
   return app.store_json(t);
 end $$;
 
+-- The public partner page lists active partner shops by town: name, town, province and methods only.
+create function app.partner_shops_public() returns jsonb
+language sql stable security definer set search_path = '' as $$
+  select coalesce(jsonb_agg(jsonb_build_object('name', s.name, 'city', s.address ->> 'city', 'province', s.province, 'methods', to_jsonb(s.capabilities)) order by s.province, s.address ->> 'city', s.name), '[]'::jsonb)
+    from zil.print_shops s where s.status = 'active' $$;
+
 select pg_temp.patch_fn('app.door(uuid, text, text, text, jsonb)'::regprocedure, $o$    else raise exception 'That action is not available.'$o$,
   $n$    when 'staff_read:stores' then return app.stores_list();
     when 'admin_do:store_set' then return app.store_set(p, p_staff);
@@ -190,7 +196,7 @@ declare f record;
 begin
   for f in select p.oid::regprocedure as sig from pg_proc p join pg_namespace n on n.oid = p.pronamespace
             where n.nspname = 'app' and p.prokind = 'f' and p.prorettype <> 'trigger'::regtype
-              and p.proname = any (array['tenant_map', 'tenant_brand', 'store_json', 'shop_store', 'shop_store_save', 'store_domains_due', 'store_domain_result', 'stores_list', 'store_set']) loop
+              and p.proname = any (array['partner_shops_public', 'tenant_map', 'tenant_brand', 'store_json', 'shop_store', 'shop_store_save', 'store_domains_due', 'store_domain_result', 'stores_list', 'store_set']) loop
     execute format('revoke all on function %s from public, anon, authenticated', f.sig);
     execute format('grant execute on function %s to service_role', f.sig);
   end loop;

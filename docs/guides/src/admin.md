@@ -74,6 +74,30 @@ It refuses to sign in while the hub is answering, and locks for 15 minutes after
 
 **Investor deck** shows the slides and the **Investor updates** written from each release note. Every figure names its source; values not yet known say "to confirm".
 
+## Print shops, blanks and stores {#partners}
+### Approve a print shop
+
+1. Open **Print shops** and choose **Applications**.
+2. Open the shop and press **Approve**. The shop gets a welcome email with the steps.
+3. Fill in its profile and rates for it if it asks you to, then press **Save**. It becomes active by itself once it signs the agreement; you can also press **Activate** once the agreement is signed.
+4. **Pause** stops new jobs; **End** closes the partnership. Jobs already routed carry on.
+
+Add a shop yourself with **Add a print shop** at the foot of the list.
+
+### Blanks providers
+
+1. Open **Blanks** and use **Add a provider**: the name, a short code, the email purchase orders go to and the days they take to ship.
+2. Import their catalogue file (CSV with columns style, color, size, cost, and stock if they give it) with **Import**. Tick **Turn off items not in the file** for a full price list. Rows that cannot be read are listed by number.
+3. Import again whenever they send new stock or prices. A blank stock column means the provider confirms each order.
+
+### Stores and fees
+
+**Stores** lists every print shop store. Set a store's platform fee with **Set fee**, switch a store off with **Switch off**, and use **Mark domain verified** only when you have checked the domain yourself.
+
+### Fulfilment settings
+
+In **Settings**, the `fulfilment` group holds the routing and payout rules (purchase orders on payment or after the proof, hold days before a payout, hours before an unconfirmed purchase order makes a To-do, the backlog limit, the grace days before a job is late). The `white_label` group holds the platform fee for new stores, the markup limits and the domain target.
+
 ## If something goes wrong {#trouble}
 > kind: reference
 

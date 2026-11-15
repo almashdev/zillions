@@ -56,7 +56,7 @@ export function Header() {
                 height={40}
                 className="h-10 w-auto object-contain"
               />
-            ) : tenant.is_zillions ? (
+            ) : tenant.is_platform ? (
               <Image
                 src={ZILLIONS_LOGO}
                 alt="Zillions"
@@ -97,7 +97,7 @@ export function Header() {
               )}
             </div>
 
-            {tenant.is_zillions && (<>
+            {tenant.is_platform && (<>
             {/* Services dropdown */}
             <div
               className="relative"
@@ -131,7 +131,7 @@ export function Header() {
               Get a Quote
             </Link>
 
-            {tenant.is_zillions && (
+            {tenant.is_platform && (
             <Link
               href="/bundles"
               className="px-4 py-2 font-subheading text-sm font-semibold tracking-wide uppercase hover:text-brand-red transition-colors"
@@ -140,7 +140,7 @@ export function Header() {
             </Link>
             )}
 
-            {tenant.is_zillions && (
+            {tenant.is_platform && (
               <Link
                 href="/for-print-shops"
                 className="px-4 py-2 font-subheading text-sm font-semibold tracking-wide uppercase hover:text-brand-red transition-colors"
@@ -239,7 +239,7 @@ export function Header() {
 
             <div className="my-2 border-t border-white/10" />
 
-            {tenant.is_zillions && (<>
+            {tenant.is_platform && (<>
             {/* Services */}
             <p className="font-subheading text-xs font-semibold uppercase tracking-widest text-white/60 pt-1 pb-1">Services</p>
             {SERVICES_DROPDOWN.map((item) => (
@@ -263,7 +263,7 @@ export function Header() {
             >
               Get a Quote
             </Link>
-            {tenant.is_zillions && (
+            {tenant.is_platform && (
             <Link
               href="/bundles"
               onClick={() => setMobileOpen(false)}
@@ -272,7 +272,7 @@ export function Header() {
               Bundles
             </Link>
             )}
-            {tenant.is_zillions && (
+            {tenant.is_platform && (
               <Link
                 href="/for-print-shops"
                 onClick={() => setMobileOpen(false)}

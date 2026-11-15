@@ -46,7 +46,7 @@ export async function shopAgreementAction(): Promise<void> {
   const me = await currentCustomer();
   if (!me) redirect("/account/login?next=/shop/agreement");
   let token: string;
-  try { token = await startShopAgreement(me.id); } catch { redirect("/shop?agreement=unavailable"); }
+  try { token = await startShopAgreement(me.id); } catch (e) { console.error(`shop agreement link: ${e instanceof Error ? e.message : "error"}`); redirect("/shop?agreement=unavailable"); }
   redirect(`/shop/agreement/${token}`);
 }
 
