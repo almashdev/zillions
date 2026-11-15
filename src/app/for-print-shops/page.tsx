@@ -8,26 +8,22 @@ import { sendLead, Problems, type LeadResult } from "@/features/forms/lead";
 import { CheckCircle, Check } from "lucide-react";
 import type { PrintMethod } from "@/types/database";
 
-const FREE_FEATURES = [
-  "Branded storefront at yourname.zillions.ca",
-  "Full SanMar + promo product catalog",
-  "Live canvas editor for your customers",
-  "Your own pricing configuration",
-  "Customer orders dashboard",
-  "Payout history via Stripe",
-  "All blanks ordered by us and shipped to you",
-  "7% platform fee on every order",
-  '"Powered by Zillions" badge in footer',
+const JOB_FEATURES = [
+  "Paid jobs from Zillions customers, matched to your methods, area and capacity",
+  "Blanks ordered by us and shipped to your door for every job",
+  "Approved artwork and proof in your portal before you print",
+  "You set your price per piece; we pay it for every shipped job",
+  "Payouts to your bank through Stripe for every shipped job",
+  "Plain packaging, shipped straight to the customer with tracking",
 ];
 
-const PAID_FEATURES = [
-  "Everything in Free, plus:",
-  "Handle your own blank sourcing or use ours",
-  "Custom domain (yourshop.com), zero Zillions branding",
-  "Access to Zillions overflow orders",
-  "Route orders to other network decorators",
-  "3% platform fee (vs. 7%)",
-  "Priority support",
+const STORE_FEATURES = [
+  "Your own branded store at yourshop.zillions.ink",
+  "Or your own domain, with its security certificate set up for you",
+  "Your name, logo and colours on every page and every customer email",
+  "Our catalogue, live design editor, checkout and artwork proofs",
+  "Your prices: our price plus the markup you choose",
+  "Your store's orders come to your shop; we keep a small platform fee and the blanks cost",
 ];
 
 const DECORATION_TYPES: { value: PrintMethod; label: string }[] = [
@@ -118,19 +114,19 @@ export default function ForPrintShopsPage() {
       {/* Tiers */}
       <section className="py-20 px-4 max-w-5xl mx-auto">
         <div className="text-center mb-12">
-          <p className="label-red mb-3">Two Tiers</p>
-          <h2 className="font-display text-5xl tracking-widest">Choose Your Plan</h2>
+          <p className="label-red mb-3">Two ways to earn</p>
+          <h2 className="font-display text-5xl tracking-widest">Jobs and your own store</h2>
         </div>
 
         <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
           {/* Free */}
           <div className="border border-brand-grey-dark p-8">
             <div className="mb-6">
-              <p className="font-display text-5xl tracking-widest">Free</p>
-              <p className="font-body text-brand-black/60 text-sm mt-1">$0/month forever</p>
+              <p className="font-display text-5xl tracking-widest">Jobs</p>
+              <p className="font-body text-brand-black/60 text-sm mt-1">Free to join</p>
             </div>
             <ul className="space-y-3">
-              {FREE_FEATURES.map((f) => (
+              {JOB_FEATURES.map((f) => (
                 <li key={f} className="flex items-start gap-2.5 font-body text-sm">
                   <Check className="w-4 h-4 text-green-600 flex-shrink-0 mt-0.5" />
                   {f}
@@ -143,18 +139,18 @@ export default function ForPrintShopsPage() {
           <div className="border-2 border-brand-red p-8 relative">
             <div className="absolute -top-3 left-6 bg-brand-red px-3 py-0.5">
               <span className="font-subheading text-xs font-semibold uppercase tracking-widest text-white">
-                Most Popular
+                Included
               </span>
             </div>
             <div className="mb-6">
-              <p className="font-display text-5xl tracking-widest">$150</p>
-              <p className="font-body text-brand-black/60 text-sm mt-1">per month</p>
+              <p className="font-display text-5xl tracking-widest">Your store</p>
+              <p className="font-body text-brand-black/60 text-sm mt-1">No monthly fee</p>
             </div>
             <ul className="space-y-3">
-              {PAID_FEATURES.map((f) => (
+              {STORE_FEATURES.map((f) => (
                 <li key={f} className="flex items-start gap-2.5 font-body text-sm">
-                  <Check className={`w-4 h-4 flex-shrink-0 mt-0.5 ${f.includes("Everything") ? "text-brand-black/20" : "text-brand-red"}`} />
-                  <span className={f.includes("Everything") ? "font-semibold" : ""}>{f}</span>
+                  <Check className="w-4 h-4 flex-shrink-0 mt-0.5 text-brand-red" />
+                  <span>{f}</span>
                 </li>
               ))}
             </ul>

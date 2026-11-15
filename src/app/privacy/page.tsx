@@ -11,7 +11,7 @@ export function generateMetadata(): Promise<Metadata> { return forStore(staticMe
 
 export default async function Privacy() {
   const tenant = await currentTenant().catch(() => null);
-  if (tenant && !tenant.is_zillions) return <StoreLegal kind="privacy" tenant={tenant} />;
+  if (tenant && !tenant.is_platform) return <StoreLegal kind="privacy" tenant={tenant} />;
   return (
     <ContentPage path="/privacy" title="Privacy policy" lead="Last updated November 15, 2026. How Zillions collects, uses and protects personal information, under Canada&rsquo;s Personal Information Protection and Electronic Documents Act (PIPEDA).">
       <h2>What we collect</h2>

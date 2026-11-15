@@ -9,16 +9,18 @@ const SIGNED = ['/internal/', '/api/webhooks/', '/api/tick', '/api/ops/'];
 
 export function proxy(req: NextRequest) {
   const { pathname } = req.nextUrl;
+  // the host the visitor asked for (Caddy sets X-Forwarded-Host; the server may add its own after a comma)
+  const reqHost = (req.headers.get('x-forwarded-host') ?? req.headers.get('host') ?? '').split(',')[0]!.trim();
   const method = req.method.toUpperCase();
   if (pathname.startsWith('/internal/') && req.headers.get('cf-connecting-ip')) return new NextResponse('Not found', { status: 404 });
   // a print shop's store shows only the store: the pages of the Zillions brand and its portals answer 404 there
-  if (ZILLIONS_ONLY.test(pathname) && !isRootHost(req.headers.get('x-forwarded-host') ?? req.headers.get('host') ?? '', process.env.ROOT_DOMAIN ?? 'zillions.ink')) {
+  if (ZILLIONS_ONLY.test(pathname) && !isRootHost(reqHost, process.env.ROOT_DOMAIN ?? 'zillions.ink')) {
     return new NextResponse('Not found', { status: 404, headers: { 'x-robots-tag': 'noindex' } });
   }
   if (!SIGNED.some((p) => pathname.startsWith(p)) && !['GET', 'HEAD', 'OPTIONS'].includes(method)) {
     const origin = req.headers.get('origin');
     const site = req.headers.get('sec-fetch-site');
-    const host = req.headers.get('x-forwarded-host') ?? req.headers.get('host');
+    const host = reqHost;
     const sameOrigin = origin ? (() => { try { return new URL(origin).host === host; } catch { return false; } })() : site === 'same-origin' || site === null;
     if (!sameOrigin || (site && site !== 'same-origin' && site !== 'none')) return new NextResponse('This form was sent from another website, so it was not accepted. Open the site and try again.', { status: 403 });
   }

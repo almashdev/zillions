@@ -32,10 +32,10 @@ export async function tenantMap(): Promise<TenantRow[]> {
 /** The storefront of this request, or null when the host is not a known storefront (the page answers 404). */
 export async function currentTenant(): Promise<TenantContext | null> {
   const h = await headers();
-  const t = tenantForHost(h.get('x-forwarded-host') ?? h.get('host') ?? '', await tenantMap());
+  const t = tenantForHost((h.get('x-forwarded-host') ?? h.get('host') ?? '').split(',')[0]!.trim(), await tenantMap());
   if (!t) return null;
   return { id: t.id, slug: t.slug, name: t.name, plan: t.plan, logo_url: t.logo_url, brand_colors: t.brand_colors, contact_email: t.contact_email,
-    contact_phone: t.contact_phone, platform_fee_pct: Number(t.platform_fee_pct ?? 0), stripe_account_id: null, is_active: t.is_active, is_zillions: t.is_zillions,
+    contact_phone: t.contact_phone, platform_fee_pct: Number(t.platform_fee_pct ?? 0), stripe_account_id: null, is_active: t.is_active, is_platform: t.is_zillions,
     markup_pct: t.is_zillions ? 0 : Math.max(0, Number(t.markup_pct ?? 0)), tagline: t.tagline ?? null, origin: storeOrigin(t) };
 }
 
@@ -48,6 +48,6 @@ export function storeOrigin(t: Pick<TenantRow, 'is_zillions' | 'custom_domain' |
 
 /** A store's brand for its customer email (the same shape the database writes, app.tenant_brand). Null on Zillions. */
 export function storeBrandOf(t: TenantContext | null): StoreBrand | null {
-  if (!t || t.is_zillions) return null;
+  if (!t || t.is_platform) return null;
   return { name: t.name, primary: t.brand_colors.primary, secondary: t.brand_colors.secondary, logo_url: t.logo_url, support_email: t.contact_email, origin: t.origin };
 }

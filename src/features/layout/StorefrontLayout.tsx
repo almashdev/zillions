@@ -15,7 +15,7 @@ export function StorefrontLayout({ children }: { children: React.ReactNode }) {
       <main className="flex-1">{children}</main>
       <Footer tenant={tenant} />
       <Beacon />
-      {tenant.is_zillions && <GamePopup />}
+      {tenant.is_platform && <GamePopup />}
     </div>
   );
 }

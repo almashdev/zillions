@@ -17,6 +17,8 @@ function db(): Sql {
 }
 
 const NAME = /^[a-z][a-z0-9_]{1,62}$/;
+// argument names may be one letter (the kit's functions take `p jsonb`)
+const ARG = /^[a-z][a-z0-9_]{0,62}$/;
 export type JsonArg = { readonly [k: string]: unknown } | readonly unknown[];
 export type Arg = string | number | boolean | null | undefined | Date | JsonArg;
 
@@ -34,7 +36,7 @@ export async function call<T = unknown>(fn: AppFunction, ...args: Arg[]): Promis
 export async function callNamed<T = unknown>(fn: AppFunction, args: Record<string, Arg> = {}): Promise<T> {
   if (!NAME.test(fn)) throw new Error(`bad function name: ${fn}`);
   const keys = Object.keys(args);
-  for (const k of keys) if (!NAME.test(k)) throw new Error(`bad argument name: ${k}`);
+  for (const k of keys) if (!ARG.test(k)) throw new Error(`bad argument name: ${k}`);
   const ph = keys.map((k, i) => `${k} => $${i + 1}`).join(', ');
   const rows = await db().unsafe(`select app.${fn}(${ph}) as r`, keys.map((k) => (args[k] === undefined ? null : args[k])) as never[]);
   return (rows[0] as unknown as { r: T } | undefined)?.r as T;

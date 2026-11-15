@@ -53,7 +53,7 @@ export async function generateMetadata(): Promise<Metadata> {
     description: ORG.description,
     icons: { icon: "/Icon.png", apple: "/Icon.png" },
     // a white-label storefront shares the catalogue: it is never indexed (docs/handoff/SEO_PAGES.md, canonical rules)
-    ...(tenant && !tenant.is_zillions ? { robots: { index: false, follow: true } } : {}),
+    ...(tenant && !tenant.is_platform ? { robots: { index: false, follow: true } } : {}),
   };
 }
 
@@ -67,14 +67,14 @@ export default async function RootLayout({ children }: { children: React.ReactNo
   const currency = data?.settings.currency;
 
   return (
-    <html lang="en-CA" className={`${bebasNeue.variable} ${barlowCondensed.variable} ${barlow.variable}`} style={tenant.is_zillions ? undefined : (accentVars(tenant.brand_colors.primary) ?? undefined) as React.CSSProperties | undefined}>
-      <head><DomGuard /></head>
+    <html lang="en-CA" className={`${bebasNeue.variable} ${barlowCondensed.variable} ${barlow.variable}`} style={tenant.is_platform ? undefined : (accentVars(tenant.brand_colors.primary) ?? undefined) as React.CSSProperties | undefined}>
+      <head><DomGuard shell={tenant.is_platform} /></head>
       <body className="font-body bg-white text-brand-black antialiased">
         <StaleGuard />
-        {tenant.is_zillions && (
+        {tenant.is_platform && (
           <script type="application/ld+json" nonce={nonce} dangerouslySetInnerHTML={{ __html: jsonLdScript(graph([organization(SITE, ORG), website(SITE)])) }} />
         )}
-        {tenant.is_zillions && <AppShellMount />}
+        {tenant.is_platform && <AppShellMount />}
         <TenantProvider tenant={tenant} pricing={data?.settings.pricing ?? null}>
           <CurrencyProvider rate={currency ? (currency.rate ?? currency.fallback_rate) * (1 - currency.usd_markup_pct / 100) : null}>
             {children}

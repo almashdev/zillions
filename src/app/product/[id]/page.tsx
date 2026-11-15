@@ -43,7 +43,7 @@ export default async function ProductPage({ params }: Props) {
   const trail = [["Home", "/"], ["Catalogue", "/catalog"], [product.name]] as const;
   return (
     <StorefrontLayout>
-      {tenant.is_zillions && <JsonLd path={path} trail={trail} nodes={[productLd(SITE, { name: product.name, path, description: product.description, sku: product.sanmar_style ?? undefined, brand: product.brand || undefined, priceCents: fromPrice(product), currency: "CAD", inStock: true })]} />}
+      {tenant.is_platform && <JsonLd path={path} trail={trail} nodes={[productLd(SITE, { name: product.name, path, description: product.description, sku: product.sanmar_style ?? undefined, brand: product.brand || undefined, priceCents: fromPrice(product), currency: "CAD", inStock: true })]} />}
       <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 pt-6">
         <Crumbs trail={trail} />
         <h1 className="font-display text-4xl sm:text-5xl tracking-widest">Custom {product.name}</h1>
