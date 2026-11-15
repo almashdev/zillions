@@ -1,0 +1,120 @@
+import 'server-only';
+import { createHash } from 'node:crypto';
+import { createSignRequest } from '@almash/kit/esign';
+import { connectOnboarding, connectRefresh, fakePayments, runPayouts, stripeAdapter, type FakePayments, type PaymentsAdapter, type PaymentsDb } from '@almash/kit/payments';
+import { call, callNamed, type Arg } from './db';
+import { env } from './env';
+import { esign } from './proofs';
+import { currentCustomer, type Customer } from './session';
+import { serveStored } from './storage';
+import type { AppFunction } from '@/lib/db/types';
+
+// The fulfilment chain on the server side (db/migrations/0031_fulfilment.sql): the print shop portal (members sign in
+// with the customer email link), the provider's purchase order link, the partner agreement (kit e-sign) and the shop
+// payouts (kit payout queue, Stripe Connect Express). The database decides every rule; this file only carries calls.
+
+export interface ShopJob {
+  id: string; number: string; status: string; issue: string | null; issue_note: string | null; quantity: number; item: string; product_name: string; color: string; print_method: string;
+  locations: string[]; sizes: Array<{ size: string; qty: number }>; print_due: string | null; ship_due: string | null; carrier: string | null; tracking: string | null; payout_cents: number;
+  white_label: boolean; created_at: string; ready_to_print: boolean; order_number: string; revenue_cents?: number; platform_fee_cents?: number; blanks_cost_cents?: number;
+  specs?: Record<string, unknown>;
+  ship_to?: { name: string; line1?: string; line2?: string; city?: string; province?: string; postal_code?: string } | null; design_key?: string | null; render_key?: string | null;
+  proof?: { id: string; version: number; content_type: string } | null;
+  blanks?: { po_number: string; status: string; expected_on: string | null; carrier: string | null; tracking: string | null; lines: Array<{ style: string; color: string; size: string; qty: number }> } | null;
+  events?: Array<{ at: string; kind: string; actor: string; note: string | null }>;
+}
+export interface ShopHome {
+  shop: { id: string; name: string; slug: string; status: string; email: string; phone: string | null; contact_name: string | null; address: Record<string, string>; capabilities: string[];
+    service_provinces: string[]; capacity_per_day: number; turnaround_days: number | null; agreement_signed_at: string | null; open_pieces: number; role: 'owner' | 'staff' };
+  rates: Array<{ method: string; unit_cents: number; extra_location_cents: number; setup_cents: number }>;
+  payout_account: { payouts_enabled: boolean; details_submitted: boolean; currently_due: string[] } | null;
+  jobs: ShopJob[];
+  payouts: Array<{ reference: string; amount_cents: number; status: string; eligible_at: string; sent_at: string | null }>;
+}
+
+/** The signed-in person and their shop, or nulls. */
+export async function currentShop(): Promise<{ me: Customer | null; home: ShopHome | null }> {
+  const me = await currentCustomer();
+  if (!me) return { me: null, home: null };
+  return { me, home: await call<ShopHome | null>('shop_home', me.id) };
+}
+
+export async function shopJob(customerId: string, jobId: string): Promise<ShopJob | null> {
+  if (!/^[0-9a-f-]{36}$/.test(jobId)) return null;
+  return call<ShopJob | null>('shop_job', customerId, jobId);
+}
+
+const EXT_TYPE: Record<string, string> = { png: 'image/png', jpg: 'image/jpeg', pdf: 'application/pdf' };
+/** A job's artwork, mockup or approved proof, for a member of the job's shop once the artwork is approved. */
+export async function shopJobFile(customerId: string, jobId: string, which: string): Promise<Response> {
+  if (!/^[0-9a-f-]{36}$/.test(jobId) || !['design', 'render', 'proof'].includes(which)) return new Response('Not found', { status: 404 });
+  const f = await call<{ storage_key: string; content_type: string | null; filename: string } | null>('shop_job_file', customerId, jobId, which);
+  if (!f) return new Response('Not found', { status: 404 });
+  const ext = f.storage_key.split('.').pop() ?? '';
+  return serveStored({ storage_key: f.storage_key, content_type: f.content_type ?? EXT_TYPE[ext] ?? 'application/octet-stream', filename: f.filename.includes('.') ? f.filename : `${f.filename}.${ext}` }, which === 'design');
+}
+
+/** The partner agreement: a fresh sign link for the shop (kit e-sign); the page opens it at once. */
+export async function startShopAgreement(customerId: string): Promise<string> {
+  const f = await call<Record<string, string | boolean> | null>('shop_agreement_fields', customerId);
+  if (!f) throw new Error('not a shop member');
+  const fields = { shop_name: String(f.shop_name), shop_city: String(f.shop_city), signer_name: String(f.signer_name), rates: String(f.rates), payout_hold_days: String(f.payout_hold_days) };
+  const r = await createSignRequest(esign, { staffId: null, kind: 'print_shop_agreement', subject: `print_shop:${f.shop_id}`, partyId: String(f.shop_id), signerName: String(f.signer_name),
+    signerEmail: String(f.signer_email), fields, expiresIn: '14 days' });
+  await call('shop_agreement_link', customerId, r.id);
+  return r.token;
+}
+
+// ---------------------------------------------------------------- the provider's link
+export interface PurchaseOrder {
+  number: string; status: string; provider_name: string; ship_to: Record<string, string>; total_cents: number; expected_on: string | null; carrier: string | null; tracking: string | null;
+  provider_ref: string | null; sent_at: string; lines: Array<{ provider_sku: string | null; style: string; color: string; size: string; qty: number; cost_cents: number }>;
+}
+export async function purchaseOrder(token: string): Promise<PurchaseOrder | null> {
+  if (!/^[0-9a-f]{48}$/.test(token)) return null;
+  return call<PurchaseOrder | null>('po_for_token', sha256Hex(token));
+}
+export async function purchaseOrderAct(token: string, action: 'confirm' | 'shipped' | 'problem', p: Record<string, string>): Promise<void> {
+  if (!/^[0-9a-f]{48}$/.test(token)) throw Object.assign(new Error('This link is not valid any more. Reply to the purchase order email.'), { code: '22023' });
+  await call('po_provider_act', sha256Hex(token), action, p);
+}
+// the purchase order token is made by the database (48 hex), hashed the same way there (app.sha256_hex)
+const sha256Hex = (s: string) => createHash('sha256').update(s, 'utf8').digest('hex');
+
+// ---------------------------------------------------------------- payouts (kit payout queue, Connect Express)
+const payDb: PaymentsDb = { rpc: (fn, args) => callNamed(fn as AppFunction, (args ?? {}) as Record<string, Arg>) };
+let adapter: PaymentsAdapter | null = null;
+/** Stripe in production with the Zillions key; the in-memory fake everywhere else (nothing leaves the server). */
+function payments(): PaymentsAdapter | null {
+  if (adapter) return adapter;
+  if (env.isProduction) { if (!env.stripeSecretKey) return null; adapter = stripeAdapter(env.stripeSecretKey); }
+  else adapter = env.stripeSecretKey?.startsWith('sk_test_') && !env.paymentsFake ? stripeAdapter(env.stripeSecretKey) : fakePayments();
+  return adapter;
+}
+
+/** The shop owner sets up (or updates) the payout account: Stripe's hosted onboarding. */
+export async function shopPayoutSetup(home: ShopHome, origin: string): Promise<string> {
+  const p = payments();
+  if (!p) throw new Error('Payouts are not switched on yet. We will email you when they are.');
+  const existing = await call<string | null>('connect_account_of', home.shop.id);
+  const returnUrl = `${origin}/shop/payouts?back=1`;
+  const r = await connectOnboarding(p, payDb, { party: { id: home.shop.id, email: home.shop.email, name: home.shop.name }, accountId: existing, country: 'CA', refreshUrl: `${origin}/shop/payouts`, returnUrl });
+  // the fake provider has no hosted form: the account is completed here and the person goes straight back
+  if (p.mode === 'fake') { await (p as FakePayments).completeOnboarding(r.accountId); return returnUrl; }
+  return r.url;
+}
+/** The return page: read the account from Stripe and keep what it says. */
+export async function shopPayoutRefresh(home: ShopHome): Promise<void> {
+  const p = payments();
+  const id = await call<string | null>('connect_account_of', home.shop.id);
+  if (p && id) await connectRefresh(p, payDb, id, home.shop.id);
+}
+
+/** The tick: send every shop payout whose hold has passed (each one once; kit runPayouts). */
+export async function runShopPayouts(): Promise<{ sent: number; failed: number }> {
+  const p = payments();
+  if (!p) return { sent: 0, failed: 0 };
+  const r = await runPayouts(p, payDb, { limit: 20 });
+  if (r.failed > 0 && r.sent === 0) throw new Error(`${r.failed} payout(s) failed: ${r.errors[0]?.error ?? ''}`);
+  return { sent: r.sent, failed: r.failed };
+}

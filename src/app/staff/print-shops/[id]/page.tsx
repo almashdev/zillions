@@ -1,0 +1,57 @@
+import Link from "next/link";
+import { notFound } from "next/navigation";
+import { Act } from "@/features/staff/Act";
+import { Badge, Card, Kv } from "@/features/staff/kit";
+import { Live } from "@/features/staff/Live";
+import { needStaff, read, when } from "@/features/staff/need";
+import { cad } from "@/features/orders/OrderSummary";
+import { JOB_STATUS, METHOD, PAYOUT_STATUS, SHOP_STATUS } from "@/features/shop/labels";
+import { ShopForm, type ShopFormValues } from "@/features/shop/ShopForm";
+import { printShopSave } from "@/server/fulfilment-actions";
+
+export const metadata = { title: "Print shop" };
+type Shop = ShopFormValues & { id: string; name: string; status: string; email: string; slug: string; open_pieces: number; jobs_done: number; agreement_signed_at: string | null; notes: string | null; created_at: string;
+  payout_account: { payouts_enabled: boolean; currently_due: string[] } | null; jobs: Array<{ id: string; number: string; status: string; quantity: number; payout_cents: number; created_at: string }>;
+  payouts: Array<{ id: string; reference: string; amount_cents: number; status: string; eligible_at: string }> };
+const MOVES: Record<string, Array<[string, string]>> = { applied: [["approved", "Approve"], ["declined", "Decline"]], approved: [["active", "Activate"], ["paused", "Pause"]], active: [["paused", "Pause"], ["ended", "End"]], paused: [["active", "Activate"], ["ended", "End"]], declined: [["approved", "Approve"]] };
+
+// One shop: status, agreement, payout account, profile and rates (Admin edits), its jobs and payouts.
+export default async function PrintShop({ params }: { params: Promise<{ id: string }> }) {
+  const { id } = await params;
+  const staff = await needStaff();
+  const s = /^[0-9a-f-]{36}$/.test(id) ? await read<Shop>(staff, "staff_read", "print_shop", { id }) : null;
+  if (!s) notFound();
+  const admin = staff.role === "admin";
+  return (
+    <>
+      <Live topics={["fulfilment"]} />
+      <p className="font-body text-sm mb-3"><Link href="/staff/print-shops" className="underline">All print shops</Link></p>
+      <p className="label-red mb-1">{SHOP_STATUS[s.status] ?? s.status}</p>
+      <h1 className="font-display text-4xl tracking-widest mb-2">{s.name}</h1>
+      <p className="font-body text-sm mb-6">{s.email}{s.phone ? `, ${s.phone}` : ""}. Applied {when(s.created_at)}.</p>
+      <div className="grid grid-cols-1 lg:grid-cols-3 gap-6">
+        <div className="lg:col-span-2 flex flex-col gap-6">
+          <Card title="Profile and rates">{admin ? <ShopForm action={printShopSave} v={s} admin /> : (
+            <Kv rows={[["Methods", (s.capabilities ?? []).map((c) => METHOD[c] ?? c).join(", ")], ["Rates", (s.rates ?? []).map((r) => `${METHOD[r.method] ?? r.method} ${cad(r.unit_cents)}`).join(", ")],
+              ["Capacity", `${s.capacity_per_day} pieces a day`], ["Area", (s.service_provinces ?? []).join(", ") || "All Canada"]]} />)}
+          </Card>
+          <Card title="Jobs">
+            {s.jobs.length === 0 ? <p className="font-body text-sm">No jobs yet.</p> : <ul className="font-body text-sm flex flex-col gap-1">{s.jobs.map((j) => <li key={j.id}><Link href={`/staff/fulfilment/${j.id}`} className="underline">{j.number}</Link> {JOB_STATUS[j.status] ?? j.status}, {j.quantity} pieces, {cad(j.payout_cents)} <span className="text-brand-black/70">{when(j.created_at)}</span></li>)}</ul>}
+          </Card>
+        </div>
+        <aside className="flex flex-col gap-6">
+          <Card title="Status">
+            <Kv rows={[["Agreement", s.agreement_signed_at ? `Signed ${when(s.agreement_signed_at)}` : "Not signed yet"], ["Payout account", s.payout_account?.payouts_enabled ? "Ready" : "Not set up yet"],
+              ["Open pieces", String(s.open_pieces)], ["Jobs shipped", String(s.jobs_done)]]} />
+            {admin && <div className="flex flex-col gap-3 mt-4">{(MOVES[s.status] ?? []).map(([to, label]) => <Act key={to} action="print_shop_status" label={label} tone={to === "approved" || to === "active" ? "red" : "plain"} fields={{ id: s.id, status: to }} done={`${SHOP_STATUS[to]}.`} />)}</div>}
+          </Card>
+          <Card title="Payouts">
+            {s.payouts.length === 0 ? <p className="font-body text-sm">None yet. A payout is scheduled when a job ships.</p> : <ul className="font-body text-sm flex flex-col gap-1">{s.payouts.map((p) => <li key={p.id}>{p.reference} {cad(p.amount_cents)} <Badge s={p.status}>{PAYOUT_STATUS[p.status] ?? p.status}</Badge></li>)}</ul>}
+            {(staff.role === "finance" || admin) && <p className="font-body text-sm mt-3"><Link href="/staff/payouts" className="underline">Hold or release payouts</Link></p>}
+          </Card>
+          {s.notes && <Card title="From the application"><p className="font-body text-sm whitespace-pre-line">{s.notes}</p></Card>}
+        </aside>
+      </div>
+    </>
+  );
+}

@@ -1,0 +1,19 @@
+// Words for the fulfilment chain, shared by the staff pages, the print shop portal and the provider page.
+export const JOB_STATUS: Record<string, string> = {
+  unrouted: "Needs a shop", routed: "Routed", blanks_ordered: "Blanks ordered", blanks_shipped: "Blanks on the way", blanks_received: "Blanks in",
+  printing: "Printing", printed: "Printed", shipped: "Shipped", delivered: "Delivered", cancelled: "Cancelled"
+};
+export const JOB_ISSUE: Record<string, string> = {
+  out_of_stock: "Blanks out of stock", no_shop: "No shop can take it", no_blanks_source: "No provider lists these blanks", capability: "Store's shop cannot do this method",
+  misprint: "Misprint", late: "Late", damaged: "Damaged", blanks_short: "Blanks short or wrong", provider_problem: "Provider problem", other: "Problem"
+};
+export const METHOD: Record<string, string> = { screen_print: "Screen printing", embroidery: "Embroidery", dtf: "DTF transfers", dtg: "DTG" };
+export const SHOP_STATUS: Record<string, string> = { applied: "Applied", approved: "Approved, setting up", active: "Active", paused: "Paused", ended: "Ended", declined: "Declined" };
+export const PO_STATUS: Record<string, string> = { draft: "Waiting for the artwork", sent: "Sent", confirmed: "Confirmed", shipped: "Shipped", received: "Received", problem: "Problem", cancelled: "Cancelled" };
+export const PAYOUT_STATUS: Record<string, string> = { pending: "Scheduled", held: "On hold", sending: "Sending", sent: "Sent", failed: "Failed", reversed: "Reversed", canceled: "Cancelled" };
+/** The next step a shop takes on a job, with the button words. */
+export const SHOP_NEXT: Record<string, { to: string; label: string } | undefined> = {
+  blanks_ordered: { to: "blanks_received", label: "Blanks received" }, blanks_shipped: { to: "blanks_received", label: "Blanks received" },
+  blanks_received: { to: "printing", label: "Start printing" }, printing: { to: "printed", label: "Printed and checked" }, printed: { to: "shipped", label: "Shipped" }, shipped: { to: "delivered", label: "Delivered" }
+};
+export const PROVINCES = ["AB", "BC", "MB", "NB", "NL", "NS", "NT", "NU", "ON", "PE", "QC", "SK", "YT"];

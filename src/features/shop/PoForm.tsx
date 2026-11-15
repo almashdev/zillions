@@ -1,0 +1,23 @@
+"use client";
+
+import { useActionState } from "react";
+import { purchaseOrderAction } from "@/server/shop-actions";
+import type { ActionState } from "@/server/staff-actions";
+
+const START: ActionState = { ok: true, message: "" };
+const input = "h-11 px-3 border border-brand-grey-dark font-body text-sm bg-white";
+/** The provider's three answers on its purchase order page. */
+export function PoForm({ token, step }: { token: string; step: "confirm" | "shipped" | "problem" }) {
+  const [state, run, pending] = useActionState(purchaseOrderAction, START);
+  const label = { confirm: "Confirm the order", shipped: "Save the tracking", problem: "Report the problem" }[step];
+  return (
+    <form action={run} className="flex flex-wrap items-end gap-3 font-body text-sm">
+      <input type="hidden" name="token" value={token} /><input type="hidden" name="_do" value={step} />
+      {step === "confirm" && <><label>Arrives at the shop on<br /><input type="date" name="expected_on" className={input} /></label><label>Your order number<br /><input name="provider_ref" className={input} /></label></>}
+      {step === "shipped" && <><label>Carrier<br /><input name="carrier" className={input} /></label><label>Tracking number<br /><input name="tracking" required className={input} /></label></>}
+      {step === "problem" && <label className="basis-full">What is the problem (for example, which size is out of stock)<br /><textarea name="note" className={`${input} w-full h-24 py-2`} maxLength={2000} /></label>}
+      <button disabled={pending} className={`h-11 px-4 font-subheading font-semibold uppercase tracking-widest text-xs disabled:opacity-60 ${step === "problem" ? "border border-brand-black" : "bg-brand-red text-white"}`}>{pending ? "Saving" : label}</button>
+      {state.message && <p role={state.ok ? "status" : "alert"} className={`basis-full ${state.ok ? "text-green-800" : "text-brand-red"}`}>{state.message}</p>}
+    </form>
+  );
+}
