@@ -69,6 +69,8 @@ export const JOBS: Job[] = [
   { name: 'proofs', every: 30, run: () => call('proofs_tick') },
   { name: 'fulfilment', every: 15, run: () => call('fulfilment_tick') },
   { name: 'shop_payouts', every: 10, run: runShopPayouts },
+  { name: 'shop_statements', dailyAt: '06:10', run: () => call('shop_statements_run') },
+  { name: 'partners', dailyAt: '06:20', run: () => call('partners_tick') },
   { name: 'store_domains', every: 5, run: () => checkStoreDomains() },
   { name: 'signed_copies', every: 1, run: runSignedCopies },
   { name: 'texts', every: 1, run: sendTexts },

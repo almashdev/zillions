@@ -1,0 +1,15 @@
+# 0036: print shop statements, shop charges, referral partners
+
+Migration `db/migrations/0036_statements_partners.sql`, DB test `db/tests/17_statements_partners.sql` (42 assertions), smoke checks for the partner link and page. Follows BUILD_PLAN R4 rows "Supplier statements", "Owner invoice How it's paid (deduct from payouts)", "Referral/partner links", "Referral partners", "Referral partner sign-up, link and attribution", "Commission base: what comes off on refunds" and "Partner portal (no sign-in key link)", with the reference platform's statement and partner structure. `0037_learn_content.sql` carries the guide chapters.
+
+| Part | What changed |
+| --- | --- |
+| Shop charges | `zil.shop_charges`, `zil.shop_charge_takes`. A reprint at the shop's cost (0034) records its blanks as a charge; the next shipped job's payout is its pay less open charges, oldest first (`app.shop_charges_take`); nothing is queued when the charges take all of it. The payout email names the amount after charges |
+| Statements | `zil.shop_statements` per shop and month: jobs shipped (earned), charges, payouts sent with their transfer id, and what is still to be paid. Earned less charges equals paid plus still to pay (DB test). Made on the tick on `statements.day` (2) for the month before, final and emailed once (`shop_statement_ready`, and `staff_shop_statements_ready` to the team); Finance can make the month so far from the shop's page (not final, made again on the day) |
+| Portals | `/shop/statements` and `/shop/statements/<id>` for the shop (printable); the shop's staff page lists them for Finance and Admin at `/staff/print-shops/<id>/statements/<sid>` |
+| Partners | `zil.partners` (code, share, status, private page key hash), `zil.orders.partner_id`, `zil.partner_commissions` (one per order). `/r/<code>` counts the click and remembers the code for `partners.cookie_days` (30); checkout gives a new Zillions order the partner (never a store order, never changed). Paid: commission at the share of the order before tax and shipping; a refund lowers it in proportion, a full refund or a cancellation reverses it; approved `approve_days_after_delivery` (30) after delivery by the daily tick; Finance records each payment with its reference (`partner_commission_paid`); a weekly team email when some are ready (`staff_commissions_due`) |
+| Partner page | `/partner/<key>`: the link, clicks, each order's number and commission. Only the key's hash is kept; the key is in the welcome email (`partner_welcome`). No customer details are shown |
+| Staff | **Partners** (Finance and Admin add, change and pay; Sales reads). Door: `staff_read` shop_statements, shop_statement, partners, partner; `staff_do` shop_statement_make, partner_save, partner_pay |
+| Private | `/partner` and `/r` are noindex, closed in robots.txt and answer 404 on print shop stores |
+
+Defaults to confirm (settings): statements on the 2nd; partner share 10% by default, link remembered 30 days, approved 30 days after delivery, paid from CA$25.

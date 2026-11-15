@@ -1,0 +1,38 @@
+import Link from "next/link";
+import { notFound } from "next/navigation";
+import { Badge, Card, PageHead } from "@/features/staff/kit";
+import { needStaff, read } from "@/features/staff/need";
+import { cad } from "@/features/orders/OrderSummary";
+import { PartnerForm } from "@/features/shop/PartnerForm";
+
+export const metadata = { title: "Partners" };
+interface Row { id: string; code: string; name: string; kind: string; status: string; commission_pct: number; clicks: number; orders: number; pending_cents: number; approved_cents: number; paid_cents: number }
+
+// Referral partners (clubs, agencies, creators) who send customers by their link and earn a share of each order.
+// Finance and Admin add and pay them; Sales reads them.
+export default async function Partners() {
+  const staff = await needStaff();
+  if (!["admin", "finance", "sales"].includes(staff.role)) notFound();
+  const rows = (await read<Row[]>(staff, "staff_read", "partners", {})) ?? [];
+  const may = staff.role === "admin" || staff.role === "finance";
+  return (
+    <>
+      <PageHead title="Partners" purpose="Each partner has a link. Orders placed within 30 days of a click earn the partner its share, approved 30 days after delivery and paid by Finance." />
+      {may && <Card title="Add a partner" tone="next"><PartnerForm /></Card>}
+      <div role="region" aria-label="Partners" tabIndex={0} className="overflow-x-auto bg-white border border-brand-grey-dark mt-6">
+        <table className="w-full font-body text-sm" data-testid="partners"><caption className="sr-only">Partners, newest first</caption>
+          <thead><tr className="text-left bg-brand-grey"><th scope="col" className="p-3">Partner</th><th scope="col" className="p-3">Share</th><th scope="col" className="p-3">Clicks</th><th scope="col" className="p-3">Orders</th><th scope="col" className="p-3">To pay</th><th scope="col" className="p-3">Paid</th></tr></thead>
+          <tbody>
+            {rows.length === 0 && <tr><td colSpan={6} className="p-6 text-center">No partners yet.</td></tr>}
+            {rows.map((p) => (
+              <tr key={p.id} className="border-t border-brand-grey-dark">
+                <th scope="row" className="p-3 text-left"><Link href={`/staff/partners/${p.id}`} className="underline font-semibold">{p.name}</Link> <Badge s={p.status}>{p.status}</Badge><span className="block font-normal">/r/{p.code}, {p.kind}</span></th>
+                <td className="p-3">{p.commission_pct}%</td><td className="p-3">{p.clicks}</td><td className="p-3">{p.orders}</td><td className="p-3">{cad(p.approved_cents)}{p.pending_cents > 0 ? ` (+${cad(p.pending_cents)} waiting)` : ""}</td><td className="p-3">{cad(p.paid_cents)}</td>
+              </tr>
+            ))}
+          </tbody>
+        </table>
+      </div>
+    </>
+  );
+}

@@ -270,7 +270,16 @@ try {
     dbo(`select app.stripe_event_apply(jsonb_build_object('id', 'evt_smoke_store', 'type', 'checkout.session.completed', 'reference', id, 'amount_cents', total_cents)) from zil.orders where number = '${so.number}'`);
     const job = dbo(`select j.id || '|' || s.slug || '|' || j.status || '|' || j.white_label from zil.fulfilment_jobs j join zil.print_shops s on s.id = j.shop_id join zil.orders o on o.id = j.order_id where o.number = '${so.number}'`).split('|');
     check('the paid store order is a job at the store\'s shop with the blanks ordered', job[1] === 'smoke-press' && job[2] === 'blanks_ordered' && job[3] === 'true', job.join('|'));
-    for (const p of ['/staff/fulfilment', `/staff/fulfilment/${job[0]}`, '/staff/print-shops', '/staff/blanks', '/staff/payouts', '/staff/stores', '/staff/claims', '/staff/claims?filter=all']) { const r = await get(p); check(`${p} opens for an admin`, r.status === 200 && (await r.text()).includes('<h1'), String(r.status)); }
+    for (const p of ['/staff/fulfilment', `/staff/fulfilment/${job[0]}`, '/staff/print-shops', '/staff/blanks', '/staff/payouts', '/staff/stores', '/staff/claims', '/staff/claims?filter=all', '/staff/partners', `/staff/print-shops/${dbo(`select id from zil.print_shops where slug = 'smoke-press'`)}`]) { const r = await get(p); check(`${p} opens for an admin`, r.status === 200 && (await r.text()).includes('<h1'), String(r.status)); }
+    // ---- referral partners: the link remembers the code, the private page opens by its key only
+    dbo(`insert into zil.partners (code, name, email, commission_pct, portal_sha256) values ('smokeclub', 'Smoke Club', 'club@example.test', 10, encode(sha256('smoke-partner-key-0123456789'::bytea), 'hex'))`);
+    const ref = await fetch(`${BASE}/r/smokeclub?to=/catalog`, { redirect: 'manual' });
+    check('a partner link remembers the code and lands on the page it names', ref.status === 302 && (ref.headers.get('location') ?? '').endsWith('/catalog') && /zil_ref=smokeclub/.test(ref.headers.get('set-cookie') ?? ''));
+    const refOff = await fetch(`${BASE}/r/https:%2F%2Fevil.example.test`, { redirect: 'manual' });
+    check('a bad partner link lands on the site and remembers nothing', !(refOff.headers.get('location') ?? '').includes('evil') && !/zil_ref/.test(refOff.headers.get('set-cookie') ?? ''));
+    const pp = await fetch(`${BASE}/partner/smoke-partner-key-0123456789`);
+    check('the partner page opens by its key and is not indexed', pp.status === 200 && (await pp.text()).includes('Smoke Club') && /noindex/.test(pp.headers.get('x-robots-tag') ?? ''));
+    check('a wrong partner key finds nothing', (await fetch(`${BASE}/partner/not-the-key-0123456789abc`)).status === 404);
     const poTok = dbo(`select vars ->> 'po_token' from zil.email_jobs where template = 'provider_purchase_order' order by created_at desc limit 1`);
     const poPage = await fetch(`${BASE}/po/${poTok}`);
     check('the provider opens its purchase order by the emailed link', poPage.status === 200 && (await poPage.text()).includes('Hamilton'));
