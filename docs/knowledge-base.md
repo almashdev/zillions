@@ -64,6 +64,9 @@ come only from the payment provider.
 7. Discount game: on (five games), after 3 page views, prizes 5% (70), 10% (25), 15% (4), CA$50 off CA$500 or more (1), capped at CA$75, valid 7 days.
 8. Unassigned lead alert after 10 minutes, team email after 24 hours.
 9. White-label storefronts are never indexed (shared catalogue).
+10. Fulfilment (setting `fulfilment`): every paid line is routed at once; blanks are ordered when the order is paid; a shop's payout is sent 7 days after the job ships; an unconfirmed purchase order makes a To-do after 24 hours; a shop gets no new job past 10 days of its capacity; a job is late one day past its ship-by date.
+11. Print shop stores (setting `white_label`): 10% platform fee on each line sold in a store (on top of the blanks cost), markup 25% by default and at most 200%, own domains point a CNAME at `stores.zillions.ink`.
+12. A print shop is paid its own per-piece rates plus the line's share of the shipping charged (it ships). Zillions keeps the rest after blanks.
 
 ## R1 status (BUILD_PLAN "R1. Storefront MVP on the new platform", 376 inventory rows)
 
@@ -120,6 +123,13 @@ Next in R2, in this order:
 | IndexNow | `src/integrations/indexnow` | `INDEXNOW_FAKE=1` |
 | Search Console | `src/integrations/gsc` | `GSC_FAKE=1` |
 | Hub sign-in | kit sso | the kit's fake hub (smoke, e2e) |
+| Shop payouts (Stripe Connect Express) | kit payments (`src/server/fulfilment.ts`) | the kit's in-memory provider unless a test key is set |
+| Blanks providers | purchase order email with a provider link (`/po/<token>`), CSV catalogue import | none needed (email goes through the email fake) |
+| Store domain check | `src/server/stores.ts` (DNS) | a resolver passed in (unit test) |
+
+## R4 status (first part: the fulfilment chain and print shop stores)
+
+Built: blanks providers and catalogue import, print shops (application, approval, agreement, portal at `/shop`, rates, capacity, area), routing of every paid line, blanks purchase orders with the provider's link, job steps with tracking, problems as To-dos, shop payouts through the kit payout queue, the print shop's own branded store (subdomain or verified own domain, markup over the Zillions price, platform fee, store-branded email), the public `/print-shops` page, guides for print shops, staff and Admin. Not yet: supplier statements and invoices, reconciliation, expenses, referral partners, channel API, investors (the rest of BUILD_PLAN R4), and a provider API feed (the adapter slot `api_kind` is there; catalogues come by CSV today). Release note: `docs/releases/r4.md`.
 
 ## Release log
 
@@ -127,3 +137,4 @@ Next in R2, in this order:
 |---|---|---|---|
 | R1 | 2026-11-13 | Built and checked locally; browser tests written for CI; not deployed (no server or GitHub connection yet) | `docs/releases/r1.md` |
 | R2 | 2026-11-13 | Part 1 (staff quotes) built and checked locally; the rest is listed under "R2 status" | `docs/releases/r2.md` |
+| R4 (part 1) | 2026-11-15 | Fulfilment chain and print shop stores built and checked locally; pushed, not deployed | `docs/releases/r4.md` |

@@ -1,5 +1,19 @@
 [
   {
+    "id": "r4",
+    "title": "Release R4, part 1: the fulfilment chain and print shop stores",
+    "date": "2026-11-15",
+    "summary": "every Zillions order is now made by a network of partner print shops, with the blank garments bought from wholesale suppliers and delivered to the shop, and each shop can run its own branded store on the platform, with Zillions earning a fee on every sale.",
+    "points": [
+      "Each item of a paid order goes to a partner print shop; the customer hears at every step (in production, shipped with tracking, delivered, and a note if it runs late).",
+      "A print shop's store shows only that shop's name, logo and colours, and its emails come from the shop's name.",
+      "New public page /print-shops: how an order is made and who prints it.",
+      "Jobs with the blanks on the way, the approved proof and artwork, where to ship, one button per step, problems in two clicks, and what each job pays.",
+      "Profile and rates, the partner agreement signed online, payouts through Stripe, and Your store: own store at a subdomain or an own domain, with prices above ours.",
+      "Fulfilment (every role reads; Production and Admin act): the job board, problems and late jobs first, routing again, purchase orders, steps and cancelling. Every problem is a Production To-do, a..."
+    ]
+  },
+  {
     "id": "r2b",
     "title": "Release R2b: the iOS and Android apps, and every update by email, in the account, by app alert and (when urgent) by text",
     "date": "2026-11-15",

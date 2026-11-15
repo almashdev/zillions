@@ -11,7 +11,7 @@ export async function POST(req: Request) {
   if (!b) return refuse('Your cart could not be read. Reload the page.');
   try {
     const tenant = await currentTenant();
-    const q = await quoteCart(b.items, str(b.province, 2)?.toUpperCase() || 'ON', str(b.promoCode, 20), tenant && !tenant.is_zillions ? tenant.markup_pct : 0);
+    const q = await quoteCart(b.items, str(b.province, 2)?.toUpperCase() || 'ON', str(b.promoCode, 20), tenant && !tenant.is_platform ? tenant.markup_pct : 0);
     return json({ ok: true, totals: q.totals, promo: q.promo,
       lines: q.cart.items.map((i) => ({ product_id: i.product_id, quantity: i.quantity, unit_cents: i.unit_cents, setup_cents: i.setup_cents, line_total_cents: i.line_total_cents })) });
   } catch (e) { return e instanceof CartProblem ? refuse(e.message) : dbRefusal(e); }

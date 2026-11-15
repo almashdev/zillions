@@ -2,7 +2,7 @@ import { expect, test } from '@playwright/test';
 import { checkPage } from './helpers';
 
 // Every public page family, at 375 and 1440 (the two projects), with the page rules of helpers.checkPage.
-const PAGES = ['/', '/catalog', '/quote', '/contact', '/about', '/faq', '/terms', '/privacy', '/bundles', '/services', '/for-print-shops', '/blog', '/careers', '/cost', '/custom', '/shipping', '/cart', '/account/login',
+const PAGES = ['/', '/catalog', '/quote', '/contact', '/about', '/faq', '/terms', '/privacy', '/bundles', '/services', '/for-print-shops', '/print-shops', '/blog', '/careers', '/cost', '/custom', '/shipping', '/cart', '/account/login',
   '/cost/custom-t-shirts/screen-printing/24', '/custom/t-shirts', '/custom/t-shirts/toronto', '/shipping/toronto'];
 
 for (const path of PAGES) {

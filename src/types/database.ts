@@ -104,7 +104,8 @@ export type TenantContext = {
   platform_fee_pct: number;
   stripe_account_id: string | null;
   is_active: boolean;
-  is_zillions: boolean;
+  /** True on Zillions itself, false on a print shop's store (the name says nothing about the brand: it reaches the page). */
+  is_platform: boolean;
   /** A print shop store's markup over the Zillions price (the floor), in percent; 0 on Zillions. */
   markup_pct: number;
   tagline: string | null;

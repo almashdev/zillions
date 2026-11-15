@@ -5,7 +5,7 @@
 // sign-in through the hub, live order list, suspension, the internal API contract, security refusals, and the SEO audit.
 //
 //   DATABASE_URL=postgresql://zil_app:...@127.0.0.1:55402/zillions PORT=3102 node --experimental-strip-types scripts/smoke.mjs
-import { spawn } from 'node:child_process';
+import { spawn, spawnSync } from 'node:child_process';
 import { cpSync, existsSync } from 'node:fs';
 import { FakeHub } from '../packages/kit/src/sso/fake-hub.ts';
 import { signRequest } from '../packages/kit/src/internal/sign.ts';
@@ -227,6 +227,58 @@ try {
   check('public pages may be kept at the edge with a last-good copy', /stale-if-error=604800/.test(edge(await fetch(`${BASE}/`)) ?? '') && /max-age=60,/.test(edge(await fetch(`${BASE}/catalog`)) ?? ''));
   check('private pages, signed-in people and writes are never kept', !edge(await fetch(`${BASE}/cart`)) && !edge(await get('/')) && !edge(await fetch(`${BASE}/api/health`)));
   check('the emergency sign-in does not exist unless switched on', (await fetch(`${BASE}/staff/break-glass`)).status === 404 && (await post('/sso/break-glass', 'password=x&code=123456', { 'content-type': 'application/x-www-form-urlencoded' })).status === 404);
+
+  // ---- R4: the fulfilment chain and print shop stores (seeded as the database owner: a shop, a provider, a store)
+  const ADMIN_DB = process.env.ZIL_PGURL ? `${process.env.ZIL_PGURL.replace(/\/[^/]*$/, '')}/${new URL(DB).pathname.slice(1)}` : null;
+  const dbo = (q) => { const r = spawnSync('psql', ['-X', '-q', '-At', '-v', 'ON_ERROR_STOP=1', ADMIN_DB, '-c', q], { encoding: 'utf8' }); if (r.status !== 0) throw new Error(`sql: ${r.stderr.split('\n')[0]}`); return r.stdout.trim(); };
+  const partners = await get('/print-shops'); const partnersHtml = await partners.text();
+  check('the partner print shops page is public with its questions as FAQ data', partners.status === 200 && /"@type":"FAQPage"/.test(partnersHtml) && (await (await fetch(`${BASE}/sitemap.xml`)).text()).includes('/print-shops'));
+  check('the print shop portal asks a signed-out visitor to sign in', [302, 303, 307].includes((await fetch(`${BASE}/shop`, { redirect: 'manual' })).status));
+  check('an unknown purchase order link answers 404', (await fetch(`${BASE}/po/${'a'.repeat(48)}`)).status === 404);
+  if (!ADMIN_DB) check('ZIL_PGURL is set for the R4 smoke (the seed runs as the database owner)', false);
+  else {
+    dbo(`insert into zil.print_shops (slug, name, email, status, capabilities, address, province, agreement_signed_at) values ('smoke-press', 'Smoke Press', 'press@example.test', 'active', array['screen_print','dtf','dtg','embroidery'],
+      '{"line1":"2 Ink Rd","city":"Hamilton","province":"ON","postal_code":"L8P 1A1"}', 'ON', now());
+      insert into zil.print_shop_rates (shop_id, method, unit_cents) select id, m, 300 from zil.print_shops, unnest(array['screen_print','dtf','dtg','embroidery']) m where slug = 'smoke-press';
+      insert into zil.print_shop_members (shop_id, email) select id, 'press@example.test' from zil.print_shops where slug = 'smoke-press';
+      insert into zil.blank_providers (code, name, order_email) values ('smoke-blanks', 'Smoke Blanks', 'po@blanks.example.test');
+      insert into zil.blank_skus (provider_id, style, product_id, color, size, cost_cents, stock) select pr.id, p.slug, p.id, '${item.color.replace(/'/g, "''")}', z, 400, 500
+        from zil.blank_providers pr, zil.products p, unnest(array['M','L']) z where pr.code = 'smoke-blanks' and p.id = '${item.productId}';
+      insert into zil.tenants (slug, name, contact_email, platform_fee_pct, print_shop_id, markup_pct, brand_colors, custom_domain, domain_status)
+        select 'smokestore', 'Harbour Tees', 'hello@harbour.example.test', 10, id, 50, '{"primary":"#0055aa","secondary":"#112233"}', 'shop.harbour.example.test', 'verified' from zil.print_shops where slug = 'smoke-press';
+      insert into zil.tenants (slug, name, contact_email, custom_domain, domain_status) values ('pendingstore', 'Pending Store', 'p@example.test', 'pending.example.test', 'pending');`);
+    await new Promise((r) => setTimeout(r, 61_000));   // the host map is cached for a minute
+    // the store's own domain (a subdomain of 127.0.0.1 is not a valid host for a browser origin)
+    const store = { 'x-forwarded-host': 'shop.harbour.example.test' };
+    const sub = await fetch(`${BASE}/`, { headers: { 'x-forwarded-host': 'smokestore.127.0.0.1' } });
+    check('the store opens on its subdomain', sub.status === 200 && (await sub.text()).includes('Harbour Tees'));
+    const tls = (d) => fetch(`${BASE}/internal/tls-allowed?domain=${d}`).then((r) => r.status);
+    check('a verified store domain gets a certificate; a pending or unknown one does not', (await tls('shop.harbour.example.test')) === 200 && (await tls('pending.example.test')) === 404 && (await tls('nobody.example.test')) === 404);
+    const leaks = [];
+    for (const p of ['/', '/catalog', `/product/${slug}`, '/cart', '/checkout', '/terms', '/privacy', '/contact', '/quote', '/account/login']) {
+      const r = await fetch(BASE + p, { headers: store }); const html = await r.text();
+      if (r.status !== 200 || /zillions/i.test(html.replace(/\/_next\/[^"']+/g, ''))) leaks.push(`${p} ${r.status} ${(/.{40}zillions.{40}/i.exec(html) ?? [''])[0]}`);
+    }
+    check('a store shows its own name on every store page and never Zillions', leaks.length === 0 && (await (await fetch(`${BASE}/`, { headers: store })).text()).includes('Harbour Tees'), leaks.join(' | '));
+    const closed = await Promise.all(['/about', '/blog', '/staff', '/shop', '/for-print-shops', '/print-shops', '/sitemap.xml', '/services'].map((p) => fetch(BASE + p, { headers: store, redirect: 'manual' }).then((r) => r.status)));
+    check('Zillions pages and portals answer 404 on a store', closed.every((c) => c === 404), closed.join(','));
+    check('a store robots.txt names no sitemap', !/sitemap/i.test(await (await fetch(`${BASE}/robots.txt`, { headers: store })).text()));
+    const sq = await (await fetch(`${BASE}/api/checkout/quote`, { method: 'POST', body: JSON.stringify({ items: [item], province: 'ON' }), headers: { 'content-type': 'application/json', origin: 'https://shop.harbour.example.test', 'sec-fetch-site': 'same-origin', ...store } })).json();
+    check('a store sells at the Zillions price plus its markup', sq.ok && Math.abs(sq.totals.subtotal_cents - Math.round(quote.totals.subtotal_cents * 1.5)) <= 100, `${sq.totals?.subtotal_cents} vs ${quote.totals.subtotal_cents}`);
+    const so = await (await fetch(`${BASE}/api/checkout`, { method: 'POST', body: JSON.stringify({ ...buyer, email: 'sea@example.test', name: 'Sea Buyer', phone: '647 555 0178' }), headers: { 'content-type': 'application/json', origin: 'https://shop.harbour.example.test', 'sec-fetch-site': 'same-origin', ...store } })).json();
+    check('store checkout returns to the store, not to Zillions', so.ok && so.payUrl.startsWith('https://shop.harbour.example.test/checkout/test-pay'), so.payUrl);
+    dbo(`select app.stripe_event_apply(jsonb_build_object('id', 'evt_smoke_store', 'type', 'checkout.session.completed', 'reference', id, 'amount_cents', total_cents)) from zil.orders where number = '${so.number}'`);
+    const job = dbo(`select j.id || '|' || s.slug || '|' || j.status || '|' || j.white_label from zil.fulfilment_jobs j join zil.print_shops s on s.id = j.shop_id join zil.orders o on o.id = j.order_id where o.number = '${so.number}'`).split('|');
+    check('the paid store order is a job at the store\'s shop with the blanks ordered', job[1] === 'smoke-press' && job[2] === 'blanks_ordered' && job[3] === 'true', job.join('|'));
+    for (const p of ['/staff/fulfilment', `/staff/fulfilment/${job[0]}`, '/staff/print-shops', '/staff/blanks', '/staff/payouts', '/staff/stores']) { const r = await get(p); check(`${p} opens for an admin`, r.status === 200 && (await r.text()).includes('<h1'), String(r.status)); }
+    const poTok = dbo(`select vars ->> 'po_token' from zil.email_jobs where template = 'provider_purchase_order' order by created_at desc limit 1`);
+    const poPage = await fetch(`${BASE}/po/${poTok}`);
+    check('the provider opens its purchase order by the emailed link', poPage.status === 200 && (await poPage.text()).includes('Hamilton'));
+    check('the fulfilment, payout and domain jobs run', (await tick('fulfilment')).ok && (await tick('shop_payouts')).ok && (await tick('store_domains')).ok);
+    await tick('email_render');
+    const mail = dbo(`select coalesce(from_name, '') || '|' || (html ilike '%zillions%')::text from app.notification_outbox where to_address = 'sea@example.test' order by created_at desc limit 1`).split('|');
+    check('the store customer\'s receipt is from the store\'s name and never names Zillions', mail[0] === 'Harbour Tees' && mail[1] === 'false', mail.join('|'));
+  }
 
   // ---- customer account: sign-in link by email, then their orders
   check('asking for a sign-in link always answers ok', (await (await post('/api/account/signin', { email: 'ora@example.test' })).json()).ok === true);

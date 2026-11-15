@@ -107,7 +107,7 @@ export default async function HomePage() {
         <div className="absolute inset-0 bg-gradient-to-b from-brand-black/60 via-transparent to-brand-black/80 z-10" />
         <div className="relative z-20">
           <p className="label-red !text-brand-red-on-dark mb-4">Waterloo&apos;s Custom Merch House</p>
-          {tenant.is_zillions ? (
+          {tenant.is_platform ? (
             <h1 className="flex justify-center mb-6">
               <Image src="/zillions-logo-white.png" alt="" width={320} height={80} className="h-20 w-auto" priority />
               <span className="sr-only">Zillions: custom merch, printed to order</span>
@@ -257,7 +257,7 @@ export default async function HomePage() {
       </section>
 
       {/* ABOUT / HISTORY (Zillions only) */}
-      {tenant.is_zillions && (
+      {tenant.is_platform && (
         <section className="py-24 px-4 bg-brand-grey">
           <div className="max-w-4xl mx-auto">
             <div className="grid grid-cols-1 md:grid-cols-2 gap-12 items-center">
@@ -295,7 +295,7 @@ export default async function HomePage() {
       )}
 
       {/* FOR PRINT SHOPS (Zillions only) */}
-      {tenant.is_zillions && (
+      {tenant.is_platform && (
         <section className="py-20 px-4 bg-brand-black text-white">
           <div className="max-w-4xl mx-auto text-center">
             <p className="label-red !text-brand-red-on-dark mb-4">Attention Print Shops</p>

@@ -38,3 +38,9 @@ One line each, the exact button. Nothing below blocks the build; each one switch
 20. Firebase: create the project Zillions, add both apps, upload the APNs key, and put the service account JSON in the server env file as `FCM_SERVICE_ACCOUNT` (`docs/apps/publish.md` section 3). Until then phone alerts wait in their queue.
 21. Server env file: `APP_APPLE_TEAM_ID` (Apple Team ID) and `APP_ANDROID_CERT_SHA256` (Play signing fingerprints) turn on links that open the app.
 22. Urgent texts to customers: nothing to click. On by default (Admin > Settings > notify); they leave through the hub once the shared line is connected there.
+
+## Added with R4 part 1 (fulfilment and print shop stores)
+
+23. Cloudflare > DNS > zillions.ink > **Add record**: `A`, name `stores`, the Almash server address, Proxy status **DNS only** (grey cloud). Print shops point their own domains here; the certificate is issued by the server once the domain is verified.
+24. Stripe (Zillions account) > Connect > **Get started** > Express, platform in Canada. Until then shop payouts wait in their queue (Finance sees them on Payouts).
+25. Send us each blanks provider's purchase order email and catalogue file (CSV: style, color, size, cost, stock). We enter them on Blanks; nothing to click.
