@@ -218,6 +218,100 @@ export const TEMPLATES: Record<string, Template> = {
     trigger: 'A scheduled job fails (once a day per job)', category: 'staff',
     build: (v, c) => ({ subject: `Scheduled job failed: ${s(v.job)}`, preheader: 'The job runs again on its next turn.',
       blocks: [h('Job failed'), p(`The scheduled job "${s(v.job)}" failed (${s(v.error, 'error')}). It runs again on its next turn.`), button('Open the staff portal', `${c.origin}/staff`)] })
+  },
+  // ---------------------------------------------------------------- fulfilment chain (db/migrations/0031_fulfilment.sql)
+  provider_purchase_order: {
+    trigger: 'A blanks purchase order is sent to a provider', category: 'transactional',
+    build: (v, c) => ({ subject: `Purchase order ${s(v.po_number)} from Zillions`, preheader: `Ship to ${s(v.ship_to_name, 'our print shop')}. Confirm with one click.`,
+      blocks: [h(`Purchase order ${s(v.po_number)}`), p(`Hello ${s(v.provider_name, 'there')},`), p('Please supply these blanks and ship them to the print shop below. Bill Zillions as usual.'),
+        { kind: 'table', rows: [...(Array.isArray(v.lines) ? (v.lines as Array<{ item?: string; qty?: number; total?: string }>).map((l): [string, string] => [`${s(l.item)} x ${String(l.qty ?? '')}`, s(l.total)]) : []), ['Total', s(v.total)]] },
+        { kind: 'table', rows: [['Ship to', s(v.ship_to_name, 'Print shop')], ['Address', s(v.ship_to, 'See the order page')], ...(s(v.ship_to_phone) ? [['Phone', s(v.ship_to_phone)] as [string, string]] : [])] },
+        button('Confirm, add tracking or report a problem', `${c.origin}/po/${s(v.po_token)}`), note('The button opens this order only. Out of stock in a size? Use the same page to tell us and we will route it elsewhere.')] })
+  },
+  shop_approved: {
+    trigger: 'Admin approves a print shop application', category: 'transactional',
+    build: (v, c) => ({ subject: 'Welcome to the Zillions print shop network', preheader: 'Sign in, check your rates and sign the partner agreement.',
+      blocks: [h('You are approved'), p(hi(v)), p(`${s(v.shop_name, 'Your shop')} is approved as a Zillions partner print shop.`),
+        p('Three steps and the first jobs come your way: sign in with this email address, check your methods, capacity and rates, then sign the partner agreement in the portal.'),
+        button('Open your print shop portal', `${c.origin}/shop`), note('You sign in with a link we email you. There is no password.')] })
+  },
+  shop_declined: {
+    trigger: 'Admin declines a print shop application', category: 'transactional',
+    build: (v) => ({ subject: 'Your Zillions print shop application', preheader: 'Thank you for applying.',
+      blocks: [h('Thank you for applying'), p(hi(v)), p(`Thank you for applying with ${s(v.shop_name, 'your shop')}. We cannot add you to the network right now, usually because we already have enough capacity near you.`),
+        p('We keep your details and write again when that changes. You can reply to this email at any time.')] })
+  },
+  shop_activated: {
+    trigger: 'A print shop becomes active', category: 'transactional',
+    build: (v, c) => ({ subject: 'Your shop is live on Zillions', preheader: 'New jobs now come to your portal.',
+      blocks: [h('You are live'), p(`${s(v.shop_name, 'Your shop')} is now active. Jobs that match your methods, area and capacity are sent to you, with the blanks shipped to your door.`),
+        button('Open your portal', `${c.origin}/shop`), note('Set up your payout account in the portal so payments for finished jobs reach you.')] })
+  },
+  shop_agreement_signed: {
+    trigger: 'A print shop signs the partner agreement', category: 'transactional',
+    build: (v, c) => ({ subject: 'Your Zillions partner agreement is signed', preheader: v.active === true ? 'Your shop is live.' : 'We finish your setup next.',
+      blocks: [h('Agreement signed'), p(`Thank you. The partner agreement for ${s(v.shop_name, 'your shop')} is signed and kept in your portal.`),
+        p(v.active === true ? 'Your shop is active: new jobs now come to your portal.' : 'We finish your setup and tell you when the first jobs can come.'), button('Open your portal', `${c.origin}/shop`)] })
+  },
+  shop_job_new: {
+    trigger: 'A job is routed to a print shop', category: 'transactional',
+    build: (v, c) => ({ subject: `New job ${s(v.job_number)} from Zillions`, preheader: `Ship by ${s(v.ship_due, 'the date in your portal')}.`,
+      blocks: [h(`New job ${s(v.job_number)}`), p(s(v.item, 'A new job is in your portal.')),
+        { kind: 'table', rows: [['Blanks from', s(v.blanks_from, 'We are sourcing them')], ['Ship by', s(v.ship_due, 'See the portal')], ['You are paid', s(v.payout, 'See the portal')]] },
+        p('The blanks are shipped to you. Mark them received when they arrive, then print once the job says it is ready to print.'), button('Open the job', `${c.origin}/shop/jobs/${s(v.job_id)}`)] })
+  },
+  shop_blanks_shipped: {
+    trigger: 'A provider ships the blanks of a job', category: 'transactional',
+    build: (v, c) => ({ subject: `Blanks for job ${s(v.job_number)} are on the way`, preheader: s(v.tracking, 'Tracking is in your portal.'),
+      blocks: [h('Blanks on the way'), p(`The blanks for job ${s(v.job_number)} (purchase order ${s(v.po_number)}) have shipped to you.`), { kind: 'table', rows: [['Tracking', s(v.tracking, 'In your portal')]] },
+        p('Count them when they arrive. Short or damaged? Report it in the portal the same day.'), button('Open the job', `${c.origin}/shop/jobs/${s(v.job_id)}`)] })
+  },
+  shop_job_ready: {
+    trigger: 'The customer approves the artwork of a job', category: 'transactional',
+    build: (v, c) => ({ subject: `Job ${s(v.job_number)} is ready to print`, preheader: 'The artwork is approved.',
+      blocks: [h('Ready to print'), p(`The customer approved the artwork for job ${s(v.job_number)}. The approved proof and the files are in the job page.`), p('Print once the blanks are in, then ship it with tracking.'),
+        button('Open the job', `${c.origin}/shop/jobs/${s(v.job_id)}`)] })
+  },
+  shop_job_cancelled: {
+    trigger: 'The order of a job is cancelled or refunded', category: 'transactional',
+    build: (v, c) => ({ subject: `Job ${s(v.job_number)} is cancelled`, preheader: 'Please stop work on it.',
+      blocks: [h('Job cancelled'), p(`The order behind job ${s(v.job_number)} was cancelled. Please stop work on it.`), p('Blanks that already arrived: keep them aside and tell us in the portal. We arrange their return or a new use.'),
+        button('Open your portal', `${c.origin}/shop`)] })
+  },
+  shop_job_late: {
+    trigger: 'A job is past its ship-by date', category: 'transactional',
+    build: (v, c) => ({ subject: `Job ${s(v.job_number)} is past its ship-by date`, preheader: 'Tell us where it stands.',
+      blocks: [h('Running late'), p(`Job ${s(v.job_number)} has not shipped and is past its ship-by date.`), p('If it shipped, add the tracking number. If not, report the delay in the portal with a new date so we can tell the customer.'),
+        button('Open the job', `${c.origin}/shop/jobs/${s(v.job_id)}`)] })
+  },
+  shop_payout_queued: {
+    trigger: 'A print shop ships a job', category: 'transactional',
+    build: (v, c) => ({ subject: `Payment for job ${s(v.job_number)} is scheduled`, preheader: `${s(v.amount)} on ${s(v.when, 'the date in your portal')}.`,
+      blocks: [h('Payment scheduled'), p(`Thank you for shipping job ${s(v.job_number)}. ${s(v.amount)} is scheduled for ${s(v.when, 'the date in your portal')}.`),
+        note('Payments go to the payout account in your portal. Set it up there if you have not yet.'), button('See your payments', `${c.origin}/shop`)] })
+  },
+  shop_payout_sent: {
+    trigger: 'A payout to a print shop is sent', category: 'transactional',
+    build: (v, c) => ({ subject: `Payment sent: ${s(v.amount)}`, preheader: `For ${s(v.reference)}.`,
+      blocks: [h('Payment sent'), p(`We sent ${s(v.amount)} for job ${s(v.reference)} to your payout account. Banks usually show it within two business days.`), button('See your payments', `${c.origin}/shop`)] })
+  },
+  customer_order_delayed: {
+    trigger: 'A job of the order is past its ship-by date', category: 'transactional',
+    build: (v, c) => ({ subject: `An update on order ${s(v.order_number)}`, preheader: 'Your order is taking a little longer.',
+      blocks: [h('A short delay'), p(hi(v)), p(`Your order ${s(v.order_number)} is taking a little longer than planned. We are on it with our production team and will email you as soon as it ships.`),
+        button('Follow your order', orderLink(v, c)), note('Need it by a firm date? Reply to this email and we will do what we can.')] })
+  },
+  staff_fulfilment_issue: {
+    trigger: 'A job gets a problem (stock, shop, misprint, late, damaged)', category: 'staff',
+    build: (v, c) => ({ subject: `${s(v.issue, 'Job problem')}: job ${s(v.job_number)}`, preheader: `Order ${s(v.order_number)}.`,
+      blocks: [h('Job problem'), p(`${s(v.issue, 'A problem')} on job ${s(v.job_number)} of order ${s(v.order_number)}.`), ...(s(v.note) ? [p(s(v.note))] : []),
+        button('Open the job', `${c.origin}/staff/fulfilment/${s(v.job_id)}`), note('A To-do is open for Production until the problem is cleared.')] })
+  },
+  staff_shop_agreement_signed: {
+    trigger: 'A print shop signs the partner agreement', category: 'staff',
+    build: (v, c) => ({ subject: `${s(v.shop_name, 'A print shop')} signed the partner agreement`, preheader: v.active === true ? 'The shop is active.' : 'Finish its setup to activate it.',
+      blocks: [h('Agreement signed'), p(`${s(v.shop_name, 'A print shop')} signed the partner agreement.`), p(v.active === true ? 'It is active and takes jobs now.' : 'Add its methods, rates and address, then activate it.'),
+        button('Open the shop', `${c.origin}/staff/print-shops/${s(v.shop_id)}`)] })
   }
 };
 
