@@ -10,6 +10,7 @@ import { FakeTextGateway, hubGateway, type TextJob } from '@/integrations/hub-te
 import { FakeIndexNow, indexNow, validKey } from '@/integrations/indexnow';
 import { gscConfig, syncSearchConsole } from '@/integrations/gsc';
 import { runSignedCopies } from './proofs';
+import { runPush } from './push';
 
 async function exchangeRate(): Promise<void> {
   const r = await fetch('https://open.er-api.com/v6/latest/CAD', { signal: AbortSignal.timeout(5000) });
@@ -66,6 +67,8 @@ export const JOBS: Job[] = [
   { name: 'proofs', every: 30, run: () => call('proofs_tick') },
   { name: 'signed_copies', every: 1, run: runSignedCopies },
   { name: 'texts', every: 1, run: sendTexts },
+  { name: 'push', every: 1, run: () => runPush() },
+  { name: 'notices_purge', dailyAt: '03:40', run: () => call('customer_notices_purge') },
   { name: 'site_watch', every: 5, run: () => call('site_watch') },
   { name: 'ops_watch', every: 5, run: () => call('ops_watch', env.isProduction) },
   { name: 'indexnow', every: 10, run: announce },

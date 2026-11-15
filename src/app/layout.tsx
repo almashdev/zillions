@@ -13,6 +13,7 @@ import "./globals.css";
 import { StaleGuard } from "@/lib/client-error/StaleGuard";
 import { DomGuard } from "@/lib/client-error/DomGuard";
 import { searchVerification } from "@almash/kit/seo";
+import { AppShellMount } from "@/features/app-shell/AppShellMount";
 
 // Brand fonts are files in the repository (SIL Open Font License, src/app/fonts): no request to a font service at build
 // time or from the visitor's browser.
@@ -72,6 +73,7 @@ export default async function RootLayout({ children }: { children: React.ReactNo
         {tenant.is_zillions && (
           <script type="application/ld+json" nonce={nonce} dangerouslySetInnerHTML={{ __html: jsonLdScript(graph([organization(SITE, ORG), website(SITE)])) }} />
         )}
+        <AppShellMount />
         <TenantProvider tenant={tenant} pricing={data?.settings.pricing ?? null}>
           <CurrencyProvider rate={currency ? (currency.rate ?? currency.fallback_rate) * (1 - currency.usd_markup_pct / 100) : null}>
             {children}

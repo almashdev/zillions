@@ -20,6 +20,7 @@ begin
   perform test.eq('the text is signed with the first name only', (select signer from zil.text_outbox where id = (r ->> 'id')::uuid), 'Sam');
   perform test.throws('a record with no number is refused', format('select app.door(%L, ''aal2'', ''staff_do'', ''text_send'', %L)', sal, jsonb_build_object('lead', v_lead2, 'body', 'Hi')), 'no mobile number');
   perform test.throws('an empty text is refused', format('select app.door(%L, ''aal2'', ''staff_do'', ''text_send'', %L)', sal, jsonb_build_object('lead', v_lead, 'body', ' ')), 'Write the message');
+  delete from zil.text_outbox where template is not null;  -- automatic texts queued by earlier suites (0027) are not this test's
   r := app.texts_take(10);
   perform test.eq('the tick takes the queued text', jsonb_array_length(r), 1);
   perform test.eq('with the shared line as sender', r -> 0 ->> 'from_number_id', 'shared');

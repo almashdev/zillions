@@ -76,3 +76,8 @@ dialog, [role="dialog"] { max-width: calc(100vw - 1rem - env(safe-area-inset-lef
   .zil-portal { padding-left: max(1rem, env(safe-area-inset-left, 0px)); padding-right: max(1rem, env(safe-area-inset-right, 0px)); }
   .zil-portal :is(td, th, dd, p, li) { overflow-wrap: anywhere; }
 }
+
+/* parts shown only inside the store app, or only in a browser (the root layout's script marks <html data-shell="app">
+   before the first paint) */
+html:not([data-shell="app"]) .app-only { display: none !important; }
+html[data-shell="app"] .web-only { display: none !important; }
