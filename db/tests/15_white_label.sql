@@ -33,7 +33,9 @@ begin
   perform test.ok('an unverified domain is not served', exists (select 1 from jsonb_array_elements(map) x where x ->> 'slug' = 'lakeprint' and x ->> 'custom_domain' is null));
   perform test.eq('the domain is due for a check', (select count(*) from jsonb_array_elements(app.store_domains_due()) x where x ->> 'domain' = 'shop.lakeprint.example.test'), 1::bigint);
   perform app.store_domain_result(tid, true);
-  perform test.ok('a verified domain is served', exists (select 1 from jsonb_array_elements(app.tenant_map()) x where x ->> 'custom_domain' = 'shop.lakeprint.example.test'));
+  perform test.ok('a verified domain waits for its paid plan (0038)', not exists (select 1 from jsonb_array_elements(app.tenant_map()) x where x ->> 'custom_domain' = 'shop.lakeprint.example.test'));
+  perform app.store_domain_event(jsonb_build_object('sub_id', 'sub_lake_1', 'tenant_id', tid, 'status', 'active', 'period_end', now() + interval '30 days'));
+  perform test.ok('a verified and paid domain is served', exists (select 1 from jsonb_array_elements(app.tenant_map()) x where x ->> 'custom_domain' = 'shop.lakeprint.example.test'));
   perform test.eq('the shop is told the domain is live', (select count(*) from zil.email_jobs where template = 'shop_store_domain_live'), 1::bigint);
 
   -- an order in the store goes to the store's own shop; Zillions keeps the platform fee and the blanks

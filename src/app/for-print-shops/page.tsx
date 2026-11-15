@@ -19,7 +19,7 @@ const JOB_FEATURES = [
 
 const STORE_FEATURES = [
   "Your own branded store at yourshop.zillions.ink",
-  "Or your own domain, with its security certificate set up for you",
+  "Or your own domain as a monthly add-on, with its security certificate set up for you",
   "Your name, logo and colours on every page and every customer email",
   "Our catalogue, live design editor, checkout and artwork proofs",
   "Your prices: our price plus the markup you choose",

@@ -92,7 +92,7 @@ Add a shop yourself with **Add a print shop** at the foot of the list.
 
 ### Stores and fees
 
-**Stores** lists every print shop store. Set a store's platform fee with **Set fee**, switch a store off with **Switch off**, and use **Mark domain verified** only when you have checked the domain yourself.
+**Stores** lists every print shop store. Set a store's platform fee with **Set fee**, switch a store off with **Switch off**, and use **Mark domain verified** only when you have checked the domain yourself. An own domain is served only while its monthly plan is paid (price and grace days are in **Settings**, white label: `domain_price_cents`, `domain_grace_days`). **Include own domain free** serves a shop's domain with no plan (for a deal you made); **Stop including the domain** takes that back. A domain ends by itself when a failed payment passes its grace or a stopped month runs out, and the shop is emailed.
 
 ### Fulfilment settings
 

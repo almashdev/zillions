@@ -91,7 +91,7 @@ const sha256Hex = (s: string) => createHash('sha256').update(s, 'utf8').digest('
 const payDb: PaymentsDb = { rpc: (fn, args) => callNamed(fn as AppFunction, (args ?? {}) as Record<string, Arg>) };
 let adapter: PaymentsAdapter | null = null;
 /** Stripe in production with the Zillions key; the in-memory fake everywhere else (nothing leaves the server). */
-function payments(): PaymentsAdapter | null {
+export function payments(): PaymentsAdapter | null {
   if (adapter) return adapter;
   if (env.isProduction) { if (!env.stripeSecretKey) return null; adapter = stripeAdapter(env.stripeSecretKey); }
   else adapter = env.stripeSecretKey?.startsWith('sk_test_') && !env.paymentsFake ? stripeAdapter(env.stripeSecretKey) : fakePayments();

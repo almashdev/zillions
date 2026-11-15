@@ -60,6 +60,23 @@ test('a print shop is approved, signs in, signs the agreement and opens its stor
   await shop.getByLabel('Store name').fill(`Press Store ${stamp}`);
   await shop.getByRole('button', { name: 'Open my store' }).click();
   await expect(shop.getByText(/Store saved/)).toBeVisible();
+  // the own domain: saved, its DNS record seen (here by the database, as the tick would), then the monthly plan
+  await shop.getByLabel(/Your own domain/).fill(`shop${stamp}.example.test`);
+  await shop.getByRole('button', { name: /Save the store/ }).click();
+  await expect(shop.getByText(/Store saved/)).toBeVisible();
+  sql(`select app.store_domain_result(id, true) from zil.tenants where slug = 'press${stamp}'`);
+  await shop.reload();
+  await expect(shop.getByText(/Not started \(\$15\.00 a month\)/)).toBeVisible();
+  await shop.getByRole('button', { name: /Switch on my domain/ }).click();
+  await expect(shop.getByText(/Your own domain switches on as soon as the payment is confirmed/)).toBeVisible();
+  await expect(shop.getByText('On, paid monthly')).toBeVisible();
+  await checkPage(shop, 'store with its own domain on');
+  expect(sql(`select count(*) from zil.email_jobs where template = 'shop_domain_on' and to_address = '${email}'`)).toBe('1');
+  await shop.getByRole('button', { name: 'Stop my own domain' }).click();
+  // the page updates in place: the plan says it is stopped and until when, and the stop button is gone
+  await expect(shop.getByText(/Stopped: on until the end of the paid month/)).toBeVisible();
+  await expect(shop.getByText('On until', { exact: true })).toBeVisible();
+  await expect(shop.getByRole('button', { name: 'Stop my own domain' })).toHaveCount(0);
   await shop.goto(`${base}/shop/guide`);
   await checkPage(shop, 'shop guide');
 });

@@ -47,7 +47,7 @@ Features the existing repo has (see `EXISTING.md`) that no inventory row covers.
 | Multi-tenant storefronts: subdomain (free) and custom domain (paid), tenant middleware, Powered by badge | `middleware.ts`, `lib/tenant.ts`, `TenantProvider.tsx`, `Footer.tsx` | Exists: upgrade | R1 | Forward tenant headers on the request and strip incoming ones; cache the tenant map; on-demand TLS on the server (R4 rows). |
 | Per-decorator pricing overrides | `tenant_pricing`, `/api/decorator/pricing`, `/admin/pricing` | Exists: keep | R3 | Same engine, tenant rows. |
 | Decorator self sign-up creating a tenant | `/api/decorator/create-tenant` | Exists: upgrade | R3 | Require sign-in and take the user from the session (today open to anyone). |
-| Decorator paid plan (subscription) | `/api/decorator/subscription`, webhook | Exists: upgrade | R4 | Plan price as a setting; fix the missing price id. |
+| Decorator paid plan (subscription) | `/api/decorator/subscription`, webhook | **[Built 0038: own domain as a monthly add-on, price and grace as settings, served only while paid, notices]** Exists: upgrade | R4 | Plan price as a setting; fix the missing price id. |
 | Decorator Stripe Connect Standard onboarding | `/api/decorator/stripe/{connect,callback}` | Exists: upgrade | R3 | Keep Connect (OPEN_QUESTIONS 3); move to kit payments. |
 | Order routing between decorators | `order_routing` table (no UI) | New | R4 | Build the accept or reject flow the table was made for. |
 | Manual orders and quotes (no product) by Admin and decorator | `/api/admin/{orders,quotes}`, `/api/decorator/{orders,quotes}` | Exists: keep | R2 | Keep, through the door. |

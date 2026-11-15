@@ -73,6 +73,8 @@ Once your shop is active, open **Your store**:
 2. Set your markup: your prices are our price plus this percent. Press **Open my store**.
 3. Your customers see only your name, logo and colours, on every page and in every email. Orders placed in your store come to your shop as jobs.
 4. For each store job you are paid the price your customer paid plus the shipping, less the blanks cost and the platform fee. The job page shows all three.
-5. Your own domain: type it in, press **Save the store**, then add the record shown at the company that holds your domain. We check every few minutes; once we see it the domain goes live with its security certificate and we email you.
+5. Your free address (yourshop.zillions.ink) is yours for as long as your store is open, at no charge.
+6. Your own domain is a monthly plan, CA$15 a month by card (the price shows on **Your store**). Type the domain in and press **Save the store**, then add the record shown at the company that holds your domain. We check every few minutes and email you when we see it. Then press **Switch on my domain**: you pay on a secure card page and the domain goes live with its security certificate within a minute. You pay only once the record works.
+7. To stop the plan, press **Stop my own domain**. It stays on to the end of the month you paid for, then your store is back at its free address. If a monthly payment fails, the domain stays on for 7 days while you update your card; we email you at once and again (with a text) two days before it switches off. Every change is also in your Updates.
 
 **Your customers** on the same page lists your store's orders, newest first.

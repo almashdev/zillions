@@ -221,4 +221,4 @@ On the 2nd of each month every print shop with jobs, charges or payments in the 
 
 ### Stores
 
-**Stores** lists the print shops' own branded stores with their sales. Orders placed in a store go to that store's shop.
+**Stores** lists the print shops' own branded stores with their sales. Orders placed in a store go to that store's shop. Every store has its free address; an own domain is a monthly plan the shop pays by card. The Domain column says whether the domain is served and where its plan stands (paid, stopped to the month end, payment failed and in grace, ended, or included free).
