@@ -63,3 +63,53 @@ test('a print shop is approved, signs in, signs the agreement and opens its stor
   await shop.goto(`${base}/shop/guide`);
   await checkPage(shop, 'shop guide');
 });
+
+// R3 acceptance: a job cannot be marked printed without its quality check photos; the refusal names the missing photo.
+const PNG = Buffer.from('iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mNk+M9QDwADhgGAWjR9awAAAABJRU5ErkJggg==', 'base64');
+test('a print shop adds its quality check photos before a job is printed', async ({ page }) => {
+  test.setTimeout(120_000);
+  expect(process.env.ZIL_PGURL, 'sets up the job in the database (ZIL_PGURL, as scripts/e2e.sh has)').toBeTruthy();
+  const stamp = Date.now(), base = test.info().project.use.baseURL!, email = `qc-${stamp}@example.test`;
+  const shopId = sql(`with s as (insert into zil.print_shops (slug, name, email, status, capabilities, address, province, agreement_signed_at)
+      values ('qc-${stamp}', 'QC Press ${stamp}', '${email}', 'active', array['dtg'], '{"line1":"4 Ink Rd","city":"Hamilton","province":"ON","postal_code":"L8P 1A1"}', 'ON', now()) returning id),
+    r as (insert into zil.print_shop_rates (shop_id, method, unit_cents) select id, 'dtg', 600 from s returning shop_id),
+    m as (insert into zil.print_shop_members (shop_id, email, role) select id, '${email}', 'owner' from s returning shop_id)
+    select id from s`);
+  const created = sql(`do $$ declare o jsonb; oid uuid; it uuid; begin
+      o := app.order_create(jsonb_build_object('name', 'Quin Check', 'email', 'quin-${stamp}@example.test', 'speed_tier', 'standard',
+        'shipping_address', '{"line1":"1 Test St","city":"Ottawa","province":"ON","postal_code":"K1A 0B1"}'::jsonb,
+        'items', jsonb_build_array(jsonb_build_object('product_id', (select id from zil.products where is_active order by created_at limit 1), 'color', 'Black', 'sizes', '{"M":2}'::jsonb,
+          'quantity', 2, 'print_method', 'dtg', 'locations', '["front"]'::jsonb, 'garment_unit_cents', 800, 'decoration_unit_cents', 700, 'unit_cents', 1500, 'setup_cents', 0, 'line_total_cents', 3000))));
+      oid := (o ->> 'id')::uuid;
+      update zil.settings set value = value || '{"auto_route": false}' where key = 'fulfilment';
+      perform app.stripe_event_apply(jsonb_build_object('id', 'evt_e2e_qc_${stamp}', 'type', 'checkout.session.completed', 'reference', oid, 'amount_cents', (o ->> 'total_cents')::bigint));
+      update zil.settings set value = value || '{"auto_route": true}' where key = 'fulfilment';
+      select id into it from zil.order_items where order_id = oid;
+      perform app.job_route(it, '${shopId}'::uuid);
+      update zil.orders set status = 'in_production' where id = oid;
+      update zil.fulfilment_jobs set status = 'printing' where order_item_id = it;
+    end $$; select j.id from zil.fulfilment_jobs j where j.shop_id = '${shopId}'`);
+  expect(created).toMatch(/^[0-9a-f-]{36}$/);
+
+  const ask = await page.request.post(`${base}/api/account/signin`, { headers: { origin: base, 'sec-fetch-site': 'same-origin', 'x-forwarded-for': `203.0.113.${stamp % 250}` }, data: { email, next: '/shop' } });
+  expect(ask.ok()).toBe(true);
+  const link = sql(`select substring(html from '/account/verify[?]t=[A-Za-z0-9_-]+') from app.notification_outbox where to_address = '${email}' and html like '%/account/verify%' order by created_at desc limit 1`);
+  await page.goto(base + link);
+  await page.goto(`${base}/shop/jobs/${created}`);
+  await expect(page.getByRole('heading', { name: 'Quality check' })).toBeVisible();
+  await checkPage(page, 'job with quality check');
+  for (const c of await page.getByRole('checkbox').all()) await c.check();
+  await page.getByRole('button', { name: 'Printed and checked' }).click();
+  await expect(page.getByText(/Add the quality check photo first: a photo of one whole piece, laid flat, a close-up of the print\./)).toBeVisible();
+  for (const i of [0, 1]) {
+    await page.locator('input[name="photo"]').nth(i).setInputFiles({ name: `qc-${i}.png`, mimeType: 'image/png', buffer: PNG });
+    await page.getByRole('button', { name: 'Add photo' }).nth(i).click();
+    await expect(page.getByText('Photo added.')).toBeVisible();
+    await page.reload();
+  }
+  await expect(page.getByRole('link', { name: 'See the photo' })).toHaveCount(2);
+  for (const c of await page.getByRole('checkbox').all()) await c.check();
+  await page.getByRole('button', { name: 'Printed and checked' }).click();
+  await expect(page.getByText('Saved.')).toBeVisible();
+  await expect(page.getByText('Checks ticked when the job was printed.')).toBeVisible();
+});

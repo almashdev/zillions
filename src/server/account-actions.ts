@@ -11,3 +11,4 @@ export async function accountDeletion(fd: FormData): Promise<void> {
   await call("customer_deletion", me.id, fd.get("do") === "withdraw" ? "withdraw" : "request");
   revalidatePath("/account/updates");
 }
+

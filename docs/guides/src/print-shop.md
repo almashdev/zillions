@@ -24,8 +24,8 @@ Each job is one item of a customer's order. It arrives by email and on **Jobs**,
 
 1. **Blanks**: we order the blank garments from a supplier and ship them to you. The job page shows the purchase order, what is coming and the tracking. When they arrive, count them and press **Blanks received**.
 2. **Ready to print**: the customer approves the artwork proof. You get an email and the job shows the approved proof, the artwork file and the mock-up. Do not print before this.
-3. Press **Start printing**, then **Printed and checked** when the pieces pass your check.
-4. **Ship**: pack in plain packaging (no flyers, prices or your own branding in a Zillions box), ship to the address on the job, enter the carrier and the tracking number and press **Shipped**. The customer gets the tracking by email at once.
+3. Press **Start printing**. When the pieces are done, add the **Quality check** photos on the job page (a photo of one whole piece laid flat and a close-up of the print), tick the four checks under **Printed and checked** and press it. The portal names any photo or check that is still missing.
+4. **Ship**: add the photo of the order packed with the shipping label on, then pack in plain packaging (no flyers, prices or your own branding in a Zillions box), ship to the address on the job, enter the carrier and the tracking number and press **Shipped**. The customer gets the tracking by email at once.
 5. When the parcel arrives you may press **Mark delivered**; we also close it from the tracking.
 
 Each job shows **Print by** and **Ship by**. A job past its ship-by date is flagged late and we ask you where it stands.
@@ -43,6 +43,14 @@ Each job shows **Print by** and **Ship by**. A job past its ship-by date is flag
 On any open job use **Report a problem**: choose what went wrong (misprint, late, damaged, blanks short or wrong, other), say what happened and, if late, the new date, then press **Send to Zillions**. Our production team gets a To-do at once and replies. Report short or damaged blanks the day they arrive.
 
 A misprint caused by your work is reprinted by you with blanks we supply at cost; a problem with the blanks or the artwork is ours.
+
+### Reprints
+
+When a customer reports a problem after delivery, our team compares their photos with your quality check photos. If a reprint is needed you get a **Reprint** job by email and in **Jobs**, with only the pieces to redo and fresh blanks on their way. It works like any job, quality check included, and ships straight to the customer. When the print problem was in the work, the reprint pays nothing and the blanks are charged at cost on your statement; otherwise it pays your rate.
+
+### Your quality check photos
+
+Photos are taken with your phone from the job page (the camera opens in the app). Add or replace them any time before the job is delivered. They protect you: a clear photo of a good print settles most questions without a reprint.
 
 ## Payments {#payments}
 > blurb: What you are paid and when.

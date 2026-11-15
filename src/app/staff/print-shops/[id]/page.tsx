@@ -43,7 +43,10 @@ export default async function PrintShop({ params }: { params: Promise<{ id: stri
           <Card title="Status">
             <Kv rows={[["Agreement", s.agreement_signed_at ? `Signed ${when(s.agreement_signed_at)}` : "Not signed yet"], ["Payout account", s.payout_account?.payouts_enabled ? "Ready" : "Not set up yet"],
               ["Open pieces", String(s.open_pieces)], ["Jobs shipped", String(s.jobs_done)]]} />
-            {admin && <div className="flex flex-col gap-3 mt-4">{(MOVES[s.status] ?? []).map(([to, label]) => <Act key={to} action="print_shop_status" label={label} tone={to === "approved" || to === "active" ? "red" : "plain"} fields={{ id: s.id, status: to }} done={`${SHOP_STATUS[to]}.`} />)}</div>}
+            {admin && <div className="flex flex-col gap-3 mt-4">{(MOVES[s.status] ?? []).map(([to, label]) => <Act key={to} action="print_shop_status" label={label} tone={to === "approved" || to === "active" ? "red" : "plain"} fields={{ id: s.id, status: to }} done={`${SHOP_STATUS[to]}.`} />)}
+              {(s.status === "applied" || s.status === "approved") && <Act action="print_shop_ask" label="Ask for more" tone="plain" fields={{ id: s.id }} done="Emailed to the shop.">
+                <label className="font-body text-sm basis-full">What you need from them<br /><textarea name="note" required minLength={10} maxLength={1000} className="h-20 w-full px-3 py-2 border border-brand-grey-dark font-body text-sm bg-white" /></label>
+              </Act>}</div>}
           </Card>
           <Card title="Payouts">
             {s.payouts.length === 0 ? <p className="font-body text-sm">None yet. A payout is scheduled when a job ships.</p> : <ul className="font-body text-sm flex flex-col gap-1">{s.payouts.map((p) => <li key={p.id}>{p.reference} {cad(p.amount_cents)} <Badge s={p.status}>{PAYOUT_STATUS[p.status] ?? p.status}</Badge></li>)}</ul>}

@@ -180,15 +180,32 @@ Open **Fulfilment**. Open jobs are newest first and the tiles count **Problems**
 | No provider lists these blanks | Add the style and colour to a provider's catalogue, then route again |
 | No shop can take it | Pick a shop with **Send to this shop**, or activate one |
 | Misprint, damaged, late | Call the shop, agree the fix, then press **Problem solved** with what was done |
+| A shop cannot add its quality check photos | Ask for them by email, then **Move it on** with the reason in "If quality check photos are missing" |
 | Provider has not confirmed | Call or email the provider, then record the answer on the job |
 
 ### Work a job
 
 Open a job from **Fulfilment** or from the order's **Print shops** section. You can route it again, send it to another shop, resend the purchase order, move it on when a shop asks you to (**Move it on**), flag a problem, or cancel it. Cancelling an order cancels its open jobs and purchase orders and tells the shop.
 
+### Quality check
+
+Every job has a quality check. Before **Printed** the shop adds a photo of one whole piece and a close-up of the print and ticks four checks (matches the proof, placement and size, colours, count by size); before **Shipped** it adds a photo of the order packed with the label on. The portal refuses the step and names what is missing. The photos are on the job page under **Quality check**. Staff moving a job on without them must write the reason, which goes in the history. Admin sets the photo and check lists in **Settings** (`qc`).
+
+### Problems customers report
+
+Open **Problems**. A customer reports a problem from the order page with photos; it arrives as a Support To-do, an urgent alert and a team email, and the customer gets an email. Every staff role reads reports; Support, Production and Admin decide them, within one business day:
+
+| Choose | When | What happens |
+| --- | --- | --- |
+| **Reprint** | The pieces are not right | A reprint job of the reported pieces goes to the same shop (or the one you pick), blanks are ordered, the customer is told the ship-by date and gets the tracking. When the shop is at fault it reprints at no charge and the blanks are charged to it at cost |
+| **Approve refund** | A reprint does not help (late for an event, a few pieces) | Finance gets a To-do to refund in the payment account; the report closes when the refund is recorded |
+| **Send the answer** | The order matches the approved proof | The customer reads your reason by email; write it kindly |
+
+Compare the customer's photos with the shop's quality check photos before choosing whose fault it was. A report closes by itself when the reprint is delivered.
+
 ### Print shops
 
-**Print shops** lists every shop, newest first. A print shop application from the public form arrives here as an application. Admin approves it; the shop sets its rates and signs the agreement in its portal and becomes active by itself.
+**Print shops** lists every shop, newest first. A print shop application from the public form arrives here as an application. Admin approves it, or presses **Ask for more** to email the applicant a question; the shop sets its rates and signs the agreement in its portal and becomes active by itself.
 
 ### Payouts (Finance and Admin)
 

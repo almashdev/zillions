@@ -270,7 +270,7 @@ try {
     dbo(`select app.stripe_event_apply(jsonb_build_object('id', 'evt_smoke_store', 'type', 'checkout.session.completed', 'reference', id, 'amount_cents', total_cents)) from zil.orders where number = '${so.number}'`);
     const job = dbo(`select j.id || '|' || s.slug || '|' || j.status || '|' || j.white_label from zil.fulfilment_jobs j join zil.print_shops s on s.id = j.shop_id join zil.orders o on o.id = j.order_id where o.number = '${so.number}'`).split('|');
     check('the paid store order is a job at the store\'s shop with the blanks ordered', job[1] === 'smoke-press' && job[2] === 'blanks_ordered' && job[3] === 'true', job.join('|'));
-    for (const p of ['/staff/fulfilment', `/staff/fulfilment/${job[0]}`, '/staff/print-shops', '/staff/blanks', '/staff/payouts', '/staff/stores']) { const r = await get(p); check(`${p} opens for an admin`, r.status === 200 && (await r.text()).includes('<h1'), String(r.status)); }
+    for (const p of ['/staff/fulfilment', `/staff/fulfilment/${job[0]}`, '/staff/print-shops', '/staff/blanks', '/staff/payouts', '/staff/stores', '/staff/claims', '/staff/claims?filter=all']) { const r = await get(p); check(`${p} opens for an admin`, r.status === 200 && (await r.text()).includes('<h1'), String(r.status)); }
     const poTok = dbo(`select vars ->> 'po_token' from zil.email_jobs where template = 'provider_purchase_order' order by created_at desc limit 1`);
     const poPage = await fetch(`${BASE}/po/${poTok}`);
     check('the provider opens its purchase order by the emailed link', poPage.status === 200 && (await poPage.text()).includes('Hamilton'));
@@ -283,6 +283,8 @@ try {
   // ---- customer account: sign-in link by email, then their orders
   check('asking for a sign-in link always answers ok', (await (await post('/api/account/signin', { email: 'ora@example.test' })).json()).ok === true);
   check('account pages need a sign-in', [302, 303, 307].includes((await fetch(`${BASE}/account/orders`, { redirect: 'manual' })).status));
+  check('a problem report and a quality check photo need a sign-in', (await fetch(`${BASE}/api/account/claim`, { method: 'POST', body: new FormData(), headers: { origin: BASE, 'sec-fetch-site': 'same-origin' } })).status === 401
+    && (await fetch(`${BASE}/api/shop/qc`, { method: 'POST', body: new FormData(), headers: { origin: BASE, 'sec-fetch-site': 'same-origin' } })).status === 401);
   check('an invalid sign-in link is refused', /expired=1/.test((await fetch(`${BASE}/account/verify?t=${'a'.repeat(43)}`, { redirect: 'manual' })).headers.get('location') ?? ''));
 
   // ---- the discount game

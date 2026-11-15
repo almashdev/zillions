@@ -27,7 +27,8 @@ export async function shopJobAction(_prev: ActionState, form: FormData): Promise
   if (!(STEPS as readonly string[]).includes(step)) return { ok: false, message: "That action is not available." };
   const p: Record<string, string> = {};
   for (const k of ["carrier", "tracking", "kind", "note"]) { const v = form.get(k); if (typeof v === "string") p[k] = v.slice(0, 2000); }
-  try { await call("shop_job_act", me.id, String(form.get("id") ?? ""), step, p); }
+  const checks = form.getAll("checks").filter((v): v is string => typeof v === "string").slice(0, 20);
+  try { await call("shop_job_act", me.id, String(form.get("id") ?? ""), step, { ...p, checks }); }
   catch (e) { return { ok: false, message: dbMessage(e) }; }
   revalidatePath("/shop", "layout");
   return { ok: true, message: step === "issue" ? "Sent. Our production team has it and will reply." : "Saved." };
@@ -98,3 +99,4 @@ export async function shopStoreAction(_prev: ActionState, form: FormData): Promi
   revalidatePath("/shop/store");
   return { ok: true, message: "Store saved. Changes show on your store within a minute." };
 }
+
