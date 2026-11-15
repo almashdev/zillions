@@ -48,6 +48,17 @@ sort: 10
 3. On a phone, the Zillions app sends the same updates as alerts. On your updates page in the app press **Turn alerts on**, then choose the topics you want. **App lock** asks for Face ID or your fingerprint when the app opens.
 4. To close your account, press **Delete my account** on the same page. Changed your mind? Press **Keep my account**.
 
+## Report a problem with an order {#report}
+> blurb: A misprint, damage or missing pieces, fixed fast.
+
+Every order is checked and photographed by the print shop before it ships. If something is still not right:
+
+1. Open **Your orders**, then the order. Once it has shipped, **Something not right?** appears at the foot of the page.
+2. Choose what went wrong, enter the pieces affected by size (or leave them empty for the whole order), say what happened and add up to 6 photos. A photo is needed for a print problem, damage or a wrong item.
+3. Press **Send report**. You get an email at once and a reply within one business day.
+
+We answer in one of three ways: a reprint of the pieces at no cost to you (with tracking when it ships), a refund to your card, or an explanation when the order matches the proof you approved. Reports are open for 30 days after delivery, one at a time per order. Keep the pieces until we reply.
+
 ## If something goes wrong {#trouble}
 > kind: reference
 
@@ -57,5 +68,7 @@ sort: 10
 | "We could not start the payment" | Wait a minute and press **Continue to payment** again |
 | "We are waiting for your payment to finish" | Keep the page open; it updates when the payment is done |
 | "That sign-in link has expired or was already used" | Ask for a new one on the sign-in page |
+| "Add a photo of the problem so we can fix it fast." | Add at least one photo to the report, then send it again |
+| "This order already has an open report." | We are on the first one; reply to its email to add details |
 | "You seem to be offline" | Check your connection; what you typed is kept |
 | Your quote was withdrawn | Ask us for a new one, or reply to our email |

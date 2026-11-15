@@ -4,6 +4,7 @@ import { Badge, Card, Kv } from "@/features/staff/kit";
 import { cad } from "@/features/orders/OrderSummary";
 import { JOB_ISSUE, JOB_STATUS, METHOD, PO_STATUS, SHOP_NEXT } from "@/features/shop/labels";
 import { ShopAct } from "@/features/shop/ShopAct";
+import { QcCard } from "@/features/shop/QcCard";
 import { shopJob } from "@/server/fulfilment";
 import { currentCustomer } from "@/server/session";
 import { dayClock } from "@/lib/clock";
@@ -28,7 +29,7 @@ export default async function ShopJobPage({ params }: { params: Promise<{ id: st
     <>
       <p className="font-body text-sm mb-3"><Link href="/shop" className="underline">All jobs</Link></p>
       <p className="label-red mb-1">{JOB_STATUS[j.status] ?? j.status}{j.ready_to_print && !done ? ", ready to print" : ""}</p>
-      <h1 className="font-display text-4xl tracking-widest mb-2">Job {j.number}</h1>
+      <h1 className="font-display text-4xl tracking-widest mb-2">{j.reprint ? "Reprint" : "Job"} {j.number}</h1>
       <p className="font-body mb-6">{j.item}</p>
       {j.issue && <Card title={JOB_ISSUE[j.issue] ?? "Problem"} tone="warn"><p className="font-body text-sm">{j.issue_note} Our production team is on it.</p></Card>}
       <div className="grid grid-cols-1 lg:grid-cols-3 gap-6 mt-4">
@@ -51,6 +52,7 @@ export default async function ShopJobPage({ params }: { params: Promise<{ id: st
               <p className="font-body text-sm mt-2">Count them on arrival. Short, wrong or damaged? Report it below the same day.</p>
             </> : <p className="font-body text-sm">We are sourcing the blanks. You get an email when they ship.</p>}
           </Card>
+          {j.qc && j.status !== "cancelled" && <QcCard jobId={j.id} qc={j.qc} upload={!["delivered", "cancelled"].includes(j.status)} photoHref={(p) => `/shop/jobs/${j.id}/qc/${p}`} />}
           {t && <Card title="Ship to"><p className="font-body text-sm">{[t.name, t.line1, t.line2, t.city, t.province, t.postal_code].filter(Boolean).join(", ")}</p><p className="font-body text-sm mt-2">Plain packaging: no flyers, prices or other branding in the box.</p></Card>}
           <Card title="History"><ol className="font-body text-sm flex flex-col gap-1">{(j.events ?? []).map((e, i) => <li key={i}><span className="text-brand-black/70">{dayClock(e.at)}</span> {e.kind.replace(/[_:]/g, " ")}{e.note ? `: ${e.note}` : ""}</li>)}</ol></Card>
         </div>
@@ -63,6 +65,8 @@ export default async function ShopJobPage({ params }: { params: Promise<{ id: st
           {!done && next && (
             <Card title="Next step" tone="next">
               <ShopAct id={j.id} step={next.to} label={next.label}>
+                {next.to === "printed" && j.qc?.enabled && !j.qc.checked_at && <fieldset className="basis-full font-body text-sm flex flex-col gap-2"><legend className="font-semibold mb-1">Quality check</legend>
+                  {j.qc.checks.map((c) => <label key={c.code} className="flex gap-2 items-start"><input type="checkbox" name="checks" value={c.code} className="mt-1" />{c.label.charAt(0).toUpperCase() + c.label.slice(1)}</label>)}</fieldset>}
                 {next.to === "shipped" && <><label className="font-body text-sm">Carrier<br /><input name="carrier" required className={input} /></label><label className="font-body text-sm">Tracking number<br /><input name="tracking" required className={input} /></label></>}
               </ShopAct>
             </Card>

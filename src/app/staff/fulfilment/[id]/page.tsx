@@ -5,6 +5,8 @@ import { Badge, Card, Kv } from "@/features/staff/kit";
 import { Live } from "@/features/staff/Live";
 import { needStaff, read, when } from "@/features/staff/need";
 import { cad } from "@/features/orders/OrderSummary";
+import { QcCard } from "@/features/shop/QcCard";
+import type { Qc } from "@/server/fulfilment";
 import { JOB_ISSUE, JOB_STATUS, PAYOUT_STATUS, PO_STATUS } from "@/features/shop/labels";
 
 export const metadata = { title: "Job" };
@@ -16,6 +18,7 @@ interface Job {
   events: Array<{ at: string; kind: string; actor: string; note: string | null; by: string | null }>;
   shops: Array<{ id: string; name: string; price_cents: number | null; open_pieces: number }>;
   payout: { status: string; eligible_at: string; transfer_id: string | null } | null;
+  qc: Qc; reprint_of_number: string | null; claims: Array<{ id: string; number: string; kind: string; status: string }>;
 }
 const STEPS = ["blanks_shipped", "blanks_received", "printing", "printed", "shipped", "delivered"];
 const input = "h-11 px-3 border border-brand-grey-dark font-body text-sm bg-white";
@@ -36,6 +39,7 @@ export default async function FulfilmentJob({ params }: { params: Promise<{ id: 
       <p className="font-body text-sm mb-3"><Link href="/staff/fulfilment" className="underline">All jobs</Link></p>
       <p className="label-red mb-1">{JOB_STATUS[j.status] ?? j.status}{j.late ? ", late" : ""}</p>
       <h1 className="font-display text-4xl tracking-widest mb-2">Job {j.number}</h1>
+      {j.reprint_of_number && <p className="font-body text-sm mb-2">Reprint of job {j.reprint_of_number}.</p>}
       <p className="font-body text-sm mb-6">{j.item}. Order <Link className="underline" href={`/staff/orders/${j.order_id}`}>{j.order_number}</Link> for {j.customer_name}, ships to {j.province}.</p>
       {j.issue && <Card title={JOB_ISSUE[j.issue] ?? "Problem"} tone="warn"><p className="font-body text-sm mb-3">{j.issue_note}</p>{may && <Act action="fulfilment_act" label="Problem solved" tone="plain" fields={{ id: j.id, do: "clear" }} done="Cleared."><input name="note" aria-label="What was done" placeholder="What was done" className={input} /></Act>}</Card>}
       <div className="grid grid-cols-1 lg:grid-cols-3 gap-6 mt-6">
@@ -65,6 +69,8 @@ export default async function FulfilmentJob({ params }: { params: Promise<{ id: 
             )}
             {may && j.pos.some((p) => p.status === "draft" || p.status === "sent") && <div className="mt-3"><Act action="fulfilment_act" label="Send the purchase order now" tone="plain" fields={{ id: j.id, do: "po_send" }} done="Sent to the provider." /></div>}
           </Card>
+          {j.status !== "cancelled" && <QcCard jobId={j.id} qc={j.qc} upload={false} photoHref={(p) => `/staff/fulfilment/${j.id}/qc/${p}`} />}
+          {j.claims.length > 0 && <Card title="Problems the customer reported"><ul className="font-body text-sm flex flex-col gap-1">{j.claims.map((c) => <li key={c.id}><Link className="underline" href={`/staff/claims/${c.id}`}>{c.number}</Link>: {c.kind.replace(/_/g, " ")}, {c.status.replace(/_/g, " ")}</li>)}</ul></Card>}
           <Card title="History">
             <ol className="flex flex-col gap-2 font-body text-sm">{j.events.map((e, i) => <li key={i} className="border-t border-brand-grey-dark pt-2"><span className="text-brand-black/70">{when(e.at)}, {e.by ?? e.actor}</span><br />{e.kind.replace(/[_:]/g, " ")}{e.note ? `: ${e.note}` : ""}</li>)}</ol>
           </Card>
@@ -79,6 +85,7 @@ export default async function FulfilmentJob({ params }: { params: Promise<{ id: 
               <p className="font-body text-sm mb-3">The shop does this in its portal. Use it when the shop asks you to.</p>
               <div className="flex flex-col gap-3">{next.map((s) => (
                 <Act key={s} action="fulfilment_act" label={`Mark ${(JOB_STATUS[s] ?? s).toLowerCase()}`} tone="plain" fields={{ id: j.id, do: "step", to: s }} done="Saved.">
+                  {(s === "printed" || s === "shipped") && <label className="font-body text-sm basis-full">If quality check photos are missing, the reason<br /><input name="waive" className={`${input} w-full`} placeholder="For example: the shop emailed the photos" /></label>}
                   {s === "shipped" && <><label className="font-body text-sm">Carrier<br /><input name="carrier" className={input} /></label><label className="font-body text-sm">Tracking<br /><input name="tracking" className={input} /></label></>}
                 </Act>))}</div>
             </Card>

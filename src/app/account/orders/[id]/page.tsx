@@ -5,6 +5,7 @@ import { notFound, redirect } from "next/navigation";
 import { StorefrontLayout } from "@/features/layout/StorefrontLayout";
 import { OrderSummary, STATUS_LABEL } from "@/features/orders/OrderSummary";
 import { OrderProofs } from "@/features/proofs/OrderProofs";
+import { OrderProblems, type CustomerClaim } from "@/features/orders/OrderProblems";
 import { call } from "@/server/db";
 import { currentCustomer } from "@/server/session";
 import { privateMeta } from "@/lib/pages";
@@ -18,6 +19,9 @@ export default async function AccountOrder({ params }: { params: Promise<{ id: s
   if (!me) redirect("/account/login?next=/account/orders");
   const order = /^[A-Z]{1,4}-\d{1,12}$/.test(id) ? (await call<Order[]>("customer_orders", me.id, id))[0] : undefined;
   if (!order) notFound();
+  const shipped = order.status === "shipped" || order.status === "delivered";
+  const claims = shipped ? await call<CustomerClaim[]>("customer_claims", me.id, order.number) : [];
+  const sizes = [...new Set(order.items.flatMap((i) => Object.keys(i.sizes ?? {}).filter((k) => Number(i.sizes[k]) > 0).map((k) => k.toUpperCase())))];
   return (
     <StorefrontLayout>
       <div className="max-w-4xl mx-auto px-4 sm:px-6 lg:px-8 py-10">
@@ -26,6 +30,7 @@ export default async function AccountOrder({ params }: { params: Promise<{ id: s
         <h1 className="font-display text-5xl tracking-widest mb-8">Order {order.number}</h1>
         <OrderSummary order={order} />
         {order.token && <OrderProofs token={order.token} />}
+        {shipped && <OrderProblems order={order.number} sizes={sizes.length ? sizes : ["OS"]} claims={claims} canReport={!claims.some((c) => c.status === "open")} />}
       </div>
     </StorefrontLayout>
   );

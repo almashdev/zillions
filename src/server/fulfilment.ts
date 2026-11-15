@@ -17,11 +17,17 @@ export interface ShopJob {
   id: string; number: string; status: string; issue: string | null; issue_note: string | null; quantity: number; item: string; product_name: string; color: string; print_method: string;
   locations: string[]; sizes: Array<{ size: string; qty: number }>; print_due: string | null; ship_due: string | null; carrier: string | null; tracking: string | null; payout_cents: number;
   white_label: boolean; created_at: string; ready_to_print: boolean; order_number: string; revenue_cents?: number; platform_fee_cents?: number; blanks_cost_cents?: number;
-  specs?: Record<string, unknown>;
+  specs?: Record<string, unknown>; reprint?: boolean; qc?: Qc;
   ship_to?: { name: string; line1?: string; line2?: string; city?: string; province?: string; postal_code?: string } | null; design_key?: string | null; render_key?: string | null;
   proof?: { id: string; version: number; content_type: string } | null;
   blanks?: { po_number: string; status: string; expected_on: string | null; carrier: string | null; tracking: string | null; lines: Array<{ style: string; color: string; size: string; qty: number }> } | null;
   events?: Array<{ at: string; kind: string; actor: string; note: string | null }>;
+}
+/** The quality check of a job (0034): the photos due before a step, the checks ticked when printed. */
+export interface Qc {
+  enabled: boolean; checked_at: string | null;
+  shots: Array<{ code: string; label: string; before: string; photo_id: string | null; at: string | null }>;
+  checks: Array<{ code: string; label: string }>;
 }
 export interface ShopHome {
   shop: { id: string; name: string; slug: string; status: string; email: string; phone: string | null; contact_name: string | null; address: Record<string, string>; capabilities: string[];
@@ -117,4 +123,10 @@ export async function runShopPayouts(): Promise<{ sent: number; failed: number }
   const r = await runPayouts(p, payDb, { limit: 20 });
   if (r.failed > 0 && r.sent === 0) throw new Error(`${r.failed} payout(s) failed: ${r.errors[0]?.error ?? ''}`);
   return { sent: r.sent, failed: r.failed };
+}
+
+/** A quality check photo for the job's shop (customer id) or for staff (no customer id). */
+export async function qcPhotoFile(photoId: string, customerId: string | null): Promise<Response> {
+  if (!/^[0-9a-f-]{36}$/.test(photoId)) return new Response('Not found', { status: 404 });
+  return serveStored(await call<{ storage_key: string; content_type: string; filename: string } | null>('qc_photo_file', photoId, customerId));
 }
