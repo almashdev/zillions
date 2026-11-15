@@ -3,7 +3,7 @@ import { FakeSender, resendSender, runOutbox, sesConfig, sesSender, type OutboxR
 import { call } from './db';
 import { env } from './env';
 import { setting } from './settings';
-import { layout, type Sender } from '../../emails/theme';
+import { layout, storeBrand, type Sender, type StoreBrand } from '../../emails/theme';
 import { TEMPLATES } from '../../emails/templates';
 
 interface EmailSetting { from_name: string; from_address: string; reply_to: string; staff_address: string; daily_cap: number; footer_address: string }
@@ -15,11 +15,12 @@ async function sender(): Promise<Sender & { cap: number }> {
 }
 
 /** Render one email now and put it in the outbox (used where the link must not sit in a job row, such as sign-in). */
-export async function queueEmail(template: string, to: string, vars: Record<string, unknown>): Promise<void> {
-  const id = await call<string | null>('email_enqueue', template, to, {}, TEMPLATES[template]?.category ?? 'transactional', null);
+export async function queueEmail(template: string, to: string, vars: Record<string, unknown>, store?: StoreBrand | null): Promise<void> {
+  // only the brand goes in the job row (it names the sender); the link itself stays out of the database
+  const id = await call<string | null>('email_enqueue', template, to, store ? { _brand: store } : {}, TEMPLATES[template]?.category ?? 'transactional', null);
   if (!id) return;
   const s = await sender();
-  const r = layout(TEMPLATES[template]!.build(vars, { origin: s.origin }), s);
+  const r = layout(TEMPLATES[template]!.build(vars, { origin: store?.origin ?? s.origin }), s, null, store);
   await call('email_job_done', id, r.subject, r.html, r.text, null, null);
 }
 
@@ -37,7 +38,9 @@ export async function renderEmailJobs(): Promise<number> {
         if (!(await call<boolean>('may_market_email', j.to))) { await call('email_job_done', j.id, null, null, null, null, 'no marketing consent'); continue; }
         unsub = `${s.origin}/unsubscribe?t=${await call<string>('unsubscribe_token', j.to)}`;
       }
-      const r = layout(t.build(j.vars, { origin: s.origin }), s, unsub);
+      // a print shop store's customer email: in the store's brand, its links on the store's own address
+      const store = t.category === 'staff' ? null : storeBrand(j.vars._brand);
+      const r = layout(t.build(j.vars, { origin: store?.origin ?? s.origin }), s, unsub, store);
       await call('email_job_done', j.id, r.subject, r.html, r.text, unsub, null);
     } catch (e) { await call('email_job_done', j.id, null, null, null, null, e instanceof Error ? e.name : 'render error'); }
   }
@@ -49,15 +52,24 @@ export const fakeMail = new FakeSender();
 /** Tick job: send due outbox rows. The category picks the provider (kit 0.1.2): transactional and staff mail through
  *  Amazon SES, marketing through Resend only. Without a Resend key marketing waits; it never moves to SES. */
 export async function sendOutbox(): Promise<number> {
-  const due = await call<{ rows: OutboxRow[]; suppressed: string[]; ses_today: number; resend_today: number }>('outbox_due', 50);
+  const due = await call<{ rows: Array<OutboxRow & { fromName?: string | null; replyTo?: string | null }>; suppressed: string[]; ses_today: number; resend_today: number }>('outbox_due', 50);
   if (due.rows.length === 0) return 0;
   const s = await sender();
   const ses = sesConfig((k) => process.env[k]);
   const senders: Senders = env.emailFake ? { ses: fakeMail, resend: fakeMail } : { ses: ses ? sesSender(ses) : undefined, resend: env.resendKey ? resendSender(env.resendKey) : undefined };
-  const out = await runOutbox(due.rows.map((r) => ({ ...r, replyTo: s.replyTo })), `${s.fromName} <${s.fromAddress}>`, senders, {
-    now: Date.now(), suppressed: new Set(due.suppressed), sesUsedToday: due.ses_today, sesDailyCap: s.cap, sesEnabled: true, resendUsedToday: due.resend_today, resendDailyCap: 100,
-    quiet: { from: 21 * 60, until: 8 * 60, offsetMinutes: -300 }
-  });
+  // one run per sender name: a print shop store's email is from the store's name (same verified address), replies go to the store
+  const groups = new Map<string, typeof due.rows>();
+  for (const r of due.rows) { const k = (r.fromName ?? '').replace(/[<>"\r\n]/g, '').trim(); groups.set(k, [...(groups.get(k) ?? []), r]); }
+  const out = [];
+  let sesUsed = due.ses_today, resendUsed = due.resend_today;
+  for (const [name, rows] of groups) {
+    const res = await runOutbox(rows.map((r) => ({ id: r.id, to: r.to, subject: r.subject, html: r.html, text: r.text, category: r.category, attempts: r.attempts, unsubscribeUrl: r.unsubscribeUrl, replyTo: r.replyTo || s.replyTo })), `${name || s.fromName} <${s.fromAddress}>`, senders, {
+      now: Date.now(), suppressed: new Set(due.suppressed), sesUsedToday: sesUsed, sesDailyCap: s.cap, sesEnabled: true, resendUsedToday: resendUsed, resendDailyCap: 100,
+      quiet: { from: 21 * 60, until: 8 * 60, offsetMinutes: -300 }
+    });
+    for (const o of res) if (o.status === 'sent') { if (o.provider === 'ses') sesUsed++; else resendUsed++; }
+    out.push(...res);
+  }
   for (const o of out) {
     if (o.status === 'sent') await call('outbox_result', o.id, 'sent', o.provider, o.messageId, null, null);
     else if (o.status === 'retry') await call('outbox_result', o.id, 'retry', null, null, o.error, new Date(o.retryAt));

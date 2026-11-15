@@ -1,3 +1,4 @@
+import { forStore } from "@/server/store-meta";
 import type { Metadata } from "next";
 import { StorefrontLayout } from "@/features/layout/StorefrontLayout";
 import { ProductCard } from "@/features/catalog/ProductCard";
@@ -6,7 +7,7 @@ import { call } from "@/server/db";
 import { staticMeta } from "@/lib/pages";
 import type { Product } from "@/types/database";
 
-export const metadata: Metadata = staticMeta("/catalog");
+export function generateMetadata(): Promise<Metadata> { return forStore(staticMeta("/catalog"), "Catalogue"); }
 
 const PAGE_SIZE = 24;
 

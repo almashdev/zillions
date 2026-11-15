@@ -1,10 +1,11 @@
+import { forStore } from "@/server/store-meta";
 import type { Metadata } from "next";
 import { StorefrontLayout } from "@/features/layout/StorefrontLayout";
 import { CheckoutForm } from "@/features/checkout/CheckoutForm";
 import { siteData } from "@/server/settings";
 import { privateMeta } from "@/lib/pages";
 
-export const metadata: Metadata = privateMeta("Checkout");
+export function generateMetadata(): Promise<Metadata> { return forStore(privateMeta("Checkout")); }
 
 export default async function CheckoutPage() {
   const { tax } = await siteData();

@@ -1,3 +1,4 @@
+import { forStore } from "@/server/store-meta";
 import type { Metadata } from "next";
 import { notFound } from "next/navigation";
 import { product as productLd } from "@almash/kit/seo";
@@ -18,9 +19,9 @@ type Loaded = { product: Product; print_areas: ProductPrintArea[] } | null;
 const load = (ref: string) => (/^[a-z0-9-]{2,80}$/.test(ref) ? call<Loaded>("product_get", ref) : Promise.resolve(null));
 
 /** The price of one piece at 24 pieces with the product's first method: a real figure from the pricing engine. */
-function fromPrice(p: Product): number {
+function fromPrice(p: Product, markupPct = 0): number {
   const method = p.available_methods[0] ?? "screen_print";
-  const l = priceLine(p, { color: p.variants[0]?.color ?? "", sizes: { M: 24 }, printMethod: method, locations: ["front"], printSize: "medium", colorCount: 1, stitchCount: 5000, speedTier: "standard" });
+  const l = priceLine(p, { color: p.variants[0]?.color ?? "", sizes: { M: 24 }, printMethod: method, locations: ["front"], printSize: "medium", colorCount: 1, stitchCount: 5000, speedTier: "standard" }, markupPct);
   return Math.round(l.lineTotalCents / 24);
 }
 
@@ -30,7 +31,7 @@ export async function generateMetadata({ params }: Props): Promise<Metadata> {
   const p = r.product;
   const methods = p.available_methods.map((m) => METHOD_LABEL[m]).join(", ");
   const title = fit(`Custom ${p.name}`, 49);
-  return dynamicMeta({ title, path: `/product/${p.slug}`, description: `Add your logo to the ${p.name} with ${methods}. Choose colours and sizes, upload artwork and see your price update as you design.`.slice(0, 160) });
+  return forStore(dynamicMeta({ title, path: `/product/${p.slug}`, description: `Add your logo to the ${p.name} with ${methods}. Choose colours and sizes, upload artwork and see your price update as you design.`.slice(0, 160) }), title);
 }
 
 export default async function ProductPage({ params }: Props) {
@@ -42,7 +43,7 @@ export default async function ProductPage({ params }: Props) {
   const trail = [["Home", "/"], ["Catalogue", "/catalog"], [product.name]] as const;
   return (
     <StorefrontLayout>
-      <JsonLd path={path} trail={trail} nodes={[productLd(SITE, { name: product.name, path, description: product.description, sku: product.sanmar_style ?? undefined, brand: product.brand || undefined, priceCents: fromPrice(product), currency: "CAD", inStock: true })]} />
+      {tenant.is_zillions && <JsonLd path={path} trail={trail} nodes={[productLd(SITE, { name: product.name, path, description: product.description, sku: product.sanmar_style ?? undefined, brand: product.brand || undefined, priceCents: fromPrice(product), currency: "CAD", inStock: true })]} />}
       <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 pt-6">
         <Crumbs trail={trail} />
         <h1 className="font-display text-4xl sm:text-5xl tracking-widest">Custom {product.name}</h1>

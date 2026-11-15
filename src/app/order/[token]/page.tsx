@@ -1,3 +1,4 @@
+import { forStore } from "@/server/store-meta";
 import type { Metadata } from "next";
 import { notFound } from "next/navigation";
 import Link from "next/link";
@@ -9,7 +10,7 @@ import { call } from "@/server/db";
 import { privateMeta } from "@/lib/pages";
 import type { Order } from "@/types/database";
 
-export const metadata: Metadata = privateMeta("Your order");
+export function generateMetadata(): Promise<Metadata> { return forStore(privateMeta("Your order")); }
 
 // The order page a customer reaches from the payment page and from their emails. The address holds a long random token
 // made by the database, never the order id, and the page reads through one function that takes only that token.

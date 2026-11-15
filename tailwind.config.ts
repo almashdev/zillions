@@ -6,7 +6,8 @@ const config: Config = {
   theme: {
     extend: {
       colors: {
-        brand: { red: "#cc0000", "red-dark": "#aa0000", "red-on-dark": "#ff4d4d", black: "#0a0a0a", white: "#ffffff", grey: "#f5f5f5", "grey-dark": "#e0e0e0", "grey-mid": "#6b6b6b" },
+        // red is the accent: a print shop store sets its own through --brand-accent (src/app/layout.tsx); Zillions keeps #cc0000
+        brand: { red: "rgb(var(--brand-accent) / <alpha-value>)", "red-dark": "rgb(var(--brand-accent-dark) / <alpha-value>)", "red-on-dark": "rgb(var(--brand-accent-on-dark) / <alpha-value>)", black: "#0a0a0a", white: "#ffffff", grey: "#f5f5f5", "grey-dark": "#e0e0e0", "grey-mid": "#6b6b6b" },
       },
       fontFamily: {
         display: ["var(--font-bebas)", "sans-serif"],

@@ -1,3 +1,4 @@
+import { forStore } from "@/server/store-meta";
 import type { Metadata } from "next";
 import { notFound, redirect } from "next/navigation";
 import { signTestWebhook, readWebhook } from "@almash/kit/payments";
@@ -7,7 +8,7 @@ import { applyStripeEvent } from "@/server/stripe-events";
 import { privateMeta } from "@/lib/pages";
 import type { Order } from "@/types/database";
 
-export const metadata: Metadata = privateMeta("Test payment");
+export function generateMetadata(): Promise<Metadata> { return forStore(privateMeta("Test payment")); }
 
 // The payment page of the test adapter (PAYMENTS_FAKE=1, never in production): it stands in for the hosted payment page
 // and settles the order through the same signed webhook path a real payment takes.

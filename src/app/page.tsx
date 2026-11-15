@@ -1,3 +1,4 @@
+import { forStore } from "@/server/store-meta";
 import Link from "next/link";
 import Image from "next/image";
 import { StorefrontLayout } from "@/features/layout/StorefrontLayout";
@@ -7,7 +8,7 @@ import { staticMeta } from "@/lib/pages";
 import { ArrowRight, Zap, Clock, Shield, Truck, Printer } from "lucide-react";
 import type { Metadata } from "next";
 
-export const metadata: Metadata = staticMeta("/");
+export function generateMetadata(): Promise<Metadata> { return forStore(staticMeta("/"), ""); }
 
 // Custom SVG icons for each service method
 function SqueegeeIcon({ className }: { className?: string }) {

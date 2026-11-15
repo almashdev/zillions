@@ -3,7 +3,8 @@
 import { revalidatePath } from "next/cache";
 import { redirect } from "next/navigation";
 import { headers } from "next/headers";
-import { call, dbMessage } from "./db";
+import { call, clearCache, dbMessage } from "./db";
+import { saveDesign, sniffDesign } from "./storage";
 import { allowed, currentCustomer } from "./session";
 import { currentShop, purchaseOrderAct, shopPayoutSetup, startShopAgreement } from "./fulfilment";
 import type { ActionState } from "./staff-actions";
@@ -70,4 +71,30 @@ export async function purchaseOrderAction(_prev: ActionState, form: FormData): P
   catch (e) { return { ok: false, message: dbMessage(e) }; }
   revalidatePath(`/po/${token}`);
   return { ok: true, message: action === "problem" ? "Thank you. Our production team will contact you." : "Thank you. Saved." };
+}
+
+/** The shop owner's store: name, colours, logo (PNG or JPEG, read from the bytes), markup, contact, own domain. */
+export async function shopStoreAction(_prev: ActionState, form: FormData): Promise<ActionState> {
+  const me = await currentCustomer();
+  if (!me) redirect("/account/login?next=/shop/store");
+  if (!(await allowed("shop_store", 20))) return { ok: false, message: "Too many tries. Wait a minute and try again." };
+  const p: Record<string, unknown> = {};
+  for (const k of ["slug", "name", "tagline", "primary", "secondary", "contact_email", "contact_phone", "custom_domain"]) { const v = form.get(k); if (typeof v === "string") p[k] = v.trim().slice(0, 200); }
+  const markup = String(form.get("markup_pct") ?? "").trim();
+  if (markup) { const n = Number(markup); if (!Number.isFinite(n)) return { ok: false, message: "Enter the markup as a number, like 25." }; p.markup_pct = n; }
+  const logo = form.get("logo");
+  if (logo instanceof File && logo.size > 0) {
+    if (logo.size > 2_000_000) return { ok: false, message: "The logo is larger than 2 MB. Save a smaller PNG or JPEG." };
+    const bytes = new Uint8Array(await logo.arrayBuffer());
+    const kind = sniffDesign(bytes);
+    if (!kind || !["png", "jpg"].includes(kind.ext)) return { ok: false, message: "Upload the logo as a PNG or JPEG." };
+    const saved = await saveDesign(bytes, "designs");
+    if (!saved.ok) return { ok: false, message: saved.message };
+    p.logo_url = `/files/${saved.key}`;
+  }
+  try { await call("shop_store_save", me.id, p); }
+  catch (e) { return { ok: false, message: dbMessage(e) }; }
+  clearCache("tenant_map");
+  revalidatePath("/shop/store");
+  return { ok: true, message: "Store saved. Changes show on your store within a minute." };
 }

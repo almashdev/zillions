@@ -2,7 +2,7 @@
 
 import { revalidatePath } from "next/cache";
 import { redirect } from "next/navigation";
-import { dbMessage } from "./db";
+import { clearCache, dbMessage } from "./db";
 import { currentStaff, door } from "./session";
 import { env } from "./env";
 import { requestHubCall } from "@almash/kit/comms";
@@ -12,7 +12,7 @@ import { requestHubCall } from "@almash/kit/comms";
 export interface ActionState { ok: boolean; message: string }
 type Kind = "staff_do" | "ops_do" | "admin_do";
 const ALLOWED: Record<string, Kind> = { order_note: "staff_do", order_status: "ops_do", lead_assign: "staff_do", lead_note: "staff_do", lead_status: "staff_do", alert_read: "staff_do", text_send: "staff_do", quote_send: "staff_do", quote_withdraw: "staff_do", setting_set: "admin_do", gsc_disconnect: "admin_do",
-  fulfilment_act: "ops_do", shop_payout_hold: "staff_do", print_shop_status: "admin_do", provider_save: "admin_do" };
+  fulfilment_act: "ops_do", shop_payout_hold: "staff_do", print_shop_status: "admin_do", provider_save: "admin_do", store_set: "admin_do" };
 
 export async function doorAction(_prev: ActionState, form: FormData): Promise<ActionState> {
   const staff = await currentStaff();
@@ -26,7 +26,7 @@ export async function doorAction(_prev: ActionState, form: FormData): Promise<Ac
     try { p.value = JSON.parse(String(p.value)); } catch { return { ok: false, message: "The value is not valid JSON. Check the brackets and quotes." }; }
   }
   if (name === "lead_assign" && p.owner === "me") p.owner = staff.id;
-  try { await door(staff, kind, name, p); }
+  try { await door(staff, kind, name, p); if (name === "store_set") clearCache("tenant_map"); }
   catch (e) { return { ok: false, message: dbMessage(e) }; }
   revalidatePath("/staff", "layout"); revalidatePath("/admin", "layout");
   return { ok: true, message: String(form.get("_done") ?? "Saved.") };

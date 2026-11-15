@@ -5,6 +5,9 @@
 @layer base {
   :root {
     --brand-red: #cc0000;
+    --brand-accent: 204 0 0;
+    --brand-accent-dark: 170 0 0;
+    --brand-accent-on-dark: 255 77 77;
     --brand-black: #0a0a0a;
     --brand-white: #ffffff;
     --brand-grey: #f5f5f5;

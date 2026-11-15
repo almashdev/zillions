@@ -1,3 +1,4 @@
+import { forStore } from "@/server/store-meta";
 import type { Metadata } from "next";
 import Link from "next/link";
 import { redirect } from "next/navigation";
@@ -10,7 +11,7 @@ import { AppAlertsCard } from "@/features/push/AppAlertsCard";
 import { AppUnlockCard } from "@/features/app-shell/AppUnlockCard";
 import { accountDeletion } from "@/server/account-actions";
 
-export const metadata: Metadata = privateMeta("Your updates");
+export function generateMetadata(): Promise<Metadata> { return forStore(privateMeta("Your updates")); }
 
 interface Notices { unread: number; deletion_requested_at: string | null; rows: Array<{ id: string; title: string; body: string; link: string; urgent: boolean; at: string; read: boolean }> }
 // Every update we emailed the customer, newest first: the same news, kept in the account. Opening the page marks them read.
