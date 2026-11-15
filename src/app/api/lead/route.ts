@@ -7,9 +7,9 @@ import { calculatePriceRange } from '@/lib/pricing/engine';
 import type { DecorationConfig } from '@/lib/pricing/types';
 import type { PrintLocation, PrintMethod, ProductType, SpeedTier } from '@/types/database';
 
-// Every public form (quote request, contact, print shop application) makes a lead here. The database lists what is
+// Every public form (quote request, contact, print shop application, partner application) makes a lead here. The database lists what is
 // missing in plain words; the form shows that list beside Send and keeps what was typed.
-const KINDS = ['quote', 'contact', 'supplier'] as const;
+const KINDS = ['quote', 'contact', 'supplier', 'partner'] as const;
 const METHODS = ['screen_print', 'embroidery', 'dtf', 'dtg'];
 
 export async function POST(req: Request) {
@@ -46,6 +46,8 @@ export async function POST(req: Request) {
   } else if (kind === 'supplier') {
     Object.assign(detail, { business_name: str(d.business_name, 120), location: str(d.location, 120), equipment: str(d.equipment, 500),
       decoration_types: Array.isArray(d.decoration_types) ? d.decoration_types.filter((x) => METHODS.includes(String(x))) : [], monthly_capacity: typeof d.monthly_capacity === 'number' ? d.monthly_capacity : undefined });
+  } else if (kind === 'partner') {
+    Object.assign(detail, { organisation: str(d.organisation, 120), audience: str(d.audience, 1000) });
   }
   try {
     const tenant = await currentTenant();

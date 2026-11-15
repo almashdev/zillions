@@ -16,7 +16,7 @@ interface Proof { id: string; version: number; status: string; note: string | nu
 type Detail = Order & {
   customer_phone: string | null; next: string[]; events: Array<{ at: string; kind: string; to: string | null; note: string | null; by: string | null }>;
   proofs: Proof[]; proof_required: boolean; documents: Array<{ id: string; kind: string; filename: string | null; created_at: string }>;
-  payments: Array<{ kind: string; amount_cents: number; method: string; at: string }>; designs: Array<{ item_id: string; product_name: string; design_key: string | null; render_key: string | null }>;
+  payments: Array<{ kind: string; amount_cents: number; method: string; at: string }>; refund_suggestion: { stage: string; pct: number; cents: number } | null; designs: Array<{ item_id: string; product_name: string; design_key: string | null; render_key: string | null }>;
 };
 const input = "h-11 px-3 border border-brand-grey-dark font-body text-sm bg-white";
 const box = "bg-white border border-brand-grey-dark p-5 scroll-mt-24";
@@ -88,6 +88,7 @@ export default async function StaffOrder({ params }: { params: Promise<{ id: str
           <section id="payment" className={box} aria-labelledby="h-payment">
             <h2 id="h-payment" className="text-xl mb-3">Payment</h2>
             <p className="font-body text-sm mb-3">Total {cad(o.total_cents)}. Paid {cad(o.paid_cents)}{o.refunded_cents > 0 ? `. Refunded ${cad(o.refunded_cents)}` : ""}.{o.status === "new" ? " Waiting for payment." : ""}</p>
+            {o.refund_suggestion && o.paid_cents > o.refunded_cents && !["cancelled", "refunded"].includes(o.status) && <p className="font-body text-sm mb-3" data-testid="refund-suggestion">If the customer cancels now ({o.refund_suggestion.stage.replace("_", " ")}), the refund settings suggest giving back {o.refund_suggestion.pct}%: {cad(o.refund_suggestion.cents)}. A printing fault is a problem report instead (a reprint or a full refund).</p>}
             {o.payments.length === 0 ? <p className="font-body text-sm">No payment yet.</p> : (
               <table className="w-full font-body text-sm"><caption className="sr-only">Payments and refunds</caption>
                 <thead><tr className="text-left"><th scope="col" className="py-1">When</th><th scope="col">What</th><th scope="col" className="text-right">Amount</th></tr></thead>

@@ -30,7 +30,8 @@ export async function checkPage(page: Page, what: string): Promise<void> {
 
 /** Same-origin links of the page, without fragments, sign-out and files. */
 export async function linksOf(page: Page, keep: RegExp): Promise<string[]> {
-  const hrefs = await page.locator('a[href]').evaluateAll((as) => as.map((a) => (a as HTMLAnchorElement).href));
+  // a link marked download (a CSV or PDF) is a file, not a page to crawl
+  const hrefs = await page.locator('a[href]:not([download])').evaluateAll((as) => as.map((a) => (a as HTMLAnchorElement).href));
   const origin = new URL(page.url()).origin;
   const out = new Set<string>();
   for (const h of hrefs) { try { const u = new URL(h); if (u.origin === origin && keep.test(u.pathname)) out.add(u.pathname + u.search); } catch { /* not an address */ } }

@@ -90,6 +90,10 @@ Add a shop yourself with **Add a print shop** at the foot of the list.
 2. Import their catalogue file (CSV with columns style, color, size, cost, and stock if they give it) with **Import**. Tick **Turn off items not in the file** for a full price list. Rows that cannot be read are listed by number.
 3. Import again whenever they send new stock or prices. A blank stock column means the provider confirms each order.
 
+### Company statement
+
+Each month on the 1st the statement of the month before is drafted and you get a To-do. Open **Money**, check the **Checks** box first (orders that do not tie to their payments are listed), then press **Finalise this month**. A final month takes no more expenses or removals; add a late expense to the current month with a note. The draft day is the `money` setting; the cancellation refund shares are the `refunds` setting.
+
 ### Stores and fees
 
 **Stores** lists every print shop store. Set a store's platform fee with **Set fee**, switch a store off with **Switch off**, and use **Mark domain verified** only when you have checked the domain yourself. An own domain is served only while its monthly plan is paid (price and grace days are in **Settings**, white label: `domain_price_cents`, `domain_grace_days`). **Include own domain free** serves a shop's domain with no plan (for a deal you made); **Stop including the domain** takes that back. A domain ends by itself when a failed payment passes its grace or a stopped month runs out, and the shop is emailed.
