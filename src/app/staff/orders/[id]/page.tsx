@@ -8,6 +8,7 @@ import { needStaff, read, when } from "@/features/staff/need";
 import { OrderSummary, STATUS_LABEL, cad } from "@/features/orders/OrderSummary";
 import { ProofUpload } from "@/features/proofs/ProofUpload";
 import type { Order } from "@/types/database";
+import { JOB_ISSUE, JOB_STATUS } from "@/features/shop/labels";
 
 export const metadata = { title: "Order" };
 interface Proof { id: string; version: number; status: string; note: string | null; changes_note: string | null; created_at: string; sent_at: string | null; decided_at: string | null; document_id: string; filename: string | null;
@@ -20,14 +21,16 @@ type Detail = Order & {
 const input = "h-11 px-3 border border-brand-grey-dark font-body text-sm bg-white";
 const box = "bg-white border border-brand-grey-dark p-5 scroll-mt-24";
 const PROOF: Record<string, string> = { draft: "Not sent", sent: "Waiting for the customer", approved: "Approved", changes: "Changes asked", replaced: "Replaced" };
-const SECTIONS = [["items", "Items and artwork"], ["proofs", "Proofs"], ["payment", "Payment"], ["shipping", "Shipping"], ["messages", "Messages"]] as const;
+interface Job { id: string; number: string; status: string; issue: string | null; item: string; shop_name: string | null; provider_name: string | null; ship_due: string | null; tracking: string | null; carrier: string | null; late: boolean }
+const SECTIONS = [["items", "Items and artwork"], ["proofs", "Proofs"], ["fulfilment", "Print shops"], ["payment", "Payment"], ["shipping", "Shipping"], ["messages", "Messages"]] as const;
 
 // The order page in sections (ported from the reference booking page): items and artwork, proofs, payment, shipping, messages.
 // Every staff role reads it; Production and Admin move the order; Production, Sales, Support and Admin send proofs.
 export default async function StaffOrder({ params }: { params: Promise<{ id: string }> }) {
   const { id } = await params;
   const staff = await needStaff();
-  const o = /^[0-9a-f-]{36}$/.test(id) ? await read<Detail>(staff, "staff_read", "order", { id }) : null;
+  const ok = /^[0-9a-f-]{36}$/.test(id);
+  const [o, jobs] = ok ? await Promise.all([read<Detail>(staff, "staff_read", "order", { id }), read<Job[]>(staff, "staff_read", "order_fulfilment", { id })]) : [null, null];
   if (!o) notFound();
   const mayMove = staff.role === "admin" || staff.role === "production";
   const mayProof = staff.role !== "finance" && ["new", "paid", "in_production"].includes(o.status);
@@ -67,6 +70,20 @@ export default async function StaffOrder({ params }: { params: Promise<{ id: str
               </ol>
             )}
             {mayProof ? <ProofUpload orderId={o.id} /> : <p className="font-body text-sm">{staff.role === "finance" ? "Production, Sales, Support and Admin send proofs." : "Proofs are sent before an order ships."}</p>}
+          </section>
+          <section id="fulfilment" className={box} aria-labelledby="h-fulfilment">
+            <h2 id="h-fulfilment" className="text-xl mb-3">Print shops</h2>
+            {!jobs || jobs.length === 0 ? <p className="font-body text-sm">{o.status === "new" ? "Each line goes to a print shop once the order is paid." : "No job yet."}</p> : (
+              <ul className="flex flex-col gap-3 font-body text-sm" data-testid="order-jobs">
+                {jobs.map((j) => (
+                  <li key={j.id} className="border-t border-brand-grey-dark pt-3">
+                    <p><Link href={`/staff/fulfilment/${j.id}`} className="underline font-semibold">Job {j.number}</Link> <Badge s={j.late ? "late" : j.status}>{JOB_STATUS[j.status] ?? j.status}</Badge>{j.issue && <span className="ml-2 text-brand-red">{JOB_ISSUE[j.issue] ?? j.issue}</span>}</p>
+                    <p>{j.item}</p>
+                    <p className="text-brand-black/70">{j.shop_name ?? "No shop yet"}{j.provider_name ? `, blanks from ${j.provider_name}` : ""}{j.ship_due ? `. Ship by ${j.ship_due}` : ""}{j.tracking ? `. ${j.carrier ?? ""} ${j.tracking}` : ""}</p>
+                  </li>
+                ))}
+              </ul>
+            )}
           </section>
           <section id="payment" className={box} aria-labelledby="h-payment">
             <h2 id="h-payment" className="text-xl mb-3">Payment</h2>

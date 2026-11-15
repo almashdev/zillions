@@ -11,6 +11,7 @@ import { FakeIndexNow, indexNow, validKey } from '@/integrations/indexnow';
 import { gscConfig, syncSearchConsole } from '@/integrations/gsc';
 import { runSignedCopies } from './proofs';
 import { runPush } from './push';
+import { runShopPayouts } from './fulfilment';
 
 async function exchangeRate(): Promise<void> {
   const r = await fetch('https://open.er-api.com/v6/latest/CAD', { signal: AbortSignal.timeout(5000) });
@@ -65,6 +66,8 @@ export const JOBS: Job[] = [
   { name: 'orders_unpaid', every: 10, run: () => call('orders_unpaid_remind') },
   { name: 'quotes', every: 10, run: () => call('quotes_tick') },
   { name: 'proofs', every: 30, run: () => call('proofs_tick') },
+  { name: 'fulfilment', every: 15, run: () => call('fulfilment_tick') },
+  { name: 'shop_payouts', every: 10, run: runShopPayouts },
   { name: 'signed_copies', every: 1, run: runSignedCopies },
   { name: 'texts', every: 1, run: sendTexts },
   { name: 'push', every: 1, run: () => runPush() },

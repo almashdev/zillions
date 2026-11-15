@@ -20,7 +20,7 @@ export default async function StaffLayout({ children }: { children: React.ReactN
   if (!staff) redirect(`/sso/start?next=${encodeURIComponent(path)}`);
   // the academy gate (off unless an Admin turns it on): until their path is passed, only the academy and the guide open
   if (!gateAllows(path, LEARN) && (await learn.gate(staff.id).catch(() => null))?.blocked) redirect(LEARN.academy);
-  const nav = [["/staff", "Today"], ["/staff/orders", "Orders"], ["/staff/leads", "Leads"], ["/staff/quotes", "Quotes"], ["/staff/customers", "Customers"], ["/staff/visitors", "Visitors"], ["/staff/guides", "Guides"], ["/staff/academy", "Academy"], ...(staff.role === "admin" ? [["/admin/settings", "Settings"], ["/admin/academy", "Academy setup"], ["/admin/deck", "Investor deck"], ["/admin/seo", "Search"], ["/admin/ops", "Server"], ["/admin/audit", "Audit log"]] : [])] as const;
+  const nav = [["/staff", "Today"], ["/staff/orders", "Orders"], ["/staff/fulfilment", "Fulfilment"], ["/staff/print-shops", "Print shops"], ["/staff/leads", "Leads"], ["/staff/quotes", "Quotes"], ["/staff/customers", "Customers"], ["/staff/visitors", "Visitors"], ...(staff.role === "admin" || staff.role === "finance" ? [["/staff/payouts", "Payouts"]] : []), ...(staff.role === "admin" || staff.role === "production" ? [["/staff/blanks", "Blanks"]] : []), ["/staff/guides", "Guides"], ["/staff/academy", "Academy"], ...(staff.role === "admin" ? [["/admin/settings", "Settings"], ["/admin/academy", "Academy setup"], ["/admin/deck", "Investor deck"], ["/admin/seo", "Search"], ["/admin/ops", "Server"], ["/admin/audit", "Audit log"]] : [])] as const;
   return (
     <div className="min-h-screen bg-brand-grey">
       <header className="bg-brand-black text-white">
