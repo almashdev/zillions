@@ -41,7 +41,9 @@ export async function renderEmailJobs(): Promise<number> {
       // a print shop store's customer email: in the store's brand, its links on the store's own address
       const store = t.category === 'staff' ? null : storeBrand(j.vars._brand);
       const r = layout(t.build(j.vars, { origin: store?.origin ?? s.origin }), s, unsub, store);
-      await call('email_job_done', j.id, r.subject, r.html, r.text, unsub, null);
+      // a test print shop's notice comes to the test inbox, marked with who it was for
+      const testFor = typeof j.vars._test_for === 'string' ? j.vars._test_for : null;
+      await call('email_job_done', j.id, testFor ? `Test copy for ${testFor}: ${r.subject}` : r.subject, r.html, r.text, unsub, null);
     } catch (e) { await call('email_job_done', j.id, null, null, null, null, e instanceof Error ? e.name : 'render error'); }
   }
   return jobs.length;

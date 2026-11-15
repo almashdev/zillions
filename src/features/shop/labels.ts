@@ -17,3 +17,8 @@ export const SHOP_NEXT: Record<string, { to: string; label: string } | undefined
   blanks_received: { to: "printing", label: "Start printing" }, printing: { to: "printed", label: "Printed and checked" }, printed: { to: "shipped", label: "Shipped" }, shipped: { to: "delivered", label: "Delivered" }
 };
 export const PROVINCES = ["AB", "BC", "MB", "NB", "NL", "NS", "NT", "NU", "ON", "PE", "QC", "SK", "YT"];
+
+/** A print shop's referral link and the shops that joined through it (app.shop_referrals_json). */
+export type Referrals = { code: string; link: string; enabled: boolean; reward_cents: number; after_jobs: number; referred_by: { id: string; name: string } | null;
+  rows: Array<{ id: string; shop: string; shop_id: string; status: string; amount_cents: number; after_jobs: number; jobs_shipped: number; due_at: string | null; paid_at: string | null; reference: string | null; created_at: string }> };
+export const REWARD_STATUS: Record<string, string> = { waiting: "Waiting for their first jobs", due: "Due to pay", paid: "Paid", void: "Not paid" };

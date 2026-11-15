@@ -64,6 +64,14 @@ Photos are taken with your phone from the job page (the camera opens in the app)
 
 On the 2nd of each month you get the statement of the month before, by email and under **Statements**: every job shipped and what it earned, any charges (such as blanks for a reprint at your cost), and every payment sent with its transfer reference. Earned less charges always equals what was paid plus what is still to be paid. Charges come off your next payments by themselves. Print it from the page if you need a paper copy.
 
+## Refer a print shop {#referrals}
+> blurb: Bring a shop, earn a reward.
+
+1. Open **Referrals** and copy **Your link**. Send it to a print shop you trust.
+2. The shop applies on our print shop page from your link, and the application is tied to your shop. You get an email when it comes in.
+3. Once we approve them and they ship their first jobs (the number is on the page), your reward is due: we email you and send it within 7 days.
+4. When we pay, you get an email with the reference, and the line on **Referrals** shows it.
+
 ## Your own store {#store}
 > blurb: Your brand, your prices, our platform.
 

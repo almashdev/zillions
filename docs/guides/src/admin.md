@@ -94,6 +94,10 @@ Add a shop yourself with **Add a print shop** at the foot of the list.
 
 Each month on the 1st the statement of the month before is drafted and you get a To-do. Open **Money**, check the **Checks** box first (orders that do not tie to their payments are listed), then press **Finalise this month**. A final month takes no more expenses or removals; add a late expense to the current month with a note. The draft day is the `money` setting; the cancellation refund shares are the `refunds` setting.
 
+### Invoices, referrals and test shops
+
+The invoice setting holds the legal name, address, GST/HST number, the e-Transfer address and the closing note printed on Zillions invoices (a store's invoice is in the store's name). The shop_referral setting turns print shop referrals on or off and sets the reward and how many jobs the new shop ships first. The email setting holds the test inbox; tick the test shop box on a shop's profile to send its emails there.
+
 ### Stores and fees
 
 **Stores** lists every print shop store. Set a store's platform fee with **Set fee**, switch a store off with **Switch off**, and use **Mark domain verified** only when you have checked the domain yourself. An own domain is served only while its monthly plan is paid (price and grace days are in **Settings**, white label: `domain_price_cents`, `domain_grace_days`). **Include own domain free** serves a shop's domain with no plan (for a deal you made); **Stop including the domain** takes that back. A domain ends by itself when a failed payment passes its grace or a stopped month runs out, and the shop is emailed.
