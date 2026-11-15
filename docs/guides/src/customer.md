@@ -40,6 +40,14 @@ sort: 10
 1. Open Your account, type your **Email** and press **Sign in**. Open the link we email you.
 2. **Your orders** lists every order. Open one to see its status, its proofs and its tracking number once it ships.
 
+## Updates, texts and the app {#updates}
+> blurb: How we keep you posted.
+
+1. We email you at every step of an order or a quote. The same update is saved in your account: on **Your orders**, open the link to your updates to read them, newest first.
+2. When something needs you soon (a proof to approve, a payment that did not go through, a quote about to end, a new sign-in), we also send a short text to the mobile number on your account. Reply STOP and we only email.
+3. On a phone, the Zillions app sends the same updates as alerts. On your updates page in the app press **Turn alerts on**, then choose the topics you want. **App lock** asks for Face ID or your fingerprint when the app opens.
+4. To close your account, press **Delete my account** on the same page. Changed your mind? Press **Keep my account**.
+
 ## If something goes wrong {#trouble}
 > kind: reference
 

@@ -1,5 +1,19 @@
 [
   {
+    "id": "r2b",
+    "title": "Release R2b: the iOS and Android apps, and every update by email, in the account, by app alert and (when urgent) by text",
+    "date": "2026-11-15",
+    "summary": "Zillions now has its own iPhone and Android app, ready for the stores, and every customer update reaches people where they look: email, their account, the app and, when it cannot wait, a text.",
+    "points": [
+      "Every email about an order, a proof or a quote is also saved under Your updates, newest first, with the count of new ones on Your orders.",
+      "A short text when something needs you soon: a proof to approve, a payment that did not go through, a quote about to end, a new sign-in. At most three a day; reply STOP and we only email.",
+      "The Zillions app for iPhone and Android: alerts by topic, artwork photos with the camera, Face ID or fingerprint unlock, links in emails open the app, Share on product pages, and Delete my account.",
+      "Every alert that is not a digest also reaches your phone in the app (staff home, Alerts on this phone). Admin, Sales, Support, Production and Finance all have it.",
+      "Account deletion requests arrive as a Support to-do.",
+      "Admin, Settings, notify: the urgent-text switch, the daily cap, how texts are signed and how long updates are kept."
+    ]
+  },
+  {
     "id": "r2",
     "title": "R2: Quotes, order flow and customer portal",
     "date": "2026-11-13",

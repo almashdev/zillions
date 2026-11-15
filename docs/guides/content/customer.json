@@ -40,6 +40,14 @@
       "html": "<div class=\"gd-stepblock\"><ol class=\"gd-ol\"><li><span class=\"gd-n\" aria-hidden=\"true\">1</span><div class=\"gd-t\">Open Your account, type your <b class=\"gd-ui\">Email</b> and press <b class=\"gd-ui\">Sign in</b>. Open the link we email you.</div></li><li><span class=\"gd-n\" aria-hidden=\"true\">2</span><div class=\"gd-t\"><b class=\"gd-ui\">Your orders</b> lists every order. Open one to see its status, its proofs and its tracking number once it ships.</div></li></ol></div>"
     },
     {
+      "slug": "updates",
+      "kind": "chapter",
+      "title": "Updates, texts and the app",
+      "blurb": "How we keep you posted.",
+      "body_md": "1. We email you at every step of an order or a quote. The same update is saved in your account: on **Your orders**, open the link to your updates to read them, newest first.\n2. When something needs you soon (a proof to approve, a payment that did not go through, a quote about to end, a new sign-in), we also send a short text to the mobile number on your account. Reply STOP and we only email.\n3. On a phone, the Zillions app sends the same updates as alerts. On your updates page in the app press **Turn alerts on**, then choose the topics you want. **App lock** asks for Face ID or your fingerprint when the app opens.\n4. To close your account, press **Delete my account** on the same page. Changed your mind? Press **Keep my account**.",
+      "html": "<div class=\"gd-stepblock\"><ol class=\"gd-ol\"><li><span class=\"gd-n\" aria-hidden=\"true\">1</span><div class=\"gd-t\">We email you at every step of an order or a quote. The same update is saved in your account: on <b class=\"gd-ui\">Your orders</b>, open the link to your updates to read them, newest first.</div></li><li><span class=\"gd-n\" aria-hidden=\"true\">2</span><div class=\"gd-t\">When something needs you soon (a proof to approve, a payment that did not go through, a quote about to end, a new sign-in), we also send a short text to the mobile number on your account. Reply STOP and we only email.</div></li><li><span class=\"gd-n\" aria-hidden=\"true\">3</span><div class=\"gd-t\">On a phone, the Zillions app sends the same updates as alerts. On your updates page in the app press <b class=\"gd-ui\">Turn alerts on</b>, then choose the topics you want. <b class=\"gd-ui\">App lock</b> asks for Face ID or your fingerprint when the app opens.</div></li><li><span class=\"gd-n\" aria-hidden=\"true\">4</span><div class=\"gd-t\">To close your account, press <b class=\"gd-ui\">Delete my account</b> on the same page. Changed your mind? Press <b class=\"gd-ui\">Keep my account</b>.</div></li></ol></div>"
+    },
+    {
       "slug": "trouble",
       "kind": "reference",
       "title": "If something goes wrong",

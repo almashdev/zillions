@@ -4,6 +4,7 @@ import { Live } from "@/features/staff/Live";
 import { needStaff, read, when } from "@/features/staff/need";
 import { cad } from "@/features/orders/OrderSummary";
 import { PageHead, Tiles } from "@/features/staff/kit";
+import { AppAlertsCard } from '@/features/push/AppAlertsCard';
 
 export const metadata = { title: "Today" };
 interface Dash { orders_open: number; orders_today: number; paid_today_cents: number; leads_new: number; leads_unassigned: number; emails_queued: number; emails_failed: number;
@@ -33,6 +34,7 @@ export default async function StaffHome() {
           ))}
         </ul>
       )}
+      <div className="mt-8 max-w-xl"><AppAlertsCard /></div>
       <p className="font-body text-sm text-brand-black/80 mt-8">Email queue: {d.emails_queued} waiting, {d.emails_failed} failed in the last 7 days.</p>
     </>
   );

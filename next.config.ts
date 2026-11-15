@@ -5,7 +5,7 @@ import { SCHEMA_MARKER } from './src/lib/schema-marker';
 // which schema the build was made for. Private trees answer noindex. No cross-origin API access (the old site sent
 // Access-Control-Allow-Origin: * with credentials on every API route).
 const noindex = [{ key: 'X-Robots-Tag', value: 'noindex, nofollow' }];
-const PRIVATE = ['/account', '/staff', '/admin', '/api', '/internal', '/sso', '/cart', '/checkout', '/order', '/q', '/files', '/sign', '/unsubscribe'];
+const PRIVATE = ['/app', '/account', '/staff', '/admin', '/api', '/internal', '/sso', '/cart', '/checkout', '/order', '/q', '/files', '/sign', '/unsubscribe'];
 
 const config: NextConfig = {
   output: 'standalone',
@@ -20,7 +20,11 @@ const config: NextConfig = {
   async rewrites() {
     return [
       { source: '/:file(google[0-9a-z]+\\.html)', destination: '/api/site-verification/:file' },
-      { source: '/BingSiteAuth.xml', destination: '/api/site-verification/BingSiteAuth.xml' }
+      { source: '/BingSiteAuth.xml', destination: '/api/site-verification/BingSiteAuth.xml' },
+      // the store app's universal links and app links (R2b)
+      { source: '/.well-known/apple-app-site-association', destination: '/api/app-links/apple' },
+      { source: '/apple-app-site-association', destination: '/api/app-links/apple' },
+      { source: '/.well-known/assetlinks.json', destination: '/api/app-links/android' }
     ];
   },
   async headers() {

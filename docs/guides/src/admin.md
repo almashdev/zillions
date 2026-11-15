@@ -19,6 +19,8 @@ An Admin has every staff page plus **Settings**, **Academy setup**, **Investor d
 
 Examples: free shipping from $600 is `"free_threshold_cents": 60000` in **shipping**; switch the discount game off with `"enabled": false` in **game**.
 
+Customer updates are in the notify group: `"text_urgent"` texts urgent notices as well as emailing them (proof waiting, payment failed, quote ending, new sign-in), `"texts_per_day"` caps automatic texts per person, `"signer"` is how an automatic text is signed (never the business name), `"keep_days"` is how long updates stay in the account.
+
 ### Audit log
 
 **Audit log** lists every sign-in and every change made through the portal, newest first, with who and when. It cannot be edited.
