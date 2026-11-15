@@ -1,0 +1,12 @@
+# 0042: customer invoices, test print shops, print shops referring print shops
+
+Migration `db/migrations/0042_invoices_test_shops_referrals.sql` (guides in `0043_learn_content.sql`), DB test `db/tests/20_invoices_referrals.sql`, unit test `tests/unit/invoice.test.ts`. Follows BUILD_PLAN R4 rows "Customer invoices", "Payment detail block on invoices", "Test owners and test-notice routing" and "Owner referral links", from the reference platform's invoices and payment block (its 1108), test owners (0037, 0038) and owner referral links (0543), adapted to Zillions.
+
+| Part | What changed |
+| --- | --- |
+| Invoice | `app.order_invoice(order)`: seller (the store's name for a store order, else the legal block from the `invoice` setting), customer, lines, tax by name, totals, paid, refunded, balance, payment block. `/order/<token>/invoice` (PDF by the order token, paid orders only), `/staff/orders/<id>/invoice` (`staff_read order_invoice`); links on the order pages and in the receipt email. `src/lib/invoice.ts` builds the PDF with `src/lib/pdf.ts` |
+| Settings | `invoice` (legal name, address, GST/HST number empty until Admin fills it, e-Transfer address hello@zillions.ink: your default, confirm); `email.test_address` (the staff inbox by default); `shop_referral` (on, CA$100 after 3 shipped jobs: your default, confirm) |
+| Test shops | `zil.print_shops.is_test` (Admin, on the shop profile). `app.test_route`: `app.email_enqueue` sends a test shop's non-staff email to the test inbox with `_test_for`, and the subject reads "Test copy for <address>: ..."; `app.notice_after` keeps the account update but never texts it |
+| Referrals | `zil.print_shops.referral_code` (8 characters, every shop) and `referred_by`; the public print shop form carries `?ref=`; `app.shop_referral_link` ties the application (once, never itself) and emails `shop_referral_joined`. `zil.shop_referral_rewards` waiting, due, paid: the trigger on job status makes it due when the new shop (approved or active) has shipped the set number of jobs, emails `shop_referral_earned`, a Finance To-do and `staff_shop_referral_due`. `staff_do shop_referral_pay` (Finance and Admin, with a reference) emails `shop_referral_paid`. Paid rewards are money out on 6010 in the company statement |
+| Pages | `/shop/referrals` (link and rewards), Referrals card on the staff print shop page with **Record the payment**, Test shop tick and tag |
+| Updates | `notice_kind` rows for the three shop referral emails (account topic, link `/shop/referrals`) |

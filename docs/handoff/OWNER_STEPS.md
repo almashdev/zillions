@@ -52,3 +52,8 @@ One line each, the exact button. Nothing below blocks the build; each one switch
 ## Added with R4 part 6 (company statement)
 
 27. Confirm the cancellation refund shares (all before production, half during production, nothing once shipped) in Admin > Settings > refunds, or tell us other numbers.
+
+## Added with R4 part 7 (invoices and shop referrals)
+
+28. Add the Zillions GST/HST number in Admin > Settings > invoice so it prints on invoices, and confirm e-Transfers go to hello@zillions.ink.
+29. Confirm the print shop referral reward (CA$100 once the new shop ships 3 jobs) in Admin > Settings > shop_referral, or tell us other numbers.

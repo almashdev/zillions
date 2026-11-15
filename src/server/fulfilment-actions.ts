@@ -15,6 +15,7 @@ export async function printShopSave(_prev: ActionState, form: FormData): Promise
   if (!staff) redirect("/sso/start");
   const p: Record<string, unknown> = { ...shopFields(form), id: String(form.get("id") ?? "") || undefined };
   if (!p.id) { p.slug = String(form.get("slug") ?? ""); p.email = String(form.get("email") ?? ""); p.name = String(form.get("name") ?? ""); }
+  if (p.id && form.get("members") !== null) p.is_test = form.get("is_test") === "on";
   if (form.get("members") !== null) p.members = String(form.get("members")).split(/[\s,;]+/).filter((x) => x.includes("@"));
   let id: string;
   try { id = (await door<{ id: string }>(staff, "admin_do", "print_shop_save", p)).id; }

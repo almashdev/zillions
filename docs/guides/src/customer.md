@@ -39,6 +39,7 @@ sort: 10
 
 1. Open Your account, type your **Email** and press **Sign in**. Open the link we email you.
 2. **Your orders** lists every order. Open one to see its status, its proofs and its tracking number once it ships.
+3. **Download your invoice (PDF)** on the order gives you an invoice with the tax, what you paid and, if anything is still owing, how to pay it. Your receipt email has the same link.
 
 ## Updates, texts and the app {#updates}
 > blurb: How we keep you posted.

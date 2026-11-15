@@ -49,6 +49,7 @@ export default async function StaffOrder({ params }: { params: Promise<{ id: str
           <section id="items" className={box} aria-labelledby="h-items">
             <h2 id="h-items" className="text-xl mb-3">Items and artwork</h2>
             <OrderSummary order={o} />
+            {o.status !== "new" && <p className="font-body text-sm mt-4"><a href={`/staff/orders/${o.id}/invoice`} download className="underline">Download the customer's invoice (PDF)</a></p>}
             {o.notes && <p className="font-body text-sm mt-4"><strong>Customer note:</strong> {o.notes}</p>}
             {o.designs.length > 0 && <ul className="mt-4 flex flex-col gap-1 font-body text-sm">{o.designs.map((d) => (
               <li key={d.item_id}>{d.product_name}: {d.design_key && <a className="underline" href={`/files/${d.design_key}`} target="_blank" rel="noopener">artwork file</a>}{d.design_key && d.render_key ? ", " : ""}{d.render_key && <a className="underline" href={`/files/${d.render_key}`} target="_blank" rel="noopener">mock-up</a>}</li>))}</ul>}

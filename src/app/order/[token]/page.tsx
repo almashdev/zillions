@@ -29,6 +29,7 @@ export default async function OrderPage({ params }: { params: Promise<{ token: s
           {order.status === "new" ? "We are waiting for your payment to finish. This page updates when it does." : paid ? "Thank you. Your receipt is on its way to your email." : "This order was cancelled."}
         </p>
         <OrderSummary order={order} />
+        {paid && <p className="mt-4 font-body text-sm"><a href={`/order/${token}/invoice`} download className="underline hover:text-brand-red">Download your invoice (PDF)</a></p>}
         <OrderProofs token={token} />
         <p className="mt-10 font-body text-sm">
           {order.status === "new" ? <Link href="/cart" className="underline hover:text-brand-red">Return to your cart</Link> : <Link href="/account/login" className="underline hover:text-brand-red">Sign in to see all your orders</Link>}
