@@ -10,6 +10,8 @@ import {
   getShippingStatus,
   getExpectedDeliveryRange,
 } from "@/lib/pricing/engine";
+import { withMarkup } from "@/lib/pricing/line";
+import { useTenant } from "@/features/providers/TenantProvider";
 import { getPrintAreaBounds, drawPrintAreaBoundary, loadDesignOntoCanvas, exportCanvasPNG } from "@/lib/editor/canvasUtils";
 import { SideSelector } from "./SideSelector";
 import { DesignUploader } from "./DesignUploader";
@@ -115,12 +117,14 @@ export function CanvasEditor({ product, printAreas, tenantPricing }: CanvasEdito
     return { ...base, method: "dtg", dtgShirtType };
   })();
 
-  const priceBreakdown = calculateLineItemPrice(
+  // a print shop store sells at the Zillions price plus its markup; the server charges the same (src/lib/pricing/line.ts)
+  const { markup_pct: markupPct } = useTenant();
+  const priceBreakdown = withMarkup(calculateLineItemPrice(
     product.product_type,
     decorationConfig,
     speedTier,
     tenantPricing ?? undefined
-  );
+  ), markupPct);
 
   const qtyNudge = getQtyNudge(
     quantity,

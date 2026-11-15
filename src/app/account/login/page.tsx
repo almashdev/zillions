@@ -1,9 +1,10 @@
+import { forStore } from "@/server/store-meta";
 import type { Metadata } from "next";
 import { StorefrontLayout } from "@/features/layout/StorefrontLayout";
 import { SignInForm } from "@/features/account/SignInForm";
 import { privateMeta } from "@/lib/pages";
 
-export const metadata: Metadata = privateMeta("Sign in");
+export function generateMetadata(): Promise<Metadata> { return forStore(privateMeta("Sign in")); }
 
 export default async function LoginPage({ searchParams }: { searchParams: Promise<{ expired?: string; next?: string }> }) {
   const sp = await searchParams;

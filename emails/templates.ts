@@ -307,6 +307,12 @@ export const TEMPLATES: Record<string, Template> = {
       blocks: [h('Job problem'), p(`${s(v.issue, 'A problem')} on job ${s(v.job_number)} of order ${s(v.order_number)}.`), ...(s(v.note) ? [p(s(v.note))] : []),
         button('Open the job', `${c.origin}/staff/fulfilment/${s(v.job_id)}`), note('A To-do is open for Production until the problem is cleared.')] })
   },
+  shop_store_domain_live: {
+    trigger: 'A print shop store\'s own domain is verified', category: 'transactional',
+    build: (v, c) => ({ subject: `${s(v.domain, 'Your domain')} is live`, preheader: 'Your store now opens on your own domain.',
+      blocks: [h('Your domain is live'), p(`Your store now opens at ${s(v.domain, 'your own domain')}, with its security certificate. Share that address with your customers.`),
+        button('Open your store settings', `${c.origin}/shop/store`)] })
+  },
   staff_shop_agreement_signed: {
     trigger: 'A print shop signs the partner agreement', category: 'staff',
     build: (v, c) => ({ subject: `${s(v.shop_name, 'A print shop')} signed the partner agreement`, preheader: v.active === true ? 'The shop is active.' : 'Finish its setup to activate it.',

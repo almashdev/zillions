@@ -1,9 +1,10 @@
+import { forStore } from "@/server/store-meta";
 import type { Metadata } from "next";
 import Link from "next/link";
 import { call } from "@/server/db";
 import { privateMeta } from "@/lib/pages";
 
-export const metadata: Metadata = privateMeta("Unsubscribe");
+export function generateMetadata(): Promise<Metadata> { return forStore(privateMeta("Unsubscribe")); }
 
 // One click from a marketing email: the link's token withdraws Zillions marketing consent for that address. Emails
 // about an order still arrive. (RFC 8058 one-click posts land on the route beside this page.)

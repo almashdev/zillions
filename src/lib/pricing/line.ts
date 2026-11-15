@@ -34,15 +34,25 @@ export function decorationConfig(product: Pick<Product, "variants">, l: LineInpu
   return { ...base, method: "dtg", dtgShirtType: dtgShirtType(product.variants.find((v) => v.color === l.color)?.color_hex) };
 }
 
-export function priceLine(product: Pick<Product, "variants" | "product_type">, l: LineInput): PricedLine {
+export function priceLine(product: Pick<Product, "variants" | "product_type">, l: LineInput, markupPct = 0): PricedLine {
   const quantity = Object.values(l.sizes).reduce((a, n) => a + (Number.isInteger(n) && n > 0 ? n : 0), 0);
-  const b = calculateLineItemPrice(product.product_type, decorationConfig(product, l, quantity), l.speedTier);
+  const b = withMarkup(calculateLineItemPrice(product.product_type, decorationConfig(product, l, quantity), l.speedTier), markupPct);
   const garmentUnitCents = cents(b.garmentUnitPrice), decorationUnitCents = cents(b.decorationPricePerPiece);
   const unitCents = garmentUnitCents + decorationUnitCents;
   const lineTotalCents = Math.max(cents(b.lineTotal), unitCents * quantity);
   return { quantity, garmentUnitCents, decorationUnitCents, unitCents, setupCents: lineTotalCents - unitCents * quantity, lineTotalCents };
 }
 
+/** A print shop store's price: the Zillions price (the floor) raised by the store's markup, every part in whole cents.
+ *  A markup below zero is treated as zero, so a store never sells under the Zillions price. The editor shows the same
+ *  numbers the server charges because both call this. */
+export function withMarkup<T extends { garmentUnitPrice: number; decorationPricePerPiece: number; setupFees: number; unitPrice: number; subtotal: number; lineTotal: number }>(b: T, markupPct: number): T {
+  const m = Number.isFinite(markupPct) && markupPct > 0 ? markupPct : 0;
+  if (m === 0) return b;
+  const up = (d: number) => Math.round(d * 100 * (1 + m / 100)) / 100;
+  const garmentUnitPrice = up(b.garmentUnitPrice), decorationPricePerPiece = up(b.decorationPricePerPiece), lineTotal = up(b.lineTotal);
+  return { ...b, garmentUnitPrice, decorationPricePerPiece, unitPrice: Math.round((garmentUnitPrice + decorationPricePerPiece) * 100) / 100, setupFees: up(b.setupFees), lineTotal, subtotal: lineTotal };
+}
 /** Business days from today, skipping weekends. */
 export function addBusinessDays(from: Date, days: number): Date {
   const d = new Date(from);

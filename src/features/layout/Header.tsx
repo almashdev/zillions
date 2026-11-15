@@ -97,6 +97,7 @@ export function Header() {
               )}
             </div>
 
+            {tenant.is_zillions && (<>
             {/* Services dropdown */}
             <div
               className="relative"
@@ -121,6 +122,8 @@ export function Header() {
               )}
             </div>
 
+            </>)}
+
             <Link
               href="/quote"
               className="px-4 py-2 font-subheading text-sm font-semibold tracking-wide uppercase hover:text-brand-red transition-colors"
@@ -128,12 +131,14 @@ export function Header() {
               Get a Quote
             </Link>
 
+            {tenant.is_zillions && (
             <Link
               href="/bundles"
               className="px-4 py-2 font-subheading text-sm font-semibold tracking-wide uppercase hover:text-brand-red transition-colors"
             >
               Bundles
             </Link>
+            )}
 
             {tenant.is_zillions && (
               <Link
@@ -234,6 +239,7 @@ export function Header() {
 
             <div className="my-2 border-t border-white/10" />
 
+            {tenant.is_zillions && (<>
             {/* Services */}
             <p className="font-subheading text-xs font-semibold uppercase tracking-widest text-white/60 pt-1 pb-1">Services</p>
             {SERVICES_DROPDOWN.map((item) => (
@@ -248,6 +254,7 @@ export function Header() {
             ))}
 
             <div className="my-2 border-t border-white/10" />
+            </>)}
 
             <Link
               href="/quote"
@@ -256,6 +263,7 @@ export function Header() {
             >
               Get a Quote
             </Link>
+            {tenant.is_zillions && (
             <Link
               href="/bundles"
               onClick={() => setMobileOpen(false)}
@@ -263,6 +271,7 @@ export function Header() {
             >
               Bundles
             </Link>
+            )}
             {tenant.is_zillions && (
               <Link
                 href="/for-print-shops"

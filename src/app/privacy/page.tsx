@@ -1,11 +1,17 @@
+import type { Metadata } from "next";
+import { forStore } from "@/server/store-meta";
 import Link from "next/link";
 import { ContentPage } from "@/features/site/ContentPage";
+import { StoreLegal } from "@/features/site/StoreLegal";
+import { currentTenant } from "@/server/tenant";
 import { staticMeta } from "@/lib/pages";
 import { ORG } from "@/lib/site-seo";
 
-export const metadata = staticMeta("/privacy");
+export function generateMetadata(): Promise<Metadata> { return forStore(staticMeta("/privacy"), "Privacy policy"); }
 
-export default function Privacy() {
+export default async function Privacy() {
+  const tenant = await currentTenant().catch(() => null);
+  if (tenant && !tenant.is_zillions) return <StoreLegal kind="privacy" tenant={tenant} />;
   return (
     <ContentPage path="/privacy" title="Privacy policy" lead="Last updated November 15, 2026. How Zillions collects, uses and protects personal information, under Canada&rsquo;s Personal Information Protection and Electronic Documents Act (PIPEDA).">
       <h2>What we collect</h2>

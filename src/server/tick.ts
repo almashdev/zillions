@@ -12,6 +12,7 @@ import { gscConfig, syncSearchConsole } from '@/integrations/gsc';
 import { runSignedCopies } from './proofs';
 import { runPush } from './push';
 import { runShopPayouts } from './fulfilment';
+import { checkStoreDomains } from './stores';
 
 async function exchangeRate(): Promise<void> {
   const r = await fetch('https://open.er-api.com/v6/latest/CAD', { signal: AbortSignal.timeout(5000) });
@@ -68,6 +69,7 @@ export const JOBS: Job[] = [
   { name: 'proofs', every: 30, run: () => call('proofs_tick') },
   { name: 'fulfilment', every: 15, run: () => call('fulfilment_tick') },
   { name: 'shop_payouts', every: 10, run: runShopPayouts },
+  { name: 'store_domains', every: 5, run: () => checkStoreDomains() },
   { name: 'signed_copies', every: 1, run: runSignedCopies },
   { name: 'texts', every: 1, run: sendTexts },
   { name: 'push', every: 1, run: () => runPush() },

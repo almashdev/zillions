@@ -1,9 +1,16 @@
 import { robotsTxt } from '@almash/kit/seo';
+import { headers } from 'next/headers';
 import { SITE } from '@/lib/site-seo';
+import { isRootHost } from '@/lib/hosts';
 
 // Private trees closed, the sitemap listed; a staging site is closed to every crawler.
 export const dynamic = 'force-dynamic';
-export function GET() {
+export async function GET() {
+  // a print shop's store: its pages carry noindex (they share the catalogue); no sitemap and no other site named
+  const h = await headers();
+  if (!isRootHost(h.get('x-forwarded-host') ?? h.get('host') ?? '', process.env.ROOT_DOMAIN ?? 'zillions.ink')) {
+    return new Response('User-agent: *\nAllow: /\n', { headers: { 'content-type': 'text/plain; charset=utf-8', 'cache-control': 'public, max-age=3600' } });
+  }
   return new Response(robotsTxt({ origin: SITE.origin, sitemaps: ['/sitemap.xml'], privatePaths: ['/cart', '/checkout', '/order', '/q', '/files', '/sign', '/unsubscribe', '/og', '/shop', '/po/'], closed: process.env.APP_ENV === 'staging' }),
     { headers: { 'content-type': 'text/plain; charset=utf-8', 'cache-control': 'public, max-age=3600' } });
 }

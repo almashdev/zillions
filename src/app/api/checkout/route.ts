@@ -24,7 +24,9 @@ export async function POST(req: Request) {
   if (missing.length) return json({ ok: false, missing, message: 'Some details are missing.' }, 422);
   try {
     const tenant = await currentTenant();
-    const r = await startCheckout(b.items, { ...buyer, tenantId: tenant?.id }, originOf(req));
+    const store = tenant && !tenant.is_zillions ? tenant : null;
+    // a print shop store: its prices (the markup), its name on the payment page and its own address to come back to
+    const r = await startCheckout(b.items, { ...buyer, tenantId: tenant?.id, markupPct: store?.markup_pct ?? 0, storeName: store?.name }, store ? store.origin : originOf(req));
     await call('track_event', { visitor: await callerKey(), kind: 'checkout', path: '/checkout' }).catch(() => {});
     return json({ ok: true, payUrl: r.payUrl, number: r.order.number });
   } catch (e) { return e instanceof CartProblem ? refuse(e.message) : dbRefusal(e); }

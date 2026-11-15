@@ -1,11 +1,17 @@
+import type { Metadata } from "next";
+import { forStore } from "@/server/store-meta";
 import Link from "next/link";
 import { ContentPage } from "@/features/site/ContentPage";
+import { StoreLegal } from "@/features/site/StoreLegal";
+import { currentTenant } from "@/server/tenant";
 import { staticMeta } from "@/lib/pages";
 import { money, shippingFacts } from "@/lib/seo-pages";
 
-export const metadata = staticMeta("/terms");
+export function generateMetadata(): Promise<Metadata> { return forStore(staticMeta("/terms"), "Terms of sale"); }
 
-export default function Terms() {
+export default async function Terms() {
+  const tenant = await currentTenant().catch(() => null);
+  if (tenant && !tenant.is_zillions) return <StoreLegal kind="terms" tenant={tenant} />;
   const ship = shippingFacts();
   return (
     <ContentPage path="/terms" title="Terms of sale and use" lead="Last updated November 15, 2026. These terms apply to every order placed with Zillions, on this site, by quote or by email.">

@@ -47,7 +47,7 @@ export function readCartLine(raw: unknown): CartLine {
 
 export interface PricedCart { items: Array<Record<string, unknown>>; subtotalCents: number; speedTier: SpeedTier }
 
-export async function priceCart(rawItems: unknown): Promise<PricedCart> {
+export async function priceCart(rawItems: unknown, markupPct = 0): Promise<PricedCart> {
   if (!Array.isArray(rawItems) || rawItems.length === 0) throw new CartProblem('Your cart is empty.');
   if (rawItems.length > 50) throw new CartProblem('A cart holds up to 50 items. Ask for a quote for larger orders.');
   await siteData();   // loads the price tables from settings into the engine
@@ -65,7 +65,7 @@ export async function priceCart(rawItems: unknown): Promise<PricedCart> {
     if (!product) throw new CartProblem('A product in your cart is no longer available.');
     if (!product.available_methods.includes(l.printMethod)) throw new CartProblem(`${product.name} is not offered with that print method.`);
     if (l.color && !product.variants.some((v) => v.color === l.color)) throw new CartProblem(`${product.name} is not available in ${l.color}.`);
-    const p = priceLine(product, l);
+    const p = priceLine(product, l, markupPct);
     subtotalCents += p.lineTotalCents;
     if (order.indexOf(l.speedTier) > order.indexOf(speed)) speed = l.speedTier;
     return { product_id: product.id, color: l.color, sizes: l.sizes, quantity: p.quantity, print_method: l.printMethod, locations: l.locations,
@@ -79,8 +79,8 @@ export async function priceCart(rawItems: unknown): Promise<PricedCart> {
 export interface Totals { subtotal_cents: number; discount_cents: number; shipping_cents: number; tax_cents: number; tax_rate_bps: number; total_cents: number; province: string }
 
 /** The totals the checkout page shows before paying: the same functions the order uses. */
-export async function quoteCart(rawItems: unknown, province: string, promoCode?: string | null): Promise<{ cart: PricedCart; totals: Totals; promo: { ok: boolean; message?: string; code?: string } | null }> {
-  const cart = await priceCart(rawItems);
+export async function quoteCart(rawItems: unknown, province: string, promoCode?: string | null, markupPct = 0): Promise<{ cart: PricedCart; totals: Totals; promo: { ok: boolean; message?: string; code?: string } | null }> {
+  const cart = await priceCart(rawItems, markupPct);
   let discount = 0;
   let promo: { ok: boolean; message?: string; code?: string } | null = null;
   if (promoCode && promoCode.trim()) {
@@ -92,30 +92,30 @@ export async function quoteCart(rawItems: unknown, province: string, promoCode?:
   return { cart, totals, promo };
 }
 
-export interface Buyer { name: string; email: string; phone?: string; address: { line1: string; line2?: string; city: string; province: string; postal_code: string }; notes?: string; promoCode?: string; tenantId?: string }
+export interface Buyer { name: string; email: string; phone?: string; address: { line1: string; line2?: string; city: string; province: string; postal_code: string }; notes?: string; promoCode?: string; tenantId?: string; markupPct?: number; storeName?: string }
 
 export const stripeConfig = (): StripeConfig | null => (env.stripeSecretKey ? { secretKey: env.stripeSecretKey, webhookSecret: env.stripeWebhookSecret } : null);
 
 /** Create the order, then the hosted payment page. Returns where to send the browser. */
 export async function startCheckout(rawItems: unknown, b: Buyer, origin: string): Promise<{ order: Order; payUrl: string }> {
-  const cart = await priceCart(rawItems);
+  const cart = await priceCart(rawItems, b.markupPct ?? 0);
   const win = expectedWindow(cart.speedTier);
   const order = await call<Order>('order_create', {
     tenant_id: b.tenantId ?? null, name: b.name, email: b.email, phone: b.phone ?? null, speed_tier: cart.speedTier, notes: b.notes ?? null, promo_code: b.promoCode?.trim() || null,
     shipping_address: { ...b.address, country: 'CA' }, items: cart.items, expected_from: win.from, expected_to: win.to
   });
-  return { order, payUrl: await payForOrder(order, b.email, origin, `${origin}/checkout?order=${order.number}`) };
+  return { order, payUrl: await payForOrder(order, b.email, origin, `${origin}/checkout?order=${order.number}`, b.storeName) };
 }
 
 /** The hosted payment page of an unpaid order (a cart checkout, or an approved quote). Returns where to send the browser. */
-export async function payForOrder(order: Pick<Order, 'id' | 'number' | 'token' | 'total_cents'>, email: string, origin: string, cancelUrl: string): Promise<string> {
+export async function payForOrder(order: Pick<Order, 'id' | 'number' | 'token' | 'total_cents'>, email: string, origin: string, cancelUrl: string, storeName = 'Zillions'): Promise<string> {
   if (env.paymentsFake) {
     await call('order_set_session', order.id, `cs_fake_${order.id}`);
     return `${origin}/checkout/test-pay?token=${order.token}`;
   }
   const cfg = stripeConfig();
   if (!cfg) throw new CartProblem('Online payment is not set up yet. Reply to our email and we will take your payment by hand.');
-  const s = await checkoutSession(cfg, { amountCents: order.total_cents, currency: 'cad', name: `Zillions order ${order.number}`, successUrl: `${origin}/order/${order.token}?paid=1`, cancelUrl, reference: order.id, email });
+  const s = await checkoutSession(cfg, { amountCents: order.total_cents, currency: 'cad', name: `${storeName} order ${order.number}`, successUrl: `${origin}/order/${order.token}?paid=1`, cancelUrl, reference: order.id, email });
   if (!s.ok) throw new CartProblem('The payment page could not be opened. Try again in a minute.');
   await call('order_set_session', order.id, s.data.id);
   return s.data.url;
