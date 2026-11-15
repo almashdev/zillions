@@ -132,9 +132,16 @@ export function Footer({ tenant }: { tenant: { name: string; contact_email: stri
 
         {/* Bottom bar */}
         <div className="mt-12 pt-8 border-t border-white/10 flex flex-col sm:flex-row items-center justify-between gap-4">
-          <p className="text-xs text-white/60">
-            &copy; {new Date().getFullYear()} {tenant.name}. All rights reserved.
-          </p>
+          <div className="flex flex-col sm:flex-row items-center gap-3">
+            <p className="text-xs text-white/60">
+              &copy; {new Date().getFullYear()} {tenant.name}. All rights reserved.
+            </p>
+            <nav aria-label="Company" className="flex gap-4 text-xs">
+              {(tenant.is_zillions ? [["About", "/about"], ["FAQ", "/faq"]] : []).concat([["Terms", "/terms"], ["Privacy", "/privacy"]]).map(([label, href]) => (
+                <Link key={href} href={href} className="text-white/70 hover:text-white transition-colors">{label}</Link>
+              ))}
+            </nav>
+          </div>
 
           {tenant.is_zillions && (
             <a
