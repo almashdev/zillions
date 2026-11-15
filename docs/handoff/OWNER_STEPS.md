@@ -9,7 +9,7 @@ One line each, the exact button. Nothing below blocks the build; each one switch
 
 ## Accounts (one click each once the server is up)
 
-3. Stripe (Zillions account) > Developers > API keys > **Reveal live key**, and Developers > Webhooks > **Add endpoint** `https://zillions.ink/api/webhooks/stripe` with events `checkout.session.completed`, `checkout.session.async_payment_failed`, `payment_intent.payment_failed`, `charge.refunded`.
+3. Stripe (Zillions account) > Developers > API keys > **Reveal live key**, and Developers > Webhooks > **Add endpoint** `https://zillions.ink/api/webhooks/stripe` with events `checkout.session.completed`, `checkout.session.async_payment_failed`, `payment_intent.payment_failed`, `charge.refunded`, `customer.subscription.created`, `customer.subscription.updated`, `customer.subscription.deleted` (the last three: print shops' own domain plans).
 4. Amazon SES > Verified identities > **Create identity** `zillions.ink`, then **Request production access**. Add the DNS records it shows in Cloudflare.
 5. Cloudflare > Turnstile > **Add site** `zillions.ink` (Managed). Copy the site key and secret.
 6. Cloudflare > DNS > zillions.ink: point `@`, `www` and `*` at the Almash server (proxied).
@@ -44,3 +44,7 @@ One line each, the exact button. Nothing below blocks the build; each one switch
 23. Cloudflare > DNS > zillions.ink > **Add record**: `A`, name `stores`, the Almash server address, Proxy status **DNS only** (grey cloud). Print shops point their own domains here; the certificate is issued by the server once the domain is verified.
 24. Stripe (Zillions account) > Connect > **Get started** > Express, platform in Canada. Until then shop payouts wait in their queue (Finance sees them on Payouts).
 25. Send us each blanks provider's purchase order email and catalogue file (CSV: style, color, size, cost, stock). We enter them on Blanks; nothing to click.
+
+## Added with R4 part 5 (own domain plan)
+
+26. Nothing to click for the plan itself: it uses the Zillions Stripe account (step 3, with the three subscription events added). Confirm the price, CA$15 a month, and the 7 days of grace (Admin > Settings > white label), or tell us other numbers.

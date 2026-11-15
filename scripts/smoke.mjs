@@ -244,16 +244,18 @@ try {
       insert into zil.blank_providers (code, name, order_email) values ('smoke-blanks', 'Smoke Blanks', 'po@blanks.example.test');
       insert into zil.blank_skus (provider_id, style, product_id, color, size, cost_cents, stock) select pr.id, p.slug, p.id, '${item.color.replace(/'/g, "''")}', z, 400, 500
         from zil.blank_providers pr, zil.products p, unnest(array['M','L']) z where pr.code = 'smoke-blanks' and p.id = '${item.productId}';
-      insert into zil.tenants (slug, name, contact_email, platform_fee_pct, print_shop_id, markup_pct, brand_colors, custom_domain, domain_status)
-        select 'smokestore', 'Harbour Tees', 'hello@harbour.example.test', 10, id, 50, '{"primary":"#0055aa","secondary":"#112233"}', 'shop.harbour.example.test', 'verified' from zil.print_shops where slug = 'smoke-press';
-      insert into zil.tenants (slug, name, contact_email, custom_domain, domain_status) values ('pendingstore', 'Pending Store', 'p@example.test', 'pending.example.test', 'pending');`);
+      insert into zil.tenants (slug, name, contact_email, platform_fee_pct, print_shop_id, markup_pct, brand_colors, custom_domain, domain_status, domain_sub_status, domain_sub_id)
+        select 'smokestore', 'Harbour Tees', 'hello@harbour.example.test', 10, id, 50, '{"primary":"#0055aa","secondary":"#112233"}', 'shop.harbour.example.test', 'verified', 'active', 'sub_smoke_1' from zil.print_shops where slug = 'smoke-press';
+      insert into zil.tenants (slug, name, contact_email, custom_domain, domain_status) values ('pendingstore', 'Pending Store', 'p@example.test', 'pending.example.test', 'pending');
+      insert into zil.tenants (slug, name, contact_email, custom_domain, domain_status) values ('unpaidstore', 'Unpaid Store', 'u@example.test', 'unpaid.example.test', 'verified');`);
     await new Promise((r) => setTimeout(r, 61_000));   // the host map is cached for a minute
     // the store's own domain (a subdomain of 127.0.0.1 is not a valid host for a browser origin)
     const store = { 'x-forwarded-host': 'shop.harbour.example.test' };
     const sub = await fetch(`${BASE}/`, { headers: { 'x-forwarded-host': 'smokestore.127.0.0.1' } });
     check('the store opens on its subdomain', sub.status === 200 && (await sub.text()).includes('Harbour Tees'));
     const tls = (d) => fetch(`${BASE}/internal/tls-allowed?domain=${d}`).then((r) => r.status);
-    check('a verified store domain gets a certificate; a pending or unknown one does not', (await tls('shop.harbour.example.test')) === 200 && (await tls('pending.example.test')) === 404 && (await tls('nobody.example.test')) === 404);
+    check('a verified and paid store domain gets a certificate; a pending or unknown one does not', (await tls('shop.harbour.example.test')) === 200 && (await tls('pending.example.test')) === 404 && (await tls('nobody.example.test')) === 404);
+    check('a verified domain without its monthly plan gets no certificate', (await tls('unpaid.example.test')) === 404);
     const leaks = [];
     for (const p of ['/', '/catalog', `/product/${slug}`, '/cart', '/checkout', '/terms', '/privacy', '/contact', '/quote', '/account/login']) {
       const r = await fetch(BASE + p, { headers: store }); const html = await r.text();

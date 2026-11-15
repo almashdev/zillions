@@ -1,6 +1,7 @@
 import 'server-only';
 import type { StripeEvent } from '@almash/kit/payments';
 import { call } from './db';
+import { domainEventCall } from '@/integrations/subscriptions/stripe';
 
 /** Reduce a verified Stripe event to what the database needs and apply it once (app.stripe_event_apply stores the id). */
 export async function applyStripeEvent(event: StripeEvent): Promise<Record<string, unknown>> {
@@ -9,6 +10,9 @@ export async function applyStripeEvent(event: StripeEvent): Promise<Record<strin
   const n = (k: string) => (typeof o[k] === 'number' ? (o[k] as number) : null);
   const meta = (o.metadata && typeof o.metadata === 'object' ? o.metadata : {}) as Record<string, unknown>;
   const p: Record<string, unknown> = { id: event.id, type: event.type };
+  // a print shop store's own domain plan (0038): the database moves its state and tells the shop; a repeat changes nothing
+  const domain = domainEventCall(event as never);
+  if (domain) return call<Record<string, unknown>>('store_domain_event', domain);
   if (event.type.startsWith('checkout.session.')) {
     if (event.type === 'checkout.session.completed' && s('payment_status') !== 'paid') return { ok: true, applied: false, reason: 'not_paid_yet' };
     Object.assign(p, { session_id: s('id'), reference: s('client_reference_id'), payment_intent: s('payment_intent'), amount_cents: n('amount_total') });

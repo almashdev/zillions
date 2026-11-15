@@ -1,12 +1,15 @@
 "use server";
 
 import { revalidatePath } from "next/cache";
-import { redirect } from "next/navigation";
+import { redirect, unstable_rethrow } from "next/navigation";
 import { headers } from "next/headers";
 import { call, clearCache, dbMessage } from "./db";
+import { env } from "./env";
 import { saveDesign, sniffDesign } from "./storage";
 import { allowed, currentCustomer } from "./session";
-import { currentShop, purchaseOrderAct, shopPayoutSetup, startShopAgreement } from "./fulfilment";
+import { currentShop, payments, purchaseOrderAct, shopPayoutSetup, startShopAgreement } from "./fulfilment";
+import { subscriptions } from "@/integrations/subscriptions";
+import { domainEventFromFacts } from "@/integrations/subscriptions/stripe";
 import type { ActionState } from "./staff-actions";
 import { shopFields } from "@/features/shop/fields";
 
@@ -100,3 +103,48 @@ export async function shopStoreAction(_prev: ActionState, form: FormData): Promi
   return { ok: true, message: "Store saved. Changes show on your store within a minute." };
 }
 
+
+// ---------------------------------------------------------------- the own domain plan (0038): proven by DNS, then paid monthly
+interface DomainContext { tenant_id: string; shop: string; email: string; domain: string; customer_id: string | null; sub_id: string | null; status: string | null; price_cents: number }
+
+/** The owner starts the monthly plan: the hosted payment page of the provider, back to Your store. */
+export async function shopDomainSubscribeAction(): Promise<void> {
+  const me = await currentCustomer();
+  if (!me) redirect("/account/login?next=/shop/store");
+  let url: string;
+  try {
+    const subs = subscriptions(), pay = payments();
+    if (!subs || !pay) redirect("/shop/store?domain=unavailable");
+    const ctx = await call<DomainContext>("store_domain_context", me.id, { for: "subscribe" });
+    let customer = ctx.customer_id;
+    if (!customer) {
+      customer = (await pay.createCustomer({ email: ctx.email, name: ctx.shop, partyId: ctx.tenant_id, idempotencyKey: `domain-customer:${ctx.tenant_id}` })).id;
+      await call("store_domain_customer_set", ctx.tenant_id, customer);
+    }
+    const back = `${env.origin}/shop/store`;   // the shop portal is only on the Zillions origin
+    const c = await subs.checkout({ customerId: customer, domain: ctx.domain, amountCents: ctx.price_cents, tenantId: ctx.tenant_id, successUrl: `${back}?domain=paid`, cancelUrl: `${back}?domain=cancelled` });
+    // the fake provider takes payment at once; Stripe tells us by its webhook when the shop has paid
+    if (c.instant) { await call("store_domain_event", domainEventFromFacts(c.instant, ctx.tenant_id, false)); clearCache("tenant_map"); }
+    url = c.url;
+  } catch (e) {
+    unstable_rethrow(e);
+    redirect(`/shop/store?domain=refused&why=${encodeURIComponent(dbMessage(e).slice(0, 160))}`);
+  }
+  redirect(url);
+}
+
+/** The owner stops the plan: the domain stays on to the end of the paid month (at once when a payment is overdue). */
+export async function shopDomainCancelAction(prev: ActionState): Promise<ActionState> {
+  const me = await currentCustomer();
+  if (!me) redirect("/account/login?next=/shop/store");
+  try {
+    const subs = subscriptions();
+    if (!subs) return { ok: false, message: "Card payments are not open yet. Write to us and we stop it for you." };
+    const ctx = await call<DomainContext>("store_domain_context", me.id, { for: "cancel" });
+    const facts = await subs.cancel(ctx.sub_id!, ctx.status === "active");
+    await call("store_domain_event", domainEventFromFacts(facts, ctx.tenant_id, facts.status === "canceled"));
+  } catch (e) { return { ok: false, message: dbMessage(e) }; }
+  clearCache("tenant_map");
+  revalidatePath("/shop/store");
+  return { ...prev, ok: true, message: "Stopped. Your own domain stays on to the end of the month you paid for, then your store is at its free address." };
+}

@@ -308,10 +308,50 @@ export const TEMPLATES: Record<string, Template> = {
         button('Open the job', `${c.origin}/staff/fulfilment/${s(v.job_id)}`), note('A To-do is open for Production until the problem is cleared.')] })
   },
   shop_store_domain_live: {
-    trigger: 'A print shop store\'s own domain is verified', category: 'transactional',
-    build: (v, c) => ({ subject: `${s(v.domain, 'Your domain')} is live`, preheader: 'Your store now opens on your own domain.',
-      blocks: [h('Your domain is live'), p(`Your store now opens at ${s(v.domain, 'your own domain')}, with its security certificate. Share that address with your customers.`),
-        button('Open your store settings', `${c.origin}/shop/store`)] })
+    trigger: 'A print shop store\'s own domain is verified by its DNS record', category: 'transactional',
+    build: (v, c) => v.live === true
+      ? ({ subject: `${s(v.domain, 'Your domain')} is live`, preheader: 'Your store now opens on your own domain.',
+          blocks: [h('Your domain is live'), p(`Your store now opens at ${s(v.domain, 'your own domain')}, with its security certificate. Share that address with your customers.`),
+            button('Open your store settings', `${c.origin}/shop/store`)] })
+      : ({ subject: `We see ${s(v.domain, 'your domain')}: switch it on`, preheader: `One step left: the own domain plan, ${s(v.price)} a month.`,
+          blocks: [h('Your domain is ready'), p(`Hi ${s(v.shop_name, 'there')}, the DNS record of ${s(v.domain, 'your domain')} points at your store.`),
+            p(`Switch it on from Your store with the own domain plan: ${s(v.price)} a month by card, stop it at any time. Until then your store keeps its free address.`),
+            button('Switch on my domain', `${c.origin}/shop/store`)] })
+  },
+  shop_domain_on: {
+    trigger: 'A print shop store\'s own domain plan is paid (first payment, or a late payment that went through)', category: 'transactional',
+    build: (v, c) => ({ subject: v.resumed === true ? 'Payment received: your domain stays on' : `${s(v.domain, 'Your domain')} is on`, preheader: `${s(v.store_name, 'Your store')} opens at ${s(v.domain)}.`,
+      blocks: [h(v.resumed === true ? 'Your domain stays on' : 'Your domain is on'), p(`Hi ${s(v.shop_name, 'there')},`),
+        p(v.resumed === true ? `Thanks, the payment went through. ${s(v.domain)} stays on.` : `${s(v.store_name, 'Your store')} now opens at ${s(v.domain)}, with its security certificate. The plan renews every month by card.`),
+        button('Open your store', s(v.store_url, c.origin)), note('Stop the plan at any time from Your store. It stays on to the end of the month you paid for.')] })
+  },
+  shop_domain_ending: {
+    trigger: 'A print shop stops its own domain plan', category: 'transactional',
+    build: (v, c) => ({ subject: `${s(v.domain, 'Your domain')} stays on until ${s(v.date)}`, preheader: 'Your plan is stopped. No more payments are taken.',
+      blocks: [h('Your plan is stopped'), p(`Hi ${s(v.shop_name, 'there')}, no more payments are taken for ${s(v.domain, 'your domain')}.`),
+        p(`It stays on until ${s(v.date)}. From then on your store is at ${s(v.free_url)}. Tell your customers the new address, or switch the plan on again before that day.`),
+        button('Open Your store', `${c.origin}/shop/store`)] })
+  },
+  shop_domain_payment_failed: {
+    trigger: 'The monthly payment of a print shop\'s own domain plan fails', category: 'transactional',
+    build: (v, c) => ({ subject: `Update your card to keep ${s(v.domain, 'your domain')}`, preheader: `Your domain stays on until ${s(v.date)}.`,
+      blocks: [h('Your payment did not go through'), p(`Hi ${s(v.shop_name, 'there')}, the monthly payment for ${s(v.domain, 'your own domain')} did not go through.`),
+        p(`Your domain stays on until ${s(v.date)}. Update your card by then and nothing changes. The card company retries the payment on its own.`),
+        button('Open Your store', `${c.origin}/shop/store`), note(`If it is not paid by ${s(v.date)}, your store goes back to ${s(v.free_url)}.`)] })
+  },
+  shop_domain_last_days: {
+    trigger: 'Two days before the grace of a failed own domain payment ends', category: 'transactional',
+    build: (v, c) => ({ subject: `Last days for ${s(v.domain, 'your domain')}`, preheader: `It switches off on ${s(v.date)}.`,
+      blocks: [h('Your domain switches off soon'), p(`Hi ${s(v.shop_name, 'there')}, the payment for ${s(v.domain, 'your own domain')} is still open.`),
+        p(`Update your card by ${s(v.date)} to keep it. After that your store is at ${s(v.free_url)} and your customers need the new address.`),
+        button('Update my card', `${c.origin}/shop/store`)] })
+  },
+  shop_domain_ended: {
+    trigger: 'A print shop store\'s own domain plan ends (stopped month ran out, or a failed payment past its grace)', category: 'transactional',
+    build: (v, c) => ({ subject: `Your store is at ${s(String(v.free_url ?? '').replace('https://', ''), 'its free address')}`, preheader: `${s(v.domain, 'Your own domain')} is off.`,
+      blocks: [h('Your store is on its free address'), p(`Hi ${s(v.shop_name, 'there')}, ${s(v.domain, 'your own domain')} is off and your store now opens at ${s(v.free_url)}.`),
+        p('Your products, prices and orders are all still there. Switch your domain on again at any time from Your store.'),
+        button('Open Your store', `${c.origin}/shop/store`)] })
   },
   staff_shop_agreement_signed: {
     trigger: 'A print shop signs the partner agreement', category: 'staff',
