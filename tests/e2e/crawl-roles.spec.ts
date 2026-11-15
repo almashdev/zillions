@@ -18,6 +18,8 @@ for (const role of ROLES) {
       seen.add(path);
       const res = await page.goto(path);
       expect(res?.status() ?? 0, `${role} ${path} answers`).toBeLessThan(400);
+      // a photo or a file linked from a page answers, and is not a page to hold to the page rules
+      if (!(res?.headers()['content-type'] ?? '').startsWith('text/html')) continue;
       const landed = new URL(page.url()).pathname;
       if (role !== 'admin') expect(landed.startsWith('/admin'), `${role} is kept out of ${path}`).toBe(false);
       expect(PORTAL.test(landed), `${role} ${path} stays in the portal`).toBe(true);

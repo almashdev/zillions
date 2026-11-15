@@ -375,6 +375,40 @@ export const TEMPLATES: Record<string, Template> = {
     build: (v, c) => ({ subject: `Problem reported: order ${s(v.order_number)}`, preheader: `${s(v.kind, 'A problem')}, ${s(String(v.pieces ?? 0))} pieces.`,
       blocks: [h('Problem reported'), p(`${s(v.kind, 'A problem')} on order ${s(v.order_number)} (${s(v.claim_number)}).`), p(s(v.note)),
         button('Open the report', `${c.origin}/staff/claims/${s(v.claim_id)}`), note('A To-do is open for Support until the report is decided.')] })
+  },
+  shop_statement_ready: {
+    trigger: 'The monthly statement of a print shop is made', category: 'transactional',
+    build: (v, c) => ({ subject: `Your Zillions statement for ${s(v.month)}`, preheader: `Earned ${s(v.earned)}, paid ${s(v.paid)}.`,
+      blocks: [h(`Statement, ${s(v.month)}`), p(`Here is the statement of ${s(v.shop_name, 'your shop')} for ${s(v.month)}.`),
+        { kind: 'table', rows: [['Earned', s(v.earned)], ['Charges', s(v.charges)], ['Paid in the month', s(v.paid)]] },
+        note('Charges, such as blanks for a reprint at your cost, come off your next payments. Reply to this email with any question.'),
+        button('Open the statement', `${c.origin}/shop/statements/${s(v.statement_id)}`)] })
+  },
+  staff_shop_statements_ready: {
+    trigger: 'The monthly print shop statements are made', category: 'staff',
+    build: (v, c) => ({ subject: `Print shop statements for ${s(v.month)} are out`, preheader: `${s(String(v.count ?? ''))} shops.`,
+      blocks: [h('Statements sent'), p(`${s(String(v.count ?? ''))} print shops got their statement for ${s(v.month)}. Each one is on the shop's page under Statements.`),
+        button('Open Print shops', `${c.origin}/staff/print-shops`)] })
+  },
+  partner_welcome: {
+    trigger: 'Finance adds a referral partner or sends a new private link', category: 'transactional',
+    build: (v, c) => ({ subject: 'Your Zillions partner link', preheader: `Earn ${s(v.pct)}% on every order you send us.`,
+      blocks: [h('Welcome, partner'), p(`Hi ${s(v.partner_name, 'there')},`), p(`Thanks for sending people to Zillions. Share your link below. Every order placed within ${s(String(v.days ?? 30))} days of a click on it earns you ${s(v.pct)}% of the order before tax and shipping.`),
+        { kind: 'table', rows: [['Your link', `${c.origin}/r/${s(v.code)}`]] },
+        p('Your private page shows the clicks, the orders you brought and what you have earned. Keep its link to yourself: it opens without a password.'),
+        button('Open your partner page', `${c.origin}/partner/${s(v.portal_token)}`)] })
+  },
+  partner_commission_paid: {
+    trigger: 'Finance records a payment to a referral partner', category: 'transactional',
+    build: (v, c) => ({ subject: `We paid you ${s(v.amount)}`, preheader: `Reference ${s(v.reference)}.`,
+      blocks: [h('Commission paid'), p(`Hi ${s(v.partner_name, 'there')},`), p(`We sent ${s(v.amount)} for the orders you brought us. Thank you.`), { kind: 'table', rows: [['Reference', s(v.reference)]] },
+        note('Your partner page lists each order in this payment.'), button('Open Zillions', c.origin)] })
+  },
+  staff_commissions_due: {
+    trigger: 'Partner commissions are approved and ready to pay (weekly)', category: 'staff',
+    build: (v, c) => ({ subject: 'Partner commissions are ready to pay', preheader: 'Pay them from each partner\'s page.',
+      blocks: [h('Commissions to pay'), p('Some partners have approved commissions above the least we pay at once. Send each by bank transfer or e-transfer, then record it on the partner\'s page.'),
+        button('Open Partners', `${c.origin}/staff/partners`)] })
   }
 };
 

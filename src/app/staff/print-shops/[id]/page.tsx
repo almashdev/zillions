@@ -22,6 +22,8 @@ export default async function PrintShop({ params }: { params: Promise<{ id: stri
   const s = /^[0-9a-f-]{36}$/.test(id) ? await read<Shop>(staff, "staff_read", "print_shop", { id }) : null;
   if (!s) notFound();
   const admin = staff.role === "admin";
+  const money = admin || staff.role === "finance";
+  const statements = money ? (await read<Array<{ id: string; period_start: string; earned_cents: number; charges_cents: number; paid_cents: number }>>(staff, "staff_read", "shop_statements", { shop_id: s.id })) ?? [] : [];
   return (
     <>
       <Live topics={["fulfilment"]} />
@@ -35,6 +37,10 @@ export default async function PrintShop({ params }: { params: Promise<{ id: stri
             <Kv rows={[["Methods", (s.capabilities ?? []).map((c) => METHOD[c] ?? c).join(", ")], ["Rates", (s.rates ?? []).map((r) => `${METHOD[r.method] ?? r.method} ${cad(r.unit_cents)}`).join(", ")],
               ["Capacity", `${s.capacity_per_day} pieces a day`], ["Area", (s.service_provinces ?? []).join(", ") || "All Canada"]]} />)}
           </Card>
+          {money && <Card title="Statements">
+            {statements.length === 0 ? <p className="font-body text-sm">None yet. Each month's statement is made on the 2nd of the next month.</p> : <ul className="font-body text-sm flex flex-col gap-1">{statements.map((x) => <li key={x.id}><Link className="underline" href={`/staff/print-shops/${s.id}/statements/${x.id}`}>{x.period_start.slice(0, 7)}</Link>: earned {cad(x.earned_cents)}, charges {cad(x.charges_cents)}, paid {cad(x.paid_cents)}</li>)}</ul>}
+            <div className="mt-3"><Act action="shop_statement_make" label="Make this month's statement so far" tone="plain" fields={{ shop_id: s.id, month: new Date().toISOString().slice(0, 10) }} done="Made. It is in the list." /></div>
+          </Card>}
           <Card title="Jobs">
             {s.jobs.length === 0 ? <p className="font-body text-sm">No jobs yet.</p> : <ul className="font-body text-sm flex flex-col gap-1">{s.jobs.map((j) => <li key={j.id}><Link href={`/staff/fulfilment/${j.id}`} className="underline">{j.number}</Link> {JOB_STATUS[j.status] ?? j.status}, {j.quantity} pieces, {cad(j.payout_cents)} <span className="text-brand-black/70">{when(j.created_at)}</span></li>)}</ul>}
           </Card>
