@@ -129,6 +129,11 @@ The number comes from the record. If the box says there is no mobile number, add
 - A closed lead (won, lost, spam) or a finished order cannot be texted.
 - A customer who replied STOP still gets texts about an open order, and never gets offers.
 
+## Phone alerts and customer updates {#alerts}
+1. In the Zillions app, open the staff home page and press **Turn alerts on** under Alerts on this phone. Choose the topics: new leads, orders, hot visitors, urgent alerts. **Send a test alert** checks it works.
+2. Customers get every update by email and in their account, as an app alert, and by text only for urgent ones (proof waiting, payment failed, quote ending, new sign-in). If a customer asks about a text, the same words are on their updates page.
+3. A customer who asks to delete their account makes a to-do for Support ("Account deletion asked"). Finish their open orders first, then remove the account within 30 days.
+
 ## Artwork proofs {#proofs}
 Who: Production, Support and Admin send proofs; the customer approves them.
 

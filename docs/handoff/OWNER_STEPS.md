@@ -31,3 +31,10 @@ One line each, the exact button. Nothing below blocks the build; each one switch
 16. Google Cloud console > APIs and Services > Credentials > **Create OAuth client** (Web application), redirect address `https://zillions.ink/admin/seo/callback`, and enable the Search Console API. Then in the site: Admin > Search > **Connect Google Search Console**.
 17. Shopify import: after step 1 (new token), Shopify admin > Products > **Export** is not needed; we read the store once with the new token. Tell us when the token is rotated and we run the import (a dry run first, you see the counts).
 18. Break-glass admin: nothing to click. On the first deploy we set it up and hand you the password and the authenticator line (see `docs/guides/admin-break-glass.md`).
+
+## Added with R2b (apps)
+
+19. App Store Connect: **New App** "Zillions", bundle id `ink.zillions.app`; Play Console: **Create app** "Zillions: custom merch", package `ink.zillions.app`. Then add the keys as GitHub secrets: the list is in `docs/apps/publish.md` sections 1, 2 and 4 (laptop needed).
+20. Firebase: create the project Zillions, add both apps, upload the APNs key, and put the service account JSON in the server env file as `FCM_SERVICE_ACCOUNT` (`docs/apps/publish.md` section 3). Until then phone alerts wait in their queue.
+21. Server env file: `APP_APPLE_TEAM_ID` (Apple Team ID) and `APP_ANDROID_CERT_SHA256` (Play signing fingerprints) turn on links that open the app.
+22. Urgent texts to customers: nothing to click. On by default (Admin > Settings > notify); they leave through the hub once the shared line is connected there.

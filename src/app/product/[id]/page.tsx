@@ -11,6 +11,7 @@ import { dynamicMeta, fit } from "@/lib/pages";
 import { SITE, METHOD_LABEL } from "@/lib/site-seo";
 import { priceLine } from "@/lib/pricing/line";
 import type { Product, ProductPrintArea } from "@/types/database";
+import { ShareButton } from "@/features/app-shell/ShareButton";
 
 interface Props { params: Promise<{ id: string }> }
 type Loaded = { product: Product; print_areas: ProductPrintArea[] } | null;
@@ -46,6 +47,7 @@ export default async function ProductPage({ params }: Props) {
         <Crumbs trail={trail} />
         <h1 className="font-display text-4xl sm:text-5xl tracking-widest">Custom {product.name}</h1>
         <p className="font-body text-brand-black/70 max-w-3xl mt-2">{product.description}</p>
+        <div className="mt-3"><ShareButton title={`Custom ${product.name}`} path={path} /></div>
       </div>
       <EditorLoader product={product} printAreas={print_areas} />
     </StorefrontLayout>

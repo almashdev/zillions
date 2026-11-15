@@ -13,12 +13,13 @@ export const metadata: Metadata = privateMeta("Your orders");
 export default async function AccountOrders() {
   const me = await currentCustomer();
   if (!me) redirect("/account/login?next=/account/orders");
-  const orders = await call<Order[]>("customer_orders", me.id, null);
+  const [orders, notices] = await Promise.all([call<Order[]>("customer_orders", me.id, null), call<{ unread: number }>("customer_notices", me.id, 1)]);
   return (
     <StorefrontLayout>
       <div className="max-w-4xl mx-auto px-4 sm:px-6 lg:px-8 py-10">
         <p className="label-red mb-2">{me.email}</p>
         <h1 className="font-display text-5xl tracking-widest mb-8">Your orders</h1>
+        <p className="font-body mb-6"><Link href="/account/updates" className="underline hover:text-brand-red">{notices.unread ? `You have ${notices.unread} new ${notices.unread === 1 ? "update" : "updates"}` : "All updates and phone alerts"}</Link></p>
         {orders.length === 0 ? (
           <p className="font-body">You have no orders yet. <Link href="/catalog" className="underline hover:text-brand-red">Browse the catalogue</Link> to start one.</p>
         ) : (
