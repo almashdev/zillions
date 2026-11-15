@@ -85,6 +85,38 @@ export const TEMPLATES: Record<string, Template> = {
         { kind: 'table', rows: [['Order', s(v.order_number)], ['Ships to', s(v.ship_to)], ...(s(v.expected_to) ? [['Expected delivery', `${s(v.expected_from)} to ${s(v.expected_to)}`] as [string, string]] : [])] },
         p('We check your artwork before printing. If anything needs your attention we will email you first.'), button('Follow your order', orderLink(v, c))] })
   },
+  customer_order_in_production: {
+    trigger: 'Staff start production on an order', category: 'transactional',
+    build: (v, c) => ({ subject: `Order ${s(v.order_number)} is in production`, preheader: 'Your merch is being made now.',
+      blocks: [h('Your order is in production'), p(hi(v)), p(`Order ${s(v.order_number)} is on the production floor. Your approved artwork is being printed or stitched now.`),
+        ...(s(v.expected_to) ? [p(`Expected delivery: ${s(v.expected_from)} to ${s(v.expected_to)}.`)] : []), button('Follow your order', orderLink(v, c))] })
+  },
+  customer_order_shipped: {
+    trigger: 'Staff mark an order shipped', category: 'transactional',
+    build: (v, c) => ({ subject: `Order ${s(v.order_number)} has shipped`, preheader: 'Your merch is on its way.',
+      blocks: [h('Your order is on its way'), p(hi(v)), p(`Order ${s(v.order_number)} has left our shop and is on its way to ${s(v.ship_to, 'you')}.`),
+        { kind: 'table', rows: [['Order', s(v.order_number)], ...(s(v.tracking) ? [['Tracking', s(v.tracking)] as [string, string]] : []), ...(s(v.expected_to) ? [['Expected delivery', `${s(v.expected_from)} to ${s(v.expected_to)}`] as [string, string]] : [])] },
+        button('Follow your order', orderLink(v, c)), note('Something not right when it arrives? Reply within 14 days with a photo and we will make it right.')] })
+  },
+  customer_order_delivered: {
+    trigger: 'Staff mark an order delivered', category: 'transactional',
+    build: (v, c) => ({ subject: `Order ${s(v.order_number)} was delivered`, preheader: 'We hope it looks great. Tell us how we did.',
+      blocks: [h('Your order was delivered'), p(hi(v)), p(`Order ${s(v.order_number)} was delivered. We hope your merch looks as good as the proof.`),
+        p('A short review helps other teams choose with confidence. Reply to this email with a line or two, and a photo if you have one.'),
+        button('See your order', orderLink(v, c)), note('If anything arrived misprinted or damaged, reply within 14 days with a photo and we will reprint it.')] })
+  },
+  customer_order_cancelled: {
+    trigger: 'Staff cancel an order', category: 'transactional',
+    build: (v, c) => ({ subject: `Order ${s(v.order_number)} was cancelled`, preheader: 'Any payment is refunded to your card.',
+      blocks: [h('Your order was cancelled'), p(hi(v)), p(`Order ${s(v.order_number)} was cancelled. Any payment for it is refunded to the card you used, and you get a separate email when the refund is sent.`),
+        button('See your order', orderLink(v, c)), note('Did not expect this? Reply to this email and a person on the team will help.')] })
+  },
+  customer_order_refunded: {
+    trigger: 'The payment provider records a full refund of an order', category: 'transactional',
+    build: (v, c) => ({ subject: `Refund for order ${s(v.order_number)}`, preheader: 'Your refund is on its way to your card.',
+      blocks: [h('Your refund is on its way'), p(hi(v)), p(`We refunded ${s(v.refunded, s(v.total))} for order ${s(v.order_number)} to the card you used. Banks usually show it within 5 to 10 business days.`),
+        button('See your order', orderLink(v, c))] })
+  },
   customer_game_code: {
     trigger: 'A discount game prize is claimed', category: 'transactional',
     build: (v, c) => ({ subject: 'Your Zillions discount code', preheader: `${s(v.prize)}. Valid until ${s(v.expires)}.`,
