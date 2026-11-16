@@ -319,6 +319,13 @@ try {
     const lpdf = await get('/staff/accounting/export?view=tb&format=pdf');
     check('the trial balance PDF downloads for an admin', lpdf.status === 200 && (await lpdf.text()).startsWith('%PDF-'));
     check('the ledger export is closed to visitors', [302, 303, 307, 404].includes((await fetch(`${BASE}/staff/accounting/export?view=tb&format=csv`, { redirect: 'manual' })).status));
+    // ---- the fee audit the deploy prints, behind the tick secret
+    const fees = await fetch(`${BASE}/api/ops/fee-audit`, { headers: { authorization: `Bearer ${TICK}` } });
+    check('the fee audit answers the deploy with one line', fees.status === 200 && /orders checked/.test((await fees.json()).line ?? ''), String(fees.status));
+    check('the fee audit is closed without the secret', (await fetch(`${BASE}/api/ops/fee-audit`)).status === 404);
+    check('Money shows the fee check', (await (await get('/staff/money')).text()).includes('Fee check'));
+    // ---- rewards: the Admin page and a customer's page
+    check('the Rewards admin page opens', (await (await get('/admin/rewards')).text()).includes('Ways to earn'));
     // ---- investors (off by default) and the company model
     check('the Investors page opens for an admin and says it is off', (await (await get('/staff/investors')).text()).includes('Investors are off'));
     const model = await get('/staff/money/model');
@@ -349,6 +356,7 @@ try {
   // ---- customer account: sign-in link by email, then their orders
   check('asking for a sign-in link always answers ok', (await (await post('/api/account/signin', { email: 'ora@example.test' })).json()).ok === true);
   check('account pages need a sign-in', [302, 303, 307].includes((await fetch(`${BASE}/account/orders`, { redirect: 'manual' })).status));
+  check('the rewards page needs a sign-in', [302, 303, 307].includes((await fetch(`${BASE}/account/rewards`, { redirect: 'manual' })).status));
   check('a problem report and a quality check photo need a sign-in', (await fetch(`${BASE}/api/account/claim`, { method: 'POST', body: new FormData(), headers: { origin: BASE, 'sec-fetch-site': 'same-origin' } })).status === 401
     && (await fetch(`${BASE}/api/shop/qc`, { method: 'POST', body: new FormData(), headers: { origin: BASE, 'sec-fetch-site': 'same-origin' } })).status === 401);
   check('an invalid sign-in link is refused', /expired=1/.test((await fetch(`${BASE}/account/verify?t=${'a'.repeat(43)}`, { redirect: 'manual' })).headers.get('location') ?? ''));

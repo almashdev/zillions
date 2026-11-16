@@ -537,6 +537,37 @@ export const TEMPLATES: Record<string, Template> = {
       blocks: [h('Commissions to pay'), p('Some partners have approved commissions above the least we pay at once. Send each by bank transfer or e-transfer, then record it on the partner\'s page.'),
         button('Open Partners', `${c.origin}/staff/partners`)] })
   },
+  customer_rewards_earned: {
+    trigger: 'A Zillions order is delivered and earns Rewards points', category: 'transactional',
+    build: (v, c) => ({ subject: `You earned ${s(String(v.points ?? ''))} points`, preheader: `You have ${s(String(v.balance ?? ''))} points to use.`,
+      blocks: [h('Points added'), p(`Hi ${s(v.name, 'there')},`), p(`Order ${s(v.order_number)} earned ${s(String(v.points ?? ''))} Zillions Rewards points. You have ${s(String(v.balance ?? ''))} points to use.`),
+        button('See your rewards', `${c.origin}/account/rewards`), note('500 points make a $5 code for your next order.')] })
+  },
+  customer_rewards_tier_up: {
+    trigger: 'A customer reaches a higher Rewards tier', category: 'transactional',
+    build: (v, c) => ({ subject: `Welcome to ${s(v.tier)}`, preheader: s(v.perks),
+      blocks: [h(`You reached ${s(v.tier)}`), p(`Hi ${s(v.name, 'there')},`), p(`Thank you for ordering with us. You are now ${s(v.tier)} in Zillions Rewards. Your perks: ${s(v.perks)}.`),
+        button('See your rewards', `${c.origin}/account/rewards`)] })
+  },
+  customer_rewards_code: {
+    trigger: 'A customer turns points into a code', category: 'transactional',
+    build: (v, c) => ({ subject: `Your code for ${s(v.amount)} off`, preheader: `Use ${s(v.code)} at checkout within ${s(String(v.days ?? ''))} days.`,
+      blocks: [h('Your rewards code'), p(`Hi ${s(v.name, 'there')},`), p(`Enter ${s(v.code)} at checkout to take ${s(v.amount)} off your order. It works for ${s(String(v.days ?? ''))} days with the email of your account.`),
+        button('Start an order', `${c.origin}/catalog`), note('Changed your mind? Give the code back on your rewards page and the points return.')] })
+  },
+  customer_rewards_birthday: {
+    trigger: 'Daily: a customer\'s birthday', category: 'transactional',
+    build: (v, c) => ({ subject: 'Happy birthday from Zillions', preheader: Number(v.pct ?? 0) > 0 ? `${s(String(v.pct))}% off orders this week.` : 'A little gift from us.',
+      blocks: [h('Happy birthday'), p(`Hi ${s(v.name, 'there')},`), p(Number(v.points ?? 0) > 0 ? `We added ${s(String(v.points))} points to your account.` : 'Everyone at Zillions wishes you a great day.'),
+        ...(Number(v.pct ?? 0) > 0 ? [p(`As a thank-you for your tier, orders you place within ${s(String(v.days ?? 7))} days of today get ${s(String(v.pct))}% off the products at checkout.`)] : []),
+        button('See your rewards', `${c.origin}/account/rewards`)] })
+  },
+  customer_rewards_expiring: {
+    trigger: 'Daily: a customer\'s points end in 30 days', category: 'transactional',
+    build: (v, c) => ({ subject: `Your ${s(String(v.points ?? ''))} points end soon`, preheader: `Use them before ${s(v.until)}.`,
+      blocks: [h('Your points end soon'), p(`Hi ${s(v.name, 'there')},`), p(`Your ${s(String(v.points ?? ''))} Zillions Rewards points end on ${s(v.until)}. An order or a code before then keeps them.`),
+        button('Use my points', `${c.origin}/account/rewards`)] })
+  },
   staff_ledger_statement: {
     trigger: 'Monthly (the day in Settings, ledger): last month\'s statement from the books, to each Finance person', category: 'staff',
     build: (v, c) => ({ subject: `The books for ${s(v.month)}: net income ${s(v.net)}`, preheader: `Revenue ${s(v.revenue)}, expenses ${s(v.expenses)}, GST/HST net tax ${s(v.net_tax)}.`,

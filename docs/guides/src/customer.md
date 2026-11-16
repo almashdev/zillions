@@ -49,6 +49,16 @@ sort: 10
 3. On a phone, the Zillions app sends the same updates as alerts. On your updates page in the app press **Turn alerts on**, then choose the topics you want. **App lock** asks for Face ID or your fingerprint when the app opens.
 4. To close your account, press **Delete my account** on the same page. Changed your mind? Press **Keep my account**.
 
+## Zillions Rewards {#rewards}
+> blurb: Points on every order, codes for checkout, and birthday and holiday discounts.
+
+Every delivered order earns a point for each dollar of products (before tax and shipping), and your first order earns 100 more. Open **Zillions Rewards** from your orders page to see your tier, your points and your history.
+
+- **Use your points**: 500 points or more, in hundreds, make a code worth $1 for each 100 points. Enter it at checkout with the email of your account within 90 days. **Give it back** returns the points if you change your mind.
+- **Tiers** count the points earned in the last 12 months: Member, Gold (1,000), Platinum (5,000) and Black (20,000). Using points never lowers your tier.
+- **Your birthday**: save it once and get 100 points on the day. Platinum gets 10% and Black 20% off the products of orders placed within 7 days either side of your birthday, or around an Ontario holiday (3 days either side). The birthday and holiday discounts never add up with each other or with a promo code: checkout uses the bigger one.
+- Points end after 12 months without an order. We email you a month before.
+
 ## Report a problem with an order {#report}
 > blurb: A misprint, damage or missing pieces, fixed fast.
 

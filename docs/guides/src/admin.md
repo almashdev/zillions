@@ -106,6 +106,10 @@ The invoice setting holds the legal name, address, GST/HST number, the e-Transfe
 
 In **Settings**, the `fulfilment` group holds the routing and payout rules (purchase orders on payment or after the proof, hold days before a payout, hours before an unconfirmed purchase order makes a To-do, the backlog limit, the grace days before a job is late). The `white_label` group holds the platform fee for new stores, the markup limits and the domain target.
 
+## Rewards {#rewards}
+
+**Rewards** (Admin) runs Zillions Rewards. Each tier has its name, the points it needs in 12 months, its birthday and holiday discount (Platinum 10%, Black 20% to start) and its perks; press **Save** under a tier. **Ways to earn** switches the first order and birthday points on or off and sets their points. **Add or take points** needs the customer's email and a reason the customer sees. The programme's numbers (points per dollar, code value, smallest redeem, code days, expiry, the birthday window of 7 days and the holiday window of 3 days) are the `rewards` setting. Store orders never earn points. The birthday or holiday discount and a promo code never add up: checkout uses the bigger one.
+
 ## If something goes wrong {#trouble}
 > kind: reference
 

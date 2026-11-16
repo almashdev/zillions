@@ -84,3 +84,7 @@ jobs:
           curl -fsS "https://${{ vars.PUBLIC_HOST }}/api/health" | tee health.json
           node -e 'const h=require("./health.json");if(!h.ok||h.version!=="${{ github.sha }}"||h.schema!==h.db_schema)process.exit(1)' \
             || { ssh -i ~/.ssh/id "deploy-zillions@${{ vars.DEPLOY_HOST }}" almash rollback zillions; exit 1; }
+      - name: Fee audit (one annotation, never fails the deploy)
+        if: ${{ (inputs.action || 'deploy') == 'deploy' }}
+        env: { TICK_SECRET: "${{ secrets.TICK_SECRET }}", PUBLIC_HOST: "${{ vars.PUBLIC_HOST }}" }
+        run: bash scripts/deploy/fee-audit.sh
