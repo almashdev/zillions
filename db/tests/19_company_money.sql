@@ -27,10 +27,10 @@ begin
 
   -- expenses: Finance and Admin only, checked, by category and ledger account
   perform test.throws('Sales cannot read the money', format('select app.door(%L, ''aal2'', ''staff_read'', ''money'', ''{}'')', sal), 'Finance and Admin');
-  perform test.throws('Sales cannot add an expense', format('select app.door(%L, ''aal2'', ''staff_do'', ''expense_add'', %L)', sal, jsonb_build_object('spent_on', current_date, 'category', 'software', 'amount', '10', 'vendor', 'Tool Co')), 'Finance and Admin');
-  perform test.throws('an amount is in dollars', format('select app.door(%L, ''aal2'', ''staff_do'', ''expense_add'', %L)', fin, jsonb_build_object('spent_on', current_date, 'category', 'software', 'amount', 'ten', 'vendor', 'Tool Co')), 'in dollars');
+  perform test.throws('Sales cannot add an expense', format('select app.door(%L, ''aal2'', ''staff_do'', ''expense_add'', %L)', sal, jsonb_build_object('spent_on', (now() at time zone 'America/Toronto')::date, 'category', 'software', 'amount', '10', 'vendor', 'Tool Co')), 'Finance and Admin');
+  perform test.throws('an amount is in dollars', format('select app.door(%L, ''aal2'', ''staff_do'', ''expense_add'', %L)', fin, jsonb_build_object('spent_on', (now() at time zone 'America/Toronto')::date, 'category', 'software', 'amount', 'ten', 'vendor', 'Tool Co')), 'in dollars');
   perform test.throws('no expense in the future', format('select app.door(%L, ''aal2'', ''staff_do'', ''expense_add'', %L)', fin, jsonb_build_object('spent_on', current_date + 3, 'category', 'software', 'amount', '10', 'vendor', 'Tool Co')), 'not in the future');
-  perform test.throws('a category is needed', format('select app.door(%L, ''aal2'', ''staff_do'', ''expense_add'', %L)', fin, jsonb_build_object('spent_on', current_date, 'category', 'nope', 'amount', '10', 'vendor', 'Tool Co')), 'Choose a category');
+  perform test.throws('a category is needed', format('select app.door(%L, ''aal2'', ''staff_do'', ''expense_add'', %L)', fin, jsonb_build_object('spent_on', (now() at time zone 'America/Toronto')::date, 'category', 'nope', 'amount', '10', 'vendor', 'Tool Co')), 'Choose a category');
   r := app.door(fin, 'aal2', 'staff_do', 'expense_add', jsonb_build_object('spent_on', v_last + 3, 'category', 'software', 'amount', '49.95', 'vendor', 'Design Tool Co', 'note', 'Monthly plan'));
   v_id := (r ->> 'id')::uuid;
   perform test.eq('the expense is kept in cents', (select amount_cents from zil.expenses where id = v_id), 4995::bigint);

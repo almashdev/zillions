@@ -235,6 +235,12 @@ To add an expense, fill in the date paid, the category, the amount in dollars an
 
 On an order's page, **Download the customer's invoice (PDF)** gives the same invoice the customer gets. On an order's page, a paid order shows the refund the settings suggest if the customer cancels now: all of it before production, half during production, nothing once shipped. A printing fault is a problem report instead.
 
+### Company model and investors
+
+**Company model** (on Money) shows the actual months from the company statement, a five-year forecast and the pro forma by year. Blank assumptions use the last complete month; an Admin types new ones and presses **Save the assumptions**. **Download the model (Excel)** gives the same run as a workbook.
+
+**Investors** (Finance and Admin) is the register. It stays off until an Admin sets Settings, investors, enabled to true. An Admin adds an investor (they get their private page link by email), adds an investment as a draft and presses **Send the agreement to sign**. Once it is signed, Finance gets a To-do: on the day the money arrives, fill in the day and the transfer reference and press **Record the money received**; the lockup runs from that day. Each month's Return is added on its own; Returns to pay are listed at the top with **Record the payment**. The investor's page shows their investments, every Return, the yearly statements, the live model, search traction and the return calculator.
+
 ### Stores
 
 **Stores** lists the print shops' own branded stores with their sales. Orders placed in a store go to that store's shop. Every store has its free address; an own domain is a monthly plan the shop pays by card. The Domain column says whether the domain is served and where its plan stands (paid, stopped to the month end, payment failed and in grace, ended, or included free).

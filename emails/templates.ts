@@ -485,6 +485,52 @@ export const TEMPLATES: Record<string, Template> = {
         note('For your safety we never email the key itself. Your Zillions contact gives it to you once; keep it on your server, never in a web page. If it leaks, tell us and we revoke it at once.'),
         button('See our products', `${c.origin}/catalog`)] })
   },
+  investor_welcome: {
+    trigger: 'An Admin adds an investor or sends a new private page link', category: 'transactional',
+    build: (v, c) => ({ subject: 'Your Zillions investor page', preheader: 'Your investments, Returns and statements in one place.',
+      blocks: [h('Welcome to Zillions'), p(`Hi ${s(v.investor_name, 'there')},`), p('Your private investor page shows each investment, every Return as it is earned, your yearly statements and the company model as the books close.'),
+        p('Keep this link to yourself: it opens without a password. Ask us for a new one at any time.'), button('Open your investor page', `${c.origin}/investor/${s(v.portal_token)}`)] })
+  },
+  investor_agreement: {
+    trigger: 'An Admin sends an investment agreement to sign', category: 'transactional',
+    build: (v, c) => ({ subject: `Your Zillions investment agreement ${s(v.number)}`, preheader: `For ${s(v.amount)}. Read it and sign by typing your name.`,
+      blocks: [h('Your agreement is ready'), p(`Hi ${s(v.investor_name, 'there')},`), p(`Here is the agreement for investment ${s(v.number)} of ${s(v.amount)}. Read it through and sign it by typing your full name. The link works for 30 days.`),
+        button('Read and sign', `${c.origin}/investor/sign/${s(v.sign_token)}`), note('Once it is signed, send the money by bank transfer. The Investment Date is the day it arrives.')] })
+  },
+  investor_agreement_signed: {
+    trigger: 'An investor signs the investment agreement', category: 'transactional',
+    build: (v) => ({ subject: `Signed: Zillions investment ${s(v.number)}`, preheader: 'Thank you. The next step is the transfer.',
+      blocks: [h('Thank you for signing'), p(`Hi ${s(v.investor_name, 'there')},`), p(`Your agreement for investment ${s(v.number)} of ${s(v.amount)} is signed. A signed copy is kept with your investment.`),
+        p('Send the money by bank transfer as agreed. We email you the day it arrives, with the date your lockup ends.')] })
+  },
+  investor_investment_received: {
+    trigger: 'Finance records the money of an investment as received', category: 'transactional',
+    build: (v, c) => ({ subject: `We received your investment ${s(v.number)}`, preheader: `${s(v.amount)} received on ${s(v.invested_on)}.`,
+      blocks: [h('Money received'), p(`Hi ${s(v.investor_name, 'there')},`), { kind: 'table', rows: [['Investment', s(v.number)], ['Amount', s(v.amount)], ['Investment Date', s(v.invested_on)], ['Lockup ends', s(v.lockup_end)]] },
+        p('Returns start from the end of the lockup. Your investor page shows each one as it is earned.'), button('Open Zillions', `${c.origin}/`)] })
+  },
+  investor_return_paid: {
+    trigger: 'Finance records a paid Return', category: 'transactional',
+    build: (v) => ({ subject: `Your Zillions Return for ${s(v.month)} is paid`, preheader: `${s(v.amount)} sent, reference ${s(v.reference)}.`,
+      blocks: [h('Return paid'), p(`Hi ${s(v.investor_name, 'there')},`), { kind: 'table', rows: [['Investment', s(v.number)], ['Month', s(v.month)], ['Amount', s(v.amount)], ['Reference', s(v.reference)]] },
+        p('It shows on your investor page and in your yearly statement.')] })
+  },
+  investor_year_statement: {
+    trigger: 'January 2: each investor with an investment in the year before', category: 'transactional',
+    build: (v) => ({ subject: `Your Zillions statement for ${s(String(v.year ?? ''))}`, preheader: 'Download it from your investor page.',
+      blocks: [h('Your yearly statement'), p(`Hi ${s(v.investor_name, 'there')},`), p(`Your statement for ${s(String(v.year ?? ''))} is ready on your investor page: the Invested Amount at the start and end of the year, every Return, and what was paid and reinvested.`),
+        note('Keep it with your tax papers.')] })
+  },
+  staff_investment_signed: {
+    trigger: 'An investor signs an investment agreement', category: 'staff',
+    build: (v, c) => ({ subject: `Investment ${s(v.number)} is signed`, preheader: `${s(v.investor_name)}, ${s(v.amount)}. Record the money when it arrives.`,
+      blocks: [h('Agreement signed'), p(`${s(v.investor_name)} signed investment ${s(v.number)} for ${s(v.amount)}. Record the money on their page the day it arrives.`), button('Open the investor', `${c.origin}/staff/investors/${s(v.investor_id)}`)] })
+  },
+  staff_investor_returns_due: {
+    trigger: 'Daily: investor Returns due to pay in the next 3 days', category: 'staff',
+    build: (v, c) => ({ subject: 'Investor Returns are due to pay', preheader: `${s(String(v.count ?? ''))} Returns, ${s(v.amount)}.`,
+      blocks: [h('Returns to pay'), p(`${s(String(v.count ?? ''))} investor Returns (${s(v.amount)}) are due in the next 3 days. Send each by bank transfer, then record it.`), button('Open Investors', `${c.origin}/staff/investors`)] })
+  },
   staff_commissions_due: {
     trigger: 'Partner commissions are approved and ready to pay (weekly)', category: 'staff',
     build: (v, c) => ({ subject: 'Partner commissions are ready to pay', preheader: 'Pay them from each partner\'s page.',

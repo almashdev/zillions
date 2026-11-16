@@ -52,7 +52,7 @@ export default async function Money({ searchParams }: { searchParams: Promise<{ 
               </table>
             </div>
             <p className="font-body text-sm mt-3">In {cad(d.statement.in_cents)}, out {cad(d.statement.out_cents)}, net {cad(d.statement.in_cents - d.statement.out_cents)}. The money in includes {cad(d.statement.tax_cents)} of sales tax owed to the tax offices. This is cash for the month, not profit.</p>
-            <p className="font-body text-sm mt-3 flex flex-wrap gap-4"><a className="underline" download href={`/staff/money/export?month=${month}`}>Statement CSV</a><a className="underline" download href={`/staff/money/export?month=${month}&what=expenses`}>Expenses CSV</a><a className="underline" download href={`/staff/money/pdf?month=${month}`}>Statement PDF</a></p>
+            <p className="font-body text-sm mt-3 flex flex-wrap gap-4"><a className="underline" download href={`/staff/money/export?month=${month}`}>Statement CSV</a><a className="underline" download href={`/staff/money/export?month=${month}&what=expenses`}>Expenses CSV</a><a className="underline" download href={`/staff/money/pdf?month=${month}`}>Statement PDF</a><Link className="underline" href="/staff/money/model">Company model</Link></p>
             {(staff.role === "admin") && d.status !== "final" && month < monthOf(new Date()) && <div className="mt-4"><Act action="statement_finalise" label="Finalise this month" fields={{ month }} done="Final. The month takes no more expenses." /></div>}
           </Card>
           <Card title="Expenses">

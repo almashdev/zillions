@@ -308,6 +308,19 @@ try {
     const pdf = await get(`/staff/money/pdf?month=${new Date().toISOString().slice(0, 8)}01`);
     check('the statement PDF downloads for an admin', pdf.status === 200 && (await pdf.text()).startsWith('%PDF-1.4'));
     check('the money export is closed to visitors', [302, 303, 307, 404].includes((await fetch(`${BASE}/staff/money/export?month=2026-01-01`, { redirect: 'manual' })).status));
+    // ---- investors (off by default) and the company model
+    check('the Investors page opens for an admin and says it is off', (await (await get('/staff/investors')).text()).includes('Investors are off'));
+    const model = await get('/staff/money/model');
+    check('the company model opens for an admin', model.status === 200 && (await model.text()).includes('Pro forma by model year'));
+    const xl = await get('/staff/money/model/excel');
+    check('the model downloads as Excel', xl.status === 200 && (xl.headers.get('content-type') ?? '').includes('spreadsheetml') && new Uint8Array(await xl.arrayBuffer())[0] === 0x50);
+    dbo(`update zil.settings set value = value || '{"enabled": true}' where key = 'investors'`);
+    dbo(`insert into zil.investors (name, email, portal_sha256) values ('Ivy Smoke', 'ivy.smoke@example.test', encode(sha256('smoke-investor-key-0123456789'::bytea), 'hex'))`);
+    const inv = await fetch(`${BASE}/investor/smoke-investor-key-0123456789`);
+    check('an investor page opens by its key, private', inv.status === 200 && /noindex/.test(await inv.text()));
+    check('a wrong investor key is not found', (await fetch(`${BASE}/investor/not-a-real-investor-key-000`)).status === 404);
+    dbo(`update zil.settings set value = value || '{"enabled": false}' where key = 'investors'`);
+    check('the investor page closes with the switch', (await fetch(`${BASE}/investor/smoke-investor-key-0123456789`)).status === 404);
     const pub = await fetch(`${BASE}/partners`);
     check('the public partner page is indexable', pub.status === 200 && !/noindex/.test(pub.headers.get('x-robots-tag') ?? '') && (await pub.text()).includes('Become a Zillions partner'));
     const pa = await fetch(`${BASE}/api/lead`, { method: 'POST', headers: { 'content-type': 'application/json', origin: BASE, 'sec-fetch-site': 'same-origin', 'x-forwarded-for': '203.0.113.77' },
