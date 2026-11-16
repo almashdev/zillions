@@ -2,8 +2,8 @@
 
 import { useState } from "react";
 
-/** Sign the partner agreement by typing your name (an electronic signature of the exact text shown). */
-export function SignAgreement({ token, content, signer, consentText }: { token: string; content: string; signer: string; consentText: string }) {
+/** Sign an agreement (a print shop's, an investor's) by typing your name (an electronic signature of the exact text shown). */
+export function SignAgreement({ token, content, signer, consentText, doneText = "Signed. Thank you. A signed copy is kept with your shop and we email you a confirmation." }: { token: string; content: string; signer: string; consentText: string; doneText?: string }) {
   const [name, setName] = useState("");
   const [consent, setConsent] = useState(false);
   const [msg, setMsg] = useState<{ ok: boolean; text: string } | null>(null);
@@ -16,7 +16,7 @@ export function SignAgreement({ token, content, signer, consentText }: { token: 
     try {
       const res = await fetch("/api/sign", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ token, name, consent, content }) });
       const d = (await res.json().catch(() => ({}))) as { ok?: boolean; message?: string };
-      setMsg(d.ok ? { ok: true, text: "Signed. Thank you. A signed copy is kept with your shop and we email you a confirmation." } : { ok: false, text: d.message ?? "We could not send this. Try again in a minute." });
+      setMsg(d.ok ? { ok: true, text: doneText } : { ok: false, text: d.message ?? "We could not send this. Try again in a minute." });
     } catch { setMsg({ ok: false, text: "You seem to be offline. Check your connection and try again." }); }
     setBusy(false);
   }
