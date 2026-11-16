@@ -14,6 +14,7 @@ export interface MoneyView {
   statement: { lines: Line[]; in_cents: number; out_cents: number; tax_cents: number };
   reconcile: { orders_checked: number; order_mismatches: Array<{ number: string; id: string; paid_cents: number; payments_cents: number; refunded_cents: number; refunds_cents: number }>; unlinked_payments: number; failed_payouts: number;
     payout_lines: number; payout_unmatched: Array<{ balance_txn: string; category: string; gross_cents: number; paid_out_on: string; intent_ref: string | null }>; payout_fee_cents: number; payout_files: Array<{ name: string; lines: number; at: string }> };
+  fee_check: { orders_checked: number; problems: Array<{ kind: string; ref: string; detail: string }> };
   expenses: Array<{ id: string; spent_on: string; category: string; gl: string; amount_cents: number; vendor: string; note: string | null }>;
   categories: Array<{ slug: string; label: string; gl: string }>; accounts: Array<{ code: string; name: string }>; months: Array<{ month: string; status: string }>;
 }
@@ -84,6 +85,10 @@ export default async function Money({ searchParams }: { searchParams: Promise<{ 
               <li>{r.unlinked_payments === 0 ? "No payment from the provider is waiting for its order." : <><Badge s="failed">{r.unlinked_payments}</Badge> payments from the provider have no order yet.</>}</li>
               <li>{r.failed_payouts === 0 ? "No print shop payout has failed." : <><Badge s="failed">{r.failed_payouts}</Badge> print shop payouts failed: <Link href="/staff/payouts" className="underline">open Payouts</Link>.</>}</li>
             </ul>
+          </Card>
+          <Card title="Fee check" tone={d.fee_check.problems.length ? "next" : undefined}>
+            <p className="font-body text-sm mb-2" data-testid="fee-check">{d.fee_check.orders_checked} orders paid this month checked against the tax rates, the shipping rule, the print shop payouts, the partner commission rates and the expected card fee. The same check prints on every deploy.</p>
+            {d.fee_check.problems.length === 0 ? <Badge s="ok">every fee matches its rule</Badge> : <ul className="font-body text-sm flex flex-col gap-1">{d.fee_check.problems.slice(0, 30).map((x, i) => <li key={i}><Badge s="failed">{x.kind.replace("_", " ")}</Badge> {x.ref}: {x.detail}</li>)}</ul>}
           </Card>
           <Card title="Payout files" tone={r.payout_unmatched.length ? "next" : undefined}>
             <p className="font-body text-sm mb-2">Import the card provider's itemized payout report for the month (Reports, Payout reconciliation, Itemized, CSV). Each charge and refund is tied to its payment; the fees go on 6400.</p>

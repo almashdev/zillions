@@ -1,5 +1,30 @@
 [
   {
+    "id": "r7",
+    "title": "Release R7, part 1: fee audit at deploy",
+    "date": "2026-11-16",
+    "summary": "Built 2026-11-16. Checked locally (no CI run and no deploy). Schema marker 0052. Change record: docs/changes/2026-11-16-0052_fee_audit.md.",
+    "points": [
+      "Money shows a Fee check for the month: tax at the province's rates, shipping, discounts, print shop payouts against their jobs, partner commissions against their rate and card fees against the...",
+      "Each production deploy prints the fee check of last month and this month as one annotation; it never stops the deploy. Owner step: add the server's TICK_SECRET to the repository secrets as...",
+      "Card fees above 4% plus 30 cents are flagged (setting fee_audit)."
+    ]
+  },
+  {
+    "id": "r5",
+    "title": "Release R5, part 1: Zillions Rewards",
+    "date": "2026-11-16",
+    "summary": "Built 2026-11-16. Checked locally (no CI run and no deploy). Schema marker 0051. Change record: docs/changes/2026-11-16-0050_rewards.md.",
+    "points": [
+      "Zillions Rewards (from Your orders): a point for every dollar of products on delivered orders, 100 more for the first order and on the birthday. 500 points make a $5 code for checkout. Tiers by...",
+      "Platinum gets 10% and Black 20% off the products of orders placed within 7 days of their birthday or around an Ontario holiday. The two never add up, and never add up with a promo code: checkout...",
+      "Rewards: tiers, their discount and perks, ways to earn, points added or taken with a reason, members and the latest movements.",
+      "1 point a dollar of products, 100 points = $1, at least 500, codes last 90 days, points end after 12 months without an order.",
+      "Tiers: Gold 1,000, Platinum 5,000, Black 20,000 points in 12 months. The holiday window is the Ontario statutory holiday and 3 days either side.",
+      "Store orders (print shop stores) earn no points and get no birthday or holiday discount."
+    ]
+  },
+  {
     "id": "r4",
     "title": "Release R4, part 1: the fulfilment chain and print shop stores",
     "date": "2026-11-15",
