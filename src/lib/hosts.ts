@@ -7,4 +7,4 @@ export function isRootHost(host: string, rootDomain: string): boolean {
 }
 
 /** Pages of the Zillions brand itself. A print shop store answers 404 for them: its visitors never see Zillions. */
-export const ZILLIONS_ONLY = /^\/(about|faq|blog|services|for-print-shops|print-shops|careers|cost|custom|shipping|bundles|shop|po|partner|partners|partner-feed|partner-widget|r|staff|admin|sso|app|guides|og|llms\.txt|indexnow\.txt|sitemap\.xml)(\/|$)/;
+export const ZILLIONS_ONLY = /^\/(about|faq|blog|services|for-print-shops|print-shops|careers|cost|custom|shipping|bundles|shop|po|partner|partners|partner-feed|partner-widget|r|investor|staff|admin|sso|app|guides|og|llms\.txt|indexnow\.txt|sitemap\.xml)(\/|$)/;
