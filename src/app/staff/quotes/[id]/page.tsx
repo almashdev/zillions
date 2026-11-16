@@ -19,7 +19,7 @@ export default async function StaffQuote({ params }: { params: Promise<{ id: str
   const open = q.status === "draft" || q.status === "sent";
   return (
     <>
-      <Live topics={["quotes"]} />
+      <Live topics={["quotes", "orders"]} />
       <p className="font-body text-sm mb-3"><Link href="/staff/quotes" className="underline">All quotes</Link>{q.lead_id && <> · <Link href={`/staff/leads/${q.lead_id}`} className="underline">The lead</Link></>}</p>
       <PageHead title={`Quote ${q.number}`} kicker={<Badge s={q.status} />} purpose={`${q.customer_name}, ${q.email}${q.phone ? `, ${q.phone}` : ""}`}>
         {/* one form for both states, so its answer ("Sent...") stays on screen when the page refreshes to the sent state */}

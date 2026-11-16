@@ -65,13 +65,14 @@ export function QuoteAnswer({ token, name, provinces, payOnly = false }: { token
           <label className="block"><span className={lab}>Province</span><select className={field} name="province" autoComplete="address-level1" value={f.province} onChange={set("province")}>{provinces.map((p) => <option key={p.code} value={p.code}>{p.name}</option>)}</select></label>
           <label className="block"><span className={lab}>Postal code</span><input className={field} name="postal_code" autoComplete="postal-code" value={f.postal_code} onChange={set("postal_code")} /></label>
         </div>
-        <dl className="font-body text-sm border border-brand-grey-dark p-4 max-w-sm" aria-live="polite">
-          {totals ? (<>
+        {/* a dl holds only dt and dd pairs: the hint before a province is chosen is a paragraph (axe definition-list) */}
+        <div className="font-body text-sm border border-brand-grey-dark p-4 max-w-sm" aria-live="polite">
+          {totals ? (<dl>
             <div className="flex justify-between py-1"><dt>Shipping</dt><dd>{totals.shipping_cents === 0 ? "Free" : cad(totals.shipping_cents)}</dd></div>
             <div className="flex justify-between py-1"><dt>Tax</dt><dd>{cad(totals.tax_cents)}</dd></div>
             <div className="flex justify-between py-1 border-t border-brand-black font-semibold"><dt>Total to pay</dt><dd>{cad(totals.total_cents)}</dd></div>
-          </>) : <div>Choose a province to see shipping, tax and the total.</div>}
-        </dl>
+          </dl>) : <p>Choose a province to see shipping, tax and the total.</p>}
+        </div>
         <Problems result={declining ? null : result} />
         <div className="flex flex-wrap gap-3 items-center">
           <button type="submit" disabled={busy} className={primary}>{busy ? "Opening the payment page" : "Approve and pay"}</button>

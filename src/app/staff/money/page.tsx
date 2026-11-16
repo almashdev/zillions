@@ -52,7 +52,7 @@ export default async function Money({ searchParams }: { searchParams: Promise<{ 
               </table>
             </div>
             <p className="font-body text-sm mt-3">In {cad(d.statement.in_cents)}, out {cad(d.statement.out_cents)}, net {cad(d.statement.in_cents - d.statement.out_cents)}. The money in includes {cad(d.statement.tax_cents)} of sales tax owed to the tax offices. This is cash for the month, not profit.</p>
-            <p className="font-body text-sm mt-3 flex flex-wrap gap-4"><a className="underline" download href={`/staff/money/export?month=${month}`}>Statement CSV</a><a className="underline" download href={`/staff/money/export?month=${month}&what=expenses`}>Expenses CSV</a><a className="underline" download href={`/staff/money/pdf?month=${month}`}>Statement PDF</a><Link className="underline" href="/staff/money/model">Company model</Link></p>
+            <p className="font-body text-sm mt-3 flex flex-wrap gap-4"><a className="underline" download href={`/staff/money/export?month=${month}`}>Statement CSV</a><a className="underline" download href={`/staff/money/export?month=${month}&what=expenses`}>Expenses CSV</a><a className="underline" download href={`/staff/money/pdf?month=${month}`}>Statement PDF</a><Link className="underline" href="/staff/money/model">Company model</Link><Link className="underline" href="/staff/accounting">Accounting</Link></p>
             {(staff.role === "admin") && d.status !== "final" && month < monthOf(new Date()) && <div className="mt-4"><Act action="statement_finalise" label="Finalise this month" fields={{ month }} done="Final. The month takes no more expenses." /></div>}
           </Card>
           <Card title="Expenses">
@@ -60,6 +60,7 @@ export default async function Money({ searchParams }: { searchParams: Promise<{ 
               <label className="font-body text-sm">Date paid<br /><input name="spent_on" type="date" required className={input} /></label>
               <label className="font-body text-sm">Category<br /><select name="category" className={input}>{d.categories.map((c) => <option key={c.slug} value={c.slug}>{c.label} ({c.gl})</option>)}</select></label>
               <label className="font-body text-sm">Amount in dollars<br /><input name="amount" inputMode="decimal" required placeholder="49.95" className={`${input} w-28`} /></label>
+              <label className="font-body text-sm">GST/HST inside (optional)<br /><input name="tax" inputMode="decimal" placeholder="5.75" className={`${input} w-28`} /></label>
               <label className="font-body text-sm">Paid to<br /><input name="vendor" required maxLength={120} className={input} /></label>
               <label className="font-body text-sm">Note (optional)<br /><input name="note" maxLength={300} className={input} /></label>
             </Act>}
