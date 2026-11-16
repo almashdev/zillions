@@ -289,6 +289,20 @@ try {
     check('staff download the invoice copy, in the store name for a store order', sinv.status === 200 && (await sinv.text()).startsWith('%PDF-1.4'));
     const shopRef = await fetch(`${BASE}/shop/referrals`, { redirect: 'manual' });
     check('the shop referrals page needs a sign-in', [302, 303, 307].includes(shopRef.status));
+    // ---- reseller channel: feed and widget by the partner code, the API by a key (hash only in the database)
+    dbo(`update zil.partners set status = 'active' where code = 'smokeclub'`);
+    const feed = await fetch(`${BASE}/partner-feed/smokeclub`);
+    const feedBody = feed.status === 200 ? await feed.json() : {};
+    check('the partner feed lists products with the partner link', feedBody.ok === true && feedBody.count > 0 && String(feedBody.products?.[0]?.url ?? '').includes('/r/smokeclub?to=/product/'), String(feed.status));
+    const widget = await fetch(`${BASE}/partner-widget/smokeclub`);
+    check('the partner widget may be framed by any site and is not indexed', widget.status === 200 && /frame-ancestors \*/.test(widget.headers.get('content-security-policy') ?? '') && /noindex/.test(widget.headers.get('x-robots-tag') ?? '') && (await widget.text()).includes('/r/smokeclub?to='));
+    check('another page may not be framed', /frame-ancestors 'none'/.test((await fetch(`${BASE}/partners`)).headers.get('content-security-policy') ?? ''));
+    check('an unknown partner has no feed', (await fetch(`${BASE}/partner-feed/nobody-here`)).status === 404);
+    dbo(`insert into zil.channel_keys (partner_id, label, key_sha256, key_hint) select id, 'Smoke', encode(sha256('zch_smoke_channel_key_0123456789'::bytea), 'hex'), '6789' from zil.partners where code = 'smokeclub'`);
+    const api = await fetch(`${BASE}/api/channel/v1/products`, { headers: { authorization: 'Bearer zch_smoke_channel_key_0123456789' } });
+    check('the channel API reads the catalogue with a key', api.status === 200 && (await api.json()).count > 0, String(api.status));
+    check('the channel API needs a key', (await fetch(`${BASE}/api/channel/v1/products`)).status === 401 && (await fetch(`${BASE}/api/channel/v1/products`, { headers: { authorization: 'Bearer zch_not_a_real_key_000000000' } })).status === 401);
+    check('the Partners page opens for an admin with the channel', (await (await get(`/staff/partners/${dbo(`select id from zil.partners where code = 'smokeclub'`)}`)).text()).includes('Reseller channel'));
     const csv = await get(`/staff/money/export?month=${new Date().toISOString().slice(0, 8)}01`);
     check('the statement CSV downloads for an admin', csv.status === 200 && (csv.headers.get('content-type') ?? '').startsWith('text/csv') && (await csv.text()).startsWith('account,line'));
     const pdf = await get(`/staff/money/pdf?month=${new Date().toISOString().slice(0, 8)}01`);
