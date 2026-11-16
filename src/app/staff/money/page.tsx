@@ -4,6 +4,7 @@ import { Act } from "@/features/staff/Act";
 import { Badge, Card, PageHead } from "@/features/staff/kit";
 import { needStaff, read } from "@/features/staff/need";
 import { cad } from "@/features/orders/OrderSummary";
+import { PayoutFileImport } from "@/features/money/PayoutFileImport";
 
 export const metadata = { title: "Money" };
 export const dynamic = "force-dynamic";
@@ -11,7 +12,8 @@ export interface Line { gl: string; label: string; side: "in" | "out" | "tax"; c
 export interface MoneyView {
   month: string; status: "live" | "draft" | "final"; finalised_at: string | null;
   statement: { lines: Line[]; in_cents: number; out_cents: number; tax_cents: number };
-  reconcile: { orders_checked: number; order_mismatches: Array<{ number: string; id: string; paid_cents: number; payments_cents: number; refunded_cents: number; refunds_cents: number }>; unlinked_payments: number; failed_payouts: number };
+  reconcile: { orders_checked: number; order_mismatches: Array<{ number: string; id: string; paid_cents: number; payments_cents: number; refunded_cents: number; refunds_cents: number }>; unlinked_payments: number; failed_payouts: number;
+    payout_lines: number; payout_unmatched: Array<{ balance_txn: string; category: string; gross_cents: number; paid_out_on: string; intent_ref: string | null }>; payout_fee_cents: number; payout_files: Array<{ name: string; lines: number; at: string }> };
   expenses: Array<{ id: string; spent_on: string; category: string; gl: string; amount_cents: number; vendor: string; note: string | null }>;
   categories: Array<{ slug: string; label: string; gl: string }>; accounts: Array<{ code: string; name: string }>; months: Array<{ month: string; status: string }>;
 }
@@ -81,6 +83,16 @@ export default async function Money({ searchParams }: { searchParams: Promise<{ 
               <li>{r.unlinked_payments === 0 ? "No payment from the provider is waiting for its order." : <><Badge s="failed">{r.unlinked_payments}</Badge> payments from the provider have no order yet.</>}</li>
               <li>{r.failed_payouts === 0 ? "No print shop payout has failed." : <><Badge s="failed">{r.failed_payouts}</Badge> print shop payouts failed: <Link href="/staff/payouts" className="underline">open Payouts</Link>.</>}</li>
             </ul>
+          </Card>
+          <Card title="Payout files" tone={r.payout_unmatched.length ? "next" : undefined}>
+            <p className="font-body text-sm mb-2">Import the card provider's itemized payout report for the month (Reports, Payout reconciliation, Itemized, CSV). Each charge and refund is tied to its payment; the fees go on 6400.</p>
+            <ul className="font-body text-sm flex flex-col gap-2 mb-3" data-testid="payout-checks">
+              <li>{r.payout_lines === 0 ? "No payout file lines for this month yet." : `${r.payout_lines} lines this month, ${cad(r.payout_fee_cents)} in fees.`}</li>
+              {r.payout_lines > 0 && <li>{r.payout_unmatched.length === 0 ? <Badge s="ok">every charge and refund ties to a payment</Badge> : <><Badge s="failed">{r.payout_unmatched.length} do not tie</Badge>{" "}
+                {r.payout_unmatched.slice(0, 20).map((u) => <span key={u.balance_txn} className="block">{u.paid_out_on} {u.category} {cad(u.gross_cents)} {u.intent_ref ?? u.balance_txn}</span>)}</>}</li>}
+            </ul>
+            <PayoutFileImport />
+            {r.payout_files.length > 0 && <p className="font-body text-xs mt-3">Last imported: {r.payout_files.map((f) => `${f.name} (${f.lines} lines)`).join(", ")}</p>}
           </Card>
           <Card title="Ledger accounts">
             <ul className="font-body text-sm">{d.accounts.map((a) => <li key={a.code}>{a.code} {a.name}</li>)}</ul>

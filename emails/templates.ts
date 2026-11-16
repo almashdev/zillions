@@ -477,6 +477,14 @@ export const TEMPLATES: Record<string, Template> = {
         p('Send it by bank transfer or e-Transfer, then record the reference on the shop\'s page. The shop gets an email when you do.'),
         button('Open the shop', `${c.origin}/staff/print-shops/${s(v.shop_id)}`), note('A To-do is open for Finance until it is paid.')] })
   },
+  partner_channel_key: {
+    trigger: 'Finance makes a channel API key for a reseller partner', category: 'transactional',
+    build: (v, c) => ({ subject: 'Your Zillions channel key is ready', preheader: `Key "${s(v.label)}" ending ${s(v.hint)}.`,
+      blocks: [h('Channel key made'), p(`Hi ${s(v.partner_name, 'there')},`), p(`We made the channel key "${s(v.label)}" (ending ${s(v.hint)}) for you. It reads our catalogue and prices, and every product link in it credits your partner link.`),
+        { kind: 'table', rows: [['Products', `${c.origin}/api/channel/v1/products`], ['Header', 'Authorization: Bearer <your key>']] },
+        note('For your safety we never email the key itself. Your Zillions contact gives it to you once; keep it on your server, never in a web page. If it leaks, tell us and we revoke it at once.'),
+        button('See our products', `${c.origin}/catalog`)] })
+  },
   staff_commissions_due: {
     trigger: 'Partner commissions are approved and ready to pay (weekly)', category: 'staff',
     build: (v, c) => ({ subject: 'Partner commissions are ready to pay', preheader: 'Pay them from each partner\'s page.',
