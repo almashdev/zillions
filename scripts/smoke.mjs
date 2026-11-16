@@ -308,6 +308,17 @@ try {
     const pdf = await get(`/staff/money/pdf?month=${new Date().toISOString().slice(0, 8)}01`);
     check('the statement PDF downloads for an admin', pdf.status === 200 && (await pdf.text()).startsWith('%PDF-1.4'));
     check('the money export is closed to visitors', [302, 303, 307, 404].includes((await fetch(`${BASE}/staff/money/export?month=2026-01-01`, { redirect: 'manual' })).status));
+    // ---- the books: the sweep posts the smoke orders, the page and the exports read them
+    dbo(`select app.ledger_job()`);
+    check('the ledger posted the paid smoke orders, balanced', Number(dbo(`select count(*) from zil.journal where kind = 'payment'`)) > 0
+      && dbo(`select count(*) from (select journal_id from zil.journal_lines group by 1 having sum(debit_cents) <> sum(credit_cents)) x`) === '0');
+    check('the Accounting page shows the trial balance', (await (await get('/staff/accounting')).text()).includes('Trial balance'));
+    check('the GST/HST return shows the CRA lines', (await (await get('/staff/accounting?view=tax')).text()).includes('Net tax'));
+    const lcsv = await get('/staff/accounting/export?view=pl&format=csv');
+    check('the P&L CSV downloads for an admin', lcsv.status === 200 && (await lcsv.text()).startsWith('Revenue\nAccount,Name,Amount'));
+    const lpdf = await get('/staff/accounting/export?view=tb&format=pdf');
+    check('the trial balance PDF downloads for an admin', lpdf.status === 200 && (await lpdf.text()).startsWith('%PDF-'));
+    check('the ledger export is closed to visitors', [302, 303, 307, 404].includes((await fetch(`${BASE}/staff/accounting/export?view=tb&format=csv`, { redirect: 'manual' })).status));
     // ---- investors (off by default) and the company model
     check('the Investors page opens for an admin and says it is off', (await (await get('/staff/investors')).text()).includes('Investors are off'));
     const model = await get('/staff/money/model');
