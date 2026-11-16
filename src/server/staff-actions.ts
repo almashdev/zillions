@@ -14,7 +14,7 @@ type Kind = "staff_do" | "ops_do" | "admin_do";
 const ALLOWED: Record<string, Kind> = { order_note: "staff_do", order_status: "ops_do", lead_assign: "staff_do", lead_note: "staff_do", lead_status: "staff_do", alert_read: "staff_do", text_send: "staff_do", quote_send: "staff_do", quote_withdraw: "staff_do", setting_set: "admin_do", gsc_disconnect: "admin_do",
   fulfilment_act: "ops_do", shop_payout_hold: "staff_do", print_shop_status: "admin_do", provider_save: "admin_do", store_set: "admin_do", claim_act: "staff_do", print_shop_ask: "admin_do", partner_pay: "staff_do", shop_statement_make: "staff_do",
   expense_add: "staff_do", expense_remove: "staff_do", statement_finalise: "admin_do", shop_referral_pay: "staff_do", channel_key_revoke: "staff_do", partner_feed_set: "staff_do",
-  investment_add: "admin_do", investment_received: "staff_do", investor_return_pay: "staff_do", investment_close: "admin_do" };
+  investment_add: "admin_do", investment_received: "staff_do", investor_return_pay: "staff_do", investment_close: "admin_do", ledger_entry: "staff_do", ledger_period: "staff_do" };
 
 export async function doorAction(_prev: ActionState, form: FormData): Promise<ActionState> {
   const staff = await currentStaff();

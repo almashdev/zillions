@@ -536,6 +536,14 @@ export const TEMPLATES: Record<string, Template> = {
     build: (v, c) => ({ subject: 'Partner commissions are ready to pay', preheader: 'Pay them from each partner\'s page.',
       blocks: [h('Commissions to pay'), p('Some partners have approved commissions above the least we pay at once. Send each by bank transfer or e-transfer, then record it on the partner\'s page.'),
         button('Open Partners', `${c.origin}/staff/partners`)] })
+  },
+  staff_ledger_statement: {
+    trigger: 'Monthly (the day in Settings, ledger): last month\'s statement from the books, to each Finance person', category: 'staff',
+    build: (v, c) => ({ subject: `The books for ${s(v.month)}: net income ${s(v.net)}`, preheader: `Revenue ${s(v.revenue)}, expenses ${s(v.expenses)}, GST/HST net tax ${s(v.net_tax)}.`,
+      blocks: [h(`The books for ${s(v.month)}`), p(`Revenue ${s(v.revenue)}, expenses ${s(v.expenses)}, net income ${s(v.net)}.`),
+        p(`GST/HST net tax for the month (line 109): ${s(v.net_tax)}. Payouts owed to print shops, partners and investors today: ${s(v.owed)}.`),
+        p(Number(v.problems ?? 0) > 0 ? `${s(String(v.problems))} money events could not be posted yet. Fix them from the To-do list before closing the month.` : 'Every money event is posted.'),
+        button('Open Accounting', `${c.origin}/staff/accounting?view=pl&from=${s(v.from)}&to=${s(v.to)}`), note('Check the bank and card provider statements, then close the month on the Manual entries view. The CSV and PDF are on the same page for the accountant.')] })
   }
 };
 
