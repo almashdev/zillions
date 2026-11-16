@@ -35,3 +35,18 @@ describe("customer invoice", () => {
     expect(Buffer.from(invoicePdf(base)).subarray(0, 8).toString("latin1")).toBe("%PDF-1.4");
   });
 });
+
+import { payoutLinesFromCsv } from "@/lib/csv";
+describe("payout report import", () => {
+  test("the itemized payout report is read in cents", () => {
+    const csv = "balance_transaction_id,created,automatic_payout_id,automatic_payout_effective_at,reporting_category,gross,fee,net,payment_intent_id,charge_id\n" +
+      "txn_1,2026-11-02 10:00:00,po_1,2026-11-04 00:00:00,charge,480.25,14.23,466.02,pi_1,ch_1\ntxn_2,2026-11-03 10:00:00,po_1,2026-11-04 00:00:00,refund,-50.00,0.00,-50.00,pi_1,ch_1\n";
+    const r = payoutLinesFromCsv(csv);
+    expect(r.problem).toBeUndefined();
+    expect(r.rows[0]).toMatchObject({ balance_txn: "txn_1", paid_out_on: "2026-11-04", category: "charge", gross_cents: "48025", fee_cents: "1423", net_cents: "46602", intent_ref: "pi_1" });
+    expect(r.rows[1]!.gross_cents).toBe("-5000");
+  });
+  test("another file is refused in plain words", () => {
+    expect(payoutLinesFromCsv("style,color\nA,B").problem).toMatch(/itemized payout report/);
+  });
+});

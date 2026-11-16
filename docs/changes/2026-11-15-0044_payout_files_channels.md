@@ -1,0 +1,9 @@
+# 0044: payout files in the reconciliation, reseller feed, widget and channel API
+
+Migration `db/migrations/0044_payout_files_channels.sql` (guides in `0045_learn_content.sql`), DB test `db/tests/21_payout_files_channels.sql`, unit tests in `tests/unit/invoice.test.ts`, smoke checks for the feed, widget and API. Follows BUILD_PLAN R4 rows "Reconciliation" (the provider's payout files), "Partner widget and feed", "Channel API for distribution partners" and "Channel partners (distribution)", from the reference platform's reconciliation, partner feed and channel API (its 2304), adapted to resellers of Zillions products.
+
+| Part | What changed |
+| --- | --- |
+| Payout files | `zil.payout_files`, `zil.payout_lines` (one row per balance transaction, never twice). `staff_do payout_file_import` (Finance and Admin) from the itemized payout report (`payoutLinesFromCsv`, amounts in cents); `app.payout_line_match` ties a charge or refund to its payment by payment intent and amount. `app.reconcile` gains `payout_lines`, `payout_unmatched`, `payout_fee_cents`, `payout_files`; `app.statement_lines` puts the fees on 6400. Card on **Money** |
+| Feed and widget | `zil.partners.feed_on`; `app.channel_products`, `app.partner_feed` (active partner, feed on). `/partner-feed/<code>` (JSON, any origin, 5 minutes), `/partner-widget/<code>` (HTML without scripts, the only page that may be framed: `frame-ancestors *`). Both noindex, closed in robots, Zillions host only. `staff_do partner_feed_set` |
+| Channel API | `zil.channel_keys` (hash, last 4 characters, uses, revoked). Key made on the server (`zch_` + 24 random bytes), shown once; `staff_do channel_key_make` (at most 5 active, email `partner_channel_key` without the key), `channel_key_revoke`, `staff_read channel_keys`. `/api/channel/v1/products` and `/products/<slug>`: bearer key, 120 reads a minute per caller, 401 or 429 in plain words. Calls in `docs/channel-api.md` |
