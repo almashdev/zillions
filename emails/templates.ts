@@ -559,6 +559,7 @@ export const TEMPLATES: Record<string, Template> = {
     trigger: 'Daily: a customer\'s birthday', category: 'transactional',
     build: (v, c) => ({ subject: 'Happy birthday from Zillions', preheader: Number(v.pct ?? 0) > 0 ? `${s(String(v.pct))}% off orders this week.` : 'A little gift from us.',
       blocks: [h('Happy birthday'), p(`Hi ${s(v.name, 'there')},`), p(Number(v.points ?? 0) > 0 ? `We added ${s(String(v.points))} points to your account.` : 'Everyone at Zillions wishes you a great day.'),
+        ...(s(v.code) ? [p(`Here is ${s(v.credit)} off your next order, our gift. Enter this code at checkout within ${s(String(v.credit_days ?? 30))} days:`), { kind: 'code', text: s(v.code) } as Block] : []),
         ...(Number(v.pct ?? 0) > 0 ? [p(`As a thank-you for your tier, orders you place within ${s(String(v.days ?? 7))} days of today get ${s(String(v.pct))}% off the products at checkout.`)] : []),
         button('See your rewards', `${c.origin}/account/rewards`)] })
   },
@@ -575,6 +576,98 @@ export const TEMPLATES: Record<string, Template> = {
         p(`GST/HST net tax for the month (line 109): ${s(v.net_tax)}. Payouts owed to print shops, partners and investors today: ${s(v.owed)}.`),
         p(Number(v.problems ?? 0) > 0 ? `${s(String(v.problems))} money events could not be posted yet. Fix them from the To-do list before closing the month.` : 'Every money event is posted.'),
         button('Open Accounting', `${c.origin}/staff/accounting?view=pl&from=${s(v.from)}&to=${s(v.to)}`), note('Check the bank and card provider statements, then close the month on the Manual entries view. The CSV and PDF are on the same page for the accountant.')] })
+  },
+  // ---------------------------------------------------------------- release 48 port
+  account_alerts_stopped: {
+    trigger: 'A person\'s last phone stopped taking alerts', category: 'transactional',
+    build: (v, c) => ({ subject: 'Phone alerts from Zillions stopped', preheader: 'Open the app and turn alerts on again to keep getting them.',
+      blocks: [h('Phone alerts stopped'), p(hi(v)), p('Your phone stopped taking our alerts. This happens when the app is removed or alerts are switched off in the phone settings.'),
+        p('To get them again, open the Zillions app and turn alerts on when it asks. Until then every update still comes by email and shows in your account.'), button('See your updates', `${c.origin}/account/updates`)] })
+  },
+  account_terms_updated: {
+    trigger: 'An Admin publishes new terms for one kind of person', category: 'transactional',
+    build: (v, c) => ({ subject: 'We have updated our terms', preheader: 'What changed, in a sentence or two.',
+      blocks: [h('We have updated our terms'), p('Here is what changed:'), p(s(v.summary)), p('The next time you sign in we ask you to agree with one click. Nothing else changes for your orders or your account.'),
+        button('Read the terms', `${c.origin}/terms`), note('Questions about the change? Reply to this email.')] })
+  },
+  notify_digest: {
+    trigger: 'Daily or weekly, for a person who chose a digest: the emails held since the last one', category: 'transactional',
+    build: (v, c) => {
+      const items = (Array.isArray(v.items) ? (v.items as Array<{ template?: string; vars?: V }>) : []).map((i) => {
+        const t = i.template ? TEMPLATES[i.template] : undefined;
+        if (!t) return null;
+        try { const e = t.build(i.vars ?? {}, c); return { subject: e.subject, preheader: e.preheader, link: e.blocks.find((b) => b.kind === 'button')?.href }; } catch { return null; }
+      }).filter((x): x is { subject: string; preheader: string; link: string | undefined } => x !== null);
+      return { subject: `Your Zillions ${s(v.cadence) === 'weekly' ? 'weekly' : 'daily'} update: ${items.length} ${items.length === 1 ? 'item' : 'items'}`, preheader: items.map((i) => i.subject).slice(0, 3).join('. '),
+        blocks: [h(s(v.cadence) === 'weekly' ? 'Your week at Zillions' : 'Your day at Zillions'), ...items.flatMap((i) => [p(`${i.subject}. ${i.preheader}`), ...(i.link ? [note(`Open: ${i.link}`)] : [])]),
+          button('Open your account', `${c.origin}/account/updates`), note('Receipts, security notices and anything urgent still come at once.')] };
+    }
+  },
+  customer_rewards_kit: {
+    trigger: 'A customer redeems points for a merch kit', category: 'transactional',
+    build: (v, c) => ({ subject: `Your ${s(v.kit, 'kit')} is on its way`, preheader: `We took ${s(String(v.points))} points. It ships within a few days.`,
+      blocks: [h('Your kit is on its way'), p(`Hi ${s(v.name, 'there')},`), p(`We took ${s(String(v.points))} points for your ${s(v.kit, 'kit')} and will mail it to the address you gave within a few business days.`),
+        p(`You have ${s(String(v.balance ?? 0))} points left.`), button('See your rewards', `${c.origin}/account/rewards`)] })
+  },
+  shop_data_check: {
+    trigger: 'Staff remind a print shop of open account details', category: 'transactional',
+    build: (v, c) => ({ subject: 'A few details to fix on your Zillions print shop account', preheader: 'Each takes a minute in your portal.',
+      blocks: [h('Details to fix'), p(`Hi ${s(v.shop, 'there')},`), p('These are open on your print shop account:'),
+        ...(Array.isArray(v.items) ? (v.items as unknown[]).map((i) => p(`- ${s(i)}`)) : []), p('Open your portal: each one is shown with where to fix it. Jobs and payouts wait on the ones marked as needed.'),
+        button('Open the print shop portal', `${c.origin}/shop`)] })
+  },
+  staff_suspended: {
+    trigger: 'A staff member is suspended (days without the portal, or by an Admin)', category: 'staff',
+    build: (v, c) => ({ subject: 'Your Zillions staff access is paused', preheader: 'Ask for it back in one step.',
+      blocks: [h('Your access is paused'), p(hi(v)), p(s(v.reason) ? `An Admin paused your staff access: ${s(v.reason)}` : `You did not open the staff portal for ${s(String(v.days ?? 5))} days, so your access was paused to keep the accounts safe.`),
+        p('To come back, open the page below, say in a few words why you were away, and an Admin restores your access.'), button('Ask for access back', `${c.origin}/staff-restore`)] })
+  },
+  staff_restore_requested: {
+    trigger: 'A suspended staff member asks for access back', category: 'staff',
+    build: (v, c) => ({ subject: `${s(v.name, 'A staff member')} asks for access back`, preheader: s(v.note).slice(0, 120),
+      blocks: [h('Access request'), p(`${s(v.name, 'A staff member')} asks for staff access back.`), p(`Their note: ${s(v.note)}`), button('Open Staff access', `${c.origin}/admin/staff-access`)] })
+  },
+  staff_restored: {
+    trigger: 'An Admin restores a suspended staff member', category: 'staff',
+    build: (v, c) => ({ subject: 'Your Zillions staff access is back', preheader: 'Sign in as usual.',
+      blocks: [h('Welcome back'), p(hi(v)), p('Your staff access is restored. Sign in as usual. Open the portal at least once every few days to keep it.'), button('Open the staff portal', `${c.origin}/staff`)] })
+  },
+  staff_agreement_signed: {
+    trigger: 'A staff member signs the staff agreement', category: 'staff',
+    build: (v, c) => ({ subject: 'Your signed Zillions staff agreement', preheader: `Signed ${s(v.signed)}. Keep this email for your records.`,
+      blocks: [h('Agreement signed'), p(hi(v)), p(`You signed version ${s(String(v.version ?? 1))} of the Zillions staff agreement on ${s(v.signed)} as ${s(v.name)}${v.contractor === true ? ', as a contractor' : ''}.`),
+        p('You can read it again at any time in the staff portal. The academy and your work chats are open now.'), button('Read the agreement', `${c.origin}/staff/agreement`)] })
+  },
+  staff_academy_reminder: {
+    trigger: 'Daily: a staff member with an unfinished academy path (or an unsigned agreement) on a reminder day', category: 'staff',
+    build: (v, c) => ({ subject: v.agreement === true ? 'Sign your Zillions staff agreement' : 'Finish your Zillions academy path', preheader: v.agreement === true ? 'The agreement comes first, then the academy opens.' : 'A few short lessons are left.',
+      blocks: [h(v.agreement === true ? 'Your agreement is waiting' : 'Your training is waiting'), p(hi(v)),
+        p(v.agreement === true ? 'Before the academy and the work chats open, please read and sign the staff agreement. It takes five minutes.' : 'Your academy path is not finished yet. Each lesson is short, and the quiz at the end can be taken again.'),
+        button(v.agreement === true ? 'Read and sign' : 'Open the academy', `${c.origin}${v.agreement === true ? '/staff/agreement' : '/staff/academy'}`)] })
+  },
+  staff_social_plan_ready: {
+    trigger: 'Monthly (the plan day in Settings, social): next month\'s content plan was written', category: 'staff',
+    build: (v, c) => ({ subject: `The ${s(v.month)} content plan is ready to approve`, preheader: `${s(String(v.posts))} posts wait for approval. Nothing goes out unapproved.`,
+      blocks: [h('Content plan ready'), p(`The plan for ${s(v.month)} holds ${s(String(v.posts))} posts across the channels.`), p('Read each one, edit the words where needed, then approve or reject it. Only approved posts can be marked as posted.'),
+        button('Open the content calendar', `${c.origin}/staff/social`)] })
+  },
+  staff_dispute_due: {
+    trigger: 'A card dispute needs an answer in 7, 3 or 1 days', category: 'staff',
+    build: (v, c) => ({ subject: `Card dispute${s(v.order_number) ? ` on order ${s(v.order_number)}` : ''}: answer due ${s(v.due)}`, preheader: `${s(v.amount)} is disputed. The kit is ready to print.`,
+      blocks: [h('Card dispute to answer'), p(`${s(v.amount)} is disputed${s(v.order_number) ? ` on order ${s(v.order_number)}` : ''}. The answer is due ${s(v.due)} (${s(String(v.days))} ${Number(v.days) === 1 ? 'day' : 'days'} left).`),
+        p('The dispute kit holds the order, the approved proof, the quality check, the tracking and every email sent. Print it and send it to the card provider.'), button('Open Disputes', `${c.origin}/staff/disputes`)] })
+  },
+  staff_fee_evidence_needed: {
+    trigger: 'A charge to a print shop has no photo evidence', category: 'staff',
+    build: (v, c) => ({ subject: `Evidence needed for a charge to ${s(v.shop, 'a print shop')}`, preheader: `${s(v.amount)} waits until a photo is on file.`,
+      blocks: [h('Evidence needed'), p(`The charge of ${s(v.amount)} to ${s(v.shop, 'a print shop')} (${s(v.reason)}) has no photo. It is not taken from a payout until one is on file.`),
+        p('Ask for photos on the problem report, then press Check again. An Admin can let it through with a written reason.'), button('Open Evidence', `${c.origin}/staff/evidence`)] })
+  },
+  staff_text_line_paused: {
+    trigger: 'The shared text line is out of credits', category: 'staff',
+    build: (v, c) => ({ subject: 'The text line is out of credits', preheader: 'Texts fall back to their email until credits are added.',
+      blocks: [h('Texts are paused'), p('The shared text line answered that it is out of credits. Urgent texts fall back to their email, so nobody misses a notice.'),
+        p(`The line is tried again every ${s(String(v.minutes ?? 60))} minutes and resumes by itself once credits are added in the phone workspace.`), button('Open Server', `${c.origin}/admin/ops`)] })
   }
 };
 
