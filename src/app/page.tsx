@@ -1,3 +1,4 @@
+import { HeroMark } from "@/features/motion/HeroMark";
 import { forStore } from "@/server/store-meta";
 import Link from "next/link";
 import Image from "next/image";
@@ -107,6 +108,7 @@ export default async function HomePage() {
         <div className="absolute inset-0 bg-gradient-to-b from-brand-black/60 via-transparent to-brand-black/80 z-10" />
         <div className="relative z-20">
           <p className="label-red !text-brand-red-on-dark mb-4">Waterloo&apos;s Custom Merch House</p>
+          {tenant.is_platform && <HeroMark />}
           {tenant.is_platform ? (
             <h1 className="flex justify-center mb-6">
               <Image src="/zillions-logo-white.png" alt="" width={320} height={80} className="h-20 w-auto" priority />

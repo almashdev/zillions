@@ -3,6 +3,7 @@ import Link from "next/link";
 import { headers } from "next/headers";
 import { redirect } from "next/navigation";
 import { currentCustomer } from "@/server/session";
+import { AccountChecks, AccountTerms } from "@/features/r48/AccountPopups";
 import "@almash/kit/ui/tokens.css";
 import "@almash/kit/ui/ui-kit.css";
 import "@/features/staff/portal.css";
@@ -24,11 +25,13 @@ export default async function ShopLayout({ children }: { children: React.ReactNo
           <nav aria-label="Print shop portal" className="flex flex-wrap gap-x-5 gap-y-1 font-subheading text-sm uppercase tracking-widest">
             {nav.map(([href, label]) => <Link key={href} href={href} className="py-2 hover:text-brand-red" aria-current={path === href ? "page" : undefined}>{label}</Link>)}
             <Link href="/shop/guide" className="py-2 hover:text-brand-red">Guide</Link>
+            <Link href="/account/notifications" className="py-2 hover:text-brand-red">Notifications</Link>
           </nav>
           <form action="/api/account/signout" method="post" className="ml-auto flex items-center gap-3 font-body text-sm"><span>{me.email}</span><button className="underline py-2">Sign out</button></form>
         </div>
       </header>
-      <main className="ad zil-portal max-w-6xl mx-auto px-4 py-8">{children}</main>
+      <main className="ad zil-portal max-w-6xl mx-auto px-4 py-8"><AccountChecks only="shop" />{children}</main>
+      <AccountTerms />
     </div>
   );
 }

@@ -1,12 +1,12 @@
 import "server-only";
 import { redirect } from "next/navigation";
-import { currentStaff, door, type Staff } from "@/server/session";
+import { currentStaff, door, suspendedStaffId, type Staff } from "@/server/session";
 import { dayClock } from "@/lib/clock";
 
 /** The signed-in staff member, or a redirect to sign-in. */
 export async function needStaff(): Promise<Staff> {
   const s = await currentStaff();
-  if (!s) redirect("/sso/start");
+  if (!s) redirect((await suspendedStaffId()) ? "/staff-restore" : "/sso/start");
   return s;
 }
 /** A door read that answers null when the role may not read it (the page then says so in plain words). */

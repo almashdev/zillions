@@ -39,6 +39,9 @@ export { hubPost };
 /** The signed-in staff member, or null. Checked on every request: the session cookie's signature and age, the database's
  *  revoked list and active flag (a suspended person is refused at once), and the hub every 5 minutes (kit sso standing). */
 export const currentStaff = cache(readStaff);
+const suspended = cache((): { id: string | null } => ({ id: null }));
+/** The id of the person whose valid session is suspended, or null (read after currentStaff answered null). */
+export async function suspendedStaffId(): Promise<string | null> { await currentStaff(); return suspended().id; }
 async function readStaff(): Promise<Staff | null> {
   if (!env.sessionSecret) return null;
   const jar = await cookies();
@@ -46,8 +49,10 @@ async function readStaff(): Promise<Staff | null> {
   const opened = await open(jar.get(name)?.value, env.sessionSecret);
   if (!opened) return null;
   let s: StaffSession = opened;
-  const state = await call<{ active: boolean; revoked: boolean; role: string | null; name: string | null }>('staff_state', s.staff_id, s.sid);
+  const state = await call<{ active: boolean; revoked: boolean; role: string | null; name: string | null; suspended?: boolean }>('staff_state', s.staff_id, s.sid);
   if (!state.active) return null;
+  // suspended (days without the portal, or by an Admin): no portal, only the page that asks for access back
+  if (state.suspended) { suspended().id = s.staff_id; return null; }
   let st = standing(s, state.revoked);
   // a break-glass session exists because the hub is down: it is not checked there, lasts one hour, and is still ended
   // by the revoked list and the active flag above

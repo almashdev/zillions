@@ -29,6 +29,15 @@ export default async function StaffLead({ params }: { params: Promise<{ id: stri
       <p className="label-red mb-1">{KIND[l.kind] ?? l.kind}, {l.status}</p>
       <h1 className="font-display text-4xl tracking-widest mb-2">{l.name ?? "Lead"}</h1>
       <p className="font-body text-sm mb-6">{[l.email, l.phone].filter(Boolean).join(", ")}. Received {when(l.created_at)}. Owner: {l.owner_name ?? "nobody yet"}.</p>
+      <p className="font-body text-sm mb-4" data-testid="lead-source">Came from: <strong>{l.source_label ?? "Not recorded"}</strong>{l.source_detail?.campaign ? `, ${l.source_detail.campaign}` : ""}{l.source_detail?.term ? `, searched "${l.source_detail.term}"` : ""}{l.source_detail?.landing ? `. First page: ${l.source_detail.landing}` : ""}</p>
+      {l.repeat_of && l.status !== "merged" && (
+        <div className="bg-white border border-brand-grey-dark border-l-4 border-l-brand-red p-4 mb-6 font-body" data-testid="lead-repeat">
+          <p className="mb-2">This person already has an open lead: <Link href={`/staff/leads/${l.repeat_of}`} className="underline">{l.repeat_of_name ?? "open the first lead"}</Link>. Merge this request into it so one person follows up.</p>
+          <Act action="lead_merge" label="Merge into the first lead" fields={{ id: l.id }} done="Merged. Open the first lead to carry on." />
+        </div>
+      )}
+      {l.status === "merged" && l.repeat_of && <p className="font-body mb-6" role="status">This request was merged into <Link href={`/staff/leads/${l.repeat_of}`} className="underline">{l.repeat_of_name ?? "another lead"}</Link>.</p>}
+      {(l.repeats?.length ?? 0) > 0 && <p className="font-body text-sm mb-6">Repeat requests waiting to be merged: {l.repeats!.map((r, i) => <span key={r.id}>{i > 0 ? ", " : ""}<Link href={`/staff/leads/${r.id}`} className="underline">{when(r.at)}</Link></span>)}.</p>}
       <div className="grid grid-cols-1 lg:grid-cols-3 gap-8">
         <div className="lg:col-span-2 bg-white border border-brand-grey-dark p-5">
           {l.message && <p className="font-body whitespace-pre-line mb-4">{l.message}</p>}

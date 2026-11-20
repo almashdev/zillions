@@ -6,7 +6,9 @@ import { cad } from "@/features/orders/OrderSummary";
 
 export const metadata = { title: "Leads" };
 export interface Lead { id: string; created_at: string; kind: string; status: string; source: string; name: string | null; email: string | null; phone: string | null; message: string | null; detail: Record<string, unknown>;
-  owner_id: string | null; owner_name: string | null; last_contact_at: string | null; next_step: string | null; value_cents: number | null; notes?: Array<{ at: string; note: string; by: string | null }> }
+  owner_id: string | null; owner_name: string | null; last_contact_at: string | null; next_step: string | null; value_cents: number | null; notes?: Array<{ at: string; note: string; by: string | null }>;
+  source_label?: string | null; source_detail?: { source?: string; medium?: string; campaign?: string; term?: string; referrer?: string; landing?: string }; repeat_of?: string | null; repeat_of_name?: string | null;
+  repeats?: Array<{ id: string; at: string; kind: string; source_label: string | null }> }
 export const KIND: Record<string, string> = { quote: "Quote request", contact: "Contact", supplier: "Print shop", game: "Discount game", checkout: "Checkout" };
 const FILTERS = ["", "new", "contacted", "won", "lost"];
 
