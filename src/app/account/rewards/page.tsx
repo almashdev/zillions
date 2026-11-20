@@ -9,6 +9,8 @@ import { call } from "@/server/db";
 import { currentCustomer } from "@/server/session";
 import { privateMeta } from "@/lib/pages";
 import { rewardsBirthday, rewardsCancel, rewardsRedeem } from "@/server/rewards-actions";
+import { redeemKit } from "@/server/r48-actions";
+import { SelfForm } from "@/features/r48/SelfForm";
 
 export function generateMetadata(): Promise<Metadata> { return forStore(privateMeta("Your rewards")); }
 export const dynamic = "force-dynamic";
@@ -20,6 +22,7 @@ interface Rewards {
   rules: { cents_per_100: number; min_redeem: number; code_days: number; expire_months: number; birthday_window_days: number; holiday_window_days: number };
   birthday: string | null; codes: Array<{ code: string; value_cents: number; used: boolean; expires_at: string }>; history: Array<{ kind: string; points: number; label: string; at: string }>;
 }
+interface Kits { kits: Array<{ code: string; name: string; description: string; points: number }>; requests: Array<{ name: string; status: string; at: string }>; address: { line1?: string; city?: string; province?: string; postal_code?: string } | null }
 const input = "h-11 px-3 border border-brand-grey-dark font-body text-sm bg-white";
 
 // Zillions Rewards: the customer's tier, points, codes and history; points become a code for checkout. Platinum and
@@ -27,7 +30,7 @@ const input = "h-11 px-3 border border-brand-grey-dark font-body text-sm bg-whit
 export default async function AccountRewards() {
   const me = await currentCustomer();
   if (!me) redirect("/account/login?next=/account/rewards");
-  const r = await call<Rewards>("customer_rewards", me.id);
+  const [r, kits] = await Promise.all([call<Rewards>("customer_rewards", me.id), call<Kits>("customer_reward_kits", me.id)]);
   const open = r.codes.filter((c) => !c.used && new Date(c.expires_at) > new Date());
   return (
     <StorefrontLayout>
@@ -44,6 +47,22 @@ export default async function AccountRewards() {
           <ActionForm run={rewardsRedeem} label="Make a code"><label>Points<br /><input name="points" inputMode="numeric" required defaultValue={Math.floor(r.balance / 100) * 100 || r.rules.min_redeem} className={`${input} w-32`} /></label></ActionForm>
           {open.length > 0 && <ul className="mt-4 flex flex-col gap-2 font-body text-sm">{open.map((c) => <li key={c.code} className="flex flex-wrap items-center gap-3"><strong>{c.code}</strong> {cad(c.value_cents)} off, until {day(c.expires_at)}
             <ActionForm run={rewardsCancel} label="Give it back" tone="plain"><input type="hidden" name="code" value={c.code} /></ActionForm></li>)}</ul>}
+        </section>
+
+        <section className="mb-8" data-testid="reward-kits"><h2 className="font-subheading font-semibold uppercase tracking-wide mb-3">Merch kits</h2>
+          <p className="font-body text-sm mb-3">Turn points into Zillions merch, mailed to you in Canada. One button: the points come off and we pack it.</p>
+          <ul className="grid grid-cols-1 sm:grid-cols-3 gap-3 mb-4">{kits.kits.map((k) => <li key={k.code} className="border border-brand-grey-dark p-4 font-body text-sm"><p className="font-subheading font-semibold uppercase">{k.name}</p><p>{k.description}</p><p className="mt-1"><strong>{k.points.toLocaleString("en-CA")} points</strong>{k.points > r.balance ? `, ${(k.points - r.balance).toLocaleString("en-CA")} to go` : ""}</p></li>)}</ul>
+          {kits.kits.some((k) => k.points <= r.balance) ? (
+            <SelfForm run={redeemKit} label="Send me this kit" className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+              <label>Kit<br /><select name="kit" className={`${input} w-full`}>{kits.kits.filter((k) => k.points <= r.balance).map((k) => <option key={k.code} value={k.code}>{k.name} ({k.points.toLocaleString("en-CA")} points)</option>)}</select></label>
+              <label>Size, for clothing<br /><select name="size" className={`${input} w-full`} defaultValue="">{["", "S", "M", "L", "XL", "2XL"].map((z) => <option key={z} value={z}>{z || "Not clothing"}</option>)}</select></label>
+              <label>Street address<br /><input name="line1" required autoComplete="address-line1" defaultValue={kits.address?.line1 ?? ""} className={`${input} w-full`} /></label>
+              <label>City<br /><input name="city" required autoComplete="address-level2" defaultValue={kits.address?.city ?? ""} className={`${input} w-full`} /></label>
+              <label>Province<br /><input name="province" required maxLength={2} autoComplete="address-level1" autoCapitalize="characters" defaultValue={kits.address?.province ?? ""} className={`${input} w-full`} /></label>
+              <label>Postal code<br /><input name="postal_code" required autoComplete="postal-code" autoCapitalize="characters" defaultValue={kits.address?.postal_code ?? ""} className={`${input} w-full`} /></label>
+            </SelfForm>
+          ) : <p className="font-body text-sm">Keep earning: the first kit is yours at {(kits.kits.length ? Math.min(...kits.kits.map((k) => k.points)) : 0).toLocaleString("en-CA")} points.</p>}
+          {kits.requests.length > 0 && <ul className="font-body text-sm mt-3">{kits.requests.map((q, i) => <li key={i}>{day(q.at)}: {q.name}, {q.status === "sent" ? "mailed" : "being packed"}</li>)}</ul>}
         </section>
 
         <section className="mb-8"><h2 className="font-subheading font-semibold uppercase tracking-wide mb-3">Your birthday</h2>

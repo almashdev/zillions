@@ -605,8 +605,8 @@ export const TEMPLATES: Record<string, Template> = {
   },
   customer_rewards_kit: {
     trigger: 'A customer redeems points for a merch kit', category: 'transactional',
-    build: (v, c) => ({ subject: `Your ${s(v.kit, 'kit')} is on its way`, preheader: `We took ${s(String(v.points))} points. It ships within a few days.`,
-      blocks: [h('Your kit is on its way'), p(`Hi ${s(v.name, 'there')},`), p(`We took ${s(String(v.points))} points for your ${s(v.kit, 'kit')} and will mail it to the address you gave within a few business days.`),
+    build: (v, c) => ({ subject: `Your ${s(v.kit, 'kit')} is on its way`, preheader: `We took ${s(String(v.points ?? ''))} points. It ships within a few days.`,
+      blocks: [h('Your kit is on its way'), p(`Hi ${s(v.name, 'there')},`), p(`We took ${s(String(v.points ?? ''))} points for your ${s(v.kit, 'kit')} and will mail it to the address you gave within a few business days.`),
         p(`You have ${s(String(v.balance ?? 0))} points left.`), button('See your rewards', `${c.origin}/account/rewards`)] })
   },
   shop_data_check: {
@@ -647,14 +647,14 @@ export const TEMPLATES: Record<string, Template> = {
   },
   staff_social_plan_ready: {
     trigger: 'Monthly (the plan day in Settings, social): next month\'s content plan was written', category: 'staff',
-    build: (v, c) => ({ subject: `The ${s(v.month)} content plan is ready to approve`, preheader: `${s(String(v.posts))} posts wait for approval. Nothing goes out unapproved.`,
-      blocks: [h('Content plan ready'), p(`The plan for ${s(v.month)} holds ${s(String(v.posts))} posts across the channels.`), p('Read each one, edit the words where needed, then approve or reject it. Only approved posts can be marked as posted.'),
+    build: (v, c) => ({ subject: `The ${s(v.month)} content plan is ready to approve`, preheader: `${s(String(v.posts ?? ''))} posts wait for approval. Nothing goes out unapproved.`,
+      blocks: [h('Content plan ready'), p(`The plan for ${s(v.month)} holds ${s(String(v.posts ?? ''))} posts across the channels.`), p('Read each one, edit the words where needed, then approve or reject it. Only approved posts can be marked as posted.'),
         button('Open the content calendar', `${c.origin}/staff/social`)] })
   },
   staff_dispute_due: {
     trigger: 'A card dispute needs an answer in 7, 3 or 1 days', category: 'staff',
     build: (v, c) => ({ subject: `Card dispute${s(v.order_number) ? ` on order ${s(v.order_number)}` : ''}: answer due ${s(v.due)}`, preheader: `${s(v.amount)} is disputed. The kit is ready to print.`,
-      blocks: [h('Card dispute to answer'), p(`${s(v.amount)} is disputed${s(v.order_number) ? ` on order ${s(v.order_number)}` : ''}. The answer is due ${s(v.due)} (${s(String(v.days))} ${Number(v.days) === 1 ? 'day' : 'days'} left).`),
+      blocks: [h('Card dispute to answer'), p(`${s(v.amount)} is disputed${s(v.order_number) ? ` on order ${s(v.order_number)}` : ''}. The answer is due ${s(v.due)} (${s(String(v.days ?? ''))} ${Number(v.days) === 1 ? 'day' : 'days'} left).`),
         p('The dispute kit holds the order, the approved proof, the quality check, the tracking and every email sent. Print it and send it to the card provider.'), button('Open Disputes', `${c.origin}/staff/disputes`)] })
   },
   staff_fee_evidence_needed: {

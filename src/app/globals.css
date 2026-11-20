@@ -84,3 +84,32 @@ dialog, [role="dialog"] { max-width: calc(100vw - 1rem - env(safe-area-inset-lef
    before the first paint) */
 html:not([data-shell="app"]) .app-only { display: none !important; }
 html[data-shell="app"] .web-only { display: none !important; }
+
+/* Design rules (docs/almash-port/design-rules-reels.md), for the public site and every portal.
+   Phones: no grey tap flash (each control has its own pressed state in the motion kit), no double-tap zoom delay on
+   controls, fields at 16px so iOS does not zoom, pop-ups keep their own scroll, full-height areas follow the visible screen. */
+a, button, summary, label, [role="button"] { -webkit-tap-highlight-color: transparent; }
+button, [role="button"], input[type="submit"], input[type="button"], summary { touch-action: manipulation; }
+@media (max-width: 47.99rem) { input:not([type="checkbox"]):not([type="radio"]):not([type="range"]), select, textarea { font-size: max(16px, 1em); } }
+dialog, [role="dialog"], [aria-modal="true"] { overscroll-behavior: contain; }
+.min-h-screen { min-height: 100dvh; }
+/* product photos shot on white sit on a tinted card without a white box */
+.shot-on-white { mix-blend-mode: multiply; }
+/* a row of cards that scrolls sideways: snaps to each card, fades at the edges */
+.snap-row { display: flex; gap: 1rem; overflow-x: auto; scroll-snap-type: x mandatory; overscroll-behavior-x: contain; -webkit-mask: linear-gradient(90deg, transparent, #000 6% 94%, transparent); mask: linear-gradient(90deg, transparent, #000 6% 94%, transparent); }
+.snap-row > * { scroll-snap-align: start; flex: none; }
+
+/* the Z of the home hero, drawn in once a session (src/features/motion/HeroMark.tsx) */
+.zil-mark { margin-inline: auto; margin-bottom: 0.75rem; }
+.zil-mark__line { stroke-dasharray: 1; stroke-dashoffset: 0; }
+html[data-mo-draw="play"] .zil-mark__line { stroke-dashoffset: 1; animation: mo-draw var(--mo-draw-ms, 1100ms) var(--mo-ease) forwards; }
+
+/* pop-ups of the portals (updated terms, details to fix): the page behind is dimmed, the card grows from the top */
+.zil-pop { position: fixed; inset: 0; z-index: 60; display: grid; place-items: start center; padding: max(1rem, env(safe-area-inset-top, 0px)) 0.5rem 1rem; background: rgb(10 10 10 / 0.55); overflow-y: auto; overscroll-behavior: contain; }
+.zil-pop__card { width: min(100%, 34rem); background: #fff; border: 1px solid rgb(0 0 0 / 0.12); border-top: 4px solid rgb(var(--brand-accent)); padding: 1.25rem; min-width: 0; }
+@media (prefers-reduced-motion: no-preference) {
+  html:not([data-motion="reduced"]) .zil-pop__card { transform-origin: 50% 0; animation: zil-pop-in var(--mo-slow) var(--mo-ease-out) backwards; }
+}
+@keyframes zil-pop-in { from { opacity: 0; transform: translateY(-8px) scale(0.98); } }
+/* a saved form: the tick pops beside the message */
+.zil-ok { display: inline-flex; align-items: center; gap: 0.4em; }
