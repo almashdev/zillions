@@ -6,6 +6,7 @@ import { open, seal, standing, applyCheck, cookieName, type StaffSession, type C
 import { signRequest } from '@almash/kit/internal';
 import { addressKey } from '@almash/kit/security';
 import { call } from './db';
+import { clientIp } from '@/lib/client-ip';
 import { env } from './env';
 
 export const sha256 = (s: string) => createHash('sha256').update(s).digest('hex');
@@ -81,7 +82,7 @@ export async function door<T = Record<string, unknown>>(staff: Staff, kind: 'sta
 /** A salted daily key of the caller's network address, for rate limits and the visitor id. The address is never stored. */
 export async function callerKey(): Promise<string> {
   const h = await headers();
-  const ip = h.get('cf-connecting-ip') ?? h.get('x-forwarded-for')?.split(',')[0]?.trim() ?? h.get('x-real-ip') ?? '0.0.0.0';
+  const ip = clientIp((n) => h.get(n)) ?? '0.0.0.0';
   return (await addressKey(ip, env.visitorSalt)) ?? 'unknown';
 }
 

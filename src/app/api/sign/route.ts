@@ -1,3 +1,4 @@
+import { clientIp } from '@/lib/client-ip';
 import { headers } from 'next/headers';
 import { body, json, refuse, str, tooMany } from '@/server/http';
 import { dbMessage } from '@/server/db';
@@ -12,7 +13,7 @@ export async function POST(req: Request) {
   const token = str(b?.token, 64) ?? '', name = str(b?.name, 120) ?? '', content = str(b?.content, 64) ?? '';
   if (!b || !token || !/^[0-9a-f]{64}$/.test(content)) return refuse('This page could not be read. Reload it and try again.');
   const h = await headers();
-  const ip = h.get('cf-connecting-ip') ?? h.get('x-forwarded-for')?.split(',')[0]?.trim() ?? null;
+  const ip = clientIp((n) => h.get(n));
   try {
     const r = await sign(token, name, b.consent === true, content, ip, h.get('user-agent')?.slice(0, 400) ?? null);
     return r.ok ? json({ ok: true }) : refuse(r.message);

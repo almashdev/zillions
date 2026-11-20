@@ -114,3 +114,44 @@ describe("design rules", () => {
     for (const f of ["src/features/loader/loader.css"]) expect(read(f), f).not.toMatch(/border(-top)?:\s*1px solid #/);
   });
 });
+
+// The security checklist items a unit test can hold (the database items are db/tests/27_security_audit.sql).
+import { clientIp, safeFields } from "../../src/lib/client-ip";
+describe("security checklist", () => {
+  const src = [...files("src/server", /\.tsx?$/), ...files("src/app/api", /\.tsx?$/), ...files("src/lib", /\.tsx?$/), ...files("src/integrations", /\.tsx?$/)].filter((f) => !/\.test\.tsx?$/.test(f));
+  test("11: the caller's address comes from the front door's headers, never from X-Forwarded-For", () => {
+    const h = (o: Record<string, string>) => (n: string) => o[n] ?? null;
+    expect(clientIp(h({ "x-forwarded-for": "6.6.6.6, 10.0.0.1" }))).toBeNull();
+    expect(clientIp(h({ "cf-connecting-ip": "203.0.113.9", "x-forwarded-for": "6.6.6.6", "x-real-ip": "172.64.1.1" }))).toBe("203.0.113.9");
+    expect(clientIp(h({ "x-real-ip": "198.51.100.7" }))).toBe("198.51.100.7");
+    expect(clientIp(h({ "cf-connecting-ip": "not an address; drop table" }))).toBeNull();
+    for (const f of files("src", /\.tsx?$/)) if (!f.endsWith("client-ip.ts")) expect(read(f), f).not.toMatch(/x-forwarded-for/i);
+    const caddy = read("infra/site.caddy");
+    expect(caddy).toContain("request_header @not_cloudflare -CF-Connecting-IP"); expect(caddy).toContain("request_header X-Real-IP {remote_host}");
+    expect(caddy.match(/import zil_client_ip/g)?.length).toBe(2);
+  });
+  test("13: no token, code or key on the server is made with Math.random", () => { for (const f of src) expect(read(f), f).not.toMatch(/Math\.random/); });
+  test("14: secrets are compared in constant time", () => {
+    for (const f of ["src/app/api/tick/route.ts", "src/app/api/ops/heartbeat/route.ts", "src/app/api/ops/fee-audit/route.ts", "src/lib/break-glass.ts"]) expect(read(f), f).toContain("timingSafeEqual");
+    for (const f of src) expect(read(f), f).not.toMatch(/(===|!==)\s*env\.(tickSecret|sessionSecret|stripeWebhookSecret|hubCallSecret)\b|env\.(tickSecret|sessionSecret|stripeWebhookSecret|hubCallSecret)\s*(===|!==)\s*[a-z]/);
+  });
+  test("15, 18, 19, 3: no CBC cipher, no XML parser, no socket server, no SAML", () => {
+    for (const f of src) expect(read(f), f).not.toMatch(/aes-\d+-cbc|createCipher\(|DOMParser|xml2js|fast-xml-parser|new WebSocketServer|saml/i);
+    const deps = Object.keys((JSON.parse(read("package.json")) as { dependencies: Record<string, string> }).dependencies);
+    for (const d of deps) expect(d).not.toMatch(/xml|saml|^ws$|socket\.io|graphql|jsonwebtoken|lodash|deepmerge/);
+  });
+  test("16: form fields cannot reach an object's prototype", () => {
+    const fd = new FormData(); fd.set("__proto__", "x"); fd.set("constructor", "y"); fd.set("name", "Sam"); fd.set("_action", "z");
+    const p = safeFields(fd);
+    expect(Object.keys(p)).toEqual(["name"]); expect(Object.getPrototypeOf(p)).toBeNull(); expect(({} as Record<string, unknown>).x).toBeUndefined();
+  });
+  test("6: a break-glass code is checked against the last accepted step", () => { expect(read("src/server/break-glass.ts")).toContain("local_admin_step"); });
+  test("7: the patterns run on what visitors type are bounded (no nested repeats)", () => {
+    const nested = /\([^()]*[+*][^()]*\)[+*]|\(\.\*\)[+*]/;   // (a+)+ or (.*)* shapes
+    for (const f of src) for (const m of read(f).matchAll(/\/(?![*\/])((?:\\.|[^\/\n\\])+)\/[gimsuy]*\.(?:test|exec)\(/g)) expect(nested.test(m[1]!), `${f}: ${m[1]}`).toBe(false);
+  });
+  test("8: staff sign-in tokens pin their algorithm before any key is looked up", () => {
+    expect(read("packages/kit/src/sso/verify.ts")).toMatch(/header\.alg !== 'EdDSA'\) return fail\('bad_alg'\)/);
+    expect(read("packages/kit/src/internal/actor.ts")).toContain("jws.header.alg !== 'EdDSA'");
+  });
+});
