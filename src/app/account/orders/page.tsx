@@ -1,3 +1,4 @@
+import { AccountChecks } from "@/features/r48/AccountPopups";
 import { forStore } from "@/server/store-meta";
 import type { Metadata } from "next";
 import Link from "next/link";
@@ -18,9 +19,10 @@ export default async function AccountOrders() {
   return (
     <StorefrontLayout>
       <div className="max-w-4xl mx-auto px-4 sm:px-6 lg:px-8 py-10">
+        <AccountChecks only="customer" />
         <p className="label-red mb-2">{me.email}</p>
         <h1 className="font-display text-5xl tracking-widest mb-8">Your orders</h1>
-        <p className="font-body mb-6"><Link href="/account/updates" className="underline hover:text-brand-red">{notices.unread ? `You have ${notices.unread} new ${notices.unread === 1 ? "update" : "updates"}` : "All updates and phone alerts"}</Link>{" · "}<Link href="/account/rewards" className="underline hover:text-brand-red">Zillions Rewards</Link></p>
+        <p className="font-body mb-6"><Link href="/account/updates" className="underline hover:text-brand-red">{notices.unread ? `You have ${notices.unread} new ${notices.unread === 1 ? "update" : "updates"}` : "All updates and phone alerts"}</Link>{" · "}<Link href="/account/notifications" className="underline hover:text-brand-red">Notifications</Link>{" · "}<Link href="/account/rewards" className="underline hover:text-brand-red">Zillions Rewards</Link></p>
         {orders.length === 0 ? (
           <p className="font-body">You have no orders yet. <Link href="/catalog" className="underline hover:text-brand-red">Browse the catalogue</Link> to start one.</p>
         ) : (

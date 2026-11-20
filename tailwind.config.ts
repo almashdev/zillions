@@ -3,6 +3,8 @@ import type { Config } from "tailwindcss";
 // Brand tokens for the public site and every portal: one palette, one type scale.
 const config: Config = {
   content: ["./src/**/*.{ts,tsx}"],
+  // hover styles only where a pointer can hover (design rules): no stuck hover on a phone
+  future: { hoverOnlyWhenSupported: true },
   theme: {
     extend: {
       colors: {

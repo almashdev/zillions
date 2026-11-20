@@ -1,3 +1,6 @@
+import { call } from "@/server/db";
+import { sha256 } from "@/server/session";
+import { TermsPopup, type TermsPending } from "@/features/r48/Popups";
 import type { Metadata } from "next";
 import { notFound } from "next/navigation";
 import { StorefrontLayout } from "@/features/layout/StorefrontLayout";
@@ -17,6 +20,7 @@ export const dynamic = "force-dynamic";
 export default async function InvestorPage({ params }: { params: Promise<{ token: string }> }) {
   const { token } = await params;
   const v = await investorPortal(token);
+  const extra = v ? await call<{ pending: TermsPending | null; notify_token: string | null } | null>("portal_terms", "investor", sha256(token)).catch(() => null) : null;
   if (!v) notFound();
   const model = runModel(v.model.actuals, readInputs(v.model.inputs), v.model.investors);
   const s = v.settings;
@@ -50,6 +54,8 @@ export default async function InvestorPage({ params }: { params: Promise<{ token
         <section aria-labelledby="calc-h"><h2 id="calc-h" className="text-2xl mb-3">Return calculator</h2>
           <ReturnsCalculator yearlyBps={s.yearly_bps} minCents={s.min_cents} lockupMonths={s.lockup_months} paymentDay={s.payment_day} defaultDate={firstOfNextMonth(new Date().toISOString().slice(0, 10))} /></section>
       </div>
+      {extra?.notify_token && <p className="max-w-4xl mx-auto px-4 sm:px-6 lg:px-8 pb-10 font-body text-sm"><a href={`/notifications/${extra.notify_token}`} className="underline hover:text-brand-red inline-flex items-center min-h-11">Your notification choices</a></p>}
+      <TermsPopup terms={extra?.pending ?? null} portalKey={token} />
     </StorefrontLayout>
   );
 }

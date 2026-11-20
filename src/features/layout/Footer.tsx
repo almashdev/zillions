@@ -1,5 +1,6 @@
 import Link from "next/link";
 import Image from "next/image";
+import { MotionPauseToggle } from "@/features/motion/react";
 import { Instagram, Mail, Phone, MapPin } from "lucide-react";
 
 function formatPhone(raw: string): string {
@@ -156,7 +157,7 @@ export function Footer({ tenant }: { tenant: { name: string; contact_email: stri
               @zillions.ca
             </a>
           )}
-
+          <MotionPauseToggle className="text-xs text-white/60 underline underline-offset-2 py-3 min-h-11 hover:text-brand-red-on-dark" />
         </div>
       </div>
     </footer>

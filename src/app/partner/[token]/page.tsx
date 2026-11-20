@@ -1,3 +1,6 @@
+import { call } from "@/server/db";
+import { sha256 } from "@/server/session";
+import { TermsPopup, type TermsPending } from "@/features/r48/Popups";
 import type { Metadata } from "next";
 import { notFound } from "next/navigation";
 import { StorefrontLayout } from "@/features/layout/StorefrontLayout";
@@ -13,8 +16,10 @@ const STATUS: Record<string, string> = { pending: "Waiting for delivery", approv
 // A referral partner's own page, opened by the private link in its welcome email: its link, the clicks, and each order
 // it brought with its commission. No customer name or address is ever shown here.
 export default async function PartnerPage({ params }: { params: Promise<{ token: string }> }) {
-  const p = await partnerPortal((await params).token);
+  const key = (await params).token;
+  const p = await partnerPortal(key);
   if (!p) notFound();
+  const extra = await call<{ pending: TermsPending | null; notify_token: string | null } | null>("portal_terms", "partner", sha256(key)).catch(() => null);
   const link = `${env.origin}/r/${p.code}`;
   return (
     <StorefrontLayout>
@@ -39,6 +44,8 @@ export default async function PartnerPage({ params }: { params: Promise<{ token:
         )}
         <p className="text-sm mt-8">Questions about a payment? Reply to any email from us. Keep this page&apos;s address private: it opens your figures without a password.</p>
       </div>
+      {extra?.notify_token && <p className="max-w-4xl mx-auto px-4 sm:px-6 lg:px-8 pb-10 font-body text-sm"><a href={`/notifications/${extra.notify_token}`} className="underline hover:text-brand-red inline-flex items-center min-h-11">Your notification choices</a></p>}
+      <TermsPopup terms={extra?.pending ?? null} portalKey={key} />
     </StorefrontLayout>
   );
 }

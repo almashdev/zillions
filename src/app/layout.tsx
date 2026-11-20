@@ -9,7 +9,12 @@ import { SITE, ORG } from "@/lib/site-seo";
 import { TenantProvider } from "@/features/providers/TenantProvider";
 import { CurrencyProvider } from "@/lib/currency/context";
 import { CookieBanner } from "@/features/layout/CookieBanner";
+import "@/features/motion/tokens.css";
+import "@/features/motion/motion.css";
+import "@/features/loader/loader.css";
 import "./globals.css";
+import { MotionRuntime } from "@/features/motion/react";
+import { RouteProgress } from "@/features/loader/RouteProgress";
 import { StaleGuard } from "@/lib/client-error/StaleGuard";
 import { DomGuard } from "@/lib/client-error/DomGuard";
 import { searchVerification } from "@almash/kit/seo";
@@ -36,6 +41,9 @@ const barlow = localFont({
   ],
   variable: "--font-barlow", display: "swap",
 });
+
+// the portals' figures and save statuses for the motion kit (src/features/motion)
+const MOTION_HOOKS = { counters: "[data-stat]", statuses: "[data-saved]" };
 
 export const viewport: Viewport = {
   width: "device-width",
@@ -71,6 +79,7 @@ export default async function RootLayout({ children }: { children: React.ReactNo
       <head><DomGuard shell={tenant.is_platform} /></head>
       <body className="font-body bg-white text-brand-black antialiased">
         <StaleGuard />
+        <RouteProgress />
         {tenant.is_platform && (
           <script type="application/ld+json" nonce={nonce} dangerouslySetInnerHTML={{ __html: jsonLdScript(graph([organization(SITE, ORG), website(SITE)])) }} />
         )}
@@ -82,6 +91,7 @@ export default async function RootLayout({ children }: { children: React.ReactNo
           <Toaster position="top-right" toastOptions={{ style: { fontFamily: "var(--font-barlow)", fontSize: "14px" } }} />
           <CookieBanner />
         </TenantProvider>
+        <MotionRuntime hooks={MOTION_HOOKS} />
       </body>
     </html>
   );
