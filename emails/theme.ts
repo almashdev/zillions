@@ -51,7 +51,7 @@ function blockText(b: Block): string {
 }
 
 /** The one layout. `unsubscribeUrl` is required for marketing mail and never shown on transactional or staff mail. */
-export function layout(c0: EmailContent, s: Sender, unsubscribeUrl?: string | null, store?: StoreBrand | null): Rendered {
+export function layout(c0: EmailContent, s: Sender, unsubscribeUrl?: string | null, store?: StoreBrand | null, choicesUrl?: string | null): Rendered {
   const L: Look = store ? { name: store.name, accent: store.primary, dark: store.secondary, logo: store.logo_url } : ZIL;
   const c = store ? rebrand(c0, store.name) : c0;
   const home = store ? store.origin : s.origin;
@@ -69,8 +69,9 @@ export function layout(c0: EmailContent, s: Sender, unsubscribeUrl?: string | nu
 <tr><td style="background:${L.dark};padding:22px 32px;border-bottom:4px solid ${L.accent}"><a href="${esc(home)}" style="text-decoration:none">${head}</a></td></tr>
 <tr><td style="padding:32px 32px 12px">${c.blocks.map((b) => blockHtml(b, L)).join('\n')}</td></tr>
 <tr><td style="padding:20px 32px 28px;background:${L.dark}">${footer.map((l) => `<p style="margin:0 0 6px;font-size:12px;line-height:1.5;color:#bbbbbb">${esc(l)}</p>`).join('')}${
+  choicesUrl ? `<p style="margin:10px 0 0;font-size:12px;color:#bbbbbb"><a href="${esc(choicesUrl)}" style="color:#ffffff">Choose which emails, texts and alerts you get</a></p>` : ''}${
   unsubscribeUrl ? `<p style="margin:10px 0 0;font-size:12px;color:#bbbbbb"><a href="${esc(unsubscribeUrl)}" style="color:#ffffff">Unsubscribe from ${esc(L.name)} news</a></p>` : ''}</td></tr>
 </table></td></tr></table></body></html>`;
-  const text = `${c.blocks.map(blockText).join('\n')}\n--\n${footer.join('\n')}${unsubscribeUrl ? `\nUnsubscribe: ${unsubscribeUrl}` : ''}\n`;
+  const text = `${c.blocks.map(blockText).join('\n')}\n--\n${footer.join('\n')}${choicesUrl ? `\nYour notification choices: ${choicesUrl}` : ''}${unsubscribeUrl ? `\nUnsubscribe: ${unsubscribeUrl}` : ''}\n`;
   return { subject: c.subject, html, text };
 }
