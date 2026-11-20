@@ -5,6 +5,7 @@ import { redirect } from "next/navigation";
 import { clearCache, dbMessage } from "./db";
 import { currentStaff, door } from "./session";
 import { env } from "./env";
+import { safeFields } from "@/lib/client-ip";
 import { requestHubCall } from "@almash/kit/comms";
 
 // Every staff write goes through the door as the signed-in person; the database decides and its refusal comes back in
@@ -23,8 +24,7 @@ export async function doorAction(_prev: ActionState, form: FormData): Promise<Ac
   const name = String(form.get("_action") ?? "");
   const kind = ALLOWED[name];
   if (!kind) return { ok: false, message: "That action is not available." };
-  const p: Record<string, unknown> = {};
-  for (const [k, v] of form.entries()) if (!k.startsWith("_") && !k.startsWith("$") && typeof v === "string") p[k] = v;
+  const p: Record<string, unknown> = safeFields(form, 100_000);
   if (name === "setting_set") {
     try { p.value = JSON.parse(String(p.value)); } catch { return { ok: false, message: "The value is not valid JSON. Check the brackets and quotes." }; }
   }
