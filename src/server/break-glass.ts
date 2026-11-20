@@ -1,5 +1,5 @@
 import 'server-only';
-import { checkCode, randomToken } from '@almash/kit/auth';
+import { acceptedStep, checkCode, randomToken } from '@almash/kit/auth';
 import { newSession, seal } from '@almash/kit/sso';
 import { verifyPassword } from '@/lib/break-glass';
 import { call } from './db';
@@ -25,7 +25,10 @@ export async function breakGlassSignIn(password: string, code: string): Promise<
   if (!rec?.enabled) return { ok: false, why: 'off' };
   if (await hubAnswers()) return { ok: false, why: 'hub' };
   const sid = `bg-${randomToken(16)}`;
-  const good = !rec.locked && verifyPassword(password, rec.password_hash) && !!rec.totp_secret && checkCode(rec.totp_secret, code.replace(/\s/g, ''));
+  // a code works once: the step it is accepted at must be newer than the last accepted one (no replay within its 90 seconds)
+  const step = rec.totp_secret ? acceptedStep(rec.totp_secret, code) : null;
+  const good = !rec.locked && verifyPassword(password, rec.password_hash) && !!rec.totp_secret && checkCode(rec.totp_secret, code.replace(/\s/g, ''))
+    && step !== null && (await call<boolean>('local_admin_step', step));
   const r = await call<{ ok: boolean; staff_id?: string }>('local_admin_sign_in', good, sid);
   if (!good || !r.staff_id) return { ok: false, why: rec.locked ? 'locked' : 'refused' };
   const now = Math.floor(Date.now() / 1000);

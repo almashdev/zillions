@@ -3,6 +3,7 @@ import { NextResponse } from 'next/server';
 import { verifyTurnstile } from '@almash/kit/security';
 import { dbMessage } from './db';
 import { env } from './env';
+import { clientIp } from '@/lib/client-ip';
 
 const H = { 'cache-control': 'no-store' };
 export const json = (body: unknown, status = 200) => NextResponse.json(body, { status, headers: H });
@@ -20,4 +21,4 @@ export const originOf = (req: Request): string => {
 };
 /** The bot check of public forms (Cloudflare Turnstile). Without a secret outside production the check is skipped. */
 export const humanCheck = (token: unknown, req: Request): Promise<boolean> =>
-  verifyTurnstile({ secret: env.turnstileSecret, token: typeof token === 'string' ? token : null, ip: req.headers.get('cf-connecting-ip'), allowMissingSecret: !env.isProduction });
+  verifyTurnstile({ secret: env.turnstileSecret, token: typeof token === 'string' ? token : null, ip: clientIp((n) => req.headers.get(n)), allowMissingSecret: !env.isProduction });

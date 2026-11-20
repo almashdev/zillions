@@ -4,15 +4,12 @@ import { revalidatePath } from "next/cache";
 import { call, dbMessage, type Arg } from "./db";
 import { allowed, currentCustomer, currentStaff, sha256, suspendedStaffId } from "./session";
 import type { ActionState } from "./staff-actions";
+import { safeFields } from "@/lib/client-ip";
 
 // The release 48 port: actions a person takes on their own record (choices, terms, details, agreement). The database
 // checks every rule and its refusal is shown in plain words. Staff work on other people's records goes through the door.
 const KEY = /^[A-Za-z0-9_-]{20,100}$/;
-const fields = (form: FormData): Record<string, string> => {
-  const p: Record<string, string> = {};
-  for (const [k, v] of form.entries()) if (!k.startsWith("_") && !k.startsWith("$") && typeof v === "string") p[k] = v.slice(0, 2000);
-  return p;
-};
+const fields = (form: FormData): Record<string, string> => safeFields(form, 2000);
 async function run(fn: Parameters<typeof call>[0], args: Arg[], done: string, path?: string): Promise<ActionState> {
   try { const r = await call<unknown>(fn, ...args); if (r === null && fn.startsWith("notify")) return { ok: false, message: "This link is not valid any more." }; if (path) revalidatePath(path, "layout"); return { ok: true, message: done }; }
   catch (e) { return { ok: false, message: dbMessage(e) }; }
