@@ -62,6 +62,8 @@ begin
 
   -- a charge (a reprint's blanks at the shop's cost) comes off the next payout
   insert into zil.shop_charges (shop_id, reason, amount_cents) values (shop, 'Blanks at cost for a reprint', 700);
+  -- 0053: a charge with no photo waits until an Admin lets it through with a reason
+  update zil.shop_charges set evidence_state = 'override', override_reason = 'Agreed in writing with the shop' where shop_id = shop;
   o := app.order_create(jsonb_build_object('name', 'Sam Second', 'email', 'sam@example.test', 'speed_tier', 'standard', 'shipping_address', v_addr, 'items', v_items));
   oid2 := (o ->> 'id')::uuid;
   perform app.stripe_event_apply(jsonb_build_object('id', 'evt_ledger_2', 'type', 'checkout.session.completed', 'reference', oid2, 'amount_cents', (o ->> 'total_cents')::bigint));

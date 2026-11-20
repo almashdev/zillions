@@ -40,7 +40,9 @@ export async function renderEmailJobs(): Promise<number> {
       }
       // a print shop store's customer email: in the store's brand, its links on the store's own address
       const store = t.category === 'staff' ? null : storeBrand(j.vars._brand);
-      const r = layout(t.build(j.vars, { origin: store?.origin ?? s.origin }), s, unsub, store);
+      // every email to a customer, print shop, partner, investor or staff member carries the link to their own choices
+      const tok = j.template === 'account_sign_in_link' ? null : await call<string | null>('notify_link_token', j.template, typeof j.vars._test_for === 'string' ? j.vars._test_for : j.to).catch(() => null);
+      const r = layout(t.build(j.vars, { origin: store?.origin ?? s.origin }), s, unsub, store, tok ? `${store?.origin ?? s.origin}/notifications/${tok}` : null);
       // a test print shop's notice comes to the test inbox, marked with who it was for
       const testFor = typeof j.vars._test_for === 'string' ? j.vars._test_for : null;
       await call('email_job_done', j.id, testFor ? `Test copy for ${testFor}: ${r.subject}` : r.subject, r.html, r.text, unsub, null);
