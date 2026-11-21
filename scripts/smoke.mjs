@@ -72,6 +72,9 @@ try {
   for (const p of ['/bundles', '/services', '/services/dtf', '/quote', '/contact', '/for-print-shops', '/blog', '/careers', '/cost', '/custom', '/custom/hoodies', '/shipping', '/cost/custom-t-shirts/screen-printing/50', '/cart', '/checkout', '/account/login', '/llms.txt', '/robots.txt', '/sitemap.xml', '/og?title=Zillions'])
     check(`GET ${p} answers 200`, (await get(p)).status === 200);
   check('an unknown page answers 404', (await get('/no-such-page')).status === 404);
+  // no soft 404s and no meta-refresh redirects (docs/almash-port/design-rules-reels.md, HTTP status): never loosen these
+  for (const p of ['/product/no-such-product-here', '/blog/no-such-post-here', '/catalog/no-such-category-here', '/notifications/' + 'b'.repeat(64)]) { const r = await get(p); check(`missing ${p} answers a real 404`, r.status === 404 && !/http-equiv="refresh"/.test(await r.text()), String(r.status)); }
+  { const r = await fetch(`${BASE}/account/rewards`, { redirect: 'manual' }); check('a signed-out account page is a real 307 to sign-in', r.status === 307 && (r.headers.get('location') ?? '').includes('/account/login'), `${r.status} ${r.headers.get('location')}`); }
   check('an unknown cost page answers 404 (no soft 404)', (await get('/cost/custom-t-shirts/embroidery/13')).status === 404 && (await get('/cost/custom-polos/screen-printing/50')).status === 404);
   const place = await get('/custom/hoodies/toronto'); const placeHtml = await place.text();
   check('a place page below the quality gate is noindex with no canonical', place.status === 200 && /name="robots" content="noindex/.test(placeHtml) && !/rel="canonical"/.test(placeHtml));
@@ -394,7 +397,7 @@ try {
     check('sign out ends the app token', (await m('/auth/sign-out', { token: tok, body: {} })).status === 200 && (await m('/me', { token: tok })).status === 401);
   }
   check('the notification choices page needs a sign-in', [302, 303, 307].includes((await fetch(`${BASE}/account/notifications`, { redirect: 'manual' })).status));
-  check('a wrong choices link from an email is not found', [404, 200].includes((await fetch(`${BASE}/notifications/${'a'.repeat(40)}`)).status)
+  check('a wrong choices link from an email is a real 404', (await fetch(`${BASE}/notifications/${'a'.repeat(40)}`)).status === 404
     && !(await (await fetch(`${BASE}/notifications/${'a'.repeat(40)}`)).text()).includes('Save my choices'));
   const restore = await fetch(`${BASE}/staff-restore`);
   check('the staff restore page opens and is private', restore.status === 200 && /noindex/.test((restore.headers.get('x-robots-tag') ?? '') + (await restore.text())));

@@ -1,12 +1,11 @@
 import { forStore } from "@/server/store-meta";
 import type { Metadata } from "next";
 import Link from "next/link";
-import { redirect } from "next/navigation";
 import { StorefrontLayout } from "@/features/layout/StorefrontLayout";
 import { cad, day } from "@/features/orders/OrderSummary";
 import { ActionForm } from "@/features/investors/ActionForm";
 import { call } from "@/server/db";
-import { currentCustomer } from "@/server/session";
+import { requireCustomer } from "@/server/session";
 import { privateMeta } from "@/lib/pages";
 import { rewardsBirthday, rewardsCancel, rewardsRedeem } from "@/server/rewards-actions";
 import { redeemKit } from "@/server/r48-actions";
@@ -28,8 +27,7 @@ const input = "h-11 px-3 border border-brand-grey-dark font-body text-sm bg-whit
 // Zillions Rewards: the customer's tier, points, codes and history; points become a code for checkout. Platinum and
 // Black get a discount on orders placed around their birthday or an Ontario holiday (the bigger discount wins).
 export default async function AccountRewards() {
-  const me = await currentCustomer();
-  if (!me) redirect("/account/login?next=/account/rewards");
+  const me = await requireCustomer("/account/rewards");
   const [r, kits] = await Promise.all([call<Rewards>("customer_rewards", me.id), call<Kits>("customer_reward_kits", me.id)]);
   const open = r.codes.filter((c) => !c.used && new Date(c.expires_at) > new Date());
   return (
