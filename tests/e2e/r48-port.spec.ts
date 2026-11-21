@@ -67,7 +67,7 @@ test.describe('release 48 port', () => {
     expect(sql(`select count(*) from zil.terms_accept where who = app.nwho('customer', '${email}') and audience = 'customer'`)).toBe('1');
 
     await checkPage(page, 'notification choices');
-    await page.getByRole('radio', { name: /daily/i }).check();
+    await page.getByRole('radio', { name: /one email a day/i }).check();
     await page.getByRole('button', { name: 'Save my choices' }).click();
     await expect(alertOf(page)).toBeVisible();
     await expect.poll(() => sql(`select cadence from zil.notify_profile where who = app.nwho('customer', '${email}')`)).toBe('daily');
