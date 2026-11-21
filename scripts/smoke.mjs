@@ -174,7 +174,7 @@ try {
   await doorDo('quote_send', { id: qSaved.id });
   const qTok = (await sql.unsafe('select app.quote_detail($1) as r', [qSaved.id]))[0].r.token;
   // the staff agreement comes before the academy: the smoke staff member has signed it
-  await sql`insert into zil.staff_agreement (staff_id, version, contractor, signed_name, body_sha256) select ${STAFF_ID}::uuid, version, false, 'Pat Example', 'smoke' from zil.staff_agreement_text order by version desc limit 1 on conflict do nothing`;
+  await sql.unsafe('select app.staff_agreement_sign($1::uuid, $2)', [STAFF_ID, 'Pat Example']);
   await sql.end();
   const qPage = await (await fetch(`${BASE}/q/${qTok}`)).text();
   check('the customer opens the quote by its link', qPage.includes(qSaved.number) && qPage.includes('Heavy hoodie, left chest logo') && qPage.includes('Approve and pay'));
