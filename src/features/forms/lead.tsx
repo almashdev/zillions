@@ -1,4 +1,5 @@
 "use client";
+import { botToken } from "./bot-check";
 
 // Shared by every public form: send to /api/lead, and when the server says something is missing, show the list beside
 // the Send button. Nothing typed is cleared on a refusal.
@@ -6,7 +7,7 @@ export interface LeadResult { ok: boolean; missing?: string[]; message?: string;
 
 export async function sendLead(payload: Record<string, unknown>): Promise<LeadResult> {
   try {
-    const res = await fetch("/api/lead", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ ...payload, path: window.location.pathname }) });
+    const res = await fetch("/api/lead", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ ...payload, turnstile: await botToken("lead"), path: window.location.pathname }) });
     const data = (await res.json().catch(() => ({}))) as LeadResult;
     return { ...data, ok: res.ok && data.ok !== false, message: data.message ?? (res.ok ? undefined : "We could not send this. Try again in a minute.") };
   } catch {

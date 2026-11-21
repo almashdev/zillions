@@ -4,6 +4,7 @@ import Link from "next/link";
 import { useEffect, useState } from "react";
 import { useCartStore } from "@/lib/cart/cartStore";
 import { Problems, type LeadResult } from "@/features/forms/lead";
+import { botToken } from "@/features/forms/bot-check";
 
 interface Totals { subtotal_cents: number; discount_cents: number; shipping_cents: number; tax_cents: number; tax_rate_bps: number; total_cents: number }
 const cad = (cents: number) => new Intl.NumberFormat("en-CA", { style: "currency", currency: "CAD" }).format(cents / 100);
@@ -50,7 +51,7 @@ export function CheckoutForm({ provinces }: { provinces: Array<{ code: string; n
     setBusy(true); setResult(null);
     try {
       const res = await fetch("/api/checkout", { method: "POST", headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ items, name: f.name, email: f.email, phone: f.phone, notes: f.notes, promoCode: f.promoCode,
+        body: JSON.stringify({ items, turnstile: await botToken("checkout"), name: f.name, email: f.email, phone: f.phone, notes: f.notes, promoCode: f.promoCode,
           address: { line1: f.line1, line2: f.line2, city: f.city, province: f.province, postal_code: f.postal_code } }) });
       const d = (await res.json()) as LeadResult & { payUrl?: string };
       if (res.ok && d.payUrl) { window.location.assign(d.payUrl); return; }

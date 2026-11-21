@@ -22,6 +22,6 @@ Branch `almash-rebuild`. Local Postgres for tests: any throwaway cluster, `ZIL_P
 - Tips: not applicable (no staff who deliver a service). Ledger: already own books (0048); the Ajar package is not needed.
 
 ## Pending
-1. SECURITY AUDIT: separate Opus pass against `security-checklist-reel.md`; write `docs/security/audit-2026-11.md` (referenced by the release note and change record, file does not exist yet).
+1. SECURITY AUDIT: done 2026-11-20 (`docs/security/audit-2026-11.md`). Open lows: nonce on edge-kept pages, SES notice age check (kit).
 2. Production build, smoke and e2e: NOT run locally (machine rule: they run in the GitHub CI `check` job, which never deploys from a branch). Trigger one CI run on `almash-rebuild`, read it, then the release run from `main`.
 3. Release 5 rest, 6, 7 rest per `progress.md`.
