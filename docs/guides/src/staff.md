@@ -252,3 +252,27 @@ On **Manual entries**, write an entry for what Zillions does not post itself (a 
 ### Stores
 
 **Stores** lists the print shops' own branded stores with their sales. Orders placed in a store go to that store's shop. Every store has its free address; an own domain is a monthly plan the shop pays by card. The Domain column says whether the domain is served and where its plan stands (paid, stopped to the month end, payment failed and in grace, ended, or included free).
+
+## Notifications and your access {#notifications}
+> blurb: Choose what reaches you, sign your agreement, join the work chats.
+
+1. **Notifications** lists every topic we send you, by channel. Switch off what you do not need, set quiet hours and choose at once, daily or weekly, then press **Save my choices**. Access, site health and money notices are always on.
+2. **Staff agreement** comes before the academy: read it, type your full name as on your account and press **I agree**. The academy opens once it is signed.
+3. **Work chats**: press **Open the group invite**, join, then press **I joined**. Set your member tag in the group and press **My tag is set**.
+4. After 5 days without the portal your access is paused. The sign-in page then says **Your access is paused**: write why you were away and press **Ask for access back**. An Admin restores it.
+
+## Listings and the content calendar {#listings}
+Who: Sales and Admin.
+
+1. **Listings** holds every post we put on outside sites (Indeed, Kijiji, Facebook Marketplace, LinkedIn, Nextdoor and others), for print shops wanted or for customers. Press **Write a draft**, post it on the site, paste the **Address of the posted listing** and press **Save**. Each listing gets its own tracked link, so leads from it show where they came from. Press **End it** when the post comes down.
+2. **Content** is the monthly social plan. On the 20th the next month's plan is written for each channel and waits for approval. Edit the **Words of the post**, approve it or press **Reject** with **Why it is rejected**. Nothing is posted before it is approved; press **Mark as posted** once it is live. **Write next month's plan** makes it at once.
+
+## Evidence and card disputes {#evidence}
+Who: Support, Finance and Admin.
+
+1. Every charge to a print shop needs proof. The customer's problem photos and the shop's quality check photos are attached by themselves. A charge with no photo is held (never taken from a payout) and makes a To-do.
+2. **Evidence** lists the held charges. Add a photo to the problem report, then press **Check again**, or **Add a note**. An Admin can press **Let it through** with a **Reason to let it through without a photo**.
+3. **Disputes** lists card disputes, newest first, with the **Answer due** date. A To-do is made 7, 3 and 1 days before. Open a dispute to download its dispute kit (PDF): the order, the proof approval, tracking, messages and the evidence, ready to send to the card company.
+
+## Data checks {#data-checks}
+**Data checks** lists records with something missing or wrong: a postal code in the wrong province, a missing phone or name, a print shop without its agreement or payout details. Blocking checks stop the work until fixed; warnings can be set aside for 30 days. Press **Email the shop** to ask a print shop to fix its own details. People see the same check as a pop-up in their own portal and fix it in place.

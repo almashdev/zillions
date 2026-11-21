@@ -1,0 +1,84 @@
+{
+ "slug": "notifications-and-evidence",
+ "title": "Notifications, access and evidence",
+ "blurb": "Your choices, your agreement, held charges, disputes and data checks.",
+ "lessons": [
+  {
+   "title": "Your notifications and access",
+   "scenes": [
+    {
+     "caption": "Notifications sets each topic by channel, quiet hours and how often. Access, site health and money notices are always on."
+    },
+    {
+     "caption": "The staff agreement is signed before the academy. After 5 days away your access is paused and you ask for it back from the sign-in page."
+    }
+   ]
+  },
+  {
+   "title": "Evidence, disputes and data checks",
+   "scenes": [
+    {
+     "caption": "A charge to a print shop needs a photo. Without one it is held and never taken from a payout until evidence is added or an Admin lets it through with a reason."
+    },
+    {
+     "caption": "Card disputes make To-dos 7, 3 and 1 days before the answer is due. The dispute kit PDF gathers the order, the proof approval, tracking and the evidence."
+    },
+    {
+     "caption": "Data checks are blocking or warnings. A warning can be set aside for 30 days; a blocking check stops the work until it is fixed."
+    }
+   ]
+  }
+ ],
+ "questions": [
+  {
+   "prompt": "What must you sign before the academy opens?",
+   "options": [
+    "The staff agreement",
+    "A tax form",
+    "Nothing"
+   ],
+   "answer": 0,
+   "explain": "The agreement comes first."
+  },
+  {
+   "prompt": "What happens to a charge to a print shop with no photo?",
+   "options": [
+    "It is taken from the next payout",
+    "It is held until evidence is added",
+    "It is deleted"
+   ],
+   "answer": 1,
+   "explain": "No evidence, no charge."
+  },
+  {
+   "prompt": "When are To-dos made for a card dispute?",
+   "options": [
+    "Only on the due day",
+    "7, 3 and 1 days before it is due",
+    "Never"
+   ],
+   "answer": 1,
+   "explain": "So the answer is never late."
+  },
+  {
+   "prompt": "Can you switch off money notices?",
+   "options": [
+    "Yes",
+    "No, they are always on",
+    "Only on weekends"
+   ],
+   "answer": 1,
+   "explain": "Money, legal and security notices are locked."
+  },
+  {
+   "prompt": "How long can a data check warning be set aside?",
+   "options": [
+    "30 days",
+    "For ever",
+    "One hour"
+   ],
+   "answer": 0,
+   "explain": "It comes back after 30 days if still true."
+  }
+ ]
+}

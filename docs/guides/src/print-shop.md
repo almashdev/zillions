@@ -86,3 +86,9 @@ Once your shop is active, open **Your store**:
 7. To stop the plan, press **Stop my own domain**. It stays on to the end of the month you paid for, then your store is back at its free address. If a monthly payment fails, the domain stays on for 7 days while you update your card; we email you at once and again (with a text) two days before it switches off. Every change is also in your Updates.
 
 **Your customers** on the same page lists your store's orders, newest first.
+
+## Notifications and your details {#notifications}
+
+1. **Notifications** lists what we send you, by topic. Switch off jobs or store updates you do not need and press **Save my choices**. Your agreement, payouts, statements and charges are always sent.
+2. When something on your account is missing (the agreement, payout details, a postal code that does not match your province), a pop-up says what is needed. Fix it there or press **Open the page to fix it**. Jobs wait until a blocking item is fixed.
+3. A charge to your shop always carries its evidence: the customer's photos and your own quality check photos of the job.
