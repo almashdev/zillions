@@ -154,4 +154,16 @@ describe("security checklist", () => {
     expect(read("packages/kit/src/sso/verify.ts")).toMatch(/header\.alg !== 'EdDSA'\) return fail\('bad_alg'\)/);
     expect(read("packages/kit/src/internal/actor.ts")).toContain("jws.header.alg !== 'EdDSA'");
   });
+
+  test("the BIMI logo is SVG Tiny PS: square, titled, no scripts, links, images, text or x/y on the root", () => {
+    const svg = read("public/brand/zillions-bimi.svg");
+    expect(svg).toMatch(/baseProfile="tiny-ps"/);
+    expect(svg).toMatch(/version="1.2"/);
+    expect(svg).toMatch(/<title>Zillions<\/title>/);
+    const vb = /viewBox="0 0 (\d+) (\d+)"/.exec(svg);
+    expect(vb && vb[1] === vb[2]).toBe(true);
+    expect(svg).not.toMatch(/<(script|image|a|text|foreignObject|animate|style)\b|href=|<svg[^>]*\s(x|y)=/i);
+    expect(Buffer.byteLength(svg)).toBeLessThan(32 * 1024);
+  });
 });
+

@@ -14,6 +14,7 @@ browser on are marked (browser).
    - three SES DKIM CNAMEs `<token>._domainkey` (values from SES)
    - `mail` MX `feedback-smtp.<SES region>.amazonses.com` (priority 10) and `mail` TXT `v=spf1 include:amazonses.com ~all` (custom MAIL FROM)
    - `_dmarc` TXT `v=DMARC1; p=quarantine; rua=mailto:<dmarc address>`
+   - `default._bimi` TXT `v=BIMI1; l=https://zillions.ink/brand/zillions-bimi.svg;` (the logo is `public/brand/zillions-bimi.svg`, SVG Tiny PS; Gmail shows it once DMARC is at quarantine or reject and a VMC or CMC certificate is added as `a=`)
    - Resend fallback records as Resend shows them (`resend._domainkey` TXT, `send` MX and TXT)
    - `@` TXT `google-site-verification=<token>` (Search Console)
 2. **Stripe.** Sign in or create the Zillions Stripe account (one account per business), accept the terms, enter the business details and the payout bank account (browser). Turn on cards and Stripe Connect (Express) for supplier payouts if the current Connect setup is kept; turn on pre-authorized debit only if suppliers or brands pay fees by debit. Then create one restricted key with write access to Checkout Sessions, Payment Intents, Refunds, Customers, Products and Prices, Tax Rates and Webhook Endpoints, and paste it once where Claude asks.
