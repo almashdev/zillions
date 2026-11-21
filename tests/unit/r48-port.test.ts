@@ -72,7 +72,7 @@ describe("release 48 port", () => {
   });
 
   test("every portal has a loading skeleton, and the public tree has none (a missing page must answer 404, not a streamed 200)", () => {
-    for (const d of ["staff", "admin", "account", "shop"]) expect(read(`src/app/${d}/loading.tsx`)).toContain("RouteSkeleton");
+    for (const d of ["staff", "admin", "account/(skeleton)", "shop/(skeleton)"]) expect(read(`src/app/${d}/loading.tsx`)).toContain("RouteSkeleton");
     expect(() => read("src/app/loading.tsx")).toThrow();
   });
 });

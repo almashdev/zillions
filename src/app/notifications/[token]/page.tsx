@@ -1,4 +1,5 @@
 import type { Metadata } from "next";
+import { notFound } from "next/navigation";
 import { StorefrontLayout } from "@/features/layout/StorefrontLayout";
 import { NotifyChoices, type NotifyView } from "@/features/r48/NotifyChoices";
 import { call } from "@/server/db";
@@ -12,12 +13,13 @@ export const dynamic = "force-dynamic";
 export default async function NotificationsByLink({ params }: { params: Promise<{ token: string }> }) {
   const token = (await params).token;
   const view = /^[0-9a-f]{64}$/.test(token) ? await call<NotifyView | null>("notify_by_token", token).catch(() => null) : null;
+  // a link that is not valid any more is a real 404 (its own not-found.tsx says what to do), never a 200
+  if (!view) notFound();
   return (
     <StorefrontLayout>
       <div className="max-w-3xl mx-auto px-4 sm:px-6 lg:px-8 py-10 font-body">
         <h1 className="font-display text-4xl sm:text-5xl tracking-widest mb-4">What we send you</h1>
-        {view ? <><p className="mb-6">Choose what reaches you by email, text and phone alert. Every update also shows in your account.</p><NotifyChoices view={view} as="token" token={token} /></>
-          : <p role="alert">This link is not valid any more. Open the link in a newer email from us, or sign in to your account and open Notifications.</p>}
+        <p className="mb-6">Choose what reaches you by email, text and phone alert. Every update also shows in your account.</p><NotifyChoices view={view} as="token" token={token} />
       </div>
     </StorefrontLayout>
   );

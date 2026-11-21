@@ -1,11 +1,10 @@
 import { forStore } from "@/server/store-meta";
 import type { Metadata } from "next";
 import Link from "next/link";
-import { redirect } from "next/navigation";
 import { StorefrontLayout } from "@/features/layout/StorefrontLayout";
 import { day } from "@/features/orders/OrderSummary";
 import { call } from "@/server/db";
-import { currentCustomer } from "@/server/session";
+import { requireCustomer } from "@/server/session";
 import { privateMeta } from "@/lib/pages";
 import { AppAlertsCard } from "@/features/push/AppAlertsCard";
 import { AppUnlockCard } from "@/features/app-shell/AppUnlockCard";
@@ -16,8 +15,7 @@ export function generateMetadata(): Promise<Metadata> { return forStore(privateM
 interface Notices { unread: number; deletion_requested_at: string | null; rows: Array<{ id: string; title: string; body: string; link: string; urgent: boolean; at: string; read: boolean }> }
 // Every update we emailed the customer, newest first: the same news, kept in the account. Opening the page marks them read.
 export default async function Updates() {
-  const me = await currentCustomer();
-  if (!me) redirect("/account/login?next=/account/updates");
+  const me = await requireCustomer("/account/updates");
   const n = await call<Notices>("customer_notices", me.id, 50);
   if (n.unread) await call("customer_notices_read", me.id);
   return (

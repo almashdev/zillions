@@ -2,7 +2,7 @@ import "@almash/kit/learn/learn.css";
 import { GuideBook } from "@almash/kit/learn/ui";
 import { renderGuide } from "@almash/kit/guides";
 import type { GuideKind } from "@almash/kit/learn";
-import guide from "../../../../docs/guides/content/print-shop.json";
+import guide from "../../../../../docs/guides/content/print-shop.json";
 
 export const metadata = { title: "Guide" };
 
