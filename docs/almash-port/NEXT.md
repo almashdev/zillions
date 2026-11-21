@@ -16,8 +16,12 @@ Branch `almash-rebuild`. Local Postgres for tests: any throwaway cluster, `ZIL_P
 - Speed and motion: `src/features/loader`, `src/features/motion`, portal `loading.tsx`, hero mark, design rules in `globals.css`,
   the design lint in `tests/unit/r48-port.test.ts`. Types, lint, text check and 341 unit tests pass.
 
-## Next, in order
-1. Smoke (`scripts/smoke.mjs`) and e2e (`tests/e2e/r48-port.spec.ts`, screenshots at 320, 375, 768, 1280, 1440) for the new pages; guides, academy,
-   release note `docs/releases/r48-port.md`, change record `docs/changes/`, then `npm run learn:build && npm run learn:migration` (new 0054).
-2. Native app (Expo) in `apps/zillions-native` with `/api/m/v1`, BIMI SVG, security audit doc, `docs/handoff/GO_LIVE.md`, OWNER_STEPS.
-3. One production build at the very end, then smoke and e2e on it.
+- Done since: smoke and e2e for the new pages, guides, academy, release note, change records, 0054 (security audit part 1), 0055 (learn content),
+  BIMI logo and DNS record, native app `apps/zillions-native` on `/api/m/v1` with its contract tests and smoke, `docs/handoff/GO_LIVE.md`,
+  OWNER_STEPS 30 to 38. WIP ef0e9a6 (email link guard `safeHref`, security unit test) verified: types and its tests pass.
+- Tips: not applicable (no staff who deliver a service). Ledger: already own books (0048); the Ajar package is not needed.
+
+## Pending
+1. SECURITY AUDIT: separate Opus pass against `security-checklist-reel.md`; write `docs/security/audit-2026-11.md` (referenced by the release note and change record, file does not exist yet).
+2. One production `next build` at the end when load is under 4, then smoke and e2e on it, then the one combined CI run (owner/release step). Not run in this session unless stated in the last commit.
+3. Release 5 rest, 6, 7 rest per `progress.md`.
