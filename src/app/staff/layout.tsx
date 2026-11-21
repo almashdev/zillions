@@ -1,10 +1,11 @@
 import type { Metadata } from "next";
 import Link from "next/link";
 import { headers } from "next/headers";
-import { redirect } from "next/navigation";
+import { notFound, redirect } from "next/navigation";
 import { gateAllows } from "@almash/kit/learn";
 import { currentStaff, suspendedStaffId } from "@/server/session";
 import { call } from "@/server/db";
+import { env } from "@/server/env";
 import { TermsPopup, type TermsPending } from "@/features/r48/Popups";
 import { learn, LEARN } from "@/features/learn/server";
 import "@almash/kit/ui/tokens.css";
@@ -17,6 +18,9 @@ export const metadata: Metadata = { title: { default: "Staff", template: "%s | Z
 // was ended is sent to sign in again on the next request. The database decides what each role may do.
 export default async function StaffLayout({ children }: { children: React.ReactNode }) {
   const path = (await headers()).get("x-pathname") ?? "/staff";
+  // the emergency sign-in exists only while it is switched on: the 404 is decided here, above the staff skeleton's
+  // Suspense boundary, so it is a real 404 and not a streamed 200 (docs/almash-port/design-rules-reels.md, HTTP status)
+  if (path === "/staff/break-glass" && !env.breakGlass) notFound();
   if (path === "/staff/no-access" || path === "/staff/break-glass") return <>{children}</>;
   const staff = await currentStaff();
   if (!staff) redirect((await suspendedStaffId()) ? "/staff-restore" : `/sso/start?next=${encodeURIComponent(path)}`);
