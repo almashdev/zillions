@@ -14,6 +14,7 @@ step "lint";        npm run -s lint
 step "types";       npm run -s typecheck
 step "unit";        npm run -s test:unit
 step "store app";   node apps/zillions/scripts/check-app.mjs
+step "native app";  npm run -s test:native
 step "imports";     node scripts/import-shopify.mjs --file tests/fixtures/shopify-export.json | grep -E "to import|left out" && node scripts/import-blog.mjs --file tests/fixtures/blog-feed.json | grep -E "to import"
 step "database";    bash scripts/test-db.sh
 step "db types";    node scripts/db-types.mjs --check
