@@ -1,11 +1,10 @@
 import type { Metadata } from "next";
 import Link from "next/link";
-import { redirect } from "next/navigation";
 import { forStore } from "@/server/store-meta";
 import { StorefrontLayout } from "@/features/layout/StorefrontLayout";
 import { NotifyChoices, type NotifyView } from "@/features/r48/NotifyChoices";
 import { call } from "@/server/db";
-import { currentCustomer } from "@/server/session";
+import { requireCustomer } from "@/server/session";
 import { privateMeta } from "@/lib/pages";
 
 export function generateMetadata(): Promise<Metadata> { return forStore(privateMeta("Your notifications")); }
@@ -13,8 +12,7 @@ export const dynamic = "force-dynamic";
 
 // The signed-in customer's choices, and their print shop's when they belong to one.
 export default async function AccountNotifications() {
-  const me = await currentCustomer();
-  if (!me) redirect("/account/login?next=/account/notifications");
+  const me = await requireCustomer("/account/notifications");
   const [mine, shop] = await Promise.all([call<NotifyView>("customer_notify", me.id), call<NotifyView | null>("customer_notify", me.id, "shop")]);
   return (
     <StorefrontLayout>

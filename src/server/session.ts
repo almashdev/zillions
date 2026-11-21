@@ -1,4 +1,5 @@
 import 'server-only';
+import { redirect } from 'next/navigation';
 import { cache } from 'react';
 import { cookies, headers } from 'next/headers';
 import { createHash, randomBytes } from 'node:crypto';
@@ -23,6 +24,13 @@ export async function currentCustomer(): Promise<Customer | null> {
 }
 
 // ---------------------------------------------------------------- staff (hub single sign-on, kit sso)
+/** A customer page: the visitor signs in first. Under a loading skeleton the account layout has already sent a visitor
+ * away with a real 307 (docs/almash-port/design-rules-reels.md, HTTP status), so this never redirects late there. */
+export async function requireCustomer(next: string): Promise<Customer> {
+  const me = await currentCustomer();
+  if (!me) redirect(`/account/login?next=${encodeURIComponent(next)}`);
+  return me;
+}
 export const STAFF_ROLES = ['admin', 'sales', 'support', 'production', 'finance'] as const;
 export type StaffRole = (typeof STAFF_ROLES)[number];
 export interface Staff { id: string; role: StaffRole; name: string; aal: 'aal1' | 'aal2'; sid: string }
