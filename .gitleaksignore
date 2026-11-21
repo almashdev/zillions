@@ -11,3 +11,7 @@
 bde8b057309aca36aaeacc48061d39f1ef2a02d4:scripts/e2e-server.mjs:generic-api-key:36
 bde8b057309aca36aaeacc48061d39f1ef2a02d4:scripts/e2e-server.mjs:generic-api-key:37
 bde8b057309aca36aaeacc48061d39f1ef2a02d4:tests/unit/r1-finish.test.ts:generic-api-key:40
+
+# REAL Shopify Admin API token (old, in a hotfix patch in history). The owner chose on 2026-11-20 to defer rotation and keep building.
+# It must be rotated before go-live (OWNER_STEPS step 1). Remove this line after rotating.
+34c932ab249a6514a4417afa9885da2b22988b64:docs/security-hotfix/0003-Docs-remove-the-hard-coded-Shopify-Admin-API-token-f.patch:shopify-access-token:24
