@@ -50,7 +50,8 @@ test.describe('release 48 port', () => {
     await page.getByLabel('Who it is for').selectOption('customer');
     await page.getByLabel('What changed, in a sentence or two').fill(`Returns now have 30 days (${stamp}).`);
     await page.getByRole('button', { name: 'Publish the update' }).click();
-    await expect(alertOf(page)).toContainText('Published');
+    // a done answer is a status, not an alert (src/features/staff/Act.tsx)
+    await expect(page.getByRole('status').filter({ hasText: 'Published' })).toBeVisible();
     await expect.poll(() => sql(`select count(*) from zil.email_jobs where template = 'account_terms_updated' and to_address = '${email}'`), { timeout: 15_000 }).toBe('1');
 
     await page.context().clearCookies();
