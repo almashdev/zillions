@@ -11,6 +11,9 @@ const config: NextConfig = {
   output: 'standalone',
   reactStrictMode: true,
   poweredByHeader: false,
+  // the title, description and canonical are in the first HTML chunk for every client (not streamed into the body
+  // after it), so a slow first render cannot leave a page without its description for Lighthouse or a crawler
+  htmlLimitedBots: /.*/,
   transpilePackages: ['@almash/kit'],
   // the portal's guides are the Markdown files of docs/guides, read at run time (src/server/guides.ts)
   outputFileTracingIncludes: { '/staff/guides': ['./docs/guides/*.md'], '/staff/guides/[slug]': ['./docs/guides/*.md'] },
