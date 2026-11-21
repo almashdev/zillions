@@ -43,7 +43,7 @@ test.describe('release 48 port', () => {
     test.setTimeout(120_000);
     expect(process.env.ZIL_PGURL, 'reads the database (ZIL_PGURL, as scripts/e2e.sh has)').toBeTruthy();
     const stamp = Date.now(), base = test.info().project.use.baseURL!, email = `terms-${stamp}@example.test`;
-    sql(`insert into zil.customers (email, name) values ('${email}', 'Tess Terms')`);
+    sql(`insert into zil.customers (email, name, email_verified) values ('${email}', 'Tess Terms', true)`);
 
     await signInAs(page, 'admin');
     await page.goto('/admin/terms');

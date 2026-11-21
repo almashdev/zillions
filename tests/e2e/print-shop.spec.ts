@@ -70,6 +70,8 @@ test('a print shop is approved, signs in, signs the agreement and opens its stor
   await shop.getByRole('button', { name: /Switch on my domain/ }).click();
   await expect(shop.getByText(/Your own domain switches on as soon as the payment is confirmed/)).toBeVisible();
   await expect(shop.getByText('On, paid monthly')).toBeVisible();
+  // the page title follows the redirect back from the payment page; check the page once it has it
+  await expect(shop).toHaveTitle(/Your store/);
   await checkPage(shop, 'store with its own domain on');
   expect(sql(`select count(*) from zil.email_jobs where template = 'shop_domain_on' and to_address = '${email}'`)).toBe('1');
   await shop.getByRole('button', { name: 'Stop my own domain' }).click();
