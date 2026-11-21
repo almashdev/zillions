@@ -35,3 +35,13 @@ select test.eq('functions that make a token or code with random()', (select coun
 select test.eq('functions using a CBC cipher', (select count(*) from pg_proc p join pg_namespace n on n.oid = p.pronamespace where n.nspname = 'app' and p.prosrc ~* '(encrypt|decrypt)\s*\(' and p.prosrc ~* 'cbc'), 0::bigint);
 -- 2: identifiers have length limits (the notification key, the listing code, settings keys)
 select test.throws('an overlong notification key is refused', format('insert into zil.notify_profile (who) values (%L)', 'customer:' || repeat('a', 400)), 'check');
+-- 12 (full pass): definer functions in every schema we own, and no role that could plant an object on their path
+select test.eq('security definer functions without a fixed search_path in any schema',
+  (select count(*) from pg_proc p join pg_namespace n on n.oid = p.pronamespace
+    where n.nspname not in ('pg_catalog', 'information_schema', 'test') and p.prosecdef
+      and not exists (select 1 from unnest(coalesce(p.proconfig, '{}')) c where c like 'search_path=%')), 0::bigint);
+select test.eq('functions in zil executable by anon or authenticated',
+  (select count(*) from pg_proc p where p.pronamespace = 'zil'::regnamespace and (has_function_privilege('anon', p.oid, 'execute') or has_function_privilege('authenticated', p.oid, 'execute'))), 0::bigint);
+select test.eq('roles that may create objects in app, zil or public (definer functions name app on their path)',
+  (select count(*) from pg_namespace n, unnest(array['anon', 'authenticated', 'service_role', 'zil_app']) r
+    where n.nspname in ('app', 'zil', 'public') and has_schema_privilege(r, n.oid, 'create')), 0::bigint);
