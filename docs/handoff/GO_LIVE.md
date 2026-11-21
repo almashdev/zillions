@@ -13,7 +13,7 @@ What it takes to put zillions.ink and the Zillions app live on the Almash server
 
 ## Still to run before the DNS switch
 
-1. Full check (`scripts/check-all.sh`): text, lint, types, migrations 0001 to 0055, unit, DB suite, one production `next build`, smoke on that build, e2e at 320, 375, 768, 1280 and 1440, dependency audit. Recorded in `docs/almash-port/NEXT.md`.
+1. Production build and full suite run in GitHub CI, not on the build machine (it is too small): `.github/workflows/ci.yml` job `check` runs on every push and on a manual run from `almash-rebuild` (the `deploy` job only runs from `main` or an `r` tag, so a branch run never deploys). Not run yet for this branch. The check (`scripts/check-all.sh`): text, lint, types, migrations 0001 to 0055, unit, DB suite, one production `next build`, smoke on that build, e2e at 320, 375, 768, 1280 and 1440, dependency audit. Recorded in `docs/almash-port/NEXT.md`.
 2. The security audit pass (above).
 3. One combined CI run from `main` (the deploy job), then `/api/health` must show schema 0055.
 

@@ -23,5 +23,5 @@ Branch `almash-rebuild`. Local Postgres for tests: any throwaway cluster, `ZIL_P
 
 ## Pending
 1. SECURITY AUDIT: separate Opus pass against `security-checklist-reel.md`; write `docs/security/audit-2026-11.md` (referenced by the release note and change record, file does not exist yet).
-2. One production `next build` at the end when load is under 4, then smoke and e2e on it, then the one combined CI run (owner/release step). Not run in this session unless stated in the last commit.
+2. Production build, smoke and e2e: NOT run locally (machine rule: they run in the GitHub CI `check` job, which never deploys from a branch). Trigger one CI run on `almash-rebuild`, read it, then the release run from `main`.
 3. Release 5 rest, 6, 7 rest per `progress.md`.
