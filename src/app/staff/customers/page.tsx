@@ -14,7 +14,7 @@ export default async function StaffCustomers({ searchParams }: { searchParams: P
     <>
       <PageHead title="Customers" purpose={`Everyone who ordered, signed in or was imported: ${r.total} in all, newest first.`} />
       <form action="/staff/customers" role="search" className="flex flex-wrap gap-2 mb-4">
-        <label className="font-body text-sm">Search by name, email or phone<br /><input name="q" defaultValue={q} className="h-11 px-3 border border-brand-grey-dark font-body text-sm bg-white w-72 max-w-full" /></label>
+        <label className="font-body text-sm w-full sm:w-auto">Search by name, email or phone<br /><input name="q" defaultValue={q} className="h-11 px-3 border border-brand-grey-dark font-body text-sm bg-white w-full sm:w-72" /></label>
         <button className="h-11 px-4 self-end border border-brand-black font-subheading font-semibold uppercase tracking-widest text-xs">Search</button>
       </form>
       {r.rows.length === 0 ? <p className="ad-empty mb-6">{q ? "Nobody matches that search." : "No customers yet."}</p> : (

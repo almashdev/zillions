@@ -25,7 +25,7 @@ test('a customer uses Zillions Rewards', async ({ page }) => {
   await page.getByRole('button', { name: 'Save my birthday' }).click();
   await expect(page.getByText('On file: 06-15.', { exact: false })).toBeVisible();  // the form gives way to the date on file
 
-  await page.getByLabel('Points').fill('500');
+  await page.getByLabel('Points', { exact: true }).fill('500');
   await page.getByRole('button', { name: 'Make a code' }).click();
   await expect(page.getByText(/Your code is RW[0-9A-F]{8}/)).toBeVisible();
   await page.reload();
