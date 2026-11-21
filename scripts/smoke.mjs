@@ -326,6 +326,15 @@ try {
     check('Money shows the fee check', (await (await get('/staff/money')).text()).includes('Fee check'));
     // ---- rewards: the Admin page and a customer's page
     check('the Rewards admin page opens', (await (await get('/admin/rewards')).text()).includes('Ways to earn'));
+    // ---- the release 48 port: every new working page opens for an admin
+    for (const [path, text] of [['/staff/notifications', 'Save my choices'], ['/staff/listings', 'Write a draft'], ['/staff/social', 'Content calendar'], ['/staff/evidence', 'Evidence'],
+      ['/staff/disputes', 'Card disputes'], ['/staff/data-checks', 'Data checks'], ['/staff/work-chats', 'Work chats'], ['/staff/agreement', 'Staff agreement'], ['/admin/staff-access', 'Staff access'], ['/admin/terms', 'Publish an update']]) {
+      const r = await get(path);
+      check(`${path} opens for an admin`, r.status === 200 && (await r.text()).includes(text), String(r.status));
+    }
+    check('a staff page sends a visitor to sign in', [302, 303, 307].includes((await fetch(`${BASE}/staff/evidence`, { redirect: 'manual' })).status));
+    const ekind = dbo(`select app.email_norm('  Ｓam@Example.TEST ') || '|' || app.email_norm('s' || U&'\\0430' || 'm@example.test')`);
+    check('email addresses are read one way and look-alikes are refused', ekind === 'sam@example.test|', ekind);
     // ---- investors (off by default) and the company model
     check('the Investors page opens for an admin and says it is off', (await (await get('/staff/investors')).text()).includes('Investors are off'));
     const model = await get('/staff/money/model');
@@ -341,7 +350,7 @@ try {
     check('the investor page closes with the switch', (await fetch(`${BASE}/investor/smoke-investor-key-0123456789`)).status === 404);
     const pub = await fetch(`${BASE}/partners`);
     check('the public partner page is indexable', pub.status === 200 && !/noindex/.test(pub.headers.get('x-robots-tag') ?? '') && (await pub.text()).includes('Become a Zillions partner'));
-    const pa = await fetch(`${BASE}/api/lead`, { method: 'POST', headers: { 'content-type': 'application/json', origin: BASE, 'sec-fetch-site': 'same-origin', 'x-forwarded-for': '203.0.113.77' },
+    const pa = await fetch(`${BASE}/api/lead`, { method: 'POST', headers: { 'content-type': 'application/json', origin: BASE, 'sec-fetch-site': 'same-origin', 'x-real-ip': '203.0.113.77' },
       body: JSON.stringify({ kind: 'partner', name: 'Smoke Partner', email: 'smoke-partner@example.test', detail: { organisation: 'Smoke League', audience: 'Our 40 teams' } }) });
     check('a partner application makes a lead', pa.status === 200 && dbo(`select count(*) from app.lead where kind = 'partner' and email = 'smoke-partner@example.test'`) === '1');
     const poTok = dbo(`select vars ->> 'po_token' from zil.email_jobs where template = 'provider_purchase_order' order by created_at desc limit 1`);
@@ -357,6 +366,11 @@ try {
   check('asking for a sign-in link always answers ok', (await (await post('/api/account/signin', { email: 'ora@example.test' })).json()).ok === true);
   check('account pages need a sign-in', [302, 303, 307].includes((await fetch(`${BASE}/account/orders`, { redirect: 'manual' })).status));
   check('the rewards page needs a sign-in', [302, 303, 307].includes((await fetch(`${BASE}/account/rewards`, { redirect: 'manual' })).status));
+  check('the notification choices page needs a sign-in', [302, 303, 307].includes((await fetch(`${BASE}/account/notifications`, { redirect: 'manual' })).status));
+  check('a wrong choices link from an email is not found', [404, 200].includes((await fetch(`${BASE}/notifications/${'a'.repeat(40)}`)).status)
+    && !(await (await fetch(`${BASE}/notifications/${'a'.repeat(40)}`)).text()).includes('Save my choices'));
+  const restore = await fetch(`${BASE}/staff-restore`);
+  check('the staff restore page opens and is private', restore.status === 200 && /noindex/.test((restore.headers.get('x-robots-tag') ?? '') + (await restore.text())));
   check('a problem report and a quality check photo need a sign-in', (await fetch(`${BASE}/api/account/claim`, { method: 'POST', body: new FormData(), headers: { origin: BASE, 'sec-fetch-site': 'same-origin' } })).status === 401
     && (await fetch(`${BASE}/api/shop/qc`, { method: 'POST', body: new FormData(), headers: { origin: BASE, 'sec-fetch-site': 'same-origin' } })).status === 401);
   check('an invalid sign-in link is refused', /expired=1/.test((await fetch(`${BASE}/account/verify?t=${'a'.repeat(43)}`, { redirect: 'manual' })).headers.get('location') ?? ''));
