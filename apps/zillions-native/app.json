@@ -1,0 +1,98 @@
+{
+  "expo": {
+    "name": "Zillions",
+    "slug": "zillions",
+    "scheme": "zillions",
+    "version": "1.0.0",
+    "orientation": "portrait",
+    "icon": "../zillions/assets/icon-only.png",
+    "userInterfaceStyle": "automatic",
+    "splash": {
+      "image": "../zillions/assets/splash.png",
+      "resizeMode": "contain",
+      "backgroundColor": "#0A0A0A"
+    },
+    "ios": {
+      "bundleIdentifier": "ink.zillions.app",
+      "buildNumber": "1",
+      "supportsTablet": true,
+      "associatedDomains": [
+        "applinks:zillions.ink",
+        "webcredentials:zillions.ink"
+      ],
+      "config": {
+        "usesNonExemptEncryption": false
+      },
+      "infoPlist": {
+        "NSFaceIDUsageDescription": "Zillions uses Face ID to unlock your account on this phone."
+      },
+      "googleServicesFile": "./GoogleService-Info.plist"
+    },
+    "android": {
+      "package": "ink.zillions.app",
+      "versionCode": 1,
+      "adaptiveIcon": {
+        "foregroundImage": "../zillions/assets/icon-foreground.png",
+        "backgroundImage": "../zillions/assets/icon-background.png"
+      },
+      "permissions": [
+        "USE_BIOMETRIC",
+        "POST_NOTIFICATIONS"
+      ],
+      "blockedPermissions": [
+        "android.permission.RECORD_AUDIO",
+        "android.permission.READ_EXTERNAL_STORAGE",
+        "android.permission.CAMERA"
+      ],
+      "intentFilters": [
+        {
+          "action": "VIEW",
+          "autoVerify": true,
+          "data": [
+            {
+              "scheme": "https",
+              "host": "zillions.ink",
+              "pathPrefix": "/account"
+            }
+          ],
+          "category": [
+            "BROWSABLE",
+            "DEFAULT"
+          ]
+        }
+      ],
+      "googleServicesFile": "./google-services.json"
+    },
+    "plugins": [
+      "@react-native-firebase/app",
+      "@react-native-firebase/messaging",
+      [
+        "expo-build-properties",
+        {
+          "ios": {
+            "useFrameworks": "static"
+          }
+        }
+      ],
+      "expo-secure-store",
+      [
+        "expo-notifications",
+        {
+          "color": "#CC0000",
+          "defaultChannel": "zillions-updates"
+        }
+      ],
+      [
+        "expo-local-authentication",
+        {
+          "faceIDPermission": "Zillions uses Face ID to unlock your account on this phone."
+        }
+      ]
+    ],
+    "extra": {
+      "apiBase": "https://zillions.ink/api/m/v1",
+      "site": "https://zillions.ink",
+      "build": 1
+    }
+  }
+}

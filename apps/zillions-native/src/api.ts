@@ -1,0 +1,66 @@
+// The Zillions API client (server contract: src/features/mobile/contract.ts in the site). Pure TypeScript: no React
+// Native import, so it runs under node --test. The token is passed in; storage is session.ts's job.
+
+export const API_VERSION = 1;
+export type ApiError = { ok: false; error: string; code: 'auth' | 'not_found' | 'refused' | 'rate' | 'bad_request' | 'update_app' | 'offline' };
+export type Answer<T> = { ok: true; data: T } | ApiError;
+
+export interface Terms { audience: 'customer' | 'shop'; version: number; summary: string; url: string; published: string }
+export interface DataCheck { code: string; level: 'blocking' | 'warning'; title: string; text: string; href?: string }
+export interface Me { id: string; name: string | null; email: string; unread: number; terms: Terms | null; data_checks: DataCheck[] }
+export interface OrderItem { id: string; product_name: string; color: string | null; quantity: number; print_method: string | null; line_total_cents: number }
+export interface Order { id: string; number: string; status: string; total_cents: number; paid_cents: number; currency: string; created_at: string; expected_from: string | null; expected_to: string | null; tracking: string | null; items: OrderItem[] }
+export interface Update { id: string; title: string; body: string | null; link: string | null; urgent: boolean; at: string; read: boolean }
+export interface Topic { topic: string; label: string; hint: string; locked: boolean; channels: string[]; on: Record<string, boolean> }
+export interface Choices { audience: string; profile: { cadence: 'instant' | 'daily' | 'weekly'; quiet_on: boolean; quiet_from: number; quiet_until: number }; topics: Topic[] }
+export interface Rewards { on: boolean; balance: number; points_12m: number; tier: { name: string }; next: { name: string; needs: number } | null; history: Array<{ kind: string; points: number; label: string; at: string }> }
+export interface Meta { version: number; min_build: number; site: string; help: string; privacy: string; terms: string; shop: string; delete_account: string }
+
+type Fetch = (url: string, init: { method: string; headers: Record<string, string>; body?: string }) => Promise<{ status: number; json: () => Promise<unknown> }>;
+
+export function createApi(base: string, build: number, getToken: () => Promise<string | null>, f: Fetch = fetch as unknown as Fetch) {
+  async function call<T>(method: 'GET' | 'POST', path: string, body?: unknown): Promise<Answer<T>> {
+    const token = await getToken();
+    const headers: Record<string, string> = { accept: 'application/json', 'x-zillions-build': String(build) };
+    if (token) headers.authorization = `Bearer ${token}`;
+    if (body !== undefined) headers['content-type'] = 'application/json';
+    try {
+      const r = await f(`${base}${path}`, { method, headers, body: body === undefined ? undefined : JSON.stringify(body) });
+      const j = (await r.json().catch(() => null)) as Answer<T> | null;
+      if (j && typeof j === 'object' && 'ok' in j) return j;
+      return { ok: false, code: 'refused', error: 'Something went wrong. Try again.' };
+    } catch {
+      return { ok: false, code: 'offline', error: 'No connection. Check your signal and try again.' };
+    }
+  }
+  const seg = (s: string) => encodeURIComponent(s);
+  return {
+    meta: () => call<Meta>('GET', '/meta'),
+    askLink: (email: string) => call<{ sent: boolean }>('POST', '/auth/link', { email }),
+    verify: (t: string, platform: 'ios' | 'android', device: string) => call<{ token: string; expires_in_days: number }>('POST', '/auth/verify', { t, platform, device }),
+    signOut: () => call<Record<string, never>>('POST', '/auth/sign-out', {}),
+    me: () => call<Me>('GET', '/me'),
+    orders: () => call<{ rows: Order[] }>('GET', '/orders'),
+    order: (number: string) => call<Order>('GET', `/orders/${seg(number)}`),
+    updates: (markRead = false) => call<{ unread: number; rows: Update[] }>('GET', `/updates?limit=30${markRead ? '&mark_read=1' : ''}`),
+    rewards: () => call<Rewards>('GET', '/rewards'),
+    notifications: () => call<Choices>('GET', '/notifications'),
+    saveNotifications: (b: { topics: Record<string, { email: boolean; push: boolean; text: boolean }>; cadence: string; quiet_on: boolean; quiet_from: string; quiet_until: string }) => call<Choices>('POST', '/notifications', b),
+    termsAck: (t: Terms) => call<Terms | null>('POST', '/terms/ack', { audience: t.audience, version: t.version }),
+    pushRegister: (token: string, platform: 'ios' | 'android', device: string) => call<{ id: string }>('POST', '/push', { token, platform, device }),
+    pushRemove: (token: string | null) => call<{ n: number }>('POST', '/push/remove', { token })
+  };
+}
+export type Api = ReturnType<typeof createApi>;
+
+/** The one-time token of a sign-in link (https://zillions.ink/account/verify?t=...), else null. */
+export function linkToken(url: string | null | undefined): string | null {
+  const m = /^https:\/\/(?:www\.)?zillions\.ink\/account\/verify\?(?:[^#]*&)?t=([A-Za-z0-9_-]{20,100})(?:[&#]|$)/.exec(url ?? '');
+  return m ? m[1]! : null;
+}
+/** Minutes after midnight as the site keeps quiet hours, to HH:MM. */
+export const hhmm = (m: number) => `${String(Math.floor(m / 60)).padStart(2, '0')}:${String(m % 60).padStart(2, '0')}`;
+/** Money in cents as the site shows it (CAD by default). */
+export const money = (cents: number, currency = 'CAD') => new Intl.NumberFormat('en-CA', { style: 'currency', currency: currency || 'CAD' }).format((cents || 0) / 100);
+/** An order status in plain words, as the site's order page says it (STATUS_LABEL in src/features/orders/OrderSummary.tsx). */
+export const statusWords = (s: string) => ({ new: 'Waiting for payment', paid: 'Paid', in_production: 'In production', shipped: 'Shipped', delivered: 'Delivered', cancelled: 'Cancelled', refunded: 'Refunded' } as Record<string, string>)[s] ?? s.replace(/_/g, ' ');

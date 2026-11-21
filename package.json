@@ -13,6 +13,7 @@
     "lint": "eslint src tests scripts --max-warnings 0",
     "typecheck": "tsc --noEmit",
     "test:unit": "vitest run",
+    "test:native": "node --test --experimental-strip-types --no-warnings apps/zillions-native/src/*.test.ts",
     "test:db": "bash scripts/test-db.sh",
     "test:smoke": "node scripts/smoke.mjs",
     "check:text": "bash scripts/check-text.sh",
