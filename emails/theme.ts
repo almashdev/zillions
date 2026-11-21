@@ -29,6 +29,8 @@ export interface EmailContent { subject: string; preheader: string; blocks: Bloc
 export interface Rendered { subject: string; html: string; text: string }
 
 export const esc = (s: unknown): string => String(s ?? '').replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;');
+/** A link address for an email: only https, http and mailto ever reach an href (security checklist 17). */
+export const safeHref = (u: unknown): string => { const v = String(u ?? '').trim(); return /^(https?:\/\/|mailto:)/i.test(v) ? v : '#'; };
 
 function blockHtml(b: Block, L: Look): string {
   switch (b.kind) {
@@ -36,7 +38,7 @@ function blockHtml(b: Block, L: Look): string {
     case 'p': return `<p style="margin:0 0 16px;font-size:16px;line-height:1.55;color:${BRAND.text}">${esc(b.text)}</p>`;
     case 'note': return `<p style="margin:0 0 16px;font-size:13px;line-height:1.5;color:${BRAND.muted}">${esc(b.text)}</p>`;
     case 'code': return `<p style="margin:0 0 20px;padding:16px;background:${BRAND.grey};border:2px dashed ${L.accent};font-family:${BRAND.display};font-size:32px;letter-spacing:6px;text-align:center;color:${BRAND.black}">${esc(b.text)}</p>`;
-    case 'button': return `<p style="margin:8px 0 24px"><a href="${esc(b.href)}" style="display:inline-block;background:${L.accent};color:#ffffff;text-decoration:none;font-family:${BRAND.font};font-weight:600;font-size:16px;letter-spacing:1px;text-transform:uppercase;padding:14px 28px">${esc(b.text)}</a></p>`;
+    case 'button': return `<p style="margin:8px 0 24px"><a href="${esc(safeHref(b.href))}" style="display:inline-block;background:${L.accent};color:#ffffff;text-decoration:none;font-family:${BRAND.font};font-weight:600;font-size:16px;letter-spacing:1px;text-transform:uppercase;padding:14px 28px">${esc(b.text)}</a></p>`;
     case 'table': return `<table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="margin:0 0 20px;border-top:1px solid ${BRAND.greyDark}">${(b.rows ?? []).map(([k, v]) =>
       `<tr><td style="padding:10px 0;border-bottom:1px solid ${BRAND.greyDark};font-size:15px;color:${BRAND.text}">${esc(k)}</td><td align="right" style="padding:10px 0;border-bottom:1px solid ${BRAND.greyDark};font-size:15px;color:${BRAND.text};font-weight:600;white-space:nowrap">${esc(v)}</td></tr>`).join('')}</table>`;
   }
