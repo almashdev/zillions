@@ -1,0 +1,13 @@
+# Fake test keys and false positives, checked by hand on 2026-11-20 (owner approved option 1).
+# Each line is one exact finding (commit:file:rule:line). A real secret is never listed here.
+12929f7067504adc8ec7d6a63dae1b11b2abca8e:scripts/smoke.mjs:generic-api-key:25
+2f028bdd54e0ad59d2dc489160507bc2fda66f41:packages/kit/src/payments/adapter.test.ts:generic-api-key:77
+2f028bdd54e0ad59d2dc489160507bc2fda66f41:packages/kit/src/payments/adapter.test.ts:generic-api-key:82
+2f028bdd54e0ad59d2dc489160507bc2fda66f41:packages/kit/src/payments/adapter.test.ts:generic-api-key:87
+2f028bdd54e0ad59d2dc489160507bc2fda66f41:packages/kit/src/payments/adapter.test.ts:stripe-access-token:77
+2f028bdd54e0ad59d2dc489160507bc2fda66f41:packages/kit/src/payments/adapter.test.ts:stripe-access-token:89
+784a182da67f5d33c12f34b7ee31b737ef0403be:packages/kit/kit/src/auth/totp.test.ts:generic-api-key:6
+784a182da67f5d33c12f34b7ee31b737ef0403be:packages/kit/src/auth/totp.test.ts:generic-api-key:6
+bde8b057309aca36aaeacc48061d39f1ef2a02d4:scripts/e2e-server.mjs:generic-api-key:36
+bde8b057309aca36aaeacc48061d39f1ef2a02d4:scripts/e2e-server.mjs:generic-api-key:37
+bde8b057309aca36aaeacc48061d39f1ef2a02d4:tests/unit/r1-finish.test.ts:generic-api-key:40
