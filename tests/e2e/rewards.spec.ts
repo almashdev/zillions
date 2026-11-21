@@ -12,7 +12,7 @@ test('a customer uses Zillions Rewards', async ({ page }) => {
   const stamp = Date.now(), base = test.info().project.use.baseURL!, email = `rewards-${stamp}@example.test`;
   sql(`insert into zil.customers (email, name) values ('${email}', 'Rita Rewards')`);
   sql(`insert into zil.reward_ledger (customer_id, kind, points, label) select id, 'adjust', 1200, 'Welcome points' from zil.customers where email = '${email}'`);
-  const ask = await page.request.post(`${base}/api/account/signin`, { headers: { origin: base, 'sec-fetch-site': 'same-origin', 'x-forwarded-for': `192.0.2.${stamp % 250}` }, data: { email, next: '/account/rewards' } });
+  const ask = await page.request.post(`${base}/api/account/signin`, { headers: { origin: base, 'sec-fetch-site': 'same-origin', 'x-real-ip': `192.0.2.${stamp % 250}` }, data: { email, next: '/account/rewards' } });
   expect(ask.ok()).toBe(true);
   const link = sql(`select substring(html from '/account/verify[?]t=[A-Za-z0-9_-]+') from app.notification_outbox where to_address = '${email}' and html like '%/account/verify%' order by created_at desc limit 1`);
   expect(link).toMatch(/^\/account\/verify\?t=/);
