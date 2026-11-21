@@ -20,6 +20,7 @@ import { DomGuard } from "@/lib/client-error/DomGuard";
 import { searchVerification } from "@almash/kit/seo";
 import { AppShellMount } from "@/features/app-shell/AppShellMount";
 import { accentVars } from "@/lib/store-theme";
+import { env } from "@/server/env";
 
 // Brand fonts are files in the repository (SIL Open Font License, src/app/fonts): no request to a font service at build
 // time or from the visitor's browser.
@@ -76,7 +77,7 @@ export default async function RootLayout({ children }: { children: React.ReactNo
 
   return (
     <html lang="en-CA" className={`${bebasNeue.variable} ${barlowCondensed.variable} ${barlow.variable}`} style={tenant.is_platform ? undefined : (accentVars(tenant.brand_colors.primary) ?? undefined) as React.CSSProperties | undefined}>
-      <head><DomGuard shell={tenant.is_platform} /></head>
+      <head><DomGuard shell={tenant.is_platform} />{env.turnstileSiteKey ? <meta name="zil-bot-key" content={env.turnstileSiteKey} /> : null}</head>
       <body className="font-body bg-white text-brand-black antialiased">
         <StaleGuard />
         <RouteProgress />

@@ -9,12 +9,12 @@ What it takes to put zillions.ink and the Zillions app live on the Almash server
 - Tips: not built, on purpose. Zillions has no staff who deliver a service to a customer, so the 50/50 tip split has nothing to attach to. It switches on only if a service line is added.
 - Service set: before/after quality photos on every print shop job, customer problem reports with photos, reprints and refunds are in since R3. Contractor and shop recruiting uses Listings and the pre-filled referral application.
 - Ledger: Zillions already keeps its own double-entry books (0048, same spec as the shared package in the Ajar repository); nothing to port.
-- Security audit: **pending**, to be done as a separate Opus pass against `docs/almash-port/security-checklist-reel.md`. Part 1 (database and code checks) is in 0054 and `tests/unit/security-audit.test.ts`. Do not go live before the full pass is signed off; its report goes in `docs/security/audit-2026-11.md`.
+- Security audit: **done** 2026-11-20, `docs/security/audit-2026-11.md`: 0 high, 5 medium (all fixed, with tests), 4 low (2 fixed, 2 listed). The bot check key is now `TURNSTILE_SITE_KEY`, read at run time.
 
 ## Still to run before the DNS switch
 
 1. Production build and full suite run in GitHub CI, not on the build machine (it is too small): `.github/workflows/ci.yml` job `check` runs on every push and on a manual run from `almash-rebuild` (the `deploy` job only runs from `main` or an `r` tag, so a branch run never deploys). Not run yet for this branch. The check (`scripts/check-all.sh`): text, lint, types, migrations 0001 to 0055, unit, DB suite, one production `next build`, smoke on that build, e2e at 320, 375, 768, 1280 and 1440, dependency audit. Recorded in `docs/almash-port/NEXT.md`.
-2. The security audit pass (above).
+2. The security audit pass (above): done.
 3. One combined CI run from `main` (the deploy job), then `/api/health` must show schema 0055.
 
 ## Owner clicks, in order
@@ -34,7 +34,7 @@ Then, with no further click: Claude writes `/opt/almash/env/zillions.env`, creat
 
 ## Environment variables
 
-Names are in `.env.example`; the server env file holds them, nothing is a build input. Required: `APP_ENV`, `SITE_ORIGIN`, `ROOT_DOMAIN`, `DATABASE_URL`, `SESSION_SECRET`, `VISITOR_SALT`, `TICK_SECRET`, hub keys (`HUB_*`, `INTERNAL_KEY_*`), `STRIPE_SECRET_KEY`, `STRIPE_WEBHOOK_SECRET`, SES (`AWS_*`, `SES_CONFIGURATION_SET`), `RESEND_API_KEY`, `TURNSTILE_SECRET`, `NEXT_PUBLIC_TURNSTILE_SITE_KEY`, storage (`STORAGE_*`). Optional (feature hides or runs on its fake until set): `FCM_SERVICE_ACCOUNT` and `APP_APPLE_TEAM_ID` (apps), `INDEXNOW_KEY`, `GOOGLE_OAUTH_*`, `SHOPIFY_*`, `BLOG_FEED_URL`. Never in production: `PAYMENTS_FAKE`, `EMAIL_FAKE`, `TEXTS_FAKE`, `INDEXNOW_FAKE`, `GSC_FAKE`.
+Names are in `.env.example`; the server env file holds them, nothing is a build input. Required: `APP_ENV`, `SITE_ORIGIN`, `ROOT_DOMAIN`, `DATABASE_URL`, `SESSION_SECRET`, `VISITOR_SALT`, `TICK_SECRET`, hub keys (`HUB_*`, `INTERNAL_KEY_*`), `STRIPE_SECRET_KEY`, `STRIPE_WEBHOOK_SECRET`, SES (`AWS_*`, `SES_CONFIGURATION_SET`), `RESEND_API_KEY`, `TURNSTILE_SECRET`, `TURNSTILE_SITE_KEY` (read at run time), storage (`STORAGE_*`). Optional (feature hides or runs on its fake until set): `FCM_SERVICE_ACCOUNT` and `APP_APPLE_TEAM_ID` (apps), `INDEXNOW_KEY`, `GOOGLE_OAUTH_*`, `SHOPIFY_*`, `BLOG_FEED_URL`. Never in production: `PAYMENTS_FAKE`, `EMAIL_FAKE`, `TEXTS_FAKE`, `INDEXNOW_FAKE`, `GSC_FAKE`.
 
 ## Not in this build
 

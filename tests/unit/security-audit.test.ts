@@ -26,6 +26,18 @@ describe('security audit', () => {
     expect(r.indexOf("break_glass:all")).toBeLessThan(r.indexOf('breakGlassSignIn(password'));   // checked before the password is
   });
 
+  test('bot check: every form the server checks sends a fresh answer, and the site key is read at run time', () => {
+    for (const [route, form, action] of [['src/app/api/lead/route.ts', 'src/features/forms/lead.tsx', 'lead'], ['src/app/api/checkout/route.ts', 'src/features/checkout/CheckoutForm.tsx', 'checkout']] as const) {
+      expect(src(route), route).toMatch(/humanCheck\(b\.turnstile, req\)/);
+      expect(src(form), form).toContain(`turnstile: await botToken("${action}")`);
+    }
+    // every route that checks a person sends its answer from a form above (a new one must be added here)
+    expect(CODE.filter((f) => /humanCheck\(/.test(src(f)) && f.startsWith('src/app/')).sort()).toEqual(['src/app/api/checkout/route.ts', 'src/app/api/lead/route.ts']);
+    expect(src('src/app/layout.tsx')).toMatch(/<meta name="zil-bot-key" content=\{env\.turnstileSiteKey\}/);
+    expect(src('src/features/forms/bot-check.ts')).toMatch(/meta\[name="zil-bot-key"\]/);
+    for (const f of CODE) expect(src(f), f).not.toMatch(/process\.env\.NEXT_PUBLIC_/);   // the compiler would fix it at build
+  });
+
   test('7: no regex on user input can backtrack catastrophically (no nested or adjacent unbounded quantifiers)', () => {
     const literal = /\/((?:\\.|\[(?:\\.|[^\]\\])*\]|[^/\\\n])+)\/[dgimsuyv]*/g;
     const nested = /\((?:[^()\\]|\\.)*[+*](?:[^()\\]|\\.)*\)[+*{]/;
