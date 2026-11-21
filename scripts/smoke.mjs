@@ -366,6 +366,30 @@ try {
   check('asking for a sign-in link always answers ok', (await (await post('/api/account/signin', { email: 'ora@example.test' })).json()).ok === true);
   check('account pages need a sign-in', [302, 303, 307].includes((await fetch(`${BASE}/account/orders`, { redirect: 'manual' })).status));
   check('the rewards page needs a sign-in', [302, 303, 307].includes((await fetch(`${BASE}/account/rewards`, { redirect: 'manual' })).status));
+  // ---- the native app's API: bearer tokens from the emailed link, never cookies
+  const m = (path, o = {}) => fetch(`${BASE}/api/m/v1${path}`, { method: o.body ? 'POST' : 'GET', headers: { 'content-type': 'application/json', 'x-real-ip': '198.51.100.61', ...(o.token ? { authorization: `Bearer ${o.token}` } : {}), ...(o.headers ?? {}) }, body: o.body ? JSON.stringify(o.body) : undefined });
+  const meta = await m('/meta');
+  check('the mobile API answers its version, no-store', meta.status === 200 && (await meta.json()).data?.version === 1 && meta.headers.get('cache-control') === 'no-store');
+  check('the mobile API refuses a missing or a JWT-shaped token', (await m('/me')).status === 401 && (await m('/me', { token: 'eyJhbG' + 'ciOiJu' + 'b25lIn' + '0.e30.' })).status === 401);
+  check('the mobile API ignores the site cookie', (await m('/me', { headers: { cookie: cookie() } })).status === 401);
+  check('an unknown mobile route is not found', (await m('/admin')).status === 404);
+  check('a bad sign-in link token is refused', (await m('/auth/verify', { body: { t: 'b'.repeat(43), platform: 'ios' } })).status === 401);
+  if (ADMIN_DB) {
+    const mEmail = 'mobile.smoke@example.test';
+    check('the app asks for a sign-in link', (await (await m('/auth/link', { body: { email: mEmail } })).json()).ok === true);
+    const mLink = dbo(`select vars ->> 'link' from zil.email_jobs where template = 'account_sign_in_link' and to_address = '${mEmail}' order by created_at desc limit 1`);
+    const mv = await (await m('/auth/verify', { body: { t: new URL(mLink).searchParams.get('t'), platform: 'android', device: 'Smoke phone' } })).json();
+    check('the emailed link becomes an app token', mv.ok && /^[A-Za-z0-9_-]{43}$/.test(mv.data?.token ?? ''), JSON.stringify(mv).slice(0, 200));
+    const tok = mv.data?.token;
+    const me = await (await m('/me', { token: tok })).json();
+    check('the app reads its customer, orders, updates, rewards and choices', me.ok && me.data.email === mEmail && (await (await m('/orders', { token: tok })).json()).ok
+      && (await (await m('/updates', { token: tok })).json()).ok && (await (await m('/rewards', { token: tok })).json()).ok && Array.isArray((await (await m('/notifications', { token: tok })).json()).data?.topics));
+    const saved = await (await m('/notifications', { token: tok, body: { topics: { orders: { email: true } }, cadence: 'weekly', quiet_on: true, quiet_from: '22:00', quiet_until: '07:00' } })).json();
+    check('the app saves notification choices', saved.ok && saved.data.profile.cadence === 'weekly', JSON.stringify(saved).slice(0, 200));
+    check('someone else\'s order is not found', (await m('/orders/ZL-1', { token: tok })).status === 404);
+    check('the app registers a phone for alerts', (await (await m('/push', { token: tok, body: { token: 'smoke-fcm-token-0123456789', platform: 'android', device: 'Smoke phone' } })).json()).ok);
+    check('sign out ends the app token', (await m('/auth/sign-out', { token: tok, body: {} })).status === 200 && (await m('/me', { token: tok })).status === 401);
+  }
   check('the notification choices page needs a sign-in', [302, 303, 307].includes((await fetch(`${BASE}/account/notifications`, { redirect: 'manual' })).status));
   check('a wrong choices link from an email is not found', [404, 200].includes((await fetch(`${BASE}/notifications/${'a'.repeat(40)}`)).status)
     && !(await (await fetch(`${BASE}/notifications/${'a'.repeat(40)}`)).text()).includes('Save my choices'));
