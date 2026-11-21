@@ -1,0 +1,27 @@
+# Zillions native app (Expo, React Native)
+
+The store app for iOS and Android, bundle and package id `ink.zillions.app`. Real native screens (not a web wrapper)
+that talk to the site's mobile API, `/api/m/v1` (contract: `src/features/mobile/contract.ts` in the site, tests in
+`tests/unit/mobile-contract.test.ts`). It replaces the Capacitor shell in `apps/zillions` for the stores; that shell
+stays only until the first Expo build is approved. Same ids, so the store records and links carry over.
+
+| Native part | Where |
+|---|---|
+| Sign-in by emailed link: the link opens the app (universal links and app links) and is traded for the app's own token | `src/screens/SignIn.tsx`, `App.tsx` |
+| Orders, newest first, with the terms pop-up and data checks; one order with status, delivery dates, tracking, totals and share | `src/screens/Orders.tsx`, `Order.tsx` |
+| Updates, newest first, unread in bold, urgent in red | `src/screens/Updates.tsx` |
+| Zillions Rewards: points, tier, history | `src/screens/Rewards.tsx` |
+| Notification choices by topic and channel (locked topics stay on), how often, quiet hours; phone alerts; Face ID or fingerprint unlock; account deletion; sign out | `src/screens/Settings.tsx`, `src/push.ts`, `src/session.ts` |
+| Token in the Keychain or Keystore only, this device only | `src/session.ts` |
+| Phone alerts through Firebase Cloud Messaging on both platforms (the site's `src/lib/push/fcm.ts`) | `src/push.ts` |
+| Design kit: Zillions tokens (black, white, Zillions red), press squash, busy and success states, skeletons, staggered rows, reduced motion respected, 44 pt targets, inputs at 16 | `src/theme.ts`, `src/ui.tsx` |
+
+Staff and print shops use the same app: Settings opens the staff portal (hub sign-in) or the print shop portal in the
+system browser. Designing and paying stay on the site (the design tool is the web one); the app opens them there.
+
+## Build
+
+`npm install` here, then `npx expo prebuild` and `eas build --profile production`. EAS needs the Expo account, the
+Firebase files `GoogleService-Info.plist` and `google-services.json` in this folder (never committed) and the store keys:
+`docs/handoff/OWNER_STEPS.md`. `npm test` runs the API client tests without installing anything; the root
+`npm run test:native` and `scripts/check-all.sh` run them too.
