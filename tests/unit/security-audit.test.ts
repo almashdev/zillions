@@ -19,6 +19,13 @@ describe('security audit', () => {
     for (const f of CODE) expect(src(f), f).not.toMatch(/saml/i);
   });
 
+  test('6: the break-glass sign-in is attempt-limited per address and across every address together', () => {
+    const r = src('src/app/sso/break-glass/route.ts');
+    expect(r).toMatch(/allowed\('break_glass', 5, '15 minutes'\)/);
+    expect(r).toMatch(/rate_check', 'break_glass:all', 20, '1 hour'\)\.catch\(\(\) => false\)/);   // fails closed
+    expect(r.indexOf("break_glass:all")).toBeLessThan(r.indexOf('breakGlassSignIn(password'));   // checked before the password is
+  });
+
   test('7: no regex on user input can backtrack catastrophically (no nested or adjacent unbounded quantifiers)', () => {
     const literal = /\/((?:\\.|\[(?:\\.|[^\]\\])*\]|[^/\\\n])+)\/[dgimsuyv]*/g;
     const nested = /\((?:[^()\\]|\\.)*[+*](?:[^()\\]|\\.)*\)[+*{]/;
