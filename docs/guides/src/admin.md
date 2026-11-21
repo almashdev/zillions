@@ -110,6 +110,12 @@ In **Settings**, the `fulfilment` group holds the routing and payout rules (purc
 
 **Rewards** (Admin) runs Zillions Rewards. Each tier has its name, the points it needs in 12 months, its birthday and holiday discount (Platinum 10%, Black 20% to start) and its perks; press **Save** under a tier. **Ways to earn** switches the first order and birthday points on or off and sets their points. **Add or take points** needs the customer's email and a reason the customer sees. The programme's numbers (points per dollar, code value, smallest redeem, code days, expiry, the birthday window of 7 days and the holiday window of 3 days) are the `rewards` setting. Store orders never earn points. The birthday or holiday discount and a promo code never add up: checkout uses the bigger one.
 
+## Staff access and terms updates {#access}
+
+1. **Staff access** lists every staff member, paused first, with **Last seen** and **Onboarding**. Press **Pause** with a **Reason** to end someone's access at once, or **Restore access** to bring them back. A request to come back from the sign-in page appears here and as a To-do. The days before a pause and the academy reminder days are the `staff_access` setting (5 days; reminders on days 2, 5 and 9).
+2. **Terms** publishes a terms update. Choose **Who it is for**, write **What changed, in a sentence or two** and press **Publish the update**. Everyone of that kind sees one pop-up with **I agree** on their next visit; **Agreed** counts who has. Every agreement is logged.
+3. The social plan (`social` setting: posts per week per channel, plan day 20) and the evidence rules are settings too. Merch kits for points are rows in the rewards setup.
+
 ## If something goes wrong {#trouble}
 > kind: reference
 

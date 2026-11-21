@@ -59,6 +59,14 @@ Every delivered order earns a point for each dollar of products (before tax and 
 - **Your birthday**: save it once and get 100 points on the day. Platinum gets 10% and Black 20% off the products of orders placed within 7 days either side of your birthday, or around an Ontario holiday (3 days either side). The birthday and holiday discounts never add up with each other or with a promo code: checkout uses the bigger one.
 - Points end after 12 months without an order. We email you a month before.
 
+## Notifications and merch kits {#notifications}
+> blurb: Choose what we send you, and turn points into Zillions merch.
+
+1. **Notifications** in your account lists what we send you, by topic and by channel. Switch off what you do not want, set quiet hours and choose how often, then press **Save my choices**. Sign-in, receipts, order confirmations and terms are always sent. Every email also has a link to these choices.
+2. On your birthday we email you a $25 code for your next order, good for 30 days.
+3. **Merch kits** on the Zillions Rewards page turn points into stickers, a tee or a hoodie kit. Pick the kit, check the address and press **Send me this kit**. We email you when it is mailed.
+4. When our terms change you see **We have updated our terms** once: read them and press **I agree**.
+
 ## Report a problem with an order {#report}
 > blurb: A misprint, damage or missing pieces, fixed fast.
 
