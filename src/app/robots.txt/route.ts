@@ -11,6 +11,6 @@ export async function GET() {
   if (!isRootHost(h.get('x-forwarded-host') ?? h.get('host') ?? '', process.env.ROOT_DOMAIN ?? 'zillions.ink')) {
     return new Response('User-agent: *\nAllow: /\n', { headers: { 'content-type': 'text/plain; charset=utf-8', 'cache-control': 'public, max-age=3600' } });
   }
-  return new Response(robotsTxt({ origin: SITE.origin, sitemaps: ['/sitemap.xml'], privatePaths: ['/cart', '/checkout', '/order', '/q', '/files', '/sign', '/unsubscribe', '/og', '/shop', '/po/', '/partner/', '/partner-feed/', '/partner-widget/', '/r/', '/investor/'], closed: process.env.APP_ENV === 'staging' }),
+  return new Response(robotsTxt({ origin: SITE.origin, sitemaps: ['/sitemap.xml'], privatePaths: ['/cart', '/checkout', '/order', '/q/', '/files', '/sign', '/unsubscribe', '/og', '/shop', '/po/', '/partner/', '/partner-feed/', '/partner-widget/', '/r/', '/investor/'], closed: process.env.APP_ENV === 'staging' }),
     { headers: { 'content-type': 'text/plain; charset=utf-8', 'cache-control': 'public, max-age=3600' } });
 }

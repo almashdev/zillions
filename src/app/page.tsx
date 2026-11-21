@@ -312,7 +312,7 @@ export default async function HomePage() {
               href="/for-print-shops"
               className="inline-flex items-center gap-2 px-8 py-4 border border-brand-red-on-dark text-brand-red-on-dark font-subheading font-semibold uppercase tracking-widest text-sm hover:bg-brand-red hover:text-white transition-colors"
             >
-              Learn More <ArrowRight className="w-4 h-4" />
+              See the print shop programme <ArrowRight className="w-4 h-4" />
             </Link>
           </div>
         </section>
