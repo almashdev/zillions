@@ -16,7 +16,7 @@ Built 2026-11-20. Checked locally (no CI run and no deploy). Schema marker `0055
 - Faster portals: loading skeletons, the brand loader and the motion kit.
 
 ## Security
-- The 20-point audit (`docs/security/audit-2026-11.md`): one way to read email addresses (look-alikes refused), break-glass codes work once, only Cloudflare's client address is believed, form fields cannot reach an object's prototype.
+- The 20-point audit (`docs/security/audit-2026-11.md`): one way to read email addresses (look-alikes refused), break-glass codes work once, only Cloudflare's client address is believed, form fields cannot reach an object's prototype. Full pass: the lead forms and checkout now send the bot check (site key read at run time), and break-glass tries are limited across every address too.
 
 ## Defaults to confirm
 - Staff access paused after 5 days away; academy reminders on days 2, 5 and 9.

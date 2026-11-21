@@ -27,6 +27,8 @@ export const env = {
   emailFake: flag(e.EMAIL_FAKE) && e.APP_ENV !== 'production',
   resendKey: e.RESEND_API_KEY,
   turnstileSecret: e.TURNSTILE_SECRET,
+  // the bot check's public site key, read when the page is drawn (never a build constant; the old name still works)
+  turnstileSiteKey: e.TURNSTILE_SITE_KEY || e['NEXT_PUBLIC_TURNSTILE_SITE_KEY'] || '',
   storage: { endpoint: e.STORAGE_ENDPOINT, bucket: e.STORAGE_BUCKET, accessKeyId: e.STORAGE_ACCESS_KEY_ID, secretAccessKey: e.STORAGE_SECRET_ACCESS_KEY, region: e.STORAGE_REGION ?? 'auto' },
   snsTopicArn: e.SES_SNS_TOPIC_ARN,
   /** Test adapters for texts, IndexNow and Search Console: nothing leaves the server. Refused in production. */
