@@ -1,5 +1,19 @@
 [
   {
+    "id": "r48-port",
+    "title": "Release 48 port and security audit",
+    "date": "2026-11-20",
+    "summary": "Built 2026-11-20. Checked locally (no CI run and no deploy). Schema marker 0055. Change records: docs/changes/2026-11-20-0053_r48_port.md, docs/changes/2026-11-20-0054_security_audit.md, docs/changes/2026-11-20-0055_learn_content.md.",
+    "points": [
+      "Notifications in your account: every topic by channel, quiet hours, at once or as a daily or weekly digest. Sign-in, receipts and terms are always sent.",
+      "A $25 birthday code, and merch kits for points with one button.",
+      "One-click terms updates and pop-ups that say what is missing on your account.",
+      "Notification choices, pop-ups for missing details, and evidence on every charge.",
+      "New pages: Notifications, Staff agreement, Work chats, Listings, Content calendar, Evidence, Card disputes with the dispute kit PDF, Data checks.",
+      "Admin: Staff access (pause and restore) and Terms updates."
+    ]
+  },
+  {
     "id": "r7",
     "title": "Release R7, part 1: fee audit at deploy",
     "date": "2026-11-16",
