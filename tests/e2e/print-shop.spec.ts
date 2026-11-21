@@ -12,7 +12,7 @@ test('a print shop is approved, signs in, signs the agreement and opens its stor
   expect(process.env.ZIL_PGURL, 'reads the emailed sign-in link from the database (ZIL_PGURL, as scripts/e2e.sh has)').toBeTruthy();
   const stamp = Date.now(), base = test.info().project.use.baseURL!, email = `press-${stamp}@example.test`, name = `Pria Press ${stamp}`;
   // its own caller address, so the public form's rate limit is not shared with the other specs
-  const apply = await request.post('/api/lead', { headers: { origin: base, 'sec-fetch-site': 'same-origin', 'x-forwarded-for': `198.51.100.${stamp % 250}` },
+  const apply = await request.post('/api/lead', { headers: { origin: base, 'sec-fetch-site': 'same-origin', 'x-real-ip': `198.51.100.${stamp % 250}` },
     data: { kind: 'supplier', name, email, detail: { business_name: `Press ${stamp}`, location: 'Hamilton', decoration_types: ['screen_print'] } } });
   expect(apply.ok()).toBe(true);
 
@@ -33,7 +33,7 @@ test('a print shop is approved, signs in, signs the agreement and opens its stor
 
   // the shop, in a browser of its own: the sign-in link from its email
   const shop = await (await browser.newContext({ viewport: page.viewportSize() ?? undefined })).newPage();
-  const ask = await shop.request.post(`${base}/api/account/signin`, { headers: { origin: base, 'sec-fetch-site': 'same-origin', 'x-forwarded-for': `198.51.100.${stamp % 250}` }, data: { email, next: '/shop' } });
+  const ask = await shop.request.post(`${base}/api/account/signin`, { headers: { origin: base, 'sec-fetch-site': 'same-origin', 'x-real-ip': `198.51.100.${stamp % 250}` }, data: { email, next: '/shop' } });
   expect(ask.ok()).toBe(true);
   const link = sql(`select substring(html from '/account/verify[?]t=[A-Za-z0-9_-]+') from app.notification_outbox where to_address = '${email}' and html like '%/account/verify%' order by created_at desc limit 1`);
   expect(link).toMatch(/^\/account\/verify\?t=/);
@@ -108,7 +108,7 @@ test('a print shop adds its quality check photos before a job is printed', async
     end $$; select j.id from zil.fulfilment_jobs j where j.shop_id = '${shopId}'`);
   expect(created).toMatch(/^[0-9a-f-]{36}$/);
 
-  const ask = await page.request.post(`${base}/api/account/signin`, { headers: { origin: base, 'sec-fetch-site': 'same-origin', 'x-forwarded-for': `203.0.113.${stamp % 250}` }, data: { email, next: '/shop' } });
+  const ask = await page.request.post(`${base}/api/account/signin`, { headers: { origin: base, 'sec-fetch-site': 'same-origin', 'x-real-ip': `203.0.113.${stamp % 250}` }, data: { email, next: '/shop' } });
   expect(ask.ok()).toBe(true);
   const link = sql(`select substring(html from '/account/verify[?]t=[A-Za-z0-9_-]+') from app.notification_outbox where to_address = '${email}' and html like '%/account/verify%' order by created_at desc limit 1`);
   await page.goto(base + link);
