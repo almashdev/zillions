@@ -379,7 +379,8 @@ try {
   if (ADMIN_DB) {
     const mEmail = 'mobile.smoke@example.test';
     check('the app asks for a sign-in link', (await (await m('/auth/link', { body: { email: mEmail } })).json()).ok === true);
-    const mLink = dbo(`select vars ->> 'link' from zil.email_jobs where template = 'account_sign_in_link' and to_address = '${mEmail}' order by created_at desc limit 1`);
+    // the link is kept out of the job row; it is in the rendered text of the outbox
+    const mLink = /https?:\/\/\S*\/account\/verify\?t=[A-Za-z0-9_-]+/.exec(dbo(`select body_text from app.notification_outbox where to_address = '${mEmail}' order by created_at desc limit 1`))?.[0] ?? '';
     const mv = await (await m('/auth/verify', { body: { t: new URL(mLink).searchParams.get('t'), platform: 'android', device: 'Smoke phone' } })).json();
     check('the emailed link becomes an app token', mv.ok && /^[A-Za-z0-9_-]{43}$/.test(mv.data?.token ?? ''), JSON.stringify(mv).slice(0, 200));
     const tok = mv.data?.token;
