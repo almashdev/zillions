@@ -206,6 +206,8 @@ try {
   const guidesPage = await (await get('/staff/guides')).text();
   check('the guide shows the staff guide with its sections', guidesPage.includes('Zillions staff guide') && guidesPage.includes('id="leads"') && guidesPage.includes('Take a lead'));
   check('the admin guide is a tab for an administrator', (await (await get('/staff/guides?portal=admin')).text()).includes('Emergency sign-in'));
+  // the staff agreement comes before the academy: the smoke staff member has signed it
+  await sql`insert into zil.staff_agreement (staff_id, version, contractor, signed_name, body_sha256) select ${STAFF_ID}::uuid, version, false, 'Pat Example', 'smoke' from zil.staff_agreement_text order by version desc limit 1 on conflict do nothing`;
   for (const p of ['/staff/academy', '/admin/academy', '/admin/deck']) { const r = await get(p); check(`${p} opens`, r.status === 200 && (await r.text()).includes('<h1'), String(r.status)); }
   check('the lead page offers a text through the shared line', (await (await get(`/staff/leads/${leadId}`)).text()).includes('Send text'));
   check('the text job runs with the test gateway', (await tick('texts')).ok);
