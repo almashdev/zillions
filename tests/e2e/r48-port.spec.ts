@@ -1,6 +1,6 @@
 import { spawnSync } from 'node:child_process';
 import { expect, test, type Page } from '@playwright/test';
-import { alertOf, checkPage, signInAs } from './helpers';
+import { checkPage, signInAs } from './helpers';
 
 // The release 48 port: the new staff and Admin pages fit every width, the Admin publishes a terms update (the email is
 // queued), a customer agrees in the pop-up and saves notification choices.
