@@ -57,3 +57,15 @@ One line each, the exact button. Nothing below blocks the build; each one switch
 
 28. Add the Zillions GST/HST number in Admin > Settings > invoice so it prints on invoices, and confirm e-Transfers go to hello@zillions.ink.
 29. Confirm the print shop referral reward (CA$100 once the new shop ships 3 jobs) in Admin > Settings > shop_referral, or tell us other numbers.
+
+## Added with the R48 port and the native app (apps track)
+
+30. D-U-N-S: apply for Almash Corp at dnb.com/duns (free, about 30 days). Apple and Google both ask for it for an organisation account.
+31. Apple Developer Program > **Enroll** as Almash Corp (separate from any other company's account, USD 99 a year, you pay). Then App Store Connect > Users > **Invite** the build key; Claude does the rest.
+32. Google Play Console > **Create developer account** as an organisation (USD 25 once, you pay), verify the identity it asks for.
+33. Firebase console > **Add project** `Zillions`, then Project settings > Add the iOS app `ink.zillions.app` and the Android app `ink.zillions.app`, and download `GoogleService-Info.plist` and `google-services.json` into `apps/zillions-native` (never committed). Project settings > Service accounts > **Generate new private key** and paste it as `FCM_SERVICE_ACCOUNT` on the server.
+34. Expo (expo.dev) > **Sign up** an Almash Corp account and **Create access token**; Claude runs the store builds with it.
+35. Apple Developer > Certificates, Identifiers & Profiles > Keys > **Create** an APNs key, upload it in Firebase > Cloud Messaging.
+36. Apple Business Connect > **Add business** Zillions with the logo, so the mail shows the brand. Claude supplies the text. The BIMI logo and its DNS record are already made in the repository.
+37. In Admin, Settings: paste the two WhatsApp group invite links for staff Work chats, and confirm the staff agreement text (a lawyer's read is advised before real signatures).
+38. Defaults to confirm or change (Admin, Settings): staff access paused after 5 days away; academy reminders on days 2, 5, 9; social plan on the 20th (Instagram 3, TikTok 2, Facebook 2, LinkedIn 1 a week); birthday credit $25 for 30 days; merch kits 500, 2,500 and 6,000 points.
