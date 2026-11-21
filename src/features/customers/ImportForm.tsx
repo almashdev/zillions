@@ -10,9 +10,9 @@ const START: ActionState = { ok: true, message: "" };
 export function ImportForm() {
   const [state, run, pending] = useActionState(importCustomers, START);
   return (
-    <form action={run} className="flex flex-col gap-3 max-w-2xl">
-      <label className="font-body text-sm">CSV file<br /><input type="file" name="file" accept=".csv,text/csv" className="font-body text-sm py-2" /></label>
-      <label className="font-body text-sm">Or paste the rows (the first row is the header)<br />
+    <form action={run} className="flex flex-col gap-3 max-w-2xl min-w-0">
+      <label className="font-body text-sm min-w-0">CSV file<br /><input type="file" name="file" accept=".csv,text/csv" className="font-body text-sm py-2 w-full max-w-full" /></label>
+      <label className="font-body text-sm min-w-0">Or paste the rows (the first row is the header)<br />
         <textarea name="rows" className="w-full h-28 px-3 py-2 border border-brand-grey-dark font-body text-sm bg-white" placeholder={"email,name,phone,notes\njo@example.test,Jo Sample,416 555 0100,Met at the trade show"} /></label>
       <p className="font-body text-sm text-brand-black/80">Columns: email (needed), name, phone, notes. At most 2,000 people a time. Importing does not add anyone to marketing.</p>
       {state.message && <p role={state.ok ? "status" : "alert"} className={`font-body text-sm ${state.ok ? "text-green-800" : "text-brand-red"}`}>{state.message}</p>}
