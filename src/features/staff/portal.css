@@ -12,6 +12,8 @@
 .zil-portal .ad-head__purpose { margin: 0.35rem 0 0; max-width: 60ch; }
 .zil-portal .ad-head__actions { display: flex; flex-wrap: wrap; gap: 0.5rem; }
 .zil-portal .ad-tiles { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 1rem; margin-bottom: 2rem; }
+/* reference platform r49: one tile a row on the narrowest phones (320), where two side by side squish their labels */
+@media (max-width: 22.5rem) { .zil-portal .ad-tiles { grid-template-columns: minmax(0, 1fr); } }
 @media (min-width: 1024px) { .zil-portal .ad-tiles { grid-template-columns: repeat(4, minmax(0, 1fr)); } }
 .zil-portal .ad-tile { display: flex; flex-direction: column; gap: 0.15rem; background: var(--white); border: 1px solid var(--line); border-radius: var(--ui-r-tile); padding: 1.1rem 1.25rem; color: var(--text); text-decoration: none; }
 .zil-portal a.ad-tile:focus-visible { border-color: var(--accent); }
