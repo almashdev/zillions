@@ -1,5 +1,5 @@
 import 'server-only';
-import { ApiFailure, createInternalHandler, decodeCursor, healthPayload, page, REQUIRED_ACTIONS, type Route, type RouteContext } from '@almash/kit/internal';
+import { ApiFailure, APPROVAL_ACTIONS, bridgeFailure, createInternalHandler, decodeCursor, parseApprovalAction, parseDoorCall, healthPayload, page, REQUIRED_ACTIONS, type Route, type RouteContext } from '@almash/kit/internal';
 import { HubKeys } from '@almash/kit/sso';
 import { call, dbMessage } from './db';
 import { env } from './env';
@@ -23,10 +23,10 @@ function list(fn: (c: RouteContext, cur: Row | null) => Promise<Row[]>, cursorOf
 const routes: Record<string, Route> = {
   'GET /health': { async handle() { return { data: healthPayload({ slug: env.slug, version: env.version, schema: SCHEMA_MARKER, dbSchema: String(await call<number>('db_schema')).padStart(4, '0') }) }; } },
   'GET /meta': { async handle() { return { data: { biz: env.slug, name: 'Zillions', roles: [...STAFF_ROLES], order_kinds: ['order'], lead_statuses: ['new', 'contacted', 'won', 'lost', 'spam'],
-    order_statuses: ['new', 'paid', 'in_production', 'shipped', 'delivered', 'cancelled', 'refunded'], actions: [...REQUIRED_ACTIONS], metrics: ['leads_new', 'leads_unassigned', 'orders_open', 'todos_open', 'alerts_open'] } }; } },
+    order_statuses: ['new', 'paid', 'in_production', 'shipped', 'delivered', 'cancelled', 'refunded'], actions: [...REQUIRED_ACTIONS, ...APPROVAL_ACTIONS], metrics: ['leads_new', 'leads_unassigned', 'orders_open', 'todos_open', 'alerts_open'] } }; } },
   'GET /changes': { async handle() {
-    const [todos, alerts, activity, counts] = await Promise.all([call<Row[]>('internal_todos', 'open', 20, null, null), call<Row[]>('internal_alerts', true, 20, null), call<Row[]>('internal_activity', 20, null), call<Row>('internal_counts')]);
-    return { data: { todos, alerts, activity, counts } };
+    const [todos, alerts, activity, counts, approvals] = await Promise.all([call<Row[]>('internal_todos', 'open', 20, null, null), call<Row[]>('internal_alerts', true, 20, null), call<Row[]>('internal_activity', 20, null), call<Row>('internal_counts'), call<Row[]>('internal_approvals')]);
+    return { data: { todos, alerts, activity, counts, approvals } };
   } },
   'GET /todos': list((c, cur) => call<Row[]>('internal_todos', c.url.searchParams.get('status'), c.limit + 1, (cur?.at as string) ?? null, (cur?.id as string) ?? null), (r) => ({ at: r.opened_at, id: r.id })),
   'GET /alerts': list((c, cur) => call<Row[]>('internal_alerts', c.url.searchParams.get('open') === '1', c.limit + 1, (cur?.at as string) ?? null), (r) => ({ at: r.raised_at })),
@@ -51,13 +51,29 @@ const routes: Record<string, Route> = {
     if (typeof b.staff_id === 'string' && /^[0-9a-f-]{36}$/.test(b.staff_id) && b.suspend === true) await call('staff_set_active', b.staff_id, false);
     return { data: { ok: true } };
   } },
+  // the hub's admin bridge (kit internal/bridge.ts): approvals, and this business's own door for the names it lists
+  'GET /approvals': { actor: true, async handle() { return { data: await call<Row[]>('internal_approvals') }; } },
+  'GET /door/catalog': { actor: true, async handle() { return { data: await call<Row[]>('hub_catalog') }; } },
+  'POST /door': { actor: true, async handle(c) {
+    const d = parseDoorCall(c.body);
+    const run = async () => { try { return await call<Row>('hub_door', c.actor!.staff_id, d.call, d.name, d.params, c.requestId); } catch (e) { throw bridgeFailure((e as { code?: string }).code, dbMessage(e)); } };
+    if (!d.call.endsWith('_do')) return { data: await run() };
+    if (!c.idempotencyKey) throw new ApiFailure(400, 'idempotency_key_required', 'Idempotency-Key header is required.');
+    const key = `${c.keyId}:${c.idempotencyKey}`.slice(0, 200);
+    const prior = await call<Row | null>('idem_get', key);
+    if (prior) return { data: prior };
+    const answer = await run();
+    await call('idem_put', key, answer, 86400);
+    return { data: answer };
+  } },
   'POST /actions': { actor: true, async handle(c) {
     if (!c.idempotencyKey) throw new ApiFailure(400, 'idempotency_key_required', 'Idempotency-Key header is required.');
     const key = `${c.keyId}:${c.idempotencyKey}`.slice(0, 200);
     const prior = await call<Row | null>('idem_get', key);
     if (prior) return { data: prior };
+    const ap = parseApprovalAction(c.body);
     let answer: Row;
-    try { answer = await call<Row>('internal_action', (c.body ?? {}) as Row, c.actor!.staff_id); }
+    try { answer = ap ? await call<Row>('internal_approval_decide', c.actor!.staff_id, ap.id, ap.approve, ap.reason, c.requestId) : await call<Row>('internal_action', (c.body ?? {}) as Row, c.actor!.staff_id); }
     catch (e) { throw new ApiFailure((e as { code?: string }).code === '42501' ? 403 : 422, 'refused', dbMessage(e)); }
     await call('idem_put', key, answer, 86400);
     return { data: answer };
