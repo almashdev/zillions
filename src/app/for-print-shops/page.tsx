@@ -13,7 +13,7 @@ const JOB_FEATURES = [
   "Blanks ordered by us and shipped to your door for every job",
   "Approved artwork and proof in your portal before you print",
   "You set your price per piece; we pay it for every shipped job",
-  "Payouts to your bank through Stripe for every shipped job",
+  "Payouts by Interac e-Transfer for every shipped job",
   "Plain packaging, shipped straight to the customer with tracking",
 ];
 

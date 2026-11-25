@@ -13,7 +13,7 @@ const QA = [
   { question: "Who prints my Zillions order?", answer: "A partner print shop near you or best suited to the decoration, chosen for each item. Every shop works to the same artwork proof, quality checks and shipping rules, and ships straight to you with tracking." },
   { question: "How does a print shop get jobs?", answer: "Each paid order line is matched to an active partner shop that offers the decoration method, ships to your province and has room. The shop sees the job, the blanks arrive from our supplier, and it prints once you approve the proof." },
   { question: "Who supplies the blank garments?", answer: "Zillions orders the blanks from wholesale suppliers and has them delivered to the print shop, so every shop prints on the garment you chose, in the colour and sizes you ordered." },
-  { question: "How are partner shops paid?", answer: "At the per-piece rate the shop sets, for every job it ships, sent to its bank through Stripe after a short hold." },
+  { question: "How are partner shops paid?", answer: "At the per-piece rate the shop sets, for every job it ships, sent by Interac e-Transfer after a short hold." },
   { question: "Can a print shop sell under its own name?", answer: "Yes. Partners can open their own branded store with our catalogue, editor and checkout, on a free zillions.ink address or, as a monthly add-on, their own domain, at their own prices above ours." },
   { question: "How does my shop join?", answer: "Apply with your equipment, methods and capacity. We reply within two business days; once approved you set your rates, sign the partner agreement online and start receiving jobs." }
 ];

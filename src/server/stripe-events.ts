@@ -1,7 +1,7 @@
 import 'server-only';
 import type { StripeEvent } from '@almash/kit/payments';
 import { call } from './db';
-import { domainEventCall } from '@/integrations/subscriptions/stripe';
+import { domainEventCall } from '@/integrations/subscriptions/core';
 
 /** Reduce a verified Stripe event to what the database needs and apply it once (app.stripe_event_apply stores the id). */
 export async function applyStripeEvent(event: StripeEvent): Promise<Record<string, unknown>> {
