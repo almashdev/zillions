@@ -29,68 +29,133 @@
           ]
         }
       ]
+    },
+    {
+      "title": "See it",
+      "scenes": [
+        {
+          "caption": "Your first minute.",
+          "visual": {
+            "kind": "flow",
+            "heading": "Starting the day",
+            "alt": "Three steps: sign in through the hub with two steps, land on Today, work what needs you",
+            "steps": [
+              {
+                "icon": "lock",
+                "label": "Sign in through the hub"
+              },
+              {
+                "icon": "calendar",
+                "label": "Land on Today"
+              },
+              {
+                "icon": "check",
+                "label": "Work what needs you"
+              }
+            ]
+          }
+        },
+        {
+          "caption": "When a step is refused.",
+          "visual": {
+            "kind": "dodont",
+            "heading": "Refusals",
+            "alt": "Do read the reason beside the button; do not click it again and again",
+            "pairs": [
+              {
+                "do": "Read the reason beside the button",
+                "dont": "Click it ten times"
+              },
+              {
+                "do": "Add a note to an order, whatever your role",
+                "dont": "Keep notes on paper"
+              }
+            ]
+          }
+        },
+        {
+          "caption": "Roles.",
+          "visual": {
+            "kind": "icons",
+            "heading": "Who does what",
+            "alt": "Sales leads and quotes, Support customers, Production orders, Finance money",
+            "items": [
+              {
+                "icon": "user",
+                "text": "Sales: leads and quotes"
+              },
+              {
+                "icon": "chat",
+                "text": "Support: customers"
+              },
+              {
+                "icon": "box",
+                "text": "Production: make and ship"
+              },
+              {
+                "icon": "wallet",
+                "text": "Finance: what was paid"
+              }
+            ]
+          }
+        }
+      ]
     }
   ],
   "questions": [
     {
       "prompt": "Where do you sign in to the Zillions staff portal?",
       "options": [
-        "Mail a postcard to the moon",
         "On the customer sign-in page",
         "Through the Almash hub",
         "With a shared password"
       ],
-      "answer": 2,
-      "explain": "Staff sign in once at the hub, with the second step.",
-      "joke": 0
+      "answer": 1,
+      "explain": "Staff sign in once at the hub, with the second step."
     },
     {
       "prompt": "In what order are lists shown?",
       "options": [
         "Oldest first",
         "By name",
-        "Ask the office plant",
-        "Newest first"
+        "Newest first",
+        "Alphabetical by mood"
       ],
-      "answer": 3,
+      "answer": 2,
       "explain": "New items land at the top and lists update by themselves.",
-      "joke": 2
+      "joke": 3
     },
     {
       "prompt": "Who may add a note to an order?",
       "options": [
         "Every role",
-        "Ask a pigeon in the park",
         "Only Admins",
         "Only Production"
       ],
       "answer": 0,
-      "explain": "Notes are for everyone; moves are by role.",
-      "joke": 1
+      "explain": "Notes are for everyone; moves are by role."
     },
     {
       "prompt": "A step you try is refused. Where is the reason?",
       "options": [
         "In your email",
         "Beside the button",
-        "Put it in a time capsule for next year",
         "Nowhere"
       ],
       "answer": 1,
-      "explain": "Refusals are shown in plain words next to the button.",
-      "joke": 2
+      "explain": "Refusals are shown in plain words next to the button."
     },
     {
       "prompt": "Which role mostly makes and ships orders?",
       "options": [
-        "Flip a coin and hope for the best",
         "Sales",
+        "Whoever has the comfiest chair",
         "Finance",
         "Production"
       ],
       "answer": 3,
       "explain": "Production and Admin move orders along.",
-      "joke": 0
+      "joke": 1
     }
   ]
 }

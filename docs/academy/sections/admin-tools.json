@@ -21,6 +21,77 @@
           "caption": "If the hub cannot be reached, one Admin can use the break-glass sign-in: one hour, emailed to the team, locked after five wrong tries."
         }
       ]
+    },
+    {
+      "title": "See it",
+      "scenes": [
+        {
+          "caption": "When the hub is down.",
+          "visual": {
+            "kind": "flow",
+            "heading": "Break-glass sign-in",
+            "alt": "Three steps: the hub cannot be reached, one Admin uses break-glass for one hour, the team is emailed",
+            "steps": [
+              {
+                "icon": "alert",
+                "label": "The hub is down"
+              },
+              {
+                "icon": "key",
+                "label": "Break-glass, one hour"
+              },
+              {
+                "icon": "mail",
+                "label": "The team is emailed"
+              }
+            ]
+          }
+        },
+        {
+          "caption": "Settings and records.",
+          "visual": {
+            "kind": "dodont",
+            "heading": "Admin habits",
+            "alt": "Do check Server for last night's backup; do not try to edit the audit log",
+            "pairs": [
+              {
+                "do": "Open Server to see the backup ran",
+                "dont": "Assume it ran"
+              },
+              {
+                "do": "Leave the audit log as it is",
+                "dont": "Try to change an entry"
+              }
+            ]
+          }
+        },
+        {
+          "caption": "What Server shows.",
+          "visual": {
+            "kind": "icons",
+            "heading": "Server",
+            "alt": "The nightly backup, the weekly restore test, disk space and the watchdog",
+            "items": [
+              {
+                "icon": "box",
+                "text": "Nightly backup"
+              },
+              {
+                "icon": "check",
+                "text": "Weekly restore test"
+              },
+              {
+                "icon": "chart",
+                "text": "Disk space"
+              },
+              {
+                "icon": "eye",
+                "text": "The watchdog"
+              }
+            ]
+          }
+        }
+      ]
     }
   ],
   "questions": [
@@ -28,7 +99,7 @@
       "prompt": "How soon does a saved setting take effect?",
       "options": [
         "After the next release",
-        "Check under the couch cushions",
+        "After the coffee machine finishes its cycle",
         "The next day",
         "Within a minute"
       ],
@@ -39,50 +110,42 @@
     {
       "prompt": "Can the audit log be edited?",
       "options": [
-        "Mail a postcard to the moon",
         "No",
         "Yes, by an Admin",
         "Only the last day"
       ],
-      "answer": 1,
-      "explain": "It is a permanent record.",
-      "joke": 0
+      "answer": 0,
+      "explain": "It is a permanent record."
     },
     {
       "prompt": "When may the break-glass sign-in be used?",
       "options": [
         "Any time",
-        "Flip a coin and hope for the best",
         "Only when the hub cannot be reached",
         "For new staff"
       ],
-      "answer": 2,
-      "explain": "It refuses to sign in while the hub is answering.",
-      "joke": 1
+      "answer": 1,
+      "explain": "It refuses to sign in while the hub is answering."
     },
     {
       "prompt": "How long does a break-glass session last?",
       "options": [
         "One day",
         "Until sign out",
-        "One hour",
-        "Shake the magic 8 ball"
+        "One hour"
       ],
       "answer": 2,
-      "explain": "And the team is emailed.",
-      "joke": 3
+      "explain": "And the team is emailed."
     },
     {
       "prompt": "Where do you see whether last night's backup ran?",
       "options": [
         "Server",
-        "Leave it to the office ghost",
         "Search",
         "Customers"
       ],
       "answer": 0,
-      "explain": "Server shows backups, restore tests, disk and the watchdog.",
-      "joke": 1
+      "explain": "Server shows backups, restore tests, disk and the watchdog."
     }
   ]
 }
