@@ -2,7 +2,21 @@
 
 Each time CarmaCars ships, the fixes that belong to the shared platform are ported here and this log says through which CarmaCars commit. Read it first the next time: port only what CarmaCars changed after the commit below.
 
-**Ported through CarmaCars `carmacars/carmacars` origin/main `ac859ff3` (2026-11-24): hotfix 3420, hotfix 3430 and release 49.** Before this: release 48 (`docs/changes/*r48*`, `docs/almash-port/progress.md`).
+**Ported through CarmaCars `carmacars/carmacars` origin/r50-int `f363f2ab` and origin/r51-booking `a3aa34c9` (2026-11-24): release 50 (hotfix 3650, 3700 to 3820) and release 51 booking (3900). Not yet: origin/r51-guide (`eb44daf1`, Guide me, 3950).** Before this: `ac859ff3` (hotfix 3420, 3430, release 49), then release 48 (`docs/changes/*r48*`, `docs/almash-port/progress.md`).
+
+## 2026-11-24 port (release 50, release 51 booking)
+
+The kit (platform repo `almash-rebuild`, vendored here, patch note in `packages/kit/VENDORED_FROM`) carries the shared parts: `payments/provider.ts` (`cardProvider`, `cardSetupFromEnv`, `offPayments`, `CardsOffError`), `payments/helcim*.ts` (the Helcim adapter, API client, fake, confirm and webhook handlers, HelcimPay.js browser helper; unit tests in `helcim.test.ts`), `payments/etransfer.ts` (the e-Transfer steps), `sql/helcim.sql.tmpl` (the Helcim store, SQL test `08_helcim.sql`), Helcim in `security/csp.ts`, `runPayouts` leaving payouts queued when the processor has no Connect, `ui/BugOverPopup.tsx` with `ui/bug-overlay.ts`, and the approval kinds `reimbursement` (money, decided in the portal) and `booking_request` in `internal/bridge.ts`. The hub's Admin inbox and its morning and end-of-day digests take any approval kind a business sends (`hub.approval.kind`, digests group by kind), and the inbox labels the two new ones.
+
+| Item | Here |
+|---|---|
+| Card processor seam (Helcim, Stripe, off, fake; e-Transfer when off) | done: `src/server/checkout.ts` `checkoutProvider()` (PAYMENTS_PROVIDER, unset keeps Stripe when its key is set); off sends the order to `/order/<token>?pay=etransfer`, which shows the steps from the invoice settings (`features/checkout/ETransferPay.tsx`). Helcim counts as off: checkout is Stripe's hosted page and Helcim has none, so a card page of our own is needed first. Shop payouts stay on Stripe Connect. |
+| Field and staff expenses: whose money paid | n/a: the company expenses are entered by Finance and Admin only (`app.expense_add`, money role); staff do not upload expenses. |
+| Photos: one studio look, processed renders on hero and home, no heavy decoding in a request | skipped: product pictures are the catalogue's supplier photos and mockups with no processing pipeline; one-look renders need the product photo studio built first. |
+| Sign before transfer, owner documents prefilled | n/a: no owners or listers (print partners sign their partner agreement before payouts already). |
+| Book instantly or Request to book | n/a: orders, not bookings. |
+| Report a bug clickable above every pop-up | skipped: this build has no Report a bug button yet (the reference bug report, release 37, was not ported here); the kit component is ready to mount beside it when it is. |
+| Guide me (r51-guide) | skipped: r51-guide was not ported in this pass. It needs its own release: the coach engine and component go into the kit first, then each business writes step files for its own key workflows and puts the step anchors on its live screens. |
 
 ## 2026-11-24 port (hotfix 3420, 3430, R49)
 
