@@ -28,51 +28,61 @@
       "prompt": "How soon does a saved setting take effect?",
       "options": [
         "After the next release",
+        "Check under the couch cushions",
         "The next day",
         "Within a minute"
       ],
-      "answer": 2,
-      "explain": "Settings are read live."
+      "answer": 3,
+      "explain": "Settings are read live.",
+      "joke": 1
     },
     {
       "prompt": "Can the audit log be edited?",
       "options": [
+        "Mail a postcard to the moon",
         "No",
         "Yes, by an Admin",
         "Only the last day"
       ],
-      "answer": 0,
-      "explain": "It is a permanent record."
+      "answer": 1,
+      "explain": "It is a permanent record.",
+      "joke": 0
     },
     {
       "prompt": "When may the break-glass sign-in be used?",
       "options": [
         "Any time",
+        "Flip a coin and hope for the best",
         "Only when the hub cannot be reached",
         "For new staff"
       ],
-      "answer": 1,
-      "explain": "It refuses to sign in while the hub is answering."
+      "answer": 2,
+      "explain": "It refuses to sign in while the hub is answering.",
+      "joke": 1
     },
     {
       "prompt": "How long does a break-glass session last?",
       "options": [
         "One day",
         "Until sign out",
-        "One hour"
+        "One hour",
+        "Shake the magic 8 ball"
       ],
       "answer": 2,
-      "explain": "And the team is emailed."
+      "explain": "And the team is emailed.",
+      "joke": 3
     },
     {
       "prompt": "Where do you see whether last night's backup ran?",
       "options": [
         "Server",
+        "Leave it to the office ghost",
         "Search",
         "Customers"
       ],
       "answer": 0,
-      "explain": "Server shows backups, restore tests, disk and the watchdog."
+      "explain": "Server shows backups, restore tests, disk and the watchdog.",
+      "joke": 1
     }
   ]
 }

@@ -30,52 +30,62 @@
     {
       "prompt": "Which step needs the tracking number first?",
       "options": [
+        "Hum loudly until someone else does it",
         "Mark in production",
         "Mark delivered",
         "Mark shipped"
       ],
-      "answer": 2,
-      "explain": "Type the tracking number, then press Mark shipped."
+      "answer": 3,
+      "explain": "Type the tracking number, then press Mark shipped.",
+      "joke": 0
     },
     {
       "prompt": "Can staff set an order to Paid by hand?",
       "options": [
         "No, it comes from the payment provider",
+        "Whisper it to a houseplant",
         "Yes, any Admin",
         "Yes, Finance"
       ],
       "answer": 0,
-      "explain": "Money states come only from the provider."
+      "explain": "Money states come only from the provider.",
+      "joke": 1
     },
     {
       "prompt": "Can an order skip from paid straight to delivered?",
       "options": [
+        "Put it in a time capsule for next year",
         "Yes",
         "No, one step at a time",
         "Only on rush orders"
       ],
-      "answer": 1,
-      "explain": "Orders move one step at a time."
+      "answer": 2,
+      "explain": "Orders move one step at a time.",
+      "joke": 0
     },
     {
       "prompt": "Where do you see checkouts that were never paid?",
       "options": [
         "Customers",
+        "Ask a pigeon in the park",
         "Visitors",
         "Orders, Waiting for payment"
       ],
-      "answer": 2,
-      "explain": "All paid hides them by default."
+      "answer": 3,
+      "explain": "All paid hides them by default.",
+      "joke": 1
     },
     {
       "prompt": "Where is each move recorded?",
       "options": [
         "Notes and history, with your name and the time",
         "Nowhere",
-        "Only in the email"
+        "Only in the email",
+        "Turn the screen upside down"
       ],
       "answer": 0,
-      "explain": "Every step is kept."
+      "explain": "Every step is kept.",
+      "joke": 3
     }
   ]
 }
