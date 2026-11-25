@@ -26,7 +26,7 @@ export function SignInForm({ next }: { next?: string }) {
       <label className="block"><span className="block label-red mb-1.5">Email</span>
         <input name="email" type="email" autoComplete="email" value={email} onChange={(e) => setEmail(e.target.value)} className="w-full h-11 px-3 border border-brand-grey-dark font-body text-base focus:outline-none focus:border-brand-black" /></label>
       <Problems result={result} />
-      <button type="submit" disabled={busy} className="h-12 bg-brand-red text-white font-subheading font-semibold uppercase tracking-widest text-sm hover:bg-brand-red-dark disabled:opacity-60">{busy ? "Sending" : "Email me a sign-in link"}</button>
+      <button type="submit" disabled={busy} title={busy ? 'One moment: this is still working.' : undefined} className="h-12 bg-brand-red text-white font-subheading font-semibold uppercase tracking-widest text-sm hover:bg-brand-red-dark disabled:opacity-60">{busy ? "Sending" : "Email me a sign-in link"}</button>
     </form>
   );
 }

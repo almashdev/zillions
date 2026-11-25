@@ -224,7 +224,7 @@ export default function ForPrintShopsPage() {
             </div>
 
             <Problems result={result} />
-            <button type="submit" disabled={submitting}
+            <button type="submit" disabled={submitting} title={submitting ? 'One moment: this is still working.' : undefined}
               className="mt-2 w-full py-4 bg-brand-red text-white font-subheading font-semibold uppercase tracking-widest text-sm hover:bg-brand-red-dark transition-colors disabled:opacity-50">
               {submitting ? "Submitting..." : "Submit Application"}
             </button>

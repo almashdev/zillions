@@ -48,7 +48,7 @@ export function QuoteAnswer({ token, name, provinces, payOnly = false }: { token
     <form translate="no" onSubmit={approve} className="flex flex-col gap-3">
       <p className="font-body" role="status">You approved this quote. The order is waiting for payment.</p>
       <Problems result={result} />
-      <div><button type="submit" disabled={busy} className={primary}>{busy ? "Opening" : "Pay now"}</button></div>
+      <div><button type="submit" disabled={busy} title={busy ? 'One moment: this is still working.' : undefined} className={primary}>{busy ? "Opening" : "Pay now"}</button></div>
     </form>
   );
   return (
@@ -75,7 +75,7 @@ export function QuoteAnswer({ token, name, provinces, payOnly = false }: { token
         </div>
         <Problems result={declining ? null : result} />
         <div className="flex flex-wrap gap-3 items-center">
-          <button type="submit" disabled={busy} className={primary}>{busy ? "Opening the payment page" : "Approve and pay"}</button>
+          <button type="submit" disabled={busy} title={busy ? 'One moment: this is still working.' : undefined} className={primary}>{busy ? "Opening the payment page" : "Approve and pay"}</button>
           {!declining && <button type="button" onClick={() => { setDeclining(true); setResult(null); }} className="h-12 px-4 underline font-body text-sm">Decline this quote</button>}
         </div>
       </form>
@@ -84,7 +84,7 @@ export function QuoteAnswer({ token, name, provinces, payOnly = false }: { token
           <h2 className="text-2xl">Decline this quote</h2>
           <label className="block"><span className={lab}>What would have made it work? (optional)</span><textarea className={`${field} h-24 py-2`} name="reason" maxLength={1000} value={f.reason} onChange={set("reason")} /></label>
           <Problems result={result} />
-          <div className="flex flex-wrap gap-3"><button type="submit" disabled={busy} className="h-12 px-6 border border-brand-black font-subheading font-semibold uppercase tracking-widest text-sm disabled:opacity-60">{busy ? "Sending" : "Decline the quote"}</button>
+          <div className="flex flex-wrap gap-3"><button type="submit" disabled={busy} title={busy ? 'One moment: this is still working.' : undefined} className="h-12 px-6 border border-brand-black font-subheading font-semibold uppercase tracking-widest text-sm disabled:opacity-60">{busy ? "Sending" : "Decline the quote"}</button>
             <button type="button" onClick={() => setDeclining(false)} className="h-12 px-4 underline font-body text-sm">Keep the quote</button></div>
         </form>
       )}
