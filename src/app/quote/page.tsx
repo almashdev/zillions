@@ -435,7 +435,7 @@ export default function QuotePage() {
               <p className="font-body text-xs text-brand-black/60 mt-0.5">±15% of final quote</p>
             </div>
             <Problems result={result} />
-            <button type="submit" disabled={submitting}
+            <button type="submit" disabled={submitting} title={submitting ? 'One moment: this is still working.' : undefined}
               className="sm:w-auto w-full px-8 py-4 bg-brand-red text-white font-subheading font-semibold uppercase tracking-widest text-sm hover:bg-brand-red-dark transition-colors disabled:opacity-50">
               {submitting ? "Submitting..." : "Submit Quote Request"}
             </button>

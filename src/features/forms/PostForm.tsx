@@ -26,7 +26,7 @@ export function PostForm({ to, label, busyLabel = "Sending", need, fields = {}, 
     <form onSubmit={send} className="flex flex-wrap items-end gap-3">
       {Object.entries(fields).map(([k, v]) => <input key={k} type="hidden" name={k} value={v} />)}
       {children}
-      <button disabled={busy} className={`h-11 px-4 font-subheading font-semibold uppercase tracking-widest text-xs disabled:opacity-60 ${tone === "red" ? "bg-brand-red text-white hover:bg-brand-red-dark" : "border border-brand-black hover:border-brand-red hover:text-brand-red"}`}>{busy ? busyLabel : label}</button>
+      <button disabled={busy} title={busy ? 'One moment: this is still working.' : undefined} className={`h-11 px-4 font-subheading font-semibold uppercase tracking-widest text-xs disabled:opacity-60 ${tone === "red" ? "bg-brand-red text-white hover:bg-brand-red-dark" : "border border-brand-black hover:border-brand-red hover:text-brand-red"}`}>{busy ? busyLabel : label}</button>
       {msg && <p role={msg.ok ? "status" : "alert"} className={`font-body text-sm basis-full ${msg.ok ? "text-green-800" : "text-brand-red"}`}>{msg.text}</p>}
     </form>
   );

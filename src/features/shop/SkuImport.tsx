@@ -13,7 +13,7 @@ export function SkuImport({ providerId, name }: { providerId: string; name: stri
       <input type="hidden" name="provider_id" value={providerId} />
       <label>Catalogue file for {name} (CSV)<br /><input type="file" name="file" accept=".csv,text/csv" className="mt-1" /></label>
       <label className="flex items-center gap-2"><input type="checkbox" name="replace" className="h-5 w-5" />Turn off items not in the file</label>
-      <button disabled={pending} className="h-11 px-4 border border-brand-black font-subheading font-semibold uppercase tracking-widest text-xs disabled:opacity-60">{pending ? "Importing" : "Import"}</button>
+      <button disabled={pending} title={pending ? 'One moment: this is still working.' : undefined} className="h-11 px-4 border border-brand-black font-subheading font-semibold uppercase tracking-widest text-xs disabled:opacity-60">{pending ? "Importing" : "Import"}</button>
       {state.message && <p role={state.ok ? "status" : "alert"} className={`basis-full ${state.ok ? "text-green-800" : "text-brand-red"}`}>{state.message}</p>}
     </form>
   );

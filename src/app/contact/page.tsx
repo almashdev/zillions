@@ -122,7 +122,7 @@ export default function ContactPage() {
               <Problems result={result} />
               <button
                 type="submit"
-                disabled={submitting}
+                disabled={submitting} title={submitting ? 'One moment: this is still working.' : undefined}
                 className="w-full sm:w-auto px-8 py-4 bg-brand-red text-white font-subheading font-semibold uppercase tracking-widest text-sm hover:bg-brand-red-dark transition-colors disabled:opacity-50"
               >
                 {submitting ? "Sending..." : "Send Message"}
