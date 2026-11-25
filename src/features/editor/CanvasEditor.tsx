@@ -486,7 +486,7 @@ export function CanvasEditor({ product, printAreas, tenantPricing }: CanvasEdito
           {/* Add to cart */}
           <button
             onClick={handleAddToCart}
-            disabled={isAddingToCart || (!designFileUrl && !hasCanvasContent)}
+            disabled={isAddingToCart || (!designFileUrl && !hasCanvasContent)} title={isAddingToCart ? 'One moment: this is still working.' : (!designFileUrl && !hasCanvasContent) ? 'Add your design first.' : undefined}
             className="flex items-center justify-center gap-3 w-full py-4 bg-brand-red text-white font-subheading font-semibold uppercase tracking-widest text-sm hover:bg-brand-red-dark transition-colors disabled:opacity-50 disabled:cursor-not-allowed"
           >
             <ShoppingCart className="w-5 h-5" />

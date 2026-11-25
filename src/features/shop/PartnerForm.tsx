@@ -20,7 +20,7 @@ export function PartnerForm({ id, defaults }: { id?: string; defaults?: { name: 
       <label className="font-body text-sm">Commission %<br /><input name="commission_pct" inputMode="decimal" defaultValue={defaults?.commission_pct} placeholder="10" className={`${input} w-24`} /></label>
       {id && <label className="font-body text-sm">Status<br /><select name="status" defaultValue={defaults?.status} className={input}><option value="active">Active</option><option value="paused">Paused</option><option value="ended">Ended</option></select></label>}
       {id && <label className="font-body text-sm flex gap-2 items-center h-11"><input type="checkbox" name="new_key" />Send a new private link</label>}
-      <button disabled={pending} className="h-11 px-4 bg-brand-red text-white font-subheading font-semibold uppercase tracking-widest text-xs disabled:opacity-60">{pending ? "Saving" : id ? "Save" : "Add partner"}</button>
+      <button disabled={pending} title={pending ? 'One moment: this is still working.' : undefined} className="h-11 px-4 bg-brand-red text-white font-subheading font-semibold uppercase tracking-widest text-xs disabled:opacity-60">{pending ? "Saving" : id ? "Save" : "Add partner"}</button>
       {state.message && <p role={state.ok ? "status" : "alert"} className={`font-body text-sm basis-full ${state.ok ? "text-green-800" : "text-brand-red"}`}>{state.message}</p>}
     </form>
   );

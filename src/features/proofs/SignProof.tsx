@@ -44,7 +44,7 @@ export function SignProof({ token, content, signer, consentText }: { token: stri
       )}
       {msg && !msg.ok && <p role="alert" className="font-body text-sm text-brand-red">{msg.text}</p>}
       <div className="flex flex-wrap items-center gap-3">
-        <button type="submit" disabled={busy} className={primary}>{busy ? "Sending" : mode === "sign" ? "Approve and sign" : "Send the changes"}</button>
+        <button type="submit" disabled={busy} title={busy ? 'One moment: this is still working.' : undefined} className={primary}>{busy ? "Sending" : mode === "sign" ? "Approve and sign" : "Send the changes"}</button>
         {missing.length > 0 && <p className="font-body text-sm text-brand-black/70">Still needed: {missing.join(", ")}.</p>}
       </div>
     </form>
