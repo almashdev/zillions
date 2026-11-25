@@ -1,5 +1,5 @@
 import 'server-only';
-import { cardProvider, checkoutSession, type CardProvider, type StripeConfig } from '@almash/kit/payments';
+import { cardProvider, type CardProvider } from '@almash/kit/payments';
 import { call } from './db';
 import { env } from './env';
 import { siteData } from './settings';
@@ -94,11 +94,10 @@ export async function quoteCart(rawItems: unknown, province: string, promoCode?:
 
 export interface Buyer { name: string; email: string; phone?: string; address: { line1: string; line2?: string; city: string; province: string; postal_code: string }; notes?: string; promoCode?: string; tenantId?: string; markupPct?: number; storeName?: string }
 
-export const stripeConfig = (): StripeConfig | null => (env.stripeSecretKey ? { secretKey: env.stripeSecretKey, webhookSecret: env.stripeWebhookSecret } : null);
-/** The card processor for checkout (kit seam). Checkout is Stripe's hosted page, so Helcim (which has no hosted page)
- *  counts as off here until a card page of our own is built; off: the order page shows Interac e-Transfer steps. */
+/** The card processor for checkout (kit seam; owner rule 2026-11-24: Helcim only, nothing on Stripe). Helcim counts as
+ *  off here until Zillions' own Helcim card page is built; off: the order page shows Interac e-Transfer steps. */
 export function checkoutProvider(): CardProvider {
-  const p = cardProvider({ PAYMENTS_PROVIDER: env.paymentsProvider, STRIPE_SECRET_KEY: env.stripeSecretKey, STRIPE_WEBHOOK_SECRET: env.stripeWebhookSecret, ALMASH_ENV: process.env.APP_ENV === 'production' ? 'production' : process.env.APP_ENV });
+  const p = cardProvider({ PAYMENTS_PROVIDER: env.paymentsProvider, HELCIM_API_TOKEN: process.env.HELCIM_API_TOKEN, HELCIM_VERIFIER_TOKEN: process.env.HELCIM_VERIFIER_TOKEN, ALMASH_ENV: process.env.APP_ENV === 'production' ? 'production' : process.env.APP_ENV });
   return p === 'helcim' ? 'off' : p === 'fake' && !env.paymentsFake ? 'off' : p;
 }
 
@@ -110,21 +109,17 @@ export async function startCheckout(rawItems: unknown, b: Buyer, origin: string)
     tenant_id: b.tenantId ?? null, name: b.name, email: b.email, phone: b.phone ?? null, speed_tier: cart.speedTier, notes: b.notes ?? null, promo_code: b.promoCode?.trim() || null,
     shipping_address: { ...b.address, country: 'CA' }, items: cart.items, expected_from: win.from, expected_to: win.to
   });
-  return { order, payUrl: await payForOrder(order, b.email, origin, `${origin}/checkout?order=${order.number}`, b.storeName) };
+  return { order, payUrl: await payForOrder(order, origin) };
 }
 
-/** The hosted payment page of an unpaid order (a cart checkout, or an approved quote). Returns where to send the browser. */
-export async function payForOrder(order: Pick<Order, 'id' | 'number' | 'token' | 'total_cents'>, email: string, origin: string, cancelUrl: string, storeName = 'Zillions'): Promise<string> {
+/** Where an unpaid order is paid (a cart checkout, or an approved quote): the test page in tests, else the Interac
+ *  e-Transfer steps on the order page (cards run on Helcim only, and its card page is not built yet). */
+export async function payForOrder(order: Pick<Order, 'id' | 'number' | 'token' | 'total_cents'>, origin: string): Promise<string> {
   const provider = checkoutProvider();
   if (provider === 'fake') {
     await call('order_set_session', order.id, `cs_fake_${order.id}`);
     return `${origin}/checkout/test-pay?token=${order.token}`;
   }
   // cards off: the order page shows how to pay by Interac e-Transfer (the order waits as new until Finance records it)
-  const cfg = stripeConfig();
-  if (provider === 'off' || !cfg) return `${origin}/order/${order.token}?pay=etransfer`;
-  const s = await checkoutSession(cfg, { amountCents: order.total_cents, currency: 'cad', name: `${storeName} order ${order.number}`, successUrl: `${origin}/order/${order.token}?paid=1`, cancelUrl, reference: order.id, email });
-  if (!s.ok) throw new CartProblem('The payment page could not be opened. Try again in a minute.');
-  await call('order_set_session', order.id, s.data.id);
-  return s.data.url;
+  return `${origin}/order/${order.token}?pay=etransfer`;
 }

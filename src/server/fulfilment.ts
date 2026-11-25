@@ -1,7 +1,7 @@
 import 'server-only';
 import { createHash } from 'node:crypto';
 import { createSignRequest } from '@almash/kit/esign';
-import { connectOnboarding, connectRefresh, fakePayments, runPayouts, stripeAdapter, type FakePayments, type PaymentsAdapter, type PaymentsDb } from '@almash/kit/payments';
+import { connectOnboarding, connectRefresh, fakePayments, queueManualPayouts, runPayouts, type FakePayments, type PaymentsAdapter, type PaymentsDb } from '@almash/kit/payments';
 import { call, callNamed, type Arg } from './db';
 import { env } from './env';
 import { esign } from './proofs';
@@ -11,7 +11,7 @@ import type { AppFunction } from '@/lib/db/types';
 
 // The fulfilment chain on the server side (db/migrations/0031_fulfilment.sql): the print shop portal (members sign in
 // with the customer email link), the provider's purchase order link, the partner agreement (kit e-sign) and the shop
-// payouts (kit payout queue, Stripe Connect Express). The database decides every rule; this file only carries calls.
+// payouts (kit payout queue; sent by e-Transfer from an Admin To do). The database decides every rule; this file only carries calls.
 
 export interface ShopJob {
   id: string; number: string; status: string; issue: string | null; issue_note: string | null; quantity: number; item: string; product_name: string; color: string; print_method: string;
@@ -87,21 +87,22 @@ export async function purchaseOrderAct(token: string, action: 'confirm' | 'shipp
 // the purchase order token is made by the database (48 hex), hashed the same way there (app.sha256_hex)
 const sha256Hex = (s: string) => createHash('sha256').update(s, 'utf8').digest('hex');
 
-// ---------------------------------------------------------------- payouts (kit payout queue, Connect Express)
+// ---------------------------------------------------------------- payouts (kit payout queue, manual e-Transfer To dos)
 const payDb: PaymentsDb = { rpc: (fn, args) => callNamed(fn as AppFunction, (args ?? {}) as Record<string, Arg>) };
 let adapter: PaymentsAdapter | null = null;
-/** Stripe in production with the Zillions key; the in-memory fake everywhere else (nothing leaves the server). */
+/** Owner rule 2026-11-24: no payouts through a card processor (Helcim has no Connect). Production: none (each payout due
+ *  becomes an Admin To do, sent by e-Transfer); the in-memory fake everywhere else (nothing leaves the server). */
 export function payments(): PaymentsAdapter | null {
   if (adapter) return adapter;
-  if (env.isProduction) { if (!env.stripeSecretKey) return null; adapter = stripeAdapter(env.stripeSecretKey); }
-  else adapter = env.stripeSecretKey?.startsWith('sk_test_') && !env.paymentsFake ? stripeAdapter(env.stripeSecretKey) : fakePayments();
+  if (env.isProduction) return null;
+  adapter = fakePayments();
   return adapter;
 }
 
-/** The shop owner sets up (or updates) the payout account: Stripe's hosted onboarding. */
+/** The shop owner sets up the payout account (tests only: in production payouts go by e-Transfer, nothing to set up). */
 export async function shopPayoutSetup(home: ShopHome, origin: string): Promise<string> {
   const p = payments();
-  if (!p) throw new Error('Payouts are not switched on yet. We will email you when they are.');
+  if (!p) throw new Error('Nothing to set up: Zillions sends your payouts by Interac e-Transfer to your shop email.');
   const existing = await call<string | null>('connect_account_of', home.shop.id);
   const returnUrl = `${origin}/shop/payouts?back=1`;
   const r = await connectOnboarding(p, payDb, { party: { id: home.shop.id, email: home.shop.email, name: home.shop.name }, accountId: existing, country: 'CA', refreshUrl: `${origin}/shop/payouts`, returnUrl });
@@ -109,7 +110,7 @@ export async function shopPayoutSetup(home: ShopHome, origin: string): Promise<s
   if (p.mode === 'fake') { await (p as FakePayments).completeOnboarding(r.accountId); return returnUrl; }
   return r.url;
 }
-/** The return page: read the account from Stripe and keep what it says. */
+/** The return page: read the account from the provider and keep what it says. */
 export async function shopPayoutRefresh(home: ShopHome): Promise<void> {
   const p = payments();
   const id = await call<string | null>('connect_account_of', home.shop.id);
@@ -119,7 +120,7 @@ export async function shopPayoutRefresh(home: ShopHome): Promise<void> {
 /** The tick: send every shop payout whose hold has passed (each one once; kit runPayouts). */
 export async function runShopPayouts(): Promise<{ sent: number; failed: number }> {
   const p = payments();
-  if (!p) return { sent: 0, failed: 0 };
+  if (!p) { await queueManualPayouts(payDb); return { sent: 0, failed: 0 }; }
   const r = await runPayouts(p, payDb, { limit: 20 });
   if (r.failed > 0 && r.sent === 0) throw new Error(`${r.failed} payout(s) failed: ${r.errors[0]?.error ?? ''}`);
   return { sent: r.sent, failed: r.failed };

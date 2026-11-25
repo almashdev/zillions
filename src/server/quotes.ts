@@ -18,6 +18,6 @@ export interface Approver { name?: string; phone?: string; address: { line1: str
 /** Approve (or reopen the payment of an approved, unpaid quote) and return where to send the browser. */
 export async function approveQuote(token: string, a: Approver, origin: string): Promise<{ payUrl: string; number: string }> {
   const order = await call<Order & { customer_email: string }>('quote_approve', token, { name: a.name ?? null, phone: a.phone ?? null, shipping_address: { ...a.address, country: 'CA' } });
-  const payUrl = await payForOrder(order, order.customer_email, origin, `${origin}/q/${token}`);
+  const payUrl = await payForOrder(order, origin);
   return { payUrl, number: order.number };
 }

@@ -9,7 +9,7 @@ import { saveDesign, sniffDesign } from "./storage";
 import { allowed, currentCustomer } from "./session";
 import { currentShop, payments, purchaseOrderAct, shopPayoutSetup, startShopAgreement } from "./fulfilment";
 import { subscriptions } from "@/integrations/subscriptions";
-import { domainEventFromFacts } from "@/integrations/subscriptions/stripe";
+import { domainEventFromFacts } from "@/integrations/subscriptions/core";
 import type { ActionState } from "./staff-actions";
 import { shopFields } from "@/features/shop/fields";
 
@@ -123,7 +123,7 @@ export async function shopDomainSubscribeAction(): Promise<void> {
     }
     const back = `${env.origin}/shop/store`;   // the shop portal is only on the Zillions origin
     const c = await subs.checkout({ customerId: customer, domain: ctx.domain, amountCents: ctx.price_cents, tenantId: ctx.tenant_id, successUrl: `${back}?domain=paid`, cancelUrl: `${back}?domain=cancelled` });
-    // the fake provider takes payment at once; Stripe tells us by its webhook when the shop has paid
+    // the fake provider takes payment at once
     if (c.instant) { await call("store_domain_event", domainEventFromFacts(c.instant, ctx.tenant_id, false)); clearCache("tenant_map"); }
     url = c.url;
   } catch (e) {

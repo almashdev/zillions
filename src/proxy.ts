@@ -35,7 +35,7 @@ export function proxy(req: NextRequest) {
   const csp = [
     "default-src 'self'", `script-src 'self' 'nonce-${nonce}' 'strict-dynamic' https://challenges.cloudflare.com${dev ? " 'unsafe-eval'" : ''}`, "style-src 'self' 'unsafe-inline'",
     "img-src 'self' data: blob:", "font-src 'self' data:", "connect-src 'self'", "frame-src https://challenges.cloudflare.com", "object-src 'none'", "base-uri 'none'",
-    "form-action 'self' https://checkout.stripe.com", pathname.startsWith('/partner-widget/') ? 'frame-ancestors *' : "frame-ancestors 'none'"
+    "form-action 'self'", pathname.startsWith('/partner-widget/') ? 'frame-ancestors *' : "frame-ancestors 'none'"
   ].join('; ');
   const h = new Headers(req.headers);
   for (const k of [...h.keys()]) if (k.startsWith('x-tenant') || k === 'x-is-zillions') h.delete(k);
