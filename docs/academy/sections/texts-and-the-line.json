@@ -28,6 +28,73 @@
           "caption": "Call on a lead you own opens the call in the Almash hub, from the shared number. Greet with your own name."
         }
       ]
+    },
+    {
+      "title": "See it",
+      "scenes": [
+        {
+          "caption": "A text to a customer.",
+          "visual": {
+            "kind": "flow",
+            "heading": "Texting",
+            "alt": "Three steps: open a lead or order, write the text, it goes from the shared line signed with your name",
+            "steps": [
+              {
+                "icon": "doc",
+                "label": "An open lead or order"
+              },
+              {
+                "icon": "chat",
+                "label": "Write the text"
+              },
+              {
+                "icon": "user",
+                "label": "Signed with your first name"
+              }
+            ]
+          }
+        },
+        {
+          "caption": "Texts and STOP.",
+          "visual": {
+            "kind": "dodont",
+            "heading": "Texting rules",
+            "alt": "Do still text about an open order after STOP; do not send offers to someone who said STOP",
+            "pairs": [
+              {
+                "do": "Text about their open order",
+                "dont": "Send them an offer"
+              },
+              {
+                "do": "Greet calls with your own name",
+                "dont": "Say the business name"
+              }
+            ]
+          }
+        },
+        {
+          "caption": "Text limits.",
+          "visual": {
+            "kind": "icons",
+            "heading": "Limits",
+            "alt": "Three texts a day to a number, held at night, open leads and orders only",
+            "items": [
+              {
+                "icon": "chat",
+                "text": "3 a day to one number"
+              },
+              {
+                "icon": "clock",
+                "text": "Held at night"
+              },
+              {
+                "icon": "doc",
+                "text": "Open leads and orders only"
+              }
+            ]
+          }
+        }
+      ]
     }
   ],
   "questions": [
@@ -35,73 +102,63 @@
       "prompt": "How is a text signed?",
       "options": [
         "With your first name",
-        "Ask a pigeon in the park",
         "With \"Zillions\"",
         "Not at all"
       ],
       "answer": 0,
-      "explain": "The shared line never uses a business name.",
-      "joke": 1
+      "explain": "The shared line never uses a business name."
     },
     {
       "prompt": "A text shows Held at 22:00. What is wrong?",
       "options": [
-        "Wish on a birthday candle",
         "The number is blocked",
         "Nothing: it is night for the customer",
         "The text failed"
       ],
-      "answer": 2,
-      "explain": "Texts wait for quiet hours to end.",
-      "joke": 0
+      "answer": 1,
+      "explain": "Texts wait for quiet hours to end."
     },
     {
       "prompt": "Can you text a lead marked lost?",
       "options": [
         "Yes",
         "Only once",
-        "Ask the weather app",
         "No, only open leads and orders"
       ],
-      "answer": 3,
-      "explain": "Closed records cannot be texted.",
-      "joke": 2
+      "answer": 2,
+      "explain": "Closed records cannot be texted."
     },
     {
       "prompt": "A customer replied STOP. Can they still get a text about their open order?",
       "options": [
         "Yes",
         "No",
-        "Only by email",
-        "Do a little dance and hope it fixes itself"
+        "Only by email"
       ],
       "answer": 0,
-      "explain": "STOP ends offers, not messages about their order.",
-      "joke": 3
+      "explain": "STOP ends offers, not messages about their order."
     },
     {
       "prompt": "How many texts a day may go to one number?",
       "options": [
         "10",
+        "One per cup of coffee you drink",
         "3",
-        "Wait until the rubber duck answers",
         "No limit"
       ],
-      "answer": 1,
+      "answer": 2,
       "explain": "An Admin can change the limit in Settings.",
-      "joke": 2
+      "joke": 1
     },
     {
       "prompt": "How do you greet someone on a call from the hub?",
       "options": [
         "With \"Zillions, hello\"",
         "With the owner's name",
-        "Close your eyes and click anywhere",
         "With your own name"
       ],
-      "answer": 3,
-      "explain": "One line serves several businesses.",
-      "joke": 2
+      "answer": 2,
+      "explain": "One line serves several businesses."
     }
   ]
 }

@@ -24,68 +24,131 @@
           "caption": "All paid hides checkouts that were started and never paid. Choose Waiting for payment to see those."
         }
       ]
+    },
+    {
+      "title": "See it",
+      "scenes": [
+        {
+          "caption": "An order's steps.",
+          "visual": {
+            "kind": "flow",
+            "heading": "An order",
+            "alt": "Four steps: paid, in production, shipped with the tracking number, delivered",
+            "steps": [
+              {
+                "icon": "card",
+                "label": "Paid"
+              },
+              {
+                "icon": "brush",
+                "label": "In production"
+              },
+              {
+                "icon": "truck",
+                "label": "Shipped, tracking first"
+              },
+              {
+                "icon": "home",
+                "label": "Delivered"
+              }
+            ]
+          }
+        },
+        {
+          "caption": "Moving an order.",
+          "visual": {
+            "kind": "dodont",
+            "heading": "One step at a time",
+            "alt": "Do type the tracking number before Mark shipped; do not set Paid by hand",
+            "pairs": [
+              {
+                "do": "Type the tracking number first",
+                "dont": "Mark shipped without it"
+              },
+              {
+                "do": "Let Paid come from the provider",
+                "dont": "Set Paid by hand"
+              }
+            ]
+          }
+        },
+        {
+          "caption": "Finding orders.",
+          "visual": {
+            "kind": "icons",
+            "heading": "Order views",
+            "alt": "All paid, Waiting for payment, Notes and history",
+            "items": [
+              {
+                "icon": "check",
+                "text": "All paid"
+              },
+              {
+                "icon": "clock",
+                "text": "Waiting for payment"
+              },
+              {
+                "icon": "doc",
+                "text": "Notes and history"
+              }
+            ]
+          }
+        }
+      ]
     }
   ],
   "questions": [
     {
       "prompt": "Which step needs the tracking number first?",
       "options": [
-        "Hum loudly until someone else does it",
         "Mark in production",
         "Mark delivered",
         "Mark shipped"
       ],
-      "answer": 3,
-      "explain": "Type the tracking number, then press Mark shipped.",
-      "joke": 0
+      "answer": 2,
+      "explain": "Type the tracking number, then press Mark shipped."
     },
     {
       "prompt": "Can staff set an order to Paid by hand?",
       "options": [
         "No, it comes from the payment provider",
-        "Whisper it to a houseplant",
         "Yes, any Admin",
         "Yes, Finance"
       ],
       "answer": 0,
-      "explain": "Money states come only from the provider.",
-      "joke": 1
+      "explain": "Money states come only from the provider."
     },
     {
       "prompt": "Can an order skip from paid straight to delivered?",
       "options": [
-        "Put it in a time capsule for next year",
         "Yes",
+        "Only if the order is wearing running shoes",
         "No, one step at a time",
         "Only on rush orders"
       ],
       "answer": 2,
       "explain": "Orders move one step at a time.",
-      "joke": 0
+      "joke": 1
     },
     {
       "prompt": "Where do you see checkouts that were never paid?",
       "options": [
         "Customers",
-        "Ask a pigeon in the park",
         "Visitors",
         "Orders, Waiting for payment"
       ],
-      "answer": 3,
-      "explain": "All paid hides them by default.",
-      "joke": 1
+      "answer": 2,
+      "explain": "All paid hides them by default."
     },
     {
       "prompt": "Where is each move recorded?",
       "options": [
         "Notes and history, with your name and the time",
         "Nowhere",
-        "Only in the email",
-        "Turn the screen upside down"
+        "Only in the email"
       ],
       "answer": 0,
-      "explain": "Every step is kept.",
-      "joke": 3
+      "explain": "Every step is kept."
     }
   ]
 }

@@ -27,6 +27,73 @@
           "caption": "Data checks are blocking or warnings. A warning can be set aside for 30 days; a blocking check stops the work until it is fixed."
         }
       ]
+    },
+    {
+      "title": "See it",
+      "scenes": [
+        {
+          "caption": "A card dispute's reminders.",
+          "visual": {
+            "kind": "flow",
+            "heading": "A card dispute",
+            "alt": "Three steps: To-dos 7, 3 and 1 days before, the dispute kit PDF gathers the order, answer before it is due",
+            "steps": [
+              {
+                "icon": "bell",
+                "label": "To-dos 7, 3 and 1 days before"
+              },
+              {
+                "icon": "doc",
+                "label": "The dispute kit PDF"
+              },
+              {
+                "icon": "check",
+                "label": "Answer in time"
+              }
+            ]
+          }
+        },
+        {
+          "caption": "Evidence and checks.",
+          "visual": {
+            "kind": "dodont",
+            "heading": "Evidence",
+            "alt": "Do add a photo before charging a print shop; do not set aside a blocking check",
+            "pairs": [
+              {
+                "do": "Add the photo first",
+                "dont": "Charge with no photo"
+              },
+              {
+                "do": "Fix a blocking check",
+                "dont": "Put it off"
+              }
+            ]
+          }
+        },
+        {
+          "caption": "Always on.",
+          "visual": {
+            "kind": "icons",
+            "heading": "Locked notices",
+            "alt": "Access, site health and money notices stay on",
+            "items": [
+              {
+                "icon": "lock",
+                "text": "Access notices"
+              },
+              {
+                "icon": "chart",
+                "text": "Site health"
+              },
+              {
+                "icon": "wallet",
+                "text": "Money notices"
+              }
+            ]
+          }
+        }
+      ]
     }
   ],
   "questions": [
@@ -35,60 +102,50 @@
       "options": [
         "The staff agreement",
         "A tax form",
-        "Mail a postcard to the moon",
         "Nothing"
       ],
       "answer": 0,
-      "explain": "The agreement comes first.",
-      "joke": 2
+      "explain": "The agreement comes first."
     },
     {
       "prompt": "What happens to a charge to a print shop with no photo?",
       "options": [
         "It is taken from the next payout",
-        "Hide under the desk until it goes away",
         "It is held until evidence is added",
         "It is deleted"
       ],
-      "answer": 2,
-      "explain": "No evidence, no charge.",
-      "joke": 1
+      "answer": 1,
+      "explain": "No evidence, no charge."
     },
     {
       "prompt": "When are To-dos made for a card dispute?",
       "options": [
         "Only on the due day",
         "7, 3 and 1 days before it is due",
-        "Restart the whole internet",
         "Never"
       ],
       "answer": 1,
-      "explain": "So the answer is never late.",
-      "joke": 2
+      "explain": "So the answer is never late."
     },
     {
       "prompt": "Can you switch off money notices?",
       "options": [
-        "Hum loudly until someone else does it",
         "Yes",
         "No, they are always on",
         "Only on weekends"
       ],
-      "answer": 2,
-      "explain": "Money, legal and security notices are locked.",
-      "joke": 0
+      "answer": 1,
+      "explain": "Money, legal and security notices are locked."
     },
     {
       "prompt": "How long can a data check warning be set aside?",
       "options": [
         "30 days",
         "For ever",
-        "Wait for a sign from the stars",
         "One hour"
       ],
       "answer": 0,
-      "explain": "It comes back after 30 days if still true.",
-      "joke": 2
+      "explain": "It comes back after 30 days if still true."
     }
   ]
 }

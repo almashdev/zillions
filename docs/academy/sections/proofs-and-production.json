@@ -25,6 +25,77 @@
           "caption": "A paid order goes into production when its proof is approved. Nothing is printed from an unapproved proof."
         }
       ]
+    },
+    {
+      "title": "See it",
+      "scenes": [
+        {
+          "caption": "From proof to print.",
+          "visual": {
+            "kind": "flow",
+            "heading": "A proof",
+            "alt": "Four steps: choose the file, Send proof, the customer approves by e-signature, it goes into production",
+            "steps": [
+              {
+                "icon": "doc",
+                "label": "Choose the proof file"
+              },
+              {
+                "icon": "mail",
+                "label": "Send proof"
+              },
+              {
+                "icon": "pen",
+                "label": "Approved by e-signature"
+              },
+              {
+                "icon": "brush",
+                "label": "Into production"
+              }
+            ]
+          }
+        },
+        {
+          "caption": "Approved proofs only.",
+          "visual": {
+            "kind": "dodont",
+            "heading": "Printing",
+            "alt": "Do print only an approved proof; do not print the old file after changes",
+            "pairs": [
+              {
+                "do": "Send a new proof after changes",
+                "dont": "Print the old file"
+              },
+              {
+                "do": "Wait for the approval",
+                "dont": "Print on a verbal yes"
+              }
+            ]
+          }
+        },
+        {
+          "caption": "Proof files.",
+          "visual": {
+            "kind": "icons",
+            "heading": "File rules",
+            "alt": "PNG, JPEG or PDF up to 25 MB; the signed approval stays with the order",
+            "items": [
+              {
+                "icon": "doc",
+                "text": "PNG, JPEG or PDF"
+              },
+              {
+                "icon": "box",
+                "text": "Up to 25 MB"
+              },
+              {
+                "icon": "pen",
+                "text": "Approval kept with the order"
+              }
+            ]
+          }
+        }
+      ]
     }
   ],
   "questions": [
@@ -32,7 +103,7 @@
       "prompt": "Which file types can a proof be?",
       "options": [
         "PNG, JPEG or PDF",
-        "Flip a coin and hope for the best",
+        "A hand-drawn doodle on a sticky note",
         "Any image",
         "Only PDF"
       ],
@@ -43,50 +114,42 @@
     {
       "prompt": "What does the customer approve?",
       "options": [
-        "Draw it in the sand at the beach",
         "The order in general",
         "That exact proof file, by e-signature",
         "The price only"
       ],
-      "answer": 2,
-      "explain": "The signed copy is kept with the order.",
-      "joke": 0
+      "answer": 1,
+      "explain": "The signed copy is kept with the order."
     },
     {
       "prompt": "The customer asked for changes. What do you do?",
       "options": [
         "Print the old proof",
         "Cancel the order",
-        "Fix the artwork and send a new proof",
-        "Ask the coffee machine for advice"
+        "Fix the artwork and send a new proof"
       ],
       "answer": 2,
-      "explain": "The old proof is marked replaced by a newer one.",
-      "joke": 3
+      "explain": "The old proof is marked replaced by a newer one."
     },
     {
       "prompt": "When does a paid order go into production?",
       "options": [
         "When its proof is approved",
         "As soon as it is paid",
-        "When it ships",
-        "Hide under the desk until it goes away"
+        "When it ships"
       ],
       "answer": 0,
-      "explain": "Approval comes first.",
-      "joke": 3
+      "explain": "Approval comes first."
     },
     {
       "prompt": "Where is the signed approval kept?",
       "options": [
         "In your inbox",
         "With the order",
-        "Nowhere",
-        "Blame the printer"
+        "Nowhere"
       ],
       "answer": 1,
-      "explain": "Anyone can find it later on the order.",
-      "joke": 3
+      "explain": "Anyone can find it later on the order."
     }
   ]
 }

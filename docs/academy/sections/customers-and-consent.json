@@ -24,6 +24,73 @@
           "caption": "Visitors are never named: the list shows pages and an intent score."
         }
       ]
+    },
+    {
+      "title": "See it",
+      "scenes": [
+        {
+          "caption": "How someone gets offers.",
+          "visual": {
+            "kind": "flow",
+            "heading": "Consent",
+            "alt": "Three steps: a person ticks the box themselves, consent is kept for Zillions only, offers can go",
+            "steps": [
+              {
+                "icon": "check",
+                "label": "They tick the box"
+              },
+              {
+                "icon": "lock",
+                "label": "For Zillions only"
+              },
+              {
+                "icon": "mail",
+                "label": "Offers can go"
+              }
+            ]
+          }
+        },
+        {
+          "caption": "Visitors and lists.",
+          "visual": {
+            "kind": "dodont",
+            "heading": "Privacy",
+            "alt": "Do treat an imported list as no consent; do not try to name a visitor",
+            "pairs": [
+              {
+                "do": "Treat imports as no consent",
+                "dont": "Add an imported list to offers"
+              },
+              {
+                "do": "Read pages and the intent score",
+                "dont": "Try to work out who a visitor is"
+              }
+            ]
+          }
+        },
+        {
+          "caption": "Finding customers.",
+          "visual": {
+            "kind": "icons",
+            "heading": "Customers",
+            "alt": "Search part of a name, email or phone; see orders and what they paid",
+            "items": [
+              {
+                "icon": "search",
+                "text": "Search by name, email or phone"
+              },
+              {
+                "icon": "box",
+                "text": "Their orders"
+              },
+              {
+                "icon": "wallet",
+                "text": "What they paid"
+              }
+            ]
+          }
+        }
+      ]
     }
   ],
   "questions": [
@@ -32,60 +99,50 @@
       "options": [
         "No, only people who ticked the box themselves",
         "Yes",
-        "Let the office cat decide",
         "Only the new ones"
       ],
       "answer": 0,
-      "explain": "Importing never adds anyone to marketing.",
-      "joke": 2
+      "explain": "Importing never adds anyone to marketing."
     },
     {
       "prompt": "How do you find a customer?",
       "options": [
         "Scroll the whole list",
         "Search by part of a name, email or phone",
-        "Ask Finance",
-        "Whisper it to a houseplant"
+        "Ask Finance"
       ],
       "answer": 1,
-      "explain": "The search covers all three.",
-      "joke": 3
+      "explain": "The search covers all three."
     },
     {
       "prompt": "Does Visitors show a visitor's name?",
       "options": [
         "Yes",
         "Only for big orders",
-        "Wait for a sign from the stars",
         "No"
       ],
-      "answer": 3,
-      "explain": "Visitors are not named.",
-      "joke": 2
+      "answer": 2,
+      "explain": "Visitors are not named."
     },
     {
       "prompt": "A visitor has an intent score of 15 or more. What does it suggest?",
       "options": [
         "They reached checkout and look ready to buy",
-        "Read the manual for a toaster",
         "They are a robot",
         "They left"
       ],
       "answer": 0,
-      "explain": "Checkout scores 15; such visitors show in red.",
-      "joke": 1
+      "explain": "Checkout scores 15; such visitors show in red."
     },
     {
       "prompt": "Does consent given to another Almash business cover Zillions?",
       "options": [
         "Yes",
         "No",
-        "Only for email",
-        "Do a little dance and hope it fixes itself"
+        "Only for email"
       ],
       "answer": 1,
-      "explain": "Consent is per business.",
-      "joke": 3
+      "explain": "Consent is per business."
     }
   ]
 }
