@@ -1,5 +1,8 @@
 # Zillions go-live
 
+> **Owner rule 2026-11-24: cards run on Helcim only; nothing runs on Stripe.** Skip every Stripe step below. Instead: in the Helcim account, make an API token (General permissions) and copy the webhook verifier token; put `PAYMENTS_PROVIDER=helcim`, `HELCIM_API_TOKEN`, `HELCIM_VERIFIER_TOKEN` (and `HELCIM_TERMINAL_ID` if there are several) in the server env file and point Helcim's webhook at `/api/webhooks/helcim`. Until then cards are off and every pay page shows the Interac e-Transfer steps. Payouts are sent by e-Transfer from Admin To dos (no payout accounts).
+
+
 What it takes to put zillions.ink and the Zillions app live on the Almash server, in order. Only clicks a person must make are owner steps (`OWNER_STEPS.md`, items 30 to 38); everything else is done by API once the sign-in exists. Branch `almash-rebuild`, schema 0055. Nothing has been deployed, no DNS record changed, no money spent.
 
 ## State today

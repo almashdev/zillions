@@ -21,10 +21,11 @@ export const env = {
   hubIssuer: e.HUB_ISSUER,
   internalKeys: { [e.INTERNAL_KEY_ID ?? '']: e.INTERNAL_KEY_SECRET, [e.INTERNAL_KEY_ID_NEXT ?? '']: e.INTERNAL_KEY_SECRET_NEXT } as Record<string, string | undefined>,
   hubCallKeyId: e.HUB_CALL_KEY_ID, hubCallSecret: e.HUB_CALL_SECRET,
-  stripeSecretKey: e.STRIPE_SECRET_KEY, stripeWebhookSecret: e.STRIPE_WEBHOOK_SECRET,
-  /** The card processor seam (kit payments/provider.ts): helcim, stripe, off or fake. Unset keeps what this site did
-   *  before: Stripe when its key is set, the test adapter with PAYMENTS_FAKE. A processor with a key missing is off. */
-  paymentsProvider: e.PAYMENTS_PROVIDER || (flag(e.PAYMENTS_FAKE) ? 'fake' : e.STRIPE_SECRET_KEY ? 'stripe' : 'off'),
+  /** Kept only for the test checkout page's signed events (no card runs on Stripe: owner rule 2026-11-24). */
+  stripeWebhookSecret: e.STRIPE_WEBHOOK_SECRET,
+  /** The card processor seam (kit payments/provider.ts): helcim, off or fake (Helcim only: owner rule 2026-11-24). Unset:
+   *  the test adapter with PAYMENTS_FAKE, else helcim in production (off until its keys exist), else off. */
+  paymentsProvider: e.PAYMENTS_PROVIDER || (flag(e.PAYMENTS_FAKE) ? 'fake' : e.APP_ENV === 'production' ? 'helcim' : 'off'),
   /** Test adapter: no card network, the pay page settles the order through the signed webhook. Refused in production. */
   paymentsFake: flag(e.PAYMENTS_FAKE) && e.APP_ENV !== 'production',
   emailFake: flag(e.EMAIL_FAKE) && e.APP_ENV !== 'production',

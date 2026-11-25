@@ -85,7 +85,7 @@ try {
 
   // ---- security refusals
   check('a cross-site POST is refused', (await fetch(`${BASE}/api/lead`, { method: 'POST', body: '{}', headers: { 'content-type': 'application/json', origin: 'https://evil.example.test', 'sec-fetch-site': 'cross-site' } })).status === 403);
-  check('an unsigned Stripe webhook is refused', (await fetch(`${BASE}/api/webhooks/stripe`, { method: 'POST', body: '{"id":"evt_x","type":"checkout.session.completed"}' })).status === 400);
+  check('an unsigned event on the old webhook is refused', (await fetch(`${BASE}/api/webhooks/stripe`, { method: 'POST', body: '{"id":"evt_x","type":"checkout.session.completed"}' })).status === 400);
   check('staff pages send a signed-out visitor to sign in', [302, 303, 307].includes((await fetch(`${BASE}/staff/orders`, { redirect: 'manual' })).status));
   check('the admin cookie of the old site opens nothing', [302, 303, 307].includes((await fetch(`${BASE}/admin/settings`, { redirect: 'manual', headers: { cookie: 'admin_auth=1' } })).status));
   check('an order page needs the token, not an id', (await get('/order/00000000-0000-0000-0000-000000000000')).status === 404 && (await get('/order/x,status.eq.paid')).status === 404);
