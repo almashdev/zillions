@@ -7,6 +7,8 @@ import { OrderSummary, STATUS_LABEL } from "@/features/orders/OrderSummary";
 import { ClearCart } from "@/features/orders/ClearCart";
 import { OrderProofs } from "@/features/proofs/OrderProofs";
 import { ETransferPay } from "@/features/checkout/ETransferPay";
+import { HelcimCard } from "@/features/checkout/HelcimCard";
+import { helcimOnly, orderIntent } from "@/server/helcim";
 import { checkoutProvider } from "@/server/checkout";
 import { call } from "@/server/db";
 import { privateMeta } from "@/lib/pages";
@@ -22,7 +24,11 @@ export default async function OrderPage({ params, searchParams }: { params: Prom
   if (!order) notFound();
   const paid = order.status !== "new" && order.status !== "cancelled";
   // cards off (or sent here to pay by e-Transfer): the steps instead of "waiting for your payment"
-  const eTransfer = order.status === "new" && (sp.pay === "etransfer" || checkoutProvider() === "off");
+  const provider = checkoutProvider();
+  const eTransfer = order.status === "new" && (sp.pay === "etransfer" || provider === "off");
+  // Helcim on: the order's one Helcim payment and its card window (made once per order and total)
+  const h = order.status === "new" && !eTransfer && provider === "helcim" ? helcimOnly() : null;
+  const card = h ? await orderIntent(h, order).catch(() => null) : null;
   return (
     <StorefrontLayout>
       {paid && <ClearCart />}
@@ -30,9 +36,11 @@ export default async function OrderPage({ params, searchParams }: { params: Prom
         <p className="label-red mb-2">{STATUS_LABEL[order.status]}</p>
         <h1 className="font-display text-5xl tracking-widest mb-2">Order {order.number}</h1>
         <p className="font-body text-brand-black/70 mb-8" role="status">
-          {order.status === "new" ? (eTransfer ? "Your order is saved and waits for your e-Transfer." : "We are waiting for your payment to finish. This page updates when it does.") : paid ? "Thank you. Your receipt is on its way to your email." : "This order was cancelled."}
+          {order.status === "new" ? (eTransfer ? "Your order is saved and waits for your e-Transfer." : card?.clientSecret ? "Your order is saved. Pay by card below to start it." : "We are waiting for your payment to finish. This page updates when it does.") : paid ? "Thank you. Your receipt is on its way to your email." : "This order was cancelled."}
         </p>
         {eTransfer && <ETransferPay token={token} />}
+        {card?.clientSecret && <HelcimCard checkoutToken={card.clientSecret} token={token} total={new Intl.NumberFormat("en-CA", { style: "currency", currency: "CAD" }).format(order.total_cents / 100)} />}
+        {h && !card?.clientSecret && <ETransferPay token={token} />}
         <OrderSummary order={order} />
         {paid && <p className="mt-4 font-body text-sm"><a href={`/order/${token}/invoice`} download className="underline hover:text-brand-red">Download your invoice (PDF)</a></p>}
         <OrderProofs token={token} />

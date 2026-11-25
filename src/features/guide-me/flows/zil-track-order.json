@@ -1,0 +1,5 @@
+{ "id": "zil-track-order", "title": "Find your order and invoice", "summary": "Open one of your orders to see where it stands and download its invoice.", "who": ["customer"], "start": "/account/orders",
+  "steps": [
+    { "id": "open", "target": "account-order-open", "text": "Press an order to open it. The newest is at the top.", "on": "/account/orders", "done": { "route": "/account/orders/*" } },
+    { "id": "invoice", "target": "account-invoice", "text": "Press Download your invoice to keep a PDF copy.", "on": "/account/orders/*", "done": { "clicked": "account-invoice" } }
+  ] }

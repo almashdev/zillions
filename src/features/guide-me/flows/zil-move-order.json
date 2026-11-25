@@ -1,0 +1,8 @@
+{ "id": "zil-move-order", "title": "Move an order along", "summary": "Open an order, note what changed and move it to its next status.", "who": ["admin", "production", "support"], "start": "/staff/orders",
+  "steps": [
+    { "id": "open-list", "text": "Open Orders: the newest are at the top.", "on": "/staff/orders", "href": "/staff/orders", "done": { "route": "/staff/orders/*" }, "skipIfDone": true },
+    { "id": "open", "target": "order-open", "text": "Press an order number to open it.", "on": "/staff/orders", "done": { "route": "/staff/orders/*" } },
+    { "id": "note", "target": "order-note", "text": "Write what you did or found, so the next person sees it.", "on": "/staff/orders/*", "done": { "filled": "order-note" } },
+    { "id": "note-add", "target": "order-note-add", "text": "Press Add note.", "on": "/staff/orders/*", "done": { "clicked": "order-note-add" } },
+    { "id": "status", "target": "order-status-move", "text": "Press the next status when the work is really done. The customer is emailed.", "on": "/staff/orders/*", "done": { "clicked": "order-status-move" } }
+  ] }

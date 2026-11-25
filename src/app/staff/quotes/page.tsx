@@ -26,7 +26,7 @@ export default async function StaffQuotes({ searchParams }: { searchParams: Prom
         <div className="ad-scroll" tabIndex={0}><table className="ad-table" data-testid="quotes">
           <thead><tr><th>Quote</th><th>Customer</th><th>State</th><th className="num">Before tax</th><th>Sent</th><th>Open until</th><th>By</th></tr></thead>
           <tbody>{r.rows.map((q) => (
-            <tr key={q.id}><td><Link href={`/staff/quotes/${q.id}`} className="underline font-semibold">{q.number}</Link></td><td>{q.customer_name}</td><td><Badge s={q.status} /></td>
+            <tr key={q.id}><td><Link href={`/staff/quotes/${q.id}`} className="underline font-semibold" data-guide="quote-open">{q.number}</Link></td><td>{q.customer_name}</td><td><Badge s={q.status} /></td>
               <td className="num">{cad(q.subtotal_cents - q.discount_cents)}</td><td>{when(q.sent_at)}</td><td>{when(q.expires_at)}</td><td>{q.created_by_name ?? ""}</td></tr>
           ))}</tbody>
         </table></div>
