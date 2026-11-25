@@ -23,7 +23,7 @@ export default async function StaffQuote({ params }: { params: Promise<{ id: str
       <p className="font-body text-sm mb-3"><Link href="/staff/quotes" className="underline">All quotes</Link>{q.lead_id && <> · <Link href={`/staff/leads/${q.lead_id}`} className="underline">The lead</Link></>}</p>
       <PageHead title={`Quote ${q.number}`} kicker={<Badge s={q.status} />} purpose={`${q.customer_name}, ${q.email}${q.phone ? `, ${q.phone}` : ""}`}>
         {/* one form for both states, so its answer ("Sent...") stays on screen when the page refreshes to the sent state */}
-        {open && <Act action="quote_send" label={q.status === "draft" ? "Send to the customer" : "Send the email again"} tone={q.status === "draft" ? "red" : "plain"} fields={{ id: q.id }} done={q.status === "draft" ? "Sent. The customer has the link by email." : "Sent again."} />}
+        {open && <Act action="quote_send" guide="quote-send" label={q.status === "draft" ? "Send to the customer" : "Send the email again"} tone={q.status === "draft" ? "red" : "plain"} fields={{ id: q.id }} done={q.status === "draft" ? "Sent. The customer has the link by email." : "Sent again."} />}
       </PageHead>
       <div className="grid grid-cols-1 lg:grid-cols-3 gap-8">
         <div className="lg:col-span-2">

@@ -4,6 +4,15 @@ Each time CarmaCars ships, the fixes that belong to the shared platform are port
 
 **Ported through CarmaCars `carmacars/carmacars` origin/r50-int `f363f2ab` and origin/r51-booking `a3aa34c9` (2026-11-24): release 50 (hotfix 3650, 3700 to 3820) and release 51 booking (3900). Not yet: origin/r51-guide (`eb44daf1`, Guide me, 3950).** Before this: `ac859ff3` (hotfix 3420, 3430, release 49), then release 48 (`docs/changes/*r48*`, `docs/almash-port/progress.md`).
 
+## 2026-11-24 port, round 3 (Helcim card page, Report a bug, Guide me)
+
+| Item | Here |
+|---|---|
+| Helcim card page | done: EJAR's Helcim store as `0059_helcim.sql` (no table grant: the site reaches tables through functions), `src/server/helcim.ts` (one Helcim payment per order and total, kept as the order's session id), `features/checkout/HelcimCard.tsx` on the order page, `/api/payments/helcim/confirm` and `/api/webhooks/helcim` (paid or declined runs through `app.stripe_event_apply`, amount checked, once per event). `checkoutProvider` is helcim when its keys exist; with no Helcim keys cards stay off and the e-Transfer steps show. Helcim's origin is in the CSP and the payment permission on `/order/` pages only. |
+| Report a bug (base feature, above pop-ups, left-edge tab) | done: `0060_bug_reports_guide_me.sql` (kit `sql/bug-report.sql.tmpl`, new reports in the hub inbox: `app.internal_approvals` kind `bug_report`, approve = triaged, decline = won't fix), the button in the staff header (`features/guide-me/StaffHelp.tsx`, copied above any open pop-up, left-edge tab under 48rem), `/api/bug-report` (pictures in kit storage, `bug-reports/<id>/`), `/staff/bug-reports`. |
+| Guide me (engine, button, preference, runs, step files) | done: kit `sql/guide-me.sql.tmpl` in 0060, `/api/guide-me` (staff, or `?as=customer`), the coach in the staff header and on the customer's orders page, five step files with their `data-guide` anchors, checked by `tests/unit/guide-me-flows.test.ts`; `docs/guide-me-coverage.md`. |
+| Checks | DB suite on a fresh database: 1077 assertions passed; types match; `tsc` and eslint on the changed files clean. |
+
 ## 2026-11-24 port, round 2 (the rest of release 50)
 
 **Round 2 ported through CarmaCars origin/main `376600b3` (`424b8e28`: the production card provider is Helcim) and origin/r50-investor-docs `609d10db` (read, not ported yet), 2026-11-24.**

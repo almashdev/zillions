@@ -8,6 +8,7 @@ import { call } from "@/server/db";
 import { env } from "@/server/env";
 import { TermsPopup, type TermsPending } from "@/features/r48/Popups";
 import { learn, LEARN } from "@/features/learn/server";
+import { StaffHelp } from "@/features/guide-me/StaffHelp";
 import "@almash/kit/ui/tokens.css";
 import "@almash/kit/ui/ui-kit.css";
 import "@/features/staff/portal.css";
@@ -30,7 +31,7 @@ export default async function StaffLayout({ children }: { children: React.ReactN
   // the academy gate (off unless an Admin turns it on): until their path is passed, only the academy and the guide open
   if (!gateAllows(path, LEARN) && (await learn.gate(staff.id).catch(() => null))?.blocked) redirect(LEARN.academy);
   const nav = [["/staff", "Today"], ["/staff/orders", "Orders"], ["/staff/fulfilment", "Fulfilment"], ["/staff/claims", "Problems"], ["/staff/print-shops", "Print shops"], ["/staff/stores", "Stores"], ["/staff/leads", "Leads"], ["/staff/quotes", "Quotes"], ["/staff/customers", "Customers"], ["/staff/visitors", "Visitors"], ...(staff.role === "admin" || staff.role === "finance" ? [["/staff/payouts", "Payouts"], ["/staff/money", "Money"], ["/staff/accounting", "Accounting"], ["/staff/investors", "Investors"]] : []), ...(staff.role === "admin" || staff.role === "finance" || staff.role === "sales" ? [["/staff/partners", "Partners"]] : []), ...(staff.role === "admin" || staff.role === "production" ? [["/staff/blanks", "Blanks"]] : []), ...(staff.role === "admin" || staff.role === "sales" ? [["/staff/listings", "Listings"], ["/staff/social", "Content"]] : []), ...(staff.role === "admin" || staff.role === "finance" || staff.role === "support" ? [["/staff/evidence", "Evidence"], ["/staff/disputes", "Disputes"]] : []),
-    ["/staff/data-checks", "Data checks"], ["/staff/guides", "Guides"], ["/staff/academy", "Academy"], ["/staff/work-chats", "Work chats"], ["/staff/notifications", "Notifications"], ...(staff.role === "admin" ? [["/admin/settings", "Settings"], ["/admin/academy", "Academy setup"], ["/admin/deck", "Investor deck"], ["/admin/rewards", "Rewards"], ["/admin/staff-access", "Staff access"], ["/admin/terms", "Terms"], ["/admin/seo", "Search"], ["/admin/ops", "Server"], ["/admin/audit", "Audit log"]] : [])] as const;
+    ["/staff/data-checks", "Data checks"], ["/staff/bug-reports", "Bug reports"], ["/staff/guides", "Guides"], ["/staff/academy", "Academy"], ["/staff/work-chats", "Work chats"], ["/staff/notifications", "Notifications"], ...(staff.role === "admin" ? [["/admin/settings", "Settings"], ["/admin/academy", "Academy setup"], ["/admin/deck", "Investor deck"], ["/admin/rewards", "Rewards"], ["/admin/staff-access", "Staff access"], ["/admin/terms", "Terms"], ["/admin/seo", "Search"], ["/admin/ops", "Server"], ["/admin/audit", "Audit log"]] : [])] as const;
   return (
     <div className="min-h-screen bg-brand-grey">
       <header className="bg-brand-black text-white">
@@ -39,7 +40,8 @@ export default async function StaffLayout({ children }: { children: React.ReactN
           <nav aria-label="Staff" className="flex flex-wrap gap-x-5 gap-y-1 font-subheading text-sm uppercase tracking-widest">
             {nav.map(([href, label]) => <Link key={href} href={href} className="py-2 hover:text-brand-red" aria-current={path === href ? "page" : undefined}>{label}</Link>)}
           </nav>
-          <form action="/sso/logout" method="post" className="ml-auto flex items-center gap-3 font-body text-sm"><span>{staff.name} ({staff.role})</span><button className="underline py-2">Sign out</button></form>
+          <span className="ml-auto"><StaffHelp role={staff.role} /></span>
+          <form action="/sso/logout" method="post" className="flex items-center gap-3 font-body text-sm"><span>{staff.name} ({staff.role})</span><button className="underline py-2">Sign out</button></form>
         </div>
       </header>
       <main className="ad zil-portal max-w-7xl mx-auto px-4 py-8">{children}</main>

@@ -1,0 +1,6 @@
+{ "id": "zil-send-quote", "title": "Send a quote", "summary": "Open a draft quote, check it and send it to the customer.", "who": ["admin", "sales"], "start": "/staff/quotes",
+  "steps": [
+    { "id": "open-list", "text": "Open Quotes: drafts wait at the top.", "on": "/staff/quotes", "href": "/staff/quotes", "done": { "route": "/staff/quotes/*" }, "skipIfDone": true },
+    { "id": "open", "target": "quote-open", "text": "Press a quote number to open it.", "on": "/staff/quotes", "done": { "route": "/staff/quotes/*" } },
+    { "id": "send", "target": "quote-send", "text": "Check the lines and the total, then press Send to the customer.", "on": "/staff/quotes/*", "done": { "clicked": "quote-send" } }
+  ] }
