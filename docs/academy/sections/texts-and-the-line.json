@@ -35,61 +35,73 @@
       "prompt": "How is a text signed?",
       "options": [
         "With your first name",
+        "Ask a pigeon in the park",
         "With \"Zillions\"",
         "Not at all"
       ],
       "answer": 0,
-      "explain": "The shared line never uses a business name."
+      "explain": "The shared line never uses a business name.",
+      "joke": 1
     },
     {
       "prompt": "A text shows Held at 22:00. What is wrong?",
       "options": [
+        "Wish on a birthday candle",
         "The number is blocked",
         "Nothing: it is night for the customer",
         "The text failed"
       ],
-      "answer": 1,
-      "explain": "Texts wait for quiet hours to end."
+      "answer": 2,
+      "explain": "Texts wait for quiet hours to end.",
+      "joke": 0
     },
     {
       "prompt": "Can you text a lead marked lost?",
       "options": [
         "Yes",
         "Only once",
+        "Ask the weather app",
         "No, only open leads and orders"
       ],
-      "answer": 2,
-      "explain": "Closed records cannot be texted."
+      "answer": 3,
+      "explain": "Closed records cannot be texted.",
+      "joke": 2
     },
     {
       "prompt": "A customer replied STOP. Can they still get a text about their open order?",
       "options": [
         "Yes",
         "No",
-        "Only by email"
+        "Only by email",
+        "Do a little dance and hope it fixes itself"
       ],
       "answer": 0,
-      "explain": "STOP ends offers, not messages about their order."
+      "explain": "STOP ends offers, not messages about their order.",
+      "joke": 3
     },
     {
       "prompt": "How many texts a day may go to one number?",
       "options": [
         "10",
         "3",
+        "Wait until the rubber duck answers",
         "No limit"
       ],
       "answer": 1,
-      "explain": "An Admin can change the limit in Settings."
+      "explain": "An Admin can change the limit in Settings.",
+      "joke": 2
     },
     {
       "prompt": "How do you greet someone on a call from the hub?",
       "options": [
         "With \"Zillions, hello\"",
         "With the owner's name",
+        "Close your eyes and click anywhere",
         "With your own name"
       ],
-      "answer": 2,
-      "explain": "One line serves several businesses."
+      "answer": 3,
+      "explain": "One line serves several businesses.",
+      "joke": 2
     }
   ]
 }

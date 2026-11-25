@@ -32,51 +32,61 @@
       "prompt": "Which file types can a proof be?",
       "options": [
         "PNG, JPEG or PDF",
+        "Flip a coin and hope for the best",
         "Any image",
         "Only PDF"
       ],
       "answer": 0,
-      "explain": "Up to 25 MB."
+      "explain": "Up to 25 MB.",
+      "joke": 1
     },
     {
       "prompt": "What does the customer approve?",
       "options": [
+        "Draw it in the sand at the beach",
         "The order in general",
         "That exact proof file, by e-signature",
         "The price only"
       ],
-      "answer": 1,
-      "explain": "The signed copy is kept with the order."
+      "answer": 2,
+      "explain": "The signed copy is kept with the order.",
+      "joke": 0
     },
     {
       "prompt": "The customer asked for changes. What do you do?",
       "options": [
         "Print the old proof",
         "Cancel the order",
-        "Fix the artwork and send a new proof"
+        "Fix the artwork and send a new proof",
+        "Ask the coffee machine for advice"
       ],
       "answer": 2,
-      "explain": "The old proof is marked replaced by a newer one."
+      "explain": "The old proof is marked replaced by a newer one.",
+      "joke": 3
     },
     {
       "prompt": "When does a paid order go into production?",
       "options": [
         "When its proof is approved",
         "As soon as it is paid",
-        "When it ships"
+        "When it ships",
+        "Hide under the desk until it goes away"
       ],
       "answer": 0,
-      "explain": "Approval comes first."
+      "explain": "Approval comes first.",
+      "joke": 3
     },
     {
       "prompt": "Where is the signed approval kept?",
       "options": [
         "In your inbox",
         "With the order",
-        "Nowhere"
+        "Nowhere",
+        "Blame the printer"
       ],
       "answer": 1,
-      "explain": "Anyone can find it later on the order."
+      "explain": "Anyone can find it later on the order.",
+      "joke": 3
     }
   ]
 }

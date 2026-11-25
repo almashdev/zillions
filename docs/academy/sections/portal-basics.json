@@ -35,52 +35,62 @@
     {
       "prompt": "Where do you sign in to the Zillions staff portal?",
       "options": [
+        "Mail a postcard to the moon",
         "On the customer sign-in page",
         "Through the Almash hub",
         "With a shared password"
       ],
-      "answer": 1,
-      "explain": "Staff sign in once at the hub, with the second step."
+      "answer": 2,
+      "explain": "Staff sign in once at the hub, with the second step.",
+      "joke": 0
     },
     {
       "prompt": "In what order are lists shown?",
       "options": [
         "Oldest first",
         "By name",
+        "Ask the office plant",
         "Newest first"
       ],
-      "answer": 2,
-      "explain": "New items land at the top and lists update by themselves."
+      "answer": 3,
+      "explain": "New items land at the top and lists update by themselves.",
+      "joke": 2
     },
     {
       "prompt": "Who may add a note to an order?",
       "options": [
         "Every role",
+        "Ask a pigeon in the park",
         "Only Admins",
         "Only Production"
       ],
       "answer": 0,
-      "explain": "Notes are for everyone; moves are by role."
+      "explain": "Notes are for everyone; moves are by role.",
+      "joke": 1
     },
     {
       "prompt": "A step you try is refused. Where is the reason?",
       "options": [
         "In your email",
         "Beside the button",
+        "Put it in a time capsule for next year",
         "Nowhere"
       ],
       "answer": 1,
-      "explain": "Refusals are shown in plain words next to the button."
+      "explain": "Refusals are shown in plain words next to the button.",
+      "joke": 2
     },
     {
       "prompt": "Which role mostly makes and ships orders?",
       "options": [
+        "Flip a coin and hope for the best",
         "Sales",
         "Finance",
         "Production"
       ],
-      "answer": 2,
-      "explain": "Production and Admin move orders along."
+      "answer": 3,
+      "explain": "Production and Admin move orders along.",
+      "joke": 0
     }
   ]
 }

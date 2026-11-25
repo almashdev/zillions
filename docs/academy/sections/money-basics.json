@@ -28,51 +28,61 @@
       "prompt": "Who sees the customer's card number?",
       "options": [
         "Nobody at Zillions: the provider's page takes it",
+        "Flip a coin and hope for the best",
         "Finance",
         "Admins"
       ],
       "answer": 0,
-      "explain": "Payment runs on the provider's secure page."
+      "explain": "Payment runs on the provider's secure page.",
+      "joke": 1
     },
     {
       "prompt": "A setting says 2500. How much is that?",
       "options": [
+        "Ask the office plant",
         "$2,500.00",
         "$25.00",
         "$250.00"
       ],
-      "answer": 1,
-      "explain": "Money in settings is in cents."
+      "answer": 2,
+      "explain": "Money in settings is in cents.",
+      "joke": 0
     },
     {
       "prompt": "Where does a Refunded state come from?",
       "options": [
         "A staff member's click",
+        "Read the manual for a toaster",
         "The customer's email",
         "The payment provider"
       ],
-      "answer": 2,
-      "explain": "Money states are never set by hand."
+      "answer": 3,
+      "explain": "Money states are never set by hand.",
+      "joke": 1
     },
     {
       "prompt": "Where is the free shipping threshold changed?",
       "options": [
         "Settings, by an Admin",
+        "Blame the printer",
         "In the code",
         "On each order"
       ],
       "answer": 0,
-      "explain": "Values an Admin may change live in Settings."
+      "explain": "Values an Admin may change live in Settings.",
+      "joke": 1
     },
     {
       "prompt": "Where does Finance see what a customer paid?",
       "options": [
         "Visitors",
         "Customers, with their orders and paid total",
-        "Search"
+        "Search",
+        "Ask a fortune cookie"
       ],
       "answer": 1,
-      "explain": "Customers shows each person's orders and what they paid."
+      "explain": "Customers shows each person's orders and what they paid.",
+      "joke": 3
     }
   ]
 }

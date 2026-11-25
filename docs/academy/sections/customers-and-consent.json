@@ -32,50 +32,60 @@
       "options": [
         "No, only people who ticked the box themselves",
         "Yes",
+        "Let the office cat decide",
         "Only the new ones"
       ],
       "answer": 0,
-      "explain": "Importing never adds anyone to marketing."
+      "explain": "Importing never adds anyone to marketing.",
+      "joke": 2
     },
     {
       "prompt": "How do you find a customer?",
       "options": [
         "Scroll the whole list",
         "Search by part of a name, email or phone",
-        "Ask Finance"
+        "Ask Finance",
+        "Whisper it to a houseplant"
       ],
       "answer": 1,
-      "explain": "The search covers all three."
+      "explain": "The search covers all three.",
+      "joke": 3
     },
     {
       "prompt": "Does Visitors show a visitor's name?",
       "options": [
         "Yes",
         "Only for big orders",
+        "Wait for a sign from the stars",
         "No"
       ],
-      "answer": 2,
-      "explain": "Visitors are not named."
+      "answer": 3,
+      "explain": "Visitors are not named.",
+      "joke": 2
     },
     {
       "prompt": "A visitor has an intent score of 15 or more. What does it suggest?",
       "options": [
         "They reached checkout and look ready to buy",
+        "Read the manual for a toaster",
         "They are a robot",
         "They left"
       ],
       "answer": 0,
-      "explain": "Checkout scores 15; such visitors show in red."
+      "explain": "Checkout scores 15; such visitors show in red.",
+      "joke": 1
     },
     {
       "prompt": "Does consent given to another Almash business cover Zillions?",
       "options": [
         "Yes",
         "No",
-        "Only for email"
+        "Only for email",
+        "Do a little dance and hope it fixes itself"
       ],
       "answer": 1,
-      "explain": "Consent is per business."
+      "explain": "Consent is per business.",
+      "joke": 3
     }
   ]
 }
