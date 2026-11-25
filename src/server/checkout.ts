@@ -2,6 +2,7 @@ import 'server-only';
 import { cardProvider, type CardProvider } from '@almash/kit/payments';
 import { call } from './db';
 import { env } from './env';
+import { helcimOnly } from './helcim';
 import { siteData } from './settings';
 import { isOwnKey } from './storage';
 import { expectedWindow, priceLine, type LineInput } from '@/lib/pricing/line';
@@ -94,11 +95,11 @@ export async function quoteCart(rawItems: unknown, province: string, promoCode?:
 
 export interface Buyer { name: string; email: string; phone?: string; address: { line1: string; line2?: string; city: string; province: string; postal_code: string }; notes?: string; promoCode?: string; tenantId?: string; markupPct?: number; storeName?: string }
 
-/** The card processor for checkout (kit seam; owner rule 2026-11-24: Helcim only, nothing on Stripe). Helcim counts as
- *  off here until Zillions' own Helcim card page is built; off: the order page shows Interac e-Transfer steps. */
+/** The card processor for checkout (kit seam; owner rule 2026-11-24: Helcim only, nothing on Stripe). Helcim is on only
+ *  with its keys (src/server/helcim.ts); off: the order page shows Interac e-Transfer steps. */
 export function checkoutProvider(): CardProvider {
   const p = cardProvider({ PAYMENTS_PROVIDER: env.paymentsProvider, HELCIM_API_TOKEN: process.env.HELCIM_API_TOKEN, HELCIM_VERIFIER_TOKEN: process.env.HELCIM_VERIFIER_TOKEN, ALMASH_ENV: process.env.APP_ENV === 'production' ? 'production' : process.env.APP_ENV });
-  return p === 'helcim' ? 'off' : p === 'fake' && !env.paymentsFake ? 'off' : p;
+  return p === 'helcim' ? (helcimOnly() ? 'helcim' : 'off') : p === 'fake' && !env.paymentsFake ? 'off' : p;
 }
 
 /** Create the order, then the hosted payment page. Returns where to send the browser. */
@@ -112,14 +113,15 @@ export async function startCheckout(rawItems: unknown, b: Buyer, origin: string)
   return { order, payUrl: await payForOrder(order, origin) };
 }
 
-/** Where an unpaid order is paid (a cart checkout, or an approved quote): the test page in tests, else the Interac
- *  e-Transfer steps on the order page (cards run on Helcim only, and its card page is not built yet). */
+/** Where an unpaid order is paid (a cart checkout, or an approved quote): the test page in tests, the Helcim card window
+ *  on the order page when Helcim is on, else the Interac e-Transfer steps on the order page. */
 export async function payForOrder(order: Pick<Order, 'id' | 'number' | 'token' | 'total_cents'>, origin: string): Promise<string> {
   const provider = checkoutProvider();
   if (provider === 'fake') {
     await call('order_set_session', order.id, `cs_fake_${order.id}`);
     return `${origin}/checkout/test-pay?token=${order.token}`;
   }
+  if (provider === 'helcim') return `${origin}/order/${order.token}?pay=card`;
   // cards off: the order page shows how to pay by Interac e-Transfer (the order waits as new until Finance records it)
   return `${origin}/order/${order.token}?pay=etransfer`;
 }

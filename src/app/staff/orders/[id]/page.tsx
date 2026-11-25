@@ -111,7 +111,7 @@ export default async function StaffOrder({ params }: { params: Promise<{ id: str
             {!mayMove ? <p className="font-body text-sm">Production and Admin move orders along. You can add notes.</p> : o.next.length === 0 ? <p className="font-body text-sm">This order is at the end of its flow.</p> : (
               <div className="flex flex-col gap-3">
                 {o.next.map((s) => (
-                  <Act key={s} action="order_status" label={`Mark ${STATUS_LABEL[s]?.toLowerCase()}`} tone={s === "cancelled" ? "plain" : "red"} fields={{ id: o.id, status: s }} done={`Order is now ${STATUS_LABEL[s]?.toLowerCase()}.`}>
+                  <Act key={s} action="order_status" guide="order-status-move" label={`Mark ${STATUS_LABEL[s]?.toLowerCase()}`} tone={s === "cancelled" ? "plain" : "red"} fields={{ id: o.id, status: s }} done={`Order is now ${STATUS_LABEL[s]?.toLowerCase()}.`}>
                     {s === "shipped" && <label className="font-body text-sm">Tracking number<br /><input name="tracking" className={input} /></label>}
                   </Act>
                 ))}
@@ -122,7 +122,7 @@ export default async function StaffOrder({ params }: { params: Promise<{ id: str
             <TextBox staff={staff} kind="order" id={o.id} hasPhone={!!o.customer_phone} />
             <section className={box}>
               <h2 className="text-xl mb-3">Notes and history</h2>
-              <Act action="order_note" label="Add note" tone="plain" fields={{ id: o.id }} done="Note added."><label className="font-body text-sm basis-full">Note<br /><textarea name="note" className={`${input} w-full h-20 py-2`} maxLength={2000} /></label></Act>
+              <Act action="order_note" guide="order-note-add" label="Add note" tone="plain" fields={{ id: o.id }} done="Note added."><label className="font-body text-sm basis-full">Note<br /><textarea name="note" data-guide="order-note" className={`${input} w-full h-20 py-2`} maxLength={2000} /></label></Act>
               <ol className="mt-4 flex flex-col gap-2 font-body text-sm">
                 {o.events.map((e, i) => <li key={i} className="border-t border-brand-grey-dark pt-2"><span className="text-brand-black/70">{when(e.at)}{e.by ? `, ${e.by}` : ""}</span><br />{e.kind === "note" ? e.note : `${e.kind.replace(/_/g, " ")}${e.to ? `: ${STATUS_LABEL[e.to] ?? e.to}` : ""}${e.note ? ` (${e.note})` : ""}`}</li>)}
               </ol>

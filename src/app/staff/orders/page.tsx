@@ -28,7 +28,7 @@ export default async function StaffOrders({ searchParams }: { searchParams: Prom
             {r.rows.length === 0 && <tr><td colSpan={6} className="p-6 text-center">No orders here yet.</td></tr>}
             {r.rows.map((o) => (
               <tr key={o.id} className="border-t border-brand-grey-dark">
-                <th scope="row" className="p-3 text-left"><Link href={`/staff/orders/${o.id}`} className="underline underline-offset-2 font-semibold">{o.number}</Link>{o.speed_tier === "rush" && <span className="ml-2 text-brand-red font-subheading text-xs uppercase">Rush</span>}</th>
+                <th scope="row" className="p-3 text-left"><Link href={`/staff/orders/${o.id}`} className="underline underline-offset-2 font-semibold" data-guide="order-open">{o.number}</Link>{o.speed_tier === "rush" && <span className="ml-2 text-brand-red font-subheading text-xs uppercase">Rush</span>}</th>
                 <td className="p-3">{o.customer_name}</td><td className="p-3"><Badge s={o.status}>{STATUS_LABEL[o.status]}</Badge></td><td className="p-3 text-right">{o.pieces}</td><td className="p-3 text-right">{cad(o.total_cents)}</td><td className="p-3">{when(o.created_at)}</td>
               </tr>
             ))}
