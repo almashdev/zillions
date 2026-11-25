@@ -44,3 +44,7 @@ Names are in `.env.example`; the server env file holds them, nothing is a build 
 - Release 5 rest (AI with fakes, live chat, campaigns, reviews, KPIs) and release 6 and 7 rest (`docs/almash-port/progress.md`). None blocks ordering, designing, paying, fulfilment or payouts.
 - AI photo editing (skipped by decision), the Rewards public page.
 - The local ledger package from the Ajar repository: not needed here.
+
+## Round 4 (2026-11-25)
+
+No new owner step for this build. The weekly staff meeting invites reach this build's staff from the hub once the hub sends email; in-site calls need the shared LiveKit (almash `docs/handoff/GO_LIVE.md`, round 4).

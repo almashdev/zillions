@@ -32,44 +32,115 @@
           "caption": "A sent quote cannot be changed: withdraw it and make a new one. Shipping and tax are added when the customer approves."
         }
       ]
+    },
+    {
+      "title": "See it",
+      "scenes": [
+        {
+          "caption": "A quote, start to finish.",
+          "visual": {
+            "kind": "flow",
+            "heading": "Making a quote",
+            "alt": "Four steps: Take this lead, add one line per item, save the draft, Send to the customer",
+            "steps": [
+              {
+                "icon": "user",
+                "label": "Take this lead"
+              },
+              {
+                "icon": "pen",
+                "label": "One line per item"
+              },
+              {
+                "icon": "doc",
+                "label": "Save the draft"
+              },
+              {
+                "icon": "mail",
+                "label": "Send to the customer"
+              }
+            ]
+          }
+        },
+        {
+          "caption": "Changing a quote.",
+          "visual": {
+            "kind": "dodont",
+            "heading": "Sent quotes",
+            "alt": "Do withdraw a sent quote and make a new one; do not promise shipping and tax in the lines",
+            "pairs": [
+              {
+                "do": "Withdraw it and make a new one",
+                "dont": "Edit a sent quote"
+              },
+              {
+                "do": "Let shipping and tax be added on approval",
+                "dont": "Add them to the lines"
+              }
+            ]
+          }
+        },
+        {
+          "caption": "Lead statuses.",
+          "visual": {
+            "kind": "icons",
+            "heading": "Statuses",
+            "alt": "New, contacted, won, lost or spam",
+            "items": [
+              {
+                "icon": "star",
+                "text": "New"
+              },
+              {
+                "icon": "phone",
+                "text": "Contacted"
+              },
+              {
+                "icon": "check",
+                "text": "Won"
+              },
+              {
+                "icon": "x",
+                "text": "Lost or spam"
+              }
+            ]
+          }
+        }
+      ]
     }
   ],
   "questions": [
     {
       "prompt": "A lead has no owner. What do you press to make it yours?",
       "options": [
-        "Ask the office plant",
         "Assign",
+        "Give it a stern look",
         "Take this lead",
         "Make a quote"
       ],
       "answer": 2,
       "explain": "Taking it clears the waiting alert for everyone.",
-      "joke": 0
+      "joke": 1
     },
     {
       "prompt": "When is the quote email sent?",
       "options": [
         "When you save the draft",
         "When you add the first line",
-        "Write it on a sticky note, then lose the sticky note",
         "Only when you press Send to the customer"
       ],
-      "answer": 3,
-      "explain": "Nothing is sent before you press Send.",
-      "joke": 2
+      "answer": 2,
+      "explain": "Nothing is sent before you press Send."
     },
     {
       "prompt": "A customer wants a change to a sent quote. What do you do?",
       "options": [
         "Withdraw the quote and make a new one",
         "Edit the sent quote",
-        "Close your eyes and click anywhere",
         "Tell them to pay anyway"
       ],
       "answer": 0,
-      "explain": "A sent quote cannot be changed.",
-      "joke": 2
+      "explain": "A sent quote cannot be changed."
     },
     {
       "prompt": "How long does a quote stay open unless you change it?",
@@ -77,7 +148,7 @@
         "3 days",
         "14 days",
         "30 days",
-        "Whisper it to a houseplant"
+        "Until the mug ink dries"
       ],
       "answer": 1,
       "explain": "The default is a setting: 14 days, with a reminder 3 days before the end.",
@@ -88,24 +159,20 @@
       "options": [
         "Yes, always",
         "Only for rush orders",
-        "No, they are added for the customer's province when they approve",
-        "Read the manual for a toaster"
+        "No, they are added for the customer's province when they approve"
       ],
       "answer": 2,
-      "explain": "The customer sees them before paying.",
-      "joke": 3
+      "explain": "The customer sees them before paying."
     },
     {
       "prompt": "The customer approved the quote. What happens to the lead?",
       "options": [
         "It is marked won and an order waits for payment",
         "It is deleted",
-        "Hum loudly until someone else does it",
         "Nothing"
       ],
       "answer": 0,
-      "explain": "An order is made at the quoted prices.",
-      "joke": 2
+      "explain": "An order is made at the quoted prices."
     }
   ]
 }
