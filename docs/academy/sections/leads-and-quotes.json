@@ -38,62 +38,74 @@
     {
       "prompt": "A lead has no owner. What do you press to make it yours?",
       "options": [
+        "Ask the office plant",
         "Assign",
         "Take this lead",
         "Make a quote"
       ],
-      "answer": 1,
-      "explain": "Taking it clears the waiting alert for everyone."
+      "answer": 2,
+      "explain": "Taking it clears the waiting alert for everyone.",
+      "joke": 0
     },
     {
       "prompt": "When is the quote email sent?",
       "options": [
         "When you save the draft",
         "When you add the first line",
+        "Write it on a sticky note, then lose the sticky note",
         "Only when you press Send to the customer"
       ],
-      "answer": 2,
-      "explain": "Nothing is sent before you press Send."
+      "answer": 3,
+      "explain": "Nothing is sent before you press Send.",
+      "joke": 2
     },
     {
       "prompt": "A customer wants a change to a sent quote. What do you do?",
       "options": [
         "Withdraw the quote and make a new one",
         "Edit the sent quote",
+        "Close your eyes and click anywhere",
         "Tell them to pay anyway"
       ],
       "answer": 0,
-      "explain": "A sent quote cannot be changed."
+      "explain": "A sent quote cannot be changed.",
+      "joke": 2
     },
     {
       "prompt": "How long does a quote stay open unless you change it?",
       "options": [
         "3 days",
         "14 days",
-        "30 days"
+        "30 days",
+        "Whisper it to a houseplant"
       ],
       "answer": 1,
-      "explain": "The default is a setting: 14 days, with a reminder 3 days before the end."
+      "explain": "The default is a setting: 14 days, with a reminder 3 days before the end.",
+      "joke": 3
     },
     {
       "prompt": "Are shipping and tax part of the quote lines?",
       "options": [
         "Yes, always",
         "Only for rush orders",
-        "No, they are added for the customer's province when they approve"
+        "No, they are added for the customer's province when they approve",
+        "Read the manual for a toaster"
       ],
       "answer": 2,
-      "explain": "The customer sees them before paying."
+      "explain": "The customer sees them before paying.",
+      "joke": 3
     },
     {
       "prompt": "The customer approved the quote. What happens to the lead?",
       "options": [
         "It is marked won and an order waits for payment",
         "It is deleted",
+        "Hum loudly until someone else does it",
         "Nothing"
       ],
       "answer": 0,
-      "explain": "An order is made at the quoted prices."
+      "explain": "An order is made at the quoted prices.",
+      "joke": 2
     }
   ]
 }
