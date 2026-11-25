@@ -1,5 +1,5 @@
 import 'server-only';
-import { checkoutSession, type StripeConfig } from '@almash/kit/payments';
+import { cardProvider, checkoutSession, type CardProvider, type StripeConfig } from '@almash/kit/payments';
 import { call } from './db';
 import { env } from './env';
 import { siteData } from './settings';
@@ -95,6 +95,12 @@ export async function quoteCart(rawItems: unknown, province: string, promoCode?:
 export interface Buyer { name: string; email: string; phone?: string; address: { line1: string; line2?: string; city: string; province: string; postal_code: string }; notes?: string; promoCode?: string; tenantId?: string; markupPct?: number; storeName?: string }
 
 export const stripeConfig = (): StripeConfig | null => (env.stripeSecretKey ? { secretKey: env.stripeSecretKey, webhookSecret: env.stripeWebhookSecret } : null);
+/** The card processor for checkout (kit seam). Checkout is Stripe's hosted page, so Helcim (which has no hosted page)
+ *  counts as off here until a card page of our own is built; off: the order page shows Interac e-Transfer steps. */
+export function checkoutProvider(): CardProvider {
+  const p = cardProvider({ PAYMENTS_PROVIDER: env.paymentsProvider, STRIPE_SECRET_KEY: env.stripeSecretKey, STRIPE_WEBHOOK_SECRET: env.stripeWebhookSecret, ALMASH_ENV: process.env.APP_ENV === 'production' ? 'production' : process.env.APP_ENV });
+  return p === 'helcim' ? 'off' : p === 'fake' && !env.paymentsFake ? 'off' : p;
+}
 
 /** Create the order, then the hosted payment page. Returns where to send the browser. */
 export async function startCheckout(rawItems: unknown, b: Buyer, origin: string): Promise<{ order: Order; payUrl: string }> {
@@ -109,12 +115,14 @@ export async function startCheckout(rawItems: unknown, b: Buyer, origin: string)
 
 /** The hosted payment page of an unpaid order (a cart checkout, or an approved quote). Returns where to send the browser. */
 export async function payForOrder(order: Pick<Order, 'id' | 'number' | 'token' | 'total_cents'>, email: string, origin: string, cancelUrl: string, storeName = 'Zillions'): Promise<string> {
-  if (env.paymentsFake) {
+  const provider = checkoutProvider();
+  if (provider === 'fake') {
     await call('order_set_session', order.id, `cs_fake_${order.id}`);
     return `${origin}/checkout/test-pay?token=${order.token}`;
   }
+  // cards off: the order page shows how to pay by Interac e-Transfer (the order waits as new until Finance records it)
   const cfg = stripeConfig();
-  if (!cfg) throw new CartProblem('Online payment is not set up yet. Reply to our email and we will take your payment by hand.');
+  if (provider === 'off' || !cfg) return `${origin}/order/${order.token}?pay=etransfer`;
   const s = await checkoutSession(cfg, { amountCents: order.total_cents, currency: 'cad', name: `${storeName} order ${order.number}`, successUrl: `${origin}/order/${order.token}?paid=1`, cancelUrl, reference: order.id, email });
   if (!s.ok) throw new CartProblem('The payment page could not be opened. Try again in a minute.');
   await call('order_set_session', order.id, s.data.id);
