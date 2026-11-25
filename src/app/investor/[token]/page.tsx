@@ -1,3 +1,4 @@
+import Link from "next/link";
 import { call } from "@/server/db";
 import { sha256 } from "@/server/session";
 import { TermsPopup, type TermsPending } from "@/features/r48/Popups";
@@ -28,6 +29,7 @@ export default async function InvestorPage({ params }: { params: Promise<{ token
     <StorefrontLayout>
       <div className="max-w-5xl mx-auto px-4 sm:px-6 lg:px-8 py-10 font-body flex flex-col gap-8">
         <div><p className="label-red mb-2">Zillions investor</p><h1 className="font-display text-5xl tracking-widest">{v.name}</h1></div>
+        <p className="text-sm">The business plan, the financial forecast, the pitch deck, the feature decks and what each release added are in your <Link className="underline" href="/investor/sign-in">investor portal</Link> (sign in with this email address).</p>
         <section aria-labelledby="inv-h"><h2 id="inv-h" className="text-2xl mb-3">Your investments</h2>
           {v.investments.length === 0 && <p>Nothing yet. Your Zillions contact sends the agreement to sign.</p>}
           <div className="flex flex-col gap-4">{v.investments.filter((i) => i.status !== "void").map((i) => (
