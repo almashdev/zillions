@@ -6,7 +6,8 @@ set -euo pipefail
 ROOT="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
 PSQL="$(command -v psql || ls /usr/lib/postgresql/*/bin/psql | tail -1)"
 : "${ZIL_PGURL:?Set ZIL_PGURL to a superuser connection string}"
-run() { "$PSQL" -X -q -v ON_ERROR_STOP=1 "$@"; }
+# psql's own error lines can carry table values (DETAIL, literal): the log shows them hidden (scripts/mask-sql-errors.sed).
+run() { "$PSQL" -X -q -v ON_ERROR_STOP=1 "$@" 2> >(sed -E -f "$ROOT/scripts/mask-sql-errors.sed" >&2); }
 db_url() { echo "${ZIL_PGURL%/*}/$1"; }
 
 make_db() { # name, drop first (1/0)
