@@ -1,5 +1,7 @@
 import 'server-only';
-import { tick, type Job } from '@almash/kit/platform';
+import { type Job } from '@almash/kit/platform';
+import { tickWithHeal } from '@almash/kit/heal';
+import { adminDigest, type DigestLine } from '@almash/kit/email';
 import { call, clearCache } from './db';
 import { renderEmailJobs, sendOutbox } from './email';
 import { env } from './env';
@@ -91,12 +93,29 @@ export const JOBS: Job[] = [
   { name: 'indexnow', every: 10, run: announce },
   { name: 'search_console', every: 30, run: searchConsole },
   { name: 'exchange_rate', every: 60, run: exchangeRate },
-  { name: 'daily', dailyAt: '03:30', run: () => call('daily_purge') }
+  { name: 'daily', dailyAt: '03:30', run: () => call('daily_purge') },
+  // reference platform release 50 port (0064): crash To dos with no report for 24 hours close; the Admins' daily email from 07:00
+  { name: 'crash_sweep', every: 60, run: () => call('crash_todos_sweep') },
+  { name: 'admin_digest', every: 15, run: () => sendAdminDigests() }
 ];
+
+/** The Admin's daily email (kit sql/admin-email-quiet.sql.tmpl): one per Admin with lines waiting, from 07:00 Toronto. */
+export async function sendAdminDigests(): Promise<number> {
+  const due = await call<Array<{ staff_id: string; email: string; name: string; lines: DigestLine[] }>>('admin_digest_due');
+  for (const d of due) {
+    const m = adminDigest(d.lines, '/admin');
+    await call('admin_digest_queue', d.staff_id, d.email, { first_name: d.name.split(' ')[0], items: m.items, count: d.lines.length }, m.ids);
+  }
+  return due.length;
+}
 
 export async function runTick(now = new Date(), only?: string) {
   const jobs = only ? JOBS.filter((j) => j.name === only).map((j) => ({ ...j, every: 1, dailyAt: undefined })) : JOBS;
-  const out = await tick(jobs, now, -300);
+  // self-healing (0064): each result is reported, a job a fix asked for runs again once, then the engine runs
+  const out = await tickWithHeal(jobs, {
+    report: (r) => call<string[]>('heal_tick_report', r.map((x) => ({ name: x.name, ok: x.ok, error: x.error }))),
+    heal: () => call('job_heal')
+  }, now, -300);
   for (const r of out) await call('job_ran', r.name, r.ok, r.ms, r.error ?? null).catch(() => {});
   return out;
 }
