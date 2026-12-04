@@ -1,11 +1,17 @@
 "use client";
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import { recoverInBrowser } from "@/lib/client-error/recover";
 
 // A page that failed: a page of an older deploy or a busy server reloads once by itself (the reference platform's Release 46); any other
 // failure offers Try again.
 export default function PageError({ error, reset }: { error: Error & { digest?: string }; reset: () => void }) {
   const [reloading] = useState(() => recoverInBrowser(error));
+  // a crash that is not a stale page is kept in site errors (0064), one To do per error; the path never has a query string
+  useEffect(() => {
+    if (reloading) return;
+    const body = JSON.stringify({ path: window.location.pathname, message: error.message, digest: error.digest });
+    try { navigator.sendBeacon("/api/client-error", new Blob([body], { type: "application/json" })); } catch { /* never in the visitor's way */ }
+  }, [error, reloading]);
   return (
     <main data-testid="error-panel" className="max-w-xl mx-auto px-4 py-20 text-center">
       <h1 className="font-display text-5xl tracking-widest">{reloading ? "Loading the latest version" : "This page did not load"}</h1>

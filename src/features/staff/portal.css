@@ -14,7 +14,7 @@
 .zil-portal .ad-tiles { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 1rem; margin-bottom: 2rem; }
 /* reference platform r49: one tile a row on the narrowest phones (320), where two side by side squish their labels */
 @media (max-width: 22.5rem) { .zil-portal .ad-tiles { grid-template-columns: minmax(0, 1fr); } }
-/* (CarmaCars b7ac4b3f, owner: "you can fit more than 2 buttons side by side on the top dash") a phone shows three Today tiles a row; a lone last tile takes the row */
+/* (reference platform b7ac4b3f, owner: "you can fit more than 2 buttons side by side on the top dash") a phone shows three Today tiles a row; a lone last tile takes the row */
 @media (max-width: 39.99rem) { .zil-portal .ad-tiles { grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 0.5rem; } .zil-portal .ad-tiles > :last-child:nth-child(3n+1) { grid-column: 1 / -1; } .zil-portal .ad-tile { padding: 0.7rem 0.5rem; overflow-wrap: break-word; hyphens: none; } }
 @media (min-width: 1024px) { .zil-portal .ad-tiles { grid-template-columns: repeat(4, minmax(0, 1fr)); } }
 .zil-portal .ad-tile { display: flex; flex-direction: column; gap: 0.15rem; background: var(--white); border: 1px solid var(--line); border-radius: var(--ui-r-tile); padding: 1.1rem 1.25rem; color: var(--text); text-decoration: none; }
