@@ -1165,7 +1165,7 @@ select pg_temp.patch_fn('app.notify_class(text)'::regprocedure,
   if t = 'provider_purchase_order' then$new$);
 
 -- The Admin's daily email: one email job in the Zillions theme (emails/templates.ts admin_digest), once per Admin and
--- batch, then the lines are marked sent. p_vars: first_name, items [{line, more}], count, url.
+-- batch, then the lines are marked sent. p_vars: first_name, items [{line, more}], count.
 create function app.admin_digest_queue(p_staff uuid, p_to text, p_vars jsonb, p_ids bigint[]) returns integer
 language plpgsql security definer set search_path = app, pg_temp as $$
 begin

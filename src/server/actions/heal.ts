@@ -17,6 +17,7 @@ export async function healSaveFix(f: FormData): Promise<void> { await run('heal_
 export async function healToggle(f: FormData): Promise<void> { await run('heal_playbook_toggle', { id: String(f.get('id') ?? ''), enabled: f.get('enabled') === 'true' }, f.get('enabled') === 'true' ? 'Switched on.' : 'Switched off.'); }
 export async function emailRuleSet(f: FormData): Promise<void> {
   const me = await requireLearnAdmin();
-  await call('admin_email_rule_set', me.id, { template: String(f.get('template') ?? ''), mode: String(f.get('mode') ?? '') || null });
+  try { await call('admin_email_rule_set', me.id, { template: String(f.get('template') ?? ''), mode: String(f.get('mode') ?? '') || null }); }
+  catch (e) { redirect(`/admin/settings?m=${encodeURIComponent(dbMessage(e))}`); }
   revalidatePath('/admin/settings');
 }

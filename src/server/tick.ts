@@ -104,7 +104,7 @@ export async function sendAdminDigests(): Promise<number> {
   const due = await call<Array<{ staff_id: string; email: string; name: string; lines: DigestLine[] }>>('admin_digest_due');
   for (const d of due) {
     const m = adminDigest(d.lines, '/admin');
-    await call('admin_digest_queue', d.staff_id, d.email, { first_name: d.name.split(' ')[0], items: m.items, count: d.lines.length }, m.ids);
+    await call('admin_digest_queue', d.staff_id, d.email, { first_name: (d.name ?? '').split(' ')[0], items: m.items, count: d.lines.length }, m.ids);
   }
   return due.length;
 }
