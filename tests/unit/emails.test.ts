@@ -2,6 +2,7 @@ import { describe, test, expect } from "vitest";
 import { readdirSync, readFileSync } from "node:fs";
 import { BRAND, layout, type Sender } from "../../emails/theme";
 import { TEMPLATES, TEMPLATE_CODES } from "../../emails/templates";
+import { privateName } from "@almash/kit/seo";
 
 const sender: Sender = { origin: "https://zillions.example.test", fromName: "Zillions", fromAddress: "orders@zillions.example.test", replyTo: "hello@zillions.example.test", footerAddress: "Zillions, Toronto, Ontario, Canada", supportEmail: "hello@zillions.example.test" };
 const vars = { first_name: "Sam", order_number: "Z-10001", order_token: "a".repeat(48), total: "$480.25", subtotal: "$400.00", shipping: "$25.00", tax: "$55.25", discount: "$10.00", ship_to: "Toronto, ON",
@@ -24,6 +25,7 @@ describe("email catalogue", () => {
     expect(r.html).toContain(BRAND.logoPath);
     expect(r.html).toContain('alt="Zillions"');
     expect(r.html + r.text).not.toMatch(OTHER_BRANDS);
+    expect(privateName(r.html + r.text + r.subject)).toBeNull();   // no owner name in any email (REQ-007)
     expect(r.html + r.text + r.subject).not.toMatch(/[\u2013\u2014]/);
     expect(r.html + r.text).not.toMatch(/undefined|null|\[object/);
     expect(r.html).not.toMatch(/unsubscribe/i);          // transactional and staff mail carries no unsubscribe link
