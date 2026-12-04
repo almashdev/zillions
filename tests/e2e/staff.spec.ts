@@ -27,7 +27,7 @@ test('a role sees only what it may: sales cannot open Admin, an admin can', asyn
   await expect(page).toHaveURL(/\/staff$/);
   await expect(page.getByRole('navigation', { name: 'Staff' }).getByRole('link', { name: 'Settings' })).toHaveCount(0);
   await signInAs(page, 'admin');
-  for (const path of ['/admin/settings', '/admin/seo', '/admin/ops', '/admin/audit']) { await page.goto(path); await checkPage(page, path); }
+  for (const path of ['/admin/settings', '/admin/seo', '/admin/ops', '/admin/self-healing', '/admin/audit']) { await page.goto(path); await checkPage(page, path); }
 });
 
 test('signing out ends the session', async ({ page }) => {
