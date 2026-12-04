@@ -18,7 +18,7 @@ insert into catalogue values
   ('staff_investment_signed'), ('staff_investor_returns_due'), ('staff_commissions_due'), ('customer_rewards_earned'), ('customer_rewards_tier_up'), ('customer_rewards_code'),
   ('customer_rewards_birthday'), ('customer_rewards_expiring'), ('staff_ledger_statement'),
   ('account_alerts_stopped'), ('account_terms_updated'), ('notify_digest'), ('staff_suspended'), ('staff_restore_requested'), ('staff_restored'), ('staff_agreement_signed'),
-  ('staff_academy_reminder'), ('staff_social_plan_ready'), ('staff_dispute_due'), ('staff_fee_evidence_needed'), ('staff_text_line_paused'), ('shop_data_check'), ('customer_rewards_kit');
+  ('staff_academy_reminder'), ('staff_social_plan_ready'), ('staff_dispute_due'), ('staff_fee_evidence_needed'), ('staff_text_line_paused'), ('shop_data_check'), ('customer_rewards_kit'), ('admin_digest');
 select test.eq('every template belongs to a topic', (select string_agg(template, ', ') from catalogue c where (select topic from app.notify_class(c.template)) is null), null::text);
 select test.ok('security, money and legal topics are locked', not exists (select 1 from zil.notify_topic where topic in ('security', 'money', 'legal', 'system') and not locked));
 select test.ok('a receipt, a sign-in link and an agreement cannot be switched off',

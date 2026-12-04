@@ -668,6 +668,20 @@ export const TEMPLATES: Record<string, Template> = {
     build: (v, c) => ({ subject: 'The text line is out of credits', preheader: 'Texts fall back to their email until credits are added.',
       blocks: [h('Texts are paused'), p('The shared text line answered that it is out of credits. Urgent texts fall back to their email, so nobody misses a notice.'),
         p(`The line is tried again every ${s(String(v.minutes ?? 60))} minutes and resumes by itself once credits are added in the phone workspace.`), button('Open Server', `${c.origin}/admin/ops`)] })
+  },
+  // The Admin's daily email (0064, kit sql/admin-email-quiet.sql.tmpl): the staff emails held back since the last one,
+  // one line per kind with how many more like it. vars: first_name, items [{line, more}], count.
+  admin_digest: {
+    trigger: 'From 07:00, when staff emails were held for an Admin since the last summary', category: 'staff',
+    build: (v, c) => {
+      const items = Array.isArray(v.items) ? (v.items as Array<{ line?: unknown; more?: unknown }>) : [];
+      const n = Number(v.count ?? items.length) || 0;
+      const updates = `${n} ${n === 1 ? 'update' : 'updates'}`;
+      return { subject: `Your Zillions daily summary: ${updates}`, preheader: 'Nothing here needed you at once.',
+        blocks: [h('Your daily summary'), p(`${hi(v)} ${updates} since the last summary. Nothing here needed you at once.`),
+          ...items.map((i) => p(`${s(i.line)}${Number(i.more) > 0 ? ` (and ${Number(i.more)} more like it)` : ''}`)),
+          note('Choose which emails come at once under Settings, Emails to you.'), button('Open the Admin portal', `${c.origin}/admin/settings`)] };
+    }
   }
 };
 
