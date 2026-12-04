@@ -21,6 +21,10 @@ Examples: free shipping from $600 is `"free_threshold_cents": 60000` in **shippi
 
 Customer updates are in the notify group: `"text_urgent"` texts urgent notices as well as emailing them (proof waiting, payment failed, quote ending, new sign-in), `"texts_per_day"` caps automatic texts per person, `"signer"` is how an automatic text is signed (never the business name), `"keep_days"` is how long updates stay in the account.
 
+### Emails to you
+
+Staff emails to an Admin come in one daily email at 07:00, except the kinds set to come at once (at most 3 an hour). A card dispute answer due, a payment that did not go through, a site alert and the text line out of credits come at once by default. Set each kind under **Settings**, **Emails to you**: at once, daily email or off. Security codes, legal notices, pay and receipts always come at once.
+
 ### Audit log
 
 **Audit log** lists every sign-in and every change made through the portal, newest first, with who and when. It cannot be edited.
@@ -33,6 +37,16 @@ Customer updates are in the notify group: `"text_urgent"` texts urgent notices a
 - A report that fails, is too old or is missing emails the team once, and again when it recovers.
 - The limits are in **Settings** (the ops settings) (backup age in hours, restore test age in days, disk percent).
 - If the site stops answering, the server restarts it by itself after three failed checks.
+
+### Self-healing
+
+**Self-healing** shows what the site fixed by itself and what it could not. The site checks itself every minute: failed timed jobs, the email queue, error spikes and crashes, and what the server reports.
+
+1. **Needs you** lists each problem no fix cleared, with what was tried. Fix the cause, then press **Resolve** with one line on what fixed it, or **Save as fix** to add the fix to the library so the site runs it next time.
+2. A fix that fails 4 times in a row switches itself off. Switch it on again in **Fix library** once the cause is fixed.
+3. Money is never fixed by itself: a money problem always comes to you.
+
+Each crash of the site makes one To do per error (it counts the pages and times). It closes by itself after 24 hours with no new report.
 
 ### Search
 

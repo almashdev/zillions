@@ -5,7 +5,7 @@ import { fitsPhone, ROLES, signInAs } from './helpers';
 // staff page has no sideways scroll and the menu's labels stay on the screen; the public pages with forms do too.
 // Phone project only (playwright.config.ts ignores this file on the desktop project: the widths are the point).
 const STAFF = ['/staff', '/staff/orders', '/staff/leads', '/staff/quotes', '/staff/customers', '/staff/visitors', '/staff/guides', '/staff/academy'];
-const ADMIN = ['/admin/settings', '/admin/academy', '/admin/deck', '/admin/seo', '/admin/ops', '/admin/audit'];
+const ADMIN = ['/admin/settings', '/admin/academy', '/admin/deck', '/admin/seo', '/admin/ops', '/admin/self-healing', '/admin/audit'];
 const PUBLIC = ['/', '/catalog', '/quote', '/cart', '/checkout', '/contact', '/account/login'];
 
 for (const role of ROLES) {
