@@ -6,5 +6,5 @@ export async function onRequestError(err: unknown, request: { path?: string }) {
   const row = serverErrorRow(err, request);
   if (!row) return;
   const { call } = await import('@/server/db');
-  await call('site_error_log', { ...row }).catch(() => {});
+  await call('site_error_log', { ...row, path: row.path.replace(/[\w.+-]+@[\w-]+\.[\w.-]+/g, '[email]') }).catch(() => {});
 }
