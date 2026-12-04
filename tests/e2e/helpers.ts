@@ -43,6 +43,8 @@ export async function fitsPhone(page: Page, what: string): Promise<void> {
   const overflow = await page.evaluate(() => document.documentElement.scrollWidth - document.documentElement.clientWidth);
   expect(overflow, `${what}: no sideways scroll`).toBeLessThanOrEqual(1);
   const out = await page.evaluate(() => [...document.querySelectorAll('nav[aria-label="Staff"] a, header button')].filter((b) => (b as HTMLElement).offsetParent).map((b) => {
+    const lbl = b.querySelector('.gm-lbl'); // kit Guide me: under 40rem the label is visually hidden (icon only), so there is no visible label to fit
+    if (lbl && getComputedStyle(lbl).position === 'absolute') return null;
     const range = document.createRange(); range.selectNodeContents(b);
     const lr = range.getBoundingClientRect(); const br = b.getBoundingClientRect();
     if (lr.width <= 1) return null;

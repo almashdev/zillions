@@ -1,0 +1,58 @@
+[
+  {
+    "name": "auditRan",
+    "expected": 1,
+    "actual": 0,
+    "values": [
+      0
+    ],
+    "operator": ">=",
+    "passed": false,
+    "message": "\"tap-targets\" is not a known audit.",
+    "auditId": "tap-targets",
+    "level": "warn",
+    "url": "http://127.0.0.1:3102/"
+  },
+  {
+    "name": "auditRan",
+    "expected": 1,
+    "actual": 0,
+    "values": [
+      0
+    ],
+    "operator": ">=",
+    "passed": false,
+    "message": "\"tap-targets\" is not a known audit.",
+    "auditId": "tap-targets",
+    "level": "warn",
+    "url": "http://127.0.0.1:3102/catalog"
+  },
+  {
+    "name": "auditRan",
+    "expected": 1,
+    "actual": 0,
+    "values": [
+      0
+    ],
+    "operator": ">=",
+    "passed": false,
+    "message": "\"tap-targets\" is not a known audit.",
+    "auditId": "tap-targets",
+    "level": "warn",
+    "url": "http://127.0.0.1:3102/cost/custom-t-shirts/screen-printing/24"
+  },
+  {
+    "name": "auditRan",
+    "expected": 1,
+    "actual": 0,
+    "values": [
+      0
+    ],
+    "operator": ">=",
+    "passed": false,
+    "message": "\"tap-targets\" is not a known audit.",
+    "auditId": "tap-targets",
+    "level": "warn",
+    "url": "http://127.0.0.1:3102/quote"
+  }
+]
