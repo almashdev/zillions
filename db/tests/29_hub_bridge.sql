@@ -31,6 +31,8 @@ select test.ok('a money approval is never decided in the hub', not exists (selec
 select test.throws('an unknown approval is refused', $$select app.internal_approval_decide(test.id('staff:hubowner'), 'nothing:00000000-0000-0000-0000-000000000000', true, null)$$, 'not found');
 
 -- Zillions: social posts are decided in the hub; problem reports and held payouts stay in the portal
+-- an earlier suite's monthly plan may already hold today's Instagram slot (the test then failed on some days)
+delete from zil.social_posts where channel = 'instagram' and day = current_date;
 insert into zil.social_posts (month, channel, day, pillar, caption) values (date_trunc('month', now())::date, 'instagram', current_date, 'Hub check', 'Merch that ships in days, not weeks.');
 select test.ok('a draft post waits for approval', exists (select 1 from jsonb_array_elements(app.internal_approvals()) a where a ->> 'kind' = 'social_post' and a ->> 'decide' = 'hub'));
 select test.throws('a decline needs a reason', $$select app.internal_approval_decide(test.id('staff:hubowner'), 'social_post:' || (select id from zil.social_posts where pillar = 'Hub check'), false, null)$$, 'why');

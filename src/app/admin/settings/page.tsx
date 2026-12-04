@@ -1,4 +1,8 @@
+import "@almash/kit/learn/learn.css";
+import { AdminEmailRules, type EmailRuleRow } from "@almash/kit/ui";
 import { Act } from "@/features/staff/Act";
+import { call } from "@/server/db";
+import { emailRuleSet } from "@/server/actions/heal";
 import { PageHead } from "@/features/staff/kit";
 import { needStaff, read, when } from "@/features/staff/need";
 
@@ -10,11 +14,13 @@ export default async function Settings() {
   const staff = await needStaff();
   const s = await read<S>(staff, "admin_read", "settings");
   if (!s) return <p className="font-body">Settings are for administrators.</p>;
+  const emailRules = await call<EmailRuleRow[]>("admin_email_rules_read", staff.id);
   return (
     <>
       <PageHead title="Settings" kicker="Admin" />
       <p className="font-body text-sm text-brand-black/80 mb-6">Each group is saved on its own and takes effect within a minute. Money is in cents. Every change is in the audit log.</p>
       <div className="flex flex-col gap-6">
+        <AdminEmailRules rows={emailRules} set={emailRuleSet} />
         {s.settings.map((x) => (
           <section key={x.key} className="bg-white border border-brand-grey-dark p-5">
             <h2 className="text-xl">{x.label}</h2>
