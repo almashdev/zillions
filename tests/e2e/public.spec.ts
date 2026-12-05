@@ -52,3 +52,12 @@ test('search opens with the slash key and finds a page', async ({ page }) => {
   await page.getByRole('combobox').fill('reviews');
   await expect(page.getByRole('dialog').getByText('Customer Reviews of Zillions Orders').first()).toBeVisible();
 });
+
+test('live chat opens, and a request for a person waits for staff', async ({ page }) => {
+  await page.goto('/faq');
+  await page.locator('.akch-launch').click();
+  await expect(page.getByRole('dialog', { name: 'Chat with Zillions' })).toBeVisible();
+  await page.getByRole('button', { name: 'Talk to a person' }).click();
+  await expect(page.getByText('A team member will join soon.')).toBeVisible();
+  await checkPage(page, 'chat open');
+});
