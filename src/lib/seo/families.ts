@@ -1,0 +1,368 @@
+// Programmatic SEO page families for brands, decoration methods, products, locations and comparisons (REQ-028).
+// Every page is built from the data in ./brands and ./methods plus the price engine, so each page states facts that
+// differ from every other page: its own price table, the fabric fit of that brand or product, the sizes of that location.
+import { calculateLineItemPrice } from "@/lib/pricing/engine";
+import { fit } from "@/lib/pages";
+import { METHOD_LABEL, QTY_BANDS } from "@/lib/site-seo";
+import { money, PRODUCT_TYPES, productBySlug, type Priced, type ProductTerm } from "@/lib/seo-pages";
+import type { DecorationConfig } from "@/lib/pricing/types";
+import type { PrintLocation, PrintMethod, ProductType } from "@/types/database";
+import { BRANDS, brandBySlug, type Brand, type Fabric } from "./brands";
+import { LOCATIONS, METHODS, locationBySlug, methodBySlug, type Fit, type Location, type Method } from "./methods";
+
+export interface Section { h: string; p?: string[]; ul?: string[] }
+export interface Grid { caption: string; head: string[]; rows: string[][] }
+export interface SeoPage {
+  path: string; title: string; description: string; h1: string; lead: string; trail: Array<[string, string?]>;
+  sections: Section[]; prices?: { rows: Priced[]; caption: string }; grid?: Grid;
+  faqs: Array<{ question: string; answer: string }>; links: Array<{ title: string; links: Array<{ href: string; label: string }> }>;
+  cta: { label: string; href: string }; facts: number; price: number;
+}
+
+const pick = (...v: string[]) => v.find((x) => x.length <= 49 && x.length >= 20) ?? fit(v[v.length - 1]!, 49);
+const cap = (s: string) => s.charAt(0).toUpperCase() + s.slice(1);
+const list = (xs: string[]) => (xs.length <= 1 ? xs.join("") : `${xs.slice(0, -1).join(", ")} and ${xs[xs.length - 1]}`);
+const FIT_RANK: Record<Fit, number> = { limited: 0, good: 1, great: 2 };
+const FIT_WORD: Record<Fit, string> = { great: "an excellent fit", good: "a good fit", limited: "a limited fit" };
+const FABRIC_WORD: Record<Fabric, string> = { cotton: "cotton", blend: "cotton-polyester blends", poly: "polyester" };
+const TIER_WORD = { value: "a value-priced", mid: "a mid-priced", premium: "a premium" } as const;
+
+// ---- price helpers --------------------------------------------------------------------------------------------
+export function priceLoc(type: string, method: PrintMethod, quantity: number, locs: PrintLocation[], size: "small" | "medium" | "large"): Priced {
+  const base = { locations: locs, printSize: size, quantity };
+  const cfg: DecorationConfig = method === "screen_print" ? { ...base, method, colorCount: 1 } : method === "embroidery" ? { ...base, method, stitchCount: 5000, threadColors: 1 } : { ...base, method };
+  const b = calculateLineItemPrice(type as ProductType, cfg, "standard");
+  return { quantity, unit: b.unitPrice, setup: Math.round((b.lineTotal - b.unitPrice * quantity) * 100) / 100, total: b.lineTotal, perPieceAllIn: Math.round((b.lineTotal / quantity) * 100) / 100, garment: b.garmentUnitPrice, decoration: b.decorationPricePerPiece };
+}
+const rowsFor = (type: string, via: PrintMethod, locs: PrintLocation[] = ["front"], size: "small" | "medium" | "large" = "medium") => QTY_BANDS.map((q) => priceLoc(type, via, q, locs, size));
+const at50 = (p: ProductTerm, via: PrintMethod, locs: PrintLocation[] = ["front"], size: "small" | "medium" | "large" = "medium") => priceLoc(p.type, via, 50, locs, size);
+
+export const viaFor = (m: Method, p: ProductTerm): PrintMethod | null => m.via.find((v) => p.methods.includes(v)) ?? null;
+const priceNote = (m: Method, via: PrintMethod) => (m.priced ? `Priced with the checkout engine for ${METHOD_LABEL[via]}.` : `${cap(m.short)} is quoted by a person. The price shown is for ${METHOD_LABEL[via]}, the closest method we price online, so treat it as a guide.`);
+
+// ---- validity -------------------------------------------------------------------------------------------------
+const fabricOk = (b: Brand, m: Method) => (m.slug === "sublimation" ? b.fabrics.includes("poly") : m.slug === "dtg" ? b.fabrics.some((f) => f !== "poly") : true);
+export const mpOk = (m: Method, pSlug: string) => { const p = productBySlug(pSlug); return !!p && m.products.includes(pSlug) && viaFor(m, p) !== null; };
+export const brandProducts = (b: Brand) => b.products.map((s) => productBySlug(s)).filter((p): p is ProductTerm => !!p);
+export const brandMethods = (b: Brand) => METHODS.filter((m) => fabricOk(b, m) && b.products.some((s) => mpOk(m, s)));
+export const brandProductMethods = (b: Brand, pSlug: string) => (b.products.includes(pSlug) ? METHODS.filter((m) => fabricOk(b, m) && mpOk(m, pSlug)) : []);
+const bestFit = (b: Brand, m: Method): Fit => b.fabrics.map((f) => m.fit[f]).sort((x, y) => FIT_RANK[y] - FIT_RANK[x])[0]!;
+const fitSentence = (b: Brand, m: Method) => b.fabrics.map((f) => m.fitNote[f]).join(" ");
+const locsFor = (pSlug: string) => LOCATIONS.filter((l) => l.products.includes(pSlug));
+const locOk = (l: Location, pSlug: string, mSlug?: string) => l.products.includes(pSlug) && (!mSlug || l.suits.includes(mSlug));
+
+// ---- copy ----------------------------------------------------------------------------------------------------
+const synonymQ = (m: Method) => ({ question: `Is ${m.short} the same as ${m.synonyms[0]}?`, answer: `Yes, ${m.synonyms.slice(0, 3).join(", ")} and ${m.short} are names for the same process in this trade. ${m.how}` });
+const disclaimer = "Brand names are used only to describe the blank you ask for. Zillions is not affiliated with or endorsed by these brands, and the exact style, colours and stock are confirmed on your quote before you pay.";
+
+export function brandPage(b: Brand): SeoPage {
+  const prods = brandProducts(b), meths = brandMethods(b);
+  const cheapest = prods.map((p) => ({ p, via: p.methods[0]! })).flatMap(({ p }) => meths.map((m) => viaFor(m, p) && mpOk(m, p.slug) ? { p, m, via: viaFor(m, p)!, x: at50(p, viaFor(m, p)!) } : null)).filter((v): v is NonNullable<typeof v> => !!v).sort((a, c) => a.x.total - c.x.total)[0]!;
+  const lead = prods[0]!;
+  const path = `/brands/${b.slug}`;
+  const rows = rowsFor(cheapest.p.type, cheapest.via);
+  const gridRows = meths.map((m) => { const p = prods.find((q) => mpOk(m, q.slug))!; const v = viaFor(m, p)!; return [m.name, cap(FIT_WORD[bestFit(b, m)]), `${money(at50(p, v).perPieceAllIn)} (${p.singular})`]; });
+  return {
+    path, title: pick(`Custom ${b.name} Apparel Printing and Embroidery`, `Custom ${b.name} Apparel Printing`, `Custom ${b.name} Apparel`), h1: `Custom ${b.name} printing and embroidery`, trail: [["Home", "/"], ["Brands", "/brands"], [b.name]],
+    description: fit(`Decorate ${b.name} ${list(prods.slice(0, 3).map((p) => p.plural))} with ${list(meths.slice(0, 3).map((m) => m.short))}. From ${money(cheapest.x.perPieceAllIn)} a piece at 50 pieces.`, 160),
+    lead: `${b.name} ${b.note}. Zillions decorates blanks like these in Toronto and ships across Canada. Ask for ${b.name} on a quote and we confirm the style and colours before you pay. At 50 pieces, the lowest all-in price on this page is ${money(cheapest.x.perPieceAllIn)} a piece for ${cheapest.p.plural} with ${cheapest.m.short}.`,
+    sections: [
+      { h: `What ${b.name} makes that you can decorate`, p: [`${b.name} is ${TIER_WORD[b.tier]} brand in the blank apparel market, working mostly in ${list(b.fabrics.map((f) => FABRIC_WORD[f]))}. That fabric decides which decoration methods look best.`, `${cap(list(prods.map((p) => p.plural)))} are the pieces people usually ask for from ${b.name}.`] },
+      { h: `Which decoration works on ${b.name}`, p: [`The table shows how well each method suits ${b.name}'s fabric and what it costs per piece for a ${prods.find((p) => meths.some((m) => mpOk(m, p.slug)))!.singular} at 50 pieces, all in. Methods that do not suit the fabric are left out.`] },
+      { h: "Choosing between them", p: [`If you want the softest feel, pick the method with the thinnest layer. If you want the lowest cost on a larger run, screen printing usually wins past 50 pieces. If your logo has many colours, DTF and DTG avoid the cost of extra screens.`, disclaimer] }
+    ],
+    prices: { rows, caption: `${cheapest.p.plural} with ${cheapest.m.short}: price by quantity (CAD, before tax)` },
+    grid: { caption: `${b.name}: decoration methods at 50 pieces`, head: ["Method", "Fit for this fabric", "All-in per piece"], rows: gridRows },
+    faqs: [
+      { question: `Can you print or embroider ${b.name}?`, answer: `Yes. Ask for ${b.name} on a quote with your quantity and artwork. We confirm the exact style, colours and stock before you pay.` },
+      { question: `Which method is best for ${b.name}?`, answer: `${b.name} works mostly in ${list(b.fabrics.map((f) => FABRIC_WORD[f]))}. ${cap(meths.filter((m) => bestFit(b, m) === "great")[0]?.short ?? meths[0]!.short)} is ${FIT_WORD[bestFit(b, meths.filter((m) => bestFit(b, m) === "great")[0] ?? meths[0]!)]} for that fabric.` },
+      { question: `How much does decorated ${b.name} cost?`, answer: `At 50 pieces, ${cheapest.p.plural} with ${cheapest.m.short} cost ${money(cheapest.x.total)} before tax, or ${money(cheapest.x.perPieceAllIn)} a piece all in. ${priceNote(cheapest.m, cheapest.via)}` }
+    ],
+    links: [
+      { title: `${b.name} by product`, links: prods.map((p) => ({ href: `${path}/${p.slug}`, label: `Custom ${b.name} ${p.plural}` })) },
+      { title: `${b.name} by decoration method`, links: meths.map((m) => ({ href: `${path}/${m.slug}`, label: `${b.name} with ${m.short}` })) },
+      { title: "Similar brands", links: similarBrands(b).map((o) => ({ href: `/brands/${o.slug}`, label: `Custom ${o.name} apparel` })) }
+    ],
+    cta: { label: `Get a ${b.name} quote`, href: `/quote?product=${lead.type}` }, facts: 8 + rows.length + gridRows.length, price: cheapest.x.total
+  };
+}
+
+export function similarBrands(b: Brand, n = 9): Brand[] {
+  const shared = (o: Brand) => o.products.filter((p) => b.products.includes(p)).length + (o.tier === b.tier ? 1 : 0);
+  return BRANDS.filter((o) => o.slug !== b.slug).sort((x, y) => shared(y) - shared(x) || x.name.localeCompare(y.name)).slice(0, n);
+}
+
+export function brandMethodPage(b: Brand, m: Method): SeoPage {
+  const prods = brandProducts(b).filter((p) => mpOk(m, p.slug)); const p = prods[0]!; const via = viaFor(m, p)!;
+  const path = `/brands/${b.slug}/${m.slug}`; const f = bestFit(b, m); const x = at50(p, via);
+  const rows = rowsFor(p.type, via);
+  const gridRows = prods.map((q) => { const v = viaFor(m, q)!; const y = at50(q, v); return [cap(q.plural), money(y.perPieceAllIn), y.setup > 0 ? money(y.setup) : "None"]; });
+  return {
+    path, title: pick(`${b.name} ${cap(m.short)}: Custom Orders`, `${b.name} with ${cap(m.short)}`, `${b.name} ${cap(m.short)} Orders`), h1: `${cap(m.short)} on ${b.name}`, trail: [["Home", "/"], ["Brands", "/brands"], [b.name, `/brands/${b.slug}`], [cap(m.short)]],
+    description: fit(`${cap(m.short)} on ${b.name} ${list(prods.slice(0, 3).map((p) => p.plural))}: ${FIT_WORD[f]} for ${b.name} fabric. ${money(x.perPieceAllIn)} a piece at 50 pieces.`, 160),
+    lead: `${cap(m.short)} (also called ${list(m.synonyms.slice(0, 3))}) on ${b.name} is ${FIT_WORD[f]}. ${fitSentence(b, m)} At 50 ${p.plural} the all-in price is ${money(x.perPieceAllIn)} a piece. ${priceNote(m, via)}`,
+    sections: [
+      { h: `How ${m.short} works`, p: [m.how, `Feel: ${m.feel}`, `Durability: ${m.durability}`] },
+      { h: `${cap(m.short)} on ${b.name} fabric`, p: [`${b.name} ${b.note}, working mostly in ${list(b.fabrics.map((f2) => FABRIC_WORD[f2]))}. ${fitSentence(b, m)}`, `Colours: ${m.colours} Setup: ${m.setup} Minimum: ${m.minimum}`] },
+      { h: `Best uses and what to avoid`, ul: [...m.best.map((s) => `Best: ${s}`), ...m.avoid.map((s) => `Avoid: ${s}`)] },
+      { h: "Good to know", p: [disclaimer] }
+    ],
+    prices: { rows, caption: `${b.name}-style ${p.plural} with ${m.short}: price by quantity (CAD, before tax)` },
+    grid: { caption: `${cap(m.short)} on ${b.name} products at 50 pieces`, head: ["Product", "All-in per piece", "Setup"], rows: gridRows },
+    faqs: [
+      { question: `Is ${m.short} good on ${b.name}?`, answer: `${cap(FIT_WORD[f])}. ${fitSentence(b, m)}` },
+      { question: `How much is ${m.short} on ${b.name} ${p.plural}?`, answer: `At 50 pieces, ${money(x.total)} before tax, ${money(x.perPieceAllIn)} a piece all in${x.setup > 0 ? `, including a ${money(x.setup)} setup` : ", with no setup fee"}. ${priceNote(m, via)}` },
+      synonymQ(m)
+    ],
+    links: [
+      { title: `${b.name} ${m.short} by product`, links: prods.map((q) => ({ href: `/brands/${b.slug}/${q.slug}/${m.slug}`, label: `${b.name} ${q.plural} with ${m.short}` })) },
+      { title: `Other ways to decorate ${b.name}`, links: [{ href: `/brands/${b.slug}`, label: `All ${b.name} options` }, ...brandMethods(b).filter((o) => o.slug !== m.slug).map((o) => ({ href: `/brands/${b.slug}/${o.slug}`, label: `${b.name} with ${o.short}` }))] },
+      { title: `${cap(m.short)} on other brands`, links: BRANDS.filter((o) => o.slug !== b.slug && brandMethods(o).includes(m)).slice(0, 12).map((o) => ({ href: `/brands/${o.slug}/${m.slug}`, label: `${o.name} with ${m.short}` })) },
+      { title: "Guides", links: [{ href: `/decoration/${m.slug}`, label: `About ${m.short}` }] }
+    ],
+    cta: { label: `Quote ${b.name} with ${m.short}`, href: `/quote?product=${p.type}` }, facts: 9 + rows.length + gridRows.length, price: x.total
+  };
+}
+
+export function brandProductPage(b: Brand, p: ProductTerm): SeoPage {
+  const meths = brandProductMethods(b, p.slug); const path = `/brands/${b.slug}/${p.slug}`;
+  const opts = meths.map((m) => { const v = viaFor(m, p)!; return { m, v, x: at50(p, v) }; }).sort((a, c) => a.x.total - c.x.total);
+  const low = opts[0]!; const rows = rowsFor(p.type, low.v);
+  const gridRows = opts.map(({ m, x }) => [m.name, cap(FIT_WORD[bestFit(b, m)]), money(x.perPieceAllIn), x.setup > 0 ? money(x.setup) : "None"]);
+  const locs = locsFor(p.slug);
+  return {
+    path, title: pick(`Custom ${b.name} ${cap(p.plural)}: Prices`, `Custom ${b.name} ${cap(p.plural)}`, `${b.name} ${cap(p.plural)}: Prices`), h1: `Custom ${b.name} ${p.plural}`, trail: [["Home", "/"], ["Brands", "/brands"], [b.name, `/brands/${b.slug}`], [cap(p.plural)]],
+    description: fit(`Decorate ${b.name} ${p.plural} with ${list(opts.slice(0, 3).map((o) => o.m.short))}. From ${money(low.x.perPieceAllIn)} a piece at 50, with the setup shown.`, 160),
+    lead: `${b.name} ${p.plural} take ${list(opts.map((o) => o.m.short))}. The lowest all-in price at 50 pieces is ${money(low.x.perPieceAllIn)} a piece with ${low.m.short}. ${b.name} ${b.note}.`,
+    sections: [
+      { h: `Choosing a method for ${b.name} ${p.plural}`, p: [`${cap(p.plural)} from ${b.name} are mostly ${list(b.fabrics.map((f) => FABRIC_WORD[f]))}, so the fabric limits what looks best. The table ranks every method that works on this piece by its price at 50 pieces.`] },
+      { h: `Where to put the design`, p: [`The usual places on ${p.plural} are ${list(locs.slice(0, 5).map((l) => l.name.toLowerCase()))}. Each extra location adds its own print or stitch cost.`] },
+      { h: "Good to know", p: [disclaimer] }
+    ],
+    prices: { rows, caption: `${p.plural} with ${low.m.short}: price by quantity (CAD, before tax)` },
+    grid: { caption: `${b.name} ${p.plural}: methods at 50 pieces`, head: ["Method", "Fit for this fabric", "All-in per piece", "Setup"], rows: gridRows },
+    faqs: [
+      { question: `How much do custom ${b.name} ${p.plural} cost?`, answer: `At 50 pieces, ${money(low.x.total)} before tax with ${low.m.short}, which is ${money(low.x.perPieceAllIn)} a piece all in. ${priceNote(low.m, low.v)}` },
+      { question: `What is the best way to decorate ${b.name} ${p.plural}?`, answer: `${cap(opts.find((o) => bestFit(b, o.m) === "great")?.m.short ?? low.m.short)} suits ${list(b.fabrics.map((f) => FABRIC_WORD[f]))} best. ${fitSentence(b, opts.find((o) => bestFit(b, o.m) === "great")?.m ?? low.m)}` }
+    ],
+    links: [
+      { title: `${b.name} ${p.plural} by method`, links: meths.map((m) => ({ href: `${path}/${m.slug}`, label: `${b.name} ${p.plural} with ${m.short}` })) },
+      { title: `More from ${b.name}`, links: [{ href: `/brands/${b.slug}`, label: `All ${b.name} options` }, ...brandProducts(b).filter((q) => q.slug !== p.slug).map((q) => ({ href: `/brands/${b.slug}/${q.slug}`, label: `Custom ${b.name} ${q.plural}` }))] },
+      { title: `Other brands of ${p.plural}`, links: BRANDS.filter((o) => o.slug !== b.slug && o.products.includes(p.slug)).slice(0, 12).map((o) => ({ href: `/brands/${o.slug}/${p.slug}`, label: `Custom ${o.name} ${p.plural}` })) }
+    ],
+    cta: { label: `Quote ${b.name} ${p.plural}`, href: `/quote?product=${p.type}` }, facts: 8 + rows.length + gridRows.length, price: low.x.total
+  };
+}
+
+export function brandProductMethodPage(b: Brand, p: ProductTerm, m: Method): SeoPage {
+  const via = viaFor(m, p)!; const path = `/brands/${b.slug}/${p.slug}/${m.slug}`; const x = at50(p, via); const rows = rowsFor(p.type, via);
+  const f = bestFit(b, m); const spots = locsFor(p.slug).filter((l) => l.suits.includes(m.slug)).slice(0, 5);
+  return {
+    path, title: pick(`Custom ${b.name} ${cap(p.plural)} with ${cap(m.short)}`, `${b.name} ${cap(p.plural)} with ${cap(m.short)}`, `${b.name} ${cap(p.plural)}, ${cap(m.short)}`, `${b.name} ${cap(p.plural)} ${cap(m.short)}`, `${b.name} ${p.singular} ${m.short}`), h1: `${b.name} ${p.plural} with ${m.short}`, trail: [["Home", "/"], ["Brands", "/brands"], [b.name, `/brands/${b.slug}`], [cap(p.plural), `/brands/${b.slug}/${p.slug}`], [cap(m.short)]],
+    description: fit(`${b.name} ${p.plural} with ${m.short}: ${money(x.perPieceAllIn)} a piece at 50, ${x.setup > 0 ? `${money(x.setup)} setup` : "no setup fee"}. ${cap(FIT_WORD[f])} for this fabric.`, 160),
+    lead: `${cap(m.short)} on ${b.name} ${p.plural} is ${FIT_WORD[f]}. ${fitSentence(b, m)} At 50 pieces the price is ${money(x.total)} before tax, ${money(x.perPieceAllIn)} a piece all in. ${priceNote(m, via)}`,
+    sections: [
+      { h: "How it works", p: [m.how, `Feel: ${m.feel} Durability: ${m.durability}`] },
+      { h: `Where ${m.short} goes on ${p.plural}`, p: [spots.length ? `The usual places are ${list(spots.map((l) => `${l.name.toLowerCase()} (${l.typical.toLowerCase().replace(/\.$/, "")})`))}.` : `Ask us which location works for your artwork.`] },
+      { h: "Good to know", p: [`${m.colours} ${m.setup} ${m.minimum}`, disclaimer] }
+    ],
+    prices: { rows, caption: `${p.plural} with ${m.short}: price by quantity (CAD, before tax)` },
+    faqs: [
+      { question: `How much are ${b.name} ${p.plural} with ${m.short}?`, answer: `${money(x.perPieceAllIn)} a piece all in at 50 pieces. ${priceNote(m, via)}` },
+      { question: `Does ${m.short} last on ${b.name} ${p.plural}?`, answer: `${m.durability} ${fitSentence(b, m)}` },
+      synonymQ(m)
+    ],
+    links: [
+      { title: "Related pages", links: [{ href: `/brands/${b.slug}/${p.slug}`, label: `All ${b.name} ${p.plural} options` }, { href: `/brands/${b.slug}/${m.slug}`, label: `${b.name} with ${m.short}` }, { href: `/decoration/${m.slug}/${p.slug}`, label: `${cap(m.short)} on ${p.plural}` }, { href: `/brands/${b.slug}`, label: `Custom ${b.name} apparel` }] },
+      { title: `Other brands: ${p.plural} with ${m.short}`, links: BRANDS.filter((o) => o.slug !== b.slug && brandProductMethods(o, p.slug).includes(m)).slice(0, 12).map((o) => ({ href: `/brands/${o.slug}/${p.slug}/${m.slug}`, label: `${o.name} ${p.plural} with ${m.short}` })) }
+    ],
+    cta: { label: `Quote ${p.plural} with ${m.short}`, href: `/quote?product=${p.type}` }, facts: 9 + rows.length, price: x.total
+  };
+}
+
+export function methodPage(m: Method): SeoPage {
+  const path = `/decoration/${m.slug}`; const prods = m.products.map((s) => productBySlug(s)).filter((p): p is ProductTerm => !!p && viaFor(m, p) !== null);
+  const tee = productBySlug("t-shirts")!; const via = viaFor(m, tee) ?? viaFor(m, prods[0]!)!; const ref = viaFor(m, tee) ? tee : prods[0]!; const x = at50(ref, via);
+  const others = METHODS.filter((o) => o.slug !== m.slug);
+  return {
+    path, title: fit(`${cap(m.short)} for Custom Apparel: Guide`, 49), h1: `${m.name}: what it is and when to use it`, trail: [["Home", "/"], ["Decoration", "/decoration"], [cap(m.short)]],
+    description: fit(`${m.name} explained: how it works, what it costs (${money(x.perPieceAllIn)} a piece for 50 ${ref.plural}), the fabrics it suits and when to pick something else.`, 160),
+    lead: `${m.name} is also called ${list(m.synonyms)}. ${m.how} ${priceNote(m, via)} At 50 ${ref.plural} the all-in price is ${money(x.perPieceAllIn)} a piece.`,
+    sections: [
+      { h: "How it looks and feels", p: [m.feel, `Durability: ${m.durability}`] },
+      { h: "Colours, setup and minimums", p: [m.colours, m.setup, m.minimum] },
+      { h: "Which fabrics it suits", ul: (["cotton", "blend", "poly"] as Fabric[]).map((f) => `${cap(FABRIC_WORD[f])}: ${FIT_WORD[m.fit[f]]}. ${m.fitNote[f]}`) },
+      { h: "Best for", ul: m.best }, { h: "Not a good fit for", ul: m.avoid }
+    ],
+    prices: { rows: rowsFor(ref.type, via), caption: `${ref.plural} with ${METHOD_LABEL[via]}: price by quantity (CAD, before tax)` },
+    faqs: [synonymQ(m), { question: `How much does ${m.short} cost?`, answer: `${money(x.perPieceAllIn)} a piece all in for 50 ${ref.plural}. ${priceNote(m, via)}` }, { question: `How long does ${m.short} last?`, answer: m.durability }],
+    links: [
+      { title: `${cap(m.short)} by product`, links: prods.map((p) => ({ href: `${path}/${p.slug}`, label: `${cap(m.short)} on ${p.plural}` })) },
+      { title: `Compare ${m.short}`, links: others.map((o) => ({ href: comparePath(...ord(m, o)), label: `${cap(m.short)} vs ${o.short}` })) },
+      { title: `${cap(m.short)} on popular brands`, links: BRANDS.filter((b) => brandMethods(b).includes(m)).slice(0, 18).map((b) => ({ href: `/brands/${b.slug}/${m.slug}`, label: `${b.name} with ${m.short}` })) }
+    ],
+    cta: { label: `Get a quote with ${m.short}`, href: `/quote?product=${ref.type}` }, facts: 12 + QTY_BANDS.length, price: x.total
+  };
+}
+
+export function methodProductPage(m: Method, p: ProductTerm): SeoPage {
+  const via = viaFor(m, p)!; const path = `/decoration/${m.slug}/${p.slug}`; const x = at50(p, via); const rows = rowsFor(p.type, via);
+  const spots = locsFor(p.slug).filter((l) => l.suits.includes(m.slug));
+  return {
+    path, title: fit(`${cap(m.short)} on ${cap(p.plural)}: Cost and Tips`, 49), h1: `${m.name} on ${p.plural}`, trail: [["Home", "/"], ["Decoration", "/decoration"], [cap(m.short), `/decoration/${m.slug}`], [cap(p.plural)]],
+    description: fit(`${cap(m.short)} on custom ${p.plural}: ${money(x.perPieceAllIn)} a piece at 50, where to place the design and which blanks work best.`, 160),
+    lead: `${cap(m.short)}, also called ${list(m.synonyms.slice(0, 3))}, on ${p.plural} costs ${money(x.perPieceAllIn)} a piece all in at 50 pieces. ${priceNote(m, via)}`,
+    sections: [
+      { h: `Why ${m.short} on ${p.plural}`, p: [m.how, `Feel: ${m.feel} Durability: ${m.durability}`] },
+      { h: "Where to place it", p: [spots.length ? `This method suits ${list(spots.map((l) => l.name.toLowerCase()))} on ${p.plural}.` : `Ask us which location works for your design.`] },
+      { h: "What it costs", p: [`At 50 ${p.plural} the blank is ${money(x.garment)} a piece and the decoration is ${money(x.decoration)} a piece. ${m.setup} ${m.minimum} The table shows every quantity from ${QTY_BANDS[0]} to ${QTY_BANDS[QTY_BANDS.length - 1]!.toLocaleString("en-CA")}.`] },
+      { h: "Watch out for", ul: m.avoid }
+    ],
+    prices: { rows, caption: `${p.plural} with ${m.short}: price by quantity (CAD, before tax)` },
+    faqs: [{ question: `How much is ${m.short} on ${p.plural}?`, answer: `${money(x.total)} before tax at 50 pieces. ${x.setup > 0 ? `That includes ${money(x.setup)} setup.` : "There is no setup fee."}` }, synonymQ(m)],
+    links: [
+      { title: "Popular brands", links: BRANDS.filter((b) => brandProductMethods(b, p.slug).includes(m)).slice(0, 18).map((b) => ({ href: `/brands/${b.slug}/${p.slug}/${m.slug}`, label: `${b.name} ${p.plural} with ${m.short}` })) },
+      { title: "More", links: [{ href: path.replace(`/${p.slug}`, ""), label: `About ${m.short}` }, { href: `/custom/${p.slug}`, label: `Custom ${p.plural}` }, ...m.products.filter((s) => s !== p.slug && mpOk(m, s)).map((s) => ({ href: `/decoration/${m.slug}/${s}`, label: `${cap(m.short)} on ${productBySlug(s)!.plural}` }))] }
+    ],
+    cta: { label: `Quote ${p.plural} with ${m.short}`, href: `/quote?product=${p.type}` }, facts: 8 + rows.length, price: x.total
+  };
+}
+
+const bestMethodFor = (l: Location, p: ProductTerm) => { const m = METHODS.find((mm) => l.suits.includes(mm.slug) && mm.priced && viaFor(mm, p)); return m ? { m, v: viaFor(m, p)! } : null; };
+
+export function locationPage(l: Location): SeoPage {
+  const path = `/placement/${l.slug}`; const prods = l.products.map((s) => productBySlug(s)).filter((p): p is ProductTerm => !!p);
+  const p0 = prods[0]!; const bm = bestMethodFor(l, p0)!;
+  const one = priceLoc(p0.type, bm.v, 50, [l.key], l.size); const two = priceLoc(p0.type, bm.v, 50, [l.key, "back"], l.size);
+  return {
+    path, title: fit(`${l.name} Print and Embroidery Placement`, 49), h1: `${l.name} placement for custom apparel`, trail: [["Home", "/"], ["Placement", "/placement"], [l.name]],
+    description: fit(`${l.name} placement: where it goes, typical size (${l.typical.replace(/\.$/, "").toLowerCase()}), best methods and cost. ${money(one.perPieceAllIn)} a piece for 50 ${p0.plural}.`, 160),
+    lead: `${l.name} (also called ${list(l.synonyms.slice(0, 3))}) is ${l.where.charAt(0).toLowerCase()}${l.where.slice(1)} ${l.typical} At 50 ${p0.plural} with ${METHOD_LABEL[bm.v]}, one ${l.name.toLowerCase()} location costs ${money(one.perPieceAllIn)} a piece all in.`,
+    sections: [
+      { h: "Size and position", p: [l.where, l.typical, l.tip] },
+      { h: "Which methods suit it", ul: l.suits.map((s) => { const mm = methodBySlug(s)!; return `${mm.name}: ${mm.best[0]!.toLowerCase()}.`; }) },
+      { h: "What an extra location costs", p: [`Each location adds its own print or stitch cost. For 50 ${p0.plural} with ${METHOD_LABEL[bm.v]}, adding a second location takes the all-in price from ${money(one.perPieceAllIn)} to ${money(two.perPieceAllIn)} a piece.`] }
+    ],
+    prices: { rows: rowsFor(p0.type, bm.v, [l.key], l.size), caption: `${p0.plural} with ${METHOD_LABEL[bm.v]}, ${l.name.toLowerCase()}: price by quantity (CAD, before tax)` },
+    faqs: [
+      { question: `How big can a ${l.name.toLowerCase()} design be?`, answer: l.typical },
+      { question: `What is the best method for a ${l.name.toLowerCase()} design?`, answer: `${cap(l.suits.map((s) => methodBySlug(s)!.short)[0]!)} is the usual choice. Others that work: ${list(l.suits.slice(1).map((s) => methodBySlug(s)!.short))}.` },
+      { question: `Is ${l.name.toLowerCase()} the same as ${l.synonyms[0]}?`, answer: `Yes, ${list(l.synonyms)} describe the same area.` }
+    ],
+    links: [
+      { title: `${l.name} by product`, links: prods.map((p) => ({ href: `${path}/${p.slug}`, label: `${l.name} on ${p.plural}` })) },
+      { title: "Compare with another location", links: LOCATIONS.filter((o) => o.slug !== l.slug && o.hat === l.hat).map((o) => ({ href: comparePath(...ord(l, o)), label: `${l.name} vs ${o.name.toLowerCase()}` })) },
+      { title: "Methods for this location", links: l.suits.map((s) => ({ href: `/decoration/${s}`, label: `About ${methodBySlug(s)!.short}` })) }
+    ],
+    cta: { label: "Price your design", href: `/quote?product=${p0.type}` }, facts: 12 + QTY_BANDS.length, price: one.total
+  };
+}
+
+export function locationProductPage(l: Location, p: ProductTerm): SeoPage {
+  const path = `/placement/${l.slug}/${p.slug}`; const bm = bestMethodFor(l, p) ?? { m: METHODS.find((mm) => l.suits.includes(mm.slug) && viaFor(mm, p))!, v: viaFor(METHODS.find((mm) => l.suits.includes(mm.slug) && viaFor(mm, p))!, p)! };
+  const x = priceLoc(p.type, bm.v, 50, [l.key], l.size); const rows = rowsFor(p.type, bm.v, [l.key], l.size);
+  const ms = METHODS.filter((mm) => locOk(l, p.slug, mm.slug) && viaFor(mm, p));
+  return {
+    path, title: fit(`${l.name} on ${cap(p.plural)}: Size and Cost`, 49), h1: `${l.name} print or embroidery on ${p.plural}`, trail: [["Home", "/"], ["Placement", "/placement"], [l.name, `/placement/${l.slug}`], [cap(p.plural)]],
+    description: fit(`${l.name} on custom ${p.plural}: ${l.typical.replace(/\.$/, "").toLowerCase()}. ${money(x.perPieceAllIn)} a piece at 50 with ${METHOD_LABEL[bm.v]}.`, 160),
+    lead: `On ${p.plural}, the ${l.name.toLowerCase()} is ${l.where.charAt(0).toLowerCase()}${l.where.slice(1)} ${l.typical} At 50 pieces with ${METHOD_LABEL[bm.v]} it costs ${money(x.perPieceAllIn)} a piece all in.`,
+    sections: [{ h: "Size and position", p: [l.where, `${l.typical} On ${p.plural} the same area is priced as one decoration location, so a second location adds its own cost.`] }, { h: "Design tip", p: [l.tip] }, { h: `Methods that suit ${p.plural} here`, ul: ms.map((mm) => `${mm.name}: ${mm.best[0]!.toLowerCase()}.`) }],
+    prices: { rows, caption: `${p.plural} with ${METHOD_LABEL[bm.v]}, ${l.name.toLowerCase()}: price by quantity (CAD, before tax)` },
+    faqs: [{ question: `How much is a ${l.name.toLowerCase()} design on ${p.plural}?`, answer: `${money(x.total)} before tax at 50 pieces with ${METHOD_LABEL[bm.v]}, ${money(x.perPieceAllIn)} a piece all in.` }, { question: `Where exactly does the ${l.name.toLowerCase()} go?`, answer: l.where }],
+    links: [{ title: "Related", links: [{ href: `/placement/${l.slug}`, label: `${l.name} placement guide` }, { href: `/custom/${p.slug}`, label: `Custom ${p.plural}` }, ...locsFor(p.slug).filter((o) => o.slug !== l.slug).map((o) => ({ href: `/placement/${o.slug}/${p.slug}`, label: `${o.name} on ${p.plural}` }))] }],
+    cta: { label: `Price ${p.plural} with ${l.name.toLowerCase()}`, href: `/quote?product=${p.type}` }, facts: 8 + rows.length, price: x.total
+  };
+}
+
+// ---- comparisons ---------------------------------------------------------------------------------------------
+export function comparePath(a: Method | Location, b: Method | Location): string { return `/compare/${a.slug}-vs-${b.slug}`; }
+export const METHOD_PAIRS = METHODS.flatMap((a, i) => METHODS.slice(i + 1).map((b) => [a, b] as const));
+export const LOCATION_PAIRS = LOCATIONS.flatMap((a, i) => LOCATIONS.slice(i + 1).filter((b) => !!b.hat === !!a.hat).map((b) => [a, b] as const));
+
+export function methodComparePage(a: Method, b: Method): SeoPage {
+  const tee = productBySlug("t-shirts")!; const hoodie = productBySlug("hoodies")!;
+  const va = viaFor(a, tee)!, vb = viaFor(b, tee)!; const xa = at50(tee, va), xb = at50(tee, vb); const same = va === vb;
+  const path = comparePath(a, b);
+  const win = xa.total === xb.total ? "They cost the same here." : `${xa.total < xb.total ? cap(a.short) : cap(b.short)} is cheaper at 50 T-shirts by ${money(Math.abs(xa.total - xb.total))}.`;
+  return {
+    path, title: fit(`${cap(a.short)} vs ${cap(b.short)}: Which to Choose`, 49), h1: `${a.name} vs ${b.name}`, trail: [["Home", "/"], ["Compare", "/compare"], [`${cap(a.short)} vs ${b.short}`]],
+    description: fit(`${cap(a.short)} vs ${b.short} compared on feel, durability, colours, setup and cost, with prices for 50 T-shirts and advice on which to pick.`, 160),
+    lead: `${a.name} (${a.synonyms[0]}) and ${b.name} (${b.synonyms[0]}) are two ways to put a design on apparel. ${same ? `Zillions prices both with the same ${METHOD_LABEL[va]} engine, so the cost matches; the real difference is feel, fabric and design.` : win}`,
+    sections: [
+      { h: `${a.name}`, p: [a.how, `Best for: ${a.best[0]!.toLowerCase()}.`] },
+      { h: `${b.name}`, p: [b.how, `Best for: ${b.best[0]!.toLowerCase()}.`] },
+      { h: "How to choose", ul: [`Choose ${a.short} for ${a.best.slice(0, 2).map((s) => s.toLowerCase()).join(" or ")}.`, `Choose ${b.short} for ${b.best.slice(0, 2).map((s) => s.toLowerCase()).join(" or ")}.`, `Avoid ${a.short} for ${a.avoid[0]!.toLowerCase()}; avoid ${b.short} for ${b.avoid[0]!.toLowerCase()}.`] }
+    ],
+    grid: { caption: `${cap(a.short)} vs ${b.short}`, head: ["", a.name, b.name], rows: [["Feel", a.feel, b.feel], ["Durability", a.durability, b.durability], ["Colours", a.colours, b.colours], ["Setup", a.setup, b.setup], ["Minimum", a.minimum, b.minimum], ["Cotton", FIT_WORD[a.fit.cotton], FIT_WORD[b.fit.cotton]], ["Polyester", FIT_WORD[a.fit.poly], FIT_WORD[b.fit.poly]], ["50 T-shirts, all in", `${money(xa.perPieceAllIn)} a piece (${METHOD_LABEL[va]})`, `${money(xb.perPieceAllIn)} a piece (${METHOD_LABEL[vb]})`], ["50 hoodies, all in", `${money(at50(hoodie, viaFor(a, hoodie) ?? va).perPieceAllIn)} a piece`, `${money(at50(hoodie, viaFor(b, hoodie) ?? vb).perPieceAllIn)} a piece`]] },
+    faqs: [
+      { question: `Is ${a.short} better than ${b.short}?`, answer: `It depends on the artwork and the fabric. ${cap(a.short)} suits ${a.best[0]!.toLowerCase()}. ${cap(b.short)} suits ${b.best[0]!.toLowerCase()}.` },
+      { question: `Which is cheaper, ${a.short} or ${b.short}?`, answer: `${win} ${priceNote(a, va)} ${priceNote(b, vb)}` }
+    ],
+    links: [{ title: "Keep comparing", links: [{ href: `/decoration/${a.slug}`, label: `About ${a.short}` }, { href: `/decoration/${b.slug}`, label: `About ${b.short}` }, ...METHODS.filter((o) => o.slug !== a.slug && o.slug !== b.slug).slice(0, 6).flatMap((o) => [{ href: comparePath(...ord(a, o)), label: `${cap(a.short)} vs ${o.short}` }])] }],
+    cta: { label: "Get a quote and compare", href: "/quote" }, facts: 14, price: Math.min(xa.total, xb.total)
+  };
+}
+const ord = <T extends Method | Location>(a: T, b: T): [T, T] => { const arr = (a as Method).priced !== undefined ? (METHODS as unknown as T[]) : (LOCATIONS as unknown as T[]); return arr.indexOf(a) < arr.indexOf(b) ? [a, b] : [b, a]; };
+
+export function locationComparePage(a: Location, b: Location): SeoPage {
+  const prods = a.products.filter((s) => b.products.includes(s)).map((s) => productBySlug(s)).filter((p): p is ProductTerm => !!p); const p = prods[0] ?? productBySlug(a.products[0]!)!;
+  const m = METHODS.find((mm) => mm.priced && a.suits.includes(mm.slug) && viaFor(mm, p))!; const v = viaFor(m, p)!;
+  const xa = priceLoc(p.type, v, 50, [a.key], a.size), xb = priceLoc(p.type, v, 50, [b.key], b.size); const both = priceLoc(p.type, v, 50, [a.key, b.key], a.size);
+  const path = comparePath(a, b); const shared = a.suits.filter((s) => b.suits.includes(s));
+  return {
+    path, title: fit(`${a.name} vs ${b.name}: Placement Guide`, 49), h1: `${a.name} vs ${b.name.toLowerCase()}`, trail: [["Home", "/"], ["Compare", "/compare"], [`${a.name} vs ${b.name.toLowerCase()}`]],
+    description: fit(`${a.name} vs ${b.name.toLowerCase()}: size, position, best methods and price. Both together cost ${money(both.perPieceAllIn)} a piece for 50 ${p.plural}.`, 160),
+    lead: `${a.name} sits ${a.where.charAt(0).toLowerCase()}${a.where.slice(1)} ${b.name} sits ${b.where.charAt(0).toLowerCase()}${b.where.slice(1)} For 50 ${p.plural} with ${METHOD_LABEL[v]}, the two together cost ${money(both.perPieceAllIn)} a piece all in.`,
+    sections: [{ h: `${a.name}`, p: [a.tip] }, { h: `${b.name}`, p: [b.tip] }, { h: "What each costs", p: [`For 50 ${p.plural} with ${METHOD_LABEL[v]}, ${a.name.toLowerCase()} costs ${money(xa.perPieceAllIn)} a piece all in and ${b.name.toLowerCase()} costs ${money(xb.perPieceAllIn)}. Using both costs ${money(both.perPieceAllIn)}, since each location adds its own decoration cost.`] }, { h: "Using both", p: [shared.length ? `Methods that suit both: ${list(shared.map((s) => methodBySlug(s)!.short))}.` : `They suit different methods, so a design using both may combine two decoration processes.`] }],
+    grid: { caption: `${a.name} vs ${b.name.toLowerCase()}`, head: ["", a.name, b.name], rows: [["Typical size", a.typical, b.typical], ["Best methods", a.suits.map((s) => methodBySlug(s)!.short).join(", "), b.suits.map((s) => methodBySlug(s)!.short).join(", ")], ["Works on", a.products.join(", "), b.products.join(", ")], [`50 ${p.plural}, all in`, money(xa.perPieceAllIn), money(xb.perPieceAllIn)]] },
+    faqs: [{ question: `Should I print ${a.name.toLowerCase()} or ${b.name.toLowerCase()}?`, answer: `${a.name}: ${a.tip} ${b.name}: ${b.tip}` }, { question: `Can I use both?`, answer: `Yes. Both together cost ${money(both.perPieceAllIn)} a piece all in for 50 ${p.plural} with ${METHOD_LABEL[v]}, because each location adds its own cost.` }],
+    links: [{ title: "Placement guides", links: [{ href: `/placement/${a.slug}`, label: `${a.name} placement` }, { href: `/placement/${b.slug}`, label: `${b.name} placement` }] }],
+    cta: { label: "Price your placement", href: `/quote?product=${p.type}` }, facts: 12, price: both.total
+  };
+}
+
+// ---- resolution and listing ----------------------------------------------------------------------------------
+const bSlug = (s: string) => brandBySlug(s);
+export function resolveBrand(a: string[]): SeoPage | null {
+  const b = bSlug(a[0] ?? ""); if (!b) return null;
+  if (a.length === 1) return brandPage(b);
+  const m = methodBySlug(a[1]!), p = productBySlug(a[1]!);
+  if (a.length === 2) {
+    if (m && brandMethods(b).includes(m)) return brandMethodPage(b, m);
+    return p && b.products.includes(p.slug) ? brandProductPage(b, p) : null;
+  }
+  const m2 = methodBySlug(a[2] ?? "");
+  return a.length === 3 && p && m2 && brandProductMethods(b, p.slug).includes(m2) ? brandProductMethodPage(b, p, m2) : null;
+}
+export function resolveDecoration(a: string[]): SeoPage | null {
+  const m = methodBySlug(a[0] ?? ""); if (!m) return null; if (a.length === 1) return methodPage(m);
+  const p = productBySlug(a[1] ?? ""); return a.length === 2 && p && mpOk(m, p.slug) ? methodProductPage(m, p) : null;
+}
+export function resolvePlacement(a: string[]): SeoPage | null {
+  const l = locationBySlug(a[0] ?? ""); if (!l) return null; if (a.length === 1) return locationPage(l);
+  const p = productBySlug(a[1] ?? ""); return a.length === 2 && p && l.products.includes(p.slug) && METHODS.some((mm) => l.suits.includes(mm.slug) && viaFor(mm, p)) ? locationProductPage(l, p) : null;
+}
+export function resolveCompare(slug: string): SeoPage | null {
+  const mp = METHOD_PAIRS.find(([x, y]) => `${x.slug}-vs-${y.slug}` === slug); if (mp) return methodComparePage(...mp);
+  const lp = LOCATION_PAIRS.find(([x, y]) => `${x.slug}-vs-${y.slug}` === slug); return lp ? locationComparePage(...lp) : null;
+}
+
+/** Every path of the families, in a stable order; the sitemap, the hubs and the tests all read this. */
+export function familyPaths(): string[] {
+  const out: string[] = [];
+  for (const b of BRANDS) {
+    out.push(`/brands/${b.slug}`);
+    for (const m of brandMethods(b)) out.push(`/brands/${b.slug}/${m.slug}`);
+    for (const p of brandProducts(b)) { out.push(`/brands/${b.slug}/${p.slug}`); for (const m of brandProductMethods(b, p.slug)) out.push(`/brands/${b.slug}/${p.slug}/${m.slug}`); }
+  }
+  for (const m of METHODS) { out.push(`/decoration/${m.slug}`); for (const s of m.products) if (mpOk(m, s)) out.push(`/decoration/${m.slug}/${s}`); }
+  for (const l of LOCATIONS) { out.push(`/placement/${l.slug}`); for (const s of l.products) { const p = productBySlug(s); if (p && METHODS.some((mm) => l.suits.includes(mm.slug) && viaFor(mm, p))) out.push(`/placement/${l.slug}/${s}`); } }
+  for (const [a, b] of METHOD_PAIRS) out.push(comparePath(a, b));
+  for (const [a, b] of LOCATION_PAIRS) out.push(comparePath(a, b));
+  return out;
+}
+export function resolvePath(path: string): SeoPage | null {
+  const [fam, ...rest] = path.replace(/^\//, "").split("/");
+  return fam === "brands" ? resolveBrand(rest) : fam === "decoration" ? resolveDecoration(rest) : fam === "placement" ? resolvePlacement(rest) : fam === "compare" && rest.length === 1 ? resolveCompare(rest[0]!) : null;
+}
+export { PRODUCT_TYPES, LOCATIONS, METHODS, BRANDS };
