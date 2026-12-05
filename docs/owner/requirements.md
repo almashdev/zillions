@@ -333,7 +333,7 @@ REQ-028 addendum, Dec 5 15:49 and 15:49 Toronto. Owner: "How is it that few when
 
 ### REQ-029 Connect the SanMar Canada API: catalogue, price, stock and orders (platform REQ pending)
 - Status: in progress
-- Proof: src/integrations/sanmar/, db/migrations/0069_sanmar_sync.sql, docs/integrations/sanmar-canada.md
+- Proof: src/integrations/sanmar/, db/migrations/0070_sanmar_sync.sql, docs/integrations/sanmar-canada.md
 - Test: src/integrations/sanmar/sanmar.test.ts, db/tests/40_sanmar_sync.sql
 - Asked: Dec 5 18:12 Toronto
 - Owner: "Zillions needs an api from sanmarcanada btw which they approved me for a long time ago but I never integrated"

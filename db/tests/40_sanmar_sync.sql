@@ -1,4 +1,4 @@
--- 0069: SanMar Canada sync (REQ-029): pricing rule, manual products untouched, price-move hold, last good data kept.
+-- 0070: SanMar Canada sync (REQ-029): pricing rule, manual products untouched, price-move hold, last good data kept.
 select test.suite('sanmar sync');
 insert into app.staff (id, email, name, role, owner, active) values ('00000000-0000-4000-8000-0000000000c7', 'sm-admin@example.test', 'Ada Admin', 'admin', false, true);
 select test.ok('the provider exists', app.sanmar_provider() is not null);

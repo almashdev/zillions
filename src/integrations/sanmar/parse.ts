@@ -1,5 +1,5 @@
 // SanMar Canada Bulk Data 1.0 (guide ATC_Pstd_IntegrationGuide_2025, "Bulk Data"): one XML answer with a Product per
-// part (style x colour x size). This file reads it and shapes the rows the database functions take (migration 0069).
+// part (style x colour x size). This file reads it and shapes the rows the database functions take (migration 0070).
 // SanMar's cost never leaves the server: nothing here is meant for a page.
 
 export interface BulkPart {

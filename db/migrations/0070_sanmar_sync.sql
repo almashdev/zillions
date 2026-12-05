@@ -1,4 +1,4 @@
--- 0069 SanMar Canada sync (REQ-029): the daily Bulk Data feed fills the catalogue, the cost and the stock.
+-- 0070 SanMar Canada sync (REQ-029): the daily Bulk Data feed fills the catalogue, the cost and the stock.
 -- The site reads the feed (src/integrations/sanmar) and calls these functions; every rule is here.
 -- Prices: a product made by the feed costs the SanMar regular price plus the markup below (rounded up to 5 cents).
 -- A hand-priced product (price_source manual, every product before this migration) is never repriced by the feed.
@@ -197,4 +197,4 @@ begin
   end loop;
 end $$;
 
-update app.schema_marker set version = 69, applied_at = now();
+update app.schema_marker set version = 70, applied_at = now();
