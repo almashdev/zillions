@@ -316,3 +316,13 @@ Each item: ID (REQ-###), Status, Proof, Test, Asked, Owner (his words, or record
 - Owner: "The hero's on each Almash brand can be more interesting and better laid out and the games can be better built and so can the animations"
 - Rule: the home hero has this brand's own look and works on phone and desktop; games are original, smooth, with sound and a mute switch; animations use transform and opacity, never shift the layout and stop with prefers-reduced-motion and the Pause animations control (design kit and style guide). The prize is still drawn by the database.
 - Done when: the hero, games and animations are on the default branch, checked on phone and desktop, with the suite green.
+
+### REQ-028 Brand, decoration and placement SEO pages (platform REQ-070)
+- Status: in progress
+- Proof: src/lib/seo/ (brands.ts, methods.ts, families.ts), src/app/brands, decoration, placement, compare; sitemap in src/server/sitemap.ts
+- Test: tests/unit/seo-families.test.ts
+- Asked: Dec 5 15:29 Toronto
+- Owner: "for zillions, you should have every single brand of clothing that's ever existed. Well, that's major, I guess. So, for example, like Patagonia, Authentic T-shirt Company, Gildan, Champion, all those brands like that. Also, every single brand that's on Sandmark Canada should be on there and have an SEO page combined with all the methods of decoration and all their synonyms. So, screen printing, DTG, embroidery, vinyl, heat press, stuff like that. Also all the hat brands, all of the hoodie brands, the t-shirt brands, all of the decoration locations. So for example, full sleeve, front, back, left chest, center chest. The comparisons between all the decoration methods, the locations, and I'm sure you can come up with creative things to do the rest of the businesses, but that's a good start."
+- Rule: One page per brand, brand x decoration method, brand x product, brand x product x method, method (with its synonyms), method x product, placement, placement x product, and method vs method and placement vs placement comparisons. Every page has its own title, description, price table from the pricing engine, schema and link bands, and is in the sitemap. Brand names are descriptive only, no logos. Methods the price engine does not price (vinyl, heat press, sublimation, patches) show the nearest priced method and say so.
+- Done when: every brand reachable from SanMar Canada and the well-known apparel, hat and hoodie brands has its pages, the suite is green, and the pages are live. Open: the SanMar Canada brand list could not be read from the site (blocked), so the list follows SanMar's brand page plus ATC and well-known brands; check it against sanmar.ca by hand.
+
