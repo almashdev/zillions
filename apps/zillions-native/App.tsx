@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { AppState } from 'react-native';
-import { NavigationContainer, DefaultTheme, DarkTheme } from '@react-navigation/native';
+import { NavigationContainer, DefaultTheme, DarkTheme, type LinkingOptions, type NavigatorScreenParams } from '@react-navigation/native';
 import { createNativeStackNavigator } from '@react-navigation/native-stack';
 import { createBottomTabNavigator } from '@react-navigation/bottom-tabs';
 import { SafeAreaProvider } from 'react-native-safe-area-context';
@@ -19,11 +19,12 @@ import { Updates } from './src/screens/Updates';
 import { Rewards } from './src/screens/Rewards';
 import { Settings } from './src/screens/Settings';
 
-type Stack = { Tabs: undefined; Order: { number: string } };
+type TabList = { Orders: undefined; Updates: undefined; Rewards: undefined; Settings: undefined };
+type Stack = { Tabs: NavigatorScreenParams<TabList> | undefined; Order: { number: string } };
 const S = createNativeStackNavigator<Stack>();
-const T = createBottomTabNavigator();
+const T = createBottomTabNavigator<TabList>();
 // Links from emails and texts (universal links and app links on zillions.ink) open the matching screen.
-const linking = { prefixes: [SITE, 'zillions://', Linking.createURL('/')], config: { screens: { Order: 'account/orders/:number', Tabs: { screens: { Orders: 'account/orders', Updates: 'account/updates', Rewards: 'account/rewards', Settings: 'account/notifications' } } } } };
+const linking: LinkingOptions<Stack> = { prefixes: [SITE, 'zillions://', Linking.createURL('/')], config: { screens: { Order: 'account/orders/:number', Tabs: { screens: { Orders: 'account/orders', Updates: 'account/updates', Rewards: 'account/rewards', Settings: 'account/notifications' } } } } };
 
 function Main({ signedOut }: { signedOut: () => void }) {
   const { c } = useTheme();
