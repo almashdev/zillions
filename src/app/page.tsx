@@ -95,17 +95,13 @@ export default async function HomePage() {
     <StorefrontLayout>
       {/* HERO */}
       <section className="bg-brand-black text-white py-28 px-4 text-center relative overflow-hidden min-h-[520px] flex flex-col justify-center">
-        {/* Background photo */}
-        <Image
-          src="https://images.pexels.com/photos/581339/pexels-photo-581339.jpeg?auto=compress&cs=tinysrgb&w=1920"
-          alt=""
-          fill
-          className="object-cover opacity-35"
-          priority
-          sizes="100vw"
-        />
+        {/* Own artwork (no hotlinked photo): a red halftone that drifts, and print-shop shapes that float */}
+        <div className="zh-halftone" aria-hidden="true" />
         <div className="absolute top-0 left-0 w-full h-1 bg-brand-red z-10" />
-        <div className="absolute inset-0 bg-gradient-to-b from-brand-black/60 via-transparent to-brand-black/80 z-10" />
+        <div className="absolute inset-0 bg-gradient-to-b from-brand-black/40 via-transparent to-brand-black/90 z-10" aria-hidden="true" />
+        <svg className="zh-shape zh-shape--tee fx-float" style={{ ['--i' as string]: 0 }} viewBox="0 0 64 64" aria-hidden="true" focusable="false"><path d="M22 8l-14 8 6 12 6-3v31h24V25l6 3 6-12-14-8c-2 4-6 6-10 6s-8-2-10-6z" /></svg>
+        <svg className="zh-shape zh-shape--cap fx-float" style={{ ['--i' as string]: 1 }} viewBox="0 0 64 64" aria-hidden="true" focusable="false"><path d="M8 40c0-14 10-24 24-24s24 10 24 24zM4 44h56c0 4-6 6-14 6H18c-8 0-14-2-14-6z" /></svg>
+        <svg className="zh-shape zh-shape--bag fx-float" style={{ ['--i' as string]: 2 }} viewBox="0 0 64 64" aria-hidden="true" focusable="false"><path d="M12 22h40l4 36H8zM22 22v-6a10 10 0 0120 0v6" /></svg>
         <div className="relative z-20">
           <p className="label-red !text-brand-red-on-dark mb-4">Waterloo&apos;s Custom Merch House</p>
           {tenant.is_platform && <HeroMark />}
@@ -119,7 +115,7 @@ export default async function HomePage() {
               {tenant.name}
             </h1>
           )}
-          <p className="font-subheading text-xl md:text-2xl text-white/70 max-w-xl mx-auto mb-10 tracking-wide">
+          <p className="font-subheading text-xl md:text-2xl text-white/70 max-w-2xl mx-auto mb-10 tracking-wide text-balance">
             Screen printing, embroidery, DTF &amp; DTG on apparel and promo products.
             <br />
             Your logo on anything. Live price. Instant order.
@@ -137,6 +133,9 @@ export default async function HomePage() {
             >
               Get a Quote
             </Link>
+          </div>
+          <div className="zh-ticker fx-marquee" aria-hidden="true">
+            {[0, 1].map((k) => <p key={k}>{['Screen printing', 'Embroidery', 'DTF', 'DTG', 'Apparel', 'Promo products'].map((w) => <span key={w}>{w}</span>)}</p>)}
           </div>
         </div>
       </section>
