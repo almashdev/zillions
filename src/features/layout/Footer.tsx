@@ -114,6 +114,12 @@ export function Footer({ tenant }: { tenant: { name: string; contact_email: stri
                       { label: "Blog", href: "/blog" },
                       { label: "Price Guides", href: "/cost" },
                       { label: "Custom Merch by Product", href: "/custom" },
+                      { label: "Apparel Brands", href: "/brands" },
+                      { label: "Decoration Glossary", href: "/decoration" },
+                      { label: "Design Placement", href: "/placement" },
+                      { label: "Merch by Use Case", href: "/for" },
+                      { label: "Shipping by Place", href: "/in" },
+                      { label: "Compare Methods and Placements", href: "/compare" },
                       { label: "Shipping", href: "/shipping" },
                       { label: "Careers", href: "/careers" },
                     ]
@@ -138,8 +144,8 @@ export function Footer({ tenant }: { tenant: { name: string; contact_email: stri
             <p className="text-xs text-white/60">
               &copy; {new Date().getFullYear()} {tenant.name}. All rights reserved.
             </p>
-            <nav aria-label="Company" className="flex gap-4 text-xs">
-              {(tenant.is_platform ? [["About", "/about"], ["FAQ", "/faq"]] : []).concat([["Terms", "/terms"], ["Privacy", "/privacy"]]).map(([label, href]) => (
+            <nav aria-label="Company" className="flex flex-wrap justify-center gap-x-4 gap-y-2 text-xs">
+              {(tenant.is_platform ? [["About", "/about"], ["FAQ", "/faq"], ["How it works", "/how-it-works"], ["Guides", "/guides"], ["Reviews", "/reviews"], ["Cancellations", "/cancellations"]] : []).concat([["Terms", "/terms"], ["Privacy", "/privacy"]]).map(([label, href]) => (
                 <Link key={href} href={href} className="text-white/70 hover:text-white transition-colors">{label}</Link>
               ))}
             </nav>

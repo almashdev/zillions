@@ -40,7 +40,10 @@ export default async function AccountOrders() {
             ))}
           </ul>
         )}
-        <form action="/api/account/signout" method="post" className="mt-10"><button className="font-body text-sm underline hover:text-brand-red">Sign out</button></form>
+        <nav aria-label="Your account" className="mt-10 flex flex-wrap gap-x-5 gap-y-2 font-body text-sm">
+          {([["/account/profile", "Profile"], ["/account/rewards", "Rewards"], ["/account/notifications", "Notifications"], ["/account/guide", "Guide"], ["/how-it-works", "How ordering works"]] as const).map(([h, l]) => <Link key={h} href={h} className="underline hover:text-brand-red py-2">{l}</Link>)}
+        </nav>
+        <form action="/api/account/signout" method="post" className="mt-4"><button className="font-body text-sm underline hover:text-brand-red">Sign out</button></form>
       </div>
     </StorefrontLayout>
   );

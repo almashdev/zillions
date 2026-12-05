@@ -6,6 +6,8 @@ const flag = (v: string | undefined) => v === '1' || v === 'true';
 
 export const env = {
   slug: 'zillions' as const,
+  llmUrl: e.LLM_URL,
+  llmModel: e.LLM_MODEL ?? 'qwen2.5:3b-instruct',
   appEnv: e.APP_ENV ?? 'development',
   isProduction: e.APP_ENV === 'production',
   version: e.APP_VERSION ?? 'dev',
@@ -29,7 +31,6 @@ export const env = {
   /** Test adapter: no card network, the pay page settles the order through the signed webhook. Refused in production. */
   paymentsFake: flag(e.PAYMENTS_FAKE) && e.APP_ENV !== 'production',
   emailFake: flag(e.EMAIL_FAKE) && e.APP_ENV !== 'production',
-  resendKey: e.RESEND_API_KEY,
   turnstileSecret: e.TURNSTILE_SECRET,
   // the bot check's public site key, read when the page is drawn (never a build constant; the old name still works)
   turnstileSiteKey: e.TURNSTILE_SITE_KEY || e['NEXT_PUBLIC_TURNSTILE_SITE_KEY'] || '',
