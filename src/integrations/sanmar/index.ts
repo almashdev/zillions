@@ -1,7 +1,7 @@
 import { parseBulk, toCatalogue } from './parse';
 
 // SanMar Canada daily sync (REQ-029). The kit-style seam: a client that reads the feed, a fake for tests, and the run
-// that hands the rows to the database functions of migration 0069. The login is only ever read from the server's environment.
+// that hands the rows to the database functions of migration 0070. The login is only ever read from the server's environment.
 
 export interface SanmarConfig { id: string; password: string; url: string }
 export const BULK_URL = 'https://edi.atc-apparel.com/bulk-data/BulkDataService.php';

@@ -1,6 +1,6 @@
 # SanMar Canada integration (REQ-029)
 
-Source: SanMar Canada PromoStandards guide ATC_Pstd_IntegrationGuide_2025 (approved Apr 2 2026). Code: `src/integrations/sanmar/`, migration `0069`, tick jobs `sanmar` and `sanmar_orders`.
+Source: SanMar Canada PromoStandards guide ATC_Pstd_IntegrationGuide_2025 (approved Apr 2 2026). Code: `src/integrations/sanmar/`, migration `0070`, tick jobs `sanmar` and `sanmar_orders`.
 
 ## Setup (owner)
 1. On the server, in `/etc/almash/zillions.env`: `SANMAR_API_ID` = the account number, `SANMAR_API_PASSWORD` = the EDI email on the signed agreement. Restart the site.
