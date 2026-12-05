@@ -47,6 +47,11 @@ jobs:
       - name: Combined check
         run: bash scripts/check-all.sh
       # the browser tests: 375 and 1440 wide with axe, sign-in through the kit's fake hub, the crawl as every role
+      - name: Native app types and API client tests
+        working-directory: apps/zillions-native
+        run: npm ci --ignore-scripts --no-audit --no-fund && npx tsc --noEmit && npm test
+      - name: Phone app contract (docs/apps/native-publish.md)
+        run: node scripts/check-native-app.mjs
       - name: Browsers for the end to end tests
         run: npx playwright install --with-deps chromium
       - name: End to end (375 and 1440, accessibility, crawl as every role)
