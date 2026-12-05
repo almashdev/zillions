@@ -1,5 +1,5 @@
 import 'server-only';
-import { FakeSender, resendSender, runOutbox, sesConfig, sesSender, type OutboxRow, type Senders } from '@almash/kit/email';
+import { FakeSender, runOutbox, sesConfig, sesSender, type OutboxRow, type Senders } from '@almash/kit/email';
 import { call } from './db';
 import { env } from './env';
 import { setting } from './settings';
@@ -53,25 +53,24 @@ export async function renderEmailJobs(): Promise<number> {
 
 export const fakeMail = new FakeSender();
 
-/** Tick job: send due outbox rows. The category picks the provider (kit 0.1.2): transactional and staff mail through
- *  Amazon SES, marketing through Resend only. Without a Resend key marketing waits; it never moves to SES. */
+/** Tick job: send due outbox rows. Every category goes through Amazon SES (kit 0.3.0, owner Dec 5 2026: no Resend). */
 export async function sendOutbox(): Promise<number> {
-  const due = await call<{ rows: Array<OutboxRow & { fromName?: string | null; replyTo?: string | null }>; suppressed: string[]; ses_today: number; resend_today: number }>('outbox_due', 50);
+  const due = await call<{ rows: Array<OutboxRow & { fromName?: string | null; replyTo?: string | null }>; suppressed: string[]; ses_today: number }>('outbox_due', 50);
   if (due.rows.length === 0) return 0;
   const s = await sender();
   const ses = sesConfig((k) => process.env[k]);
-  const senders: Senders = env.emailFake ? { ses: fakeMail, resend: fakeMail } : { ses: ses ? sesSender(ses) : undefined, resend: env.resendKey ? resendSender(env.resendKey) : undefined };
+  const senders: Senders = env.emailFake ? { ses: fakeMail } : { ses: ses ? sesSender(ses) : undefined };
   // one run per sender name: a print shop store's email is from the store's name (same verified address), replies go to the store
   const groups = new Map<string, typeof due.rows>();
   for (const r of due.rows) { const k = (r.fromName ?? '').replace(/[<>"\r\n]/g, '').trim(); groups.set(k, [...(groups.get(k) ?? []), r]); }
   const out = [];
-  let sesUsed = due.ses_today, resendUsed = due.resend_today;
+  let sesUsed = due.ses_today;
   for (const [name, rows] of groups) {
     const res = await runOutbox(rows.map((r) => ({ id: r.id, to: r.to, subject: r.subject, html: r.html, text: r.text, category: r.category, attempts: r.attempts, unsubscribeUrl: r.unsubscribeUrl, replyTo: r.replyTo || s.replyTo })), `${name || s.fromName} <${s.fromAddress}>`, senders, {
-      now: Date.now(), suppressed: new Set(due.suppressed), sesUsedToday: sesUsed, sesDailyCap: s.cap, sesEnabled: true, resendUsedToday: resendUsed, resendDailyCap: 100,
+      now: Date.now(), suppressed: new Set(due.suppressed), sesUsedToday: sesUsed, sesDailyCap: s.cap, sesEnabled: true,
       quiet: { from: 21 * 60, until: 8 * 60, offsetMinutes: -300 }
     });
-    for (const o of res) if (o.status === 'sent') { if (o.provider === 'ses') sesUsed++; else resendUsed++; }
+    for (const o of res) if (o.status === 'sent') sesUsed++;
     out.push(...res);
   }
   for (const o of out) {

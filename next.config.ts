@@ -16,7 +16,7 @@ const config: NextConfig = {
   htmlLimitedBots: /.*/,
   transpilePackages: ['@almash/kit'],
   // the portal's guides are the Markdown files of docs/guides, read at run time (src/server/guides.ts)
-  outputFileTracingIncludes: { '/staff/guides': ['./docs/guides/*.md'], '/staff/guides/[slug]': ['./docs/guides/*.md'] },
+  outputFileTracingIncludes: { '/brands/[...slug]': ['./data/places/*'], '/decoration/[...slug]': ['./data/places/*'], '/placement/[...slug]': ['./data/places/*'], '/compare/[...slug]': ['./data/places/*'], '/for/[...slug]': ['./data/places/*'], '/in/[...slug]': ['./data/places/*'], '/in': ['./data/places/*'], '/sitemap-places.xml': ['./data/places/*'], '/sitemaps/[file]': ['./data/places/*'], '/sitemap.xml': ['./data/places/*'], '/staff/guides': ['./docs/guides/*.md'], '/staff/guides/[slug]': ['./docs/guides/*.md'] },
   serverExternalPackages: ['postgres'],
   images: { unoptimized: true },
   // the Search Console and Bing verification slot (kit 0.1.7)

@@ -299,6 +299,38 @@ Each item: ID (REQ-###), Status, Proof, Test, Asked, Owner (his words, or record
 - Rule: The CarmaCars upgrades are ported to this build continuously: kit re-vendored from the platform repo, then each CarmaCars round copied and adapted, each item done or struck with a one-line reason.
 - Done when: the port log reads through the latest CarmaCars release commit, every item done or struck with a reason, and the checks pass.
 
+### REQ-027 Map every notification and email, then add the missing ones (platform REQ-030, REQ-035)
+- Status: in progress
+- Proof: docs/notifications/registry.md (every email, who gets it, channel, wired or not, gaps against the CarmaCars standard)
+- Test: GAP (a check that fails a build when a catalogued event has no registry entry comes with the build step)
+- Asked: Dec 5 09:30 Toronto
+- Owner: "Make sure all notifications and emails are mapped out for Almash businesses"
+- Rule: every event in this business has a registry entry (recipient, channel, template, wired in code). Each Verified gap is built with this business's branding and sender; Candidate gaps are checked against the code first. Email goes through Amazon SES only.
+- Done when: the registry has no Candidate left, every Verified gap is built with a test, and a check fails a build that adds an event with no registry entry.
+
+### Better home hero, games and animations (platform REQ-069)
+- Status: in progress
+- Proof: src/app/page.tsx and globals.css (hero artwork, ticker; the hotlinked Pexels photo removed), packages/kit/src/fx
+- Test: this repo's suite (unit, e2e, Lighthouse where it runs) and the phone and desktop screenshots in the project thread
+- Asked: Dec 5 14:27
+- Owner: "The hero's on each Almash brand can be more interesting and better laid out and the games can be better built and so can the animations"
+- Rule: the home hero has this brand's own look and works on phone and desktop; games are original, smooth, with sound and a mute switch; animations use transform and opacity, never shift the layout and stop with prefers-reduced-motion and the Pause animations control (design kit and style guide). The prize is still drawn by the database.
+- Done when: the hero, games and animations are on the default branch, checked on phone and desktop, with the suite green.
+
+### REQ-028 Brand, decoration and placement SEO pages (platform REQ-070)
+- Status: in progress
+- Proof: src/lib/seo/ (brands.ts, methods.ts, families.ts), src/app/brands, decoration, placement, compare; sitemap in src/server/sitemap.ts
+- Test: tests/unit/seo-families.test.ts
+- Asked: Dec 5 15:29 Toronto
+- Owner: "for zillions, you should have every single brand of clothing that's ever existed. Well, that's major, I guess. So, for example, like Patagonia, Authentic T-shirt Company, Gildan, Champion, all those brands like that. Also, every single brand that's on Sandmark Canada should be on there and have an SEO page combined with all the methods of decoration and all their synonyms. So, screen printing, DTG, embroidery, vinyl, heat press, stuff like that. Also all the hat brands, all of the hoodie brands, the t-shirt brands, all of the decoration locations. So for example, full sleeve, front, back, left chest, center chest. The comparisons between all the decoration methods, the locations, and I'm sure you can come up with creative things to do the rest of the businesses, but that's a good start."
+- Rule: One page per brand, brand x decoration method, brand x product, brand x product x method, method (with its synonyms), method x product, placement, placement x product, and method vs method and placement vs placement comparisons. Every page has its own title, description, price table from the pricing engine, schema and link bands, and is in the sitemap. Brand names are descriptive only, no logos. Methods the price engine does not price (vinyl, heat press, sublimation, patches) show the nearest priced method and say so.
+- Done when: every SanMar Canada brand (read from sanmarcanada.com, Dec 5) and the well-known apparel, hat, hoodie, tee, workwear, outdoor, golf, streetwear and blank brands has its pages, the suite is green, and the pages are live. Brands are listed in src/lib/seo/brands.ts (302 on Dec 5, from SanMar Canada, SanMar, Wikidata clothing brands and trade knowledge; luxury houses and footwear-only brands left out on purpose). Vinyl, heat press, sublimation and patches have no engine price: their pages say quote on request and show no price. Open: more brands are one line each; brand x place and audience pages are not built.
+
+REQ-028 addendum, Dec 5 15:49 and 15:49 Toronto. Owner: "How is it that few when I've told you that I want it for every single neighborhood? It doesn't make sense that it's that little. It should be like in the billions, if not trillions of pages." and "I just want to confirm that you're doing all of these different brands of clothing with their items multiplied by a decoration method or one of its synonyms and whatever, multiplied by the decoration location, and multiplied by a neighborhood. And maybe multiply it by a use case."
+- Rule: every page address is `<base page>[/for/<use case>][/in/<place>]`, any method name may be one of its synonyms, and a place is any country, state or province, city (and neighbourhood once its data file is loaded). Pages are rendered on demand from data tables. Only the core scope (Canada, its provinces and territories, Ontario's municipalities) is indexed and in the sitemaps; the rest is served `noindex, follow`. Places outside Canada say shipping is coming soon until it is true.
+- Done when: the grammar is live, the core sitemaps are submitted, `addressable()` is in the billions, and neighbourhoods are loaded (31,010 from GeoNames on Dec 5; OpenStreetMap ones are open).
+
+
 
 ### REQ-027 SEO pages for every business to the extent of CarmaCars
 - Status: in progress

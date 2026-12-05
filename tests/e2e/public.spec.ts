@@ -2,7 +2,7 @@ import { expect, test } from '@playwright/test';
 import { checkPage } from './helpers';
 
 // Every public page family, at 375 and 1440 (the two projects), with the page rules of helpers.checkPage.
-const PAGES = ['/', '/catalog', '/quote', '/contact', '/about', '/faq', '/terms', '/privacy', '/bundles', '/services', '/for-print-shops', '/print-shops', '/blog', '/careers', '/cost', '/custom', '/shipping', '/cart', '/account/login',
+const PAGES = ['/', '/catalog', '/quote', '/contact', '/about', '/faq', '/terms', '/privacy', '/bundles', '/services', '/for-print-shops', '/print-shops', '/blog', '/careers', '/how-it-works', '/guides', '/cancellations', '/reviews', '/cost', '/custom', '/shipping', '/cart', '/account/login',
   '/cost/custom-t-shirts/screen-printing/24', '/custom/t-shirts', '/custom/t-shirts/toronto', '/shipping/toronto'];
 
 for (const path of PAGES) {
@@ -43,4 +43,21 @@ test('public pages may be kept at the edge, private ones never', async ({ reques
   expect((await request.get('/')).headers()['cdn-cache-control']).toContain('stale-if-error');
   expect((await request.get('/cart')).headers()['cdn-cache-control']).toBeUndefined();
   expect((await request.get('/api/health')).headers()['cdn-cache-control']).toBeUndefined();
+});
+
+test('search opens with the slash key and finds a page', async ({ page }) => {
+  await page.goto('/');
+  await page.locator('body').press('/');
+  await expect(page.getByTestId('site-search-dialog')).toBeVisible();
+  await page.getByRole('combobox').fill('reviews');
+  await expect(page.getByRole('dialog').getByText('Customer Reviews of Zillions Orders').first()).toBeVisible();
+});
+
+test('live chat opens, and a request for a person waits for staff', async ({ page }) => {
+  await page.goto('/faq');
+  await page.locator('.akch-launch').click();
+  await expect(page.getByRole('dialog', { name: 'Chat with Zillions' })).toBeVisible();
+  await page.getByRole('button', { name: 'Talk to a person' }).click();
+  await expect(page.getByText('A team member will join soon.')).toBeVisible();
+  await checkPage(page, 'chat open');
 });

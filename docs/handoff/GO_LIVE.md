@@ -27,7 +27,7 @@ What it takes to put zillions.ink and the Zillions app live on the Almash server
 | 1 | Cloudflare | Sign in when asked. Claude makes every DNS record by API: `@`, `www`, `*` (proxied), `stores` (DNS only), SES DKIM, SPF, DMARC, BIMI, Search Console, SSL Full (strict), Turnstile | Yes | Everything |
 | 2 | Hub and hosting | Approve your Zillions Admin membership in the Almash hub; in GitHub, environment `production`, confirm `DEPLOY_HOST`. Claude adds `PUBLIC_HOST` and `DEPLOY_SSH_KEY` | Yes | Staff sign-in, deploys |
 | 3 | Stripe | Reveal the live key and add the webhook (OWNER_STEPS 3); turn on Connect Express (24) | Yes | Payments, refunds, shop payouts |
-| 4 | Email | Press Submit on the SES production access form; paste the Resend key | Yes | Every email |
+| 4 | Email | Press Submit on the SES production access form | Yes | Every email |
 | 5 | Shopify | Rotate the Admin token (OWNER_STEPS 1) | Yes | Catalogue sync |
 | 6 | Admin, Settings | Approve privacy and terms, add the GST/HST number, confirm the defaults listed in `docs/releases/r48-port.md` | No | Honest copy, invoices |
 | 7 | Old data | Say go for the cutover window | No | Existing customers keep accounts |
