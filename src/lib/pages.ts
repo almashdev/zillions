@@ -34,6 +34,8 @@ export const STATIC_PAGES: StaticPage[] = [
   { path: '/decoration', label: 'Decoration glossary', section: 'guides', title: 'Decoration Methods and Their Other Names', description: 'Screen printing, DTG, embroidery, vinyl, heat press, DTF and sublimation, each with the other names it goes by, what it costs and what it suits.' },
   { path: '/placement', label: 'Placement', section: 'guides', title: 'Where to Put Your Design on Apparel', description: 'Left chest, center chest, full back, sleeve and hat placements: the usual size, the methods that suit each place and what each costs.' },
   { path: '/compare', label: 'Comparisons', section: 'guides', title: 'Decoration Method and Placement Comparisons', description: 'Side by side: screen printing vs DTG, embroidery vs vinyl, left chest vs center chest and more, with the price for 50 pieces.' },
+  { path: '/for', label: 'Use cases', section: 'guides', title: 'Custom Merch by Use Case', description: 'Team uniforms, events, fundraisers, school spirit, parties and more: what to order, how many, which decoration to pick and where to put it.' },
+  { path: '/in', label: 'Places', section: 'guides', title: 'Custom Merch by Place and Shipping', description: 'Custom apparel shipped across Canada from Toronto. Pick your province or country to see shipping, prices and every decoration option for your place.' },
   { path: '/careers', label: 'Careers', section: 'company', title: "Careers and Open Roles at Zillions", description: 'Open roles at Zillions, the custom merch production house in Toronto. See what we are hiring for and apply through the Almash careers application.' }
 ];
 const BY_PATH = new Map(STATIC_PAGES.map((p) => [p.path, p]));
