@@ -16,7 +16,7 @@ insert into catalogue values
   ('staff_company_statement_ready'), ('shop_referral_joined'), ('shop_referral_earned'), ('shop_referral_paid'), ('staff_shop_referral_due'), ('partner_channel_key'),
   ('investor_welcome'), ('investor_agreement'), ('investor_agreement_signed'), ('investor_investment_received'), ('investor_return_paid'), ('investor_year_statement'),
   ('staff_investment_signed'), ('staff_investor_returns_due'), ('staff_commissions_due'), ('customer_rewards_earned'), ('customer_rewards_tier_up'), ('customer_rewards_code'),
-  ('customer_rewards_birthday'), ('customer_rewards_expiring'), ('staff_ledger_statement'),
+  ('customer_rewards_birthday'), ('customer_rewards_expiring'), ('staff_ledger_statement'), ('customer_rewards_referral'), ('staff_company_document_due'),
   ('account_alerts_stopped'), ('account_terms_updated'), ('notify_digest'), ('staff_suspended'), ('staff_restore_requested'), ('staff_restored'), ('staff_agreement_signed'),
   ('staff_academy_reminder'), ('staff_social_plan_ready'), ('staff_dispute_due'), ('staff_fee_evidence_needed'), ('staff_text_line_paused'), ('shop_data_check'), ('customer_rewards_kit'), ('admin_digest');
 select test.eq('every template belongs to a topic', (select string_agg(template, ', ') from catalogue c where (select topic from app.notify_class(c.template)) is null), null::text);

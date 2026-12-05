@@ -543,6 +543,18 @@ export const TEMPLATES: Record<string, Template> = {
       blocks: [h('Points added'), p(`Hi ${s(v.name, 'there')},`), p(`Order ${s(v.order_number)} earned ${s(String(v.points ?? ''))} Zillions Rewards points. You have ${s(String(v.balance ?? ''))} points to use.`),
         button('See your rewards', `${c.origin}/account/rewards`), note('500 points make a $5 code for your next order.')] })
   },
+  customer_rewards_referral: {
+    trigger: 'A friend a customer invited gets their first order delivered', category: 'transactional',
+    build: (v, c) => ({ subject: `Your friend ordered: ${s(String(v.points ?? ''))} points added`, preheader: `You have ${s(String(v.balance ?? ''))} points to use.`,
+      blocks: [h('Thank you for the introduction'), p(`Hi ${s(v.name, 'there')},`), p(`A friend you invited got their first Zillions order. We added ${s(String(v.points ?? ''))} Rewards points to your account. You have ${s(String(v.balance ?? ''))} points to use.`),
+        button('See your rewards', `${c.origin}/account/rewards`), note('Your friend code is on the same page. Share it with anyone who needs custom merch.')] })
+  },
+  staff_company_document_due: {
+    trigger: 'Daily: a company document ends in 30, 7 or 0 days', category: 'staff',
+    build: (v, c) => ({ subject: `${s(v.title)} ends ${Number(v.days ?? 0) === 0 ? 'today' : `in ${s(String(v.days ?? ''))} days`}`, preheader: 'Add a new version on Company documents.',
+      blocks: [h('A company document is ending'), p(`${s(v.title)} ends on ${s(v.on)}.`), p('Renew it, then add the new file as a new version so the old one stays in the history.'),
+        button('Open Company documents', `${c.origin}/admin/company-documents`)] })
+  },
   customer_rewards_tier_up: {
     trigger: 'A customer reaches a higher Rewards tier', category: 'transactional',
     build: (v, c) => ({ subject: `Welcome to ${s(v.tier)}`, preheader: s(v.perks),
