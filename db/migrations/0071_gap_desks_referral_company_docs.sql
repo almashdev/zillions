@@ -1,4 +1,4 @@
--- 0069 (REQ-068 rows 26 to 28): the staff Invoices desk, the customer referral (invite a friend, paid in Rewards points) and
+-- 0071 (REQ-068 rows 26 to 28): the staff Invoices desk, the customer referral (invite a friend, paid in Rewards points) and
 -- the Company documents desk (Admin), from CarmaCars' invoices desk, referral and company documents, adapted to Zillions.
 --   1. Invoices desk: every invoice (an order that is not new), with what is still owed. Reads go through the door.
 --   2. Customer referral: each customer has a code (ZF + 8 characters). A friend types it as the discount code at checkout
@@ -292,4 +292,4 @@ begin
 end $$;
 revoke execute on function app.referral_on_order() from service_role;
 
-update app.schema_marker set version = 69, applied_at = now();
+update app.schema_marker set version = 71, applied_at = now();
