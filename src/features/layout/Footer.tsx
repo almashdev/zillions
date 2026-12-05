@@ -117,6 +117,8 @@ export function Footer({ tenant }: { tenant: { name: string; contact_email: stri
                       { label: "Apparel Brands", href: "/brands" },
                       { label: "Decoration Glossary", href: "/decoration" },
                       { label: "Design Placement", href: "/placement" },
+                      { label: "Merch by Use Case", href: "/for" },
+                      { label: "Shipping by Place", href: "/in" },
                       { label: "Compare Methods and Placements", href: "/compare" },
                       { label: "Shipping", href: "/shipping" },
                       { label: "Careers", href: "/careers" },
