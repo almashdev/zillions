@@ -123,6 +123,7 @@ begin
   perform test.eq('the ship-to places are the 444 municipalities of the official list', (select count(*) from zil.places where province = 'ON' and enabled), 444::bigint);
   perform test.eq('every one is in the shared place set', (select count(*) from zil.places z join app.place p on p.slug = z.slug), 444::bigint);
   perform test.ok('townships are there too', exists (select 1 from zil.places where slug = 'addington-highlands'));
+  update app.place set population = null, lat = null, lng = null where slug = 'amherstburg';   -- migration 0066 loaded it; take it away for the gate test
   perform test.eq('a place has no facts until they come from a named source', (app.seo_place('amherstburg') ->> 'has_facts')::boolean, false);
   update app.place set population = 23524, lat = 42.1, lng = -83.1 where slug = 'amherstburg';
   perform test.eq('with population and coordinates it has', (app.seo_place('amherstburg') ->> 'has_facts')::boolean, true);
