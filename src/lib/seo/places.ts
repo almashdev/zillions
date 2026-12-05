@@ -1,0 +1,85 @@
+// The places of the SEO pages (REQ-028): every country, every state or province and every city the data tables know,
+// plus Ontario's 444 municipalities. Read once from data/places (source notes in docs/seo/places.md), held in memory,
+// and found by slug. A page for a place is rendered when asked for; nothing is stored per page.
+import { readFileSync } from "node:fs";
+import { join } from "node:path";
+import { gunzipSync } from "node:zlib";
+import { places as ontario } from "@almash/kit/places";
+
+export type PlaceKind = "country" | "region" | "city" | "neighbourhood";
+export interface Place {
+  id: number; slug: string; name: string; kind: PlaceKind; cc: string; country: string;
+  regionCode: string; regionName: string; lat: number | null; lng: number | null; parent: string | null;
+}
+
+/** Countries Zillions ships to today. Every other place says shipping is coming soon. */
+export const SHIPS_TO = new Set(["CA"]);
+
+const slugify = (s: string) => s.normalize("NFD").replace(/[̀-ͯ]/g, "").toLowerCase().replace(/['’.]/g, "").replace(/[^a-z0-9]+/g, "-").replace(/^-+|-+$/g, "");
+const norm = (s: string) => slugify(s).replace(/^(city-of|town-of)-/, "");
+const dir = () => join(process.cwd(), "data", "places");
+const tidy = (s: string) => s.replace(/[\u2013\u2014]/g, "-");
+const rows = (file: string) => readFileSync(join(dir(), file), "utf8").split("\n").filter(Boolean).map((l) => tidy(l).split("\t"));
+
+export interface PlaceIndex {
+  all: Place[]; bySlug: Map<string, Place>; countries: Place[]; regions: Place[]; core: Place[];
+  nearby(p: Place, n?: number): Place[]; children(p: Place, n?: number): Place[];
+}
+let cache: PlaceIndex | null = null;
+
+export function placeIndex(): PlaceIndex {
+  if (cache) return cache;
+  const all: Place[] = []; const bySlug = new Map<string, Place>();
+  const add = (p: Omit<Place, "id" | "slug"> & { slug: string }): Place => {
+    let slug = p.slug, i = 2;
+    while (bySlug.has(slug)) slug = `${p.slug}-${i++}`;
+    const place: Place = { ...p, slug, id: all.length }; all.push(place); bySlug.set(slug, place); return place;
+  };
+  const countryName = new Map(rows("countries.tsv").map(([cc, n]) => [cc!, n!]));
+  const countries = [...countryName].map(([cc, name]) => add({ slug: slugify(name), name, kind: "country", cc, country: name, regionCode: "", regionName: "", lat: null, lng: null, parent: null }));
+  const regionRows = rows("regions.tsv");
+  const regionCount = new Map<string, number>(); for (const [cc, , name] of regionRows) regionCount.set(`${slugify(name!)}-${cc!.toLowerCase()}`, (regionCount.get(`${slugify(name!)}-${cc!.toLowerCase()}`) ?? 0) + 1);
+  const regionPlace = regionRows.map(([cc, code, name, , lat, lng]) => { const base = `${slugify(name!)}-${cc!.toLowerCase()}`; return add({ slug: regionCount.get(base)! > 1 ? `${slugify(name!)}-${slugify(code || "x")}-${cc!.toLowerCase()}` : base, name: name!, kind: "region", cc: cc!, country: countryName.get(cc!)!, regionCode: code!, regionName: name!, lat: lat ? Number(lat) : null, lng: lng ? Number(lng) : null, parent: slugify(countryName.get(cc!)!) }); });
+  const on = regionPlace.find((r) => r.cc === "CA" && r.regionCode === "ON")!;
+  // Ontario first, from the province's own list of 444 municipalities, so its slugs are stable
+  const ontarioNames = new Map<string, true>();
+  const cityRows = tidy(gunzipSync(readFileSync(join(dir(), "cities.tsv.gz"))).toString("utf8")).split("\n").filter(Boolean).map((l) => l.split("\t"));
+  const coords = new Map<string, [number, number]>();
+  for (const [ri, name, lat, lng] of cityRows) { const r = regionRows[Number(ri)]!; if (r[0] === "CA" && r[1] === "ON") coords.set(norm(name!), [Number(lat), Number(lng)]); }
+  for (const m of ontario.all()) {
+    const c = coords.get(norm(m.name)); ontarioNames.set(norm(m.name), true);
+    add({ slug: `${m.slug}-on-ca`, name: m.name, kind: "city", cc: "CA", country: "Canada", regionCode: "ON", regionName: on.name, lat: c?.[0] ?? null, lng: c?.[1] ?? null, parent: on.slug });
+  }
+  for (const [ri, name, lat, lng] of cityRows) {
+    const r = regionRows[Number(ri)]!; const rp = regionPlace[Number(ri)]!;
+    if (r[0] === "CA" && r[1] === "ON" && ontarioNames.has(norm(name!))) continue;
+    add({ slug: `${slugify(name!)}-${slugify(r[1] || r[0]!)}-${r[0]!.toLowerCase()}`, name: name!, kind: "city", cc: r[0]!, country: countryName.get(r[0]!)!, regionCode: r[1]!, regionName: rp.name, lat: Number(lat), lng: Number(lng), parent: rp.slug });
+  }
+  // neighbourhoods: an optional file (cc, region code, parent city slug, name, lat, lng) built from OpenStreetMap and GeoNames by a
+  // workflow that can reach them (docs/seo/places.md). Absent today, so every place is a country, a region or a city.
+  try {
+    const nb = tidy(gunzipSync(readFileSync(join(dir(), "neighbourhoods.tsv.gz"))).toString("utf8")).split("\n").filter(Boolean).map((l) => l.split("\t"));
+    for (const [cc, code, parent, name, lat, lng] of nb) { const par = bySlug.get(parent!); add({ slug: `${slugify(name!)}-${parent || `${slugify(code!)}-${cc!.toLowerCase()}`}`, name: name!, kind: "neighbourhood", cc: cc!, country: countryName.get(cc!)!, regionCode: code!, regionName: par?.regionName ?? "", lat: Number(lat), lng: Number(lng), parent: par ? par.slug : null }); }
+  } catch (e) { if ((e as NodeJS.ErrnoException).code !== "ENOENT") throw e; }
+  // a grid of half-degree cells finds the nearest places without scanning every city
+  const grid = new Map<string, Place[]>(); const cell = (lat: number, lng: number) => `${Math.floor(lat * 2)},${Math.floor(lng * 2)}`;
+  for (const p of all) if ((p.kind === "city" || p.kind === "neighbourhood") && p.lat !== null && p.lng !== null) { const k = cell(p.lat, p.lng); (grid.get(k) ?? grid.set(k, []).get(k)!).push(p); }
+  const byParent = new Map<string, Place[]>(); for (const p of all) if (p.parent) (byParent.get(p.parent) ?? byParent.set(p.parent, []).get(p.parent)!).push(p);
+  const idx: PlaceIndex = {
+    all, bySlug, countries, regions: regionPlace,
+    // the indexed core: Canada's provinces and territories and Ontario's municipalities, and Canada itself
+    core: [bySlug.get("canada")!, ...regionPlace.filter((r) => r.cc === "CA"), ...all.filter((p) => p.kind === "city" && p.cc === "CA" && p.regionCode === "ON" && p.slug.endsWith("-on-ca") && ontario.bySlug(p.slug.slice(0, -6)))],
+    nearby(p, n = 8) {
+      if (p.lat === null || p.lng === null) return [];
+      const [cy, cx] = [Math.floor(p.lat * 2), Math.floor(p.lng * 2)]; const found: Array<[number, Place]> = [];
+      for (let dy = -1; dy <= 1; dy++) for (let dx = -1; dx <= 1; dx++) for (const q of grid.get(`${cy + dy},${cx + dx}`) ?? []) if (q !== p) found.push([(q.lat! - p.lat) ** 2 + ((q.lng! - p.lng) * Math.cos(p.lat * Math.PI / 180)) ** 2, q]);
+      return found.sort((a, b) => a[0] - b[0] || a[1].id - b[1].id).slice(0, n).map(([, q]) => q);
+    },
+    children(p, n = 12) { return (byParent.get(p.slug) ?? []).slice(0, n); }
+  };
+  return (cache = idx);
+}
+export const placeBySlug = (s: string) => placeIndex().bySlug.get(s) ?? null;
+/** The label of a place in running text: "Toronto, Ontario", "Ontario, Canada", "Canada". */
+export const placeLabel = (p: Place) => (p.kind === "country" ? p.name : p.kind === "region" ? `${p.name}, ${p.country}` : `${p.name}, ${p.regionName || p.country}`);
+export const shipsTo = (p: Place) => SHIPS_TO.has(p.cc);
