@@ -66,21 +66,41 @@ export function ucProductPage(u: UseCase, p: ProductTerm): SeoPage | null {
 }
 export const forPaths = (): string[] => USE_CASES.flatMap((u) => [`/for/${u.slug}`, ...ucProducts(u).filter((p) => ucProductPage(u, p)).map((p) => `/for/${u.slug}/${p.slug}`)]);
 
+
+/** Shipping wording per place: Canada has a flat rate and provincial tax; the States ship too, priced at checkout. */
+function shipWords(p: Place, label: string) {
+  const ship = shippingFacts(); const std = speedDays()[1]!;
+  if (p.cc === "US") return {
+    short: "shipping to the States is quoted at checkout",
+    hub: `Zillions prints and embroiders custom apparel in Toronto and ships it to the United States, including ${label}. Shipping is worked out at checkout from the weight and your address, and prices here are in Canadian dollars.`,
+    lead: `Zillions ships to ${label}: shipping is worked out at checkout from the weight and your address, ${std.days[0]} to ${std.days[1]} business days in production at standard speed, and prices here are in Canadian dollars.`,
+    sec: `Prices on this page are in Canadian dollars. Shipping to ${p.name} is worked out at checkout from the weight and your address.`,
+    faq: `Yes. Shipping to ${label} is worked out at checkout. Prices are in Canadian dollars.`
+  };
+  return {
+    short: `shipping from ${money(ship.flat)}, free from ${money(ship.freeFrom)}`,
+    hub: `Zillions prints and embroiders custom apparel in Toronto and ships it across Canada, including ${label}. Shipping is ${money(ship.flat)} flat and free on orders of ${money(ship.freeFrom)} or more, and sales tax for your province is added at checkout.`,
+    lead: `Zillions ships to ${label}: ${money(ship.flat)} flat, free from ${money(ship.freeFrom)}, ${std.days[0]} to ${std.days[1]} business days in production at standard speed, and sales tax for your province added at checkout.`,
+    sec: `The price on this page is the same everywhere in Canada. Shipping to ${p.name} is ${money(ship.flat)}, free on orders of ${money(ship.freeFrom)} or more.`,
+    faq: `Yes. Shipping to ${label} is ${money(ship.flat)} flat, free from ${money(ship.freeFrom)}.`
+  };
+}
+
 // ---- place hubs ----------------------------------------------------------------------------------------------
 export function placePage(p: Place): SeoPage {
-  const idx = placeIndex(); const label = placeLabel(p); const ship = shippingFacts(); const near = idx.nearby(p, 12); const kids = idx.children(p, 24);
+  const idx = placeIndex(); const label = placeLabel(p); const sw = shipWords(p, label); const near = idx.nearby(p, 12); const kids = idx.children(p, 24);
   const ships = shipsTo(p); const path = `/in/${p.slug}`;
   const topBases = ["/brands/gildan/hoodies", "/brands/gildan/t-shirts", "/decoration/screen-printing", "/decoration/embroidery", "/decoration/dtf", "/decoration/dtg", "/placement/left-chest", "/placement/back", "/for/team-uniforms", "/for/corporate-merch", "/for/events", "/for/school-spirit"];
   const trail: SeoPage["trail"] = [["Home", "/"], ["Places", "/in"], ...((p.kind === "city" || p.kind === "neighbourhood") && p.parent ? [[placeBySlug(p.parent)?.name ?? p.regionName, `/in/${p.parent}`] as [string, string]] : []), [p.name]];
   return {
     path, title: titleIn("Custom Apparel and Merch", p.name, p.regionCode || undefined), h1: `Custom apparel and merch in ${label}`, trail,
-    description: fit(`Custom T-shirts, hoodies, hats and totes for ${label}: ${ships ? `shipping from ${money(ship.flat)}, free from ${money(ship.freeFrom)}` : "shipping there is coming soon"}, every decoration method and placement, priced online.`, 160),
-    lead: ships ? `Zillions prints and embroiders custom apparel in Toronto and ships it across Canada, including ${label}. Shipping is ${money(ship.flat)} flat and free on orders of ${money(ship.freeFrom)} or more, and sales tax for your province is added at checkout.` : `Zillions prints and embroiders custom apparel in Toronto and ships within Canada today. Shipping to ${p.country} is coming soon. You can still plan an order here and see every price.`,
+    description: fit(`Custom T-shirts, hoodies, hats and totes for ${label}: ${ships ? sw.short : "shipping there is coming soon"}, every decoration method and placement, priced online.`, 160),
+    lead: ships ? sw.hub : `Zillions prints and embroiders custom apparel in Toronto and ships within Canada and the United States today. Shipping to ${p.country} is coming soon. You can still plan an order here and see every price.`,
     sections: [
       { h: `Ordering for ${p.name}`, p: [ships ? `Production takes ${speedDays()[1]!.days[0]} to ${speedDays()[1]!.days[1]} business days at standard speed, then the order ships to ${p.name}.` : `We do not ship to ${p.country} yet. Tell us on the quote form if you want to be told when we do.`] },
       { h: "Popular choices", p: [`Brands, methods, placements and use cases people ask for, priced here for ${p.name}.`] }
     ],
-    faqs: [{ question: `Do you ship custom merch to ${p.name}?`, answer: ships ? `Yes. Shipping is ${money(ship.flat)} flat, free from ${money(ship.freeFrom)}.` : `Not yet. Shipping to ${p.country} is coming soon; today Zillions ships within Canada.` }],
+    faqs: [{ question: `Do you ship custom merch to ${p.name}?`, answer: ships ? sw.faq : `Not yet. Shipping to ${p.country} is coming soon; today Zillions ships within Canada and the United States.` }],
     links: [
       { title: `Popular in ${p.name}`, links: topBases.map((b) => { const r = resolvePath(b) ?? ucPathPage(b); return { href: `${b}/in/${p.slug}`, label: `${r ? r.h1 : b} in ${p.name}` }; }) },
       ...(near.length ? [{ title: "Nearby places", links: near.map((q) => ({ href: `/in/${q.slug}`, label: `Custom merch in ${q.name}` })) }] : []),
@@ -108,15 +128,15 @@ function withUseCase(page: SeoPage, u: UseCase, path: string): SeoPage {
     links: [{ title: `More for ${u.audience}`, links: [{ href: `/for/${u.slug}`, label: `Custom merch for ${u.audience}` }] }, ...page.links], facts: page.facts + 3 };
 }
 function withPlace(page: SeoPage, p: Place, path: string): SeoPage {
-  const idx = placeIndex(); const label = placeLabel(p); const ship = shippingFacts(); const near = idx.nearby(p, 8); const ships = shipsTo(p); const std = speedDays()[1]!;
+  const idx = placeIndex(); const label = placeLabel(p); const near = idx.nearby(p, 8); const ships = shipsTo(p); const sw = shipWords(p, label);
   const core = page.title.split(":")[0]!; const last = page.trail[page.trail.length - 1]!;
   const stem = path.slice(0, path.lastIndexOf("/in/"));
   return {
     ...page, path, title: titleIn(core, p.name, p.regionCode || undefined), h1: `${page.h1} in ${label}`,
-    description: fit(`${page.h1} in ${label}. ${ships ? `Ships to ${p.name} from ${money(ship.flat)}, free from ${money(ship.freeFrom)}.` : `Shipping to ${p.country} is coming soon.`} ${page.description}`, 160),
-    lead: `${ships ? `Zillions ships to ${label}: ${money(ship.flat)} flat, free from ${money(ship.freeFrom)}, ${std.days[0]} to ${std.days[1]} business days in production at standard speed, and sales tax for your province added at checkout.` : `Zillions ships within Canada today. Shipping to ${p.country} is coming soon, and the prices below are what a Canadian order costs.`} ${page.lead}`,
-    sections: [{ h: `${ships ? "Shipping to" : "Ordering from"} ${p.name}`, p: [ships ? `The price on this page is the same everywhere in Canada. Shipping to ${p.name} is ${money(ship.flat)}, free on orders of ${money(ship.freeFrom)} or more.` : `We do not ship to ${p.country} yet. Use the quote form to be told when we do.`] }, ...page.sections],
-    faqs: [{ question: `Do you ship to ${p.name}?`, answer: ships ? `Yes. Shipping to ${label} is ${money(ship.flat)} flat, free from ${money(ship.freeFrom)}.` : `Not yet. Shipping to ${p.country} is coming soon; today Zillions ships within Canada.` }, ...page.faqs],
+    description: fit(`${page.h1} in ${label}. ${ships ? `${cap(sw.short)}.` : `Shipping to ${p.country} is coming soon.`} ${page.description}`, 160),
+    lead: `${ships ? sw.lead : `Zillions ships within Canada and the United States today. Shipping to ${p.country} is coming soon, and the prices below are what a Canadian order costs.`} ${page.lead}`,
+    sections: [{ h: `${ships ? "Shipping to" : "Ordering from"} ${p.name}`, p: [ships ? sw.sec : `We do not ship to ${p.country} yet. Use the quote form to be told when we do.`] }, ...page.sections],
+    faqs: [{ question: `Do you ship to ${p.name}?`, answer: ships ? sw.faq : `Not yet. Shipping to ${p.country} is coming soon; today Zillions ships within Canada and the United States.` }, ...page.faqs],
     trail: [...page.trail.slice(0, -1), [last[0], stem], [p.name]] as SeoPage["trail"],
     links: [...(near.length ? [{ title: `${cap(core.toLowerCase())} near ${p.name}`, links: near.map((q) => ({ href: `${stem}/in/${q.slug}`, label: `${core} in ${q.name}` })) }] : []), { title: `More in ${p.name}`, links: [{ href: `/in/${p.slug}`, label: `Custom merch in ${p.name}` }, { href: stem, label: page.h1 }] }, ...page.links],
     facts: page.facts + 5

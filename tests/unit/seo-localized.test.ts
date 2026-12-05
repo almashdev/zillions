@@ -43,8 +43,8 @@ describe("place, use-case and synonym pages (REQ-028)", () => {
     expect(resolveFull(`${base}/for/team-uniforms/in/toronto-on-ca`)!.index).toBe(false);
   });
   test("non-Canadian places say shipping is coming soon and Canadian places quote the shipping price", () => {
-    const us = resolveFull(`/brands/gildan/hoodies/in/${idx.all.find((p) => p.cc === "US" && p.kind === "city")!.slug}`)!.page;
-    expect(us.lead).toContain("coming soon"); const ca = resolveFull("/brands/gildan/hoodies/in/toronto-on-ca")!.page; expect(ca.lead).toContain("flat"); expect(ca.lead).not.toContain("coming soon");
+    const us = resolveFull(`/brands/gildan/hoodies/in/${idx.all.find((p) => p.cc === "FR" && p.kind === "city")!.slug}`)!.page;
+    expect(us.lead).toContain("coming soon"); const usa = resolveFull("/brands/gildan/hoodies/in/new-york-city-ny-us")!; expect(usa.index).toBe(true); expect(usa.page.lead).not.toContain("coming soon"); expect(usa.page.lead).toContain("Canadian dollars"); const ca = resolveFull("/brands/gildan/hoodies/in/toronto-on-ca")!.page; expect(ca.lead).toContain("flat"); expect(ca.lead).not.toContain("coming soon");
   });
   test("synonyms are their own addresses and keep the method's facts", () => {
     expect(ALIASES.size).toBeGreaterThan(20); const [slug, a] = [...ALIASES][0]!;

@@ -12,8 +12,10 @@ export interface Place {
   regionCode: string; regionName: string; lat: number | null; lng: number | null; parent: string | null;
 }
 
-/** Countries Zillions ships to today. Every other place says shipping is coming soon. */
-export const SHIPS_TO = new Set(["CA"]);
+/** Countries Zillions ships to today (owner, Dec 5: the States too). Every other place says shipping is coming soon. */
+export const SHIPS_TO = new Set(["CA", "US"]);
+/** The largest US cities, indexed next to the 50 states and DC (name|state code). */
+const US_MAJOR = "New York City|NY,Los Angeles|CA,Chicago|IL,Houston|TX,Phoenix|AZ,Philadelphia|PA,San Antonio|TX,San Diego|CA,Dallas|TX,Jacksonville|FL,Austin|TX,Fort Worth|TX,San Jose|CA,Columbus|OH,Charlotte|NC,Indianapolis|IN,San Francisco|CA,Seattle|WA,Denver|CO,Washington D.C.|DC,Nashville|TN,Oklahoma City|OK,El Paso|TX,Boston|MA,Portland|OR,Las Vegas|NV,Detroit|MI,Memphis|TN,Louisville|KY,Baltimore|MD,Milwaukee|WI,Albuquerque|NM,Tucson|AZ,Fresno|CA,Sacramento|CA,Mesa|AZ,Kansas City|MO,Atlanta|GA,Omaha|NE,Colorado Springs|CO,Raleigh|NC,Miami|FL,Virginia Beach|VA,Oakland|CA,Minneapolis|MN,Tulsa|OK,Tampa|FL,Arlington|TX,New Orleans|LA,Wichita|KS,Cleveland|OH,Bakersfield|CA,Aurora|CO,Anaheim|CA,Honolulu|HI,Santa Ana|CA,Riverside|CA,Corpus Christi|TX,Henderson|NV,Stockton|CA,Saint Paul|MN,Cincinnati|OH,St. Louis|MO,Pittsburgh|PA,Greensboro|NC,Lincoln|NE,Anchorage|AK,Plano|TX,Orlando|FL,Irvine|CA,Newark|NJ,Durham|NC,Chula Vista|CA,Toledo|OH,Fort Wayne|IN,St. Petersburg|FL,Laredo|TX,Jersey City|NJ,Chandler|AZ,Madison|WI,Lubbock|TX,Scottsdale|AZ,Reno|NV,Buffalo|NY,Gilbert|AZ,Glendale|AZ,Winston-Salem|NC,Chesapeake|VA,Norfolk|VA,Fremont|CA,Garland|TX,Irving|TX,Hialeah|FL,Richmond|VA,Boise|ID,Spokane|WA,Baton Rouge|LA,Tacoma|WA,San Bernardino|CA,Rochester|NY,Salt Lake City|UT,Birmingham|AL,Providence|RI,Charleston|SC,Hartford|CT,Burlington|VT,Des Moines|IA,Little Rock|AR,Jackson|MS,Charleston|WV,Wilmington|DE,Manchester|NH,Portland|ME,Fargo|ND,Sioux Falls|SD,Billings|MT,Cheyenne|WY".split(",");
 
 const slugify = (s: string) => s.normalize("NFD").replace(/[̀-ͯ]/g, "").toLowerCase().replace(/['’.]/g, "").replace(/[^a-z0-9]+/g, "-").replace(/^-+|-+$/g, "");
 const norm = (s: string) => slugify(s).replace(/^(city-of|town-of)-/, "");
@@ -67,8 +69,8 @@ export function placeIndex(): PlaceIndex {
   const byParent = new Map<string, Place[]>(); for (const p of all) if (p.parent) (byParent.get(p.parent) ?? byParent.set(p.parent, []).get(p.parent)!).push(p);
   const idx: PlaceIndex = {
     all, bySlug, countries, regions: regionPlace,
-    // the indexed core: Canada's provinces and territories and Ontario's municipalities, and Canada itself
-    core: [bySlug.get("canada")!, ...regionPlace.filter((r) => r.cc === "CA"), ...all.filter((p) => p.kind === "city" && p.cc === "CA" && p.regionCode === "ON" && p.slug.endsWith("-on-ca") && ontario.bySlug(p.slug.slice(0, -6)))],
+    // the indexed core: Canada, its provinces and territories, Ontario's municipalities, the United States, its states and its largest cities
+    core: [bySlug.get("canada")!, bySlug.get("united-states")!, ...regionPlace.filter((r) => r.cc === "CA" || r.cc === "US"), ...all.filter((p) => p.kind === "city" && p.cc === "CA" && p.regionCode === "ON" && p.slug.endsWith("-on-ca") && ontario.bySlug(p.slug.slice(0, -6))), ...US_MAJOR.map((c) => { const [n, st] = c.split("|"); return all.find((p) => p.kind === "city" && p.cc === "US" && p.regionCode === st && p.name === n); }).filter((p): p is Place => !!p)],
     nearby(p, n = 8) {
       if (p.lat === null || p.lng === null) return [];
       const [cy, cx] = [Math.floor(p.lat * 2), Math.floor(p.lng * 2)]; const found: Array<[number, Place]> = [];
