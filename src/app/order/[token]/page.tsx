@@ -7,8 +7,8 @@ import { OrderSummary, STATUS_LABEL } from "@/features/orders/OrderSummary";
 import { ClearCart } from "@/features/orders/ClearCart";
 import { OrderProofs } from "@/features/proofs/OrderProofs";
 import { ETransferPay } from "@/features/checkout/ETransferPay";
-import { HelcimCard } from "@/features/checkout/HelcimCard";
-import { helcimOnly, orderIntent } from "@/server/helcim";
+import { AirwallexCard } from "@/features/checkout/AirwallexCard";
+import { airwallexOnly, orderIntent } from "@/server/airwallex";
 import { checkoutProvider } from "@/server/checkout";
 import { call } from "@/server/db";
 import { privateMeta } from "@/lib/pages";
@@ -26,8 +26,8 @@ export default async function OrderPage({ params, searchParams }: { params: Prom
   // cards off (or sent here to pay by e-Transfer): the steps instead of "waiting for your payment"
   const provider = checkoutProvider();
   const eTransfer = order.status === "new" && (sp.pay === "etransfer" || provider === "off");
-  // Helcim on: the order's one Helcim payment and its card window (made once per order and total)
-  const h = order.status === "new" && !eTransfer && provider === "helcim" ? helcimOnly() : null;
+  // Airwallex on: the order's one Airwallex payment and its card window (made once per order and total)
+  const h = order.status === "new" && !eTransfer && provider === "airwallex" ? airwallexOnly() : null;
   const card = h ? await orderIntent(h, order).catch(() => null) : null;
   return (
     <StorefrontLayout>
@@ -39,7 +39,7 @@ export default async function OrderPage({ params, searchParams }: { params: Prom
           {order.status === "new" ? (eTransfer ? "Your order is saved and waits for your e-Transfer." : card?.clientSecret ? "Your order is saved. Pay by card below to start it." : "We are waiting for your payment to finish. This page updates when it does.") : paid ? "Thank you. Your receipt is on its way to your email." : "This order was cancelled."}
         </p>
         {eTransfer && <ETransferPay token={token} />}
-        {card?.clientSecret && <HelcimCard checkoutToken={card.clientSecret} token={token} total={new Intl.NumberFormat("en-CA", { style: "currency", currency: "CAD" }).format(order.total_cents / 100)} />}
+        {card?.clientSecret && <AirwallexCard checkoutToken={card.clientSecret} token={token} total={new Intl.NumberFormat("en-CA", { style: "currency", currency: "CAD" }).format(order.total_cents / 100)} />}
         {h && !card?.clientSecret && <ETransferPay token={token} />}
         <OrderSummary order={order} />
         {paid && <p className="mt-4 font-body text-sm"><a href={`/order/${token}/invoice`} download className="underline hover:text-brand-red">Download your invoice (PDF)</a></p>}
