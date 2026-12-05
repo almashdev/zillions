@@ -1,6 +1,6 @@
 # Zillions: steps only the owner can do
 
-> **Owner rule 2026-11-24: cards run on Helcim only; nothing runs on Stripe.** Skip every Stripe step below. Instead: in the Helcim account, make an API token (General permissions) and copy the webhook verifier token; put `PAYMENTS_PROVIDER=helcim`, `HELCIM_API_TOKEN`, `HELCIM_VERIFIER_TOKEN` (and `HELCIM_TERMINAL_ID` if there are several) in the server env file and point Helcim's webhook at `/api/webhooks/helcim`. Until then cards are off and every pay page shows the Interac e-Transfer steps. Payouts are sent by e-Transfer from Admin To dos (no payout accounts).
+> **Owner rule (REQ-064, Dec 2026): cards run on Airwallex (one joint Almash account); nothing runs on Stripe or Helcim.** Skip every Stripe step below. Instead follow `docs/almash-port/airwallex.md`: an Airwallex API key, `AIRWALLEX_CLIENT_ID`, `AIRWALLEX_API_KEY` and `AIRWALLEX_WEBHOOK_SECRET` in the GitHub secrets, and the webhook URL `https://zillions.ink/api/webhooks/airwallex`. Cards stay off until the keys exist and the order page shows the Interac e-Transfer steps.
 
 
 One line each, the exact button. Nothing below blocks the build; each one switches a finished feature on.
