@@ -21,8 +21,10 @@ describe("place, use-case and synonym pages (REQ-028)", () => {
   });
   test("neighbourhoods are places under their city and their pages say so", () => {
     const n = idx.all.filter((p) => p.kind === "neighbourhood"); expect(n.length).toBeGreaterThan(25000); expect(n.filter((p) => p.cc === "CA").length).toBeGreaterThan(1500);
-    const hood = n.find((p) => p.cc === "CA")!; const r = resolveFull(`/brands/gildan/hoodies/embroidery/in/${hood.slug}`)!;
+    const hood = n.find((p) => p.cc === "CA" && !p.pop)!; const r = resolveFull(`/brands/gildan/hoodies/embroidery/in/${hood.slug}`)!;
     expect(r.index).toBe(false); expect(r.page.h1).toContain(hood.name); expect(idx.bySlug.get(hood.parent!)?.kind).toBe("city");
+    const big = n.find((p) => p.cc === "CA" && p.pop)!; expect(idx.core).toContain(big); expect(resolveFull(`/brands/gildan/hoodies/in/${big.slug}`)!.index).toBe(true);
+    const small = n.find((p) => p.cc === "CA" && !p.pop)!; expect(idx.core).not.toContain(small); expect(resolveFull(`/brands/gildan/hoodies/in/${small.slug}`)!.index).toBe(false);
   });
   test("every sampled address resolves with a title and description within the limits and no long dash", () => {
     let valid = 0;
