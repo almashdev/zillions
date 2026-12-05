@@ -31,9 +31,9 @@ Method: every CarmaCars route and flow named in the Almash parity matrix, checke
 | 23 | Portal sounds, What's new | none | kit modules | waits-kit |
 | 24 | Gift cards and wallet stamp card | none | kit pieces, then pages `/gift-cards`, `/account/gift-cards` | waits-kit |
 | 25 | Lighthouse and axe CI template | Lighthouse 1, axe in e2e | kit CI template | waits-kit |
-| 26 | Customer referral (invite a friend) | print shop referrals and club partners only | design a customer referral link with a reward through Zillions Rewards points | open |
-| 27 | Invoices desk | order invoice per order only | staff invoices list from existing `order_invoice` | open |
-| 28 | Company documents desk | none | port the company documents desk | open |
+| 26 | Customer referral (invite a friend) | print shop referrals and club partners only | friend code `ZF…` at checkout (setting `referral`), referrer earns Rewards points on delivery, shown on `/account/rewards` (0071) | done |
+| 27 | Invoices desk | order invoice per order only | `/staff/invoices`: owing, paid, search, PDF per row (0071 `invoices_desk`) | done |
+| 28 | Company documents desk | none | `/admin/company-documents`: versions, end date, 30/7/0 day alerts and email (0071). E-signing of company papers is not built: Zillions has no shareholder papers to sign in Admin, the investor portal signs agreements | done |
 | 29 | Unsubscribe page | `/unsubscribe` | | exists |
 | 30 | Two-step page | staff two-step is done in the hub | | n/a: sign-in and two-step live in the Almash hub |
 | 31 | Hiring desk | `/careers` syncs from the hub | | n/a: hiring is central in the hub |
@@ -44,4 +44,4 @@ Method: every CarmaCars route and flow named in the Almash parity matrix, checke
 
 ## Not yet done
 - Visual check of every new page at 375px and 1440px, and the axe run in e2e.
-- Rows 26 to 28, then the kit rows when their tags land.
+- The kit rows when their tags land.

@@ -98,6 +98,7 @@ export const JOBS: Job[] = [
   { name: 'investors', dailyAt: '06:40', run: () => call('investors_job') },
   { name: 'ledger', every: 5, run: () => call('ledger_job') },
   { name: 'rewards', dailyAt: '06:50', run: () => call('rewards_job') },
+  { name: 'company_documents', dailyAt: '07:05', run: () => call('company_documents_job') },
   { name: 'notify_digest', every: 30, run: () => call('notify_digest_job') },
   { name: 'staff_idle', dailyAt: '05:10', run: () => call('staff_idle_job') },
   { name: 'academy_nudge', dailyAt: '09:10', run: () => call('academy_nudge_job') },

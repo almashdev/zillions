@@ -22,13 +22,14 @@ interface Rewards {
   birthday: string | null; codes: Array<{ code: string; value_cents: number; used: boolean; expires_at: string }>; history: Array<{ kind: string; points: number; label: string; at: string }>;
 }
 interface Kits { kits: Array<{ code: string; name: string; description: string; points: number }>; requests: Array<{ name: string; status: string; at: string }>; address: { line1?: string; city?: string; province?: string; postal_code?: string } | null }
+interface Referral { on: boolean; code: string; friend_cents: number; min_subtotal_cents: number; points: number; invited: number; earned_points: number; waiting: number }
 const input = "h-11 px-3 border border-brand-grey-dark font-body text-sm bg-white";
 
 // Zillions Rewards: the customer's tier, points, codes and history; points become a code for checkout. Platinum and
 // Black get a discount on orders placed around their birthday or an Ontario holiday (the bigger discount wins).
 export default async function AccountRewards() {
   const me = await requireCustomer("/account/rewards");
-  const [r, kits] = await Promise.all([call<Rewards>("customer_rewards", me.id), call<Kits>("customer_reward_kits", me.id)]);
+  const [r, kits, ref] = await Promise.all([call<Rewards>("customer_rewards", me.id), call<Kits>("customer_reward_kits", me.id), call<Referral>("customer_referral", me.id)]);
   const open = r.codes.filter((c) => !c.used && new Date(c.expires_at) > new Date());
   return (
     <StorefrontLayout>
@@ -46,6 +47,12 @@ export default async function AccountRewards() {
           {open.length > 0 && <ul className="mt-4 flex flex-col gap-2 font-body text-sm">{open.map((c) => <li key={c.code} className="flex flex-wrap items-center gap-3"><strong>{c.code}</strong> {cad(c.value_cents)} off, until {day(c.expires_at)}
             <ActionForm run={rewardsCancel} label="Give it back" tone="plain"><input type="hidden" name="code" value={c.code} /></ActionForm></li>)}</ul>}
         </section>
+
+        {ref.on && <section className="mb-8" data-testid="friend-code"><h2 className="font-subheading font-semibold uppercase tracking-wide mb-3">Invite a friend</h2>
+          <p className="font-body text-sm mb-3">Share your code. A friend who types it at checkout takes {cad(ref.friend_cents)} off a first order of {cad(ref.min_subtotal_cents)} or more. When that order is delivered you earn {ref.points.toLocaleString("en-CA")} points.</p>
+          <p className="font-body mb-2"><strong className="font-display text-3xl tracking-widest">{ref.code}</strong></p>
+          <p className="font-body text-sm">{ref.invited === 0 ? "No friends have used it yet." : `${ref.invited} ${ref.invited === 1 ? "friend has" : "friends have"} used it. ${ref.earned_points.toLocaleString("en-CA")} points earned${ref.waiting ? `, ${ref.waiting} waiting for delivery` : ""}.`}</p>
+        </section>}
 
         <section className="mb-8" data-testid="reward-kits"><h2 className="font-subheading font-semibold uppercase tracking-wide mb-3">Merch kits</h2>
           <p className="font-body text-sm mb-3">Turn points into Zillions merch, mailed to you in Canada. One button: the points come off and we pack it.</p>

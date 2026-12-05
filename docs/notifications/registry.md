@@ -100,6 +100,8 @@ Source: this repo's email catalogue plus the kit investor emails. Reference: the
 | `account_alerts_stopped` | account | transactional | A person's last phone stopped taking alerts | yes |
 | `account_terms_updated` | account | transactional | An Admin publishes new terms for one kind of person | yes |
 | `notify_digest` | notify | transactional | Daily or weekly, for a person who chose a digest: the emails held since the last one | yes |
+| `customer_rewards_referral` | customer | transactional | A friend a customer invited gets their first order delivered | yes |
+| `staff_company_document_due` | staff | staff | Daily: a company document ends in 30, 7 or 0 days | yes |
 | `customer_rewards_kit` | customer | transactional | A customer redeems points for a merch kit | yes |
 | `shop_data_check` | shop | transactional | Staff remind a print shop of open account details | yes |
 | `staff_suspended` | staff | staff | A staff member is suspended (days without the portal, or by an Admin) | yes |
@@ -118,7 +120,7 @@ Source: this repo's email catalogue plus the kit investor emails. Reference: the
 
 ## Gaps against the CarmaCars standard
 
-- Candidate: balance_overdue, review request after delivery, chat or contact acknowledgement
+- Checked Dec 5 (code): the review request is the delivered email's button (emails/templates.ts customer_order_delivered, /review/[token]); balance_overdue does not apply (orders are paid at checkout, and quotes carry no balance); a contact message and a quote request are acknowledged by customer_request_received; the live chat is answered in the chat itself
 - Verified: Every brand vendors kit 0.2.1 (cleanguys 0.1.7). Kit 0.3.0 (almash packages/kit, SES for every category, no Resend) is not in any brand. PiggyBank still sends marketing through Resend only (piggybank/src/integrations/mail/index.ts:17). Fix: re-vendor 0.3.0 and apply sql/upgrade-email-ses-only.sql.tmpl per brand.
 - Verified: Texts leave through the hub gateway on the shared line in six brands (AdRunners, BuyBack, CleanGuys, Boook, Ajar, Zillions). TokenRocket and PiggyBank have no text queue. The shared Quo/Twilio line itself is REQ-065, not started: it needs the Quo key and a Twilio account from Abbas, so texts cannot reach phones yet.
 - Verified: No brand has the CarmaCars staff alert rule table (who, tier, topic, enabled) or per-role routing; staff mail goes to a generic staff list.
