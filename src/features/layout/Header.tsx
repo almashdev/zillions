@@ -154,8 +154,6 @@ export function Header() {
               </Link>
             )}
 
-            {tenant.is_platform && <SiteSearch brand="Zillions" groups={SEARCH_GROUPS} navigate={router.push} />}
-
             {isLoggedIn ? (
               <Link
                 href="/account/orders"
@@ -205,8 +203,9 @@ export function Header() {
           </nav>
 
           {/* Mobile: cart + hamburger */}
-          <div className="flex items-center gap-3 md:hidden">
-            <Link href="/cart" className="relative p-2">
+          <div className="flex items-center gap-3">
+            {tenant.is_platform && <SiteSearch brand="Zillions" groups={SEARCH_GROUPS} navigate={router.push} />}
+            <Link href="/cart" className="relative p-2 md:hidden">
               <ShoppingCart className="w-5 h-5" aria-hidden="true" />
               <span className="sr-only">Cart</span>
               {itemCount > 0 && (
@@ -217,7 +216,7 @@ export function Header() {
             </Link>
             <button
               onClick={() => setMobileOpen(!mobileOpen)}
-              className="p-2 hover:text-brand-red transition-colors"
+              className="p-2 hover:text-brand-red transition-colors md:hidden"
               aria-label="Toggle menu"
             >
               {mobileOpen ? <X className="w-6 h-6" /> : <Menu className="w-6 h-6" />}
