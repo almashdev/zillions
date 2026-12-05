@@ -17,7 +17,7 @@ describe("Zillions live chat", () => {
     const f = zillionsChat.facts({ text: "" });
     expect(f).toMatch(/Shipping in Canada/);
     expect(f).toMatch(/proof/);
-    expect(f).not.toMatch(/[–—]/);
+    expect(f).not.toMatch(new RegExp("[" + String.fromCharCode(0x2013, 0x2014) + "]"));
   });
   test("an assistant that uses the tool may repeat its amounts, and one that invents an amount is handed to a person", async () => {
     const priced = await estimateTool.run({ product: "t-shirt", method: "screen_print", quantity: 24 });
