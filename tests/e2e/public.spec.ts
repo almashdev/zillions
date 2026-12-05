@@ -44,3 +44,11 @@ test('public pages may be kept at the edge, private ones never', async ({ reques
   expect((await request.get('/cart')).headers()['cdn-cache-control']).toBeUndefined();
   expect((await request.get('/api/health')).headers()['cdn-cache-control']).toBeUndefined();
 });
+
+test('search opens with the slash key and finds a page', async ({ page }) => {
+  await page.goto('/');
+  await page.locator('body').press('/');
+  await expect(page.getByTestId('site-search-dialog')).toBeVisible();
+  await page.getByRole('combobox').fill('reviews');
+  await expect(page.getByRole('dialog').getByText('Customer Reviews of Zillions Orders').first()).toBeVisible();
+});
