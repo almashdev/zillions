@@ -6,6 +6,8 @@ const flag = (v: string | undefined) => v === '1' || v === 'true';
 
 export const env = {
   slug: 'zillions' as const,
+  llmUrl: e.LLM_URL,
+  llmModel: e.LLM_MODEL ?? 'qwen2.5:3b-instruct',
   appEnv: e.APP_ENV ?? 'development',
   isProduction: e.APP_ENV === 'production',
   version: e.APP_VERSION ?? 'dev',
