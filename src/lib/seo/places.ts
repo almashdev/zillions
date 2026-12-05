@@ -8,7 +8,7 @@ import { places as ontario } from "@almash/kit/places";
 
 export type PlaceKind = "country" | "region" | "city" | "neighbourhood";
 export interface Place {
-  id: number; slug: string; name: string; kind: PlaceKind; cc: string; country: string;
+  id: number; pop?: number | null; slug: string; name: string; kind: PlaceKind; cc: string; country: string;
   regionCode: string; regionName: string; lat: number | null; lng: number | null; parent: string | null;
 }
 
@@ -61,7 +61,7 @@ export function placeIndex(): PlaceIndex {
   // workflow that can reach them (docs/seo/places.md). Absent today, so every place is a country, a region or a city.
   try {
     const nb = tidy(gunzipSync(readFileSync(join(dir(), "neighbourhoods.tsv.gz"))).toString("utf8")).split("\n").filter(Boolean).map((l) => l.split("\t"));
-    for (const [cc, code, parent, name, lat, lng] of nb) { const par = bySlug.get(parent!); add({ slug: `${slugify(name!)}-${parent || `${slugify(code!)}-${cc!.toLowerCase()}`}`, name: name!, kind: "neighbourhood", cc: cc!, country: countryName.get(cc!)!, regionCode: code!, regionName: par?.regionName ?? "", lat: Number(lat), lng: Number(lng), parent: par ? par.slug : null }); }
+    for (const [cc, code, parent, name, lat, lng, pop] of nb) { const par = bySlug.get(parent!); add({ slug: `${slugify(name!)}-${parent || `${slugify(code!)}-${cc!.toLowerCase()}`}`, name: name!, kind: "neighbourhood", cc: cc!, country: countryName.get(cc!)!, regionCode: code!, regionName: par?.regionName ?? "", lat: Number(lat), lng: Number(lng), parent: par ? par.slug : null, pop: pop ? Number(pop) : null }); }
   } catch (e) { if ((e as NodeJS.ErrnoException).code !== "ENOENT") throw e; }
   // a grid of half-degree cells finds the nearest places without scanning every city
   const grid = new Map<string, Place[]>(); const cell = (lat: number, lng: number) => `${Math.floor(lat * 2)},${Math.floor(lng * 2)}`;
@@ -69,8 +69,8 @@ export function placeIndex(): PlaceIndex {
   const byParent = new Map<string, Place[]>(); for (const p of all) if (p.parent) (byParent.get(p.parent) ?? byParent.set(p.parent, []).get(p.parent)!).push(p);
   const idx: PlaceIndex = {
     all, bySlug, countries, regions: regionPlace,
-    // the indexed core: Canada, its provinces and territories, Ontario's municipalities, the United States, its states and its largest cities
-    core: [bySlug.get("canada")!, bySlug.get("united-states")!, ...regionPlace.filter((r) => r.cc === "CA" || r.cc === "US"), ...all.filter((p) => p.kind === "city" && p.cc === "CA" && p.regionCode === "ON" && p.slug.endsWith("-on-ca") && ontario.bySlug(p.slug.slice(0, -6))), ...US_MAJOR.map((c) => { const [n, st] = c.split("|"); return all.find((p) => p.kind === "city" && p.cc === "US" && p.regionCode === st && p.name === n); }).filter((p): p is Place => !!p)],
+    // the indexed core: Canada, its provinces and territories, Ontario's municipalities, the United States, its states and its largest cities, and Canadian neighbourhoods that have a 2021 census population
+    core: [bySlug.get("canada")!, bySlug.get("united-states")!, ...regionPlace.filter((r) => r.cc === "CA" || r.cc === "US"), ...all.filter((p) => p.kind === "city" && p.cc === "CA" && p.regionCode === "ON" && p.slug.endsWith("-on-ca") && ontario.bySlug(p.slug.slice(0, -6))), ...US_MAJOR.map((c) => { const [n, st] = c.split("|"); return all.find((p) => p.kind === "city" && p.cc === "US" && p.regionCode === st && p.name === n); }).filter((p): p is Place => !!p), ...all.filter((p) => p.kind === "neighbourhood" && p.cc === "CA" && p.pop)],
     nearby(p, n = 8) {
       if (p.lat === null || p.lng === null) return [];
       const [cy, cx] = [Math.floor(p.lat * 2), Math.floor(p.lng * 2)]; const found: Array<[number, Place]> = [];
