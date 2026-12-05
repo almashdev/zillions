@@ -24,7 +24,9 @@ zillions.ink, www.zillions.ink, *.zillions.ink {
 # Paid custom domains of storefronts: a certificate is issued only for hosts the app knows
 # (the global on_demand_tls block asks http://zillions-web:3000/internal/tls-allowed).
 https:// {
-	tls { on_demand }
+	tls {
+		on_demand
+	}
 	import zil_client_ip
 	@internal path /internal/*
 	respond @internal 404
