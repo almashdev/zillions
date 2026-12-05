@@ -3,6 +3,10 @@
 import Link from "next/link";
 import Image from "next/image";
 import { useState, useEffect } from "react";
+import { useRouter } from "next/navigation";
+import "@almash/kit/search/search.css";
+import { SiteSearch } from "@almash/kit/search/widget";
+import { SEARCH_GROUPS } from "@/features/search/groups";
 import { Menu, X, ShoppingCart, ChevronDown, ArrowLeftRight } from "lucide-react";
 import { useTenant } from "@/features/providers/TenantProvider";
 import { useCartStore } from "@/lib/cart/cartStore";
@@ -29,6 +33,7 @@ const SERVICES_DROPDOWN = [
 
 export function Header() {
   const tenant = useTenant();
+  const router = useRouter();
   const itemCount = useCartStore((s) => s.itemCount());
   const { currency, toggleCurrency } = useCurrency();
   const [mobileOpen, setMobileOpen] = useState(false);
@@ -148,6 +153,8 @@ export function Header() {
                 For Print Shops
               </Link>
             )}
+
+            {tenant.is_platform && <SiteSearch brand="Zillions" groups={SEARCH_GROUPS} navigate={router.push} />}
 
             {isLoggedIn ? (
               <Link
