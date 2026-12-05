@@ -102,8 +102,8 @@ export const TEMPLATES: Record<string, Template> = {
     trigger: 'Staff mark an order delivered', category: 'transactional',
     build: (v, c) => ({ subject: `Order ${s(v.order_number)} was delivered`, preheader: 'We hope it looks great. Tell us how we did.',
       blocks: [h('Your order was delivered'), p(hi(v)), p(`Order ${s(v.order_number)} was delivered. We hope your merch looks as good as the proof.`),
-        p('A short review helps other teams choose with confidence. Reply to this email with a line or two, and a photo if you have one.'),
-        button('See your order', orderLink(v, c)), note('If anything arrived misprinted or damaged, reply within 14 days with a photo and we will reprint it.')] })
+        p('A short review helps other teams choose with confidence. It takes a minute, and our team reads every one.'),
+        button('Review your order', `${c.origin}/review/${s(v.order_token)}`), note('If anything arrived misprinted or damaged, reply within 14 days with a photo and we will reprint it.')] })
   },
   customer_order_cancelled: {
     trigger: 'Staff cancel an order', category: 'transactional',
