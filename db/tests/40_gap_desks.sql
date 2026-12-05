@@ -1,4 +1,4 @@
--- 0069: the Invoices desk, the customer referral and the Company documents desk (REQ-068 rows 26 to 28).
+-- 0071: the Invoices desk, the customer referral and the Company documents desk (REQ-068 rows 26 to 28).
 select test.suite('gap desks');
 do $$
 declare
