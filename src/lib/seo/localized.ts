@@ -71,7 +71,7 @@ export function placePage(p: Place): SeoPage {
   const idx = placeIndex(); const label = placeLabel(p); const ship = shippingFacts(); const near = idx.nearby(p, 12); const kids = idx.children(p, 24);
   const ships = shipsTo(p); const path = `/in/${p.slug}`;
   const topBases = ["/brands/gildan/hoodies", "/brands/gildan/t-shirts", "/decoration/screen-printing", "/decoration/embroidery", "/decoration/dtf", "/decoration/dtg", "/placement/left-chest", "/placement/back", "/for/team-uniforms", "/for/corporate-merch", "/for/events", "/for/school-spirit"];
-  const trail: SeoPage["trail"] = [["Home", "/"], ["Places", "/in"], ...(p.kind === "city" ? [[p.regionName, `/in/${p.parent}`] as [string, string]] : []), [p.name]];
+  const trail: SeoPage["trail"] = [["Home", "/"], ["Places", "/in"], ...((p.kind === "city" || p.kind === "neighbourhood") && p.parent ? [[placeBySlug(p.parent)?.name ?? p.regionName, `/in/${p.parent}`] as [string, string]] : []), [p.name]];
   return {
     path, title: titleIn("Custom Apparel and Merch", p.name, p.regionCode || undefined), h1: `Custom apparel and merch in ${label}`, trail,
     description: fit(`Custom T-shirts, hoodies, hats and totes for ${label}: ${ships ? `shipping from ${money(ship.flat)}, free from ${money(ship.freeFrom)}` : "shipping there is coming soon"}, every decoration method and placement, priced online.`, 160),
