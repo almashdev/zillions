@@ -14,6 +14,9 @@ import { gscConfig, syncSearchConsole } from '@/integrations/gsc';
 import { runSignedCopies } from './proofs';
 import { runPush } from './push';
 import { runShopPayouts } from './fulfilment';
+import { BULK_URL, syncSanmar } from '@/integrations/sanmar';
+import { submitNextPo } from '@/integrations/sanmar/po';
+import { fakeBulkXml, fakeConfig } from '@/integrations/sanmar/fake';
 import { checkStoreDomains, storeDomainPlans } from './stores';
 
 async function exchangeRate(): Promise<void> {
@@ -60,6 +63,23 @@ async function searchConsole(): Promise<void> {
   if (r.status === 'error') throw new Error(r.error ?? 'search console');
 }
 
+/** SanMar Canada once a day. The feed is large and the tick's call is short, so a due run goes on in the background; its result is recorded by the database (sanmar_finish). */
+let sanmarRunning = false;
+async function sanmar(): Promise<string> {
+  const config = env.sanmarFake ? fakeConfig : env.sanmar.id && env.sanmar.password ? { id: env.sanmar.id, password: env.sanmar.password, url: env.sanmar.url ?? BULK_URL } : null;
+  if (!config || sanmarRunning) return config ? 'running' : 'off';
+  sanmarRunning = true;
+  void syncSanmar({ config, fetchXml: env.sanmarFake ? async () => fakeBulkXml() : undefined }).catch(() => {}).finally(() => { sanmarRunning = false; });
+  return 'started';
+}
+
+/** Sent blanks orders go to SanMar Canada by API, one a minute (check or live, by the sanmar setting po_mode; off by default). */
+async function sanmarOrders(): Promise<string> {
+  if (!env.sanmar.id || !env.sanmar.password) return 'off';
+  const db = { call: (async (fn: string, ...a: unknown[]) => call(fn as never, ...(a as never[]))) as <T = unknown>(fn: string, ...a: unknown[]) => Promise<T> };
+  return submitNextPo({ config: { id: env.sanmar.id, password: env.sanmar.password, url: '' }, db });
+}
+
 // The minute tick (kit platform): every outside call and every timed rule runs from here, one after another; one job
 // failing never stops the next, and a failure is recorded and emailed to staff once a day (app.job_ran).
 export const JOBS: Job[] = [
@@ -93,6 +113,8 @@ export const JOBS: Job[] = [
   { name: 'ops_watch', every: 5, run: () => call('ops_watch', env.isProduction) },
   { name: 'indexnow', every: 10, run: announce },
   { name: 'search_console', every: 30, run: searchConsole },
+  { name: 'sanmar', every: 30, run: sanmar },
+  { name: 'sanmar_orders', every: 1, run: sanmarOrders },
   { name: 'exchange_rate', every: 60, run: exchangeRate },
   { name: 'daily', dailyAt: '03:30', run: () => call('daily_purge') },
   // reference platform release 50 port (0064): crash To dos with no report for 24 hours close; the Admins' daily email from 07:00
