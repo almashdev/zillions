@@ -32,11 +32,11 @@ export function proxy(req: NextRequest) {
   }
   const nonce = Buffer.from(crypto.randomUUID()).toString('base64');
   const dev = process.env.NODE_ENV === 'development';
-  // HelcimPay.js (the card window, owner rule 2026-11-24: cards on Helcim only) loads only on the order pages
-  const helcim = pathname.startsWith('/order/') ? ' https://secure.helcim.app' : '';
+  // Airwallex's payment form (REQ-064: card, Apple Pay and Google Pay in Airwallex's own frames) loads only on the order pages
+  const awx = pathname.startsWith('/order/') ? ' https://*.airwallex.com https://pay.google.com' : '';
   const csp = [
-    "default-src 'self'", `script-src 'self' 'nonce-${nonce}' 'strict-dynamic' https://challenges.cloudflare.com${helcim}${dev ? " 'unsafe-eval'" : ''}`, "style-src 'self' 'unsafe-inline'",
-    "img-src 'self' data: blob:", "font-src 'self' data:", `connect-src 'self'${helcim}`, `frame-src https://challenges.cloudflare.com${helcim}`, "object-src 'none'", "base-uri 'none'",
+    "default-src 'self'", `script-src 'self' 'nonce-${nonce}' 'strict-dynamic' https://challenges.cloudflare.com${awx}${dev ? " 'unsafe-eval'" : ''}`, "style-src 'self' 'unsafe-inline'",
+    "img-src 'self' data: blob:", "font-src 'self' data:", `connect-src 'self'${awx}`, `frame-src https://challenges.cloudflare.com${awx}`, "object-src 'none'", "base-uri 'none'",
     "form-action 'self'", pathname.startsWith('/partner-widget/') ? 'frame-ancestors *' : "frame-ancestors 'none'"
   ].join('; ');
   const h = new Headers(req.headers);
@@ -52,7 +52,7 @@ export function proxy(req: NextRequest) {
   res.headers.set('strict-transport-security', 'max-age=31536000; includeSubDomains');
   res.headers.set('x-content-type-options', 'nosniff');
   res.headers.set('referrer-policy', 'strict-origin-when-cross-origin');
-  res.headers.set('permissions-policy', helcim ? 'camera=(), microphone=(), geolocation=(), payment=(self "https://secure.helcim.app")' : 'camera=(), microphone=(), geolocation=()');
+  res.headers.set('permissions-policy', awx ? 'camera=(), microphone=(), geolocation=(), payment=(self "https://checkout.airwallex.com" "https://static.airwallex.com")' : 'camera=(), microphone=(), geolocation=()');
   return res;
 }
 

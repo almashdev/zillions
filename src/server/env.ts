@@ -25,9 +25,9 @@ export const env = {
   hubCallKeyId: e.HUB_CALL_KEY_ID, hubCallSecret: e.HUB_CALL_SECRET,
   /** Kept only for the test checkout page's signed events (no card runs on Stripe: owner rule 2026-11-24). */
   stripeWebhookSecret: e.STRIPE_WEBHOOK_SECRET,
-  /** The card processor seam (kit payments/provider.ts): helcim, off or fake (Helcim only: owner rule 2026-11-24). Unset:
-   *  the test adapter with PAYMENTS_FAKE, else helcim in production (off until its keys exist), else off. */
-  paymentsProvider: e.PAYMENTS_PROVIDER || (flag(e.PAYMENTS_FAKE) ? 'fake' : e.APP_ENV === 'production' ? 'helcim' : 'off'),
+  /** The card processor seam (kit payments/provider.ts): airwallex, off or fake (REQ-064: one joint Airwallex account). Unset:
+   *  the test adapter with PAYMENTS_FAKE, else airwallex in production (off until its keys exist), else off. */
+  paymentsProvider: e.PAYMENTS_PROVIDER || (flag(e.PAYMENTS_FAKE) ? 'fake' : e.APP_ENV === 'production' ? 'airwallex' : 'off'),
   /** Test adapter: no card network, the pay page settles the order through the signed webhook. Refused in production. */
   paymentsFake: flag(e.PAYMENTS_FAKE) && e.APP_ENV !== 'production',
   emailFake: flag(e.EMAIL_FAKE) && e.APP_ENV !== 'production',
