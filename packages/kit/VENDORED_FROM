@@ -1,5 +1,2 @@
-almash platform repo almashdev/almash main @ 175aec3a42f252090c129d3a500739e2d9185138 (kit 0.4.1), vendored 2026-12-05. Do not edit here; changes go to the platform repo.
-Replaces kit 0.2.1 (ead64df0). Adds AI live chat, on-site search and email through SES only. No local patch.
-almash platform repo almashdev/almash main @ ead64df08df0dcf938abb022bc62588137e60bd9 (kit 0.2.1), vendored 2026-12-04. Do not edit here; changes go to the platform repo.
-Replaces kit 0.2.0 (bcce2479). 0.2.1 adds seo privateName and the SEO audit check that fails a page naming an owner (REQ-026). No local patch.
-Local patch 2026-12-05 (REQ hero/games/motion): fx/ (game sound with one mute per browser, confetti, MuteButton, motion.css). The same files are in the almash repo (the master copy), so the next re-vendor keeps them.
+almash platform repo almashdev/almash main @ adac05aa8d3ee66a1b08359f28172fe2c2aaeb00 (kit 0.4.2), vendored 2026-12-05. Do not edit here; changes go to the platform repo.
+Replaces the 0.4.1 copy at e5e9933. Chat log keyboard focus fix (axe). No local patch.
