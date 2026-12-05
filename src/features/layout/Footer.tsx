@@ -44,7 +44,7 @@ export function Footer({ tenant }: { tenant: { name: string; contact_email: stri
             <div className="mt-6 flex flex-col gap-2.5">
               <a
                 href={`mailto:${tenant.contact_email}`}
-                className="flex items-center gap-2.5 text-sm text-white/70 hover:text-brand-red-on-dark transition-colors"
+                className="flex items-center gap-2.5 text-sm text-white/70 hover:text-brand-red-on-dark transition-colors py-2 min-h-11"
               >
                 <Mail className="w-4 h-4 flex-shrink-0" />
                 {tenant.contact_email}
@@ -52,7 +52,7 @@ export function Footer({ tenant }: { tenant: { name: string; contact_email: stri
               {tenant.contact_phone && (
                 <a
                   href={`tel:${tenant.contact_phone}`}
-                  className="flex items-center gap-2.5 text-sm text-white/70 hover:text-brand-red-on-dark transition-colors"
+                  className="flex items-center gap-2.5 text-sm text-white/70 hover:text-brand-red-on-dark transition-colors py-2 min-h-11"
                 >
                   <Phone className="w-4 h-4 flex-shrink-0" />
                   {formatPhone(tenant.contact_phone)}
@@ -72,7 +72,7 @@ export function Footer({ tenant }: { tenant: { name: string; contact_email: stri
             <h2 className="font-subheading text-sm font-semibold uppercase tracking-widest text-brand-red-on-dark mb-4">
               Shop
             </h2>
-            <ul className="space-y-2.5">
+            <ul className="space-y-0.5">
               {[
                 { label: "T-Shirts", href: "/catalog?type=t-shirt" },
                 { label: "Hoodies", href: "/catalog?type=hoodie" },
@@ -83,7 +83,7 @@ export function Footer({ tenant }: { tenant: { name: string; contact_email: stri
                 <li key={l.href}>
                   <Link
                     href={l.href}
-                    className="text-sm text-white/70 hover:text-white transition-colors"
+                    className="inline-block text-sm text-white/70 hover:text-white transition-colors py-2.5"
                   >
                     {l.label}
                   </Link>
@@ -97,7 +97,7 @@ export function Footer({ tenant }: { tenant: { name: string; contact_email: stri
             <h2 className="font-subheading text-sm font-semibold uppercase tracking-widest text-brand-red-on-dark mb-4">
               Services
             </h2>
-            <ul className="space-y-2.5">
+            <ul className="space-y-0.5">
               {[
                 { label: "Get a Quote", href: "/quote" },
                 { label: "Contact", href: "/contact" },
@@ -128,7 +128,7 @@ export function Footer({ tenant }: { tenant: { name: string; contact_email: stri
                 <li key={`${l.href}-${i}`}>
                   <Link
                     href={l.href}
-                    className="text-sm text-white/70 hover:text-white transition-colors"
+                    className="inline-block text-sm text-white/70 hover:text-white transition-colors py-2.5"
                   >
                     {l.label}
                   </Link>
@@ -146,7 +146,7 @@ export function Footer({ tenant }: { tenant: { name: string; contact_email: stri
             </p>
             <nav aria-label="Company" className="flex flex-wrap justify-center gap-x-4 gap-y-2 text-xs">
               {(tenant.is_platform ? [["About", "/about"], ["FAQ", "/faq"], ["How it works", "/how-it-works"], ["Guides", "/guides"], ["Reviews", "/reviews"], ["Cancellations", "/cancellations"]] : []).concat([["Terms", "/terms"], ["Privacy", "/privacy"]]).map(([label, href]) => (
-                <Link key={href} href={href} className="text-white/70 hover:text-white transition-colors">{label}</Link>
+                <Link key={href} href={href} className="inline-block py-3 text-white/70 hover:text-white transition-colors">{label}</Link>
               ))}
             </nav>
           </div>
@@ -156,7 +156,7 @@ export function Footer({ tenant }: { tenant: { name: string; contact_email: stri
               href="https://instagram.com/zillions.ca"
               target="_blank"
               rel="noopener noreferrer"
-              className="flex items-center gap-2 text-xs text-white/60 hover:text-brand-red-on-dark transition-colors"
+              className="flex items-center gap-2 text-xs text-white/60 hover:text-brand-red-on-dark transition-colors py-3 min-h-11"
               aria-label="@zillions.ca on Instagram"
             >
               <Instagram className="w-4 h-4" />
