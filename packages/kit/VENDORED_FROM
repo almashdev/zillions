@@ -1,2 +1,2 @@
-almash platform repo almashdev/almash main @ 556ae1b8b1158a487a03c9379e54b079fcfda774 (kit 0.4.2), vendored 2026-12-05. Do not edit here; changes go to the platform repo.
-Replaces the 0.4.2 copy at adac05a. Search dialog close button axe fix. No local patch.
+almash platform repo almashdev/almash main @ 6c5d3a5b809e4fa3b0a8c808fe8fcfdebbcc2299 (kit 0.4.9), vendored 2026-12-05. Do not edit here; changes go to the platform repo.
+Local subset: data/world-places is left out (Zillions reads its own data/places).
