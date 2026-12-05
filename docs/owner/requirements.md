@@ -330,3 +330,13 @@ REQ-028 addendum, Dec 5 15:49 and 15:49 Toronto. Owner: "How is it that few when
 - Rule: every page address is `<base page>[/for/<use case>][/in/<place>]`, any method name may be one of its synonyms, and a place is any country, state or province, city (and neighbourhood once its data file is loaded). Pages are rendered on demand from data tables. Only the core scope (Canada, its provinces and territories, Ontario's municipalities) is indexed and in the sitemaps; the rest is served `noindex, follow`. Places outside Canada say shipping is coming soon until it is true.
 - Done when: the grammar is live, the core sitemaps are submitted, `addressable()` is in the billions, and neighbourhoods are loaded (31,010 from GeoNames on Dec 5; OpenStreetMap ones are open).
 
+
+
+### REQ-027 SEO pages for every business to the extent of CarmaCars
+- Status: in progress
+- Proof: gap matrix in the project files (seo/almash-brand-gap-matrix.md); work on branch claude/seo-pages-dec5, one PR per brand
+- Test: the brand's SEO audit (almash-seo-audit in CI) and a coverage test over its page list
+- Asked: Dec 5 14:24
+- Owner: "U haven't built all of the SEO pages for each business to the extent that we built them for CarmaCars, fix that"
+- Rule: each brand gets every SEO page type CarmaCars has that fits its business (place pages, service by place pages, entity pages, guides, comparisons, reviews, price pages, languages where the market needs them, sitemaps by family, structured data, internal links, Search Console sync, IndexNow, the quality gate and the copy lint), built from the brand's own real data, with its own branding. No invented facts: a missing fact leaves its sentence out. Page text comes only from the server's own model. No Vercel, no Workers AI, no paid AI API. Nothing from CarmaCars or other brands appears in a brand's pages.
+- Done when: the brand's gap matrix row shows every applicable page type built or an owner-input reason it is not, the brand's audit and tests pass, and the PR is merged.
