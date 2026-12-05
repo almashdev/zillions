@@ -10,7 +10,7 @@ The pages at `/in/<place>` and `<page>/in/<place>` read three files in `data/pla
 
 Ontario's 444 municipalities come from `@almash/kit/places` (Ontario Open Government Licence) and replace the file's Ontario cities of the same name.
 
-Neighbourhoods: `neighbourhoods.tsv.gz` (tab separated: country code, region code, parent city slug, name, latitude, longitude), 31,010 rows for Canada, the United States, the United Kingdom and Australia. Built by `scripts/build-neighbourhoods.mts` from the kit's GeoNames neighbourhood file (`packages/kit/data/world-places` in almashdev/almash), each attached to the nearest city within 50 km. GeoNames lists few neighbourhoods (about 350 in Ontario); OpenStreetMap ones are being added to the kit file, then rerun the script.
+Neighbourhoods: `neighbourhoods.tsv.gz` (tab separated: country code, region code, parent city slug, name, latitude, longitude, 2021 census population or empty), 34,391 rows for Canada, the United States, the United Kingdom and Australia. Built by `scripts/build-neighbourhoods.mts` from the kit's GeoNames neighbourhood file (`packages/kit/data/world-places` in almashdev/almash), each attached to the nearest city within 50 km. Kit 0.4.8 adds OpenStreetMap neighbourhoods and census populations. Canadian neighbourhoods with a population (about 1,440) are in the indexed core; the rest stay noindex. Rerun the script when the kit file changes.
 
 ## Rules
 
