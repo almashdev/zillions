@@ -21,7 +21,7 @@ export default function Wheel({ prize, prizes, reduced, onReveal }: GameProps & 
   const finish = () => { if (doneRef.current) return; doneRef.current = true; if (tick.current) clearInterval(tick.current); setState("done"); setTimeout(onReveal, reduced ? 400 : 900); };
   function spin() {
     if (state !== "idle") return;
-    const idx = Math.max(0, slices.indexOf(prize)), wobble = (Math.random() - 0.5) * size * 0.6;
+    const idx = Math.max(0, slices.indexOf(prize)), wobble = (crypto.getRandomValues(new Uint32Array(1))[0]! / 2 ** 32 - 0.5) * size * 0.6;
     setState("spinning");
     setDeg(360 * 5 - (idx * size + size / 2) + wobble);
     if (reduced) { setTimeout(finish, 50); return; }
