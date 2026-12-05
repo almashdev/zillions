@@ -4,10 +4,13 @@ import { useEffect, useRef, useState } from "react";
 import { usePathname } from "next/navigation";
 import dynamic from "next/dynamic";
 import { Problems, type LeadResult } from "@/features/forms/lead";
+import { MuteButton, buzz, confetti, play as sfx } from "@almash/kit/fx";
 import { GAME_TITLE, type GameKind } from "./rules";
 
 const Coin = dynamic(() => import("./games/Coin"));
 const Dice = dynamic(() => import("./games/Dice"));
+const Scratch = dynamic(() => import("./games/Scratch"));
+const Wheel = dynamic(() => import("./games/Wheel"));
 
 // The discount game for visitors who browse (ported, see db/migrations/0009_leads_games.sql). The prize is drawn by the database before
 // the game shows; the game only reveals it. Five games, one chosen per visitor: spin the wheel, scratch the card, pick
@@ -44,6 +47,8 @@ export function GamePopup() {
   }, [pathname, stage]);
 
   useEffect(() => { if (stage !== "closed") dialog.current?.focus(); }, [stage]);
+  // the win: a sound, a short buzz and a burst of confetti (kit fx: muted with the sound switch, none with reduced motion)
+  useEffect(() => { if (stage === "won") { sfx("reveal"); buzz(24); confetti({ colors: ["#cc0000", "#ff4d4d", "#ffffff", "#0a0a0a"], count: 80, y: 0.55 }); } }, [stage]);
 
   const close = () => { try { localStorage.setItem(SEEN_KEY, today()); } catch { /* storage off */ } setStage("closed"); setPlay(null); };
   const reveal = () => { setStage("playing"); setTimeout(() => setStage("won"), play?.kind === "wheel" ? 2600 : 900); };
@@ -61,12 +66,13 @@ export function GamePopup() {
   }
 
   if (stage === "closed" || !play) return null;
-  const reduced = typeof window !== "undefined" && window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+  const reduced = typeof window !== "undefined" && (window.matchMedia("(prefers-reduced-motion: reduce)").matches || document.documentElement.dataset.motion === "reduced");
   const input = "w-full h-11 px-3 border border-brand-grey-dark font-body text-base text-brand-black";
   return (
     <div className="fixed inset-0 z-[60] bg-black/60 flex items-end sm:items-center justify-center p-4" onKeyDown={(e) => { if (e.key === "Escape") close(); }}>
-      <div ref={dialog} role="dialog" aria-modal="true" aria-labelledby="game-title" tabIndex={-1} className="bg-white w-full max-w-md p-6 relative outline-none max-h-[92vh] overflow-y-auto">
-        <button onClick={close} aria-label="Close the game" className="absolute top-2 right-2 w-11 h-11 text-2xl leading-none">&times;</button>
+      <div onClickCapture={(e) => { if ((e.target as HTMLElement).closest("button:not([aria-label])")) { sfx("tap"); buzz(8); } }} ref={dialog} role="dialog" aria-modal="true" aria-labelledby="game-title" tabIndex={-1} className="bg-white w-full max-w-md p-6 relative outline-none max-h-[92vh] overflow-y-auto">
+        <div className="absolute top-2 right-2 flex items-center gap-1"><MuteButton />
+          <button onClick={close} aria-label="Close the game" className="w-11 h-11 text-2xl leading-none">&times;</button></div>
         <p className="label-red mb-1">Every play wins</p>
         <h2 id="game-title" className="font-display text-4xl tracking-widest mb-3">
           {stage === "claimed" ? "Your code" : stage === "won" ? "You won" : GAME_TITLE[play.kind ?? "wheel"]}
@@ -75,18 +81,8 @@ export function GamePopup() {
         {(stage === "invite" || stage === "playing") && (
           <>
             <p className="font-body text-sm mb-4">Play once for a discount on your first order. Prizes: {play.prizes?.join("; ")}.</p>
-            {play.kind === "wheel" && (
-              <div className="flex flex-col items-center gap-4">
-                <div aria-hidden="true" className="w-44 h-44 rounded-full border-8 border-brand-black transition-transform ease-out"
-                  style={{ background: "conic-gradient(#cc0000 0 25%, #0a0a0a 0 50%, #cc0000 0 75%, #0a0a0a 0)", transitionDuration: "2500ms", transform: stage === "playing" ? "rotate(1260deg)" : "rotate(0deg)" }} />
-                <button onClick={reveal} disabled={stage === "playing"} className="h-12 px-8 bg-brand-red text-white font-subheading font-semibold uppercase tracking-widest text-sm disabled:opacity-60">Spin</button>
-              </div>
-            )}
-            {play.kind === "scratch" && (
-              <button onClick={reveal} disabled={stage === "playing"} className="w-full h-32 bg-brand-black text-white font-subheading font-semibold uppercase tracking-widest">
-                {stage === "playing" ? "Scratching" : "Scratch here"}
-              </button>
-            )}
+            {play.kind === "wheel" && <Wheel prize={play.prize?.label ?? ""} prizes={play.prizes} reduced={reduced} onReveal={() => setStage("won")} />}
+            {play.kind === "scratch" && <Scratch prize={play.prize?.label ?? ""} reduced={reduced} onReveal={() => setStage("won")} />}
             {play.kind === "coin" && <Coin prize={play.prize?.label ?? ""} reduced={reduced} onReveal={() => setStage("won")} />}
             {play.kind === "dice" && <Dice prize={play.prize?.label ?? ""} reduced={reduced} onReveal={() => setStage("won")} />}
             {play.kind === "cups" && (
