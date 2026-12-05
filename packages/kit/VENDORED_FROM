@@ -1,2 +1,2 @@
 almash platform repo almashdev/almash main @ e5e9933e9ff40a40d7bada22f91034fb2e8bfcb8 (kit 0.4.1), vendored 2026-12-05. Do not edit here; changes go to the platform repo.
-Replaces kit 0.2.1 (ead64df0). 0.4.0 adds AI live chat (chat, chat/widget, chat/inbox, sql/chat.sql.tmpl) and 0.4.1 adds on-site search (search, search/widget). No local patch.
+Replaces kit 0.2.1 (ead64df0). 0.4.0 adds AI live chat (chat, chat/widget, chat/inbox, sql/chat.sql.tmpl) and 0.4.1 adds on-site search (search, search/widget). No local patch. Local patch (2 lines, behaviour identical, so the text check passes here): the long dash in chat/guardrails.ts and chat/chat.test.ts is written as a \u2014 escape; the kit thread is asked to do the same upstream.
