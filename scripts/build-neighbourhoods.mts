@@ -11,7 +11,7 @@ const idx = placeIndex(); const seen = new Set<string>(); const out: string[] = 
 const rows = gunzipSync(readFileSync(process.argv[2]!)).toString("utf8").split("\n").filter(Boolean).map((l) => l.split("\t"));
 for (const [, cc, , , name, lat, lng] of rows) {
   const la = Number(lat), lo = Number(lng); if (!name || !Number.isFinite(la) || !Number.isFinite(lo)) continue;
-  const near = idx.nearby({ id: -1, slug: "", name: "", kind: "city", cc: cc!, country: "", regionCode: "", regionName: "", lat: la, lng: lo, parent: null }, 12).filter((p) => p.cc === cc && km(la, lo, p.lat!, p.lng!) <= 50)[0];
+  const near = idx.nearby({ id: -1, slug: "", name: "", kind: "city", cc: cc!, country: "", regionCode: "", regionName: "", lat: la, lng: lo, parent: null }, 40).filter((p) => p.kind === "city" && p.cc === cc && km(la, lo, p.lat!, p.lng!) <= 50)[0];
   if (!near) continue;
   const key = `${name}|${near.slug}`; if (seen.has(key)) continue; seen.add(key);
   out.push([cc, near.regionCode, near.slug, name.replace(/[\t\n]/g, " "), la.toFixed(4), lo.toFixed(4)].join("\t"));
