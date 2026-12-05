@@ -331,6 +331,14 @@ REQ-028 addendum, Dec 5 15:49 and 15:49 Toronto. Owner: "How is it that few when
 - Done when: the grammar is live, the core sitemaps are submitted, `addressable()` is in the billions, and neighbourhoods are loaded (31,010 from GeoNames on Dec 5; OpenStreetMap ones are open).
 
 
+### REQ-029 Connect the SanMar Canada API: catalogue, price, stock and orders (platform REQ pending)
+- Status: in progress
+- Proof: src/integrations/sanmar/, db/migrations/0070_sanmar_sync.sql, docs/integrations/sanmar-canada.md
+- Test: src/integrations/sanmar/sanmar.test.ts, db/tests/40_sanmar_sync.sql
+- Asked: Dec 5 18:12 Toronto
+- Owner: "Zillions needs an api from sanmarcanada btw which they approved me for a long time ago but I never integrated"
+- Rule: SanMar Canada approved the PromoStandards integration on Apr 2 2026 (account number is the user name, the EDI email on the signed agreement is the password; the guide is ATC_Pstd_IntegrationGuide_2025.pdf). The daily Bulk Data service feeds the catalogue (styles, colours, sizes, pictures), the account's cost and the stock; no secret is in the repo (SANMAR_API_ID and SANMAR_API_PASSWORD in the server's environment file). A product's price is the SanMar cost plus a markup set in Admin; the cost is never shown to a customer and never in a page, per the guide's terms. Brands SanMar bars from sale without decoration (Eddie Bauer, OGIO, New Era, The North Face, Callaway, Original Penguin, Nike) are never sold blank. Orders go to SanMar Canada through the Purchase Order service, checked first in its check-only mode.
+- Done when: the daily sync fills `zil.products` and `zil.blank_skus` from the live feed, the Brand SEO pages list every synced brand, a failed or odd feed leaves the last good data and alerts Admin, and a paid order's blanks purchase order can be sent through the API (check-only first), all with tests and live on the server.
 
 ### REQ-027 SEO pages for every business to the extent of CarmaCars
 - Status: in progress
