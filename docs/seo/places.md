@@ -14,6 +14,6 @@ Neighbourhoods: `neighbourhoods.tsv.gz` (tab separated: country code, region cod
 
 ## Rules
 
-- Shipping: `SHIPS_TO` in `src/lib/seo/places.ts` lists the countries Zillions ships to (Canada). Every other place says shipping is coming soon. Add a country there when it is true.
-- Indexing: the core scope is Canada, its provinces and territories and Ontario's municipalities, with every base page. Everything else is served at once with `noindex, follow` and no canonical, and is linked from nearby-place bands. Sitemaps: `/sitemap-places.xml` lists the core in files of 50,000 addresses.
+- Shipping: `SHIPS_TO` in `src/lib/seo/places.ts` lists the countries Zillions ships to (Canada and the United States, owner Dec 5). US pages say shipping is worked out at checkout and prices are in Canadian dollars. Every other place says shipping is coming soon. Add a country there when it is true.
+- Indexing: the core scope is Canada, its provinces and territories, Ontario's municipalities, the United States, its 50 states and DC and about 120 of its largest cities, with every base page. Everything else is served at once with `noindex, follow` and no canonical, and is linked from nearby-place bands. Sitemaps: `/sitemap-places.xml` lists the core in files of 50,000 addresses.
 - Nothing is stored per page. The addressable count is `addressable()` in `src/lib/seo/localized.ts`.
