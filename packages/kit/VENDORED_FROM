@@ -1,2 +1,2 @@
-almash platform repo almashdev/almash main @ adac05aa8d3ee66a1b08359f28172fe2c2aaeb00 (kit 0.4.2), vendored 2026-12-05. Do not edit here; changes go to the platform repo.
-Replaces the 0.4.1 copy at e5e9933. Chat log keyboard focus fix (axe). No local patch.
+almash platform repo almashdev/almash main @ 556ae1b8b1158a487a03c9379e54b079fcfda774 (kit 0.4.2), vendored 2026-12-05. Do not edit here; changes go to the platform repo.
+Replaces the 0.4.2 copy at adac05a. Search dialog close button axe fix. No local patch.
