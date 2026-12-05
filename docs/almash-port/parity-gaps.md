@@ -25,8 +25,8 @@ Method: every CarmaCars route and flow named in the Almash parity matrix, checke
 | 17 | Live (now) desk | `/staff/visitors` is the list | kit live page | waits-kit |
 | 18 | Messages inbox | work chats only | kit messages page | waits-kit |
 | 19 | Tasks / To do desk | `app.todo` rows exist and reach the hub, no page | kit tasks page | waits-kit |
-| 20 | On-site search, desk-wide search | none | kit search module | waits-kit |
-| 21 | Live chat with AI and hand-back | none | kit module on the server's own model | waits-kit |
+| 20 | On-site search, desk-wide search | none | kit 0.4.1 vendored (also moves all email to SES, migration 0067); public search in the header (`/api/search/index`), staff search for the role's desks (`/api/search/staff`) | done (own-records search stays open) |
+| 21 | Live chat with AI and hand-back | none | kit 0.4.0 vendored; BrandChat, routes, SQL, widget, inbox next | open |
 | 22 | Visitor map and pulse | list only | kit module | waits-kit |
 | 23 | Portal sounds, What's new | none | kit modules | waits-kit |
 | 24 | Gift cards and wallet stamp card | none | kit pieces, then pages `/gift-cards`, `/account/gift-cards` | waits-kit |

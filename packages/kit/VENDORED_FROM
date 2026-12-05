@@ -1,2 +1,2 @@
-almash platform repo almashdev/almash main @ ead64df08df0dcf938abb022bc62588137e60bd9 (kit 0.2.1), vendored 2026-12-04. Do not edit here; changes go to the platform repo.
-Replaces kit 0.2.0 (bcce2479). 0.2.1 adds seo privateName and the SEO audit check that fails a page naming an owner (REQ-026). No local patch.
+almash platform repo almashdev/almash main @ e5e9933e9ff40a40d7bada22f91034fb2e8bfcb8 (kit 0.4.1), vendored 2026-12-05. Do not edit here; changes go to the platform repo.
+Replaces kit 0.2.1 (ead64df0). 0.4.0 adds AI live chat (chat, chat/widget, chat/inbox, sql/chat.sql.tmpl) and 0.4.1 adds on-site search (search, search/widget). No local patch.
