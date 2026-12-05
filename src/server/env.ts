@@ -39,6 +39,8 @@ export const env = {
   /** Test adapters for texts, IndexNow and Search Console: nothing leaves the server. Refused in production. */
   textsFake: flag(e.TEXTS_FAKE) && e.APP_ENV !== 'production',
   indexNowKey: e.INDEXNOW_KEY, indexNowFake: flag(e.INDEXNOW_FAKE) && e.APP_ENV !== 'production',
+  /** SanMar Canada feed (REQ-029): the account number and the EDI email of the signed agreement. Unset: the sync stays off. */
+  sanmar: { id: e.SANMAR_API_ID, password: e.SANMAR_API_PASSWORD, url: e.SANMAR_BULK_URL }, sanmarFake: flag(e.SANMAR_FAKE) && e.APP_ENV !== 'production',
   google: { clientId: e.GOOGLE_OAUTH_CLIENT_ID, clientSecret: e.GOOGLE_OAUTH_CLIENT_SECRET }, gscFake: flag(e.GSC_FAKE) && e.APP_ENV !== 'production',
   /** The break-glass admin page answers only when this is 1 (set it on the server while the hub is down, then unset it). */
   breakGlass: flag(e.BREAK_GLASS)
