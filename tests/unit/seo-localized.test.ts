@@ -19,6 +19,11 @@ describe("place, use-case and synonym pages (REQ-028)", () => {
     expect(idx.countries.length).toBe(250); expect(idx.regions.length).toBeGreaterThan(5000); expect(idx.all.length).toBeGreaterThan(170000);
     expect(idx.bySlug.get("toronto-on-ca")?.regionName).toBe("Ontario"); expect(idx.bySlug.get("ontario-ca")?.kind).toBe("region");
   });
+  test("neighbourhoods are places under their city and their pages say so", () => {
+    const n = idx.all.filter((p) => p.kind === "neighbourhood"); expect(n.length).toBeGreaterThan(25000); expect(n.filter((p) => p.cc === "CA").length).toBeGreaterThan(1500);
+    const hood = n.find((p) => p.cc === "CA")!; const r = resolveFull(`/brands/gildan/hoodies/embroidery/in/${hood.slug}`)!;
+    expect(r.index).toBe(false); expect(r.page.h1).toContain(hood.name); expect(idx.bySlug.get(hood.parent!)?.kind).toBe("city");
+  });
   test("every sampled address resolves with a title and description within the limits and no long dash", () => {
     let valid = 0;
     for (const a of sample) { const r = resolveFull(a); if (!r) continue; valid++; expect(checkMeta({ title: r.page.title, description: r.page.description }, SITE.titleSuffix), a).toEqual([]); expect(JSON.stringify(r.page), a).not.toMatch(DASH); }
