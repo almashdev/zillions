@@ -9,6 +9,7 @@ cd "$(dirname "${BASH_SOURCE[0]}")/.."
 PORT="${PORT:-3102}"
 step() { echo; echo "=== $1"; }
 step "text";        bash scripts/check-text.sh
+step "check-in wording"; node packages/kit/bin/check-checkin-wording.mjs
 step "learn";       npm run -s learn:check
 step "lint";        npm run -s lint
 step "types";       npm run -s typecheck
