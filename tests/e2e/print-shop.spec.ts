@@ -63,7 +63,8 @@ test('a print shop is approved, signs in, signs the agreement and opens its stor
   // the own domain: saved, its DNS record seen (here by the database, as the tick would), then the monthly plan
   await shop.getByLabel(/Your own domain/).fill(`shop${stamp}.example.test`);
   await shop.getByRole('button', { name: /Save the store/ }).click();
-  await expect(shop.getByText(/Store saved/)).toBeVisible();
+  // the first save's notice is still on the page: wait for the domain card, which only the second save brings
+  await expect(shop.getByRole("definition").filter({ hasText: `shop${stamp}.example.test` })).toBeVisible();
   sql(`select app.store_domain_result(id, true) from zil.tenants where slug = 'press${stamp}'`);
   await shop.reload();
   await expect(shop.getByText(/Not started \(\$15\.00 a month\)/)).toBeVisible();
