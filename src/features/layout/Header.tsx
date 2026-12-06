@@ -2,34 +2,22 @@
 
 import Link from "next/link";
 import Image from "next/image";
-import { useState, useEffect } from "react";
+import { useState, useEffect, type CSSProperties } from "react";
 import { useRouter } from "next/navigation";
 import "@almash/kit/search/search.css";
 import { SiteSearch } from "@almash/kit/search/widget";
 import { SEARCH_GROUPS } from "@/features/search/groups";
-import { Menu, X, ShoppingCart, ChevronDown, ArrowLeftRight } from "lucide-react";
+import { Menu, X, ShoppingCart, ArrowLeftRight } from "lucide-react";
 import { useTenant } from "@/features/providers/TenantProvider";
 import { useCartStore } from "@/lib/cart/cartStore";
 import { useCurrency } from "@/lib/currency/context";
 import { cn } from "@/lib/utils";
+import { SiteMenu } from "@almash/kit/site-menu";
+import { menuFor } from "./menu";
 
 const ZILLIONS_LOGO = "/zillions-logo-white.png";
 
-const SHOP_DROPDOWN = [
-  { label: "T-Shirts", href: "/catalog?type=t-shirt" },
-  { label: "Hoodies", href: "/catalog?type=hoodie" },
-  { label: "Crewnecks", href: "/catalog?type=crewneck" },
-  { label: "Hats", href: "/catalog?type=hat-snapback" },
-  { label: "Tote Bags", href: "/catalog?type=tote-bag" },
-  { label: "All Products", href: "/catalog" },
-];
-
-const SERVICES_DROPDOWN = [
-  { label: "Screen Printing", href: "/services/screen-printing" },
-  { label: "Embroidery", href: "/services/embroidery" },
-  { label: "DTF Printing", href: "/services/dtf" },
-  { label: "DTG Printing", href: "/services/dtg" },
-];
+const menuVars = { "--sm-fg": "#fff", "--sm-hover": "var(--color-brand-red, #e11d2e)", "--sm-panel-bg": "#fff", "--sm-panel-fg": "#111", "--sm-border": "rgb(255 255 255 / .15)", "--sm-gap": "1.25rem", "--sm-size": ".875rem" } as CSSProperties;
 
 export function Header() {
   const tenant = useTenant();
@@ -37,8 +25,7 @@ export function Header() {
   const itemCount = useCartStore((s) => s.itemCount());
   const { currency, toggleCurrency } = useCurrency();
   const [mobileOpen, setMobileOpen] = useState(false);
-  const [shopOpen, setShopOpen] = useState(false);
-  const [servicesOpen, setServicesOpen] = useState(false);
+  const items = menuFor(tenant.is_platform);
   const [isLoggedIn, setIsLoggedIn] = useState(false);
 
   useEffect(() => {
@@ -76,83 +63,9 @@ export function Header() {
             )}
           </Link>
 
-          {/* Desktop Nav */}
-          <nav className="hidden md:flex items-center gap-1">
-            {/* Shop dropdown */}
-            <div
-              className="relative"
-              onMouseEnter={() => setShopOpen(true)}
-              onMouseLeave={() => setShopOpen(false)}
-            >
-              <button className="flex items-center gap-1 px-4 py-2 font-subheading text-sm font-semibold tracking-wide uppercase hover:text-brand-red transition-colors">
-                Shop <ChevronDown className="w-3.5 h-3.5" />
-              </button>
-              {shopOpen && (
-                <div className="absolute top-full left-0 bg-white text-brand-black shadow-xl min-w-[180px] py-1">
-                  {SHOP_DROPDOWN.map((item) => (
-                    <Link
-                      key={item.href}
-                      href={item.href}
-                      className="block px-5 py-2.5 font-subheading text-sm font-semibold uppercase tracking-wide hover:bg-brand-grey hover:text-brand-red transition-colors"
-                    >
-                      {item.label}
-                    </Link>
-                  ))}
-                </div>
-              )}
-            </div>
-
-            {tenant.is_platform && (<>
-            {/* Services dropdown */}
-            <div
-              className="relative"
-              onMouseEnter={() => setServicesOpen(true)}
-              onMouseLeave={() => setServicesOpen(false)}
-            >
-              <button className="flex items-center gap-1 px-4 py-2 font-subheading text-sm font-semibold tracking-wide uppercase hover:text-brand-red transition-colors">
-                Services <ChevronDown className="w-3.5 h-3.5" />
-              </button>
-              {servicesOpen && (
-                <div className="absolute top-full left-0 bg-white text-brand-black shadow-xl min-w-[200px] py-1">
-                  {SERVICES_DROPDOWN.map((item) => (
-                    <Link
-                      key={item.href}
-                      href={item.href}
-                      className="block px-5 py-2.5 font-subheading text-sm font-semibold uppercase tracking-wide hover:bg-brand-grey hover:text-brand-red transition-colors"
-                    >
-                      {item.label}
-                    </Link>
-                  ))}
-                </div>
-              )}
-            </div>
-
-            </>)}
-
-            <Link
-              href="/quote"
-              className="px-4 py-2 font-subheading text-sm font-semibold tracking-wide uppercase hover:text-brand-red transition-colors"
-            >
-              Get a Quote
-            </Link>
-
-            {tenant.is_platform && (
-            <Link
-              href="/bundles"
-              className="px-4 py-2 font-subheading text-sm font-semibold tracking-wide uppercase hover:text-brand-red transition-colors"
-            >
-              Bundles
-            </Link>
-            )}
-
-            {tenant.is_platform && (
-              <Link
-                href="/for-print-shops"
-                className="px-4 py-2 font-subheading text-sm font-semibold tracking-wide uppercase hover:text-brand-red transition-colors"
-              >
-                For Print Shops
-              </Link>
-            )}
+          {/* Desktop Nav: REQ-083, links from menu.ts */}
+          <nav className="hidden lg:flex items-center gap-1" aria-label="Main">
+            <div className="text-white" style={menuVars}><SiteMenu items={items} label="Main" /></div>
 
             {isLoggedIn ? (
               <Link
@@ -205,7 +118,7 @@ export function Header() {
           {/* Mobile: cart + hamburger */}
           <div className="flex items-center gap-3">
             {tenant.is_platform && <SiteSearch brand="Zillions" groups={SEARCH_GROUPS} navigate={router.push} />}
-            <Link href="/cart" className="relative p-2 md:hidden">
+            <Link href="/cart" className="relative p-2 lg:hidden">
               <ShoppingCart className="w-5 h-5" aria-hidden="true" />
               <span className="sr-only">Cart</span>
               {itemCount > 0 && (
@@ -216,7 +129,7 @@ export function Header() {
             </Link>
             <button
               onClick={() => setMobileOpen(!mobileOpen)}
-              className="p-2 hover:text-brand-red transition-colors md:hidden"
+              className="p-2 hover:text-brand-red transition-colors lg:hidden"
               aria-label="Toggle menu"
             >
               {mobileOpen ? <X className="w-6 h-6" /> : <Menu className="w-6 h-6" />}
@@ -227,66 +140,9 @@ export function Header() {
 
       {/* Mobile Menu */}
       {mobileOpen && (
-        <div className="md:hidden bg-brand-black border-t border-white/10">
+        <div className="lg:hidden bg-brand-black border-t border-white/10">
           <nav className="px-4 py-3 flex flex-col">
-
-            {/* Shop */}
-            <p className="font-subheading text-xs font-semibold uppercase tracking-widest text-white/60 pt-3 pb-1">Shop</p>
-            {SHOP_DROPDOWN.map((item) => (
-              <Link
-                key={item.href}
-                href={item.href}
-                onClick={() => setMobileOpen(false)}
-                className="block py-2 pl-2 font-subheading text-sm font-semibold uppercase tracking-wide hover:text-brand-red transition-colors"
-              >
-                {item.label}
-              </Link>
-            ))}
-
-            <div className="my-2 border-t border-white/10" />
-
-            {tenant.is_platform && (<>
-            {/* Services */}
-            <p className="font-subheading text-xs font-semibold uppercase tracking-widest text-white/60 pt-1 pb-1">Services</p>
-            {SERVICES_DROPDOWN.map((item) => (
-              <Link
-                key={item.href}
-                href={item.href}
-                onClick={() => setMobileOpen(false)}
-                className="block py-2 pl-2 font-subheading text-sm font-semibold uppercase tracking-wide hover:text-brand-red transition-colors"
-              >
-                {item.label}
-              </Link>
-            ))}
-
-            <div className="my-2 border-t border-white/10" />
-            </>)}
-
-            <Link
-              href="/quote"
-              onClick={() => setMobileOpen(false)}
-              className="block py-2 font-subheading text-sm font-semibold uppercase tracking-wide hover:text-brand-red transition-colors"
-            >
-              Get a Quote
-            </Link>
-            {tenant.is_platform && (
-            <Link
-              href="/bundles"
-              onClick={() => setMobileOpen(false)}
-              className="block py-2 font-subheading text-sm font-semibold uppercase tracking-wide hover:text-brand-red transition-colors"
-            >
-              Bundles
-            </Link>
-            )}
-            {tenant.is_platform && (
-              <Link
-                href="/for-print-shops"
-                onClick={() => setMobileOpen(false)}
-                className="block py-2 font-subheading text-sm font-semibold uppercase tracking-wide hover:text-brand-red transition-colors"
-              >
-                For Print Shops
-              </Link>
-            )}
+            <div className="text-white" style={menuVars}><SiteMenu items={items} variant="stack" label="Menu" onNavigate={() => setMobileOpen(false)} /></div>
 
             <div className="my-2 border-t border-white/10" />
 
