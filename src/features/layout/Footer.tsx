@@ -109,8 +109,6 @@ export function Footer({ tenant }: { tenant: { name: string; contact_email: stri
                       { label: "DTG Printing", href: "/services/dtg" },
                       { label: "Compare Methods", href: "/services" },
                       { label: "Bundles", href: "/bundles" },
-                      { label: "For Print Shops", href: "/for-print-shops" },
-                      { label: "Partner Print Shops", href: "/print-shops" },
                       { label: "Blog", href: "/blog" },
                       { label: "Price Guides", href: "/cost" },
                       { label: "Custom Merch by Product", href: "/custom" },
