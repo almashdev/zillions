@@ -58,7 +58,7 @@ export function AppAlertsCard() {
       {st.this_device ? (
         <>
           <ul className="space-y-2">{st.all.map((t) => { const w = topicLabel(st.role, t); return (
-            <li key={t}><label className="flex gap-3 items-start"><input type="checkbox" checked={st.topics.includes(t)} onChange={(e) => void toggle(t, e.target.checked)} /> <span><strong>{w.label}</strong><br /><span className="text-sm text-brand-grey-mid">{w.hint}</span></span></label></li>); })}</ul>
+            <li key={t}><label className="flex gap-3 items-start"><input type="checkbox" role="switch" className="switch" checked={st.topics.includes(t)} onChange={(e) => void toggle(t, e.target.checked)} /> <span><strong>{w.label}</strong><br /><span className="text-sm text-brand-grey-mid">{w.hint}</span></span></label></li>); })}</ul>
           <div className="flex flex-wrap gap-3"><button type="button" className="border border-brand-black text-brand-black font-subheading font-semibold uppercase tracking-wide px-4 py-2" disabled={busy} title={busy ? 'One moment: this is still working.' : undefined} onClick={async () => { const r = await testPush(); setMsg(r.n ? 'A test alert is on its way.' : 'No phone is set up for alerts yet.'); }}>Send a test alert</button>
             <button type="button" className="border border-brand-black text-brand-black font-subheading font-semibold uppercase tracking-wide px-4 py-2" disabled={busy} title={busy ? 'One moment: this is still working.' : undefined} onClick={() => void turnOff()}>Turn alerts off</button></div>
         </>

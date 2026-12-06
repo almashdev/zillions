@@ -1,2 +1,2 @@
-almash platform repo almashdev/almash main @ 33f192b65a245acf900dceb6368bf7ee889d8c2d (kit 0.4.11), vendored 2026-12-06. Do not edit here; changes go to the platform repo.
+almash platform repo almashdev/almash main @ b215201eb79915d1371f71f10b3b29232c2f5837 (kit 0.4.12), vendored 2026-12-06. Do not edit here; changes go to the platform repo.
 Local subset: data/world-places is left out (Zillions reads its own data/places).
