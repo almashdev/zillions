@@ -65,7 +65,7 @@ export default function EmbroideryPage() {
           <p className="font-subheading text-lg md:text-xl text-white/70 max-w-2xl mb-8 tracking-wide">
             Thread-sewn decoration that outlasts print. The go-to for hats, polos, and anything that needs to look serious.
           </p>
-          <Link
+          <Link data-bm="primary"
             href="/quote?method=embroidery"
             className="inline-flex items-center gap-2 px-8 py-4 bg-brand-red font-subheading font-semibold uppercase tracking-widest text-sm hover:bg-brand-red-dark transition-colors"
           >

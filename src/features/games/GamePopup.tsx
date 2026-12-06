@@ -103,7 +103,7 @@ export function GamePopup() {
             <label className="block"><span className="block label-red mb-1">Mobile (optional)</span><input className={input} name="phone" type="tel" autoComplete="tel" value={form.phone} onChange={(e) => setForm({ ...form, phone: e.target.value })} /></label>
             <label className="flex gap-2 items-start font-body text-sm"><input type="checkbox" className="mt-1 w-4 h-4" checked={form.marketing} onChange={(e) => setForm({ ...form, marketing: e.target.checked })} /><span>Send me Zillions news and offers by email. I can unsubscribe at any time.</span></label>
             <Problems result={result} />
-            <button type="submit" disabled={busy} className="h-12 bg-brand-red text-white font-subheading font-semibold uppercase tracking-widest text-sm disabled:opacity-60">{busy ? "Sending" : "Send my code"}</button>
+            <button data-bm="primary" type="submit" disabled={busy} className="h-12 bg-brand-red text-white font-subheading font-semibold uppercase tracking-widest text-sm disabled:opacity-60">{busy ? "Sending" : "Send my code"}</button>
           </form>
         )}
 
@@ -112,7 +112,7 @@ export function GamePopup() {
             <p className="font-body">{claim.prize}. We also emailed it to you.</p>
             <p className="border-2 border-dashed border-brand-red bg-brand-grey text-center font-display text-4xl tracking-[0.3em] py-4">{claim.code}</p>
             <p className="font-body text-sm">Enter it at checkout before {claim.expires}.</p>
-            <a href="/catalog" className="h-12 flex items-center justify-center bg-brand-red text-white font-subheading font-semibold uppercase tracking-widest text-sm">Start your order</a>
+            <a data-bm="primary" href="/catalog" className="h-12 flex items-center justify-center bg-brand-red text-white font-subheading font-semibold uppercase tracking-widest text-sm">Start your order</a>
           </div>
         )}
       </div>

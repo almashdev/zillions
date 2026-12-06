@@ -65,7 +65,7 @@ export default function DTFPage() {
           <p className="font-subheading text-lg md:text-xl text-white/70 max-w-2xl mb-8 tracking-wide">
             Direct-to-film transfers. Full colour, no minimums, no setup fees. The most flexible decoration method for any quantity.
           </p>
-          <Link
+          <Link data-bm="primary"
             href="/quote?method=dtf"
             className="inline-flex items-center gap-2 px-8 py-4 bg-brand-red font-subheading font-semibold uppercase tracking-widest text-sm hover:bg-brand-red-dark transition-colors"
           >

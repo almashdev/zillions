@@ -192,7 +192,7 @@ function ItemForm({
         <label className="block label-red mb-1">Print Locations</label>
         <div className="flex flex-wrap gap-1.5">
           {LOCATIONS.map((l) => (
-            <button key={l.value} type="button" onClick={() => toggleLocation(l.value)}
+            <button data-bm="sm" key={l.value} type="button" onClick={() => toggleLocation(l.value)}
               className={`px-3 py-1.5 font-subheading text-xs font-semibold uppercase tracking-wide border transition-colors ${item.locations.includes(l.value) ? "bg-brand-red text-white border-brand-red" : "border-brand-grey-dark hover:border-brand-red"}`}>
               {l.label}
             </button>
@@ -435,7 +435,7 @@ export default function QuotePage() {
               <p className="font-body text-xs text-brand-black/60 mt-0.5">±15% of final quote</p>
             </div>
             <Problems result={result} />
-            <button type="submit" disabled={submitting} title={submitting ? 'One moment: this is still working.' : undefined}
+            <button data-bm="primary" type="submit" disabled={submitting} title={submitting ? 'One moment: this is still working.' : undefined}
               className="sm:w-auto w-full px-8 py-4 bg-brand-red text-white font-subheading font-semibold uppercase tracking-widest text-sm hover:bg-brand-red-dark transition-colors disabled:opacity-50">
               {submitting ? "Submitting..." : "Submit Quote Request"}
             </button>

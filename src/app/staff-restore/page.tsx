@@ -21,7 +21,7 @@ export default async function StaffRestore() {
           <SelfForm run={askRestore} label="Ask for access back"><label>Why you were away<br /><textarea name="note" required minLength={5} maxLength={500} rows={3} enterKeyHint="send" className="w-full p-3 border border-brand-grey-dark bg-white" /></label></SelfForm>
         </>) : (<>
           <p className="mb-5">Sign in first, so we know who is asking. If your access is paused, this page opens again by itself.</p>
-          <Link href="/sso/start?next=/staff" className="inline-flex items-center min-h-11 px-5 bg-brand-red text-white font-subheading font-semibold uppercase tracking-widest text-xs">Sign in</Link>
+          <Link data-bm="sm" href="/sso/start?next=/staff" className="inline-flex items-center min-h-11 px-5 bg-brand-red text-white font-subheading font-semibold uppercase tracking-widest text-xs">Sign in</Link>
         </>)}
       </div>
     </main>

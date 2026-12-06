@@ -26,7 +26,7 @@ export function PartnerApply() {
       <label className="sr-only" aria-hidden="true">Leave empty<input tabIndex={-1} value={f.website} onChange={set("website")} autoComplete="off" /></label>
       <div className="sm:col-span-2 flex flex-col gap-3">
         <Problems result={result} />
-        <button disabled={sending} title={sending ? 'One moment: this is still working.' : undefined} className="h-12 px-6 self-start bg-brand-red text-white font-subheading font-semibold uppercase tracking-widest text-sm disabled:opacity-60">{sending ? "Sending" : "Send my application"}</button>
+        <button data-bm="primary" disabled={sending} title={sending ? 'One moment: this is still working.' : undefined} className="h-12 px-6 self-start bg-brand-red text-white font-subheading font-semibold uppercase tracking-widest text-sm disabled:opacity-60">{sending ? "Sending" : "Send my application"}</button>
       </div>
     </form>
   );

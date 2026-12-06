@@ -30,7 +30,7 @@ export function LocationSelector({ printAreas, selected, onChange }: LocationSel
         {printAreas.map((area) => {
           const isSelected = selected.includes(area.location);
           return (
-            <button
+            <button data-bm="sm"
               key={area.location}
               onClick={() => toggle(area.location)}
               className={cn(

@@ -62,7 +62,7 @@ export function AppAlertsCard() {
           <div className="flex flex-wrap gap-3"><button type="button" className="border border-brand-black text-brand-black font-subheading font-semibold uppercase tracking-wide px-4 py-2" disabled={busy} title={busy ? 'One moment: this is still working.' : undefined} onClick={async () => { const r = await testPush(); setMsg(r.n ? 'A test alert is on its way.' : 'No phone is set up for alerts yet.'); }}>Send a test alert</button>
             <button type="button" className="border border-brand-black text-brand-black font-subheading font-semibold uppercase tracking-wide px-4 py-2" disabled={busy} title={busy ? 'One moment: this is still working.' : undefined} onClick={() => void turnOff()}>Turn alerts off</button></div>
         </>
-      ) : <><p className="font-body">Get a notice on this phone the moment your proof is ready, your order ships or a quote is waiting.</p><button type="button" className="bg-brand-red text-white font-subheading font-semibold uppercase tracking-wide px-4 py-2" disabled={busy} title={busy ? 'One moment: this is still working.' : undefined} onClick={() => void turnOn()} data-testid="app-alerts-on">Turn alerts on</button></>}
+      ) : <><p className="font-body">Get a notice on this phone the moment your proof is ready, your order ships or a quote is waiting.</p><button data-bm="sm" type="button" className="bg-brand-red text-white font-subheading font-semibold uppercase tracking-wide px-4 py-2" disabled={busy} title={busy ? 'One moment: this is still working.' : undefined} onClick={() => void turnOn()} data-testid="app-alerts-on">Turn alerts on</button></>}
       <p className="text-sm text-brand-grey-mid" role="status" aria-live="polite">{msg}</p>
     </section>
   );

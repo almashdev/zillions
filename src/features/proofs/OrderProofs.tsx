@@ -24,7 +24,7 @@ export async function OrderProofs({ token }: { token: string }) {
             </p>
             {p.status === "sent" && (
               <form method="post" action={`/order/${token}/proof`} className="mt-3">
-                <button className="h-11 px-6 bg-brand-red text-white font-subheading font-semibold uppercase tracking-widest text-xs">Review and approve</button>
+                <button data-bm="sm" className="h-11 px-6 bg-brand-red text-white font-subheading font-semibold uppercase tracking-widest text-xs">Review and approve</button>
               </form>
             )}
           </li>

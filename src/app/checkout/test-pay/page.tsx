@@ -38,7 +38,7 @@ export default async function TestPay({ searchParams }: { searchParams: Promise<
       <p className="font-body mb-6">Order {order.number}, total {new Intl.NumberFormat("en-CA", { style: "currency", currency: "CAD" }).format(order.total_cents / 100)}. No card is charged on this page.</p>
       <form action={settle} className="flex gap-3">
         <input type="hidden" name="token" value={order.token ?? ""} />
-        <button name="outcome" value="pay" className="h-12 px-6 bg-brand-red text-white font-subheading font-semibold uppercase tracking-widest text-sm">Pay</button>
+        <button data-bm="primary" name="outcome" value="pay" className="h-12 px-6 bg-brand-red text-white font-subheading font-semibold uppercase tracking-widest text-sm">Pay</button>
         <button name="outcome" value="fail" className="h-12 px-6 border border-brand-black font-subheading font-semibold uppercase tracking-widest text-sm">Decline</button>
       </form>
     </main>

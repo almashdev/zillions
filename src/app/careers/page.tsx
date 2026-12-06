@@ -24,7 +24,7 @@ export default async function Careers() {
                   <p className="font-body text-sm text-brand-black/80">{[r.location, r.type].filter(Boolean).join(", ")}</p>
                   {r.summary && <p className="font-body mt-2 max-w-2xl">{r.summary}</p>}
                 </div>
-                <a href={r.applyUrl} className="inline-flex h-12 items-center px-6 bg-brand-red text-white font-subheading font-semibold uppercase tracking-widest text-sm hover:bg-brand-red-dark" aria-label={`Apply for ${r.title}`}>Apply</a>
+                <a data-bm="primary" href={r.applyUrl} className="inline-flex h-12 items-center px-6 bg-brand-red text-white font-subheading font-semibold uppercase tracking-widest text-sm hover:bg-brand-red-dark" aria-label={`Apply for ${r.title}`}>Apply</a>
               </li>
             ))}
           </ul>

@@ -61,7 +61,7 @@ export default async function CustomPlace({ params }: Props) {
           {place.orders_12m >= 3 && <li>{place.orders_12m} Zillions orders shipped to {place.name} in the last 12 months.</li>}
         </ul>
         {p.methods.map((m) => <div key={m} className="mb-6"><PriceTable rows={bandTable(p.type, m)} caption={`${p.plural} with ${METHOD_LABEL[m]}: ${ASSUMPTION[m]} (CAD, before tax)`} /></div>)}
-        <p className="mt-6"><a href={`/catalog?type=${p.type}`} className="inline-flex h-12 items-center px-6 bg-brand-red text-white font-subheading font-semibold uppercase tracking-widest text-sm hover:bg-brand-red-dark">Design your {p.plural}</a></p>
+        <p className="mt-6"><a data-bm="primary" href={`/catalog?type=${p.type}`} className="inline-flex h-12 items-center px-6 bg-brand-red text-white font-subheading font-semibold uppercase tracking-widest text-sm hover:bg-brand-red-dark">Design your {p.plural}</a></p>
         <Faq items={faqs} />
       </div>
     </StorefrontLayout>

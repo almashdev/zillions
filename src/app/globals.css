@@ -128,3 +128,6 @@ html[data-mo-draw="play"] .zil-mark__line { stroke-dashoffset: 1; animation: mo-
 .zh-ticker span::after { content: ''; display: inline-block; width: 6px; height: 6px; margin-left: 2rem; background: rgb(var(--brand-accent)); transform: rotate(45deg); }
 @media (prefers-reduced-motion: no-preference) { html:not([data-motion="reduced"]) .zh-halftone { animation: zh-drift 18s linear infinite; } @keyframes zh-drift { to { transform: translate3d(16px, 16px, 0); } } }
 @media (prefers-reduced-motion: reduce) { .zh-ticker { text-align: center; } }
+
+/* Button motion (kit ui/button-motion.css): brand colours. html:root beats the kit default :root whatever the import order. */
+html:root { --bm-ledge: rgb(110 0 0 / 0.6); --bm-glow: rgb(255 255 255 / 0.28); --bm-glow-ghost: rgb(204 0 0 / 0.08); }

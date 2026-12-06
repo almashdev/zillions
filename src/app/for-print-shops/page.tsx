@@ -201,7 +201,7 @@ export default function ForPrintShopsPage() {
               <label className="block label-red mb-1.5">Decoration Types *</label>
               <div className="flex flex-wrap gap-2">
                 {DECORATION_TYPES.map((t) => (
-                  <button key={t.value} type="button" onClick={() => toggleType(t.value)}
+                  <button data-bm="sm" key={t.value} type="button" onClick={() => toggleType(t.value)}
                     className={`px-4 py-2 font-subheading text-xs font-semibold uppercase tracking-wide border transition-colors ${selectedTypes.includes(t.value) ? "bg-brand-red text-white border-brand-red" : "bg-white border-brand-grey-dark hover:border-brand-red"}`}>
                     {t.label}
                   </button>
@@ -224,7 +224,7 @@ export default function ForPrintShopsPage() {
             </div>
 
             <Problems result={result} />
-            <button type="submit" disabled={submitting} title={submitting ? 'One moment: this is still working.' : undefined}
+            <button data-bm="primary" type="submit" disabled={submitting} title={submitting ? 'One moment: this is still working.' : undefined}
               className="mt-2 w-full py-4 bg-brand-red text-white font-subheading font-semibold uppercase tracking-widest text-sm hover:bg-brand-red-dark transition-colors disabled:opacity-50">
               {submitting ? "Submitting..." : "Submit Application"}
             </button>

@@ -33,7 +33,7 @@ export default function Dice({ prize, reduced, onReveal }: GameProps) {
       <p className="font-body text-sm text-center min-h-10" aria-live="polite">
         {state === "done" ? <>You rolled {faces[0]} and {faces[1]}. Your prize: <strong>{prize}</strong>.</> : state === "rolling" ? "Rolling." : "Roll the dice. Every roll wins."}
       </p>
-      <button type="button" onClick={roll} disabled={state !== "idle"} className="h-12 px-8 bg-brand-red text-white font-subheading font-semibold uppercase tracking-widest text-sm disabled:opacity-60">Roll the dice</button>
+      <button data-bm="primary" type="button" onClick={roll} disabled={state !== "idle"} className="h-12 px-8 bg-brand-red text-white font-subheading font-semibold uppercase tracking-widest text-sm disabled:opacity-60">Roll the dice</button>
     </div>
   );
 }
