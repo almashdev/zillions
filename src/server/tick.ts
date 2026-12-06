@@ -3,7 +3,7 @@ import { runNotes } from './notes';
 import { type Job } from '@almash/kit/platform';
 import { tickWithHeal } from '@almash/kit/heal';
 import { adminDigest, type DigestLine } from '@almash/kit/email';
-import { call, clearCache } from './db';
+import { call, callRows, clearCache } from './db';
 import { renderEmailJobs, sendOutbox } from './email';
 import { env } from './env';
 import { hubPost } from './session';
@@ -127,7 +127,7 @@ export const JOBS: Job[] = [
 
 /** The Admin's daily email (kit sql/admin-email-quiet.sql.tmpl): one per Admin with lines waiting, from 07:00 Toronto. */
 export async function sendAdminDigests(): Promise<number> {
-  const due = await call<Array<{ staff_id: string; email: string; name: string; lines: DigestLine[] }>>('admin_digest_due');
+  const due = await callRows<{ staff_id: string; email: string; name: string; lines: DigestLine[] }>('admin_digest_due');
   for (const d of due) {
     const m = adminDigest(d.lines, '/admin');
     // one Admin's failure never stops the others (the dedupe key keeps a retry to one email)
@@ -137,7 +137,9 @@ export async function sendAdminDigests(): Promise<number> {
 }
 
 export async function runTick(now = new Date(), only?: string) {
-  const jobs = only ? JOBS.filter((j) => j.name === only).map((j) => ({ ...j, every: 1, dailyAt: undefined })) : JOBS;
+  // the kit's heal log keeps only the error class: carry the message in it so a failing job can be read in the job log
+  const withText = (j: Job): Job => ({ ...j, run: async (now) => { try { return await j.run(now); } catch (e) { const m = e instanceof Error ? e.message : String(e); const x = new Error(m); x.name = `${e instanceof Error ? e.name : 'Error'}: ${m.slice(0, 160)}`; throw x; } } });
+  const jobs = (only ? JOBS.filter((j) => j.name === only).map((j) => ({ ...j, every: 1, dailyAt: undefined })) : JOBS).map(withText);
   // self-healing (0064): each result is reported, a job a fix asked for runs again once, then the engine runs
   const out = await tickWithHeal(jobs, {
     report: (r) => call<string[]>('heal_tick_report', r.map((x) => ({ name: x.name, ok: x.ok, error: x.error }))),
