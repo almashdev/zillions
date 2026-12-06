@@ -26,6 +26,8 @@ const rows = (file: string) => readFileSync(join(dir(), file), "utf8").split("\n
 export interface PlaceIndex {
   all: Place[]; bySlug: Map<string, Place>; countries: Place[]; regions: Place[]; core: Place[]; served: Set<string>;
   nearby(p: Place, n?: number): Place[]; children(p: Place, n?: number): Place[];
+  /** the nearest towns and neighbourhoods that have no page of their own: their names stay on the page (REQ-030, folded in) */
+  around(p: Place, n?: number): Array<{ name: string; km: number }>;
 }
 let cache: PlaceIndex | null = null;
 
@@ -76,6 +78,12 @@ export function placeIndex(): PlaceIndex {
       const [cy, cx] = [Math.floor(p.lat * 2), Math.floor(p.lng * 2)]; const found: Array<[number, Place]> = [];
       for (let dy = -1; dy <= 1; dy++) for (let dx = -1; dx <= 1; dx++) for (const q of grid.get(`${cy + dy},${cx + dx}`) ?? []) if (q !== p) found.push([(q.lat! - p.lat) ** 2 + ((q.lng! - p.lng) * Math.cos(p.lat * Math.PI / 180)) ** 2, q]);
       return found.filter(([, q]) => idx.served.has(q.slug)).sort((a, b) => a[0] - b[0] || a[1].id - b[1].id).slice(0, n).map(([, q]) => q);
+    },
+    around(p, n = 12) {
+      if (p.lat === null || p.lng === null) return [];
+      const [cy, cx] = [Math.floor(p.lat * 2), Math.floor(p.lng * 2)]; const found: Array<{ name: string; km: number }> = []; const r = Math.PI / 180;
+      for (let dy = -1; dy <= 1; dy++) for (let dx = -1; dx <= 1; dx++) for (const q of grid.get(`${cy + dy},${cx + dx}`) ?? []) if (q !== p && !idx.served.has(q.slug) && q.lat !== null && q.lng !== null) { const h = Math.sin(((q.lat - p.lat) * r) / 2) ** 2 + Math.cos(p.lat * r) * Math.cos(q.lat * r) * Math.sin(((q.lng - p.lng) * r) / 2) ** 2; found.push({ name: q.name, km: 12742 * Math.asin(Math.min(1, Math.sqrt(h))) }); }
+      return found.sort((a, b) => a.km - b.km || (a.name < b.name ? -1 : 1)).slice(0, n);
     },
     children(p, n = 12) { return (byParent.get(p.slug) ?? []).filter((q) => idx.served.has(q.slug)).slice(0, n); }
   };

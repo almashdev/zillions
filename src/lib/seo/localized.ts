@@ -91,7 +91,7 @@ function shipWords(p: Place, label: string) {
 
 // ---- place hubs ----------------------------------------------------------------------------------------------
 export function placePage(p: Place): SeoPage {
-  const idx = placeIndex(); const label = placeLabel(p); const sw = shipWords(p, label); const near = idx.nearby(p, 12); const kids = idx.children(p, 24);
+  const idx = placeIndex(); const label = placeLabel(p); const sw = shipWords(p, label); const near = idx.nearby(p, 12); const kids = idx.children(p, 24); const around = idx.around(p, 12).filter((a) => a.km <= 40);
   const ships = shipsTo(p); const path = `/in/${p.slug}`;
   const topBases = ["/brands/gildan/hoodies", "/brands/gildan/t-shirts", "/decoration/screen-printing", "/decoration/embroidery", "/decoration/dtf", "/decoration/dtg", "/placement/left-chest", "/placement/back", "/for/team-uniforms", "/for/corporate-merch", "/for/events", "/for/school-spirit"];
   const trail: SeoPage["trail"] = [["Home", "/"], ["Places", "/in"], ...((p.kind === "city" || p.kind === "neighbourhood") && p.parent ? [[placeBySlug(p.parent)?.name ?? p.regionName, `/in/${p.parent}`] as [string, string]] : []), [p.name]];
@@ -101,7 +101,8 @@ export function placePage(p: Place): SeoPage {
     lead: ships ? sw.hub : `Zillions prints and embroiders custom apparel in Toronto and ships within Canada and the United States today. Shipping to ${p.country} is coming soon. You can still plan an order here and see every price.`,
     sections: [
       { h: `Ordering for ${p.name}`, p: [ships ? `Production takes ${speedDays()[1]!.days[0]} to ${speedDays()[1]!.days[1]} business days at standard speed, then the order ships to ${p.name}.` : `We do not ship to ${p.country} yet. Tell us on the quote form if you want to be told when we do.`] },
-      { h: "Popular choices", p: [`Brands, methods, placements and use cases people ask for, priced here for ${p.name}.`] }
+      { h: "Popular choices", p: [`Brands, methods, placements and use cases people ask for, priced here for ${p.name}.`] },
+      ...(around.length ? [{ h: `Other areas close to ${p.name}`, p: [`These areas have no page of their own, and an order for any of them is priced and shipped the same way: ${around.map((a) => `${a.name} (${a.km < 1 ? "under 1 km" : `${Math.round(a.km)} km`})`).join(", ")}.`] }] : [])
     ],
     faqs: [{ question: `Do you ship custom merch to ${p.name}?`, answer: ships ? sw.faq : `Not yet. Shipping to ${p.country} is coming soon; today Zillions ships within Canada and the United States.` }],
     links: [
