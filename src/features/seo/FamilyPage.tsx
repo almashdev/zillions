@@ -5,9 +5,11 @@ import { LinkList } from "@/features/seo/LinkList";
 import { gridSection, linkSection, priceSection, textSection } from "@/features/seo/viz";
 import { VizBoard, VizFaq } from "@almash/kit/seo-viz";
 import type { SeoPage } from "@/lib/seo/families";
+import { customerBoard } from "@/lib/seo/data-blocks";
 
 /** Renders one programmatic SEO page (brands, decoration, placement, compare) from its data (REQ-028). */
 export function FamilyPage({ page: d }: { page: SeoPage }) {
+  const board = d.boardIn ? customerBoard(d.boardIn) : null;
   const trail = d.trail.map(([n, p]) => (p ? ([n, p] as const) : ([n] as const)));
   return (
     <StorefrontLayout>
@@ -19,8 +21,10 @@ export function FamilyPage({ page: d }: { page: SeoPage }) {
         <VizBoard sections={[
           ...(d.prices ? [priceSection("price", "Prices by quantity", d.prices.rows, d.prices.caption)] : []),
           ...(d.grid ? [gridSection("compare", d.grid)] : []),
+          ...(board?.sections ?? []),
           ...d.sections.map((x, i) => textSection(`s${i}`, x))
         ]} />
+        {board?.sources.length ? <p className="font-body text-xs mt-3">Sources: {board.sources.map((x) => x.name).join("; ")}.</p> : null}
         <p className="my-8"><a data-bm="primary" href={d.cta.href} className="inline-flex h-12 items-center px-6 bg-brand-red text-white font-subheading font-semibold uppercase tracking-widest text-sm hover:bg-brand-red-dark">{d.cta.label}</a></p>
         <VizFaq items={d.faqs} />
         <VizBoard idPrefix="vzl" sections={d.links.filter((g) => g.links.length).map((g, i) => linkSection(`l${i}`, g.title, g.links))} />
