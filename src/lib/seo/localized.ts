@@ -21,7 +21,8 @@ const cap = (s: string) => s.charAt(0).toUpperCase() + s.slice(1);
 const list = (xs: string[]) => (xs.length <= 1 ? xs.join("") : `${xs.slice(0, -1).join(", ")} and ${xs[xs.length - 1]}`);
 /** "<core> in <place>" within 49 characters: the core is cut, never the place. */
 const titleIn = (core: string, place: string, code?: string) => {
-  for (const t of [code ? `${core} in ${place}, ${code}` : "", `${core} in ${place}`, `${core} ${place}`]) if (t && t.length <= 49 && t.length >= 20) return t;
+  const bare = core.replace(/^Custom /, "");
+  for (const c of [core, bare, bare.replace(" with ", " ")]) for (const t of [code ? `${c} in ${place}, ${code}` : "", `${c} in ${place}`, `${c} ${place}`]) if (t && t.length <= 49 && t.length >= 20) return t;
   const tail = ` in ${fit(place, 28)}`; return `${fit(core, 49 - tail.length)}${tail}`;
 };
 const pick = (...v: string[]) => v.find((x) => x.length <= 49 && x.length >= 20) ?? fit(v[v.length - 1]!, 49);
