@@ -295,28 +295,6 @@ export default async function HomePage() {
         </section>
       )}
 
-      {/* FOR PRINT SHOPS (Zillions only) */}
-      {tenant.is_platform && (
-        <section className="py-20 px-4 bg-brand-black text-white">
-          <div className="max-w-4xl mx-auto text-center">
-            <p className="label-red !text-brand-red-on-dark mb-4">Attention Print Shops</p>
-            <h2 className="font-display text-5xl md:text-6xl tracking-widest mb-6">
-              Run Your Business on Our Platform
-            </h2>
-            <p className="font-body text-white/70 max-w-xl mx-auto mb-10 leading-relaxed">
-              Get a fully branded storefront, your own pricing, and access to overflow orders from Zillions.
-              Free to start. White-label for $150/month.
-            </p>
-            <Link
-              href="/for-print-shops"
-              className="inline-flex items-center gap-2 px-8 py-4 border border-brand-red-on-dark text-brand-red-on-dark font-subheading font-semibold uppercase tracking-widest text-sm hover:bg-brand-red hover:text-white transition-colors"
-            >
-              See the print shop programme <ArrowRight className="w-4 h-4" />
-            </Link>
-          </div>
-        </section>
-      )}
-
       {/* CTA */}
       <section className="py-24 px-4 text-center border-t border-brand-grey-dark bg-brand-black text-white relative overflow-hidden">
         <Image
