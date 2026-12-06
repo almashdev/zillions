@@ -121,7 +121,7 @@ export default async function HomePage() {
             Your logo on anything. Live price. Instant order.
           </p>
           <div className="flex flex-col sm:flex-row gap-4 justify-center">
-            <Link
+            <Link data-bm="primary"
               href="/catalog"
               className="inline-flex items-center gap-2 px-8 py-4 bg-brand-red font-subheading font-semibold uppercase tracking-widests text-sm hover:bg-brand-red-dark transition-colors"
             >
@@ -334,7 +334,7 @@ export default async function HomePage() {
           <p className="font-body text-white/60 mb-10 max-w-md mx-auto">
             Start building your order now. Live pricing. Mockup before you pay.
           </p>
-          <Link
+          <Link data-bm="primary"
             href="/catalog"
             className="inline-flex items-center gap-2 px-10 py-5 bg-brand-red text-white font-subheading font-semibold uppercase tracking-widest text-sm hover:bg-brand-red-dark transition-colors"
           >

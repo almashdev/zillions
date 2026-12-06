@@ -53,7 +53,7 @@ export default async function ShopStore({ searchParams }: { searchParams: Promis
                       <tr><td>TXT (if your domain cannot take a CNAME)</td><td>_zillions-verify.{s.custom_domain}</td><td className="break-all">{s.domain_token}</td></tr></tbody></table></div>
                 </>}
                 {owner && s.domain_status === "verified" && (!s.domain_sub_status || s.domain_sub_status === "ended") && (
-                  <form action={shopDomainSubscribeAction} className="mt-4"><button className="h-11 px-4 bg-brand-red text-white font-subheading font-semibold uppercase tracking-widest text-xs">Switch on my domain</button><span className="font-body text-sm ml-3">{cad(s.domain_price_cents)} a month, on a secure card page</span></form>
+                  <form action={shopDomainSubscribeAction} className="mt-4"><button data-bm="sm" className="h-11 px-4 bg-brand-red text-white font-subheading font-semibold uppercase tracking-widest text-xs">Switch on my domain</button><span className="font-body text-sm ml-3">{cad(s.domain_price_cents)} a month, on a secure card page</span></form>
                 )}
                 {owner && (s.domain_sub_status === "active" || s.domain_sub_status === "past_due") && <div className="mt-4"><DomainStop /></div>}
               </Card>

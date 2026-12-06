@@ -59,7 +59,7 @@ export default function DTGPage() {
           <p className="font-subheading text-lg md:text-xl text-white/70 max-w-2xl mb-8 tracking-wide">
             Direct-to-garment. Ink printed straight into the fabric fibres. Best for detailed artwork, photography, and designs that need photographic fidelity.
           </p>
-          <Link
+          <Link data-bm="primary"
             href="/quote?method=dtg"
             className="inline-flex items-center gap-2 px-8 py-4 bg-brand-red font-subheading font-semibold uppercase tracking-widest text-sm hover:bg-brand-red-dark transition-colors"
           >

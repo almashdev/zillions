@@ -24,7 +24,7 @@ export function AirwallexCard({ checkoutToken, token, total }: { checkoutToken: 
       <h2 id="card-h" className="font-display text-2xl tracking-widest mb-2">Pay by card</h2>
       <p className="font-body mb-4 text-sm text-brand-black/70">Your card details open in our payment partner&apos;s secure window when you press the button. Apple Pay and Google Pay work too.</p>
       <p className="font-body mb-3 text-sm text-brand-red" role="alert" hidden={!msg}>{msg}</p>
-      <button type="button" disabled={busy} aria-busy={busy} title={busy ? "Waiting for the payment window" : undefined} onClick={() => void pay()}
+      <button data-bm="primary" type="button" disabled={busy} aria-busy={busy} title={busy ? "Waiting for the payment window" : undefined} onClick={() => void pay()}
         className="h-12 px-6 bg-brand-red text-white font-subheading font-semibold uppercase tracking-widest text-sm hover:bg-brand-red-dark transition-colors duration-200 disabled:opacity-60">
         {busy ? "Paying" : `Pay ${total}`}
       </button>

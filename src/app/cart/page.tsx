@@ -29,7 +29,7 @@ export default function CartPage() {
             <p className="font-subheading text-xl uppercase tracking-wide text-brand-black/60 mb-6">
               Your cart is empty
             </p>
-            <Link
+            <Link data-bm="primary"
               href="/catalog"
               className="inline-flex items-center gap-2 px-8 py-4 bg-brand-red text-white font-subheading font-semibold uppercase tracking-widest text-sm hover:bg-brand-red-dark transition-colors"
             >
@@ -167,7 +167,7 @@ export default function CartPage() {
                   </div>
                 )}
 
-                <Link
+                <Link data-bm="primary"
                   href="/checkout"
                   className="mt-6 flex items-center justify-center gap-2 w-full py-4 bg-brand-red text-white font-subheading font-semibold uppercase tracking-widest text-sm hover:bg-brand-red-dark transition-colors"
                 >

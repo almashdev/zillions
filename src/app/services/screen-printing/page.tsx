@@ -56,7 +56,7 @@ export default function ScreenPrintingPage() {
           <p className="font-subheading text-lg md:text-xl text-white/70 max-w-2xl mb-8 tracking-wide">
             The gold standard for bulk custom apparel. Sharp edges, opaque colours, and a feel that lasts as long as the garment itself.
           </p>
-          <Link
+          <Link data-bm="primary"
             href="/quote?method=screen_print"
             className="inline-flex items-center gap-2 px-8 py-4 bg-brand-red font-subheading font-semibold uppercase tracking-widest text-sm hover:bg-brand-red-dark transition-colors"
           >

@@ -50,7 +50,7 @@ export default async function BugReports({ searchParams }: { searchParams: Promi
             <label className="flex flex-col gap-1">Status <select name="status" defaultValue={b.status} className="border border-brand-grey-dark p-2" data-guide="bug-report-status">{Object.entries(BUG_STATUS_LABEL).map(([k, l]) => <option key={k} value={k}>{l}</option>)}</select></label>
             <label className="flex flex-col gap-1">Notes <textarea name="note" defaultValue={b.admin_notes ?? ""} maxLength={8000} className="border border-brand-grey-dark p-2" /></label>
             <label className="flex flex-col gap-1">Fixed in <input name="fixed_in" maxLength={40} defaultValue={b.fixed_in ?? ""} className="border border-brand-grey-dark p-2" /></label>
-            <button type="submit" className="self-start h-11 px-4 font-subheading font-semibold uppercase tracking-widest text-xs bg-brand-red text-white hover:bg-brand-red-dark transition-colors duration-200" data-guide="bug-report-save">Save</button>
+            <button data-bm="sm" type="submit" className="self-start h-11 px-4 font-subheading font-semibold uppercase tracking-widest text-xs bg-brand-red text-white hover:bg-brand-red-dark transition-colors duration-200" data-guide="bug-report-save">Save</button>
           </form>
         </Card> : null}
       </>

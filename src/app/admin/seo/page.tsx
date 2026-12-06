@@ -22,7 +22,7 @@ export default async function AdminSeo({ searchParams }: { searchParams: Promise
   return (
     <>
       <PageHead title="Search" kicker="Admin" purpose="What Google shows and what people click, read once a day from Search Console. Changed pages are announced to other search engines through IndexNow.">
-        {l.status === "not_connected" ? (canConnect ? <a href="/admin/seo/connect" className="h-11 px-4 inline-flex items-center bg-brand-red text-white font-subheading font-semibold uppercase tracking-widest text-xs">Connect Google Search Console</a> : null)
+        {l.status === "not_connected" ? (canConnect ? <a data-bm="sm" href="/admin/seo/connect" className="h-11 px-4 inline-flex items-center bg-brand-red text-white font-subheading font-semibold uppercase tracking-widest text-xs">Connect Google Search Console</a> : null)
           : <Act action="gsc_disconnect" label="Disconnect" tone="plain" done="Disconnected." />}
       </PageHead>
       {why && <p role="status" className="ad-empty mb-4">{why}</p>}

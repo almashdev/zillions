@@ -170,7 +170,7 @@ export function Header() {
               </Link>
             )}
 
-            <Link
+            <Link data-bm="sm"
               href="/catalog"
               className="ml-2 px-5 py-2 bg-brand-red font-subheading text-sm font-semibold tracking-wide uppercase hover:bg-brand-red-dark transition-colors"
             >
@@ -318,7 +318,7 @@ export function Header() {
               </button>
             </div>
 
-            <Link
+            <Link data-bm="primary"
               href="/catalog"
               onClick={() => setMobileOpen(false)}
               className={cn(

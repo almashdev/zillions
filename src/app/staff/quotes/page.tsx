@@ -17,7 +17,7 @@ export default async function StaffQuotes({ searchParams }: { searchParams: Prom
     <>
       <Live topics={["quotes"]} />
       <PageHead title="Quotes" purpose="Quotes, newest first. Open a lead and press Make a quote, or start one here for someone who has not asked through the site. A quote nobody answers expires and its lead comes back to the list.">
-        {["admin", "sales", "support"].includes(staff.role) && <Link href="/staff/quotes/new" className="h-11 px-4 inline-flex items-center bg-brand-red text-white font-subheading font-semibold uppercase tracking-widest text-xs">New quote</Link>}
+        {["admin", "sales", "support"].includes(staff.role) && <Link data-bm="sm" href="/staff/quotes/new" className="h-11 px-4 inline-flex items-center bg-brand-red text-white font-subheading font-semibold uppercase tracking-widest text-xs">New quote</Link>}
       </PageHead>
       <nav aria-label="Quote status" className="flex flex-wrap gap-2 mb-4 font-subheading text-xs uppercase tracking-widest">
         {FILTERS.map((f) => <Link key={f} href={f ? `/staff/quotes?status=${f}` : "/staff/quotes"} aria-current={f === status ? "page" : undefined} className={`px-3 py-2 border ${f === status ? "bg-brand-black text-white border-brand-black" : "bg-white border-brand-grey-dark"}`}>{f || "All"}</Link>)}

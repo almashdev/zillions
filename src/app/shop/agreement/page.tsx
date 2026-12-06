@@ -18,7 +18,7 @@ export default async function ShopAgreement() {
       <Card title={signed ? "Signed" : "Ready to sign"} tone={signed ? undefined : "next"}>
         {signed ? <p className="font-body mb-3">Signed {dayClock(signed)}. The signed copy with its certificate is kept with your shop. Changed your rates? Sign again so the agreement shows them.</p>
           : <p className="font-body mb-3">Check your rates in Profile and rates first: they are written into the agreement.</p>}
-        <form action={shopAgreementAction}><button className="h-11 px-5 bg-brand-red text-white font-subheading font-semibold uppercase tracking-widest text-xs">{signed ? "Sign again" : "Read and sign"}</button></form>
+        <form action={shopAgreementAction}><button data-bm="sm" className="h-11 px-5 bg-brand-red text-white font-subheading font-semibold uppercase tracking-widest text-xs">{signed ? "Sign again" : "Read and sign"}</button></form>
       </Card>
     </>
   );

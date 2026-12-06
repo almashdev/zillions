@@ -26,7 +26,7 @@ export function ProofUpload({ orderId }: { orderId: string }) {
       <input type="hidden" name="order_id" value={orderId} />
       <label className="font-body text-sm">Proof file (PNG, JPEG or PDF, up to 25 MB)<br /><input type="file" name="file" accept="image/png,image/jpeg,application/pdf" className="mt-1 font-body text-sm" /></label>
       <label className="font-body text-sm">Note to the customer<br /><textarea name="note" maxLength={1000} className="h-20 w-full px-3 py-2 border border-brand-grey-dark font-body text-sm bg-white" /></label>
-      <div><button disabled={busy} title={busy ? 'One moment: this is still working.' : undefined} className="h-11 px-4 bg-brand-red text-white font-subheading font-semibold uppercase tracking-widest text-xs disabled:opacity-60">{busy ? "Sending" : "Send proof"}</button></div>
+      <div><button data-bm="sm" disabled={busy} title={busy ? 'One moment: this is still working.' : undefined} className="h-11 px-4 bg-brand-red text-white font-subheading font-semibold uppercase tracking-widest text-xs disabled:opacity-60">{busy ? "Sending" : "Send proof"}</button></div>
       {msg && <p role={msg.ok ? "status" : "alert"} className={`font-body text-sm ${msg.ok ? "text-green-800" : "text-brand-red"}`}>{msg.text}</p>}
     </form>
   );

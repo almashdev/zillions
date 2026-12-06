@@ -54,7 +54,7 @@ export function CookieBanner() {
           We use cookies to keep you signed in, save your cart, and remember your preferences.
           By continuing to use this site, you agree to our use of cookies.
         </p>
-        <button
+        <button data-bm="sm"
           onClick={accept}
           className="shrink-0 px-6 py-2.5 bg-brand-red text-white font-subheading font-semibold uppercase tracking-widest text-xs hover:bg-brand-red-dark transition-colors"
         >

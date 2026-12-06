@@ -16,7 +16,7 @@ export function PoForm({ token, step }: { token: string; step: "confirm" | "ship
       {step === "confirm" && <><label>Arrives at the shop on<br /><input type="date" name="expected_on" className={input} /></label><label>Your order number<br /><input name="provider_ref" className={input} /></label></>}
       {step === "shipped" && <><label>Carrier<br /><input name="carrier" className={input} /></label><label>Tracking number<br /><input name="tracking" required className={input} /></label></>}
       {step === "problem" && <label className="basis-full">What is the problem (for example, which size is out of stock)<br /><textarea name="note" className={`${input} w-full h-24 py-2`} maxLength={2000} /></label>}
-      <button disabled={pending} title={pending ? 'One moment: this is still working.' : undefined} className={`h-11 px-4 font-subheading font-semibold uppercase tracking-widest text-xs disabled:opacity-60 ${step === "problem" ? "border border-brand-black" : "bg-brand-red text-white"}`}>{pending ? "Saving" : label}</button>
+      <button data-bm="sm" disabled={pending} title={pending ? 'One moment: this is still working.' : undefined} className={`h-11 px-4 font-subheading font-semibold uppercase tracking-widest text-xs disabled:opacity-60 ${step === "problem" ? "border border-brand-black" : "bg-brand-red text-white"}`}>{pending ? "Saving" : label}</button>
       {state.message && <p role={state.ok ? "status" : "alert"} className={`basis-full ${state.ok ? "text-green-800" : "text-brand-red"}`}>{state.message}</p>}
     </form>
   );

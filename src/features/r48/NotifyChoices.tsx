@@ -31,7 +31,7 @@ export function NotifyChoices({ view, as, token }: { view: NotifyView; as: "toke
                     <td key={c} className="p-3 text-center">
                       {t.channels.includes(c)
                         ? <label className="inline-flex items-center justify-center min-h-11 min-w-11"><span className="sr-only">{t.label} by {CH[c]!.toLowerCase()}</span>
-                            <input type="checkbox" name={`t_${t.topic}_${c}`} defaultChecked={t.locked || t.on[c] !== false} disabled={t.locked} className="h-5 w-5 accent-[rgb(var(--brand-accent))]" /></label>
+                            <input type="checkbox" name={`t_${t.topic}_${c}`} defaultChecked={t.locked || t.on[c] !== false} disabled={t.locked} role="switch" className="switch" /></label>
                         : <span aria-hidden="true">&middot;</span>}
                     </td>
                   ))}
@@ -49,7 +49,7 @@ export function NotifyChoices({ view, as, token }: { view: NotifyView; as: "toke
         </fieldset>
         <fieldset className="min-w-0"><legend className="font-semibold mb-2">Quiet hours (Toronto time)</legend>
           <div className="flex flex-wrap items-center gap-3">
-            <label className="inline-flex items-center gap-2 min-h-11"><input type="checkbox" name="quiet_on" defaultChecked={view.profile.quiet_on} className="h-5 w-5 accent-[rgb(var(--brand-accent))]" />No texts or phone alerts</label>
+            <label className="inline-flex items-center gap-2 min-h-11"><input type="checkbox" name="quiet_on" defaultChecked={view.profile.quiet_on} role="switch" className="switch" />No texts or phone alerts</label>
             <label>from <input type="time" name="quiet_from" defaultValue={hhmm(view.profile.quiet_from)} className={input} /></label>
             <label>until <input type="time" name="quiet_until" defaultValue={hhmm(view.profile.quiet_until)} className={input} /></label>
           </div>
