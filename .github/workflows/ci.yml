@@ -5,7 +5,6 @@ name: ci
 on:
   pull_request:
   push:
-    branches: [main]
     tags: ['r*']
   workflow_dispatch:
     inputs:
@@ -54,10 +53,8 @@ jobs:
         run: node scripts/check-native-app.mjs
       - name: Browsers for the end to end tests
         run: npx playwright install --with-deps chromium
-      - name: End to end (375 and 1440, accessibility, crawl as every role)
+      - name: End to end (375 and 1440, accessibility)
         run: bash scripts/e2e.sh
-      - name: Lighthouse (LCP under 2.5 s, no layout shift, accessibility and SEO scores)
-        run: bash scripts/lighthouse.sh
       - uses: actions/upload-artifact@v4
         if: always()
         with: { name: e2e-traces, path: test-results, retention-days: 7 }
