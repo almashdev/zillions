@@ -39,7 +39,7 @@ export default async function AdminRewards() {
               <Act key={a.code} action="rewards_do" label="Save" tone="plain" fields={{ what: "action", code: a.code }} done="Saved.">
                 <span className="font-body text-sm basis-full">{a.label}</span>
                 <label className="font-body text-sm">Points<br /><input name="points" inputMode="numeric" defaultValue={a.points} className={`${input} w-24`} /></label>
-                <label className="font-body text-sm flex items-center gap-2 h-11"><input type="checkbox" name="on" value="true" defaultChecked={a.on_off} /> On</label>
+                <label className="font-body text-sm flex items-center gap-2 h-11"><input type="checkbox" role="switch" className="switch" name="on" value="true" defaultChecked={a.on_off} /> On</label>
               </Act>))}</div>
           </Card>
           <Card title="Add or take points">

@@ -13,6 +13,8 @@ import "@/features/motion/tokens.css";
 import "@/features/motion/motion.css";
 import "@/features/loader/loader.css";
 import "./globals.css";
+import "@almash/kit/ui/button-motion.css";
+import { ButtonMotion } from "@almash/kit/ui/button-motion";
 import { MotionRuntime } from "@/features/motion/react";
 import { RouteProgress } from "@/features/loader/RouteProgress";
 import { StaleGuard } from "@/lib/client-error/StaleGuard";
@@ -93,6 +95,7 @@ export default async function RootLayout({ children }: { children: React.ReactNo
           <CookieBanner />
         </TenantProvider>
         <MotionRuntime hooks={MOTION_HOOKS} />
+        <ButtonMotion />
       </body>
     </html>
   );

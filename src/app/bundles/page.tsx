@@ -148,7 +148,7 @@ export default async function BundlesPage() {
           <p className="font-subheading text-lg md:text-xl text-white/70 max-w-2xl mb-8 tracking-wide">
             Pre-configured bundles combine multiple apparel types into one order at a locked-in price. No math required.
           </p>
-          <Link
+          <Link data-bm="primary"
             href="/quote"
             className="inline-flex items-center gap-2 px-8 py-4 bg-brand-red font-subheading font-semibold uppercase tracking-widest text-sm hover:bg-brand-red-dark transition-colors"
           >
@@ -269,7 +269,7 @@ export default async function BundlesPage() {
             Need a different quantity, decoration method, or product mix? Use the quote form to configure exactly what you need. We price every order by hand.
           </p>
           <div className="flex flex-col sm:flex-row gap-4 justify-center">
-            <Link
+            <Link data-bm="primary"
               href="/quote"
               className="inline-flex items-center gap-2 px-8 py-4 bg-brand-red font-subheading font-semibold uppercase tracking-widest text-sm hover:bg-brand-red-dark transition-colors"
             >

@@ -61,7 +61,7 @@ export default async function StaffLead({ params }: { params: Promise<{ id: stri
             {quotes.length === 0 ? <p className="font-body text-sm mb-3">No quote yet.</p> : (
               <ul className="flex flex-col gap-2 font-body text-sm mb-3">{quotes.map((q) => <li key={q.id} className="flex flex-wrap items-center justify-between gap-2 border-t border-brand-grey-dark pt-2"><Link href={`/staff/quotes/${q.id}`} className="underline font-semibold">{q.number}</Link><span>{cad(q.subtotal_cents - q.discount_cents)}</span><Badge s={q.status} /></li>)}</ul>
             )}
-            {mayQuote && !openQuote && l.email && <Link href={`/staff/quotes/new?lead=${l.id}`} className="inline-flex items-center h-11 px-4 bg-brand-red text-white font-subheading font-semibold uppercase tracking-widest text-xs">Make a quote</Link>}
+            {mayQuote && !openQuote && l.email && <Link data-bm="sm" href={`/staff/quotes/new?lead=${l.id}`} className="inline-flex items-center h-11 px-4 bg-brand-red text-white font-subheading font-semibold uppercase tracking-widest text-xs">Make a quote</Link>}
             {mayQuote && !l.email && <p className="font-body text-sm">Add an email address to send a quote.</p>}
           </section>
           <TextBox staff={staff} kind="lead" id={l.id} hasPhone={!!l.phone} />

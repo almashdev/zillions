@@ -52,7 +52,7 @@ export default function Wheel({ prize, prizes, reduced, onReveal }: GameProps & 
         </svg>
       </div>
       <p className="font-body text-sm text-center min-h-5" aria-live="polite">{state === "spinning" ? "Spinning..." : state === "done" ? <>It stopped on <b>{prize}</b></> : ""}</p>
-      <button type="button" onClick={spin} disabled={state !== "idle"} className="h-12 px-8 bg-brand-red text-white font-subheading font-semibold uppercase tracking-widest text-sm disabled:opacity-60">Spin the wheel</button>
+      <button data-bm="primary" type="button" onClick={spin} disabled={state !== "idle"} className="h-12 px-8 bg-brand-red text-white font-subheading font-semibold uppercase tracking-widest text-sm disabled:opacity-60">Spin the wheel</button>
     </div>
   );
 }

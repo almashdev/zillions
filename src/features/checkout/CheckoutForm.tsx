@@ -66,7 +66,7 @@ export function CheckoutForm({ provinces }: { provinces: Array<{ code: string; n
     return (
       <div className="text-center py-16">
         <p className="font-subheading text-xl uppercase tracking-wide text-brand-black/60 mb-6">Your cart is empty</p>
-        <Link href="/catalog" className="inline-block px-8 py-4 bg-brand-red text-white font-subheading font-semibold uppercase tracking-widest text-sm hover:bg-brand-red-dark">Browse the catalogue</Link>
+        <Link data-bm="primary" href="/catalog" className="inline-block px-8 py-4 bg-brand-red text-white font-subheading font-semibold uppercase tracking-widest text-sm hover:bg-brand-red-dark">Browse the catalogue</Link>
       </div>
     );
   }
@@ -107,7 +107,7 @@ export function CheckoutForm({ provinces }: { provinces: Array<{ code: string; n
           <div className="flex justify-between font-semibold text-base border-t border-brand-grey-dark pt-2"><dt>Total (CAD)</dt><dd>{totals ? cad(totals.total_cents) : "..."}</dd></div>
         </dl>
         <Problems result={result} />
-        <button type="submit" disabled={busy || !totals} title={busy ? 'One moment: this is still working.' : !totals ? 'One moment: the totals are loading.' : undefined} className="h-12 bg-brand-red text-white font-subheading font-semibold uppercase tracking-widest text-sm hover:bg-brand-red-dark disabled:opacity-60">
+        <button data-bm="primary" type="submit" disabled={busy || !totals} title={busy ? 'One moment: this is still working.' : !totals ? 'One moment: the totals are loading.' : undefined} className="h-12 bg-brand-red text-white font-subheading font-semibold uppercase tracking-widest text-sm hover:bg-brand-red-dark disabled:opacity-60">
           {busy ? "Opening the payment page" : "Continue to payment"}
         </button>
         <p className="font-body text-xs text-brand-black/70">You pay on a secure page run by our payment provider. We never see your card number.</p>

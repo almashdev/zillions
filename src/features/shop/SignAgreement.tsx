@@ -28,7 +28,7 @@ export function SignAgreement({ token, content, signer, consentText, doneText = 
       <label className="flex gap-3 items-start font-body text-sm"><input type="checkbox" className="mt-1 h-5 w-5" checked={consent} onChange={(e) => setConsent(e.target.checked)} /><span>{consentText}</span></label>
       {msg && !msg.ok && <p role="alert" className="font-body text-sm text-brand-red">{msg.text}</p>}
       <div className="flex flex-wrap items-center gap-3">
-        <button type="submit" disabled={busy} title={busy ? 'One moment: this is still working.' : undefined} className="h-12 px-8 bg-brand-red text-white font-subheading font-semibold uppercase tracking-widest text-sm disabled:opacity-60">{busy ? "Sending" : "Sign the agreement"}</button>
+        <button data-bm="primary" type="submit" disabled={busy} title={busy ? 'One moment: this is still working.' : undefined} className="h-12 px-8 bg-brand-red text-white font-subheading font-semibold uppercase tracking-widest text-sm disabled:opacity-60">{busy ? "Sending" : "Sign the agreement"}</button>
         {missing.length > 0 && <p className="font-body text-sm text-brand-black/70">Still needed: {missing.join(", ")}.</p>}
       </div>
     </form>

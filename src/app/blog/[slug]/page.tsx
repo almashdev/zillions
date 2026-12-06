@@ -38,7 +38,7 @@ export default async function BlogPost({ params }: Props) {
         <aside className="mt-12 bg-brand-black text-white p-8">
           <h2 className="text-3xl mb-2">Ready to order?</h2>
           <p className="font-body text-white/80 mb-4">Browse the catalogue and get instant pricing on screen printing, embroidery, DTF and DTG.</p>
-          <Link href="/catalog" className="inline-flex h-12 items-center px-6 bg-brand-red text-white font-subheading font-semibold uppercase tracking-widest text-sm">Browse the catalogue</Link>
+          <Link data-bm="primary" href="/catalog" className="inline-flex h-12 items-center px-6 bg-brand-red text-white font-subheading font-semibold uppercase tracking-widest text-sm">Browse the catalogue</Link>
         </aside>
       </article>
     </StorefrontLayout>

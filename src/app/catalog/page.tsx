@@ -85,7 +85,7 @@ export default async function CatalogPage({ searchParams }: CatalogPageProps) {
             </h2>
             <nav className="flex flex-col gap-0.5">
               {PRODUCT_TYPES.map((t) => (
-                <a
+                <a data-bm="sm"
                   key={t.value}
                   href={link({ type: t.value })}
                   className={`block px-3 py-2 font-subheading text-sm font-semibold uppercase tracking-wide transition-colors ${
@@ -136,7 +136,7 @@ export default async function CatalogPage({ searchParams }: CatalogPageProps) {
                 {totalPages > 1 && (
                   <div className="flex justify-center gap-2 mt-10">
                     {Array.from({ length: totalPages }, (_, i) => i + 1).map((page) => (
-                      <a
+                      <a data-bm="sm"
                         key={page}
                         href={link({ page })}
                         className={`w-9 h-9 flex items-center justify-center font-subheading text-sm font-semibold transition-colors ${

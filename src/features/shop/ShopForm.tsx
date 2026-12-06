@@ -56,9 +56,9 @@ export function ShopForm({ action, v, admin = false, isNew = false }: { action: 
         <label>Ships to (provinces, empty for all Canada)<input name="service_provinces" defaultValue={(v.service_provinces ?? []).join(", ")} className={input} /></label>
       </fieldset>
       {admin && !isNew && <label>Staff of the shop who may sign in (emails)<textarea name="members" defaultValue={(v.members ?? []).filter((m) => m.role === "staff").map((m) => m.email).join(", ")} className={`${input} h-20 py-2`} /></label>}
-      {admin && !isNew && <label className="flex items-center gap-2"><input type="checkbox" name="is_test" defaultChecked={!!v.is_test} className="h-5 w-5" />Test shop: its emails go to the test inbox and it is never texted</label>}
+      {admin && !isNew && <label className="flex items-center gap-2"><input type="checkbox" name="is_test" defaultChecked={!!v.is_test} role="switch" className="switch" />Test shop: its emails go to the test inbox and it is never texted</label>}
       <div className="flex flex-wrap items-center gap-3">
-        <button disabled={pending} title={pending ? 'One moment: this is still working.' : undefined} className="h-11 px-5 bg-brand-red text-white font-subheading font-semibold uppercase tracking-widest text-xs disabled:opacity-60">{pending ? "Saving" : isNew ? "Add the shop" : "Save"}</button>
+        <button data-bm="sm" disabled={pending} title={pending ? 'One moment: this is still working.' : undefined} className="h-11 px-5 bg-brand-red text-white font-subheading font-semibold uppercase tracking-widest text-xs disabled:opacity-60">{pending ? "Saving" : isNew ? "Add the shop" : "Save"}</button>
         {state.message && <p role={state.ok ? "status" : "alert"} className={state.ok ? "text-green-800" : "text-brand-red"}>{state.message}</p>}
       </div>
     </form>

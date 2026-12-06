@@ -23,7 +23,7 @@ export default async function BreakGlass({ searchParams }: { searchParams: Promi
         {why && <p role="alert" className="font-body text-sm text-brand-red">{why}</p>}
         <label className="block"><span className="block label-red mb-1">Password</span><input className={input} type="password" name="password" autoComplete="current-password" required /></label>
         <label className="block"><span className="block label-red mb-1">Code from your authenticator app</span><input className={input} name="code" inputMode="numeric" autoComplete="one-time-code" pattern="[0-9 ]{6,8}" required /></label>
-        <button className="h-12 bg-brand-red text-white font-subheading font-semibold uppercase tracking-widest text-sm">Sign in</button>
+        <button data-bm="primary" className="h-12 bg-brand-red text-white font-subheading font-semibold uppercase tracking-widest text-sm">Sign in</button>
       </form>
     </main>
   );

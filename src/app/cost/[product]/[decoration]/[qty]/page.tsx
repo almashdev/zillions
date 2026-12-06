@@ -71,7 +71,7 @@ export default async function CostPage({ params }: Props) {
           <li>Sales tax is added at checkout for the province you ship to.</li>
         </ul>
         <p className="mt-8 flex flex-wrap gap-3">
-          <a href={`/catalog?type=${p.type}`} className="inline-flex h-12 items-center px-6 bg-brand-red text-white font-subheading font-semibold uppercase tracking-widest text-sm hover:bg-brand-red-dark">Design your {p.plural}</a>
+          <a data-bm="primary" href={`/catalog?type=${p.type}`} className="inline-flex h-12 items-center px-6 bg-brand-red text-white font-subheading font-semibold uppercase tracking-widest text-sm hover:bg-brand-red-dark">Design your {p.plural}</a>
           <a href={`/quote?product=${p.type}`} className="inline-flex h-12 items-center px-6 border border-brand-black font-subheading font-semibold uppercase tracking-widest text-sm hover:border-brand-red hover:text-brand-red">Get a quote for {qty} {p.plural}</a>
         </p>
         <Faq items={faqs} />

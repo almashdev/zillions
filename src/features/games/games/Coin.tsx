@@ -31,7 +31,7 @@ export default function Coin({ prize, reduced, onReveal }: GameProps) {
         {side ? <>It landed on {side}. {side === call ? "Good call." : "Not this time, but you still win."} Your prize: <strong>{prize}</strong>.</> : call ? `You called ${call}. Flipping.` : "Call it: heads or tails?"}
       </p>
       <div className="flex gap-3">
-        <button type="button" onClick={() => flip("heads")} disabled={call !== null} className={`${button} bg-brand-red text-white`}>Heads</button>
+        <button data-bm="primary" type="button" onClick={() => flip("heads")} disabled={call !== null} className={`${button} bg-brand-red text-white`}>Heads</button>
         <button type="button" onClick={() => flip("tails")} disabled={call !== null} className={`${button} border border-brand-black`}>Tails</button>
       </div>
     </div>

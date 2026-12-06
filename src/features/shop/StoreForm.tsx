@@ -26,7 +26,7 @@ export function StoreForm({ v, isNew, defaultMarkup, maxMarkup, root }: { v: Sto
         <label className="sm:col-span-2">Your own domain (optional, like shop.yourname.com)<input name="custom_domain" defaultValue={v.custom_domain ?? ""} className={input} /></label>
       </div>
       <div className="flex flex-wrap items-center gap-3">
-        <button disabled={pending} title={pending ? 'One moment: this is still working.' : undefined} className="h-11 px-5 bg-brand-red text-white font-subheading font-semibold uppercase tracking-widest text-xs disabled:opacity-60">{pending ? "Saving" : isNew ? "Open my store" : "Save the store"}</button>
+        <button data-bm="sm" disabled={pending} title={pending ? 'One moment: this is still working.' : undefined} className="h-11 px-5 bg-brand-red text-white font-subheading font-semibold uppercase tracking-widest text-xs disabled:opacity-60">{pending ? "Saving" : isNew ? "Open my store" : "Save the store"}</button>
         {state.message && <p role={state.ok ? "status" : "alert"} className={state.ok ? "text-green-800" : "text-brand-red"}>{state.message}</p>}
       </div>
     </form>

@@ -31,7 +31,7 @@ export function FamilyPage({ page: d }: { page: SeoPage }) {
             {s.ul && <ul className="font-body list-disc pl-5 flex flex-col gap-1">{s.ul.map((t) => <li key={t}>{t}</li>)}</ul>}
           </section>
         ))}
-        <p className="mt-8"><a href={d.cta.href} className="inline-flex h-12 items-center px-6 bg-brand-red text-white font-subheading font-semibold uppercase tracking-widest text-sm hover:bg-brand-red-dark">{d.cta.label}</a></p>
+        <p className="mt-8"><a data-bm="primary" href={d.cta.href} className="inline-flex h-12 items-center px-6 bg-brand-red text-white font-subheading font-semibold uppercase tracking-widest text-sm hover:bg-brand-red-dark">{d.cta.label}</a></p>
         <Faq items={d.faqs} />
         {d.links.map((g) => <LinkList key={g.title} title={g.title} links={g.links} />)}
       </article>

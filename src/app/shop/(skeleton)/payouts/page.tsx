@@ -28,7 +28,7 @@ export default async function ShopPayouts({ searchParams }: { searchParams: Prom
       {manual ? <Card title="How you are paid"><p className="font-body" data-testid="payout-manual">By Interac e-Transfer to your shop email, after the hold days. Nothing to set up.</p></Card> :
       <Card title="Payout account" tone={ready ? undefined : "next"}>
         <p className="font-body mb-3">{ready ? "Ready. Payments go to your payout account." : home.payout_account ? `Almost there: ${home.payout_account.currently_due.length || "a few"} detail(s) still needed.` : "Not set up yet. Payments wait until it is."}</p>
-        <form action={shopPayoutAction}><button className="h-11 px-5 bg-brand-red text-white font-subheading font-semibold uppercase tracking-widest text-xs">{ready ? "Update payout details" : "Set up payouts"}</button></form>
+        <form action={shopPayoutAction}><button data-bm="sm" className="h-11 px-5 bg-brand-red text-white font-subheading font-semibold uppercase tracking-widest text-xs">{ready ? "Update payout details" : "Set up payouts"}</button></form>
       </Card>}
       <div role="region" aria-label="Payments" tabIndex={0} className="overflow-x-auto bg-white border border-brand-grey-dark mt-6">
         <table className="w-full font-body text-sm"><caption className="sr-only">Payments, newest first</caption>
