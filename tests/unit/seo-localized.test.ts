@@ -18,12 +18,12 @@ const sample = Array.from({ length: 4000 }, () => {
 
 describe("place, use-case and synonym pages (REQ-028)", () => {
   test("the place tables hold every country, state and city of the data", () => {
-    expect(idx.countries.length).toBe(250); expect(idx.regions.length).toBeGreaterThan(5000); expect(idx.all.length).toBeGreaterThan(170000); expect(idx.served.size).toBeLessThan(1000);
+    expect(idx.countries.length).toBe(250); expect(idx.regions.length).toBeGreaterThan(5000); expect(idx.all.length).toBeGreaterThan(170000); expect(idx.served.size).toBeLessThan(5000);
     expect(idx.bySlug.get("toronto-on-ca")?.regionName).toBe("Ontario"); expect(idx.bySlug.get("ontario-ca")?.kind).toBe("region");
   });
-  test("neighbourhoods are places under their city, are no longer served (REQ-084), and redirect to a served parent", () => {
+  test("a neighbourhood without a census population is not served (REQ-084), and redirects to a served parent", () => {
     const n = idx.all.filter((p) => p.kind === "neighbourhood"); expect(n.length).toBeGreaterThan(25000); expect(n.filter((p) => p.cc === "CA").length).toBeGreaterThan(1500);
-    const hood = n.find((p) => p.cc === "CA" && p.pop)!; expect(idx.core).not.toContain(hood); expect(resolveFull(`/brands/gildan/hoodies/embroidery/in/${hood.slug}`)).toBeNull();
+    const hood = n.find((p) => p.cc !== "CA" && p.cc !== "US")!; expect(idx.core).not.toContain(hood); expect(resolveFull(`/brands/gildan/hoodies/embroidery/in/${hood.slug}`)).toBeNull();
     const to = retiredTo(hood.slug); expect(to).toBeTruthy(); expect(idx.served.has(to!)).toBe(true); expect(retiredTo("toronto-on-ca")).toBeNull(); expect(retiredTo("nowhere")).toBeNull();
     expect(retiredPath("brands", ["gildan", "hoodies", "in", hood.slug])).toBe(`/brands/gildan/hoodies/in/${to}`); expect(retiredPath("in", [hood.slug])).toBe(`/in/${to}`);
   });
@@ -70,5 +70,5 @@ describe("place, use-case and synonym pages (REQ-028)", () => {
     for (const i of [0, 1, 777, coreCount() - 1, Math.floor(coreCount() / 2)]) { const r = resolveFull(coreUrl(i)); expect(r, coreUrl(i)).not.toBeNull(); expect(r!.index, coreUrl(i)).toBe(true); }
     expect(forPaths().length).toBeGreaterThan(100);
   });
-  test("the grammar addresses billions of pages", () => { const a = addressable(); expect(a.total).toBeGreaterThan(300_000_000); expect(a.total).toBeLessThan(1_000_000_000); console.log("addressable", a); });
+  test("the grammar addresses billions of pages", () => { const a = addressable(); expect(a.total).toBeGreaterThan(2_000_000_000); expect(a.total).toBeLessThan(5_000_000_000); console.log("addressable", a); });
 });
