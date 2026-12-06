@@ -19,7 +19,7 @@ export function FamilyPage({ page: d }: { page: SeoPage }) {
         <h1 className="font-display text-4xl sm:text-5xl tracking-widest mb-4">{d.h1}</h1>
         <p className="font-body text-lg mb-6">{d.lead}</p>
         <VizBoard sections={[
-          ...(d.prices ? [priceSection("price", "Prices by quantity", d.prices.rows, d.prices.caption)] : []),
+          ...(d.prices ? [{ ...priceSection("price", "Prices by quantity", d.prices.rows, d.prices.caption), ...(board?.sections.some((x) => x.id === "price-breaks") ? { chart: undefined } : {}) }] : []),
           ...(d.grid ? [gridSection("compare", d.grid)] : []),
           ...(board?.sections ?? []),
           ...d.sections.map((x, i) => textSection(`s${i}`, x))
