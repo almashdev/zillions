@@ -10,12 +10,12 @@ import { TenantProvider } from "@/features/providers/TenantProvider";
 import { CurrencyProvider } from "@/lib/currency/context";
 import { CookieBanner } from "@/features/layout/CookieBanner";
 import "@/features/motion/tokens.css";
-import "@/features/motion/motion.css";
-import "@/features/loader/loader.css";
+import "@almash/kit/motion/motion.css";
+import "@almash/kit/loader/loader.css";
 import "./globals.css";
 import "@almash/kit/ui/button-motion.css";
 import { ButtonMotion } from "@almash/kit/ui/button-motion";
-import { MotionRuntime } from "@/features/motion/react";
+import { MotionRuntime } from "@almash/kit/motion";
 import { RouteProgress } from "@/features/loader/RouteProgress";
 import { StaleGuard } from "@/lib/client-error/StaleGuard";
 import { DomGuard } from "@/lib/client-error/DomGuard";
@@ -45,7 +45,7 @@ const barlow = localFont({
   variable: "--font-barlow", display: "swap",
 });
 
-// the portals' figures and save statuses for the motion kit (src/features/motion)
+// the portals' figures and save statuses for the motion kit (@almash/kit/motion)
 const MOTION_HOOKS = { counters: "[data-stat]", statuses: "[data-saved]" };
 
 export const viewport: Viewport = {
