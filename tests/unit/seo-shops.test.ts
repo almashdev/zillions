@@ -8,6 +8,7 @@ import { customerBoard, kitRef, priceBreaks, turnaround, planCard } from "@/lib/
 import { priceAt } from "@/lib/seo-pages";
 import { methodBySlug } from "@/lib/seo/methods";
 import { placeBySlug, placeIndex } from "@/lib/seo/places";
+import { resolveFull } from "@/lib/seo/localized";
 import { USE_CASES } from "@/lib/seo/usecases";
 import { QTY_BANDS } from "@/lib/site-seo";
 
@@ -69,6 +70,7 @@ describe("customer data cards (REQ-082, section I)", () => {
   test("turnaround, use case and place cards carry real text; place cards stay hidden until the kit holds a dataset", () => {
     expect(turnaround(toronto)!.timeline!.length).toBe(3); expect(planCard(USE_CASES[0])!.table!.rows.length).toBe(USE_CASES[0]!.tips.length); expect(planCard(undefined)).toBeNull();
     const b = customerBoard({ method: methodBySlug("embroidery"), use: USE_CASES[0], place: toronto });
+    expect(resolveFull("/decoration/embroidery/for/corporate-merch/in/toronto-on-ca")!.page.boardIn?.place?.slug).toBe("toronto-on-ca");
     expect(b.sections.map((s) => s.id)).toEqual(["method-facts", "fabric-fit", "use-case", "turnaround", "nearby"]);
     expect(DASH.test(JSON.stringify(b))).toBe(false); expect(kitRef(toronto).slug).toBe("canada-ontario-toronto");
   });

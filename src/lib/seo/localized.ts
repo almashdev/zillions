@@ -15,7 +15,7 @@ import { BRANDS } from "./brands";
 import { familyPaths, resolvePath, type SeoPage } from "./families";
 import { placeBySlug, placeIndex, placeLabel, shipsTo, type Place } from "./places";
 import { USE_CASES, ucBySlug, type UseCase } from "./usecases";
-import { customerBoard } from "./data-blocks";
+
 
 const slugify = (s: string) => s.toLowerCase().replace(/[^a-z0-9]+/g, "-").replace(/^-+|-+$/g, "");
 const cap = (s: string) => s.charAt(0).toUpperCase() + s.slice(1);
@@ -152,7 +152,7 @@ const CORE = (): Set<string> => (coreSet ??= new Set(placeIndex().core.map((p) =
 
 export function resolveFull(path: string): Resolved | null {
   const segs = path.replace(/^\/+|\/+$/g, "").split("/").filter(Boolean); if (segs.length === 0) return null;
-  if (segs[0] === "in") { const p = segs.length === 2 ? placeBySlug(segs[1]!) : null; return p ? { page: { ...placePage(p), board: customerBoard({ place: p }) }, index: CORE().has(p.slug) } : null; }
+  if (segs[0] === "in") { const p = segs.length === 2 ? placeBySlug(segs[1]!) : null; return p ? { page: { ...placePage(p), boardIn: { place: p } }, index: CORE().has(p.slug) } : null; }
   let placeSlug: string | null = null, ucSlug: string | null = null;
   const inAt = segs.lastIndexOf("in"); if (inAt >= 1 && inAt === segs.length - 2) { placeSlug = segs[inAt + 1]!; segs.length = inAt; }
   const forAt = segs.lastIndexOf("for"); if (forAt >= 1 && forAt === segs.length - 2) { ucSlug = segs[forAt + 1]!; segs.length = forAt; }
@@ -171,7 +171,7 @@ export function resolveFull(path: string): Resolved | null {
     page = withUseCase(page, u, `${aliasPath}/for/${u.slug}`);
   }
   if (place) page = withPlace(page, place, `${page.path}/in/${place.slug}`);
-  page = { ...page, board: customerBoard({ prices: page.prices?.rows, method: canon.map((s) => methodBySlug(s)).find((x) => !!x), use: u ?? undefined, place: place ?? undefined }) };
+  page = { ...page, boardIn: ({ prices: page.prices?.rows, method: canon.map((s) => methodBySlug(s)).find((x) => !!x), use: u ?? undefined, place: place ?? undefined }) };
   const index = !alias && !u && (!place || CORE().has(place.slug));
   return { page, index };
 }

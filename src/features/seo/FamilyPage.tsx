@@ -5,9 +5,11 @@ import { StorefrontLayout } from "@/features/layout/StorefrontLayout";
 import { JsonLd, Crumbs } from "@/features/seo/JsonLd";
 import { Faq, LinkList, PriceTable } from "@/features/seo/PriceTable";
 import type { SeoPage } from "@/lib/seo/families";
+import { customerBoard } from "@/lib/seo/data-blocks";
 
 /** Renders one programmatic SEO page (brands, decoration, placement, compare) from its data (REQ-028). */
 export function FamilyPage({ page: d }: { page: SeoPage }) {
+  const board = d.boardIn ? customerBoard(d.boardIn) : null;
   const trail = d.trail.map(([n, p]) => (p ? ([n, p] as const) : ([n] as const)));
   return (
     <StorefrontLayout>
@@ -26,7 +28,7 @@ export function FamilyPage({ page: d }: { page: SeoPage }) {
             </table>
           </div>
         )}
-        {d.board?.sections.length ? <div className="mt-10"><VizBoard sections={d.board.sections} />{d.board.sources.length ? <p className="font-body text-xs mt-3">Sources: {d.board.sources.map((x) => x.name).join("; ")}.</p> : null}</div> : null}
+        {board?.sections.length ? <div className="mt-10"><VizBoard sections={board.sections} />{board.sources.length ? <p className="font-body text-xs mt-3">Sources: {board.sources.map((x) => x.name).join("; ")}.</p> : null}</div> : null}
         {d.sections.map((s) => (
           <section key={s.h}>
             <h2 className="text-3xl mt-10 mb-3">{s.h}</h2>
