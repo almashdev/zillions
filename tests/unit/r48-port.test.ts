@@ -111,7 +111,7 @@ describe("design rules", () => {
     expect(read("src/app/staff/break-glass/page.tsx")).toMatch(/name="code"[^>]*autoComplete="one-time-code"|autoComplete="one-time-code"[^>]*name="code"/);
   });
   test("borders of the new components use alpha colours", () => {
-    for (const f of ["src/features/loader/loader.css"]) expect(read(f), f).not.toMatch(/border(-top)?:\s*1px solid #/);
+    expect(read("src/features/motion/tokens.css")).toMatch(/--bl-line:\s*rgb\(/);
   });
 });
 
