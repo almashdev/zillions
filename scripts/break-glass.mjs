@@ -9,7 +9,7 @@
 import { spawnSync } from 'node:child_process';
 import { createInterface } from 'node:readline';
 import { hashPassword, MIN_PASSWORD } from '../src/lib/break-glass.ts';
-import { newSecret, otpauthUri } from '../packages/kit/src/auth/totp.ts';
+import { newSecret, otpauthUri } from '@almash/kit/src/auth/totp.ts';
 
 const [cmd, ...flags] = process.argv.slice(2);
 const dry = flags.includes('--dry-run');

@@ -9,7 +9,7 @@
 import { spawn } from 'node:child_process';
 import { createServer } from 'node:http';
 import { cpSync, existsSync, writeFileSync } from 'node:fs';
-import { FakeHub } from '../packages/kit/src/sso/fake-hub.ts';
+import { FakeHub } from '@almash/kit/src/sso/fake-hub.ts';
 
 const PORT = Number(process.env.PORT ?? 3102);
 const BASE = `http://127.0.0.1:${PORT}`;

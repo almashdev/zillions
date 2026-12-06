@@ -99,7 +99,7 @@ export interface Buyer { name: string; email: string; phone?: string; address: {
  *  with its keys (src/server/airwallex.ts); off: the order page shows Interac e-Transfer steps. */
 export function checkoutProvider(): CardProvider {
   const p = cardProvider({ PAYMENTS_PROVIDER: env.paymentsProvider, AIRWALLEX_CLIENT_ID: process.env.AIRWALLEX_CLIENT_ID, AIRWALLEX_API_KEY: process.env.AIRWALLEX_API_KEY, ALMASH_ENV: process.env.APP_ENV === 'production' ? 'production' : process.env.APP_ENV });
-  return p === 'airwallex' ? (airwallexOnly() ? 'airwallex' : 'off') : p === 'fake' && !env.paymentsFake ? 'off' : p === 'helcim' ? 'off' : p;
+  return p === 'airwallex' ? (airwallexOnly() ? 'airwallex' : 'off') : p === 'fake' && !env.paymentsFake ? 'off' : p;
 }
 
 /** Create the order, then the hosted payment page. Returns where to send the browser. */
