@@ -25,7 +25,7 @@ export const deck: Deck = {
       "Customer account with every order; staff portal for leads, quotes, orders, customers and visitors."
     ] },
     { kind: "figures", title: "Catalogue and reach", figures: [
-      { label: "Products available from the supplier catalogue", value: "900+ (live count once the supplier feed is connected)", source: "docs/handoff/START_HERE.md (SanMar Canada catalogue)" },
+      { label: "Products available from the supplier catalogue", value: "Counted live once the supplier feed is connected", source: "docs/handoff/START_HERE.md (SanMar Canada catalogue)" },
       { label: "Ontario municipalities behind the place pages", value: "444", source: "docs/releases/r2.md, part 3 (the province's official list)" }
     ] },
     { kind: "points", title: "How it makes money", points: [
