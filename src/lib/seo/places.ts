@@ -24,7 +24,7 @@ const tidy = (s: string) => s.replace(/[\u2013\u2014]/g, "-");
 const rows = (file: string) => readFileSync(join(dir(), file), "utf8").split("\n").filter(Boolean).map((l) => tidy(l).split("\t"));
 
 export interface PlaceIndex {
-  all: Place[]; bySlug: Map<string, Place>; countries: Place[]; regions: Place[]; core: Place[];
+  all: Place[]; bySlug: Map<string, Place>; countries: Place[]; regions: Place[]; core: Place[]; served: Set<string>;
   nearby(p: Place, n?: number): Place[]; children(p: Place, n?: number): Place[];
 }
 let cache: PlaceIndex | null = null;
@@ -68,20 +68,31 @@ export function placeIndex(): PlaceIndex {
   for (const p of all) if ((p.kind === "city" || p.kind === "neighbourhood") && p.lat !== null && p.lng !== null) { const k = cell(p.lat, p.lng); (grid.get(k) ?? grid.set(k, []).get(k)!).push(p); }
   const byParent = new Map<string, Place[]>(); for (const p of all) if (p.parent) (byParent.get(p.parent) ?? byParent.set(p.parent, []).get(p.parent)!).push(p);
   const idx: PlaceIndex = {
-    all, bySlug, countries, regions: regionPlace,
+    all, bySlug, countries, regions: regionPlace, served: new Set<string>(),
     // the indexed core: Canada, its provinces and territories, Ontario's municipalities, the United States, its states and its largest cities, and Canadian neighbourhoods that have a 2021 census population
-    core: [bySlug.get("canada")!, bySlug.get("united-states")!, ...regionPlace.filter((r) => r.cc === "CA" || r.cc === "US"), ...all.filter((p) => p.kind === "city" && p.cc === "CA" && p.regionCode === "ON" && p.slug.endsWith("-on-ca") && ontario.bySlug(p.slug.slice(0, -6))), ...US_MAJOR.map((c) => { const [n, st] = c.split("|"); return all.find((p) => p.kind === "city" && p.cc === "US" && p.regionCode === st && p.name === n); }).filter((p): p is Place => !!p), ...all.filter((p) => p.kind === "neighbourhood" && p.cc === "CA" && p.pop)],
+    core: [bySlug.get("canada")!, bySlug.get("united-states")!, ...regionPlace.filter((r) => r.cc === "CA" || r.cc === "US"), ...all.filter((p) => p.kind === "city" && p.cc === "CA" && p.regionCode === "ON" && p.slug.endsWith("-on-ca") && ontario.bySlug(p.slug.slice(0, -6))), ...US_MAJOR.map((c) => { const [n, st] = c.split("|"); return all.find((p) => p.kind === "city" && p.cc === "US" && p.regionCode === st && p.name === n); }).filter((p): p is Place => !!p)],
     nearby(p, n = 8) {
       if (p.lat === null || p.lng === null) return [];
       const [cy, cx] = [Math.floor(p.lat * 2), Math.floor(p.lng * 2)]; const found: Array<[number, Place]> = [];
       for (let dy = -1; dy <= 1; dy++) for (let dx = -1; dx <= 1; dx++) for (const q of grid.get(`${cy + dy},${cx + dx}`) ?? []) if (q !== p) found.push([(q.lat! - p.lat) ** 2 + ((q.lng! - p.lng) * Math.cos(p.lat * Math.PI / 180)) ** 2, q]);
-      return found.sort((a, b) => a[0] - b[0] || a[1].id - b[1].id).slice(0, n).map(([, q]) => q);
+      return found.filter(([, q]) => idx.served.has(q.slug)).sort((a, b) => a[0] - b[0] || a[1].id - b[1].id).slice(0, n).map(([, q]) => q);
     },
-    children(p, n = 12) { return (byParent.get(p.slug) ?? []).slice(0, n); }
+    children(p, n = 12) { return (byParent.get(p.slug) ?? []).filter((q) => idx.served.has(q.slug)).slice(0, n); }
   };
+  // REQ-084 (Abbas Dec 6: "there's no point in having more than 1 billion pages per business", "do it strategically"): the served places are the
+  // indexed core (Canada, the States, their provinces and states, Ontario's municipalities, the largest US cities) and every country, 883 places. A smaller
+  // place (a neighbourhood, a town, a foreign region) answers with a permanent redirect to its nearest served parent, so no live address ends in an error.
+  for (const p of [...idx.core, ...idx.countries]) idx.served.add(p.slug);
   return (cache = idx);
 }
-export const placeBySlug = (s: string) => placeIndex().bySlug.get(s) ?? null;
+export const placeBySlug = (s: string) => { const p = placeIndex().bySlug.get(s) ?? null; return p && placeIndex().served.has(p.slug) ? p : null; };
+/** The slug of the nearest served parent of a place that is no longer served, or null when the slug is unknown or still served. */
+export function retiredTo(slug: string): string | null {
+  const idx = placeIndex(); let p = idx.bySlug.get(slug) ?? null; if (!p || idx.served.has(p.slug)) return null;
+  while (p && !idx.served.has(p.slug)) p = p.parent ? idx.bySlug.get(p.parent) ?? null : null;
+  if (p) return p.slug;
+  const o = idx.bySlug.get(slug)!; return idx.countries.find((c) => c.cc === o.cc)?.slug ?? null;
+}
 /** The label of a place in running text: "Toronto, Ontario", "Ontario, Canada", "Canada". */
 export const placeLabel = (p: Place) => (p.kind === "country" ? p.name : p.kind === "region" ? `${p.name}, ${p.country}` : `${p.name}, ${p.regionName || p.country}`);
 export const shipsTo = (p: Place) => SHIPS_TO.has(p.cc);

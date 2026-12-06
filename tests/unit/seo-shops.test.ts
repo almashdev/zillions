@@ -46,7 +46,7 @@ describe("print shop pages (REQ-082)", () => {
     const pl = localPlaces((s) => s === toronto.slug); expect(pl.map((p) => p.slug)).toEqual([toronto.slug]);
     expect(coreCount(pl)).toBe(36); expect(coreFiles(pl)).toBe(1); expect(new Set(Array.from({ length: 36 }, (_, i) => coreUrl(pl, i))).size).toBe(36);
     expect(coreCount(localPlaces(() => false))).toBe(0);
-    expect(addressable()).toBe(36 * (1 + placeIndex().all.length)); expect(addressable()).toBeGreaterThan(5_000_000);
+    expect(addressable()).toBe(36 * (1 + placeIndex().served.size)); expect(addressable()).toBeGreaterThan(20_000);
   });
   test("a shop page links only to shop pages, the signup and legal pages, and names no customer-side page", () => {
     for (const m of SHOP_METHODS) for (const a of ANGLES) {
