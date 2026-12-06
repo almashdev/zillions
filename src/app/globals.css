@@ -1,4 +1,5 @@
 @import '@almash/kit/src/fx/motion.css';
+@import '@almash/kit/site-menu/site-menu.css';
 @tailwind base;
 @tailwind components;
 @tailwind utilities;
