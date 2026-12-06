@@ -3,7 +3,8 @@ import Link from "next/link";
 import { notFound } from "next/navigation";
 import { StorefrontLayout } from "@/features/layout/StorefrontLayout";
 import { JsonLd, Crumbs } from "@/features/seo/JsonLd";
-import { LinkList } from "@/features/seo/PriceTable";
+import { linkSection } from "@/features/seo/viz";
+import { VizBoard } from "@almash/kit/seo-viz";
 import { call } from "@/server/db";
 import { siteData } from "@/server/settings";
 import { dynamicMeta } from "@/lib/pages";
@@ -36,13 +37,20 @@ export default async function ShippingPlace({ params }: Props) {
       <div className="max-w-4xl mx-auto px-4 sm:px-6 lg:px-8 py-10">
         <Crumbs trail={trail} />
         <h1 className="font-display text-5xl tracking-widest mb-4">Shipping to {place.name}</h1>
-        <ul className="font-body text-lg list-disc pl-5 flex flex-col gap-1 mb-8">
-          <li>Shipping to {place.name}, {place.province_name}: {money(s.flat)} flat per order, free on orders of {money(s.freeFrom)} or more.</li>
-          <li>Sales tax: {place.tax_rate_bps / 100}%.</li>
-          {speedDays().map((d) => <li key={d.tier}>{d.label} production: {d.days[0]} to {d.days[1]} business days{place.carrier ? `, then ${place.carrier.days_min} to ${place.carrier.days_max} business days with ${place.carrier.carrier}` : ""}.</li>)}
-          {place.orders_12m >= 3 && <li>{place.orders_12m} orders shipped to {place.name} in the last 12 months.</li>}
-        </ul>
-        {ok && <LinkList title={`Custom merch shipped to ${place.name}`} links={PRODUCT_TYPES.map((p) => ({ href: `/custom/${p.slug}/${place.slug}`, label: `Custom ${p.plural} in ${place.name}` }))} />}
+        <VizBoard sections={[
+          { id: "ship", heading: `Shipping to ${place.name}`, icon: "truck",
+            paras: [`Shipping to ${place.name}, ${place.province_name}: ${money(s.flat)} flat per order, free on orders of ${money(s.freeFrom)} or more.`, `Sales tax: ${place.tax_rate_bps / 100}%.`,
+              ...speedDays().map((d) => `${d.label} production: ${d.days[0]} to ${d.days[1]} business days${place.carrier ? `, then ${place.carrier.days_min} to ${place.carrier.days_max} business days with ${place.carrier.carrier}` : ""}.`),
+              ...(place.orders_12m >= 3 ? [`${place.orders_12m} orders shipped to ${place.name} in the last 12 months.`] : [])],
+            stats: [
+              { value: money(s.flat), unit: "flat", label: `Free from ${money(s.freeFrom)}`, key: true, icon: "truck" },
+              { value: `${place.tax_rate_bps / 100}%`, label: `Sales tax in ${place.province_name}`, key: true, icon: "receipt" },
+              ...(place.carrier ? [{ value: `${place.carrier.days_min} to ${place.carrier.days_max}`, unit: "days", label: `Delivery with ${place.carrier.carrier}`, key: true, icon: "plane" }] : []),
+              ...speedDays().map((d) => ({ value: `${d.days[0]} to ${d.days[1]}`, unit: "days", label: `${d.label} production`, icon: "clock" })),
+              ...(place.orders_12m >= 3 ? [{ value: String(place.orders_12m), label: "Orders shipped here in 12 months", icon: "box" }] : [])
+            ] },
+          ...(ok ? [linkSection("custom", `Custom merch shipped to ${place.name}`, PRODUCT_TYPES.map((p) => ({ href: `/custom/${p.slug}/${place.slug}`, label: `Custom ${p.plural} in ${place.name}` })))] : [])
+        ]} />
         <p className="mt-8"><Link href="/shipping" className="underline underline-offset-2 hover:text-brand-red">Shipping across Canada</Link></p>
       </div>
     </StorefrontLayout>

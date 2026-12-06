@@ -4,7 +4,8 @@ import { faq as faqLd, service as serviceLd } from "@almash/kit/seo";
 import { StorefrontLayout } from "@/features/layout/StorefrontLayout";
 import { ProductCard } from "@/features/catalog/ProductCard";
 import { JsonLd, Crumbs } from "@/features/seo/JsonLd";
-import { Faq, LinkList, PriceTable } from "@/features/seo/PriceTable";
+import { linkSection, priceSection } from "@/features/seo/viz";
+import { VizBoard, VizFaq } from "@almash/kit/seo-viz";
 import { call } from "@/server/db";
 import { siteData } from "@/server/settings";
 import { dynamicMeta } from "@/lib/pages";
@@ -49,23 +50,14 @@ export default async function CustomProduct({ params }: Props) {
         <Crumbs trail={trail} />
         <h1 className="font-display text-5xl tracking-widest mb-4">Custom {p.plural}</h1>
         <p className="font-body text-lg mb-6">Add your logo or artwork to {p.plural} with {p.methods.map((m) => METHOD_LABEL[m]).join(", ")}. From <strong>{money(from[1]!.perPiece)} a piece at 50 pieces</strong> with {METHOD_LABEL[from[1]!.method]}, setup included. You see the price for your exact order while you design.</p>
-        <ul className="grid grid-cols-3 gap-3 mb-8">
-          {from.map((f) => <li key={f.q} className="border border-brand-grey-dark p-4 text-center"><span className="block font-display text-3xl text-brand-red tracking-widest">{money(f.perPiece)}</span><span className="font-subheading text-xs uppercase tracking-widest">a piece at {f.q}</span></li>)}
-        </ul>
+        <VizBoard sections={[{ id: "from", heading: `What custom ${p.plural} cost`, icon: "dollar", paras: [`From ${money(from[1]!.perPiece)} a piece at 50 pieces with ${METHOD_LABEL[from[1]!.method]}, setup included.`], stats: from.map((f) => ({ value: money(f.perPiece), unit: "a piece", label: `At ${f.q} pieces`, key: true })) }]} />
         {list.rows.length > 0 && (<>
           <h2 className="text-3xl mb-4">{p.plural.charAt(0).toUpperCase() + p.plural.slice(1)} you can customise</h2>
           <div className="grid grid-cols-2 sm:grid-cols-4 gap-4 mb-10">{list.rows.map((x) => <ProductCard key={x.id} product={x} />)}</div>
         </>)}
-        {p.methods.map((m) => (
-          <section key={m} className="mb-10">
-            <h2 className="text-3xl mb-2">{p.plural.charAt(0).toUpperCase() + p.plural.slice(1)} with {METHOD_LABEL[m]}</h2>
-            <p className="font-body mb-3">{METHOD_NOTES[m].best} {METHOD_NOTES[m].priced}</p>
-            <PriceTable rows={bandTable(p.type, m)} caption={`${METHOD_LABEL[m]}: ${ASSUMPTION[m]} (CAD, before tax)`} />
-            <p className="font-body text-sm mt-2"><a className="underline underline-offset-2 hover:text-brand-red" href={`/cost/${costSlug(p)}/${METHOD_SLUG[m]}/50`}>Full price guide for {p.plural} with {METHOD_LABEL[m]}</a></p>
-          </section>
-        ))}
-        <Faq items={faqs} />
-        <LinkList title={`Custom ${p.plural} shipped to`} links={gated.slice(0, 60).map((pl) => ({ href: `/custom/${p.slug}/${pl.slug}`, label: `Custom ${p.plural} in ${pl.name}` }))} />
+        <div className="my-10"><VizBoard idPrefix="vzm" sections={p.methods.map((m) => priceSection(`m-${m}`, `${p.plural.charAt(0).toUpperCase() + p.plural.slice(1)} with ${METHOD_LABEL[m]}`, bandTable(p.type, m), `${METHOD_LABEL[m]}: ${ASSUMPTION[m]} (CAD, before tax)`, { paras: [`${METHOD_NOTES[m].best} ${METHOD_NOTES[m].priced}`], links: [{ href: `/cost/${costSlug(p)}/${METHOD_SLUG[m]}/50`, label: `Full price guide for ${p.plural} with ${METHOD_LABEL[m]}` }] }))} /></div>
+        <VizFaq items={faqs} />
+        <div className="mt-8"><VizBoard idPrefix="vzl" sections={gated.length ? [linkSection("ships", `Custom ${p.plural} shipped to`, gated.slice(0, 60).map((pl) => ({ href: `/custom/${p.slug}/${pl.slug}`, label: `Custom ${p.plural} in ${pl.name}` })))] : []} /></div>
       </div>
     </StorefrontLayout>
   );

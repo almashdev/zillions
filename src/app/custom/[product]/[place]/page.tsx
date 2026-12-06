@@ -3,7 +3,8 @@ import { notFound } from "next/navigation";
 import { faq as faqLd } from "@almash/kit/seo";
 import { StorefrontLayout } from "@/features/layout/StorefrontLayout";
 import { JsonLd, Crumbs } from "@/features/seo/JsonLd";
-import { Faq, PriceTable } from "@/features/seo/PriceTable";
+import { priceSection } from "@/features/seo/viz";
+import { VizBoard, VizFaq } from "@almash/kit/seo-viz";
 import { call } from "@/server/db";
 import { siteData } from "@/server/settings";
 import { dynamicMeta } from "@/lib/pages";
@@ -53,16 +54,22 @@ export default async function CustomPlace({ params }: Props) {
         <Crumbs trail={trail} />
         <h1 className="font-display text-5xl tracking-widest mb-4">Custom {p.plural} in {place.name}</h1>
         <p className="font-body text-lg mb-6">Custom {p.plural} made by Zillions and shipped to {place.name}, {place.province_name}. From <strong>{money(from[1]!.perPiece)} a piece at 50 pieces</strong> with {METHOD_LABEL[from[1]!.method]}, setup included.</p>
-        <ul className="font-body list-disc pl-5 flex flex-col gap-1 mb-8">
-          <li>Shipping to {place.name}: {money(ship.flat)} flat, free on orders of {money(ship.freeFrom)} or more.</li>
-          <li>Sales tax in {place.province_name}: {tax}%, added at checkout.</li>
-          <li>Production at standard speed: {std.days[0]} to {std.days[1]} business days.</li>
-          {arrive && <li>Ordered today, it arrives in {place.name} between {fmt(arrive.from)} and {fmt(arrive.to)} ({place.carrier!.carrier}).</li>}
-          {place.orders_12m >= 3 && <li>{place.orders_12m} Zillions orders shipped to {place.name} in the last 12 months.</li>}
-        </ul>
-        {p.methods.map((m) => <div key={m} className="mb-6"><PriceTable rows={bandTable(p.type, m)} caption={`${p.plural} with ${METHOD_LABEL[m]}: ${ASSUMPTION[m]} (CAD, before tax)`} /></div>)}
-        <p className="mt-6"><a data-bm="primary" href={`/catalog?type=${p.type}`} className="inline-flex h-12 items-center px-6 bg-brand-red text-white font-subheading font-semibold uppercase tracking-widest text-sm hover:bg-brand-red-dark">Design your {p.plural}</a></p>
-        <Faq items={faqs} />
+        <VizBoard sections={[
+          { id: "ship", heading: `Shipping to ${place.name}`, icon: "truck",
+            paras: [`Shipping to ${place.name}: ${money(ship.flat)} flat, free on orders of ${money(ship.freeFrom)} or more.`, `Sales tax in ${place.province_name}: ${tax}%, added at checkout.`, `Production at standard speed: ${std.days[0]} to ${std.days[1]} business days.`,
+              ...(arrive ? [`Ordered today, it arrives in ${place.name} between ${fmt(arrive.from)} and ${fmt(arrive.to)} (${place.carrier!.carrier}).`] : []),
+              ...(place.orders_12m >= 3 ? [`${place.orders_12m} Zillions orders shipped to ${place.name} in the last 12 months.`] : [])],
+            stats: [
+              { value: money(ship.flat), unit: "flat", label: `Free from ${money(ship.freeFrom)}`, key: true, icon: "truck" },
+              { value: `${tax}%`, label: `Sales tax in ${place.province_name}`, key: true, icon: "receipt" },
+              { value: `${std.days[0]} to ${std.days[1]}`, unit: "days", label: "Production at standard speed", key: true, icon: "clock" },
+              ...(arrive ? [{ value: `${fmt(arrive.from)} to ${fmt(arrive.to)}`, label: `If ordered today, with ${place.carrier!.carrier}`, key: true, icon: "calendar" }] : []),
+              ...(place.orders_12m >= 3 ? [{ value: String(place.orders_12m), label: `Orders shipped here in 12 months`, icon: "box" }] : [])
+            ] },
+          ...p.methods.map((m) => priceSection(`m-${m}`, `${p.plural.charAt(0).toUpperCase() + p.plural.slice(1)} with ${METHOD_LABEL[m]}`, bandTable(p.type, m), `${p.plural} with ${METHOD_LABEL[m]}: ${ASSUMPTION[m]} (CAD, before tax)`))
+        ]} />
+        <p className="my-8"><a data-bm="primary" href={`/catalog?type=${p.type}`} className="inline-flex h-12 items-center px-6 bg-brand-red text-white font-subheading font-semibold uppercase tracking-widest text-sm hover:bg-brand-red-dark">Design your {p.plural}</a></p>
+        <VizFaq items={faqs} />
       </div>
     </StorefrontLayout>
   );
