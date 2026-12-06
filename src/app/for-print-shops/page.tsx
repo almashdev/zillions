@@ -7,24 +7,7 @@ import toast from "react-hot-toast";
 import { sendLead, Problems, type LeadResult } from "@/features/forms/lead";
 import { CheckCircle, Check } from "lucide-react";
 import type { PrintMethod } from "@/types/database";
-
-const JOB_FEATURES = [
-  "Paid jobs from Zillions customers, matched to your methods, area and capacity",
-  "Blanks ordered by us and shipped to your door for every job",
-  "Approved artwork and proof in your portal before you print",
-  "You set your price per piece; we pay it for every shipped job",
-  "Payouts by Interac e-Transfer for every shipped job",
-  "Plain packaging, shipped straight to the customer with tracking",
-];
-
-const STORE_FEATURES = [
-  "Your own branded store at yourshop.zillions.ink",
-  "Or your own domain as a monthly add-on, with its security certificate set up for you",
-  "Your name, logo and colours on every page and every customer email",
-  "Our catalogue, live design editor, checkout and artwork proofs",
-  "Your prices: our price plus the markup you choose",
-  "Your store's orders come to your shop; we keep a small platform fee and the blanks cost",
-];
+import { JOB_FEATURES, STORE_FEATURES } from "@/lib/shop-network";
 
 const DECORATION_TYPES: { value: PrintMethod; label: string }[] = [
   { value: "screen_print", label: "Screen Printing" },

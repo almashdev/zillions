@@ -1,4 +1,6 @@
 import { faq as faqLd } from "@almash/kit/seo";
+import "@almash/kit/seo-viz/viz.css";
+import { VizBoard } from "@almash/kit/seo-viz";
 import { StorefrontLayout } from "@/features/layout/StorefrontLayout";
 import { JsonLd, Crumbs } from "@/features/seo/JsonLd";
 import { Faq, LinkList, PriceTable } from "@/features/seo/PriceTable";
@@ -24,6 +26,7 @@ export function FamilyPage({ page: d }: { page: SeoPage }) {
             </table>
           </div>
         )}
+        {d.board?.sections.length ? <div className="mt-10"><VizBoard sections={d.board.sections} />{d.board.sources.length ? <p className="font-body text-xs mt-3">Sources: {d.board.sources.map((x) => x.name).join("; ")}.</p> : null}</div> : null}
         {d.sections.map((s) => (
           <section key={s.h}>
             <h2 className="text-3xl mt-10 mb-3">{s.h}</h2>

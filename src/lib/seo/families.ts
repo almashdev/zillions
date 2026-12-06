@@ -5,6 +5,8 @@ import { calculateLineItemPrice } from "@/lib/pricing/engine";
 import { fit } from "@/lib/pages";
 import { METHOD_LABEL, QTY_BANDS } from "@/lib/site-seo";
 import { money, PRODUCT_TYPES, productBySlug, type Priced, type ProductTerm } from "@/lib/seo-pages";
+import type { VizSection } from "@almash/kit/seo-viz";
+import type { Source } from "@almash/kit/place-data";
 import type { DecorationConfig } from "@/lib/pricing/types";
 import type { PrintLocation, PrintMethod, ProductType } from "@/types/database";
 import { BRANDS, brandBySlug, type Brand, type Fabric } from "./brands";
@@ -17,6 +19,8 @@ export interface SeoPage {
   sections: Section[]; prices?: { rows: Priced[]; caption: string }; grid?: Grid;
   faqs: Array<{ question: string; answer: string }>; links: Array<{ title: string; links: Array<{ href: string; label: string }> }>;
   cta: { label: string; href: string }; facts: number; price: number;
+  /** REQ-082: the data cards of the page and the sources behind them (src/lib/seo/data-blocks.ts). */
+  board?: { sections: VizSection[]; sources: Source[] };
 }
 
 const pick = (...v: string[]) => v.find((x) => x.length <= 49 && x.length >= 20) ?? fit(v[v.length - 1]!, 49);
