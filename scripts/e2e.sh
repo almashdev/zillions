@@ -9,4 +9,10 @@ cd "$(dirname "${BASH_SOURCE[0]}")/.."
 ZIL_DB=zillions_e2e ZIL_RESET=1 bash scripts/migrate.sh >/dev/null
 "$(command -v psql)" -X -q "$ZIL_PGURL" -c "alter role zil_app password 'e2e-only'" >/dev/null
 HOSTPORT="$(echo "$ZIL_PGURL" | sed -E 's#^[a-z]+://([^@]*@)?([^/]+)/.*#\2#')"
-LOCAL_FILES_DIR="$(mktemp -d)" DATABASE_URL="postgresql://zil_app:e2e-only@${HOSTPORT}/zillions_e2e" PORT="${PORT:-3102}" npx playwright test "$@"
+export LOCAL_FILES_DIR="$(mktemp -d)" DATABASE_URL="postgresql://zil_app:e2e-only@${HOSTPORT}/zillions_e2e" PORT="${PORT:-3102}"
+npx playwright test "$@"
+# SEO pages never run off the side of the screen (kit seo-overflow, REQ-081): measured on the same build, must print 0 problems
+node --experimental-strip-types --no-warnings scripts/e2e-server.mjs > /tmp/zillions-overflow-server.log 2>&1 &
+SRV=$!; trap 'kill $SRV 2>/dev/null || true' EXIT
+for _ in $(seq 1 60); do curl -fsS "http://127.0.0.1:$PORT/api/health" >/dev/null 2>&1 && break; sleep 1; done
+BASE_URL="http://127.0.0.1:$PORT" npx almash-seo-overflow --scope ".vz" --max-files 6

@@ -83,3 +83,19 @@ jobs:
       - name: Fee audit (one annotation, never fails the deploy)
         env: { TICK_SECRET: "${{ secrets.TICK_SECRET }}", PUBLIC_HOST: "${{ vars.PUBLIC_HOST }}" }
         run: bash scripts/deploy/fee-audit.sh
+
+  # After a deploy, the SEO pages are measured on the live site: none runs off the side of the screen (kit seo-overflow, REQ-081).
+  live-overflow:
+    needs: deploy
+    if: ${{ (inputs.action || 'deploy') == 'deploy' }}
+    runs-on: ${{ vars.RUNNER || 'ubuntu-24.04' }}
+    environment: production
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with: { node-version: 22, cache: npm }
+      - run: npm ci --ignore-scripts --no-audit --no-fund
+      - run: npx playwright install --with-deps chromium
+      - run: npx almash-seo-overflow --scope ".vz" --max-files 6
+        env: { BASE_URL: 'https://${{ vars.PUBLIC_HOST }}' }
