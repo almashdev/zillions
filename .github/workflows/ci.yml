@@ -97,5 +97,5 @@ jobs:
         with: { node-version: 22, cache: npm }
       - run: npm ci --ignore-scripts --no-audit --no-fund
       - run: npx playwright install --with-deps chromium
-      - run: npx almash-seo-overflow --scope ".vz" --max-files 6
+      - run: npx almash-seo-overflow --scope ".vz"
         env: { BASE_URL: 'https://${{ vars.PUBLIC_HOST }}' }

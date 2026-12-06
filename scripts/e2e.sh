@@ -15,4 +15,4 @@ npx playwright test "$@"
 node --experimental-strip-types --no-warnings scripts/e2e-server.mjs > /tmp/zillions-overflow-server.log 2>&1 &
 SRV=$!; trap 'kill $SRV 2>/dev/null || true' EXIT
 for _ in $(seq 1 60); do curl -fsS "http://127.0.0.1:$PORT/api/health" >/dev/null 2>&1 && break; sleep 1; done
-BASE_URL="http://127.0.0.1:$PORT" npx almash-seo-overflow --scope ".vz" --max-files 6
+BASE_URL="http://127.0.0.1:$PORT" npx almash-seo-overflow --scope ".vz"
