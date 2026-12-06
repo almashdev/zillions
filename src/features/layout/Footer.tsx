@@ -1,6 +1,6 @@
 import Link from "next/link";
 import Image from "next/image";
-import { MotionPauseToggle } from "@/features/motion/react";
+import { MotionPauseToggle } from "@almash/kit/motion";
 import { Instagram, Mail, Phone, MapPin } from "lucide-react";
 
 function formatPhone(raw: string): string {
