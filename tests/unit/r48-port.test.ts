@@ -151,8 +151,8 @@ describe("security checklist", () => {
     for (const f of src) for (const m of read(f).matchAll(/\/(?![*\/])((?:\\.|[^\/\n\\])+)\/[gimsuy]*\.(?:test|exec)\(/g)) expect(nested.test(m[1]!), `${f}: ${m[1]}`).toBe(false);
   });
   test("8: staff sign-in tokens pin their algorithm before any key is looked up", () => {
-    expect(read("packages/kit/src/sso/verify.ts")).toMatch(/header\.alg !== 'EdDSA'\) return fail\('bad_alg'\)/);
-    expect(read("packages/kit/src/internal/actor.ts")).toContain("jws.header.alg !== 'EdDSA'");
+    expect(read("node_modules/@almash/kit/src/sso/verify.ts")).toMatch(/header\.alg !== 'EdDSA'\) return fail\('bad_alg'\)/);
+    expect(read("node_modules/@almash/kit/src/internal/actor.ts")).toContain("jws.header.alg !== 'EdDSA'");
   });
 
   test("the BIMI logo is SVG Tiny PS: square, titled, no scripts, links, images, text or x/y on the root", () => {

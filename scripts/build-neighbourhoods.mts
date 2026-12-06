@@ -1,5 +1,5 @@
 // Builds data/places/neighbourhoods.tsv.gz (REQ-028) from the kit's world places file (GeoNames neighbourhoods,
-// packages/kit/data/world-places in almashdev/almash). Each neighbourhood is attached to the nearest city of this site's
+// node_modules/@almash/kit/data/world-places in almashdev/almash). Each neighbourhood is attached to the nearest city of this site's
 // place tables within 50 km, because its page address is <neighbourhood>-<city slug>. Usage:
 //   node --experimental-strip-types --no-warnings scripts/build-neighbourhoods.mts <kit neighbourhoods.tsv.gz>
 import { readFileSync, writeFileSync } from "node:fs";

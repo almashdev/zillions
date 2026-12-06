@@ -6,7 +6,7 @@ make_db "$DB" 1
 echo "== migrations"; migrate "$DB"
 U="$(db_url "$DB")"
 echo "== tests"
-run "$U" -f "$ROOT/packages/kit/src/sql/test-helpers.sql" >/dev/null
+run "$U" -f "$ROOT/node_modules/@almash/kit/src/sql/test-helpers.sql" >/dev/null
 for f in "$ROOT"/db/tests/[0-9]*.sql; do echo "   $(basename "$f")"; run "$U" -f "$f" >/dev/null; done
 echo "== summary"
 "$PSQL" -X -q -At "$U" -c "select suite || ': ' || count(*) filter (where passed) || ' passed, ' || count(*) filter (where not passed) || ' failed' from test.results group by suite order by suite"

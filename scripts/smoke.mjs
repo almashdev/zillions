@@ -7,10 +7,10 @@
 //   DATABASE_URL=postgresql://zil_app:...@127.0.0.1:55402/zillions PORT=3102 node --experimental-strip-types scripts/smoke.mjs
 import { spawn, spawnSync } from 'node:child_process';
 import { cpSync, existsSync } from 'node:fs';
-import { FakeHub } from '../packages/kit/src/sso/fake-hub.ts';
-import { signRequest } from '../packages/kit/src/internal/sign.ts';
-import { runConformance } from '../packages/kit/src/internal/conformance.ts';
-import { runAudit } from '../packages/kit/src/seo/audit.ts';
+import { FakeHub } from '@almash/kit/src/sso/fake-hub.ts';
+import { signRequest } from '@almash/kit/src/internal/sign.ts';
+import { runConformance } from '@almash/kit/src/internal/conformance.ts';
+import { runAudit } from '@almash/kit/src/seo/audit.ts';
 
 const PORT = Number(process.env.PORT ?? 3102);
 const BASE = `http://127.0.0.1:${PORT}`;

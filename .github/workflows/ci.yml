@@ -42,7 +42,7 @@ jobs:
         with: { node-version: 22, cache: npm }
       - run: npm ci
       - name: Migration guard (names, numbers, nothing on main changed)
-        run: node packages/kit/bin/check-migrations.mjs
+        run: node node_modules/@almash/kit/bin/check-migrations.mjs
       # text, lint, types, unit, database suite, build, smoke (fake hub sign-in, test payment, contract test, SEO audit), npm audit
       - name: Combined check
         run: bash scripts/check-all.sh
@@ -51,7 +51,7 @@ jobs:
         working-directory: apps/zillions-native
         run: npm ci --ignore-scripts --no-audit --no-fund && npx tsc --noEmit && npm test
       - name: Phone app contract (docs/apps/native-publish.md)
-        run: node scripts/check-native-app.mjs
+        run: node node_modules/@almash/kit/bin/native-app-check.mjs
       - name: Browsers for the end to end tests
         run: npx playwright install --with-deps chromium
       - name: End to end (375 and 1440, accessibility, crawl as every role)

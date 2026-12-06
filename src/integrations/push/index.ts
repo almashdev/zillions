@@ -1,14 +1,11 @@
 import 'server-only';
-import { parseFcmAccount, sendFcm, type FcmDue, type FcmOutcome } from '@/lib/push/fcm';
+import { pushSender as kitPushSender, type PushSender as KitPushSender } from '@almash/kit/push';
 import { env } from '@/server/env';
 
 // Phone alerts: Firebase when the service account is set; outside production a fake that accepts every alert (a
 // token starting "gone-" answers gone, "refuse-" refused, so the outcomes can be tested); in production without the
 // account the queue waits (the owner step says what to add).
-export interface PushSender { name: 'fcm' | 'fake'; send(d: FcmDue): Promise<FcmOutcome> }
+export type PushSender = KitPushSender;
 export function pushSender(): PushSender | null {
-  const acc = parseFcmAccount(process.env.FCM_SERVICE_ACCOUNT);
-  if (acc) return { name: 'fcm', send: (d) => sendFcm(d, acc) };
-  if (env.isProduction) return null;
-  return { name: 'fake', send: async (d) => (d.token.startsWith('gone-') ? { outcome: 'gone' } : d.token.startsWith('refuse-') ? { outcome: 'refused', error: '400 INVALID_ARGUMENT' } : { outcome: 'sent' }) };
+  return kitPushSender(process.env.FCM_SERVICE_ACCOUNT, { name: 'Zillions', color: '#E8A33D' }, { fake: !env.isProduction });
 }
