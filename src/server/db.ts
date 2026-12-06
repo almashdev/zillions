@@ -31,6 +31,14 @@ export async function call<T = unknown>(fn: AppFunction, ...args: Arg[]): Promis
   return (rows[0] as unknown as { r: T } | undefined)?.r as T;
 }
 
+/** select * from app.<fn>(...): for functions that return a table (an array of rows, empty when nothing is due). */
+export async function callRows<T = unknown>(fn: AppFunction, ...args: Arg[]): Promise<T[]> {
+  if (!NAME.test(fn)) throw new Error(`bad function name: ${fn}`);
+  const ph = args.map((_, i) => `$${i + 1}`).join(', ');
+  const rows = await db().unsafe(`select * from app.${fn}(${ph})`, args.map((a) => (a === undefined ? null : a)) as never[]);
+  return [...rows] as unknown as T[];
+}
+
 /** select app.<fn>(name => $1, ...): named arguments, for the kit modules that call functions by parameter name
  *  (kit esign). Names are checked the same way as the function name. */
 export async function callNamed<T = unknown>(fn: AppFunction, args: Record<string, Arg> = {}): Promise<T> {
