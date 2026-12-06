@@ -3,7 +3,8 @@ import { notFound } from "next/navigation";
 import { faq as faqLd } from "@almash/kit/seo";
 import { StorefrontLayout } from "@/features/layout/StorefrontLayout";
 import { JsonLd, Crumbs } from "@/features/seo/JsonLd";
-import { Faq, LinkList, PriceTable } from "@/features/seo/PriceTable";
+import { linkSection, priceSection } from "@/features/seo/viz";
+import { VizBoard, VizFaq } from "@almash/kit/seo-viz";
 import { siteData } from "@/server/settings";
 import { dynamicMeta } from "@/lib/pages";
 import { METHOD_SLUG, SLUG_METHOD } from "@/lib/site-seo";
@@ -60,24 +61,24 @@ export default async function CostPage({ params }: Props) {
         <Crumbs trail={trail} />
         <h1 className="font-display text-4xl sm:text-5xl tracking-widest mb-4">What {qty} custom {p.plural} cost with {label}</h1>
         <p className="font-body text-lg mb-6"><strong>{money(x.total)}</strong> before tax for {qty} {p.plural}: {money(x.unit)} a piece{x.setup > 0 ? <> plus a one-time setup of {money(x.setup)}</> : <> with no setup fee</>}. All in, that is {money(x.perPieceAllIn)} a piece. The figure assumes {ASSUMPTION[method]} at standard speed.</p>
-        <PriceTable rows={rows} current={qty} caption={`Custom ${p.plural} with ${label}: price by quantity (CAD, before tax)`} />
-        <h2 className="text-3xl mt-10 mb-3">What makes up the price</h2>
-        <p className="font-body mb-3">Each piece is {money(x.garment)} for the blank {p.singular} and {money(x.decoration)} for the decoration at this quantity. {METHOD_NOTES[method].priced} {METHOD_NOTES[method].setup}</p>
-        <p className="font-body mb-3">{METHOD_NOTES[method].best}</p>
-        <h2 className="text-3xl mt-10 mb-3">Production time and shipping</h2>
-        <ul className="font-body list-disc pl-5 flex flex-col gap-1">
-          {speeds.map((s) => <li key={s.tier}>{s.label}: {s.days[0]} to {s.days[1]} business days in production{s.tier === "rush" ? `, ${money(rush.total)} for this order` : ""}.</li>)}
-          <li>Shipping in Canada is {money(ship.flat)} flat, and free on orders of {money(ship.freeFrom)} or more. {shipsFree ? "This order ships free." : `This order is ${money(Math.round((ship.freeFrom - x.total) * 100) / 100)} short of free shipping.`}</li>
-          <li>Sales tax is added at checkout for the province you ship to.</li>
-        </ul>
-        <p className="mt-8 flex flex-wrap gap-3">
+        <VizBoard sections={[
+          priceSection("price", "Price by quantity", rows, `Custom ${p.plural} with ${label}: price by quantity (CAD, before tax)`, { current: qty }),
+          { id: "make-up", heading: "What makes up the price", icon: "receipt", paras: [`Each piece is ${money(x.garment)} for the blank ${p.singular} and ${money(x.decoration)} for the decoration at this quantity. ${METHOD_NOTES[method].priced} ${METHOD_NOTES[method].setup}`, METHOD_NOTES[method].best],
+            stats: [{ value: money(x.garment), unit: "a piece", label: `Blank ${p.singular}`, icon: "bag" }, { value: money(x.decoration), unit: "a piece", label: "Decoration", icon: "palette" }, { value: x.setup > 0 ? money(x.setup) : "None", label: "One-time setup", icon: "wrench" }, { value: money(x.perPieceAllIn), unit: "a piece", label: "All in", icon: "dollar" }] },
+          { id: "time", heading: "Production time and shipping", icon: "truck",
+            paras: [...speeds.map((s) => `${s.label}: ${s.days[0]} to ${s.days[1]} business days in production${s.tier === "rush" ? `, ${money(rush.total)} for this order` : ""}.`), `Shipping in Canada is ${money(ship.flat)} flat, and free on orders of ${money(ship.freeFrom)} or more. ${shipsFree ? "This order ships free." : `This order is ${money(Math.round((ship.freeFrom - x.total) * 100) / 100)} short of free shipping.`}`, "Sales tax is added at checkout for the province you ship to."],
+            stats: [...speeds.map((s) => ({ value: `${s.days[0]} to ${s.days[1]}`, unit: "days", label: `${s.label} production`, icon: "clock" })), { value: money(ship.flat), unit: "flat", label: `Shipping, free from ${money(ship.freeFrom)}`, icon: "truck" }] }
+        ]} />
+        <p className="my-8 flex flex-wrap gap-3">
           <a data-bm="primary" href={`/catalog?type=${p.type}`} className="inline-flex h-12 items-center px-6 bg-brand-red text-white font-subheading font-semibold uppercase tracking-widest text-sm hover:bg-brand-red-dark">Design your {p.plural}</a>
           <a href={`/quote?product=${p.type}`} className="inline-flex h-12 items-center px-6 border border-brand-black font-subheading font-semibold uppercase tracking-widest text-sm hover:border-brand-red hover:text-brand-red">Get a quote for {qty} {p.plural}</a>
         </p>
-        <Faq items={faqs} />
-        <LinkList title={`Other quantities of ${p.plural} with ${label}`} links={QTY_BANDS.filter((q) => q !== qty).map((q) => ({ href: `/cost/${costSlug(p)}/${METHOD_SLUG[method]}/${q}`, label: `Cost of ${q.toLocaleString("en-CA")} ${p.plural}` }))} />
-        <LinkList title={`Other ways to decorate ${p.plural}`} links={[...p.methods.filter((m) => m !== method).map((m) => ({ href: `/cost/${costSlug(p)}/${METHOD_SLUG[m]}/${qty}`, label: `${qty} ${p.plural} with ${METHOD_LABEL[m]}` })),
-          { href: `/custom/${p.slug}`, label: `Custom ${p.plural}: overview` }, { href: `/services/${METHOD_SLUG[method]}`, label: `About ${label}` }]} />
+        <VizFaq items={faqs} />
+        <div className="mt-8"><VizBoard idPrefix="vzl" sections={[
+          linkSection("qty", `Other quantities of ${p.plural} with ${label}`, QTY_BANDS.filter((q) => q !== qty).map((q) => ({ href: `/cost/${costSlug(p)}/${METHOD_SLUG[method]}/${q}`, label: `Cost of ${q.toLocaleString("en-CA")} ${p.plural}` }))),
+          linkSection("ways", `Other ways to decorate ${p.plural}`, [...p.methods.filter((m) => m !== method).map((m) => ({ href: `/cost/${costSlug(p)}/${METHOD_SLUG[m]}/${qty}`, label: `${qty} ${p.plural} with ${METHOD_LABEL[m]}` })),
+            { href: `/custom/${p.slug}`, label: `Custom ${p.plural}: overview` }, { href: `/services/${METHOD_SLUG[method]}`, label: `About ${label}` }])
+        ]} /></div>
       </article>
     </StorefrontLayout>
   );

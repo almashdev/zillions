@@ -1,0 +1,2 @@
+/* The Zillions look for the kit's SEO board (REQ-081). Colours follow the store accent, so a white-label store keeps its own. */
+:root { --vz-brand: rgb(var(--brand-accent)); --vz-text: var(--brand-black); --vz-font-display: var(--font-barlow-condensed), sans-serif; --vz-font-text: var(--font-barlow), sans-serif; }

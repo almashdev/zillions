@@ -2,6 +2,8 @@ import Link from "next/link";
 import Image from "next/image";
 import { notFound, permanentRedirect } from "next/navigation";
 import "@almash/kit/seo-viz/viz.css";
+import "@almash/kit/seo-viz/viz-standalone.css";
+import "@/features/seo/viz-theme.css";
 import { VizBoard } from "@almash/kit/seo-viz";
 import { JsonLd, Crumbs } from "@/features/seo/JsonLd";
 import { dynamicMeta } from "@/lib/pages";
