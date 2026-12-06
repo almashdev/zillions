@@ -12,7 +12,7 @@ const g = globalThis as unknown as { __zilAwx?: CardSetup };
 
 function setup(): CardSetup {
   g.__zilAwx ??= cardSetupFromEnv({ PAYMENTS_PROVIDER: env.paymentsProvider, AIRWALLEX_CLIENT_ID: process.env.AIRWALLEX_CLIENT_ID, AIRWALLEX_API_KEY: process.env.AIRWALLEX_API_KEY,
-    AIRWALLEX_WEBHOOK_SECRET: process.env.AIRWALLEX_WEBHOOK_SECRET, AIRWALLEX_ENV: process.env.AIRWALLEX_ENV, ALMASH_ENV: process.env.APP_ENV === 'production' ? 'production' : process.env.APP_ENV }, undefined, undefined,
+    AIRWALLEX_WEBHOOK_SECRET: process.env.AIRWALLEX_WEBHOOK_SECRET, AIRWALLEX_ENV: process.env.AIRWALLEX_ENV, ALMASH_ENV: process.env.APP_ENV === 'production' ? 'production' : process.env.APP_ENV },
   (c) => airwallexAdapter(airwallexApi(c), { env: c.env, descriptor: 'ZILLIONS', brand: 'Zillions', customerPrefix: 'ZL' }));
   return g.__zilAwx;
 }
