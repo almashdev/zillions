@@ -1,4 +1,5 @@
 import 'server-only';
+import { runNotes } from './notes';
 import { type Job } from '@almash/kit/platform';
 import { tickWithHeal } from '@almash/kit/heal';
 import { adminDigest, type DigestLine } from '@almash/kit/email';
@@ -88,6 +89,7 @@ export const JOBS: Job[] = [
   { name: 'leads_unassigned', every: 1, run: () => call('leads_unassigned_alert') },
   { name: 'orders_unpaid', every: 10, run: () => call('orders_unpaid_remind') },
   { name: 'chat_close', every: 5, run: () => call('job_chat_auto_close') },
+  { name: 'notes', every: 60, run: () => runNotes() },
   { name: 'quotes', every: 10, run: () => call('quotes_tick') },
   { name: 'proofs', every: 30, run: () => call('proofs_tick') },
   { name: 'fulfilment', every: 15, run: () => call('fulfilment_tick') },
