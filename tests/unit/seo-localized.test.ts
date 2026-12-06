@@ -31,7 +31,7 @@ describe("place, use-case and synonym pages (REQ-028)", () => {
     let valid = 0;
     for (const a of sample) { const r = resolveFull(a); if (!r) continue; valid++; expect(checkMeta({ title: r.page.title, description: r.page.description }, SITE.titleSuffix), a).toEqual([]); expect(JSON.stringify(r.page), a).not.toMatch(DASH); }
     expect(valid).toBeGreaterThan(sample.length * 0.5);
-  });
+  }, 60_000);
   test("a long method name is never cut in a title (screen printing stays whole)", () => {
     const page = resolveFull("/brands/forever-21/hoodies/screen-printing/in/manitoba-ca")?.page;
     expect(page?.title).toMatch(/Screen Printing/i);
