@@ -82,5 +82,5 @@ export const coreCount = (places: readonly Place[]): number => bases().length * 
 export const coreFiles = (places: readonly Place[]): number => Math.ceil(coreCount(places) / CORE_FILE);
 export const coreUrl = (places: readonly Place[], i: number): string => { const b = bases(); return pathOf({ ...b[i % b.length]!, place: places[Math.floor(i / b.length)]!.slug }); };
 /** The addresses the grammar can serve: methods x angles x (1 + places). */
-export const addressable = (): number => SHOP_METHODS.length * ANGLES.length * (1 + placeIndex().all.length);
+export const addressable = (): number => SHOP_METHODS.length * ANGLES.length * (1 + placeIndex().served.size);
 export { METHODS, placeBySlug };
