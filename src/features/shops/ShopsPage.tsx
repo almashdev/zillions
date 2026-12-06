@@ -1,22 +1,22 @@
 import Link from "next/link";
 import Image from "next/image";
-import { notFound } from "next/navigation";
+import { notFound, permanentRedirect } from "next/navigation";
 import "@almash/kit/seo-viz/viz.css";
 import "@almash/kit/seo-viz/viz-standalone.css";
 import "@/features/seo/viz-theme.css";
 import { VizBoard } from "@almash/kit/seo-viz";
 import { JsonLd, Crumbs } from "@/features/seo/JsonLd";
 import { dynamicMeta } from "@/lib/pages";
-import { ANGLES, SHOP_METHODS, basePaths, indexable, parse, shopPage } from "@/lib/seo/shops";
+import { ANGLES, SHOP_METHODS, basePaths, indexable, parse, pathOf, shopPage } from "@/lib/seo/shops";
 import { methodBySlug } from "@/lib/seo/methods";
-import { placeBySlug } from "@/lib/seo/places";
+import { placeBySlug, retiredTo } from "@/lib/seo/places";
 import { shopPlaces } from "@/server/shops";
 
 const ZILLIONS_LOGO = "/zillions-logo-white.png";
 // REQ-082: the print shops' pages. Own shell: the brand mark and the legal pages, nothing that links or names the customer side.
 function load(parts: string[]) {
   const a = parse(parts); if (!a) notFound();
-  const place = a.place ? placeBySlug(a.place) : null; if (a.place && !place) notFound();
+  const place = a.place ? placeBySlug(a.place) : null; if (a.place && !place) { const to = retiredTo(a.place); if (to) permanentRedirect(pathOf({ ...a, place: to })); notFound(); }
   const page = shopPage(a, place); if (!page) notFound();
   const hasLocal = !!place && shopPlaces().some((p) => p.slug === place.slug);
   return { a, page, index: indexable(a, place, hasLocal) };
