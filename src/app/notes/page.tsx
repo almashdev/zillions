@@ -1,0 +1,17 @@
+import "@almash/kit/blog/blog.css";
+import { notFound } from "next/navigation";
+import { BlogIndex, indexMeta } from "@almash/kit/blog/pages";
+import { StorefrontLayout } from "@/features/layout/StorefrontLayout";
+import { NOTES } from "@/features/notes/config";
+import { SITE } from "@/lib/site-seo";
+import { publishedNotes } from "@/server/notes";
+import { currentTenant } from "@/server/tenant";
+
+// REQ-085: the quiet blog, on the Zillions site only (a store's own address has no notes). No menu item; one small footer link; posts are in the sitemap.
+export const dynamic = "force-dynamic";
+export const generateMetadata = () => indexMeta(SITE, NOTES);
+export default async function Notes() {
+  const tenant = await currentTenant().catch(() => null);
+  if (tenant && !tenant.is_platform) notFound();
+  return <StorefrontLayout><BlogIndex cfg={NOTES} posts={await publishedNotes()} /></StorefrontLayout>;
+}

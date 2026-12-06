@@ -1,6 +1,8 @@
 import 'server-only';
 import type { SitemapUrl } from '@almash/kit/seo';
 import { call } from './db';
+import { publishedNotes } from './notes';
+import { NOTES_PATH } from '@/features/notes/config';
 import { STATIC_PAGES } from '@/lib/pages';
 import { METHOD_SLUG } from '@/lib/site-seo';
 import { costSlug, PRODUCT_TYPES, QTY_BANDS } from '@/lib/seo-pages';
@@ -15,6 +17,7 @@ export async function sitemapUrls(): Promise<SitemapUrl[]> {
   const [products, posts, places] = await Promise.all([
     call<{ rows: Product[] }>('products_list', { limit: 200 }), call<Array<{ slug: string; updated_at: string }>>('posts_list'),
     call<Array<{ slug: string; has_carrier: boolean; has_facts: boolean }>>('seo_places')]);
+  const notes = await publishedNotes();
   const gated = places.filter((p) => p.has_carrier && p.has_facts);
   return [
     ...STATIC_PAGES.map((p) => ({ path: p.path, lastmod: TEMPLATE_EPOCH })),
@@ -22,6 +25,7 @@ export async function sitemapUrls(): Promise<SitemapUrl[]> {
     ...PRODUCT_TYPES.map((p) => ({ path: `/custom/${p.slug}`, lastmod: TEMPLATE_EPOCH })),
     ...products.rows.map((p) => ({ path: `/product/${p.slug}`, lastmod: p.updated_at })),
     ...posts.map((p) => ({ path: `/blog/${p.slug}`, lastmod: p.updated_at })),
+    ...(notes.length ? [{ path: NOTES_PATH, lastmod: notes[0]!.updatedAt }, ...notes.map((n) => ({ path: `${NOTES_PATH}/${n.slug}`, lastmod: n.updatedAt }))] : []),
     ...PRODUCT_TYPES.flatMap((p) => p.methods.flatMap((m) => QTY_BANDS.map((q) => ({ path: `/cost/${costSlug(p)}/${METHOD_SLUG[m]}/${q}`, lastmod: TEMPLATE_EPOCH })))),
     ...bases().map((path) => ({ path, lastmod: TEMPLATE_EPOCH })),
     ...gated.map((pl) => ({ path: `/shipping/${pl.slug}`, lastmod: TEMPLATE_EPOCH })),
