@@ -79,10 +79,14 @@ export function placeIndex(): PlaceIndex {
     },
     children(p, n = 12) { return (byParent.get(p.slug) ?? []).filter((q) => idx.served.has(q.slug)).slice(0, n); }
   };
-  // REQ-084 (Abbas Dec 6: "there's no point in having more than 1 billion pages per business", "do it strategically"): the served places are the
-  // indexed core (Canada, the States, their provinces and states, Ontario's municipalities, the largest US cities) and every country, 883 places. A smaller
-  // place (a neighbourhood, a town, a foreign region) answers with a permanent redirect to its nearest served parent, so no live address ends in an error.
+  // REQ-084 (Abbas Dec 6 08:14: "I think 1 billion pages is too little. Let's keep it at 5 billion pages"): the served places are the indexed core
+  // (Canada, the States, their provinces and states, Ontario's municipalities, the largest US cities), every country, every Canadian city and the
+  // Canadian neighbourhoods that have a census population. Any other place (a town elsewhere, a foreign region) answers with a permanent redirect to
+  // its nearest served parent, so no live address ends in an error.
   for (const p of [...idx.core, ...idx.countries]) idx.served.add(p.slug);
+  for (const p of all) if (p.cc === "CA" && (p.kind === "city" || (p.kind === "neighbourhood" && p.pop != null))) idx.served.add(p.slug);
+  // the States ship too: their most populated neighbourhoods fill the set up to 4,700 places
+  for (const p of all.filter((q) => q.cc === "US" && q.kind === "neighbourhood" && q.pop != null).sort((a, b) => (b.pop ?? 0) - (a.pop ?? 0) || a.id - b.id)) { if (idx.served.size >= 4700) break; idx.served.add(p.slug); }
   return (cache = idx);
 }
 export const placeBySlug = (s: string) => { const p = placeIndex().bySlug.get(s) ?? null; return p && placeIndex().served.has(p.slug) ? p : null; };
