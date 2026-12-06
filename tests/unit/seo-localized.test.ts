@@ -31,6 +31,12 @@ describe("place, use-case and synonym pages (REQ-028)", () => {
     for (const a of sample) { const r = resolveFull(a); if (!r) continue; valid++; expect(checkMeta({ title: r.page.title, description: r.page.description }, SITE.titleSuffix), a).toEqual([]); expect(JSON.stringify(r.page), a).not.toMatch(DASH); }
     expect(valid).toBeGreaterThan(sample.length * 0.5);
   });
+  test("a long method name is never cut in a title (screen printing stays whole)", () => {
+    const page = resolveFull("/brands/forever-21/hoodies/screen-printing/in/manitoba-ca")?.page;
+    expect(page?.title).toMatch(/Screen Printing/i);
+    expect(page?.title.length).toBeLessThanOrEqual(49);
+  });
+
   test("sampled titles and descriptions are unique", () => {
     const seen = new Map<string, string>(); const dup: string[] = [];
     for (const a of sample) { const r = resolveFull(a); if (!r) continue; for (const k of [r.page.title, r.page.description]) { const prev = seen.get(k); if (prev && prev !== r.page.path) dup.push(`${prev} = ${r.page.path}`); seen.set(k, r.page.path); } }
