@@ -24,6 +24,7 @@ const list = (xs: string[]) => (xs.length <= 1 ? xs.join("") : `${xs.slice(0, -1
 const titleIn = (core: string, place: string, code?: string) => {
   const bare = core.replace(/^Custom /, "");
   for (const c of [core, bare, bare.replace(" with ", " ")]) for (const t of [code ? `${c} in ${place}, ${code}` : "", `${c} in ${place}`, `${c} ${place}`]) if (t && t.length <= 49 && t.length >= 20) return t;
+  for (const c of [`Custom ${bare}`, `${bare} Custom Printing`]) for (const t of [`${c} in ${place}`, `${c} ${place}`]) if (t.length <= 49 && t.length >= 20) return t;
   const tail = ` in ${fit(place, 28)}`; return `${fit(core, 49 - tail.length)}${tail}`;
 };
 const pick = (...v: string[]) => v.find((x) => x.length <= 49 && x.length >= 20) ?? fit(v[v.length - 1]!, 49);
@@ -188,7 +189,7 @@ export const coreFiles = () => Math.ceil(coreCount() / CORE_FILE);
 export const coreUrl = (i: number) => { const b = bases(), c = corePlaces(); return `${b[i % b.length]}/in/${c[Math.floor(i / b.length)]!.slug}`; };
 /** How many addresses the grammar can serve: bases x synonyms x use cases x places (arithmetic, nothing is stored). */
 export function addressable(): { bases: number; places: number; total: number; core: number } {
-  const places = placeIndex().all.length; let total = 0;
+  const places = placeIndex().served.size; let total = 0;
   for (const b of bases()) {
     const segs = b.split("/").filter(Boolean); const prod = segs.map((s) => productBySlug(s)).find((x) => !!x);
     const m = segs.map((s) => methodBySlug(s)).find((x) => !!x); const aliasN = m ? 1 + m.synonyms.filter((s) => ALIASES.has(slugify(s))).length : 1;
