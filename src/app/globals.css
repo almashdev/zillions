@@ -132,3 +132,6 @@ html[data-mo-draw="play"] .zil-mark__line { stroke-dashoffset: 1; animation: mo-
 
 /* Button motion (kit ui/button-motion.css): brand colours. html:root beats the kit default :root whatever the import order. */
 html:root { --bm-ledge: rgb(110 0 0 / 0.6); --bm-glow: rgb(255 255 255 / 0.28); --bm-glow-ghost: rgb(204 0 0 / 0.08); --bm-switch-on: #cc0000; --bm-switch-off: #8a8a8a; --bm-focus: #cc0000; }
+
+/* the kit cookie bar (REQ-096) takes the brand colours */
+:root { --ck-bg: #0a0a0a; --ck-fg: #fff; --ck-accent: #cc0000; --ck-accent-fg: #fff; }
