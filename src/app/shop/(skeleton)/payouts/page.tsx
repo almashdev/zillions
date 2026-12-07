@@ -2,6 +2,8 @@ import { Badge, Card, PageHead } from "@/features/staff/kit";
 import { cad } from "@/features/orders/OrderSummary";
 import { PAYOUT_STATUS } from "@/features/shop/labels";
 import { NotMember } from "@/features/shop/NotMember";
+import { BankForm } from "@/features/shop/BankForm";
+import { call } from "@/server/db";
 import { currentShop, shopPayoutRefresh } from "@/server/fulfilment";
 import { shopPayoutAction } from "@/server/shop-actions";
 import { dayClock } from "@/lib/clock";
@@ -9,9 +11,9 @@ import { dayClock } from "@/lib/clock";
 export const metadata = { title: "Payments" };
 export const dynamic = "force-dynamic";
 
-// What the shop is owed and was paid. Each shipped job is one payment, sent after the hold days by Interac e-Transfer to
-// the shop's email (owner rule 2026-11-24: no card processor payouts; an Admin To do sends each one). Tests keep the old
-// payout account step on the test provider.
+// What the shop is owed and was paid. Each shipped job is one payment, sent after the hold days to the shop's bank account
+// through Airwallex once our team verified it (REQ-088), or by Interac e-Transfer to the shop's email until then. Tests keep
+// the old payout account step on the test provider.
 export default async function ShopPayouts({ searchParams }: { searchParams: Promise<{ back?: string; unavailable?: string; owner?: string }> }) {
   let { me, home } = await currentShop();
   if (!home) return <NotMember email={me?.email ?? ""} />;
@@ -20,13 +22,18 @@ export default async function ShopPayouts({ searchParams }: { searchParams: Prom
   if (!home) return <NotMember email={me?.email ?? ""} />;
   const ready = home.payout_account?.payouts_enabled;
   const manual = process.env.APP_ENV === 'production';
+  const bank = me ? await call<{ holder: string; last4: string; verified: boolean } | null>("shop_bank", me.id) : null;
   return (
     <>
-      <PageHead title="Payments" purpose="One payment per shipped job, sent to your payout account after the hold days." />
+      <PageHead title="Payments" purpose="One payment per shipped job, sent to your bank account after the hold days." />
       {sp.unavailable && <p role="alert" className="font-body text-brand-red mb-4">Payout setup is not open right now. Try again later or write to us.</p>}
       {sp.owner && <p role="alert" className="font-body text-brand-red mb-4">Only the shop owner sets up the payout account.</p>}
-      {manual ? <Card title="How you are paid"><p className="font-body" data-testid="payout-manual">By Interac e-Transfer to your shop email, after the hold days. Nothing to set up.</p></Card> :
-      <Card title="Payout account" tone={ready ? undefined : "next"}>
+      <Card title="Bank account for payouts" tone={bank ? undefined : "next"}>
+        <p className="font-body mb-3" data-testid="payout-bank">{bank ? `${bank.holder}, account ending ${bank.last4}. ${bank.verified ? "Verified: payments are deposited here." : "We check it with you before payments use it. Until then they come by Interac e-Transfer to your shop email."}` : "Add the Canadian bank account your payments go to. Until it is added and checked, they come by Interac e-Transfer to your shop email after the hold days."}</p>
+        {home.shop.role === "owner" ? <BankForm replace={!!bank} /> : <p className="font-body">Only the shop owner changes the bank account.</p>}
+        <p className="font-body text-sm mt-3">We keep the number encrypted and show only the last four digits. A new account is checked again before it is used.</p>
+      </Card>
+      {!manual && <Card title="Payout account (test provider)" tone={ready ? undefined : "next"}>
         <p className="font-body mb-3">{ready ? "Ready. Payments go to your payout account." : home.payout_account ? `Almost there: ${home.payout_account.currently_due.length || "a few"} detail(s) still needed.` : "Not set up yet. Payments wait until it is."}</p>
         <form action={shopPayoutAction}><button data-bm="sm" className="h-11 px-5 bg-brand-red text-white font-subheading font-semibold uppercase tracking-widest text-xs">{ready ? "Update payout details" : "Set up payouts"}</button></form>
       </Card>}
