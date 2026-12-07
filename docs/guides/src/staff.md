@@ -209,7 +209,7 @@ Compare the customer's photos with the shop's quality check photos before choosi
 
 ### Payouts (Finance and Admin)
 
-**Payouts** lists every payout to a shop. A payout is scheduled when a job ships and sent after the hold days to the shop's payout account. Press **Hold** while a complaint is open and **Release** when it is settled.
+**Payouts** lists every payout to a shop. A payout is scheduled when a job ships and sent after the hold days to the shop's verified bank account through Airwallex once an Admin approves it, or by Interac e-Transfer from a To-do until the bank account is verified. Press **Hold** while a complaint is open and **Release** when it is settled.
 
 ### Statements (Finance and Admin)
 

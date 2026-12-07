@@ -1,7 +1,8 @@
 import 'server-only';
 import { createHash } from 'node:crypto';
 import { createSignRequest } from '@almash/kit/esign';
-import { connectOnboarding, connectRefresh, fakePayments, queueManualPayouts, runPayouts, type FakePayments, type PaymentsAdapter, type PaymentsDb } from '@almash/kit/payments';
+import { airwallexPayoutsApi, connectOnboarding, connectRefresh, fakePayments, queueManualPayouts, runAirwallexPayouts, runPayouts, type AirwallexPayoutsApi, type FakePayments, type PaymentsAdapter, type PaymentsDb } from '@almash/kit/payments';
+import { decryptField, fieldKeysFromEnv } from '@almash/kit/security';
 import { call, callNamed, type Arg } from './db';
 import { env } from './env';
 import { esign } from './proofs';
@@ -34,6 +35,7 @@ export interface ShopHome {
     service_provinces: string[]; capacity_per_day: number; turnaround_days: number | null; agreement_signed_at: string | null; open_pieces: number; role: 'owner' | 'staff' };
   rates: Array<{ method: string; unit_cents: number; extra_location_cents: number; setup_cents: number }>;
   payout_account: { payouts_enabled: boolean; details_submitted: boolean; currently_due: string[] } | null;
+  bank_added: boolean;
   jobs: ShopJob[];
   payouts: Array<{ reference: string; amount_cents: number; status: string; eligible_at: string; sent_at: string | null }>;
 }
@@ -117,10 +119,23 @@ export async function shopPayoutRefresh(home: ShopHome): Promise<void> {
   if (p && id) await connectRefresh(p, payDb, id, home.shop.id);
 }
 
-/** The tick: send every shop payout whose hold has passed (each one once; kit runPayouts). */
+/** Shop payouts through Airwallex (REQ-088, migration 0074), only with the Airwallex keys: a payout goes once an Admin approved
+ *  it for the shop's verified bank account. With no key the switch goes off, so approved payouts get their hand To do. */
+const gp = globalThis as unknown as { __zilPayouts?: AirwallexPayoutsApi | null };
+async function sendAirwallexPayouts(): Promise<void> {
+  if (gp.__zilPayouts === undefined) {
+    const e = process.env;
+    gp.__zilPayouts = e.AIRWALLEX_CLIENT_ID && e.AIRWALLEX_API_KEY ? airwallexPayoutsApi({ clientId: e.AIRWALLEX_CLIENT_ID, apiKey: e.AIRWALLEX_API_KEY, env: e.AIRWALLEX_ENV === 'demo' ? 'demo' : 'prod' }) : null;
+  }
+  if (!gp.__zilPayouts) { await call('payout_awx_no_key'); return; }
+  await runAirwallexPayouts(gp.__zilPayouts, payDb, { decrypt: (stored) => decryptField(stored, fieldKeysFromEnv(process.env)) });
+}
+
+/** The tick: send every shop payout whose hold has passed (each one once). Production: Airwallex for approved payouts to a
+ *  verified bank account, a hand e-Transfer To do for the rest (kit queueManualPayouts); tests: the fake provider (kit runPayouts). */
 export async function runShopPayouts(): Promise<{ sent: number; failed: number }> {
   const p = payments();
-  if (!p) { await queueManualPayouts(payDb); return { sent: 0, failed: 0 }; }
+  if (!p) { try { await sendAirwallexPayouts(); } finally { await queueManualPayouts(payDb); } return { sent: 0, failed: 0 }; }
   const r = await runPayouts(p, payDb, { limit: 20 });
   if (r.failed > 0 && r.sent === 0) throw new Error(`${r.failed} payout(s) failed: ${r.errors[0]?.error ?? ''}`);
   return { sent: r.sent, failed: r.failed };

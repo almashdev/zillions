@@ -3,6 +3,7 @@
 import { revalidatePath } from "next/cache";
 import { redirect, unstable_rethrow } from "next/navigation";
 import { headers } from "next/headers";
+import { encryptField, fieldKeysFromEnv, last4 } from "@almash/kit/security";
 import { call, clearCache, dbMessage } from "./db";
 import { env } from "./env";
 import { saveDesign, sniffDesign } from "./storage";
@@ -44,6 +45,25 @@ export async function shopProfileAction(_prev: ActionState, form: FormData): Pro
   catch (e) { return { ok: false, message: dbMessage(e) }; }
   revalidatePath("/shop", "layout");
   return { ok: true, message: "Profile saved." };
+}
+
+/** The shop's bank account for payouts (REQ-088): the number is encrypted here before it reaches the database; only the last
+ *  four digits are ever shown again. An Admin verifies it before Airwallex pays it; until then payouts go by e-Transfer. */
+export async function shopBankAction(_prev: ActionState, form: FormData): Promise<ActionState> {
+  const me = await currentCustomer();
+  if (!me) redirect("/account/login?next=/shop/payouts");
+  if (!(await allowed("shop_act", 30))) return { ok: false, message: "Too many tries. Wait a minute and try again." };
+  const digits = String(form.get("account_no") ?? "").replace(/\D/g, "");
+  let enc = "";
+  if (digits.length >= 7 && digits.length <= 12) {
+    try { enc = await encryptField(digits, fieldKeysFromEnv(process.env)); } catch { return { ok: false, message: "Bank details cannot be saved right now. Try again later." }; }
+  }
+  try {
+    await call("shop_bank_save", me.id, { account_holder: String(form.get("holder") ?? "").slice(0, 120), institution_no: String(form.get("institution_no") ?? "").slice(0, 3),
+      transit_no: String(form.get("transit_no") ?? "").slice(0, 5), account_no: enc, account_last4: enc ? last4(digits) : "" });
+  } catch (e) { return { ok: false, message: dbMessage(e) }; }
+  revalidatePath("/shop", "layout");
+  return { ok: true, message: "Saved. We check it with you before payouts use it." };
 }
 
 export async function shopAgreementAction(): Promise<void> {

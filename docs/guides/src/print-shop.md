@@ -12,10 +12,10 @@ sort: 20
 2. Your home page shows **Set up your shop** until three things are done:
    - **Profile and rates**: your delivery address (blanks are shipped there), the methods you offer, your price per piece for each, the pieces you can do a day, the days you need to print a job and the provinces you ship to (empty for all of Canada).
    - **Agreement**: press **Read and sign**, read the partner agreement with your rates in it, type your full name, tick the box and press **Sign the agreement**.
-   - **Payments**: press **Set up payouts** and give Stripe your bank details. Zillions never sees them.
+   - **Payments**: on **Payments**, type the name on your bank account, the institution, transit and account numbers and press **Save the bank account**. We keep the number encrypted and check it with you before payments use it; until then they come by Interac e-Transfer.
 3. Once the agreement is signed and your rates and address are in, your shop is active and jobs start to arrive.
 
-A team member of yours can sign in too: ask us to add their email. Only the owner changes the profile, the store and the payout account.
+A team member of yours can sign in too: ask us to add their email. Only the owner changes the profile, the store and the bank account.
 
 ## Your jobs {#jobs}
 > blurb: Every step of a job, from blanks to tracking.
@@ -56,8 +56,8 @@ Photos are taken with your phone from the job page (the camera opens in the app)
 > blurb: What you are paid and when.
 
 - Each job shows **You are paid**: your rate per piece for the job, plus its share of the shipping the customer paid, since you ship it.
-- Marking a job shipped schedules its payment. It is sent to your payout account after the hold days and shows on **Payments** as scheduled, then sent.
-- Payments wait while your payout account is not ready. Press **Set up payouts** (or **Update payout details**) to finish it.
+- Marking a job shipped schedules its payment. It is deposited to your bank account after the hold days and shows on **Payments** as scheduled, then sent.
+- Until your bank account is checked, payments come by Interac e-Transfer to your shop email. A new account is checked again before it is used: press **Replace the bank account** to change it.
 
 ## Statements {#statements}
 > blurb: Your month on one page.

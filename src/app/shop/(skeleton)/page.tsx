@@ -17,7 +17,7 @@ export default async function ShopHomePage({ searchParams }: { searchParams: Pro
   const setup: Array<[boolean, string, string]> = [
     [s.capabilities.length > 0 && home.rates.length > 0 && !!s.address?.line1, "Add your methods, rates and delivery address", "/shop/profile"],
     [!!s.agreement_signed_at, "Sign the partner agreement", "/shop/agreement"],
-    [!!home.payout_account?.payouts_enabled, "Set up your payout account", "/shop/payouts"]
+    [!!home.payout_account?.payouts_enabled || home.bank_added, "Add your bank account", "/shop/payouts"]
   ];
   const owed = home.payouts.filter((p) => ["pending", "held", "sending"].includes(p.status)).reduce((a, p) => a + p.amount_cents, 0);
   return (
