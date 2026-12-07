@@ -19,7 +19,7 @@ const Wheel = dynamic(() => import("./games/Wheel"));
 interface Play { ok: boolean; token?: string; kind?: GameKind; prize?: { label: string }; prizes?: string[]; valid_days?: number }
 // REQ-092: the games take turns. The server picks the prize; which game shows it is this browser's next one, never the same twice in a row.
 const LAST_KEY = "zil-game-last";
-const nextKind = (): GameKind => { try { const i = GAME_KINDS.indexOf((localStorage.getItem(LAST_KEY) ?? "") as GameKind); const k = GAME_KINDS[(i + 1 + Math.floor(Math.random() * 2)) % GAME_KINDS.length]!; localStorage.setItem(LAST_KEY, k); return k; } catch { return "wheel"; } };
+const nextKind = (): GameKind => { try { const i = GAME_KINDS.indexOf((localStorage.getItem(LAST_KEY) ?? "") as GameKind); const k = GAME_KINDS[(i + 1 + (crypto.getRandomValues(new Uint8Array(1))[0]! % 2)) % GAME_KINDS.length]!; localStorage.setItem(LAST_KEY, k); return k; } catch { return "wheel"; } };
 const SEEN_KEY = "zil-game-day";
 const QUIET = /^\/(cart|checkout|order|q|account|staff|admin|unsubscribe)(\/|$)/;
 const today = () => new Date().toISOString().slice(0, 10);
