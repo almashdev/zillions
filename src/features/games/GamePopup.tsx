@@ -5,7 +5,7 @@ import { usePathname } from "next/navigation";
 import dynamic from "next/dynamic";
 import { Problems, type LeadResult } from "@/features/forms/lead";
 import { MuteButton, buzz, confetti, play as sfx } from "@almash/kit/fx";
-import { GAME_TITLE, type GameKind } from "./rules";
+import { GAME_KINDS, GAME_TITLE, type GameKind } from "./rules";
 
 const Coin = dynamic(() => import("./games/Coin"));
 const Dice = dynamic(() => import("./games/Dice"));
@@ -17,6 +17,9 @@ const Wheel = dynamic(() => import("./games/Wheel"));
 // a cup, flip the coin, roll the dice. Claiming needs a first name and an email; the marketing box starts unticked. Shown once a day after three page
 // views, never on the cart, checkout or account pages, and it can always be closed.
 interface Play { ok: boolean; token?: string; kind?: GameKind; prize?: { label: string }; prizes?: string[]; valid_days?: number }
+// REQ-092: the games take turns. The server picks the prize; which game shows it is this browser's next one, never the same twice in a row.
+const LAST_KEY = "zil-game-last";
+const nextKind = (): GameKind => { try { const i = GAME_KINDS.indexOf((localStorage.getItem(LAST_KEY) ?? "") as GameKind); const k = GAME_KINDS[(i + 1 + (crypto.getRandomValues(new Uint8Array(1))[0]! % 2)) % GAME_KINDS.length]!; localStorage.setItem(LAST_KEY, k); return k; } catch { return "wheel"; } };
 const SEEN_KEY = "zil-game-day";
 const QUIET = /^\/(cart|checkout|order|q|account|staff|admin|unsubscribe)(\/|$)/;
 const today = () => new Date().toISOString().slice(0, 10);
@@ -40,7 +43,7 @@ export function GamePopup() {
     const t = setTimeout(() => {
       fetch("/api/game", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ action: "start", path: pathname }) })
         .then((r) => r.json())
-        .then((d: Play) => { if (d.ok && d.token) { setPlay(d); setStage("invite"); } else { try { localStorage.setItem(SEEN_KEY, today()); } catch { /* storage off */ } } })
+        .then((d: Play) => { if (d.ok && d.token) { setPlay({ ...d, kind: nextKind() }); setStage("invite"); } else { try { localStorage.setItem(SEEN_KEY, today()); } catch { /* storage off */ } } })
         .catch(() => {});
     }, 4000);
     return () => clearTimeout(t);
@@ -69,8 +72,8 @@ export function GamePopup() {
   const reduced = typeof window !== "undefined" && (window.matchMedia("(prefers-reduced-motion: reduce)").matches || document.documentElement.dataset.motion === "reduced");
   const input = "w-full h-11 px-3 border border-brand-grey-dark font-body text-base text-brand-black";
   return (
-    <div className="fixed inset-0 z-[60] bg-black/60 flex items-end sm:items-center justify-center p-4" onKeyDown={(e) => { if (e.key === "Escape") close(); }}>
-      <div onClickCapture={(e) => { if ((e.target as HTMLElement).closest("button:not([aria-label])")) { sfx("tap"); buzz(8); } }} ref={dialog} role="dialog" aria-modal="true" aria-labelledby="game-title" tabIndex={-1} className="bg-white w-full max-w-md p-6 relative outline-none max-h-[92vh] overflow-y-auto">
+    <div data-ak-card="" data-ak-kind="game" className="w-[min(28rem,calc(100vw-2rem))]" onKeyDown={(e) => { if (e.key === "Escape") close(); }}>
+      <div onClickCapture={(e) => { if ((e.target as HTMLElement).closest("button:not([aria-label])")) { sfx("tap"); buzz(8); } }} ref={dialog} role="dialog" aria-modal="false" aria-labelledby="game-title" tabIndex={-1} className="bg-white w-full p-6 relative outline-none max-h-[calc(100dvh-6rem)] overflow-y-auto shadow-xl">
         <div className="absolute top-2 right-2 flex items-center gap-1"><MuteButton />
           <button onClick={close} aria-label="Close the game" className="w-11 h-11 text-2xl leading-none">&times;</button></div>
         <p className="label-red mb-1">Every play wins</p>
