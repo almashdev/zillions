@@ -18,3 +18,5 @@ for _ in $(seq 1 60); do curl -fsS "http://127.0.0.1:$PORT/api/health" >/dev/nul
 BASE_URL="http://127.0.0.1:$PORT" npx almash-seo-overflow --scope ".vz"
 # Floating parts never overlap: game popup, chat, help (kit float-overlap, REQ-087): must print 0 problems
 BASE_URL="http://127.0.0.1:$PORT" node node_modules/@almash/kit/bin/float-overlap.mjs --wait 4
+# No page scrolls sideways (kit page-width, REQ-089): must print 0 problems
+BASE_URL="http://127.0.0.1:$PORT" node node_modules/@almash/kit/bin/page-width.mjs --max 40
