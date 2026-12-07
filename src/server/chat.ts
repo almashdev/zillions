@@ -1,7 +1,6 @@
 import 'server-only';
-import { localModel, runAgent, STEP_SCHEMA, type ChatDb, type StaffDb, type VisitorDeps } from '@almash/kit/chat';
+import { rulesAgent, type ChatDb, type StaffDb, type VisitorDeps } from '@almash/kit/chat';
 import { call } from './db';
-import { env } from './env';
 import { zillionsChat } from '@/features/chat/brand';
 
 type J = Record<string, unknown>;
@@ -16,13 +15,9 @@ export const staffChatDb: StaffDb = {
 };
 const GREETING = 'Hi, I am the Zillions assistant. Ask about products, prices or shipping, or ask for a person any time.';
 
-/** The visitor side: the assistant runs on the server's own model (Ollama). Without a model address every message hands over to a person. */
+/** The visitor side: the assistant answers in plain code (kit rulesAgent, REQ-086): no model; what it cannot answer goes to a person. */
 export const visitorDeps: VisitorDeps = {
   db: chatDb,
   greeting: () => GREETING,
-  answer: (st, text) => {
-    const model = env.llmUrl ? localModel({ base: env.llmUrl, model: env.llmModel, schema: STEP_SCHEMA as unknown as Record<string, unknown> })
-      : async () => ({ ok: false as const, reason: 'unavailable' as const, message: 'The local model is not set up' });
-    return runAgent(zillionsChat, model, { history: st.history, text, page: st.page, item: st.item, name: st.name, email: st.email, phone: st.phone });
-  }
+  answer: (st, text) => rulesAgent(zillionsChat, { history: st.history, text, page: st.page, item: st.item, name: st.name, email: st.email, phone: st.phone })
 };
