@@ -1,0 +1,5 @@
+Zillions prints custom merch (shirts, hoodies, hats, mugs) for people, teams and businesses in Canada. Customers design, order and pay on the site, approve a proof, and track the order. The goods are physical, so in-app purchase does not apply.
+
+Native features to try: Orders and an order's page, Rewards, Updates, phone alerts (Settings, Turn alerts on, Send a test alert), face or fingerprint unlock (Settings, App lock) and account deletion (Settings).
+
+A demo account for the review goes in the stores' sign-in fields at submission. Export compliance: the app uses only standard HTTPS (the build sets ITSAppUsesNonExemptEncryption to false).
