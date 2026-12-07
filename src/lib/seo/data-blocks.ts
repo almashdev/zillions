@@ -65,7 +65,7 @@ export function kitRef(p: Place): PlaceRef {
   return { slug: slug(p), name: p.name, lat: p.lat, lng: p.lng, kind: p.kind, parent: p.kind === "neighbourhood" && par ? slug(par) : null };
 }
 /** The kit blocks Zillions uses (shared list A1 to A3, A7, A9, A44 to A47, A51 where the kit holds them). */
-export const PLACE_IDS = ["people", "age", "income", "languages", "climate", "nearby"] as const;
+export const PLACE_IDS = ["people", "age", "income", "languages", "climate", "bylaws", "observances", "nearby"] as const;
 
 export interface BoardInput { prices?: Priced[]; method?: Method; use?: UseCase; place?: Place }
 /** All the cards of a page, in page order, and the sources to print under them. */
