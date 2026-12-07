@@ -4,6 +4,7 @@ import { queueEmail } from './email';
 import { env } from './env';
 import { htmlToBlocks, readablePath, type ScreenDoc } from '@/features/mobile/screens';
 import { allowed, newToken, sha256, type Customer } from './session';
+import { COMMERCE_HANDLERS } from './mobile/commerce';
 import { bearerToken, matchRoute, MOBILE_API_VERSION, MOBILE_MIN_BUILD, notifyFields, readLink, readNotify, readVerify, type MobileAnswer, type MobileRoute } from '@/features/mobile/contract';
 
 // The native app's API (/api/m/v1, contract in src/features/mobile/contract.ts). Every answer is JSON and no-store.
@@ -38,7 +39,7 @@ async function body(req: Request): Promise<unknown> {
   return t ? JSON.parse(t) : {};
 }
 
-type Ctx = { req: Request; url: URL; id: string | null; me: Customer | null; token: string | null };
+export type Ctx = { req: Request; url: URL; id: string | null; me: Customer | null; token: string | null };
 type Handler = (c: Ctx) => Promise<Response>;
 const HANDLERS: Record<string, Handler> = {
   'GET /meta': async () => ok({ version: MOBILE_API_VERSION, min_build: MOBILE_MIN_BUILD, site: env.origin, help: `${env.origin}/faq`, privacy: `${env.origin}/privacy`, terms: `${env.origin}/terms`, shop: `${env.origin}/catalog`, delete_account: `${env.origin}/account/updates` }),
@@ -100,7 +101,8 @@ const HANDLERS: Record<string, Handler> = {
   'POST /push/remove': async ({ req, me }) => {
     const b = (await body(req)) as { token?: unknown };
     return ok(await call('push_unregister', { customer_id: me!.id, token: typeof b?.token === 'string' ? b.token.slice(0, 4096) : '' }));
-  }
+  },
+  ...COMMERCE_HANDLERS
 };
 
 const key = (r: MobileRoute) => `${r.method} ${r.path}`;

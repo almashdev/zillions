@@ -1,7 +1,7 @@
 import 'server-only';
 import { completeSignature, createSignRequest, runPdfJobs, signedCopyHandler, signPage, type EsignDb } from '@almash/kit/esign';
 import { isLinkToken, linkTokenHash } from '@almash/kit/payments';
-import { call, callNamed, type Arg } from './db';
+import { call, callNamed, dbMessage, type Arg } from './db';
 import { files, saveProof } from './storage';
 import { door, type Staff } from './session';
 import type { AppFunction } from '@/lib/db/types';
@@ -57,4 +57,13 @@ export async function askChanges(token: string, note: string) {
 export async function runSignedCopies(): Promise<void> {
   const r = await runPdfJobs(esign, { signed_copy: signedCopyHandler(esign, files()) });
   if (r.failed > 0) throw new Error(`${r.failed} signed cop${r.failed === 1 ? 'y' : 'ies'} failed: ${r.errors[0]?.error ?? ''}`);
+}
+
+/** The signature of the sign page and the app: the database accepts it only for that exact text and signer. */
+export async function signProof(token: string, name: string, consent: boolean, content: string, ip: string | null, userAgent: string | null): Promise<{ ok: boolean; message?: string }> {
+  if (!token || !/^[0-9a-f]{64}$/.test(content)) return { ok: false, message: 'This page could not be read. Reload it and try again.' };
+  try {
+    const r = await sign(token, name, consent, content, ip, userAgent);
+    return r.ok ? { ok: true } : { ok: false, message: r.message };
+  } catch (e) { return { ok: false, message: e instanceof Error && /does not match what was sent/.test(e.message) ? e.message : dbMessage(e) }; }
 }

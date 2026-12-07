@@ -4,66 +4,12 @@ import { useState, useCallback, useEffect } from "react";
 import { useSearchParams } from "next/navigation";
 import { StorefrontLayout } from "@/features/layout/StorefrontLayout";
 import { useCurrency } from "@/lib/currency/context";
-import { calculatePriceRange } from "@/lib/pricing/engine";
 import type { PrintMethod, PrintLocation, SpeedTier } from "@/types/database";
-import type { DecorationConfig, PrintSize } from "@/lib/pricing/types";
+import type { PrintSize } from "@/lib/pricing/types";
 import toast from "react-hot-toast";
 import { sendLead, Problems, type LeadResult } from "@/features/forms/lead";
+import { BUNDLE_PREFILLS, itemEstimate, LOCATIONS, PRODUCT_TYPES } from "@/lib/quote-form";
 import { CheckCircle, Plus, Trash2 } from "lucide-react";
-
-// Bundle pre-fill configs matching bundles page IDs
-const BUNDLE_PREFILLS: Record<string, Array<Partial<QuoteItem>>> = {
-  "starter-team": [
-    { productType: "t-shirt", productStyle: "25 T-Shirts", quantity: 25, method: "screen_print", colorCount: 2, locations: ["front"] },
-    { productType: "hat-snapback", productStyle: "25 Hats", quantity: 25, method: "embroidery", stitchCount: 8000, threadColors: 2, locations: ["left_chest"] },
-  ],
-  "full-team": [
-    { productType: "t-shirt", productStyle: "25 T-Shirts", quantity: 25, method: "screen_print", colorCount: 2, locations: ["front"] },
-    { productType: "hat-snapback", productStyle: "25 Hats", quantity: 25, method: "embroidery", stitchCount: 8000, threadColors: 2, locations: ["left_chest"] },
-    { productType: "hoodie", productStyle: "25 Hoodies", quantity: 25, method: "embroidery", stitchCount: 8000, threadColors: 2, locations: ["left_chest"] },
-  ],
-  "event-pack": [
-    { productType: "t-shirt", productStyle: "50 T-Shirts", quantity: 50, method: "screen_print", colorCount: 1, locations: ["front"] },
-    { productType: "hat-snapback", productStyle: "50 Hats", quantity: 50, method: "embroidery", stitchCount: 5000, threadColors: 1, locations: ["front"] },
-  ],
-  "merch-drop": [
-    { productType: "t-shirt", productStyle: "50 T-Shirts", quantity: 50, method: "screen_print", colorCount: 3, locations: ["front"] },
-    { productType: "hoodie", productStyle: "25 Hoodies", quantity: 25, method: "screen_print", colorCount: 3, locations: ["front"] },
-    { productType: "hat-snapback", productStyle: "25 Hats", quantity: 25, method: "embroidery", stitchCount: 8000, threadColors: 3, locations: ["front"] },
-  ],
-  "corporate-gift": [
-    { productType: "polo", productStyle: "25 Polo Shirts", quantity: 25, method: "embroidery", stitchCount: 8000, threadColors: 2, locations: ["left_chest"] },
-    { productType: "hat-snapback", productStyle: "25 Hats", quantity: 25, method: "embroidery", stitchCount: 8000, threadColors: 2, locations: ["left_chest"] },
-  ],
-  "all-in": [
-    { productType: "t-shirt", productStyle: "50 T-Shirts", quantity: 50, method: "screen_print", colorCount: 2, locations: ["front"] },
-    { productType: "hoodie", productStyle: "50 Hoodies", quantity: 50, method: "screen_print", colorCount: 2, locations: ["front"] },
-    { productType: "hat-snapback", productStyle: "50 Hats", quantity: 50, method: "embroidery", stitchCount: 8000, threadColors: 2, locations: ["left_chest"] },
-  ],
-};
-
-const PRODUCT_TYPES = [
-  { value: "t-shirt", label: "T-Shirt" },
-  { value: "hoodie", label: "Hoodie" },
-  { value: "crewneck", label: "Crewneck" },
-  { value: "hat-snapback", label: "Hat (Snapback)" },
-  { value: "hat-fitted", label: "Hat (Fitted)" },
-  { value: "hat-dad", label: "Hat (Dad Hat)" },
-  { value: "tote-bag", label: "Tote Bag" },
-  { value: "long-sleeve", label: "Long Sleeve" },
-  { value: "polo", label: "Polo" },
-  { value: "jacket", label: "Jacket" },
-  { value: "promo", label: "Promo Product" },
-];
-
-const LOCATIONS: { value: PrintLocation; label: string }[] = [
-  { value: "front", label: "Front" },
-  { value: "back", label: "Back" },
-  { value: "left_chest", label: "Left Chest" },
-  { value: "right_chest", label: "Right Chest" },
-  { value: "left_sleeve", label: "Left Sleeve" },
-  { value: "right_sleeve", label: "Right Sleeve" },
-];
 
 interface QuoteItem {
   id: string;
@@ -95,20 +41,6 @@ function makeItem(): QuoteItem {
     speedTier: "economy",
     notes: "",
   };
-}
-
-function itemEstimate(item: QuoteItem): { low: number; high: number } | null {
-  try {
-    const base = { locations: item.locations, printSize: item.printSize, quantity: item.quantity };
-    let config: DecorationConfig;
-    if (item.method === "screen_print") config = { ...base, method: "screen_print", colorCount: item.colorCount };
-    else if (item.method === "embroidery") config = { ...base, method: "embroidery", stitchCount: item.stitchCount };
-    else if (item.method === "dtf") config = { ...base, method: "dtf" };
-    else config = { ...base, method: "dtg" };
-    return calculatePriceRange(item.productType as Parameters<typeof calculatePriceRange>[0], config, item.speedTier);
-  } catch {
-    return null;
-  }
 }
 
 function ItemForm({

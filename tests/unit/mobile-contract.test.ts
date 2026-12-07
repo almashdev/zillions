@@ -1,5 +1,6 @@
 import { describe, expect, test } from 'vitest';
 import { readFileSync } from 'node:fs';
+import { COMMERCE_ROUTES, isPoStep, payMode, readCatalogQuery, readToken } from '../../src/features/mobile/commerce-contract';
 import { bearerToken, matchRoute, MOBILE_ROUTES, notifyFields, readLink, readNotify, readVerify } from '../../src/features/mobile/contract';
 
 const root = new URL('../../', import.meta.url).pathname;
@@ -19,13 +20,13 @@ describe('mobile API v1 contract', () => {
   });
 
   test('every contract route has a handler, and every handler is in the contract', () => {
-    const src = readFileSync(`${root}src/server/mobile.ts`, 'utf8');
+    const src = readFileSync(`${root}src/server/mobile.ts`, 'utf8') + readFileSync(`${root}src/server/mobile/commerce.ts`, 'utf8');
     const handled = [...src.matchAll(/^ {2}'((?:GET|POST) \/[^']*)':/gm)].map((m) => m[1]).sort();
     expect(handled).toEqual(MOBILE_ROUTES.map((r) => `${r.method} ${r.path}`).sort());
   });
 
   test('only the sign-in steps and meta are public, and they are limited tighter than reads', () => {
-    for (const r of MOBILE_ROUTES) expect(r.auth, r.path).toBe(['/meta', '/screen', '/auth/link', '/auth/verify'].includes(r.path) ? 'public' : 'customer');
+    for (const r of MOBILE_ROUTES) expect(r.auth, r.path).toBe(['/meta', '/screen', '/auth/link', '/auth/verify'].includes(r.path) || COMMERCE_ROUTES.includes(r) ? 'public' : 'customer');
     expect(MOBILE_ROUTES.find((r) => r.path === '/auth/link')!.perMinute).toBeLessThanOrEqual(5);
     expect(MOBILE_ROUTES.find((r) => r.path === '/auth/verify')!.perMinute).toBeLessThanOrEqual(10);
   });
@@ -59,5 +60,44 @@ describe('mobile API v1 contract', () => {
   test('the route handler reads only bearer tokens, never cookies (checklist 19)', () => {
     const src = readFileSync(`${root}src/server/mobile.ts`, 'utf8');
     expect(src).not.toMatch(/cookies\(|currentCustomer\(/);
+  });
+
+  test('shop routes are public, limited per address, and every write is limited tighter than a read', () => {
+    for (const r of COMMERCE_ROUTES) {
+      expect(r.auth, r.path).toBe('public');
+      if (r.method === 'POST' && !r.path.startsWith('/shop/price') && !r.path.startsWith('/shop/cart') && !r.path.startsWith('/shop/totals') && !r.path.startsWith('/shop/estimate') && !r.path.endsWith('/totals')) expect(r.perMinute, r.path).toBeLessThanOrEqual(10);
+    }
+    expect(COMMERCE_ROUTES.find((r) => r.path === '/shop/lead')!.perMinute).toBeLessThanOrEqual(3);
+  });
+
+  test('link tokens have the site pages\' shapes and nothing else is looked up', () => {
+    expect(readToken('order', 'a'.repeat(48))).toBe('a'.repeat(48));
+    expect(readToken('order', 'A'.repeat(48))).toBeNull();
+    expect(readToken('notify', 'a'.repeat(48))).toBeNull();
+    expect(readToken('notify', 'f'.repeat(64))).not.toBeNull();
+    expect(readToken('sign', 'a_b-'.repeat(8))).not.toBeNull();
+    expect(readToken('sign', 'short')).toBeNull();
+    expect(readToken('partner', ['x'])).toBeNull();
+    expect(readToken('partner', 'a'.repeat(101))).toBeNull();
+  });
+
+  test('catalogue queries keep only listed filters, cut the search and bound the page', () => {
+    const q = readCatalogQuery(new URLSearchParams('type=hoodie&method=evil&q=' + 'x'.repeat(90) + '&page=-4'), ['', 'hoodie'], ['', 'dtf']);
+    expect(q).toEqual({ type: 'hoodie', method: '', q: 'x'.repeat(60), page: 1 });
+    expect(readCatalogQuery(new URLSearchParams('page=99999'), [''], ['']).page).toBe(500);
+  });
+
+  test('purchase order steps and pay modes', () => {
+    expect(isPoStep('shipped')).toBe(true);
+    expect(isPoStep('delete')).toBe(false);
+    expect(payMode({ status: 'new' }, 'airwallex')).toBe('card');
+    expect(payMode({ status: 'new' }, 'fake')).toBe('test');
+    expect(payMode({ status: 'new' }, 'off')).toBe('etransfer');
+    expect(payMode({ status: 'paid' }, 'airwallex')).toBe('paid');
+    expect(payMode({ status: 'cancelled' }, 'off')).toBe('closed');
+  });
+
+  test('the shop handlers never read cookies', () => {
+    expect(readFileSync(`${root}src/server/mobile/commerce.ts`, 'utf8')).not.toMatch(/cookies\(|currentCustomer\(/);
   });
 });

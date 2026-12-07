@@ -8,6 +8,8 @@
 // ends both. There is no JWT, so there is no algorithm to confuse (security checklist 8). Cookies are never read on
 // these routes, so a cross-site page cannot ride a customer's browser session into them (checklist 19).
 
+import { COMMERCE_ROUTES } from './commerce-contract';
+
 export const MOBILE_API_VERSION = 1;
 /** The oldest app build this server still serves; an older app shows "Update Zillions" (the store link). */
 export const MOBILE_MIN_BUILD = 1;
@@ -39,7 +41,8 @@ export const MOBILE_ROUTES: readonly MobileRoute[] = [
   { method: 'POST', path: '/notifications', auth: 'customer', perMinute: 20, what: 'Save notification choices (locked topics stay on)' },
   { method: 'POST', path: '/terms/ack', auth: 'customer', perMinute: 20, what: 'One-click "I agree" to the updated terms' },
   { method: 'POST', path: '/push', auth: 'customer', perMinute: 20, what: 'Register this phone for alerts' },
-  { method: 'POST', path: '/push/remove', auth: 'customer', perMinute: 20, what: 'Stop alerts on this phone' }
+  { method: 'POST', path: '/push/remove', auth: 'customer', perMinute: 20, what: 'Stop alerts on this phone' },
+  ...COMMERCE_ROUTES
 ] as const;
 
 /** A slug, an order number or a uuid: letters, digits and dashes, at most 120 characters (one class, one bound: no backtracking). */
