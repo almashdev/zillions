@@ -19,15 +19,18 @@ describe('mobile API v1 contract', () => {
   });
 
   test('every contract route has a handler, and every handler is in the contract', () => {
-    const src = readFileSync(`${root}src/server/mobile.ts`, 'utf8');
+    const src = ['src/server/mobile.ts', 'src/server/mobile/portals.ts'].map((f) => readFileSync(`${root}${f}`, 'utf8')).join('\n');
     const handled = [...src.matchAll(/^ {2}'((?:GET|POST) \/[^']*)':/gm)].map((m) => m[1]).sort();
     expect(handled).toEqual(MOBILE_ROUTES.map((r) => `${r.method} ${r.path}`).sort());
   });
 
   test('only the sign-in steps and meta are public, and they are limited tighter than reads', () => {
-    for (const r of MOBILE_ROUTES) expect(r.auth, r.path).toBe(['/meta', '/screen', '/auth/link', '/auth/verify'].includes(r.path) ? 'public' : 'customer');
+    // the e-sign link and the investor's private page are keyed by their link token, as on the site
+    const PUBLIC = ['/meta', '/screen', '/auth/link', '/auth/verify', '/sign', '/sign/proof', '/sign/changes', '/investor/link', '/investor/verify', '/investor/page', '/investor/calc', '/investor/statement'];
+    for (const r of MOBILE_ROUTES) expect(r.auth, r.path).toBe(PUBLIC.includes(r.path) ? 'public' : r.path.startsWith('/investor/') ? 'investor' : 'customer');
     expect(MOBILE_ROUTES.find((r) => r.path === '/auth/link')!.perMinute).toBeLessThanOrEqual(5);
     expect(MOBILE_ROUTES.find((r) => r.path === '/auth/verify')!.perMinute).toBeLessThanOrEqual(10);
+    for (const p of ['/investor/link', '/investor/verify', '/sign', '/sign/changes']) expect(MOBILE_ROUTES.find((r) => r.path === p && r.method === 'POST')!.perMinute, p).toBeLessThanOrEqual(10);
   });
 
   test('bearer tokens are exactly 32 bytes of base64url; anything else is no token (no JWT, checklist 8)', () => {
@@ -57,7 +60,7 @@ describe('mobile API v1 contract', () => {
   });
 
   test('the route handler reads only bearer tokens, never cookies (checklist 19)', () => {
-    const src = readFileSync(`${root}src/server/mobile.ts`, 'utf8');
+    const src = ['src/server/mobile.ts', 'src/server/mobile/portals.ts'].map((f) => readFileSync(`${root}${f}`, 'utf8')).join('\n');
     expect(src).not.toMatch(/cookies\(|currentCustomer\(/);
   });
 });

@@ -4,11 +4,14 @@ import { queueEmail } from './email';
 import { env } from './env';
 import { htmlToBlocks, readablePath, type ScreenDoc } from '@/features/mobile/screens';
 import { allowed, newToken, sha256, type Customer } from './session';
+import { PORTAL_HANDLERS, type Handler } from './mobile/portals';
+import { fail, ok, readBody } from './mobile/respond';
+import { investorDeps } from './investor';
+import { investorMe } from '@almash/kit/investor';
 import { bearerToken, matchRoute, MOBILE_API_VERSION, MOBILE_MIN_BUILD, notifyFields, readLink, readNotify, readVerify, type MobileAnswer, type MobileRoute } from '@/features/mobile/contract';
 
 // The native app's API (/api/m/v1, contract in src/features/mobile/contract.ts). Every answer is JSON and no-store.
 // The customer always comes from the bearer token; a customer id in a body or a query is never read.
-const MAX_BODY = 16 * 1024;
 // A public page read for the app: the site's own HTML cut to blocks (features/mobile/screens.ts), kept a minute.
 const pages = new Map<string, { at: number; doc: ScreenDoc }>();
 async function readPage(path: string): Promise<ScreenDoc | 404 | 502> {
@@ -26,21 +29,11 @@ async function readPage(path: string): Promise<ScreenDoc | 404 | 502> {
   return doc;
 }
 
-const H = { 'cache-control': 'no-store', 'x-zillions-mobile-api': String(MOBILE_API_VERSION) };
-const json = <T,>(a: MobileAnswer<T>, status = 200) => Response.json(a, { status, headers: H });
-const ok = <T,>(data: T) => json({ ok: true, data });
-const fail = (code: Extract<MobileAnswer<never>, { ok: false }>['code'], error: string, status: number) => json({ ok: false, code, error }, status);
+const MAX_BODY = 16 * 1024;
+const body = (req: Request) => readBody(req, MAX_BODY);
 
-async function body(req: Request): Promise<unknown> {
-  if (Number(req.headers.get('content-length') ?? '0') > MAX_BODY) throw new RangeError('too big');
-  const t = await req.text();
-  if (t.length > MAX_BODY) throw new RangeError('too big');
-  return t ? JSON.parse(t) : {};
-}
-
-type Ctx = { req: Request; url: URL; id: string | null; me: Customer | null; token: string | null };
-type Handler = (c: Ctx) => Promise<Response>;
 const HANDLERS: Record<string, Handler> = {
+  ...PORTAL_HANDLERS,
   'GET /meta': async () => ok({ version: MOBILE_API_VERSION, min_build: MOBILE_MIN_BUILD, site: env.origin, help: `${env.origin}/faq`, privacy: `${env.origin}/privacy`, terms: `${env.origin}/terms`, shop: `${env.origin}/catalog`, delete_account: `${env.origin}/account/updates` }),
   'GET /screen': async ({ url }) => {
     const path = readablePath(url.searchParams.get('path') ?? '');
@@ -70,8 +63,9 @@ const HANDLERS: Record<string, Handler> = {
   },
   'POST /auth/sign-out': async ({ token }) => { await call('session_end', sha256(token!)); return ok({}); },
   'GET /me': async ({ me }) => {
-    const [n, terms, checks] = await Promise.all([call<{ unread: number }>('customer_notices', me!.id, 1), call<unknown>('customer_terms', me!.id).catch(() => null), call<unknown[]>('customer_data_checks', me!.id).catch(() => [])]);
-    return ok({ id: me!.id, name: me!.name, email: me!.email, unread: n.unread ?? 0, terms, data_checks: checks });
+    const [n, terms, checks, shop] = await Promise.all([call<{ unread: number }>('customer_notices', me!.id, 1), call<unknown>('customer_terms', me!.id).catch(() => null), call<unknown[]>('customer_data_checks', me!.id).catch(() => []), call<string | null>('shop_of', me!.id).catch(() => null)]);
+    // the roles decide which portals the app shows: a shop member is a customer whose email is on a shop's member list (app.shop_of)
+    return ok({ id: me!.id, name: me!.name, email: me!.email, unread: n.unread ?? 0, terms, data_checks: checks, roles: shop ? ['customer', 'shop'] : ['customer'] });
   },
   'GET /orders': async ({ me }) => ok({ rows: await call<unknown[]>('customer_orders', me!.id, null) }),
   'GET /orders/:id': async ({ me, id }) => {
@@ -112,12 +106,16 @@ export async function handleMobile(req: Request, segments: string[]): Promise<Re
   const build = Number(req.headers.get('x-zillions-build') ?? '0');
   if (build && build < MOBILE_MIN_BUILD) return fail('update_app', 'Update Zillions to keep going.', 426);
   const token = bearerToken(req.headers.get('authorization'));
-  const me = token ? ((await call<Customer | null>('session_customer', sha256(token)).catch(() => null)) ?? null) : null;
+  const me = token && m.route.auth !== 'investor' ? ((await call<Customer | null>('session_customer', sha256(token)).catch(() => null)) ?? null) : null;
   if (m.route.auth === 'customer' && !me) return fail('auth', 'Sign in again to continue.', 401);
+  // an investor session is the portal's own (kit investor), not a customer's
+  const investor = token && m.route.auth === 'investor' ? await investorMe(investorDeps(), token) : null;
+  if (m.route.auth === 'investor' && !investor) return fail('auth', 'Sign in again to continue.', 401);
   // one limit per operation, not per request: per customer when signed in, else per address (checklist 5)
-  const limited = me ? await call<boolean>('rate_check', `m:${key(m.route)}:${me.id}`, m.route.perMinute, '1 minute').catch(() => false) : await allowed(`m:${key(m.route)}`, m.route.perMinute);
+  const who = me?.id ?? investor?.id;
+  const limited = who ? await call<boolean>('rate_check', `m:${key(m.route)}:${who}`, m.route.perMinute, '1 minute').catch(() => false) : await allowed(`m:${key(m.route)}`, m.route.perMinute);
   if (!limited) return fail('rate', 'Too many requests. Wait a moment.', 429);
-  try { return await HANDLERS[key(m.route)]!({ req, url, id: m.id, me, token }); }
+  try { return await HANDLERS[key(m.route)]!({ req, url, id: m.id, me, investor, token }); }
   catch (e) {
     if (e instanceof SyntaxError || e instanceof RangeError) return fail('bad_request', 'That request could not be read.', 400);
     return fail('refused', dbMessage(e), 422);
