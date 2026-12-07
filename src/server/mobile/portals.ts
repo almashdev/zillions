@@ -13,7 +13,7 @@ import printShopGuide from '../../../docs/guides/content/print-shop.json';
 import { call, dbMessage } from '../db';
 import { env } from '../env';
 import { freshProofLink, askChanges, proofForSign, sign, signFacts } from '../proofs';
-import { currentShop, qcPhotoFile, shopJob, shopJobFile, shopPayoutRefresh, shopPayoutSetup, startShopAgreement, type ShopHome } from '../fulfilment';
+import { qcPhotoFile, shopJob, shopJobFile, shopPayoutRefresh, shopPayoutSetup, startShopAgreement, type ShopHome } from '../fulfilment';
 import { investorFeedItems, investorDeps, BUSINESS } from '../investor';
 import { investorPortal, investorStatementPdf } from '../investors';
 import { submitClaim } from '../claims';

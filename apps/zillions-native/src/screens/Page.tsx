@@ -16,7 +16,7 @@ function Runs({ runs }: { runs: Run[] }) {
   ))}</Text>;
 }
 
-function BlockView({ b }: { b: Block }) {
+export function BlockView({ b }: { b: Block }) {
   const { c } = useTheme(); const go = useGo();
   switch (b.t) {
     case 'h': return b.level === 1 ? <H1>{b.text}</H1> : <H2>{b.text}</H2>;

@@ -41,8 +41,7 @@
       ],
       "blockedPermissions": [
         "android.permission.RECORD_AUDIO",
-        "android.permission.READ_EXTERNAL_STORAGE",
-        "android.permission.CAMERA"
+        "android.permission.READ_EXTERNAL_STORAGE"
       ],
       "intentFilters": [
         {
@@ -53,6 +52,21 @@
               "scheme": "https",
               "host": "zillions.ink",
               "pathPrefix": "/account"
+            },
+            {
+              "scheme": "https",
+              "host": "zillions.ink",
+              "pathPrefix": "/investor"
+            },
+            {
+              "scheme": "https",
+              "host": "zillions.ink",
+              "pathPrefix": "/shop"
+            },
+            {
+              "scheme": "https",
+              "host": "zillions.ink",
+              "pathPrefix": "/sign"
             }
           ],
           "category": [
@@ -75,6 +89,13 @@
         }
       ],
       "expo-secure-store",
+      [
+        "expo-image-picker",
+        {
+          "cameraPermission": "Zillions uses the camera to take quality check photos of print jobs and photos of a problem with an order.",
+          "photosPermission": "Zillions reads a photo you choose, for a quality check, a problem report or your store logo."
+        }
+      ],
       [
         "expo-notifications",
         {

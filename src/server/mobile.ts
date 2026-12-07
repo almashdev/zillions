@@ -8,7 +8,7 @@ import { PORTAL_HANDLERS, type Handler } from './mobile/portals';
 import { fail, ok, readBody } from './mobile/respond';
 import { investorDeps } from './investor';
 import { investorMe } from '@almash/kit/investor';
-import { bearerToken, matchRoute, MOBILE_API_VERSION, MOBILE_MIN_BUILD, notifyFields, readLink, readNotify, readVerify, type MobileAnswer, type MobileRoute } from '@/features/mobile/contract';
+import { bearerToken, matchRoute, MOBILE_API_VERSION, MOBILE_MIN_BUILD, notifyFields, readLink, readNotify, readVerify, type MobileRoute } from '@/features/mobile/contract';
 
 // The native app's API (/api/m/v1, contract in src/features/mobile/contract.ts). Every answer is JSON and no-store.
 // The customer always comes from the bearer token; a customer id in a body or a query is never read.
