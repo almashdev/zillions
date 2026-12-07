@@ -14,6 +14,10 @@ export interface Update { id: string; title: string; body: string | null; link: 
 export interface Topic { topic: string; label: string; hint: string; locked: boolean; channels: string[]; on: Record<string, boolean> }
 export interface Choices { audience: string; profile: { cadence: 'instant' | 'daily' | 'weekly'; quiet_on: boolean; quiet_from: number; quiet_until: number }; topics: Topic[] }
 export interface Rewards { on: boolean; balance: number; points_12m: number; tier: { name: string }; next: { name: string; needs: number } | null; history: Array<{ kind: string; points: number; label: string; at: string }> }
+export type Run = { text: string; href?: string; bold?: boolean };
+export type Block = { t: 'h'; level: 1 | 2 | 3; text: string } | { t: 'p'; runs: Run[] } | { t: 'list'; ordered: boolean; items: Run[][] } | { t: 'img'; src: string; alt: string } | { t: 'table'; head: string[]; rows: string[][] } | { t: 'cta'; label: string; href: string };
+/** A site page as native blocks (server: src/features/mobile/screens.ts). */
+export interface ScreenDoc { path: string; title: string; description: string | null; blocks: Block[] }
 export interface Meta { version: number; min_build: number; site: string; help: string; privacy: string; terms: string; shop: string; delete_account: string }
 
 type Fetch = (url: string, init: { method: string; headers: Record<string, string>; body?: string }) => Promise<{ status: number; json: () => Promise<unknown> }>;
@@ -36,6 +40,7 @@ export function createApi(base: string, build: number, getToken: () => Promise<s
   const seg = (s: string) => encodeURIComponent(s);
   return {
     meta: () => call<Meta>('GET', '/meta'),
+    screen: (path: string) => call<ScreenDoc>('GET', `/screen?path=${encodeURIComponent(path)}`),
     askLink: (email: string) => call<{ sent: boolean }>('POST', '/auth/link', { email }),
     verify: (t: string, platform: 'ios' | 'android', device: string) => call<{ token: string; expires_in_days: number }>('POST', '/auth/verify', { t, platform, device }),
     signOut: () => call<Record<string, never>>('POST', '/auth/sign-out', {}),

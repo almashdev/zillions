@@ -2,12 +2,30 @@ import 'server-only';
 import { call, dbMessage } from './db';
 import { queueEmail } from './email';
 import { env } from './env';
+import { htmlToBlocks, readablePath, type ScreenDoc } from '@/features/mobile/screens';
 import { allowed, newToken, sha256, type Customer } from './session';
 import { bearerToken, matchRoute, MOBILE_API_VERSION, MOBILE_MIN_BUILD, notifyFields, readLink, readNotify, readVerify, type MobileAnswer, type MobileRoute } from '@/features/mobile/contract';
 
 // The native app's API (/api/m/v1, contract in src/features/mobile/contract.ts). Every answer is JSON and no-store.
 // The customer always comes from the bearer token; a customer id in a body or a query is never read.
 const MAX_BODY = 16 * 1024;
+// A public page read for the app: the site's own HTML cut to blocks (features/mobile/screens.ts), kept a minute.
+const pages = new Map<string, { at: number; doc: ScreenDoc }>();
+async function readPage(path: string): Promise<ScreenDoc | 404 | 502> {
+  const hit = pages.get(path);
+  if (hit && Date.now() - hit.at < 60_000) return hit.doc;
+  const r = await fetch(`${env.origin}${path}`, { headers: { accept: 'text/html', 'user-agent': 'ZillionsApp/1', 'x-zillions-app': '1' }, redirect: 'follow', signal: AbortSignal.timeout(8000) }).catch(() => null);
+  if (!r) return 502;
+  if (r.status === 404) return 404;
+  if (!r.ok || !(r.headers.get('content-type') ?? '').includes('text/html')) return 502;
+  const { title, description, blocks } = htmlToBlocks((await r.text()).slice(0, 2_000_000), env.origin);
+  if (!blocks.length) return 404;
+  const doc: ScreenDoc = { path, title: title.replace(/\s*[|\u2013-]\s*Zillions.*$/, '') || 'Zillions', description, blocks };
+  if (pages.size > 500) pages.clear();
+  pages.set(path, { at: Date.now(), doc });
+  return doc;
+}
+
 const H = { 'cache-control': 'no-store', 'x-zillions-mobile-api': String(MOBILE_API_VERSION) };
 const json = <T,>(a: MobileAnswer<T>, status = 200) => Response.json(a, { status, headers: H });
 const ok = <T,>(data: T) => json({ ok: true, data });
@@ -24,6 +42,14 @@ type Ctx = { req: Request; url: URL; id: string | null; me: Customer | null; tok
 type Handler = (c: Ctx) => Promise<Response>;
 const HANDLERS: Record<string, Handler> = {
   'GET /meta': async () => ok({ version: MOBILE_API_VERSION, min_build: MOBILE_MIN_BUILD, site: env.origin, help: `${env.origin}/faq`, privacy: `${env.origin}/privacy`, terms: `${env.origin}/terms`, shop: `${env.origin}/catalog`, delete_account: `${env.origin}/account/updates` }),
+  'GET /screen': async ({ url }) => {
+    const path = readablePath(url.searchParams.get('path') ?? '');
+    if (!path) return fail('bad_request', 'That page is not available in the app this way.', 400);
+    const d = await readPage(path);
+    if (d === 404) return fail('not_found', 'This page was not found.', 404);
+    if (d === 502) return fail('refused', 'This page could not load. Try again.', 502);
+    return ok(d);
+  },
   'POST /auth/link': async ({ req }) => {
     const r = readLink(await body(req));
     if (!r.ok) return fail('bad_request', r.message, 400);

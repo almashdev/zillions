@@ -26,6 +26,7 @@ export interface MobileRoute {
 
 export const MOBILE_ROUTES: readonly MobileRoute[] = [
   { method: 'GET', path: '/meta', auth: 'public', perMinute: 60, what: 'API version, oldest supported build, site links' },
+  { method: 'GET', path: '/screen', auth: 'public', perMinute: 60, what: 'A public site page as native blocks: ?path=/about (REQ-094)' },
   { method: 'POST', path: '/auth/link', auth: 'public', perMinute: 5, what: 'Email a sign-in link that opens the app' },
   { method: 'POST', path: '/auth/verify', auth: 'public', perMinute: 10, what: 'The link\'s one-time token to an app token' },
   { method: 'POST', path: '/auth/sign-out', auth: 'customer', perMinute: 30, what: 'Ends this token' },

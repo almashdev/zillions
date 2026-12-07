@@ -1,6 +1,6 @@
 import { useEffect, useState } from 'react';
 import { Linking, ScrollView, Switch, Text, View } from 'react-native';
-import * as WebBrowser from 'expo-web-browser';
+import { useGo } from '../nav';
 import { hhmm, type Choices } from '../api';
 import { api, biometricOn, setBiometric, setToken, SITE } from '../session';
 import { turnOffAlerts, turnOnAlerts } from '../push';
@@ -12,7 +12,7 @@ const CADENCE = [['instant', 'At once'], ['daily', 'Daily digest'], ['weekly', '
 // The same choices as the site's Notifications page: topic by channel, quiet hours, at once or as a digest. Locked
 // topics (sign-in, receipts, terms) stay on and say so.
 export function Settings({ signedOut }: { signedOut: () => void }) {
-  const { c } = useTheme();
+  const { c } = useTheme(); const go = useGo();
   const [p, setP] = useState<Choices | null>(null); const [bio, setBio] = useState(false);
   const [msg, setMsg] = useState<{ kind: 'ok' | 'bad'; text: string } | null>(null); const [busy, setBusy] = useState(false);
   useEffect(() => { api.notifications().then((r) => (r.ok ? setP(r.data) : setMsg({ kind: 'bad', text: r.error }))); biometricOn().then(setBio); }, []);
@@ -76,9 +76,9 @@ export function Settings({ signedOut }: { signedOut: () => void }) {
         </Card>
         {msg ? <Note kind={msg.kind}>{msg.text}</Note> : null}
         <Card>
-          <Button kind="quiet" title="Zillions team: open the staff portal" onPress={() => WebBrowser.openBrowserAsync(`${SITE}/sso/start?next=/staff`)} />
-          <Button kind="quiet" title="Print shops: open your portal" onPress={() => WebBrowser.openBrowserAsync(`${SITE}/shop`)} />
-          <Button kind="quiet" title="Delete my account" onPress={() => Linking.openURL(`${SITE}/account/updates`)} />
+          <Button kind="quiet" title="Zillions team: open the staff portal" onPress={() => go('/staff')} />
+          <Button kind="quiet" title="Print shops: open your portal" onPress={() => go('/shop')} />
+          <Button kind="quiet" title="Delete my account" onPress={() => go('/account/updates')} />
           <Button kind="quiet" title="Sign out" onPress={async () => { await turnOffAlerts().catch(() => {}); await api.signOut(); await setToken(null); signedOut(); }} />
         </Card>
       </Screen>

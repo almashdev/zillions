@@ -25,7 +25,7 @@ describe('mobile API v1 contract', () => {
   });
 
   test('only the sign-in steps and meta are public, and they are limited tighter than reads', () => {
-    for (const r of MOBILE_ROUTES) expect(r.auth, r.path).toBe(['/meta', '/auth/link', '/auth/verify'].includes(r.path) ? 'public' : 'customer');
+    for (const r of MOBILE_ROUTES) expect(r.auth, r.path).toBe(['/meta', '/screen', '/auth/link', '/auth/verify'].includes(r.path) ? 'public' : 'customer');
     expect(MOBILE_ROUTES.find((r) => r.path === '/auth/link')!.perMinute).toBeLessThanOrEqual(5);
     expect(MOBILE_ROUTES.find((r) => r.path === '/auth/verify')!.perMinute).toBeLessThanOrEqual(10);
   });
