@@ -11,6 +11,8 @@ export async function signInAs(page: Page, role: Role): Promise<void> {
   const r = await fetch(`${control}/as/${role}`, { method: 'POST' });
   expect(r.ok, `the fake hub accepts the role ${role}`).toBe(true);
   await page.context().clearCookies();
+  // the What's new pop-up opens once per person and release and makes the page inert; the portal pages are checked behind it
+  await page.addInitScript(() => { const t = setInterval(() => { document.querySelector<HTMLButtonElement>('.aknew__ok')?.click(); }, 200); setTimeout(() => clearInterval(t), 5000); });
   await page.goto('/sso/start?next=/staff');
   await expect(page).toHaveURL(/\/staff$/);
   await expect(page.getByRole('heading', { level: 1, name: 'Today' })).toBeVisible();
