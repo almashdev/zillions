@@ -6,6 +6,7 @@ import { Beacon } from "@/features/track/Beacon";
 import { GamePopup } from "@/features/games/GamePopup";
 import { usePathname } from "next/navigation";
 import "@almash/kit/chat/chat.css";
+import "@almash/kit/ui/float.css";
 import { ChatWidget } from "@almash/kit/chat/widget";
 import { useTenant } from "@/features/providers/TenantProvider";
 

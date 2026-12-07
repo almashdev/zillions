@@ -16,3 +16,5 @@ node --experimental-strip-types --no-warnings scripts/e2e-server.mjs > /tmp/zill
 SRV=$!; trap 'kill $SRV 2>/dev/null || true' EXIT
 for _ in $(seq 1 60); do curl -fsS "http://127.0.0.1:$PORT/api/health" >/dev/null 2>&1 && break; sleep 1; done
 BASE_URL="http://127.0.0.1:$PORT" npx almash-seo-overflow --scope ".vz"
+# Floating parts never overlap: game popup, chat, help (kit float-overlap, REQ-086): must print 0 problems
+BASE_URL="http://127.0.0.1:$PORT" npx almash-float-overlap --wait 4
