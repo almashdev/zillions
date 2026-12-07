@@ -11,6 +11,7 @@ import { learn, LEARN } from "@/features/learn/server";
 import { StaffSearch } from "@/features/search/StaffSearch";
 import { staffNav } from "@/features/staff/nav";
 import { StaffHelp } from "@/features/guide-me/StaffHelp";
+import { WhatsNew } from "@/features/whats-new/WhatsNew";
 import "@almash/kit/ui/tokens.css";
 import "@almash/kit/ui/ui-kit.css";
 import "@/features/staff/portal.css";
@@ -41,7 +42,7 @@ export default async function StaffLayout({ children }: { children: React.ReactN
           <nav aria-label="Staff" className="flex flex-wrap gap-x-5 gap-y-1 font-subheading text-sm uppercase tracking-widest">
             {nav.map(([href, label]) => <Link key={href} href={href} className="py-2 hover:text-brand-red" aria-current={path === href ? "page" : undefined}>{label}</Link>)}
           </nav>
-          <span className="ml-auto flex items-center gap-3"><StaffSearch /><StaffHelp role={staff.role} /></span>
+          <span className="ml-auto flex items-center gap-3"><StaffSearch /><WhatsNew staffId={staff.id} /><StaffHelp role={staff.role} /></span>
           <form action="/sso/logout" method="post" className="flex items-center gap-3 font-body text-sm"><span>{staff.name} ({staff.role})</span><button className="underline py-2">Sign out</button></form>
         </div>
       </header>
