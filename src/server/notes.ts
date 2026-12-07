@@ -1,8 +1,8 @@
 import 'server-only';
 import { cache } from 'react';
-import { blogTick, localAsk, syncSeedTexts, type BlogStore, type Post, type PostStatus } from '@almash/kit/blog';
+import { blogTick, aiAsk, syncSeedTexts, type BlogStore, type Post, type PostStatus } from '@almash/kit/blog';
+import { aiAvailable } from '@almash/kit/ai';
 import { call } from './db';
-import { env } from './env';
 import { NOTES } from '@/features/notes/config';
 import { NOTE_SEEDS } from '@/features/notes/seeds';
 
@@ -31,8 +31,8 @@ let running = false;
  *  background and never overlaps itself; the tick returns after the seeds. */
 export async function runNotes(): Promise<{ seeded: number; writing: boolean }> {
   const seeded = await syncSeedTexts(notesStore, NOTE_SEEDS);
-  if (!env.llmUrl || running) return { seeded, writing: running };
+  if (!aiAvailable(process.env) || running) return { seeded, writing: running };
   running = true;
-  void blogTick({ cfg: NOTES, store: notesStore, seeds: {}, ask: localAsk({ base: env.llmUrl, model: env.llmModel }) }).finally(() => { running = false; });
+  void blogTick({ cfg: NOTES, store: notesStore, seeds: {}, ask: aiAsk(process.env) }).finally(() => { running = false; });
   return { seeded, writing: true };
 }
