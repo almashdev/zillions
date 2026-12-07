@@ -11,6 +11,7 @@ import type { MobileRoute } from './contract';
 export const COMMERCE_ROUTES: readonly MobileRoute[] = [
   { method: 'GET', path: '/shop/products', auth: 'public', perMinute: 60, what: 'Catalogue: ?type=&method=&q=&page= (the site\'s /catalog)' },
   { method: 'GET', path: '/shop/products/:id', auth: 'public', perMinute: 60, what: 'One product with its print areas (the site\'s /product/[id])' },
+  { method: 'GET', path: '/shop/upsell', auth: 'public', perMinute: 30, what: 'Other products the design can go on: ?exclude=' },
   { method: 'POST', path: '/shop/price', auth: 'public', perMinute: 120, what: 'Live price of one designed line, from the same pricing code as the site\'s editor' },
   { method: 'POST', path: '/shop/upload', auth: 'public', perMinute: 8, what: 'Artwork or a proof render (multipart file)' },
   { method: 'POST', path: '/shop/cart', auth: 'public', perMinute: 60, what: 'The cart priced again on the server, with shipping' },
@@ -24,6 +25,7 @@ export const COMMERCE_ROUTES: readonly MobileRoute[] = [
   { method: 'POST', path: '/shop/order/proof', auth: 'public', perMinute: 10, what: 'A fresh sign link for the open proof of an order' },
   { method: 'GET', path: '/shop/quote-form', auth: 'public', perMinute: 30, what: 'Quote form lists and a bundle pre-fill: ?bundle=' },
   { method: 'POST', path: '/shop/estimate', auth: 'public', perMinute: 60, what: 'Price range of each quote item' },
+  { method: 'GET', path: '/shop/contact', auth: 'public', perMinute: 30, what: 'The contact email and phone of the contact page' },
   { method: 'POST', path: '/shop/lead', auth: 'public', perMinute: 3, what: 'Contact message or quote request' },
   { method: 'GET', path: '/careers', auth: 'public', perMinute: 30, what: 'Open Zillions roles from the Almash feed' },
   { method: 'POST', path: '/unsubscribe', auth: 'public', perMinute: 10, what: 'One click from a marketing email: withdraw consent' },

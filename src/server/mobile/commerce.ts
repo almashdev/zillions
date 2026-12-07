@@ -14,13 +14,16 @@ import { approveQuote, quoteByToken, readApprover } from '../quotes';
 import { acceptTerms, saveNotify } from '../r48-actions';
 import { reviewSubmit } from '../parity-actions';
 import { callerKey, sha256 } from '../session';
+import { currentTenant } from '../tenant';
 import { siteData } from '../settings';
 import { purchaseOrderAction } from '../shop-actions';
 import { settleOrderPayment } from '../pay-actions';
 import { settleTestPayment } from '../test-pay';
 import { saveUpload } from '../uploads';
+import { upsellFor } from '../upsell';
 import { clientIp } from '@/lib/client-ip';
 import { CATALOG_PAGE_SIZE, METHODS, PRODUCT_TYPES } from '@/lib/catalog-filters';
+import { CLIPART, FONTS } from '@/lib/editor/assets';
 import { BUNDLE_PREFILLS, itemEstimate, LOCATIONS, PRODUCT_TYPES as QUOTE_TYPES } from '@/lib/quote-form';
 import { calculateLineItemPrice, calculateShipping, getExpectedDeliveryRange, getQtyNudge, getShippingStatus } from '@/lib/pricing/engine';
 import { decorationConfig, fromPriceCents, priceLine, withMarkup } from '@/lib/pricing/line';
@@ -115,8 +118,9 @@ export const COMMERCE_HANDLERS: Record<string, Handler> = {
     await siteData();
     const p = r.product;
     return ok({ product: { ...card(p), description: p.description, variants: p.variants.map((v) => ({ color: v.color, hex: v.color_hex, sizes: v.sizes, images: v.images.map((u) => abs(u)) })) },
-      print_areas: r.print_areas, from_cents: fromPriceCents(p), share_url: `${env.origin}/product/${p.slug}` });
+      print_areas: r.print_areas, clipart: CLIPART, fonts: FONTS, from_cents: fromPriceCents(p), share_url: `${env.origin}/product/${p.slug}` });
   },
+  'GET /shop/upsell': async ({ url }) => ok({ rows: (await upsellFor(url.searchParams.get('exclude'))).map(card) }),
   'POST /shop/price': async ({ req }) => {
     try { return ok(await priceDesign(await readJson(req))); }
     catch (e) { if (e instanceof CartProblem) return fail('bad_request', e.message); throw e; }
@@ -219,6 +223,7 @@ export const COMMERCE_HANDLERS: Record<string, Handler> = {
       return est ? { low_cents: dollarsToCents(est.low), high_cents: dollarsToCents(est.high) } : null;
     }) });
   },
+  'GET /shop/contact': async () => { const t = await currentTenant(); return ok({ email: t?.contact_email ?? null, phone: t?.contact_phone ?? null }); },
   'POST /shop/lead': async ({ req }) => {
     const b = await readJson(req, 60_000);
     const kind = b.kind === 'quote' ? 'quote' : 'contact';
