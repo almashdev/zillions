@@ -33,7 +33,8 @@ export async function requireCustomer(next: string): Promise<Customer> {
 }
 export const STAFF_ROLES = ['admin', 'sales', 'support', 'production', 'finance'] as const;
 export type StaffRole = (typeof STAFF_ROLES)[number];
-export interface Staff { id: string; role: StaffRole; name: string; aal: 'aal1' | 'aal2'; sid: string }
+/** sfa: when the second factor was last passed (seconds); mv: the hub's membership version. Both come from the hub session. */
+export interface Staff { id: string; role: StaffRole; name: string; aal: 'aal1' | 'aal2'; sid: string; sfa?: number; mv?: number }
 
 async function hubPost(path: string, body: unknown): Promise<unknown> {
   if (!env.hubInternalUrl || !env.hubCallKeyId || !env.hubCallSecret) throw new Error('hub not configured');
@@ -79,7 +80,7 @@ async function readStaff(): Promise<Staff | null> {
   }
   if (st.state === 'ended') return null;
   if (!(STAFF_ROLES as readonly string[]).includes(s.role)) return null;
-  return { id: s.staff_id, role: s.role as StaffRole, name: state.name ?? 'Staff', aal: s.aal === 'aal2' ? 'aal2' : 'aal1', sid: s.sid };
+  return { id: s.staff_id, role: s.role as StaffRole, name: state.name ?? 'Staff', aal: s.aal === 'aal2' ? 'aal2' : 'aal1', sid: s.sid, sfa: s.sfa, mv: s.mv };
 }
 
 /** Call the staff door as the signed-in person. The database decides what the role may do. */

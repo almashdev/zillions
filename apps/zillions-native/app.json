@@ -53,6 +53,11 @@
               "scheme": "https",
               "host": "zillions.ink",
               "pathPrefix": "/account"
+            },
+            {
+              "scheme": "https",
+              "host": "zillions.ink",
+              "pathPrefix": "/staff/app-return"
             }
           ],
           "category": [

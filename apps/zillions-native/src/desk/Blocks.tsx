@@ -1,0 +1,82 @@
+import { useState } from 'react';
+import { View, Text } from 'react-native';
+import { matches, type DAct, type DBlock, type DRow, type Tone } from '../desk';
+import { Badge, Button, Card, Empty, Field, H2, Note, P, Row, useTheme } from '../ui';
+import { HIT, space, type } from '../theme';
+import { useGo } from '../nav';
+import { ActButton } from './ActButton';
+
+// Draws the blocks a staff page is made of, with the kit's rows, cards, buttons and sheet only.
+type Ctx = { path: string; done: (message: string) => void; search: string };
+const kind = (t: Tone | undefined): 'ok' | 'warn' | 'bad' | 'accent' => t ?? 'accent';
+
+function RowView({ r, ctx }: { r: DRow; ctx: Ctx }) {
+  const go = useGo();
+  return (
+    <View>
+      <Row title={r.title} detail={r.detail} trailing={r.trailing} onPress={r.path ? () => go(r.path!) : undefined} />
+      {r.badge ? <View style={{ paddingVertical: 4 }}><Badge kind={kind(r.badge.tone)}>{r.badge.text}</Badge></View> : null}
+      {r.acts?.length ? <View style={{ gap: 4, paddingBottom: space.s }}>{r.acts.map((a) => <ActButton key={a.action + a.label} act={a} path={ctx.path} onDone={ctx.done} />)}</View> : null}
+    </View>
+  );
+}
+
+export function BlockView({ b, ctx }: { b: DBlock; ctx: Ctx }) {
+  const go = useGo(); const { c } = useTheme(); const [q, setQ] = useState('');
+  switch (b.t) {
+    case 'tiles':
+      return (
+        <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: space.s }}>
+          {b.items.map((t) => (
+            <View key={t.k} style={{ flexBasis: '48%', flexGrow: 1 }}>
+              <Card onPress={t.path ? () => go(t.path!) : undefined}>
+                <Text style={{ color: t.warn ? c.bad : c.text2, fontSize: type.small, fontWeight: '600' }}>{t.k}</Text>
+                <Text style={{ color: t.warn ? c.bad : c.text, fontSize: type.h1, fontWeight: '700' }}>{t.v}</Text>
+                {t.sub ? <Text style={{ color: c.text2, fontSize: type.small }}>{t.sub}</Text> : null}
+              </Card>
+            </View>
+          ))}
+        </View>
+      );
+    case 'card':
+      return <Card><View style={{ gap: space.m }}><H2>{b.title}</H2>{b.blocks.map((x, i) => <BlockView key={i} b={x} ctx={ctx} />)}</View></Card>;
+    case 'text':
+      return b.tone ? <Note kind={b.tone === 'accent' ? 'ok' : b.tone}>{b.text}</Note> : <P quiet={b.quiet}>{b.text}</P>;
+    case 'kv':
+      return <View>{b.rows.map(([k, v]) => <Row key={k + v} title={k} detail={v} />)}</View>;
+    case 'list': {
+      const rows = (b.search ? ctx.search : q) ? b.rows.filter((r) => matches(r, ctx.search || q)) : b.rows;
+      return (
+        <View style={{ gap: space.s }}>
+          {b.title ? <H2>{b.title}</H2> : null}
+          {b.filters?.length ? <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: space.s }}>{b.filters.map((f) => <Button key={f.path} kind={f.on ? 'primary' : 'quiet'} title={f.label} onPress={() => go(f.path)} />)}</View> : null}
+          {b.rows.length > 8 && !b.search ? <Field label="Search" value={q} onChangeText={setQ} autoCapitalize="none" /> : null}
+          {rows.length === 0 ? <Empty title={b.rows.length ? 'No match' : b.empty} /> : rows.map((r) => <RowView key={r.id} r={r} ctx={ctx} />)}
+        </View>
+      );
+    }
+    case 'form':
+      return <Card><View style={{ gap: space.m }}>{b.title ? <H2>{b.title}</H2> : null}<InlineForm act={b.act} ctx={ctx} /></View></Card>;
+    case 'buttons':
+      return <View style={{ gap: space.s }}>{b.acts.map((a) => <ActButton key={a.action + a.label} act={a} path={ctx.path} onDone={ctx.done} />)}</View>;
+    case 'links':
+      return <View style={{ gap: space.s }}>{b.items.map((l) => <Button key={l.label} kind="quiet" title={l.label} onPress={() => { if (l.path) go(l.path); }} />)}</View>;
+    case 'table':
+      return <View>{b.rows.map((r, i) => <Row key={i} title={r[0] ?? ''} detail={r.slice(1).join('  ·  ')} />)}</View>;
+    case 'thread':
+      return (
+        <View style={{ gap: space.s }}>
+          {b.title ? <H2>{b.title}</H2> : null}
+          {b.lines.map((l, i) => (
+            <View key={i} style={{ alignSelf: l.mine ? 'flex-end' : 'flex-start', maxWidth: '85%', minHeight: HIT / 2 }}>
+              <Card><Text style={{ color: c.text2, fontSize: type.small }}>{l.who}  {l.at}</Text><P>{l.text}</P></Card>
+            </View>
+          ))}
+          {b.reply ? <InlineForm act={b.reply} ctx={ctx} /> : null}
+        </View>
+      );
+  }
+}
+
+/** A form in the page: one button opens the action's sheet with its fields (one code path for every form). */
+function InlineForm({ act, ctx }: { act: DAct; ctx: Ctx }) { return <ActButton act={act} path={ctx.path} onDone={ctx.done} />; }

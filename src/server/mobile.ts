@@ -4,7 +4,9 @@ import { queueEmail } from './email';
 import { env } from './env';
 import { htmlToBlocks, readablePath, type ScreenDoc } from '@/features/mobile/screens';
 import { allowed, newToken, sha256, type Customer } from './session';
-import { bearerToken, matchRoute, MOBILE_API_VERSION, MOBILE_MIN_BUILD, notifyFields, readLink, readNotify, readVerify, type MobileAnswer, type MobileRoute } from '@/features/mobile/contract';
+import { bearerToken, matchRoute, MOBILE_API_VERSION, MOBILE_MIN_BUILD, notifyFields, readLink, readNotify, readVerify, type MobileRoute } from '@/features/mobile/contract';
+import { fail, ok } from './mobile/answer';
+import { staffHandlers, staffFromToken, type StaffCtx } from './mobile/staff';
 
 // The native app's API (/api/m/v1, contract in src/features/mobile/contract.ts). Every answer is JSON and no-store.
 // The customer always comes from the bearer token; a customer id in a body or a query is never read.
@@ -26,10 +28,6 @@ async function readPage(path: string): Promise<ScreenDoc | 404 | 502> {
   return doc;
 }
 
-const H = { 'cache-control': 'no-store', 'x-zillions-mobile-api': String(MOBILE_API_VERSION) };
-const json = <T,>(a: MobileAnswer<T>, status = 200) => Response.json(a, { status, headers: H });
-const ok = <T,>(data: T) => json({ ok: true, data });
-const fail = (code: Extract<MobileAnswer<never>, { ok: false }>['code'], error: string, status: number) => json({ ok: false, code, error }, status);
 
 async function body(req: Request): Promise<unknown> {
   if (Number(req.headers.get('content-length') ?? '0') > MAX_BODY) throw new RangeError('too big');
@@ -38,7 +36,7 @@ async function body(req: Request): Promise<unknown> {
   return t ? JSON.parse(t) : {};
 }
 
-type Ctx = { req: Request; url: URL; id: string | null; me: Customer | null; token: string | null };
+type Ctx = { req: Request; url: URL; id: string | null; me: Customer | null; token: string | null; staff: StaffCtx | null };
 type Handler = (c: Ctx) => Promise<Response>;
 const HANDLERS: Record<string, Handler> = {
   'GET /meta': async () => ok({ version: MOBILE_API_VERSION, min_build: MOBILE_MIN_BUILD, site: env.origin, help: `${env.origin}/faq`, privacy: `${env.origin}/privacy`, terms: `${env.origin}/terms`, shop: `${env.origin}/catalog`, delete_account: `${env.origin}/account/updates` }),
@@ -100,7 +98,16 @@ const HANDLERS: Record<string, Handler> = {
   'POST /push/remove': async ({ req, me }) => {
     const b = (await body(req)) as { token?: unknown };
     return ok(await call('push_unregister', { customer_id: me!.id, token: typeof b?.token === 'string' ? b.token.slice(0, 4096) : '' }));
-  }
+  },
+  // staff: src/server/mobile/staff.ts (the token is a staff token, never a customer token)
+  'POST /staff/auth/trade': ({ req }) => staffHandlers.trade({ req }),
+  'POST /staff/auth/sign-out': ({ staff }) => staffHandlers.signOut(staff!),
+  'GET /staff/me': ({ staff }) => staffHandlers.me(staff!),
+  'GET /staff/desk': ({ staff }) => staffHandlers.desk(staff!),
+  'POST /staff/act': ({ staff }) => staffHandlers.act(staff!),
+  'GET /staff/live': () => staffHandlers.live(),
+  'POST /staff/push': ({ staff }) => staffHandlers.push(staff!),
+  'POST /staff/push/remove': ({ staff }) => staffHandlers.pushRemove(staff!)
 };
 
 const key = (r: MobileRoute) => `${r.method} ${r.path}`;
@@ -112,12 +119,15 @@ export async function handleMobile(req: Request, segments: string[]): Promise<Re
   const build = Number(req.headers.get('x-zillions-build') ?? '0');
   if (build && build < MOBILE_MIN_BUILD) return fail('update_app', 'Update Zillions to keep going.', 426);
   const token = bearerToken(req.headers.get('authorization'));
-  const me = token ? ((await call<Customer | null>('session_customer', sha256(token)).catch(() => null)) ?? null) : null;
-  if (m.route.auth === 'customer' && !me) return fail('auth', 'Sign in again to continue.', 401);
+  const isStaff = m.route.auth === 'staff';
+  const me = token && !isStaff ? ((await call<Customer | null>('session_customer', sha256(token)).catch(() => null)) ?? null) : null;
+  const staff = token && isStaff ? await staffFromToken(token) : null;
+  if ((m.route.auth === 'customer' && !me) || (isStaff && !staff)) return fail('auth', 'Sign in again to continue.', 401);
   // one limit per operation, not per request: per customer when signed in, else per address (checklist 5)
-  const limited = me ? await call<boolean>('rate_check', `m:${key(m.route)}:${me.id}`, m.route.perMinute, '1 minute').catch(() => false) : await allowed(`m:${key(m.route)}`, m.route.perMinute);
+  const who = me?.id ?? staff?.staff.id;
+  const limited = who ? await call<boolean>('rate_check', `m:${key(m.route)}:${who}`, m.route.perMinute, '1 minute').catch(() => false) : await allowed(`m:${key(m.route)}`, m.route.perMinute);
   if (!limited) return fail('rate', 'Too many requests. Wait a moment.', 429);
-  try { return await HANDLERS[key(m.route)]!({ req, url, id: m.id, me, token }); }
+  try { return await HANDLERS[key(m.route)]!({ req, url, id: m.id, me, token, staff: staff ? { ...staff, req, url } : null }); }
   catch (e) {
     if (e instanceof SyntaxError || e instanceof RangeError) return fail('bad_request', 'That request could not be read.', 400);
     return fail('refused', dbMessage(e), 422);

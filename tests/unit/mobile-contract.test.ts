@@ -1,6 +1,6 @@
 import { describe, expect, test } from 'vitest';
 import { readFileSync } from 'node:fs';
-import { bearerToken, matchRoute, MOBILE_ROUTES, notifyFields, readLink, readNotify, readVerify } from '../../src/features/mobile/contract';
+import { bearerToken, matchRoute, MOBILE_ROUTES, notifyFields, readAct, readLink, readNotify, readStaffPath, readTrade, readVerify } from '../../src/features/mobile/contract';
 
 const root = new URL('../../', import.meta.url).pathname;
 
@@ -25,7 +25,7 @@ describe('mobile API v1 contract', () => {
   });
 
   test('only the sign-in steps and meta are public, and they are limited tighter than reads', () => {
-    for (const r of MOBILE_ROUTES) expect(r.auth, r.path).toBe(['/meta', '/screen', '/auth/link', '/auth/verify'].includes(r.path) ? 'public' : 'customer');
+    for (const r of MOBILE_ROUTES) expect(r.auth, r.path).toBe(['/meta', '/screen', '/auth/link', '/auth/verify', '/staff/auth/trade'].includes(r.path) ? 'public' : r.path.startsWith('/staff/') ? 'staff' : 'customer');
     expect(MOBILE_ROUTES.find((r) => r.path === '/auth/link')!.perMinute).toBeLessThanOrEqual(5);
     expect(MOBILE_ROUTES.find((r) => r.path === '/auth/verify')!.perMinute).toBeLessThanOrEqual(10);
   });
@@ -59,5 +59,29 @@ describe('mobile API v1 contract', () => {
   test('the route handler reads only bearer tokens, never cookies (checklist 19)', () => {
     const src = readFileSync(`${root}src/server/mobile.ts`, 'utf8');
     expect(src).not.toMatch(/cookies\(|currentCustomer\(/);
+    expect(readFileSync(`${root}src/server/mobile/staff.ts`, 'utf8')).not.toMatch(/cookies\(|currentStaff\(/);
+  });
+
+  test('the staff trade limit is as tight as the customer sign-in, and every other staff call needs a staff token', () => {
+    expect(MOBILE_ROUTES.find((r) => r.path === '/staff/auth/trade')!.perMinute).toBeLessThanOrEqual(10);
+    expect(MOBILE_ROUTES.filter((r) => r.path.startsWith('/staff/') && r.path !== '/staff/auth/trade').every((r) => r.auth === 'staff')).toBe(true);
+  });
+
+  test('the app code is exactly 43 base64url characters; the device name is cleaned', () => {
+    expect(readTrade({ code: 'a'.repeat(43), device: 'Sam\'s <iPhone>', platform: 'android' })).toEqual({ ok: true, code: 'a'.repeat(43), device: 'Sam\'s iPhone', platform: 'android' });
+    for (const bad of [{ code: 'a'.repeat(42) }, { code: 'a'.repeat(44) }, { code: 'a b'.padEnd(43, 'x') }, {}, null]) expect(readTrade(bad).ok).toBe(false);
+  });
+
+  test('a staff page address stays inside /staff with plain segments', () => {
+    expect(readStaffPath('/staff')).toMatchObject({ path: '/staff', segs: [] });
+    expect(readStaffPath('/staff/orders/abc-1?status=paid')).toMatchObject({ path: '/staff/orders/abc-1', segs: ['orders', 'abc-1'] });
+    for (const bad of ['/admin/audit', '/staffx', '/staff/../admin', '/staff//orders', '/staff/a/b/c/d/e', 'https://evil.test/staff', `/staff/${'a'.repeat(121)}`, '/staff/orders?q=' + 'a'.repeat(121), 7, null]) expect(readStaffPath(bad), String(bad)).toBeNull();
+  });
+
+  test('a staff action takes a plain name and text fields only, with no prototype keys', () => {
+    const r = readAct(JSON.parse('{"action":"alert_read","path":"/staff","fields":{"id":"x","__proto__":"y","n":5,"bad key":"z"}}'));
+    expect(r.ok && r.a.fields).toEqual({ id: 'x' });
+    expect(readAct({ action: 'Bad-Name' }).ok).toBe(false);
+    expect(readAct({ action: 'note', fields: { a: 'x'.repeat(100_001) } }).ok).toBe(false);
   });
 });

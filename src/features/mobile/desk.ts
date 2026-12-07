@@ -1,0 +1,39 @@
+// The staff desk model (REQ-094): the server describes each staff page as data, the app draws it with the kit's list, row,
+// sheet and field. Pure types, no server or database import. apps/zillions-native/src/desk.ts holds the same types
+// (a unit test compares the two blocks between the markers).
+// desk-types:begin
+export type Tone = 'ok' | 'warn' | 'bad' | 'accent';
+export interface Opt { value: string; label: string }
+export interface DField { name: string; label: string; kind: 'text' | 'long' | 'number' | 'date' | 'email' | 'select' | 'check' | 'photo' | 'file'; required?: boolean; value?: string; options?: Opt[]; hint?: string; max?: number }
+/** One door action (or server action) with its fixed fields and the inputs the person fills in. */
+export interface DAct { action: string; label: string; fields?: Record<string, string>; inputs?: DField[]; done?: string; confirm?: string; quiet?: boolean; money?: boolean }
+export interface DRow { id: string; title: string; detail?: string; trailing?: string; badge?: { text: string; tone: Tone }; path?: string; acts?: DAct[]; search?: string }
+export interface DLink { label: string; path?: string; file?: string; query?: Record<string, string> }
+export type DBlock =
+  | { t: 'tiles'; items: Array<{ k: string; v: string; sub?: string; path?: string; warn?: boolean }> }
+  | { t: 'card'; title: string; tone?: 'next'; blocks: DBlock[] }
+  | { t: 'text'; text: string; quiet?: boolean; tone?: Tone }
+  | { t: 'kv'; rows: Array<[string, string]> }
+  | { t: 'list'; title?: string; search?: boolean; empty: string; rows: DRow[]; filters?: Array<{ label: string; path: string; on?: boolean }> }
+  | { t: 'form'; title?: string; act: DAct }
+  | { t: 'buttons'; acts: DAct[] }
+  | { t: 'links'; items: DLink[] }
+  | { t: 'table'; head: string[]; rows: string[][] }
+  | { t: 'thread'; title?: string; lines: Array<{ who: string; text: string; at: string; mine?: boolean }>; reply?: DAct };
+export interface Desk { path: string; title: string; kicker?: string; purpose?: string; live?: string[]; up?: string; blocks: DBlock[]; chips?: Array<{ label: string; path: string; on?: boolean }> }
+// desk-types:end
+
+/** The staff menu by role: one list for the app's Menu tab (the same list as the site's header, src/features/staff/nav.ts). */
+export interface StaffMe { id: string; name: string; role: string; nav: Array<{ path: string; label: string }>; work: Array<{ path: string; label: string }>; money_ok: boolean; hub_ok: boolean }
+
+/** The work shortcuts of each function: what the Work tab opens first. */
+export function workFor(role: string): Array<{ path: string; label: string }> {
+  const m: Record<string, Array<[string, string]>> = {
+    sales: [['/staff/leads', 'Leads'], ['/staff/quotes', 'Quotes'], ['/staff/customers', 'Customers'], ['/staff/chat', 'Live chat'], ['/staff/partners', 'Partners']],
+    support: [['/staff/chat', 'Live chat'], ['/staff/orders', 'Orders'], ['/staff/claims', 'Problems'], ['/staff/customers', 'Customers'], ['/staff/disputes', 'Disputes']],
+    production: [['/staff/fulfilment', 'Fulfilment'], ['/staff/orders', 'Orders'], ['/staff/blanks', 'Blanks'], ['/staff/print-shops', 'Print shops'], ['/staff/claims', 'Problems']],
+    finance: [['/staff/invoices', 'Invoices'], ['/staff/money', 'Money'], ['/staff/payouts', 'Payouts'], ['/staff/accounting', 'Accounting'], ['/staff/investors', 'Investors']],
+    admin: [['/staff/orders', 'Orders'], ['/staff/leads', 'Leads'], ['/staff/money', 'Money'], ['/staff/payouts', 'Payouts'], ['/staff/print-shops', 'Print shops']]
+  };
+  return (m[role] ?? m.support!).map(([path, label]) => ({ path, label }));
+}

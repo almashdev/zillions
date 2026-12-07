@@ -17,8 +17,8 @@ export interface MobileRoute {
   method: Method;
   /** path under /api/m/v1, with :id for one segment */
   path: string;
-  /** 'customer' needs a bearer token; 'public' does not */
-  auth: 'customer' | 'public';
+  /** 'customer' and 'staff' need a bearer token (each its own kind: a customer token never opens a staff route); 'public' does not */
+  auth: 'customer' | 'staff' | 'public';
   /** calls a minute allowed per customer (signed in) or per address (public): one limit per operation (checklist 5) */
   perMinute: number;
   what: string;
@@ -39,7 +39,16 @@ export const MOBILE_ROUTES: readonly MobileRoute[] = [
   { method: 'POST', path: '/notifications', auth: 'customer', perMinute: 20, what: 'Save notification choices (locked topics stay on)' },
   { method: 'POST', path: '/terms/ack', auth: 'customer', perMinute: 20, what: 'One-click "I agree" to the updated terms' },
   { method: 'POST', path: '/push', auth: 'customer', perMinute: 20, what: 'Register this phone for alerts' },
-  { method: 'POST', path: '/push/remove', auth: 'customer', perMinute: 20, what: 'Stop alerts on this phone' }
+  { method: 'POST', path: '/push/remove', auth: 'customer', perMinute: 20, what: 'Stop alerts on this phone' },
+  // staff (REQ-094): the code from /staff/app-link on the site becomes an app staff token; every other call needs it
+  { method: 'POST', path: '/staff/auth/trade', auth: 'public', perMinute: 10, what: 'The one-time code from /staff/app-link to an app staff token' },
+  { method: 'POST', path: '/staff/auth/sign-out', auth: 'staff', perMinute: 30, what: 'Ends this staff token' },
+  { method: 'GET', path: '/staff/me', auth: 'staff', perMinute: 120, what: 'The staff member, their menu and what the hub check allows' },
+  { method: 'GET', path: '/staff/desk', auth: 'staff', perMinute: 240, what: 'One staff page as a desk: ?path=/staff/orders' },
+  { method: 'POST', path: '/staff/act', auth: 'staff', perMinute: 90, what: 'One staff action through the door (the same names as the site)' },
+  { method: 'GET', path: '/staff/live', auth: 'staff', perMinute: 120, what: 'The versions of the live topics' },
+  { method: 'POST', path: '/staff/push', auth: 'staff', perMinute: 20, what: 'Register this phone for staff alerts' },
+  { method: 'POST', path: '/staff/push/remove', auth: 'staff', perMinute: 20, what: 'Stop staff alerts on this phone' }
 ] as const;
 
 /** A slug, an order number or a uuid: letters, digits and dashes, at most 120 characters (one class, one bound: no backtracking). */
@@ -91,6 +100,45 @@ export function readVerify(b: unknown): { ok: true; v: VerifyBody } | { ok: fals
   return { ok: true, v: { t, device: device || 'Phone', platform } };
 }
 
+/** The app code from the site's /staff/app-link: 43 base64url characters. */
+export function readTrade(b: unknown): { ok: true; code: string; device: string; platform: 'ios' | 'android' } | { ok: false; message: string } {
+  const o = (b && typeof b === 'object' ? b : {}) as Record<string, unknown>;
+  const code = typeof o.code === 'string' && /^[A-Za-z0-9_-]{43}$/.test(o.code) ? o.code : '';
+  if (!code) return { ok: false, message: 'This sign-in expired or was already used. Start again from the app.' };
+  const device = typeof o.device === 'string' ? o.device.replace(/[^\p{L}\p{N} ._'-]/gu, '').slice(0, 80) : '';
+  return { ok: true, code, device: device || 'Phone', platform: o.platform === 'android' ? 'android' : 'ios' };
+}
+
+/** A staff page address in the app: /staff, /staff/orders/<id>, with a short query. Anything else is null (no path tricks, no other area). */
+export function readStaffPath(v: unknown): { path: string; segs: string[]; query: URLSearchParams } | null {
+  if (typeof v !== 'string' || v.length > 300) return null;
+  const [p, q = ''] = v.split('?', 2) as [string, string?];
+  if (!/^\/staff(\/[A-Za-z0-9._-]{1,120}){0,4}$/.test(p) || p.includes('..')) return null;
+  const query = new URLSearchParams(q);
+  if ([...query].some(([k, x]) => k.length > 40 || x.length > 120)) return null;
+  return { path: p, segs: p.split('/').filter(Boolean).slice(1), query };
+}
+
+export interface ActBody { path: string; action: string; fields: Record<string, string> }
+/** A staff action: the name, and text fields only (each at most 100,000 characters in all, as the site's form). */
+export function readAct(b: unknown): { ok: true; a: ActBody } | { ok: false; message: string } {
+  const o = (b && typeof b === 'object' ? b : {}) as Record<string, unknown>;
+  const action = typeof o.action === 'string' && /^[a-z][a-z0-9_]{1,62}$/.test(o.action) ? o.action : '';
+  if (!action) return { ok: false, message: 'That action is not available.' };
+  const fields: Record<string, string> = Object.create(null) as Record<string, string>;
+  const f = o.fields && typeof o.fields === 'object' ? (o.fields as Record<string, unknown>) : {};
+  let total = 0;
+  for (const k of Object.keys(f).slice(0, 60)) {
+    if (!/^[A-Za-z][A-Za-z0-9_]{0,40}$/.test(k) || k === '__proto__' || k === 'constructor') continue;
+    const v = f[k];
+    if (typeof v !== 'string') continue;
+    total += v.length;
+    if (total > 100_000) return { ok: false, message: 'That is too long to send.' };
+    fields[k] = v;
+  }
+  return { ok: true, a: { path: typeof o.path === 'string' ? o.path.slice(0, 300) : '/staff', action, fields: { ...fields } } };
+}
+
 const CHANNELS = ['email', 'push', 'text'] as const;
 export interface NotifyBody { topics: Record<string, { email: boolean; push: boolean; text: boolean }>; cadence: 'instant' | 'daily' | 'weekly'; quiet_on: boolean; quiet_from: string; quiet_until: string }
 /** Notification choices from JSON, checked key by key into a map with no prototype (checklist 16). */
@@ -119,4 +167,4 @@ export function notifyFields(n: NotifyBody): Record<string, string> {
 }
 
 /** Every answer is JSON with this shape: ok, then data or the words to show. */
-export type MobileAnswer<T> = { ok: true; data: T } | { ok: false; error: string; code: 'auth' | 'not_found' | 'refused' | 'rate' | 'bad_request' | 'update_app' };
+export type MobileAnswer<T> = { ok: true; data: T } | { ok: false; error: string; code: 'auth' | 'not_found' | 'refused' | 'rate' | 'bad_request' | 'update_app' | 'step_up' };
