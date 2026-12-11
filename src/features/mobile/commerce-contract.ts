@@ -28,6 +28,7 @@ export const COMMERCE_ROUTES: readonly MobileRoute[] = [
   { method: 'GET', path: '/shop/contact', auth: 'public', perMinute: 30, what: 'The contact email and phone of the contact page' },
   { method: 'POST', path: '/shop/lead', auth: 'public', perMinute: 3, what: 'Contact message or quote request' },
   { method: 'GET', path: '/careers', auth: 'public', perMinute: 30, what: 'Open Zillions roles from the Almash feed' },
+  { method: 'POST', path: '/careers/apply', auth: 'public', perMinute: 5, what: 'Apply for an open Zillions role: the same form as almash.ca, sent to the Almash hub (5 an hour per address)' },
   { method: 'POST', path: '/unsubscribe', auth: 'public', perMinute: 10, what: 'One click from a marketing email: withdraw consent' },
   { method: 'GET', path: '/notify-link', auth: 'public', perMinute: 30, what: 'Notification choices of an email link' },
   { method: 'POST', path: '/notify-link', auth: 'public', perMinute: 10, what: 'Save the choices of an email link' },

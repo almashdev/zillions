@@ -36,15 +36,21 @@ export type StaffRole = (typeof STAFF_ROLES)[number];
 /** sfa: when the second factor was last passed (seconds); mv: the hub's membership version. Both come from the hub session. */
 export interface Staff { id: string; role: StaffRole; name: string; aal: 'aal1' | 'aal2'; sid: string; sfa?: number; mv?: number }
 
-async function hubPost(path: string, body: unknown): Promise<unknown> {
+/** A signed POST to the hub with its answer kept: the status and the hub's plain message (problem envelope) for the caller to show. */
+async function hubCall(path: string, body: unknown): Promise<{ status: number; message: string | null; body: unknown }> {
   if (!env.hubInternalUrl || !env.hubCallKeyId || !env.hubCallSecret) throw new Error('hub not configured');
   const raw = JSON.stringify(body);
   const r = await fetch(env.hubInternalUrl.replace(/\/$/, '') + path, { method: 'POST', body: raw, signal: AbortSignal.timeout(4000),
     headers: { 'content-type': 'application/json', ...signRequest({ keyId: env.hubCallKeyId, secret: env.hubCallSecret, method: 'POST', pathAndQuery: path, body: raw }) } });
-  if (!r.ok) throw new Error(`hub ${r.status}`);
-  return r.json();
+  const j = (await r.json().catch(() => null)) as { error?: { message?: unknown } } | null;
+  return { status: r.status, message: typeof j?.error?.message === 'string' ? j.error.message : null, body: j };
 }
-export { hubPost };
+async function hubPost(path: string, body: unknown): Promise<unknown> {
+  const r = await hubCall(path, body);
+  if (r.status < 200 || r.status > 299) throw new Error(`hub ${r.status}`);
+  return r.body;
+}
+export { hubPost, hubCall };
 
 /** The signed-in staff member, or null. Checked on every request: the session cookie's signature and age, the database's
  *  revoked list and active flag (a suspended person is refused at once), and the hub every 5 minutes (kit sso standing). */

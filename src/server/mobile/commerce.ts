@@ -8,6 +8,7 @@ import { CartProblem, checkoutProvider, priceCart, quoteCart, readBuyer, readCar
 import { purchaseOrder } from '../fulfilment';
 import { makeLead } from '../leads';
 import { openRoles } from '../careers';
+import { careersApply } from './careers';
 import { partnerPortal } from '../partners';
 import { askChanges, freshProofLink, proofForSign, signFacts, signProof } from '../proofs';
 import { approveQuote, quoteByToken, readApprover } from '../quotes';
@@ -235,6 +236,7 @@ export const COMMERCE_HANDLERS: Record<string, Handler> = {
     const { roles, allRolesUrl, reachable } = await openRoles();
     return ok({ roles, all_roles_url: allRolesUrl, reachable });
   },
+  'POST /careers/apply': ({ req }) => careersApply(req),
   'POST /unsubscribe': async ({ req }) => {
     const t = tokenOf('unsubscribe', (await readJson(req)).t);
     const r = t ? await call<{ ok: boolean }>('unsubscribe', t) : { ok: false };

@@ -44,7 +44,7 @@ export interface OrderPage { order: OrderView; mode: PayMode; etransfer: { steps
 export interface CardSession { intent_id: string; client_secret: string; currency: string; env: 'prod' | 'demo'; amount_cents: Money; country_code: string }
 export interface QuoteForm { product_types: Array<{ value: string; label: string }>; locations: Array<{ value: string; label: string }>; prefill: Array<{ productType: string; productStyle: string; quantity: number; method: PrintMethod; colorCount?: number; stitchCount?: number; threadColors?: number; locations: string[] }> | null }
 export interface EstimateItem { productType: string; quantity: number; method: PrintMethod; locations: string[]; colorCount: number; stitchCount: number; speedTier: SpeedTier }
-export interface Role { id: string; title: string; summary: string | null; location: string | null; type: string | null; applyUrl: string }
+export interface Role { id: string; title: string; summary: string | null; location: string | null; type: string | null; applyUrl: string; applicantCountries: string[] }
 export interface PublicQuote {
   number: string; token: string; customer_name: string; lines: Array<{ description: string; print_method: string; quantity: number; unit_cents: Money; setup_cents: Money; line_total_cents: Money }>;
   subtotal_cents: Money; discount_cents: Money; note: string | null; status: 'sent' | 'approved' | 'declined' | 'expired' | 'withdrawn'; expires_at: string | null; order_token: string | null; order_paid: boolean | null;
@@ -110,6 +110,7 @@ export function createShopApi(base: string, build: number, f: Fetch = fetch as u
     contact: () => call<{ email: string | null; phone: string | null }>('GET', '/shop/contact'),
     lead: (b: { kind: 'contact' | 'quote'; name: string; email: string; phone: string; message: string; detail?: unknown }) => call<{ ok: boolean; estimate?: { low_cents: Money; high_cents: Money } | null }>('POST', '/shop/lead', b),
     careers: () => call<{ roles: Role[]; all_roles_url: string; reachable: boolean }>('GET', '/careers'),
+    careersApply: (b: { role: string; name: string; email: string; phone: string; country: string; experience: string; about: string }) => call<{ applied: boolean }>('POST', '/careers/apply', b),
     unsubscribe: (t: string) => call<{ done: boolean }>('POST', '/unsubscribe', { t }),
     notifyView: (t: string) => call<NotifyView>('GET', `/notify-link${q(t)}`),
     notifySave: (t: string, b: { topics: Record<string, { email: boolean; push: boolean; text: boolean }>; cadence: string; quiet_on: boolean; quiet_from: string; quiet_until: string }) => call<NotifyView>('POST', '/notify-link', { t, ...b }),
