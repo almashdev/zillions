@@ -5,6 +5,7 @@ const hub = vi.fn();
 const queued: Array<[string, string, Record<string, unknown>]> = [];
 let limit = true;
 vi.mock('@/server/session', () => ({ allowed: vi.fn(async () => limit), hubCall: (...a: unknown[]) => hub(...a) }));
+vi.mock('@/server/attest', () => ({ attestGate: vi.fn(async () => ({ allow: true, outcome: 'off' })) }));
 vi.mock('@/server/email', () => ({ queueEmail: vi.fn(async (t: string, to: string, v: Record<string, unknown>) => { queued.push([t, to, v]); }) }));
 vi.mock('@/server/careers', () => ({ openRoles: vi.fn(async () => ({ roles: [
   { id: 'press-crew', title: 'Press Crew', applicantCountries: ['CA', 'PH'] }, { id: 'sales-open', title: 'Sales', applicantCountries: [] }], allRolesUrl: 'x', reachable: true })) }));

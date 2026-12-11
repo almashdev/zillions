@@ -27,7 +27,7 @@ describe('mobile API v1 contract', () => {
 
   test('only the sign-in steps and meta are public, and they are limited tighter than reads', () => {
     // the e-sign link and the investor's private page are keyed by their link token, as on the site
-    const PUBLIC = ['/meta', '/screen', '/auth/link', '/auth/verify', '/sign', '/sign/proof', '/sign/changes', '/investor/link', '/investor/verify', '/investor/page', '/investor/calc', '/investor/statement'];
+    const PUBLIC = ['/meta', '/screen', '/attest/challenge', '/attest/register', '/auth/link', '/auth/verify', '/sign', '/sign/proof', '/sign/changes', '/investor/link', '/investor/verify', '/investor/page', '/investor/calc', '/investor/statement'];
     for (const r of MOBILE_ROUTES) expect(r.auth, r.path).toBe(PUBLIC.includes(r.path) || r.path === '/staff/auth/trade' || r.path === '/staff/restore' || COMMERCE_ROUTES.includes(r) ? 'public' : r.path.startsWith('/staff/') ? 'staff' : r.path.startsWith('/investor/') ? 'investor' : 'customer');
     expect(MOBILE_ROUTES.find((r) => r.path === '/auth/link')!.perMinute).toBeLessThanOrEqual(5);
     expect(MOBILE_ROUTES.find((r) => r.path === '/auth/verify')!.perMinute).toBeLessThanOrEqual(10);

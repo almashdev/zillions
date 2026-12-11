@@ -50,7 +50,7 @@ export async function staffFromToken(token: string): Promise<Omit<StaffCtx, 'req
   return { staff: { id: st.staff_id, role: st.role as StaffRole, name: st.name ?? 'Staff', aal: 'aal2', sid: st.sid, sfa: s.sfa, mv: s.mv }, money: moneyAllowed(s, stand), hubOk: stand.state !== 'grace', token };
 }
 
-const MONEY_WORDS = { hub_unavailable: 'The sign-in service is unavailable. Money steps wait until it is back. Try again shortly.', step_up: 'Confirm your second step again to move money. Sign out and sign in from the app.' } as const;
+const MONEY_WORDS = { hub_unavailable: 'The sign-in service is unavailable. Money steps wait until it is back. Try again shortly.', step_up: 'Confirm your second step again to move money. Sign out and sign in from the app.', demo: 'The review demo account cannot move money.' } as const;
 
 async function trade({ req }: { req: Request }): Promise<Response> {
   const r = readTrade(await req.json().catch(() => null));

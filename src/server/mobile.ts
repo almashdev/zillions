@@ -7,6 +7,8 @@ import { allowed, newToken, sha256, type Customer } from './session';
 import { COMMERCE_HANDLERS } from './mobile/commerce';
 import { PORTAL_HANDLERS, type Ctx as PortalCtx } from './mobile/portals';
 import { fail, ok, readBody } from './mobile/respond';
+import { attestChallenge, attestRegister } from './attest';
+import { ATTEST_FAILED_REGISTER, ATTEST_NOT_READY, readPurpose, readRegister } from '@/features/mobile/attest-contract';
 import { investorDeps } from './investor';
 import { investorMe } from '@almash/kit/investor';
 import { bearerToken, matchRoute, MOBILE_API_VERSION, MOBILE_MIN_BUILD, notifyFields, readLink, readNotify, readVerify, type MobileRoute } from '@/features/mobile/contract';
@@ -46,6 +48,17 @@ const HANDLERS: Record<string, Handler> = {
     if (d === 404) return fail('not_found', 'This page was not found.', 404);
     if (d === 502) return fail('refused', 'This page could not load. Try again.', 502);
     return ok(d);
+  },
+  'GET /attest/challenge': async ({ url }) => {
+    const purpose = readPurpose(url.searchParams.get('purpose'));
+    if (!purpose) return fail('bad_request', 'Say what the challenge is for: register or form.', 400);
+    const challenge = await attestChallenge(purpose);
+    return challenge ? ok({ challenge }) : fail('refused', ATTEST_NOT_READY, 503);
+  },
+  'POST /attest/register': async ({ req }) => {
+    const r = readRegister(await body(req));
+    if (!r.ok) return fail('bad_request', 'That request could not be read.', 400);
+    return (await attestRegister(r.v)).ok ? ok({ registered: true }) : fail('refused', ATTEST_FAILED_REGISTER, 403);
   },
   'POST /auth/link': async ({ req }) => {
     const r = readLink(await body(req));
