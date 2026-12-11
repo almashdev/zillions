@@ -27,7 +27,7 @@ import { UpsellSection } from "./UpsellSection";
 import { useCartStore } from "@/lib/cart/cartStore";
 import { useCurrency } from "@/lib/currency/context";
 import { ShoppingCart } from "lucide-react";
-import toast from "react-hot-toast";
+import { pill } from "@almash/kit/ui/pill";
 
 const CANVAS_WIDTH = 500;
 const CANVAS_HEIGHT = 500;
@@ -224,11 +224,11 @@ export function CanvasEditor({ product, printAreas, tenantPricing }: CanvasEdito
 
   const handleAddToCart = useCallback(async () => {
     if (!designFileUrl && !hasCanvasContent) {
-      toast.error("Please upload a design, add text, or add clipart first.");
+      pill.error("Please upload a design, add text, or add clipart first.");
       return;
     }
     if (selectedLocations.length === 0) {
-      toast.error("Please select at least one print location.");
+      pill.error("Please select at least one print location.");
       return;
     }
 
@@ -277,7 +277,7 @@ export function CanvasEditor({ product, printAreas, tenantPricing }: CanvasEdito
         canvasRenderUrl: renderUrl,
       });
 
-      toast.success(`${product.name} added to cart!`);
+      pill.ok(`${product.name} added to cart!`);
     } finally {
       setIsAddingToCart(false);
     }

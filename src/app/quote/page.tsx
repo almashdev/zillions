@@ -6,7 +6,7 @@ import { StorefrontLayout } from "@/features/layout/StorefrontLayout";
 import { useCurrency } from "@/lib/currency/context";
 import type { PrintMethod, PrintLocation, SpeedTier } from "@/types/database";
 import type { PrintSize } from "@/lib/pricing/types";
-import toast from "react-hot-toast";
+import { pill } from "@almash/kit/ui/pill";
 import { sendLead, Problems, type LeadResult } from "@/features/forms/lead";
 import { BUNDLE_PREFILLS, itemEstimate, LOCATIONS, PRODUCT_TYPES } from "@/lib/quote-form";
 import { CheckCircle, Plus, Trash2 } from "lucide-react";
@@ -247,7 +247,7 @@ export default function QuotePage() {
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
     if (items.some((it) => it.locations.length === 0)) {
-      toast.error("Each item needs at least one print location.");
+      pill.error("Each item needs at least one print location.");
       return;
     }
     setSubmitting(true);
