@@ -1,0 +1,65 @@
+import 'server-only';
+import type { Desk } from '@/features/mobile/desk';
+import type { readStaffPath } from '@/features/mobile/contract';
+import type { Staff } from '../../session';
+import { closed, type Builder } from './kit';
+
+import { adminHome, audit, companyDocuments, deckPage, academySetup, investorsAdmin, ops, adminPayouts, rewards, selfHealing, seo, settings, staffAccess, terms } from './admin';
+import { today } from './today';
+import { alerts } from './alerts';
+import { chat, bugReports, guides, academy, academySection, noAccess } from './misc';
+import { order, fulfilment, job, claims, claim } from './ops';
+import { leads, lead, quotes, quoteNew, quote, customers, reviews, disputes, agreement, workChats, notifications } from './people';
+import { money, model, accounting, investors, investor, partners, partner, printShops, printShop, shopStatement } from './finance';
+import { orders, invoices, payouts, stores, blanks, social, listings, evidence, dataChecks, reports, visitors } from './queues';
+
+// One builder per staff page (src/app/staff/**/page.tsx). Each reads what the site's page reads (the same
+// door names and the same rules) and describes it as a desk; the app draws it. A page nobody listed is a 404.
+// `:id` takes one segment. The most specific pattern first.
+export const DESKS: ReadonlyArray<{ pattern: string; build: Builder }> = [
+  { pattern: '/staff', build: today },
+  { pattern: '/staff/alerts', build: alerts },
+  { pattern: '/staff/chat', build: chat }, { pattern: '/staff/bug-reports', build: bugReports }, { pattern: '/staff/guides', build: guides },
+  { pattern: '/staff/academy', build: academy }, { pattern: '/staff/academy/:slug', build: academySection }, { pattern: '/staff/no-access', build: noAccess },
+  { pattern: '/staff/orders', build: orders }, { pattern: '/staff/orders/:id', build: order },
+  { pattern: '/staff/fulfilment', build: fulfilment }, { pattern: '/staff/fulfilment/:id', build: job },
+  { pattern: '/staff/claims', build: claims }, { pattern: '/staff/claims/:id', build: claim },
+  { pattern: '/staff/leads', build: leads }, { pattern: '/staff/leads/:id', build: lead },
+  { pattern: '/staff/quotes', build: quotes }, { pattern: '/staff/quotes/new', build: quoteNew }, { pattern: '/staff/quotes/:id', build: quote },
+  { pattern: '/staff/customers', build: customers }, { pattern: '/staff/reviews', build: reviews }, { pattern: '/staff/disputes', build: disputes },
+  { pattern: '/staff/agreement', build: agreement }, { pattern: '/staff/work-chats', build: workChats }, { pattern: '/staff/notifications', build: notifications },
+  { pattern: '/staff/money', build: money }, { pattern: '/staff/money/model', build: model }, { pattern: '/staff/accounting', build: accounting },
+  { pattern: '/staff/investors', build: investors }, { pattern: '/staff/investors/:id', build: investor },
+  { pattern: '/staff/partners', build: partners }, { pattern: '/staff/partners/:id', build: partner },
+  { pattern: '/staff/print-shops', build: printShops }, { pattern: '/staff/print-shops/:id', build: printShop }, { pattern: '/staff/print-shops/:id/statements/:sid', build: shopStatement },
+  { pattern: '/staff/invoices', build: invoices }, { pattern: '/staff/payouts', build: payouts }, { pattern: '/staff/stores', build: stores }, { pattern: '/staff/blanks', build: blanks },
+  { pattern: '/staff/social', build: social }, { pattern: '/staff/listings', build: listings }, { pattern: '/staff/evidence', build: evidence },
+  { pattern: '/staff/data-checks', build: dataChecks }, { pattern: '/staff/reports', build: reports }, { pattern: '/staff/visitors', build: visitors },
+  // the Admin pages (src/app/admin/**/page.tsx), for the Admin role only (see buildDesk)
+  { pattern: '/admin', build: adminHome }, { pattern: '/admin/academy', build: academySetup }, { pattern: '/admin/audit', build: audit }, { pattern: '/admin/company-documents', build: companyDocuments },
+  { pattern: '/admin/deck', build: deckPage }, { pattern: '/admin/investors', build: investorsAdmin }, { pattern: '/admin/ops', build: ops }, { pattern: '/admin/payouts', build: adminPayouts },
+  { pattern: '/admin/rewards', build: rewards }, { pattern: '/admin/self-healing', build: selfHealing }, { pattern: '/admin/seo', build: seo }, { pattern: '/admin/settings', build: settings },
+  { pattern: '/admin/staff-access', build: staffAccess }, { pattern: '/admin/terms', build: terms }
+];
+
+function match(pattern: string, segs: string[], area: string): string[] | null {
+  const parts = pattern.split('/').filter(Boolean);
+  const want = parts.slice(1);
+  if (want.length !== segs.length || parts[0] !== area) return null;
+  const ids: string[] = [];
+  for (let i = 0; i < want.length; i++) {
+    if (want[i]!.startsWith(':')) ids.push(segs[i]!);
+    else if (want[i] !== segs[i]) return null;
+  }
+  return ids;
+}
+
+export async function buildDesk(staff: Staff, p: NonNullable<ReturnType<typeof readStaffPath>>): Promise<Desk | null> {
+  const area = p.path.split('/')[1]!;
+  for (const d of DESKS) {
+    const ids = match(d.pattern, p.segs, area);
+    // the site's admin layout sends every other role to /staff: here they get the closed page (the database refuses them too)
+    if (ids) return area === 'admin' && staff.role !== 'admin' ? closed(p.path, 'Admin') : d.build({ staff, segs: ids, query: p.query, path: p.path });
+  }
+  return null;
+}

@@ -1,0 +1,34 @@
+import { useState } from 'react';
+import { useGo } from '../nav';
+import { shop, useLoad } from '../shop-session';
+import { Done, useSend } from '../shop-ui';
+import { Button, Card, Field, H1, Note, P, Screen } from '../ui';
+
+// The site's /contact: name, email, phone and message; what is missing is listed beside Send and nothing typed is lost.
+export function Contact() {
+  const go = useGo();
+  const { data: info } = useLoad(() => shop.contact(), []);
+  const email = info?.email, phone = info?.phone;
+  const [f, setF] = useState({ name: '', email: '', phone: '', message: '' });
+  const [sent, setSent] = useState(false);
+  const send = useSend();
+  if (sent) return <Done title="Message Sent" body="Thanks for reaching out. We'll get back to you as soon as possible." />;
+  const set = (k: keyof typeof f) => (v: string) => setF((x) => ({ ...x, [k]: v }));
+  return (
+    <Screen>
+      <P quiet>Get in Touch</P>
+      <H1>Contact Us</H1>
+      <P quiet>Questions about an order, custom work, or anything else, send us a message and we'll follow up shortly.</P>
+      {email ? <Button kind="quiet" title={email} onPress={() => go(`mailto:${email}`)} /> : null}
+      {phone ? <Button kind="quiet" title={phone} onPress={() => go(`tel:${phone}`)} /> : null}
+      <Card>
+        <Field label="Name *" value={f.name} onChangeText={set('name')} autoComplete="name" textContentType="name" />
+        <Field label="Email *" value={f.email} onChangeText={set('email')} keyboardType="email-address" autoCapitalize="none" autoComplete="email" textContentType="emailAddress" />
+        <Field label="Phone" value={f.phone} onChangeText={set('phone')} keyboardType="phone-pad" autoComplete="tel" textContentType="telephoneNumber" />
+        <Field label="Message *" value={f.message} onChangeText={set('message')} multiline numberOfLines={5} style={{ minHeight: 120, textAlignVertical: 'top' }} placeholder="Tell us what you need..." />
+        {send.msg ? <Note kind={send.msg.kind}>{send.msg.text}</Note> : null}
+        <Button kind="accent" title="Send Message" busy={send.busy} onPress={() => send.run(() => shop.lead({ kind: 'contact', ...f }), () => setSent(true))} />
+      </Card>
+    </Screen>
+  );
+}

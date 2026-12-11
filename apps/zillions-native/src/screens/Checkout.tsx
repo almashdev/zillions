@@ -1,0 +1,78 @@
+import { useEffect, useState } from 'react';
+import { toLines } from '../cart';
+import { cad, shop, useCartItems, useLoad } from '../shop-session';
+import type { Buyer, Totals } from '../shop-api';
+import { useGo } from '../nav';
+import { Choices, Line, useSend } from '../shop-ui';
+import { Button, Card, Empty, Field, H1, H2, Note, P, Screen, Skeleton } from '../ui';
+
+const EMPTY: Buyer = { name: '', email: '', phone: '', notes: '', promoCode: '', address: { line1: '', line2: '', city: '', province: 'ON', postal_code: '' } };
+let draft: Buyer = EMPTY;   // what was typed is kept while the app is open, so a refusal or a trip back loses nothing
+
+// The site's /checkout: contact and shipping details, a discount code, the totals from the server (the lines are priced
+// again, shipping and tax added for the province), then on to payment on the order page, in the provider's own card sheet.
+export function Checkout() {
+  const go = useGo(); const items = useCartItems();
+  const [b, setB] = useState<Buyer>(draft);
+  const [totals, setTotals] = useState<Totals | null>(null); const [promo, setPromo] = useState<string | null>(null); const [note, setNote] = useState<string | null>(null);
+  const info = useLoad(() => shop.checkoutInfo(), []);
+  const send = useSend();
+  useEffect(() => { draft = b; }, [b]);
+  const lines = JSON.stringify(toLines(items));
+  useEffect(() => {
+    if (items.length === 0) return;
+    let live = true;
+    const t = setTimeout(async () => {
+      const r = await shop.totals(toLines(items), b.address.province, b.promoCode);
+      if (!live) return;
+      if (r.ok) { setTotals(r.data.totals); setPromo(r.data.promo ? (r.data.promo.ok ? 'Code applied.' : r.data.promo.message ?? null) : null); setNote(null); } else setNote(r.error);
+    }, 300);
+    return () => { live = false; clearTimeout(t); };
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [lines, b.address.province, b.promoCode]);
+  const set = (k: 'name' | 'email' | 'phone' | 'notes' | 'promoCode') => (v: string) => setB((x) => ({ ...x, [k]: v }));
+  const addr = (k: keyof Buyer['address']) => (v: string) => setB((x) => ({ ...x, address: { ...x.address, [k]: v } }));
+
+  if (items.length === 0) return <Screen><Empty title="Your cart is empty" /><Button kind="accent" title="Browse the catalogue" onPress={() => go('/catalog')} /></Screen>;
+  return (
+    <Screen>
+      <P quiet>Secure checkout</P>
+      <H1>Checkout</H1>
+      <Card>
+        <H2>Contact</H2>
+        <Field label="Full name" value={b.name} onChangeText={set('name')} autoComplete="name" textContentType="name" />
+        <Field label="Email" value={b.email} onChangeText={set('email')} keyboardType="email-address" autoCapitalize="none" autoComplete="email" textContentType="emailAddress" />
+        <Field label="Phone (optional)" value={b.phone} onChangeText={set('phone')} keyboardType="phone-pad" autoComplete="tel" textContentType="telephoneNumber" />
+      </Card>
+      <Card>
+        <H2>Ship to</H2>
+        <Field label="Street address" value={b.address.line1} onChangeText={addr('line1')} autoComplete="street-address" textContentType="streetAddressLine1" />
+        <Field label="Unit or suite (optional)" value={b.address.line2} onChangeText={addr('line2')} textContentType="streetAddressLine2" />
+        <Field label="City" value={b.address.city} onChangeText={addr('city')} textContentType="addressCity" />
+        {info.data ? <Choices label="Province" options={info.data.provinces.map((p) => ({ value: p.code, label: p.name }))} value={b.address.province} onChange={(v) => setB((x) => ({ ...x, address: { ...x.address, province: v } }))} /> : info.busy ? <Skeleton rows={2} /> : <Note kind="bad">{info.err?.text}</Note>}
+        <Field label="Postal code" value={b.address.postal_code} onChangeText={addr('postal_code')} autoCapitalize="characters" autoComplete="postal-code" textContentType="postalCode" maxLength={10} />
+        <Field label="Order notes (optional)" value={b.notes} onChangeText={set('notes')} multiline maxLength={2000} style={{ minHeight: 96, textAlignVertical: 'top' }} />
+      </Card>
+      <Card>
+        <H2>Order summary</H2>
+        {items.map((i) => <P key={i.id}>{i.quantity} x {i.productName}</P>)}
+        <Field label="Discount code" value={b.promoCode} onChangeText={set('promoCode')} maxLength={20} autoCapitalize="characters" />
+        {promo ? <P quiet>{promo}</P> : null}
+        {totals ? (
+          <>
+            <Line label="Subtotal" value={cad(totals.subtotal_cents)} />
+            {totals.discount_cents > 0 ? <Line label="Discount" value={`-${cad(totals.discount_cents)}`} /> : null}
+            <Line label="Shipping" value={totals.shipping_cents === 0 ? 'Free' : cad(totals.shipping_cents)} />
+            <Line label={`Tax (${totals.tax_rate_bps / 100}%)`} value={cad(totals.tax_cents)} />
+            <Line strong label="Total (CAD)" value={cad(totals.total_cents)} />
+          </>
+        ) : note ? null : <Skeleton rows={4} />}
+        {note ? <Note kind="bad">{note}</Note> : null}
+        {send.msg ? <Note kind={send.msg.kind}>{send.msg.text}</Note> : null}
+        <Button kind="accent" title="Continue to payment" busy={send.busy} disabled={!totals}
+          onPress={() => send.run(() => shop.checkout(toLines(items), b), (d) => go(`/order/${d.token}`))} />
+        <P quiet>You pay in our payment provider's secure card form. We never see your card number.</P>
+      </Card>
+    </Screen>
+  );
+}

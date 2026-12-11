@@ -2,6 +2,7 @@ import 'server-only';
 import { cardProvider, type CardProvider } from '@almash/kit/payments';
 import { call } from './db';
 import { env } from './env';
+import { str } from './http';
 import { airwallexOnly } from './airwallex';
 import { siteData } from './settings';
 import { isOwnKey } from './storage';
@@ -124,4 +125,19 @@ export async function payForOrder(order: Pick<Order, 'id' | 'number' | 'token' |
   if (provider === 'airwallex') return `${origin}/order/${order.token}?pay=card`;
   // cards off: the order page shows how to pay by Interac e-Transfer (the order waits as new until Finance records it)
   return `${origin}/order/${order.token}?pay=etransfer`;
+}
+
+/** The buyer from a checkout request, and what is missing in plain words (the site's /api/checkout and the app read it here). */
+export function readBuyer(b: Record<string, unknown>): { buyer: Omit<Buyer, 'tenantId' | 'markupPct' | 'storeName'>; missing: string[] } {
+  const a = (b.address && typeof b.address === 'object' ? b.address : {}) as Record<string, unknown>;
+  const buyer = { name: str(b.name, 120) ?? '', email: str(b.email, 200) ?? '', phone: str(b.phone, 40), notes: str(b.notes, 2000), promoCode: str(b.promoCode, 20),
+    address: { line1: str(a.line1, 200) ?? '', line2: str(a.line2, 200), city: str(a.city, 100) ?? '', province: (str(a.province, 2) ?? '').toUpperCase(), postal_code: str(a.postal_code, 10) ?? '' } };
+  const missing: string[] = [];
+  if (!buyer.name) missing.push('your name');
+  if (!/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(buyer.email)) missing.push('a valid email address');
+  if (!buyer.address.line1) missing.push('the street address');
+  if (!buyer.address.city) missing.push('the city');
+  if (!buyer.address.province) missing.push('the province');
+  if (!/^[A-Za-z]\d[A-Za-z]\s?\d[A-Za-z]\d$/.test(buyer.address.postal_code)) missing.push('a Canadian postal code');
+  return { buyer, missing };
 }

@@ -1,10 +1,9 @@
 import { forStore } from "@/server/store-meta";
 import type { Metadata } from "next";
 import { notFound, redirect } from "next/navigation";
-import { signTestWebhook, readWebhook } from "@almash/kit/payments";
 import { call } from "@/server/db";
 import { env } from "@/server/env";
-import { applyStripeEvent } from "@/server/stripe-events";
+import { settleTestPayment } from "@/server/test-pay";
 import { privateMeta } from "@/lib/pages";
 import type { Order } from "@/types/database";
 
@@ -19,17 +18,9 @@ export default async function TestPay({ searchParams }: { searchParams: Promise<
 
   async function settle(form: FormData) {
     "use server";
-    if (!env.paymentsFake) return;
-    const o = await call<Order | null>("order_by_token", String(form.get("token") ?? ""));
-    if (!o) return;
     const failed = form.get("outcome") === "fail";
-    const raw = JSON.stringify(failed
-      ? { id: `evt_fake_fail_${Date.now()}`, type: "payment_intent.payment_failed", data: { object: { id: `pi_fake_${o.id}`, metadata: { order_id: o.id }, last_payment_error: { message: "The test card was declined." } } } }
-      : { id: `evt_fake_${o.id}`, type: "checkout.session.completed", data: { object: { id: `cs_fake_${o.id}`, client_reference_id: o.id, payment_status: "paid", payment_intent: `pi_fake_${o.id}`, amount_total: o.total_cents } } });
-    const secret = env.stripeWebhookSecret ?? "whsec_local_test";
-    const v = readWebhook({ secretKey: "", webhookSecret: secret }, raw, signTestWebhook(secret, raw));
-    if (v.ok) await applyStripeEvent(v.event);
-    redirect(failed ? "/cart" : `/order/${o.token}?paid=1`);
+    const o = await settleTestPayment(String(form.get("token") ?? ""), failed);
+    if (o) redirect(failed ? "/cart" : `/order/${o.token}?paid=1`);
   }
 
   return (

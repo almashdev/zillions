@@ -1,0 +1,133 @@
+// The shop half of the Zillions API client (server contract: src/features/mobile/commerce-contract.ts in the site).
+// Pure TypeScript: no React Native import, so it runs under node --test. Every call is public: a link token or a cart is
+// the key. A token goes in the query on reads and in the body on writes, never in the path.
+import type { Answer } from './api.ts';
+
+export type Money = number;   // integer cents
+export interface Swatch { color: string; hex: string }
+export interface ProductCard { id: string; slug: string; name: string; brand: string; product_type: string; base_price_cents: Money; methods: string[]; colors: Swatch[]; image: string | null }
+export interface Variant { color: string; hex: string; sizes: string[]; images: Array<string | null> }
+export interface PrintArea { id: string; location: string; label: string; max_width_inches: number; max_height_inches: number; canvas_x_pct: number; canvas_y_pct: number; canvas_width_pct: number; canvas_height_pct: number; available_methods: string[] }
+export interface ProductDetail extends ProductCard { description: string; variants: Variant[] }
+export interface Catalog { rows: ProductCard[]; total: number; page: number; page_size: number; types: Array<{ value: string; label: string }>; methods: Array<{ value: string; label: string }> }
+export interface ProductFull { product: ProductDetail; print_areas: PrintArea[]; clipart: Array<{ id: string; label: string; path: string }>; fonts: string[]; from_cents: Money; share_url: string }
+
+export type PrintMethod = 'screen_print' | 'embroidery' | 'dtf' | 'dtg';
+export type SpeedTier = 'economy' | 'standard' | 'rush';
+export type PrintSize = 'small' | 'medium' | 'large' | 'custom';
+/** One designed line, as the site's cart keeps it (src/lib/cart/cartStore.ts) and the server reads it (readCartLine). */
+export interface LineSpec {
+  productId: string; color: string; sizeBreakdown: Record<string, number>; printMethod: PrintMethod; locations: string[];
+  specs: { color_count?: number; stitch_count?: number; thread_colors?: number; print_size: PrintSize }; speedTier: SpeedTier;
+  designFileUrl?: string | null; canvasRenderUrl?: string | null;
+}
+export interface Priced {
+  quantity: number; garment_unit_cents: Money; decoration_unit_cents: Money; unit_cents: Money; setup_cents: Money; line_total_cents: Money; speed_multiplier: number;
+  nudge: { next_qty: number; more: number; saves_per_piece_cents: Money } | null;
+  shipping: { free: boolean; until_free_cents: Money; progress_pct: number; threshold_cents: Money }; delivery_days: [number, number];
+}
+export interface CartLinePriced { product_name: string; color: string; sizes: Record<string, number>; quantity: number; print_method: string; locations: string[]; specs: Record<string, unknown>; unit_cents: Money; setup_cents: Money; line_total_cents: Money }
+export interface CartSummary { subtotal_cents: Money; shipping_cents: Money; shipping: { free: boolean; until_free_cents: Money; progress_pct: number } | null; lines: CartLinePriced[] }
+export interface Province { code: string; name: string }
+export type PayMode = 'card' | 'etransfer' | 'test' | 'paid' | 'closed';
+export interface CheckoutInfo { provinces: Province[]; provider: string; test_pay: boolean }
+export interface Totals { subtotal_cents: Money; discount_cents: Money; shipping_cents: Money; tax_cents: Money; tax_rate_bps: number; total_cents: Money; province: string }
+export interface Buyer { name: string; email: string; phone: string; notes: string; promoCode: string; address: { line1: string; line2: string; city: string; province: string; postal_code: string } }
+export interface OrderView {
+  number: string; status: string; speed_tier: string; customer_name: string; shipping_address: { line1: string; line2?: string | null; city: string; province: string; postal_code: string };
+  subtotal_cents: Money; discount_cents: Money; promo_code: string | null; shipping_cents: Money; tax_cents: Money; total_cents: Money; paid_cents: Money; refunded_cents: Money;
+  expected_from: string | null; expected_to: string | null; tracking: string | null; created_at: string;
+  items: Array<{ id: string; product_name: string; color: string; sizes: Record<string, number>; quantity: number; print_method: string; locations: string[]; line_total_cents: Money }>;
+}
+export interface ProofRow { id: string; version: number; status: string; note: string | null; changes_note: string | null; sent_at: string | null; decided_at: string | null; document_id: string; filename: string | null; signed_document_id: string | null; signed_at: string | null }
+export interface OrderPage { order: OrderView; mode: PayMode; etransfer: { steps: string[] | null; contact: string | null; reference: string } | null; proofs: ProofRow[]; paid: boolean }
+export interface CardSession { intent_id: string; client_secret: string; currency: string; env: 'prod' | 'demo'; amount_cents: Money; country_code: string }
+export interface QuoteForm { product_types: Array<{ value: string; label: string }>; locations: Array<{ value: string; label: string }>; prefill: Array<{ productType: string; productStyle: string; quantity: number; method: PrintMethod; colorCount?: number; stitchCount?: number; threadColors?: number; locations: string[] }> | null }
+export interface EstimateItem { productType: string; quantity: number; method: PrintMethod; locations: string[]; colorCount: number; stitchCount: number; speedTier: SpeedTier }
+export interface Role { id: string; title: string; summary: string | null; location: string | null; type: string | null; applyUrl: string; applicantCountries: string[] }
+export interface PublicQuote {
+  number: string; token: string; customer_name: string; lines: Array<{ description: string; print_method: string; quantity: number; unit_cents: Money; setup_cents: Money; line_total_cents: Money }>;
+  subtotal_cents: Money; discount_cents: Money; note: string | null; status: 'sent' | 'approved' | 'declined' | 'expired' | 'withdrawn'; expires_at: string | null; order_token: string | null; order_paid: boolean | null;
+}
+export interface PurchaseOrder { number: string; status: string; provider_name: string; ship_to: Record<string, string>; total_cents: Money; expected_on: string | null; carrier: string | null; tracking: string | null; provider_ref: string | null; lines: Array<{ provider_sku: string | null; style: string; color: string; size: string; qty: number; cost_cents: Money }> }
+export type SignBlock = { t: 'h' | 'li' | 'p'; text: string };
+export interface ProofPage { order_number: string; order_token: string; version: number; note: string | null; image: boolean; file_url: string; status: string; signer_name: string; content_sha256: string; consent_text: string; blocks: SignBlock[] }
+export interface Partner { name: string; code: string; status: string; commission_pct: number; clicks: number; pending_cents: Money; approved_cents: Money; paid_cents: Money; approve_days: number; cookie_days: number; commissions: Array<{ order_number: string; on: string; amount_cents: Money; status: string }> }
+export interface PartnerPage { partner: Partner; link: string; pending_terms: { audience: string; version: number; summary: string; url: string; published: string } | null; notify_token: string | null }
+export interface NotifyView { audience: string; profile: { cadence: 'instant' | 'daily' | 'weekly'; quiet_on: boolean; quiet_from: number; quiet_until: number }; topics: Array<{ topic: string; label: string; hint: string; locked: boolean; channels: string[]; on: Record<string, boolean> }> }
+export interface ReviewView { number: string; can_review: boolean; delivered: boolean; rating: number | null; comment: string | null }
+
+type Init = { method: string; headers: Record<string, string>; body?: string | FormData };
+type Fetch = (url: string, init: Init) => Promise<{ status: number; json: () => Promise<unknown> }>;
+export const NO_CONNECTION = 'No connection. Check your signal and try again.';
+
+export function createShopApi(base: string, build: number, f: Fetch = fetch as unknown as Fetch) {
+  async function call<T>(method: 'GET' | 'POST', path: string, body?: unknown): Promise<Answer<T>> {
+    const headers: Record<string, string> = { accept: 'application/json', 'x-zillions-build': String(build) };
+    const multipart = typeof FormData !== 'undefined' && body instanceof FormData;
+    if (body !== undefined && !multipart) headers['content-type'] = 'application/json';
+    try {
+      const r = await f(`${base}${path}`, { method, headers, body: body === undefined ? undefined : multipart ? (body as FormData) : JSON.stringify(body) });
+      const j = (await r.json().catch(() => null)) as Answer<T> | null;
+      if (j && typeof j === 'object' && 'ok' in j) return j;
+      return { ok: false, code: 'refused', error: 'Something went wrong. Try again.' };
+    } catch {
+      return { ok: false, code: 'offline', error: NO_CONNECTION };
+    }
+  }
+  const q = (t: string) => `?t=${encodeURIComponent(t)}`;
+  return {
+    catalog: (o: { type?: string; method?: string; q?: string; page?: number }) => {
+      const p = new URLSearchParams();
+      if (o.type) p.set('type', o.type);
+      if (o.method) p.set('method', o.method);
+      if (o.q) p.set('q', o.q);
+      if (o.page && o.page > 1) p.set('page', String(o.page));
+      const s = p.toString();
+      return call<Catalog>('GET', `/shop/products${s ? `?${s}` : ''}`);
+    },
+    product: (ref: string) => call<ProductFull>('GET', `/shop/products/${encodeURIComponent(ref)}`),
+    upsell: (exclude: string) => call<{ rows: ProductCard[] }>('GET', `/shop/upsell?exclude=${encodeURIComponent(exclude)}`),
+    price: (line: LineSpec) => call<Priced>('POST', '/shop/price', line),
+    /** A file picked on the phone: { uri, name, type } is what React Native's FormData sends as a file. */
+    upload: (file: { uri: string; name: string; type: string }, kind: 'design' | 'render') => {
+      const f2 = new FormData();
+      f2.append('file', file as unknown as Blob);
+      f2.append('kind', kind);
+      return call<{ key: string; url: string; previewable: boolean }>('POST', '/shop/upload', f2);
+    },
+    cart: (items: LineSpec[]) => call<CartSummary>('POST', '/shop/cart', { items }),
+    checkoutInfo: () => call<CheckoutInfo>('GET', '/shop/checkout'),
+    totals: (items: LineSpec[], province: string, promoCode: string) => call<{ totals: Totals; promo: { ok: boolean; message?: string } | null }>('POST', '/shop/totals', { items, province, promoCode }),
+    checkout: (items: LineSpec[], b: Buyer) => call<{ number: string; token: string; mode: PayMode }>('POST', '/shop/checkout', { items, ...b }),
+    order: (t: string) => call<OrderPage>('GET', `/shop/order${q(t)}`),
+    card: (t: string) => call<CardSession>('POST', '/shop/order/card', { t }),
+    settle: (t: string) => call<{ paid: boolean }>('POST', '/shop/order/settle', { t }),
+    testPay: (t: string, outcome: 'pay' | 'fail') => call<{ paid: boolean }>('POST', '/shop/order/test-pay', { t, outcome }),
+    freshProof: (t: string) => call<{ sign_token: string }>('POST', '/shop/order/proof', { t }),
+    quoteForm: (bundle?: string) => call<QuoteForm>('GET', `/shop/quote-form${bundle ? `?bundle=${encodeURIComponent(bundle)}` : ''}`),
+    estimate: (items: EstimateItem[]) => call<{ rows: Array<{ low_cents: Money; high_cents: Money } | null> }>('POST', '/shop/estimate', { items }),
+    contact: () => call<{ email: string | null; phone: string | null }>('GET', '/shop/contact'),
+    lead: (b: { kind: 'contact' | 'quote'; name: string; email: string; phone: string; message: string; detail?: unknown }) => call<{ ok: boolean; estimate?: { low_cents: Money; high_cents: Money } | null }>('POST', '/shop/lead', b),
+    careers: () => call<{ roles: Role[]; all_roles_url: string; reachable: boolean }>('GET', '/careers'),
+    careersApply: (b: { role: string; name: string; email: string; phone: string; country: string; experience: string; about: string }) => call<{ applied: boolean }>('POST', '/careers/apply', b),
+    unsubscribe: (t: string) => call<{ done: boolean }>('POST', '/unsubscribe', { t }),
+    notifyView: (t: string) => call<NotifyView>('GET', `/notify-link${q(t)}`),
+    notifySave: (t: string, b: { topics: Record<string, { email: boolean; push: boolean; text: boolean }>; cadence: string; quiet_on: boolean; quiet_from: string; quiet_until: string }) => call<NotifyView>('POST', '/notify-link', { t, ...b }),
+    quote: (t: string) => call<{ quote: PublicQuote; provinces: Province[] }>('GET', `/quote-link${q(t)}`),
+    quoteTotals: (t: string, province: string) => call<{ totals: Totals }>('POST', '/quote-link/totals', { t, province }),
+    quoteApprove: (t: string, b: { name: string; phone: string; address: Buyer['address'] }) => call<{ number: string; order_token: string | null; mode: PayMode }>('POST', '/quote-link/approve', { t, ...b }),
+    quoteDecline: (t: string, reason: string) => call<{ declined: boolean }>('POST', '/quote-link/decline', { t, reason }),
+    po: (t: string) => call<{ po: PurchaseOrder; status_label: string; status_labels: Record<string, string> }>('GET', `/purchase-order${q(t)}`),
+    poAct: (t: string, step: 'confirm' | 'shipped' | 'problem', fields: Record<string, string>) => call<{ message: string }>('POST', '/purchase-order', { t, step, ...fields }),
+    proof: (t: string) => call<ProofPage>('GET', `/proof${q(t)}`),
+    proofSign: (t: string, name: string, consent: boolean, content: string) => call<{ signed: boolean }>('POST', '/proof/sign', { t, name, consent, content }),
+    proofChanges: (t: string, note: string) => call<{ asked: boolean }>('POST', '/proof/changes', { t, note }),
+    partner: (t: string) => call<PartnerPage>('GET', `/partner-page${q(t)}`),
+    partnerTerms: (t: string, version: number) => call<{ message: string }>('POST', '/partner-page/terms', { t, version }),
+    review: (t: string) => call<ReviewView>('GET', `/review${q(t)}`),
+    reviewSend: (t: string, rating: number, comment: string) => call<{ message: string }>('POST', '/review', { t, rating, comment })
+  };
+}
+export type ShopApi = ReturnType<typeof createShopApi>;
+

@@ -1,34 +1,141 @@
-import { useEffect, useState } from 'react';
-import { Linking, ScrollView, Share, Text } from 'react-native';
-import { money, statusWords, type Order as O } from '../api';
-import { api, SITE } from '../session';
-import { Button, Card, H1, Note, P, Screen, Skeleton, useTheme } from '../ui';
+import { useCallback, useState } from 'react';
+import { Share, View } from 'react-native';
+import { money, statusWords } from '../api';
+import type { Claim, OrderExtras, OrderFull, Proof } from '../portal-api';
+import { openFile, portal, takePhoto } from '../portal-session';
+import { useGo } from '../nav';
+import { CLAIM_KIND, CLAIM_STATUS, ORDER_STEPS, PROOF_STATE } from '../portal-labels';
+import { Loaded, longDay, Msg, Pick, Pull, useAct, useLoad } from '../portal-ui';
+import { SITE } from '../session';
+import { Badge, Button, Card, Field, H1, H2, Note, P } from '../ui';
+import { space } from '../theme';
 
-const day = (iso: string | null) => (iso ? new Date(iso).toLocaleDateString('en-CA', { month: 'long', day: 'numeric', year: 'numeric' }) : '');
+// An order as the site's order page shows it: progress, items, totals, where it ships, the invoice, the artwork proofs
+// (review and approve here) and, once shipped, the problem report with photos (site: /account/orders/[id]).
 export function Order({ number }: { number: string }) {
-  const { c } = useTheme();
-  const [o, setO] = useState<O | null>(null); const [err, setErr] = useState<string | null>(null);
-  useEffect(() => { api.order(number).then((r) => (r.ok ? setO(r.data) : setErr(r.error))); }, [number]);
-  if (err) return <Screen><Note kind="bad">{err}</Note></Screen>;
-  if (!o) return <Screen><Skeleton rows={4} /></Screen>;
-  const page = `${SITE}/account/orders/${encodeURIComponent(o.number)}`;
+  const go = useGo();
+  const fn = useCallback(async () => {
+    const [o, x] = await Promise.all([portal.orderFull(number), portal.orderExtras(number)]);
+    return o.ok ? (x.ok ? { ok: true as const, data: { o: o.data, x: x.data } } : x) : o;
+  }, [number]);
+  const { data, err, load } = useLoad(fn);
+  const [file, setFile] = useState<string | null>(null);
+  const open = async (r: ReturnType<typeof portal.invoice>, name: string) => { setFile(await openFile(r, name)); };
+  const o = data?.o; const x = data?.x;
+  const at = o ? ORDER_STEPS.findIndex(([k]) => k === o.status) : -1;
   return (
-    <ScrollView>
-      <Screen>
-        <H1>Order {o.number}</H1>
-        <Note kind={o.status === 'cancelled' || o.status === 'refunded' ? 'warn' : 'ok'}>{statusWords(o.status)}</Note>
-        {o.expected_from && o.expected_to && o.status !== 'delivered' ? <P quiet>Expected {day(o.expected_from)} to {day(o.expected_to)}</P> : null}
-        {o.tracking ? <P>Tracking: {o.tracking}</P> : null}
-        <Card>
-          {o.items.map((x) => (
-            <Text key={x.id} style={{ fontSize: 16, color: c.text }}>{x.quantity} × {x.product_name}{x.color ? `, ${x.color}` : ''} · {money(x.line_total_cents, o.currency)}</Text>
-          ))}
-          <Text style={{ fontSize: 16, fontWeight: '700', color: c.text }}>Total {money(o.total_cents, o.currency)}</Text>
-          {o.paid_cents < o.total_cents && o.status !== 'cancelled' ? <Note kind="warn">{money(o.total_cents - o.paid_cents, o.currency)} still to pay</Note> : null}
+    <Loaded ready={!!data} err={err} load={load}>
+      <Pull onRefresh={load}>
+        <P quiet>{o ? statusWords(o.status) : ''}</P>
+        <H1>Order {number}</H1>
+        {o && at >= 0 ? <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: space.s }}>{ORDER_STEPS.map(([k, t], i) => <Badge key={k} kind={i <= at ? 'ok' : 'warn'}>{t}</Badge>)}</View> : null}
+        {o ? <Summary o={o} /> : null}
+        {file ? <Note kind="bad">{file}</Note> : null}
+        {x?.invoice ? <Button kind="quiet" title="Download your invoice (PDF)" onPress={() => open(portal.invoice(number), `invoice-${number}.pdf`)} /> : null}
+        {x && x.proofs.length > 0 ? <Proofs number={number} proofs={x.proofs} open={open} reload={load} /> : null}
+        {x?.shipped ? <Problems number={number} x={x} reload={load} /> : null}
+        <Button kind="quiet" title="Share this order" onPress={() => Share.share({ message: `Zillions order ${number}: ${SITE}/account/orders/${encodeURIComponent(number)}` })} />
+        <Button kind="quiet" title="Your orders" onPress={() => go('/account/orders')} />
+      </Pull>
+    </Loaded>
+  );
+}
+
+function Summary({ o }: { o: OrderFull }) {
+  const a = o.shipping_address;
+  return (
+    <>
+      <Card>
+        {o.items.map((i) => (
+          <View key={i.id} style={{ gap: 2 }}>
+            <P>{i.quantity} × {i.product_name} · {money(i.line_total_cents)}</P>
+            <P quiet>{i.color}, {i.print_method.replace('_', ' ')}, {i.locations.map((l) => l.replace('_', ' ')).join(', ')}{'\n'}{Object.entries(i.sizes).map(([s, n]) => `${s} x ${n}`).join(', ')}</P>
+          </View>
+        ))}
+      </Card>
+      <Card>
+        <P>Subtotal {money(o.subtotal_cents)}</P>
+        {o.discount_cents > 0 ? <P>Discount{o.promo_code ? ` (${o.promo_code})` : ''} -{money(o.discount_cents)}</P> : null}
+        <P>Shipping {o.shipping_cents === 0 ? 'Free' : money(o.shipping_cents)}</P>
+        <P>Tax {money(o.tax_cents)}</P>
+        <H2>Total (CAD) {money(o.total_cents)}</H2>
+        {o.refunded_cents > 0 ? <P>Refunded {money(o.refunded_cents)}</P> : null}
+      </Card>
+      <Card>
+        <H2>Ships to</H2>
+        <P>{o.customer_name}{'\n'}{a.line1}{a.line2 ? `, ${a.line2}` : ''}{'\n'}{a.city}, {a.province} {a.postal_code}</P>
+        <H2>Delivery</H2>
+        <P>{o.expected_to ? `Expected ${longDay(o.expected_from)} to ${longDay(o.expected_to)}` : 'We will email you the delivery date.'}{o.tracking ? `\nTracking: ${o.tracking}` : ''}</P>
+      </Card>
+    </>
+  );
+}
+
+function Proofs({ number, proofs, open, reload }: { number: string; proofs: Proof[]; open: (r: ReturnType<typeof portal.invoice>, name: string) => Promise<void>; reload: () => void }) {
+  const go = useGo(); const act = useAct();
+  return (
+    <>
+      <H2>Artwork proofs</H2>
+      {proofs.map((p) => (
+        <Card key={p.id}>
+          <P>Proof {p.version}: {PROOF_STATE[p.status] ?? p.status}{p.decided_at ? `, ${longDay(p.decided_at)}` : ''}</P>
+          {p.note ? <P>{p.note}</P> : null}
+          {p.changes_note ? <P quiet>Your changes: {p.changes_note}</P> : null}
+          <Button kind="quiet" title={`See proof ${p.version}`} onPress={() => open(portal.orderFile(number, p.document_id), p.filename ?? `proof-${p.version}.pdf`)} />
+          {p.signed_document_id ? <Button kind="quiet" title="Signed approval (PDF)" onPress={() => open(portal.orderFile(number, p.signed_document_id!), `approval-${p.version}.pdf`)} /> : null}
+          {p.status === 'sent' ? <Button title="Review and approve" busy={act.busy} onPress={async () => { const r = await act.run(() => portal.proofLink(number)); if (r.ok) { go(`/sign/${r.data.token}`); reload(); } }} /> : null}
         </Card>
-        <Button title="Proofs, invoice and problems" onPress={() => Linking.openURL(page)} />
-        <Button kind="quiet" title="Share this order" onPress={() => Share.share({ message: `Zillions order ${o.number}: ${page}` })} />
-      </Screen>
-    </ScrollView>
+      ))}
+      <Msg m={act.msg} />
+    </>
+  );
+}
+
+function Problems({ number, x, reload }: { number: string; x: OrderExtras; reload: () => void }) {
+  const act = useAct();
+  const [kind, setKind] = useState(''); const [note, setNote] = useState(''); const [sizes, setSizes] = useState<Record<string, string>>({});
+  const [photos, setPhotos] = useState<Array<{ uri: string; name: string; type: string }>>([]); const [pic, setPic] = useState<string | null>(null);
+  async function add(library: boolean) {
+    if (photos.length >= 6) { setPic('Add up to 6 photos.'); return; }
+    const r = await takePhoto({ library });
+    setPic(r.problem);
+    if (r.upload) setPhotos((p) => [...p, r.upload!]);
+  }
+  async function send() {
+    if (!kind) { act.setMsg({ kind: 'bad', text: 'Choose what went wrong.' }); return; }
+    if (note.trim().length < 10) { act.setMsg({ kind: 'bad', text: 'Tell us what happened, in a sentence or two.' }); return; }
+    const f: Record<string, string> = { kind, note };
+    for (const [z, v] of Object.entries(sizes)) if (v.trim()) f[`size_${z}`] = v.trim();
+    const r = await act.run(() => portal.claim(number, f, photos));
+    if (r.ok) { setKind(''); setNote(''); setSizes({}); setPhotos([]); reload(); }
+  }
+  return (
+    <>
+      <H2>Something not right?</H2>
+      {x.claims.map((c: Claim) => (
+        <Card key={c.number}>
+          <P>Report {c.number}: {CLAIM_KIND[c.kind] ?? c.kind}{c.pieces > 0 ? `, ${c.pieces} pieces` : ''}. {CLAIM_STATUS[c.status] ?? c.status}.</P>
+          {c.resolution ? <P>{c.resolution}</P> : null}
+          {c.tracking ? <P quiet>Reprint tracking: {c.tracking}</P> : null}
+          <P quiet>Sent {longDay(c.created_at)}</P>
+        </Card>
+      ))}
+      {x.can_report ? (
+        <Card>
+          <P>If a print is off, something arrived damaged or pieces are missing, tell us here with a photo. We reply within one business day, and a print problem on our side is reprinted at no cost to you.</P>
+          <Pick label="What went wrong" value={kind} options={Object.entries(CLAIM_KIND)} onChange={setKind} />
+          <P quiet>Pieces affected, by size (leave empty if it is the whole order)</P>
+          {x.sizes.map((z) => <Field key={z} label={z} value={sizes[z] ?? ''} onChangeText={(v) => setSizes((s) => ({ ...s, [z]: v.replace(/\D/g, '') }))} keyboardType="number-pad" />)}
+          <Field label="What happened" value={note} onChangeText={setNote} multiline maxLength={2000} style={{ minHeight: 110 }} />
+          <P quiet>Photos (up to 6; needed for a print problem, damage or a wrong item): {photos.length} added</P>
+          {pic ? <Note kind="bad">{pic}</Note> : null}
+          <Button kind="quiet" title="Take a photo" onPress={() => add(false)} />
+          <Button kind="quiet" title="Choose a photo" onPress={() => add(true)} />
+          {photos.length > 0 ? <Button kind="quiet" title="Remove the last photo" onPress={() => setPhotos((p) => p.slice(0, -1))} /> : null}
+          <Msg m={act.msg} />
+          <Button title="Send report" busy={act.busy} onPress={send} />
+        </Card>
+      ) : null}
+    </>
   );
 }

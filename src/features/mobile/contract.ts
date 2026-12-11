@@ -8,6 +8,8 @@
 // ends both. There is no JWT, so there is no algorithm to confuse (security checklist 8). Cookies are never read on
 // these routes, so a cross-site page cannot ride a customer's browser session into them (checklist 19).
 
+import { COMMERCE_ROUTES } from './commerce-contract';
+
 export const MOBILE_API_VERSION = 1;
 /** The oldest app build this server still serves; an older app shows "Update Zillions" (the store link). */
 export const MOBILE_MIN_BUILD = 1;
@@ -17,8 +19,8 @@ export interface MobileRoute {
   method: Method;
   /** path under /api/m/v1, with :id for one segment */
   path: string;
-  /** 'customer' needs a bearer token; 'public' does not */
-  auth: 'customer' | 'public';
+  /** 'customer' needs a customer bearer token, 'investor' an investor one, 'staff' a staff one (each its own kind: a token of one kind never opens another's route); 'public' none */
+  auth: 'customer' | 'investor' | 'staff' | 'public';
   /** calls a minute allowed per customer (signed in) or per address (public): one limit per operation (checklist 5) */
   perMinute: number;
   what: string;
@@ -26,6 +28,7 @@ export interface MobileRoute {
 
 export const MOBILE_ROUTES: readonly MobileRoute[] = [
   { method: 'GET', path: '/meta', auth: 'public', perMinute: 60, what: 'API version, oldest supported build, site links' },
+  { method: 'GET', path: '/screen', auth: 'public', perMinute: 60, what: 'A public site page as native blocks: ?path=/about (REQ-094)' },
   { method: 'POST', path: '/auth/link', auth: 'public', perMinute: 5, what: 'Email a sign-in link that opens the app' },
   { method: 'POST', path: '/auth/verify', auth: 'public', perMinute: 10, what: 'The link\'s one-time token to an app token' },
   { method: 'POST', path: '/auth/sign-out', auth: 'customer', perMinute: 30, what: 'Ends this token' },
@@ -38,7 +41,67 @@ export const MOBILE_ROUTES: readonly MobileRoute[] = [
   { method: 'POST', path: '/notifications', auth: 'customer', perMinute: 20, what: 'Save notification choices (locked topics stay on)' },
   { method: 'POST', path: '/terms/ack', auth: 'customer', perMinute: 20, what: 'One-click "I agree" to the updated terms' },
   { method: 'POST', path: '/push', auth: 'customer', perMinute: 20, what: 'Register this phone for alerts' },
-  { method: 'POST', path: '/push/remove', auth: 'customer', perMinute: 20, what: 'Stop alerts on this phone' }
+  { method: 'POST', path: '/push/remove', auth: 'customer', perMinute: 20, what: 'Stop alerts on this phone' },
+  // account extras (REQ-094, portals slice)
+  { method: 'GET', path: '/profile', auth: 'customer', perMinute: 60, what: 'My name, phone and email' },
+  { method: 'POST', path: '/profile', auth: 'customer', perMinute: 20, what: 'Save my name and phone' },
+  { method: 'GET', path: '/guide', auth: 'customer', perMinute: 60, what: 'A portal guide as blocks: ?portal=customer|print-shop' },
+  { method: 'GET', path: '/orders/:id/extras', auth: 'customer', perMinute: 120, what: 'An order\'s proofs, problem reports and links' },
+  { method: 'GET', path: '/orders/:id/invoice', auth: 'customer', perMinute: 20, what: 'The invoice PDF' },
+  { method: 'GET', path: '/orders/:id/file', auth: 'customer', perMinute: 60, what: 'A proof or signed approval of the order: ?doc=' },
+  { method: 'POST', path: '/orders/:id/proof-link', auth: 'customer', perMinute: 10, what: 'A fresh sign link for the open proof' },
+  { method: 'POST', path: '/orders/:id/claim', auth: 'customer', perMinute: 5, what: 'Report a problem with photos (multipart)' },
+  { method: 'GET', path: '/rewards/kits', auth: 'customer', perMinute: 60, what: 'Merch kits and the friend code' },
+  { method: 'POST', path: '/rewards/redeem', auth: 'customer', perMinute: 20, what: 'Points to a checkout code' },
+  { method: 'POST', path: '/rewards/cancel', auth: 'customer', perMinute: 20, what: 'Give a code back' },
+  { method: 'POST', path: '/rewards/birthday', auth: 'customer', perMinute: 10, what: 'Save the birthday' },
+  { method: 'POST', path: '/rewards/kit', auth: 'customer', perMinute: 10, what: 'Points for a merch kit' },
+  // e-sign by link token (proofs, shop agreement, investment agreement): the link is the key, as on the site
+  { method: 'GET', path: '/sign', auth: 'public', perMinute: 30, what: 'The text to sign for a link token: ?token=' },
+  { method: 'GET', path: '/sign/proof', auth: 'public', perMinute: 30, what: 'The proof file for a link token: ?token=' },
+  { method: 'POST', path: '/sign', auth: 'public', perMinute: 10, what: 'Sign by typing a name' },
+  { method: 'POST', path: '/sign/changes', auth: 'public', perMinute: 5, what: 'Ask for changes to a proof' },
+  // print shop portal: a customer token whose email is on a shop's member list (the database checks it on every call)
+  { method: 'GET', path: '/shop/home', auth: 'customer', perMinute: 120, what: 'The shop, its jobs, rates and payouts' },
+  { method: 'GET', path: '/shop/jobs/:id', auth: 'customer', perMinute: 120, what: 'One job' },
+  { method: 'POST', path: '/shop/jobs/:id/act', auth: 'customer', perMinute: 30, what: 'Move a job to its next step or report a problem' },
+  { method: 'POST', path: '/shop/jobs/:id/qc', auth: 'customer', perMinute: 30, what: 'Add a quality check photo (multipart)' },
+  { method: 'GET', path: '/shop/jobs/:id/file', auth: 'customer', perMinute: 60, what: 'The approved proof, artwork or mock-up: ?which=' },
+  { method: 'GET', path: '/shop/qc/:id', auth: 'customer', perMinute: 120, what: 'A quality check photo' },
+  { method: 'POST', path: '/shop/profile', auth: 'customer', perMinute: 20, what: 'Save the shop profile and rates' },
+  { method: 'GET', path: '/shop/payouts', auth: 'customer', perMinute: 60, what: 'Payments and the bank account' },
+  { method: 'POST', path: '/shop/bank', auth: 'customer', perMinute: 10, what: 'Save the bank account' },
+  { method: 'POST', path: '/shop/payout-setup', auth: 'customer', perMinute: 10, what: 'Payout account set-up (test provider only)' },
+  { method: 'GET', path: '/shop/store', auth: 'customer', perMinute: 60, what: 'The shop\'s own store' },
+  { method: 'POST', path: '/shop/store', auth: 'customer', perMinute: 20, what: 'Save the store (multipart, with the logo)' },
+  { method: 'POST', path: '/shop/domain/subscribe', auth: 'customer', perMinute: 5, what: 'Start the own-domain plan: the payment page address' },
+  { method: 'POST', path: '/shop/domain/cancel', auth: 'customer', perMinute: 5, what: 'Stop the own-domain plan' },
+  { method: 'GET', path: '/shop/statements', auth: 'customer', perMinute: 60, what: 'Monthly statements' },
+  { method: 'GET', path: '/shop/statements/:id', auth: 'customer', perMinute: 60, what: 'One statement' },
+  { method: 'GET', path: '/shop/referrals', auth: 'customer', perMinute: 60, what: 'The referral link and rewards' },
+  { method: 'POST', path: '/shop/agreement/start', auth: 'customer', perMinute: 5, what: 'A fresh sign link for the partner agreement' },
+  // investor portal: its own bearer session (the site's investor session, 14 days, ended by sign-out)
+  { method: 'POST', path: '/investor/link', auth: 'public', perMinute: 5, what: 'Email the investor a sign-in link' },
+  { method: 'POST', path: '/investor/verify', auth: 'public', perMinute: 10, what: 'The investor link\'s one-time token to an app token' },
+  { method: 'POST', path: '/investor/sign-out', auth: 'investor', perMinute: 30, what: 'Ends the investor session' },
+  { method: 'GET', path: '/investor/home', auth: 'investor', perMinute: 60, what: 'The investor, the document library and the update feed' },
+  { method: 'POST', path: '/investor/updates/read', auth: 'investor', perMinute: 30, what: 'Mark the notices read' },
+  { method: 'GET', path: '/investor/documents/:id/open', auth: 'investor', perMinute: 30, what: 'A 5-minute link to a library document' },
+  { method: 'GET', path: '/investor/page', auth: 'public', perMinute: 30, what: 'The investor\'s private page by its key: ?token=' },
+  { method: 'POST', path: '/investor/calc', auth: 'public', perMinute: 30, what: 'The return calculator' },
+  { method: 'GET', path: '/investor/statement', auth: 'public', perMinute: 10, what: 'A yearly statement PDF: ?token=&year=' },
+  // staff (REQ-094): the code from /staff/app-link on the site becomes an app staff token; every other call needs it
+  { method: 'POST', path: '/staff/auth/trade', auth: 'public', perMinute: 10, what: 'The one-time code from /staff/app-link to an app staff token' },
+  { method: 'POST', path: '/staff/restore', auth: 'public', perMinute: 5, what: 'A paused staff member asks for access back (the app staff token proves who asks)' },
+  { method: 'POST', path: '/staff/auth/sign-out', auth: 'staff', perMinute: 30, what: 'Ends this staff token' },
+  { method: 'GET', path: '/staff/me', auth: 'staff', perMinute: 120, what: 'The staff member, their menu and what the hub check allows' },
+  { method: 'GET', path: '/staff/desk', auth: 'staff', perMinute: 240, what: 'One staff page as a desk: ?path=/staff/orders' },
+  { method: 'POST', path: '/staff/act', auth: 'staff', perMinute: 90, what: 'One staff action through the door (the same names as the site)' },
+  { method: 'GET', path: '/staff/file', auth: 'staff', perMinute: 30, what: 'A file a staff page links to, as bytes: ?name=money_export&month=... (the same bytes as the site route)' },
+  { method: 'GET', path: '/staff/live', auth: 'staff', perMinute: 120, what: 'The versions of the live topics' },
+  { method: 'POST', path: '/staff/push', auth: 'staff', perMinute: 20, what: 'Register this phone for staff alerts' },
+  { method: 'POST', path: '/staff/push/remove', auth: 'staff', perMinute: 20, what: 'Stop staff alerts on this phone' },
+  ...COMMERCE_ROUTES
 ] as const;
 
 /** A slug, an order number or a uuid: letters, digits and dashes, at most 120 characters (one class, one bound: no backtracking). */
@@ -90,6 +153,80 @@ export function readVerify(b: unknown): { ok: true; v: VerifyBody } | { ok: fals
   return { ok: true, v: { t, device: device || 'Phone', platform } };
 }
 
+/** The app code from the site's /staff/app-link: 43 base64url characters. */
+export function readTrade(b: unknown): { ok: true; code: string; device: string; platform: 'ios' | 'android' } | { ok: false; message: string } {
+  const o = (b && typeof b === 'object' ? b : {}) as Record<string, unknown>;
+  const code = typeof o.code === 'string' && /^[A-Za-z0-9_-]{43}$/.test(o.code) ? o.code : '';
+  if (!code) return { ok: false, message: 'This sign-in expired or was already used. Start again from the app.' };
+  const device = typeof o.device === 'string' ? o.device.replace(/[^\p{L}\p{N} ._'-]/gu, '').slice(0, 80) : '';
+  return { ok: true, code, device: device || 'Phone', platform: o.platform === 'android' ? 'android' : 'ios' };
+}
+
+/** A staff page address in the app: /staff, /staff/orders/<id>, or an Admin page /admin/audit, with a short query. Anything else is null (no path tricks, no other area).
+ *  Only an Admin is shown an /admin page: the desk router answers every other role the closed page. */
+export function readStaffPath(v: unknown): { path: string; segs: string[]; query: URLSearchParams } | null {
+  if (typeof v !== 'string' || v.length > 300) return null;
+  const [p, q = ''] = v.split('?', 2) as [string, string?];
+  if (!/^\/(staff|admin)(\/[A-Za-z0-9._-]{1,120}){0,4}$/.test(p) || p.includes('..')) return null;
+  const query = new URLSearchParams(q);
+  if ([...query].some(([k, x]) => k.length > 40 || x.length > 120)) return null;
+  return { path: p, segs: p.split('/').filter(Boolean).slice(1), query };
+}
+
+/** The files a staff desk link may ask for (GET /staff/file?name=). Each is served by the function of the same name in src/server/staff-files.ts. */
+export const STAFF_FILE_NAMES: readonly string[] = ['money_export', 'money_pdf', 'model_excel', 'accounting_export', 'order_invoice', 'dispute_kit', 'company_document_file', 'order_document', 'qc_photo', 'claim_photo', 'design', 'investor_version'];
+/** The name and the query of a file request: a known name, at most 6 short plain parts. Anything else is null. */
+export function readStaffFile(sp: URLSearchParams): { name: string; query: Record<string, string> } | null {
+  const name = sp.get('name') ?? '';
+  if (!STAFF_FILE_NAMES.includes(name)) return null;
+  const query: Record<string, string> = Object.create(null) as Record<string, string>;
+  let n = 0;
+  for (const [k, v] of sp) {
+    if (k === 'name') continue;
+    if (!/^[a-z][a-z_]{0,20}$/.test(k) || k === '__proto__' || v.length > 200 || ++n > 6) return null;
+    query[k] = v;
+  }
+  return { name, query: { ...query } };
+}
+
+export interface ActBody { path: string; action: string; fields: Record<string, string> }
+/** A staff action: the name, and text fields only (each at most 100,000 characters in all, as the site's form). */
+export function readAct(b: unknown): { ok: true; a: ActBody } | { ok: false; message: string } {
+  const o = (b && typeof b === 'object' ? b : {}) as Record<string, unknown>;
+  const action = typeof o.action === 'string' && /^[a-z][a-z0-9_]{1,62}$/.test(o.action) ? o.action : '';
+  if (!action) return { ok: false, message: 'That action is not available.' };
+  const fields: Record<string, string> = Object.create(null) as Record<string, string>;
+  const f = o.fields && typeof o.fields === 'object' ? (o.fields as Record<string, unknown>) : {};
+  let total = 0;
+  for (const k of Object.keys(f).slice(0, 60)) {
+    if (!/^[A-Za-z][A-Za-z0-9_]{0,40}$/.test(k) || k === '__proto__' || k === 'constructor') continue;
+    const v = f[k];
+    if (typeof v !== 'string') continue;
+    total += v.length;
+    if (total > 100_000) return { ok: false, message: 'That is too long to send.' };
+    fields[k] = v;
+  }
+  return { ok: true, a: { path: typeof o.path === 'string' ? o.path.slice(0, 300) : '/staff', action, fields: { ...fields } } };
+}
+
+/** The biggest file the act route takes (a proof is 25 MB at most on the site); the request body may carry a little more for its fields. */
+export const MAX_ACT_FILE_BYTES = 25 * 1024 * 1024;
+/** The actions that carry a picked file (a proof, the payout report, a company document, an investor library PDF). Every other action is JSON text only. */
+export const FILE_ACTIONS: ReadonlySet<string> = new Set(['proof_upload', 'payout_file_import', 'company_document_add', 'investor_admin']);
+/** A picked file sent as multipart form data to POST /staff/act: text parts are read as readAct reads JSON fields, the part named `file` is the file. */
+export function readActForm(form: FormData): { ok: true; a: ActBody; file: File | null } | { ok: false; message: string } {
+  const fields: Record<string, string> = {};
+  let path = '/staff', action = '';
+  for (const [k, v] of form.entries()) {
+    if (typeof v !== 'string') continue;
+    if (k === 'action') action = v; else if (k === 'path') path = v; else fields[k] = v;
+  }
+  const r = readAct({ action, path, fields });
+  if (!r.ok) return r;
+  const f = form.get('file');
+  return { ok: true, a: r.a, file: f instanceof File && f.size > 0 ? f : null };
+}
+
 const CHANNELS = ['email', 'push', 'text'] as const;
 export interface NotifyBody { topics: Record<string, { email: boolean; push: boolean; text: boolean }>; cadence: 'instant' | 'daily' | 'weekly'; quiet_on: boolean; quiet_from: string; quiet_until: string }
 /** Notification choices from JSON, checked key by key into a map with no prototype (checklist 16). */
@@ -118,4 +255,4 @@ export function notifyFields(n: NotifyBody): Record<string, string> {
 }
 
 /** Every answer is JSON with this shape: ok, then data or the words to show. */
-export type MobileAnswer<T> = { ok: true; data: T } | { ok: false; error: string; code: 'auth' | 'not_found' | 'refused' | 'rate' | 'bad_request' | 'update_app' };
+export type MobileAnswer<T> = { ok: true; data: T } | { ok: false; error: string; code: 'auth' | 'not_found' | 'refused' | 'rate' | 'bad_request' | 'update_app' | 'step_up' | 'suspended' };

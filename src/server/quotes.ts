@@ -1,5 +1,6 @@
 import 'server-only';
 import { call } from './db';
+import { str } from './http';
 import { payForOrder } from './checkout';
 import type { Order } from '@/types/database';
 
@@ -16,8 +17,23 @@ export const quoteByToken = (token: string): Promise<PublicQuote | null> => (TOK
 
 export interface Approver { name?: string; phone?: string; address: { line1: string; line2?: string; city: string; province: string; postal_code: string } }
 /** Approve (or reopen the payment of an approved, unpaid quote) and return where to send the browser. */
-export async function approveQuote(token: string, a: Approver, origin: string): Promise<{ payUrl: string; number: string }> {
+export async function approveQuote(token: string, a: Approver, origin: string): Promise<{ payUrl: string; number: string; orderToken: string | null }> {
   const order = await call<Order & { customer_email: string }>('quote_approve', token, { name: a.name ?? null, phone: a.phone ?? null, shipping_address: { ...a.address, country: 'CA' } });
   const payUrl = await payForOrder(order, origin);
-  return { payUrl, number: order.number };
+  return { payUrl, number: order.number, orderToken: order.token };
+}
+
+/** The approver from an approve request, and what is missing in plain words (an open quote needs the address; a paid-up reopen does not). */
+export function readApprover(b: Record<string, unknown>, q: Pick<PublicQuote, 'status' | 'customer_name'>): { approver: Approver; missing: string[] } {
+  const a = (b.address && typeof b.address === 'object' ? b.address : {}) as Record<string, unknown>;
+  const address = { line1: str(a.line1, 200) ?? '', line2: str(a.line2, 200), city: str(a.city, 100) ?? '', province: (str(a.province, 2) ?? '').toUpperCase(), postal_code: str(a.postal_code, 10) ?? '' };
+  const missing: string[] = [];
+  if (q.status === 'sent') {
+    if (!(str(b.name, 120) ?? q.customer_name)) missing.push('your name');
+    if (!address.line1) missing.push('the street address');
+    if (!address.city) missing.push('the city');
+    if (!address.province) missing.push('the province');
+    if (!/^[A-Za-z]\d[A-Za-z]\s?\d[A-Za-z]\d$/.test(address.postal_code)) missing.push('a Canadian postal code');
+  }
+  return { approver: { name: str(b.name, 120), phone: str(b.phone, 40), address }, missing };
 }

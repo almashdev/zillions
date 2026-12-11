@@ -47,6 +47,13 @@ export const TEMPLATES: Record<string, Template> = {
       blocks: [h('New sign-in'), p(`Your Zillions account was opened with a sign-in link on ${s(v.when, 'today')} (Toronto time).`),
         p('If this was you, there is nothing to do.'), p('If it was not you, reply to this email and we will secure your account.'), button('View your orders', `${c.origin}/account/orders`)] })
   },
+  applicant_application_received: {
+    trigger: 'Someone applies for a Zillions role in the app', category: 'transactional',
+    build: (v, c) => ({ subject: `Your application: ${s(v.role, 'Zillions')}`.slice(0, 78), preheader: 'We have your application. Here is what happens next.',
+      blocks: [h('We have your application'), p(hi(v)), p(`Thanks for applying for ${s(v.role, 'a role')} at Zillions.`),
+        h('What happens next'), p('1. We read your application. 2. A short video interview you can record at any time. 3. A short conversation with a person. 4. An offer.'),
+        button('See our open roles', `${c.origin}/careers`), note('There are no tests of any kind. If we need anything else we will write to this address.')] })
+  },
   customer_account_created: {
     trigger: 'First sign-in of a new customer', category: 'transactional',
     build: (v, c) => ({ subject: 'Welcome to Zillions', preheader: 'Your account is ready. Your orders and artwork live here.',

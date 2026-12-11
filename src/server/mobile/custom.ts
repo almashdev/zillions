@@ -1,0 +1,54 @@
+import 'server-only';
+import { requestHubCall } from '@almash/kit/comms';
+import { call } from '../db';
+import { env } from '../env';
+import { door, type Staff } from '../session';
+import { quotePayload } from '../quote-payload';
+import { ADMIN_CUSTOM } from './admin-custom';
+import { DESK_CUSTOM } from './desk-custom';
+
+// Staff actions that are not one door call on the site: the same server code the site's own forms run, reached from the
+// app. A handler answers the words to show, and where to go next (path) or what to open (url, the shared phone line).
+export interface CustomResult { message: string; path?: string; url?: string }
+export interface PickedFile { name: string; bytes: Uint8Array }
+export type Custom = (staff: Staff, f: Record<string, string>, file?: PickedFile | null) => Promise<CustomResult>;
+
+const toCents = (v: string) => Math.round(Number(String(v ?? '').replace(/[$,\s]/g, '')) * 100);
+
+export const CUSTOM: Record<string, Custom> = {
+  ...ADMIN_CUSTOM,
+  ...DESK_CUSTOM,
+  // QuoteForm: lines typed in dollars become the cents the door reads (src/features/quotes/QuoteForm.tsx, src/server/quote-payload.ts)
+  async quote_save(staff, f) {
+    let rows: Array<Record<string, string>> = [];
+    try { rows = JSON.parse(f.lines || '[]') as typeof rows; } catch { throw new Error('The lines could not be read. Try again.'); }
+    const lines = rows.map((l) => ({ description: String(l.description ?? ''), print_method: String(l.print_method ?? 'screen_print'), quantity: String(l.quantity ?? '').trim(), unit_cents: String(toCents(l.unit || '0') || 0), setup_cents: String(toCents(l.setup || '0') || 0) }));
+    const q = quotePayload((k) => (k === 'lines' ? JSON.stringify(lines) : f[k]));
+    if (!q.ok) throw new Error(q.message);
+    const r = await door<{ id: string }>(staff, 'staff_do', 'quote_save', q.p);
+    return { message: 'Saved.', path: `/staff/quotes/${r.id}` };
+  },
+  // /staff/notifications (saveNotify as staff)
+  async staff_notify_save(staff, f) { await call('staff_notify', staff.id, f); return { message: 'Saved.' }; },
+  // /staff/agreement (signStaffAgreement)
+  async staff_agreement_sign(staff, f) {
+    if (f.agree !== 'on') throw new Error('Tick the box to say you have read it.');
+    await call('staff_agreement_sign', staff.id, String(f.name ?? ''));
+    return { message: 'Signed. A copy is on its way to your email.' };
+  },
+  // the terms pop-up (acceptTerms as staff)
+  async staff_terms_accept(staff, f) {
+    const version = Number(f.version);
+    if (!Number.isInteger(version) || version < 1) throw new Error('Those terms were not found.');
+    await call('staff_terms', staff.id, { version });
+    return { message: 'Thank you.' };
+  },
+  // CallButton / callLead: the call is placed in the hub's browser phone from the shared number, never the person's own
+  async lead_call(staff, f) {
+    const t = (await door(staff, 'staff_read', 'lead_call', { id: String(f.id ?? '') })) as { phone: string; name: string | null; about: { kind: string; id: string } };
+    const cfg = env.hubInternalUrl && env.hubCallKeyId && env.hubCallSecret ? { base: env.hubInternalUrl, keyId: env.hubCallKeyId, secret: env.hubCallSecret } : null;
+    const r = await requestHubCall(cfg, { to: t.phone, staffId: staff.id, about: t.about, name: t.name });
+    if (!r.ok) throw new Error(r.message);
+    return { message: 'The call is ready on the shared line.', url: r.url };
+  }
+};

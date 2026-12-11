@@ -1,0 +1,52 @@
+// The designer's rules, copied word for word from the site's editor (src/features/editor/*): option lists, defaults and
+// the print sizes a print area allows. Prices are never worked out here: the server does it (POST /shop/price).
+import type { PrintArea, PrintMethod, PrintSize, SpeedTier, Variant } from './shop-api.ts';
+
+export const METHOD_LABELS: Record<PrintMethod, { label: string; desc: string }> = {
+  screen_print: { label: 'Screen Print', desc: 'Best for 24+ units' }, embroidery: { label: 'Embroidery', desc: 'Thread stitched' }, dtf: { label: 'DTF', desc: 'No minimums' }, dtg: { label: 'DTG', desc: 'Photo quality' }
+};
+export const SPEEDS: Array<{ value: SpeedTier; label: string; modifier: string }> = [
+  { value: 'economy', label: 'Economy', modifier: '-5%' }, { value: 'standard', label: 'Standard', modifier: 'Base price' }, { value: 'rush', label: 'Rush', modifier: '+20%' }
+];
+export const STITCH_OPTIONS = [5000, 6000, 7000, 8000, 9000, 10000, 12000, 15000, 18000, 20000];
+export const STITCH_BY_SIZE: Partial<Record<PrintSize, number>> = { small: 5000, medium: 8000, large: 12000 };
+const ALL_SIZES: Array<{ value: PrintSize; label: string; desc: string; maxW: number; maxH: number }> = [
+  { value: 'small', label: 'Small', desc: 'up to 4"x4"', maxW: 4, maxH: 4 }, { value: 'medium', label: 'Medium', desc: 'up to 9"x9"', maxW: 9, maxH: 9 },
+  { value: 'large', label: 'Large', desc: 'up to 14"x16"', maxW: 14, maxH: 16 }, { value: 'custom', label: 'Custom', desc: 'contact us', maxW: 0, maxH: 0 }
+];
+/** The print sizes a print area allows (the site's PrintSizeSelector). */
+export function printSizesFor(area?: Pick<PrintArea, 'max_width_inches' | 'max_height_inches'>) {
+  if (!area) return ALL_SIZES;
+  return ALL_SIZES.filter((s) => s.value === 'custom' || (s.maxW <= area.max_width_inches && s.maxH <= area.max_height_inches));
+}
+/** The size in force: the chosen one, or the largest allowed one when the area does not take it. */
+export function effectiveSize(value: PrintSize, area?: Pick<PrintArea, 'max_width_inches' | 'max_height_inches'>): PrintSize {
+  const sizes = printSizesFor(area);
+  if (sizes.some((s) => s.value === value)) return value;
+  return [...sizes].reverse().find((s) => s.value !== 'custom')?.value ?? 'custom';
+}
+/** 24 pieces in the second size, as the editor starts. */
+export function initialBreakdown(variant?: Pick<Variant, 'sizes'>): Record<string, number> {
+  const out: Record<string, number> = {};
+  (variant?.sizes ?? []).forEach((s, i) => { out[s] = i === 1 ? 24 : 0; });
+  return out;
+}
+/** Sizes of the newly chosen colour keep the quantities typed for sizes both colours have. */
+export function carrySizes(prev: Record<string, number>, variant?: Pick<Variant, 'sizes'>): Record<string, number> {
+  const out: Record<string, number> = {};
+  (variant?.sizes ?? []).forEach((s) => { out[s] = prev[s] ?? 0; });
+  return out;
+}
+/** Keep at least one location selected. */
+export function toggleLocation(selected: string[], loc: string): string[] {
+  if (selected.includes(loc)) return selected.length === 1 ? selected : selected.filter((l) => l !== loc);
+  return [...selected, loc];
+}
+/** The line the server prices and the cart keeps. */
+export function lineOf(o: { productId: string; color: string; sizeBreakdown: Record<string, number>; printMethod: PrintMethod; locations: string[]; colorCount: number; stitchCount: number; threadColors: number; printSize: PrintSize; speedTier: SpeedTier; designFileUrl?: string | null; canvasRenderUrl?: string | null }) {
+  const positive = Object.fromEntries(Object.entries(o.sizeBreakdown).filter(([, n]) => n > 0));
+  return { productId: o.productId, color: o.color, sizeBreakdown: positive, printMethod: o.printMethod, locations: o.locations, speedTier: o.speedTier, designFileUrl: o.designFileUrl ?? null, canvasRenderUrl: o.canvasRenderUrl ?? null,
+    specs: { color_count: o.printMethod === 'screen_print' ? o.colorCount : undefined, stitch_count: o.printMethod === 'embroidery' ? o.stitchCount : undefined, thread_colors: o.printMethod === 'embroidery' ? o.threadColors : undefined, print_size: o.printSize } };
+}
+/** Where the artwork sits on the preview: the print area's box, as fractions of the picture (the site's getPrintAreaBounds). */
+export const areaBox = (a: Pick<PrintArea, 'canvas_x_pct' | 'canvas_y_pct' | 'canvas_width_pct' | 'canvas_height_pct'>) => ({ left: a.canvas_x_pct / 100, top: a.canvas_y_pct / 100, width: a.canvas_width_pct / 100, height: a.canvas_height_pct / 100 });
