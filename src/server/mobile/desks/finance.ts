@@ -5,7 +5,7 @@ import { JOB_STATUS, METHOD, PAYOUT_STATUS, PROVINCES, REWARD_STATUS, SHOP_STATU
 import type { Statement } from '@/features/shop/StatementView';
 import { STATUS, type Investment, type InvestorSettings, type ModelData } from '@/server/investors';
 import { setting } from '../../settings';
-import type { DAct, DBlock, DField } from '@/features/mobile/desk';
+import type { DBlock, DField } from '@/features/mobile/desk';
 import type { Builder } from './kit';
 import { act, cad, closed, input, monthLabel, read, row, text, tone, when, words } from './kit';
 

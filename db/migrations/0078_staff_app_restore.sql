@@ -3,13 +3,13 @@
 -- 256 bit secret, only its hash is stored). The token proves who is asking; it opens nothing else: a paused person is
 -- refused everywhere else at once (0077). The request itself is app.staff_restore_request (0053), the same one the site uses.
 create function app.staff_app_paused(p_token_hash text) returns boolean
-language sql stable security definer set search_path = '' as $$
+language sql stable security definer set search_path = pg_catalog, pg_temp as $$
   select exists (
     select 1 from app.staff_app_token t join app.staff s on s.id = t.staff_id
     where t.token_hash = p_token_hash and t.hard_expires_at > now() and s.active and s.suspended_at is not null) $$;
 
 create function app.staff_app_restore_ask(p_token_hash text, p_note text) returns jsonb
-language plpgsql security definer set search_path = '' as $$
+language plpgsql security definer set search_path = pg_catalog, pg_temp as $$
 declare v_staff uuid;
 begin
   select t.staff_id into v_staff from app.staff_app_token t join app.staff s on s.id = t.staff_id

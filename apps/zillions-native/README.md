@@ -25,3 +25,13 @@ system browser. Designing and paying stay on the site (the design tool is the we
 Firebase files `GoogleService-Info.plist` and `google-services.json` in this folder (never committed) and the store keys:
 `docs/handoff/OWNER_STEPS.md`. `npm test` runs the API client tests without installing anything; the root
 `npm run test:native` and `scripts/check-all.sh` run them too.
+
+## Every page of the site (REQ-094)
+
+The app has a native screen for every page of the website: `parity.json` maps each site route to a screen file and
+`node node_modules/@almash/kit/bin/native-parity-check.mjs zillions` must print `parity check: ok` (no web view, no
+website link in place of a screen). Public content pages draw from the site's own words and images through the page
+reader (`GET /api/m/v1/screen`, `src/features/mobile/screens.ts`). Shop, quote, cart, checkout, the account, the print
+shop and investor portals, the staff portal and Admin are native screens on `/api/m/v1`. Staff sign in through the
+site's hub single sign-on and open the app by a one-time code (`/staff/app-link`); `/staff/break-glass` stays on the
+site by design. The routes are split into slices (`src/slices/*.ts`), one file per area.

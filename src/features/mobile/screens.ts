@@ -80,9 +80,21 @@ export function htmlToBlocks(html: string, origin: string): { title: string; des
     if (list) { list.items.push(r); return; }
     blocks.push({ t: 'p', runs: r });
   };
-  const re = /<!--[\s\S]*?-->|<\/?([a-zA-Z][a-zA-Z0-9-]*)((?:"[^"]*"|'[^']*'|[^'">])*)>|([^<]+)/g;
-  let m: RegExpExecArray | null;
-  while ((m = re.exec(body))) {
+  // a small scanner, not a regex: a quote inside a tag hides a `>`, and the work is linear in the page's length
+  const tokens = function* (): Generator<[string, string | undefined, string, string | undefined]> {
+    let i = 0;
+    while (i < body.length) {
+      if (body[i] !== '<') { const j = body.indexOf('<', i); const e = j < 0 ? body.length : j; yield ['', undefined, '', body.slice(i, e)]; i = e; continue; }
+      if (body.startsWith('<!--', i)) { const j = body.indexOf('-->', i + 4); i = j < 0 ? body.length : j + 3; continue; }
+      let j = i + 1, q = '';
+      while (j < body.length && (q || body[j] !== '>')) { const ch = body[j]!; if (q) { if (ch === q) q = ''; } else if (ch === '"' || ch === "'") q = ch; j++; }
+      const raw = body.slice(i, j + 1); i = j + 1;
+      const t = /^<\/?([a-zA-Z][a-zA-Z0-9-]*)([\s\S]*)>$/.exec(raw);
+      if (t) yield [raw, t[1], t[2] ?? '', undefined];
+    }
+  };
+  for (const [raw, tagName, tagRest, textRun] of tokens()) {
+    const m = [raw, tagName, tagRest, textRun] as unknown as RegExpExecArray;
     if (m[3] !== undefined) {
       if (skip) continue;
       const text = squash(decode(m[3]));

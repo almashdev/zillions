@@ -1,7 +1,7 @@
 import 'server-only';
 import { PAYOUT_STATUS } from '@/features/shop/labels';
 import { STATUS_LABEL } from '@/features/orders/OrderSummary';
-import type { DAct, DBlock, DField } from '@/features/mobile/desk';
+import type { DAct, DBlock } from '@/features/mobile/desk';
 import type { Builder } from './kit';
 import { act, cad, closed, input, join, read, row, text, tone, when, words } from './kit';
 
