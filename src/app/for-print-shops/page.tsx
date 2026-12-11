@@ -3,7 +3,7 @@
 import Image from "next/image";
 import { useState } from "react";
 import { StorefrontLayout } from "@/features/layout/StorefrontLayout";
-import toast from "react-hot-toast";
+import { pill } from "@almash/kit/ui/pill";
 import { sendLead, Problems, type LeadResult } from "@/features/forms/lead";
 import { CheckCircle, Check } from "lucide-react";
 import type { PrintMethod } from "@/types/database";
@@ -39,7 +39,7 @@ export default function ForPrintShopsPage() {
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
     if (selectedTypes.length === 0) {
-      toast.error("Please select at least one decoration type.");
+      pill.error("Please select at least one decoration type.");
       return;
     }
 
