@@ -368,3 +368,12 @@ REQ-028 addendum, Dec 5 15:49 and 15:49 Toronto. Owner: "How is it that few when
 - Owner: (link only, no words)
 - Rule: one pill at the top of the screen, never a stack; built once in the kit, the brand only imports its CSS.
 - Done when: confirmations and app alerts show in the pill at 375 and 1440 on the live site and in the app.
+
+### REQ-032 Every removed page redirects once to its closest live page (platform REQ-101, CarmaCars REQ-858)
+- Status: done (already built with REQ-030, recorded here as the standing rule)
+- Proof: src/lib/seo/places.ts retiredTo (nearest served parent, country last), src/lib/seo/routes.ts retiredPath and pageFor (every route tree: the place is always the last segment), src/features/shops/ShopsPage.tsx (/shops)
+- Test: tests/unit/seo-localized.test.ts (a cut neighbourhood answers its nearest served parent, the target is served so no chain, served and unknown slugs untouched)
+- Asked: Dec 11 2026 (owner via the coordinator: "Make sure that's done every single time from now on")
+- Owner: "Make sure that's done every single time from now on"
+- Rule: a place the 5B cap cut answers one permanent redirect (Next.js sends 308) to the same page on its nearest served parent; 410 only when nothing relevant exists; redirected addresses are never in a sitemap (only served places are listed); no chains. Any later cut ships with its redirect. Zillions keeps its own place index; moving it onto the kit retiredPlaces helper needs a kit bump from 0.27.1 and is not required for the rule.
+- Done when: a cut place URL on live answers a permanent redirect (checked after the next deploy).
