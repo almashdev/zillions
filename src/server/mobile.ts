@@ -5,11 +5,12 @@ import { env } from './env';
 import { htmlToBlocks, readablePath, type ScreenDoc } from '@/features/mobile/screens';
 import { allowed, newToken, sha256, type Customer } from './session';
 import { COMMERCE_HANDLERS } from './mobile/commerce';
-import { PORTAL_HANDLERS, type Handler } from './mobile/portals';
+import { PORTAL_HANDLERS, type Ctx as PortalCtx, type Handler as PortalHandler } from './mobile/portals';
 import { fail, ok, readBody } from './mobile/respond';
 import { investorDeps } from './investor';
 import { investorMe } from '@almash/kit/investor';
 import { bearerToken, matchRoute, MOBILE_API_VERSION, MOBILE_MIN_BUILD, notifyFields, readLink, readNotify, readVerify, type MobileRoute } from '@/features/mobile/contract';
+import { staffHandlers, staffFromToken, type StaffCtx } from './mobile/staff';
 
 // The native app's API (/api/m/v1, contract in src/features/mobile/contract.ts). Every answer is JSON and no-store.
 // The customer always comes from the bearer token; a customer id in a body or a query is never read.
@@ -33,6 +34,8 @@ async function readPage(path: string): Promise<ScreenDoc | 404 | 502> {
 const MAX_BODY = 16 * 1024;
 const body = (req: Request) => readBody(req, MAX_BODY);
 
+type Ctx = PortalCtx & { staff: StaffCtx | null };
+type Handler = (c: Ctx) => Promise<Response>;
 const HANDLERS: Record<string, Handler> = {
   ...PORTAL_HANDLERS,
   'GET /meta': async () => ok({ version: MOBILE_API_VERSION, min_build: MOBILE_MIN_BUILD, site: env.origin, help: `${env.origin}/faq`, privacy: `${env.origin}/privacy`, terms: `${env.origin}/terms`, shop: `${env.origin}/catalog`, delete_account: `${env.origin}/account/updates` }),
@@ -96,7 +99,16 @@ const HANDLERS: Record<string, Handler> = {
     const b = (await body(req)) as { token?: unknown };
     return ok(await call('push_unregister', { customer_id: me!.id, token: typeof b?.token === 'string' ? b.token.slice(0, 4096) : '' }));
   },
-  ...COMMERCE_HANDLERS
+  ...COMMERCE_HANDLERS,
+  // staff: src/server/mobile/staff.ts (the token is a staff token, never a customer token)
+  'POST /staff/auth/trade': ({ req }) => staffHandlers.trade({ req }),
+  'POST /staff/auth/sign-out': ({ staff }) => staffHandlers.signOut(staff!),
+  'GET /staff/me': ({ staff }) => staffHandlers.me(staff!),
+  'GET /staff/desk': ({ staff }) => staffHandlers.desk(staff!),
+  'POST /staff/act': ({ staff }) => staffHandlers.act(staff!),
+  'GET /staff/live': () => staffHandlers.live(),
+  'POST /staff/push': ({ staff }) => staffHandlers.push(staff!),
+  'POST /staff/push/remove': ({ staff }) => staffHandlers.pushRemove(staff!)
 };
 
 const key = (r: MobileRoute) => `${r.method} ${r.path}`;
@@ -108,16 +120,20 @@ export async function handleMobile(req: Request, segments: string[]): Promise<Re
   const build = Number(req.headers.get('x-zillions-build') ?? '0');
   if (build && build < MOBILE_MIN_BUILD) return fail('update_app', 'Update Zillions to keep going.', 426);
   const token = bearerToken(req.headers.get('authorization'));
-  const me = token && m.route.auth !== 'investor' ? ((await call<Customer | null>('session_customer', sha256(token)).catch(() => null)) ?? null) : null;
+  const isStaff = m.route.auth === 'staff';
+  const isInvestor = m.route.auth === 'investor';
+  const me = token && !isStaff && !isInvestor ? ((await call<Customer | null>('session_customer', sha256(token)).catch(() => null)) ?? null) : null;
   if (m.route.auth === 'customer' && !me) return fail('auth', 'Sign in again to continue.', 401);
   // an investor session is the portal's own (kit investor), not a customer's
-  const investor = token && m.route.auth === 'investor' ? await investorMe(investorDeps(), token) : null;
-  if (m.route.auth === 'investor' && !investor) return fail('auth', 'Sign in again to continue.', 401);
+  const investor = token && isInvestor ? await investorMe(investorDeps(), token) : null;
+  if (isInvestor && !investor) return fail('auth', 'Sign in again to continue.', 401);
+  const staff = token && isStaff ? await staffFromToken(token) : null;
+  if (isStaff && !staff) return fail('auth', 'Sign in again to continue.', 401);
   // one limit per operation, not per request: per customer when signed in, else per address (checklist 5)
-  const who = me?.id ?? investor?.id;
+  const who = me?.id ?? investor?.id ?? staff?.staff.id;
   const limited = who ? await call<boolean>('rate_check', `m:${key(m.route)}:${who}`, m.route.perMinute, '1 minute').catch(() => false) : await allowed(`m:${key(m.route)}`, m.route.perMinute);
   if (!limited) return fail('rate', 'Too many requests. Wait a moment.', 429);
-  try { return await HANDLERS[key(m.route)]!({ req, url, id: m.id, me, investor, token }); }
+  try { return await HANDLERS[key(m.route)]!({ req, url, id: m.id, me, investor, token, staff: staff ? { ...staff, req, url } : null }); }
   catch (e) {
     if (e instanceof SyntaxError || e instanceof RangeError) return fail('bad_request', 'That request could not be read.', 400);
     return fail('refused', dbMessage(e), 422);

@@ -140,6 +140,11 @@
               "scheme": "https",
               "host": "zillions.ink",
               "pathPrefix": "/shop"
+            },
+            {
+              "scheme": "https",
+              "host": "zillions.ink",
+              "pathPrefix": "/staff/app-return"
             }
           ],
           "category": [

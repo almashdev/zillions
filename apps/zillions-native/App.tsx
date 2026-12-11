@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
-import { AppState, Linking, Text } from 'react-native';
+import { AppState, Linking, Text, View } from 'react-native';
 import { createNavigationContainerRef, DarkTheme, DefaultTheme, NavigationContainer, type LinkingOptions } from '@react-navigation/native';
 import { createNativeStackNavigator } from '@react-navigation/native-stack';
 import { SafeAreaProvider } from 'react-native-safe-area-context';
@@ -18,6 +18,7 @@ import { onAuth, setSignedIn } from './src/auth-state';
 import { onInvestor, setInvestorIn } from './src/investor-state';
 import { getInvestorToken } from './src/portal-session';
 import { SignIn } from './src/screens/SignIn';
+import { useStaff } from './src/staff-session';
 
 type Stack = { Main: undefined; Route: { address: string } };
 const S = createNativeStackNavigator<Stack>();
@@ -35,11 +36,15 @@ const linking: LinkingOptions<Stack> = {
   getStateFromPath: (path) => (path === '/' || path === '' ? { routes: [{ name: 'Main' }] } : { routes: [{ name: 'Main' }, { name: 'Route', params: { address: path.startsWith('/') ? path : `/${path}` } }] })
 };
 
-function SignedOutAccount() { return <SignIn problem={null} />; }
+// staff have their own sign-in (the site's hub, two steps) and their own token; the customer sign-in carries the way in
+function SignedOutAccount() {
+  return <View style={{ flex: 1 }}><SignIn problem={null} /><View style={{ padding: 16 }}><Button kind="quiet" title="Staff sign in" onPress={() => go('/staff')} /></View></View>;
+}
 
 function Main({ signedIn, roles }: { signedIn: boolean; roles: string[] }) {
   const portals: Portal[] = PORTALS.map((p) => (p.role === 'customer' && !signedIn ? { ...p, tabs: [{ id: 'in', label: 'Sign in', render: () => <SignedOutAccount /> }] } : p));
-  return <PortalShell portals={portals} roles={roles} />;
+  const staff = useStaff();
+  return <PortalShell portals={portals} roles={[...roles, ...(staff ? ['staff'] : [])]} />;
 }
 
 function Root() {
