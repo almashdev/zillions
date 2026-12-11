@@ -1,0 +1,178 @@
+import 'server-only';
+import { CLAIM_FAULT, CLAIM_KIND, CLAIM_STATUS } from '@/features/shop/claims';
+import { JOB_ISSUE, JOB_STATUS, PAYOUT_STATUS, PO_STATUS } from '@/features/shop/labels';
+import { STATUS_LABEL } from '@/features/orders/OrderSummary';
+import type { Qc } from '@/server/fulfilment';
+import type { Order } from '@/types/database';
+import type { DAct, DBlock } from '@/features/mobile/desk';
+import type { Builder } from './kit';
+import { act, cad, input, join, read, row, text, tone, when } from './kit';
+
+// Production and Support pages: one order, fulfilment jobs, problem reports. Each cites the site page it follows.
+const UUID = /^[0-9a-f-]{36}$/;
+
+// ---- one order (src/app/staff/orders/[id]/page.tsx)
+interface Proof { id: string; version: number; status: string; note: string | null; changes_note: string | null; created_at: string; sent_at: string | null; decided_at: string | null; document_id: string; filename: string | null;
+  signed_document_id: string | null; signed_at: string | null; signed_name: string | null; created_by_name: string | null; opened_at: string | null; link_status: string | null }
+type Detail = Order & {
+  customer_phone: string | null; next: string[]; events: Array<{ at: string; kind: string; to: string | null; note: string | null; by: string | null }>;
+  proofs: Proof[]; proof_required: boolean; documents: Array<{ id: string; kind: string; filename: string | null; created_at: string }>;
+  payments: Array<{ kind: string; amount_cents: number; method: string; at: string }>; refund_suggestion: { stage: string; pct: number; cents: number } | null; designs: Array<{ item_id: string; product_name: string; design_key: string | null; render_key: string | null }>;
+};
+const PROOF: Record<string, string> = { draft: 'Not sent', sent: 'Waiting for the customer', approved: 'Approved', changes: 'Changes asked', replaced: 'Replaced' };
+interface Job { id: string; number: string; status: string; issue: string | null; item: string; shop_name: string | null; provider_name: string | null; ship_due: string | null; tracking: string | null; carrier: string | null; late: boolean }
+export const order: Builder = async ({ staff, path, segs }) => {
+  const id = segs[0]!;
+  if (!UUID.test(id)) return null;
+  const [o, jobs] = await Promise.all([read<Detail>(staff, 'staff_read', 'order', { id }), read<Job[]>(staff, 'staff_read', 'order_fulfilment', { id })]);
+  if (!o) return null;
+  const mayMove = staff.role === 'admin' || staff.role === 'production';
+  const mayProof = staff.role !== 'finance' && ['new', 'paid', 'in_production'].includes(o.status);
+  const texts = (await read<Array<{ id: string; body: string; signer: string; status: string; created_at: string }>>(staff, 'staff_read', 'texts', { kind: 'order', id })) ?? [];
+  const waitingProof = o.proof_required && o.next.includes('in_production') && !o.proofs.some((p) => p.status === 'approved');
+  const a = o.shipping_address;
+  const moves: DAct[] = o.next.map((s) => act('order_status', `Mark ${STATUS_LABEL[s]?.toLowerCase() ?? s}`, { fields: { id: o.id, status: s }, quiet: s === 'cancelled', done: `Order is now ${STATUS_LABEL[s]?.toLowerCase() ?? s}.`, confirm: s === 'cancelled' ? 'Cancel this order?' : undefined, inputs: s === 'shipped' ? [input('tracking', 'Tracking number')] : undefined }));
+  const blocks: DBlock[] = [
+    text(`${o.customer_name}, ${o.customer_email}${o.customer_phone ? `, ${o.customer_phone}` : ''}. Placed ${when(o.created_at)}.`),
+    { t: 'card', title: 'Items and artwork', blocks: [
+      { t: 'table', head: ['Item', 'Detail', 'Pieces', 'Total'], rows: o.items.map((i) => [i.product_name, `${i.color}, ${i.print_method.replace('_', ' ')}, ${i.locations.map((l) => l.replace('_', ' ')).join(', ')}. ${Object.entries(i.sizes).map(([s, n]) => `${s} x ${n}`).join(', ')}`, String(i.quantity), cad(i.line_total_cents)]) },
+      { t: 'kv', rows: [['Subtotal', cad(o.subtotal_cents)], ...(o.discount_cents > 0 ? [[`Discount${o.promo_code ? ` (${o.promo_code})` : ''}`, `-${cad(o.discount_cents)}`] as [string, string]] : []), ['Shipping', o.shipping_cents === 0 ? 'Free' : cad(o.shipping_cents)], ['Tax', cad(o.tax_cents)], ['Total (CAD)', cad(o.total_cents)], ...(o.refunded_cents > 0 ? [['Refunded', cad(o.refunded_cents)] as [string, string]] : [])] },
+      ...(o.status !== 'new' ? [{ t: 'links' as const, items: [{ label: "Download the customer's invoice (PDF)", file: 'order_invoice', query: { id: o.id } }] }] : []),
+      ...(o.notes ? [text(`Customer note: ${o.notes}`)] : []),
+      ...(o.designs.length ? [{ t: 'links' as const, items: o.designs.flatMap((d) => [...(d.design_key ? [{ label: `${d.product_name}: artwork file`, file: 'design', query: { key: d.design_key } }] : []), ...(d.render_key ? [{ label: `${d.product_name}: mock-up`, file: 'design', query: { key: d.render_key } }] : [])]) }] : [])] },
+    { t: 'card', title: 'Proofs', blocks: [
+      ...(waitingProof ? [text('Production starts when the customer approves a proof.', true)] : []),
+      ...(o.proofs.length === 0 ? [text('No proof sent yet.', true)] : o.proofs.map((p): DBlock => ({ t: 'list', empty: '', rows: [row(p.id, `Proof ${p.version}: ${PROOF[p.status] ?? p.status}`, {
+        detail: join(`Sent ${when(p.sent_at ?? p.created_at)}${p.created_by_name ? ` by ${p.created_by_name}` : ''}`, p.opened_at && p.status === 'sent' ? `opened ${when(p.opened_at)}` : null, p.signed_at ? `signed ${when(p.signed_at)} by ${p.signed_name}` : null, p.note, p.changes_note ? `Changes asked: ${p.changes_note}` : null), badge: { text: p.status, tone: tone(p.status) } })] }))),
+      { t: 'links', items: o.proofs.flatMap((p) => [{ label: `Proof ${p.version} file`, file: 'order_document', query: { order_id: o.id, id: p.document_id } }, ...(p.signed_document_id ? [{ label: `Proof ${p.version} signed approval`, file: 'order_document', query: { order_id: o.id, id: p.signed_document_id } }] : [])]) },
+      ...(mayProof ? [{ t: 'buttons' as const, acts: [act('proof_upload', 'Send a proof', { fields: { order_id: o.id }, inputs: [{ name: 'file', label: 'Proof file (PDF or image)', kind: 'file', required: true }, input('note', 'Note to the customer', { kind: 'long' })], done: 'Proof sent to the customer.' })] }] : [text(staff.role === 'finance' ? 'Production, Sales, Support and Admin send proofs.' : 'Proofs are sent before an order ships.', true)])] },
+    { t: 'card', title: 'Print shops', blocks: [!jobs || jobs.length === 0 ? text(o.status === 'new' ? 'Each line goes to a print shop once the order is paid.' : 'No job yet.', true)
+      : { t: 'list', empty: '', rows: jobs.map((j) => row(j.id, `Job ${j.number}: ${JOB_STATUS[j.status] ?? j.status}`, { detail: join(j.item, j.shop_name ?? 'No shop yet', j.provider_name ? `blanks from ${j.provider_name}` : null, j.ship_due ? `ship by ${j.ship_due}` : null, j.tracking ? `${j.carrier ?? ''} ${j.tracking}` : null, j.issue ? (JOB_ISSUE[j.issue] ?? j.issue) : null), badge: { text: j.late ? 'Late' : (JOB_STATUS[j.status] ?? j.status), tone: j.late ? 'bad' : tone(j.status) }, path: `/staff/fulfilment/${j.id}` })) }] },
+    { t: 'card', title: 'Payment', blocks: [
+      text(`Total ${cad(o.total_cents)}. Paid ${cad(o.paid_cents)}${o.refunded_cents > 0 ? `. Refunded ${cad(o.refunded_cents)}` : ''}.${o.status === 'new' ? ' Waiting for payment.' : ''}`),
+      ...(o.refund_suggestion && o.paid_cents > o.refunded_cents && !['cancelled', 'refunded'].includes(o.status) ? [text(`If the customer cancels now (${o.refund_suggestion.stage.replace('_', ' ')}), the refund settings suggest giving back ${o.refund_suggestion.pct}%: ${cad(o.refund_suggestion.cents)}. A printing fault is a problem report instead (a reprint or a full refund).`, true)] : []),
+      ...(o.payments.length === 0 ? [text('No payment yet.', true)] : [{ t: 'table' as const, head: ['When', 'What', 'Amount'], rows: o.payments.map((p) => [when(p.at), `${p.kind === 'refund' ? 'Refund' : 'Payment'}, ${p.method}`, `${p.kind === 'refund' ? '-' : ''}${cad(p.amount_cents)}`]) }]),
+      text('Payments and refunds are recorded by the payment provider.', true)] },
+    { t: 'card', title: 'Shipping', blocks: [text([a.line1, a.line2, a.city, a.province, a.postal_code].filter(Boolean).join(', ')), ...(o.tracking ? [text(`Tracking: ${o.tracking}`)] : []),
+      ...(o.documents.length ? [{ t: 'links' as const, items: o.documents.map((d) => ({ label: `${d.filename ?? d.kind} ${when(d.created_at)}`, file: 'order_document', query: { order_id: o.id, id: d.id } })) }] : [])] },
+    { t: 'card', title: 'Move the order', blocks: !mayMove ? [text('Production and Admin move orders along. You can add notes.', true)] : o.next.length === 0 ? [text('This order is at the end of its flow.', true)] : [{ t: 'buttons', acts: moves }] },
+    { t: 'thread', title: 'Text', lines: texts.map((t) => ({ who: `${t.signer}, ${t.status}`, text: t.body, at: when(t.created_at), mine: true })), reply: o.customer_phone ? act('text_send', 'Send text', { fields: { order: o.id }, done: 'The text is on its way.', inputs: [input('body', 'Message (signed with your first name)', { kind: 'long', required: true, max: 480 })] }) : undefined },
+    { t: 'card', title: 'Notes and history', blocks: [{ t: 'buttons', acts: [act('order_note', 'Add note', { fields: { id: o.id }, done: 'Note added.', inputs: [input('note', 'Note', { kind: 'long', required: true, max: 2000 })] })] },
+      { t: 'table', head: ['When', 'What'], rows: o.events.map((e) => [`${when(e.at)}${e.by ? `, ${e.by}` : ''}`, e.kind === 'note' ? (e.note ?? '') : `${e.kind.replace(/_/g, ' ')}${e.to ? `: ${STATUS_LABEL[e.to] ?? e.to}` : ''}${e.note ? ` (${e.note})` : ''}`]) }] }
+  ];
+  return { path, title: `Order ${o.number}`, kicker: STATUS_LABEL[o.status] ?? o.status, live: ['orders'], up: '/staff/orders', blocks };
+};
+
+// ---- fulfilment (src/app/staff/fulfilment/page.tsx)
+const FFILTERS: Array<[string, string]> = [['', 'Open'], ['issues', 'Problems'], ['late', 'Late'], ['unrouted', 'Needs a shop'], ['blanks_ordered', 'Blanks ordered'], ['printing', 'Printing'], ['shipped', 'Shipped'], ['delivered', 'Delivered'], ['cancelled', 'Cancelled']];
+export const fulfilment: Builder = async ({ staff, path, query }) => {
+  const f = query.get('filter') ?? '';
+  const filter = FFILTERS.some(([k]) => k === f) ? f : '';
+  const r = (await read<{ rows: Array<{ id: string; number: string; status: string; issue: string | null; item: string; order_number: string; order_id: string; shop_name: string | null; provider_name: string | null; ship_due: string | null; late: boolean; created_at: string; quantity: number }>; counts: { issues: number; open: number; late: number } }>(staff, 'staff_read', 'fulfilment', { filter }))!;
+  return { path, title: 'Fulfilment', purpose: 'Each paid order line goes to a print shop, with blanks bought from a provider and shipped to the shop. The shop ships straight to the customer.', live: ['fulfilment'], up: '/staff',
+    chips: FFILTERS.map(([k, t]) => ({ label: t, path: k ? `/staff/fulfilment?filter=${k}` : '/staff/fulfilment', on: k === filter })),
+    blocks: [
+      { t: 'tiles', items: [{ k: 'Open jobs', v: String(r.counts.open), path: '/staff/fulfilment' }, { k: 'Problems', v: String(r.counts.issues), path: '/staff/fulfilment?filter=issues', warn: r.counts.issues > 0 }, { k: 'Late', v: String(r.counts.late), path: '/staff/fulfilment?filter=late', warn: r.counts.late > 0 }] },
+      { t: 'links', items: [{ label: 'Print shops', path: '/staff/print-shops' }, { label: 'Blanks providers', path: '/staff/blanks' }] },
+      { t: 'list', search: true, empty: 'No jobs here.', rows: r.rows.map((j) => row(j.id, `${j.number}, order ${j.order_number}`, { detail: join(j.item, j.shop_name ?? 'No shop', j.ship_due ? `ship by ${j.ship_due}` : null, j.issue ? (JOB_ISSUE[j.issue] ?? j.issue) : null, when(j.created_at)),
+        badge: { text: j.late ? 'Late' : (JOB_STATUS[j.status] ?? j.status), tone: j.late || j.issue ? 'bad' : tone(j.status) }, path: `/staff/fulfilment/${j.id}` })) }] };
+};
+
+// ---- one job (src/app/staff/fulfilment/[id]/page.tsx)
+interface JobFull {
+  id: string; number: string; status: string; issue: string | null; issue_note: string | null; item: string; order_id: string; order_number: string; order_status: string; customer_name: string; province: string;
+  shop_id: string | null; shop_name: string | null; provider_name: string | null; quantity: number; revenue_cents: number; shipping_cents: number; blanks_cost_cents: number; print_cost_cents: number;
+  platform_fee_cents: number; payout_cents: number; margin_cents: number; white_label: boolean; print_due: string | null; ship_due: string | null; carrier: string | null; tracking: string | null; late: boolean;
+  pos: Array<{ id: string; number: string; status: string; total_cents: number; sent_at: string | null; confirmed_at: string | null; expected_on: string | null; carrier: string | null; tracking: string | null; provider_ref: string | null; problem_note: string | null; lines: Array<{ style: string; color: string; size: string; qty: number }> }>;
+  events: Array<{ at: string; kind: string; actor: string; note: string | null; by: string | null }>;
+  shops: Array<{ id: string; name: string; price_cents: number | null; open_pieces: number }>;
+  payout: { status: string; eligible_at: string; transfer_id: string | null } | null;
+  qc: Qc; reprint_of_number: string | null; claims: Array<{ id: string; number: string; kind: string; status: string }>;
+}
+const stepInputs = (s: string) => {
+  const f = [...(s === 'printed' || s === 'shipped' ? [input('waive', 'If quality check photos are missing, the reason', { hint: 'For example: the shop emailed the photos' })] : []), ...(s === 'shipped' ? [input('carrier', 'Carrier'), input('tracking', 'Tracking')] : [])];
+  return f.length ? f : undefined;
+};
+const STEPS = ['blanks_shipped', 'blanks_received', 'printing', 'printed', 'shipped', 'delivered'];
+export const job: Builder = async ({ staff, path, segs }) => {
+  const id = segs[0]!;
+  const j = UUID.test(id) ? await read<JobFull>(staff, 'staff_read', 'fulfilment_job', { id }) : null;
+  if (!j) return null;
+  const may = staff.role === 'admin' || staff.role === 'production';
+  const open = !['shipped', 'delivered', 'cancelled'].includes(j.status);
+  const next = STEPS.filter((s) => STEPS.indexOf(s) > STEPS.indexOf(j.status) || ['routed', 'blanks_ordered', 'unrouted'].includes(j.status));
+  const blocks: DBlock[] = [
+    ...(j.reprint_of_number ? [text(`Reprint of job ${j.reprint_of_number}.`, true)] : []),
+    text(`${j.item}. Order ${j.order_number} for ${j.customer_name}, ships to ${j.province}.`),
+    { t: 'links', items: [{ label: `Open order ${j.order_number}`, path: `/staff/orders/${j.order_id}` }] },
+    ...(j.issue ? [{ t: 'card' as const, title: JOB_ISSUE[j.issue] ?? 'Problem', tone: 'next' as const, blocks: [text(j.issue_note ?? ''), ...(may ? [{ t: 'buttons' as const, acts: [act('fulfilment_act', 'Problem solved', { fields: { id: j.id, do: 'clear' }, inputs: [input('note', 'What was done')], done: 'Cleared.', quiet: true })] }] : [])] }] : []),
+    { t: 'card', title: 'Route', blocks: [
+      { t: 'kv', rows: [['Print shop', j.shop_name ?? 'None yet'], ['Blanks from', j.provider_name ?? 'None yet'], ['Print by', j.print_due ?? ''], ['Ship by', j.ship_due ?? ''], ['Tracking', j.tracking ? `${j.carrier ?? ''} ${j.tracking}` : '']] },
+      ...(j.shop_id ? [{ t: 'links' as const, items: [{ label: `Open ${j.shop_name}`, path: `/staff/print-shops/${j.shop_id}` }] }] : []),
+      ...(may && open && ['unrouted', 'routed', 'blanks_ordered'].includes(j.status) ? [{ t: 'buttons' as const, acts: [
+        act('fulfilment_act', 'Route again (best shop)', { fields: { id: j.id, do: 'route' }, done: 'Routed.' }),
+        ...(j.shop_id ? [act('fulfilment_act', 'Route to another shop', { fields: { id: j.id, do: 'route', skip: 'true' }, done: 'Routed.', quiet: true })] : []),
+        ...(j.shops.length ? [act('fulfilment_act', 'Send to this shop', { fields: { id: j.id, do: 'route' }, done: 'Routed.', quiet: true, inputs: [{ name: 'shop_id', label: 'Shop', kind: 'select' as const, required: true, options: j.shops.map((s) => ({ value: s.id, label: `${s.name}${s.price_cents !== null ? `, ${cad(s.price_cents)}` : ''}, ${s.open_pieces} pieces open` })) }] })] : [])] }] : [])] },
+    { t: 'card', title: 'Blanks purchase orders', blocks: [
+      ...(j.pos.length === 0 ? [text('None. A purchase order is made when a provider has every size in stock.', true)] : [{ t: 'list' as const, empty: '', rows: j.pos.map((p) => row(p.id, `${p.number}, ${cad(p.total_cents)}`, { detail: join(p.lines.map((l) => `${l.qty} x ${l.style} ${l.color} ${l.size}`).join(', '), p.sent_at ? `Sent ${when(p.sent_at)}` : 'Not sent', p.confirmed_at ? `confirmed ${when(p.confirmed_at)}` : null, p.expected_on ? `arriving ${p.expected_on}` : null, p.provider_ref ? `their ref ${p.provider_ref}` : null, p.tracking ? `${p.carrier ?? ''} ${p.tracking}` : null, p.problem_note), badge: { text: PO_STATUS[p.status] ?? p.status, tone: tone(p.status) } })) }]),
+      ...(may && j.pos.some((p) => p.status === 'draft' || p.status === 'sent') ? [{ t: 'buttons' as const, acts: [act('fulfilment_act', 'Send the purchase order now', { fields: { id: j.id, do: 'po_send' }, done: 'Sent to the provider.', quiet: true })] }] : [])] },
+    ...(j.status !== 'cancelled' && j.qc.enabled ? [{ t: 'card' as const, title: 'Quality check', blocks: [
+      { t: 'list' as const, empty: '', rows: j.qc.shots.map((s) => row(s.code, `${s.label.charAt(0).toUpperCase() + s.label.slice(1)}, before ${(JOB_STATUS[s.before] ?? s.before).toLowerCase()}`, { detail: s.photo_id ? 'Photo added.' : 'Not added yet.', badge: s.photo_id ? { text: 'Added', tone: 'ok' as const } : { text: 'Missing', tone: 'bad' as const } })) },
+      { t: 'links' as const, items: j.qc.shots.filter((s) => s.photo_id).map((s) => ({ label: `See the photo: ${s.label}`, file: 'qc_photo', query: { id: s.photo_id! } })) },
+      text(j.qc.checked_at ? 'Checks ticked when the job was printed.' : `When it is marked printed, tick: ${j.qc.checks.map((c) => c.label).join('; ')}.`, true)] }] : []),
+    ...(j.claims.length ? [{ t: 'card' as const, title: 'Problems the customer reported', blocks: [{ t: 'list' as const, empty: '', rows: j.claims.map((c) => row(c.id, c.number, { detail: `${c.kind.replace(/_/g, ' ')}, ${c.status.replace(/_/g, ' ')}`, path: `/staff/claims/${c.id}` })) }] }] : []),
+    { t: 'card', title: 'Money', blocks: [{ t: 'kv', rows: [['Line as sold', cad(j.revenue_cents)], ['Shipping share', cad(j.shipping_cents)], ['Blanks', cad(j.blanks_cost_cents)], j.white_label ? ['Platform fee', cad(j.platform_fee_cents)] : ['Shop price', cad(j.print_cost_cents)],
+      ['Paid to the shop', cad(j.payout_cents)], ['Zillions keeps', cad(j.margin_cents)], ['Payout', j.payout ? `${PAYOUT_STATUS[j.payout.status] ?? j.payout.status}, ${when(j.payout.eligible_at)}` : 'When it ships']] }] },
+    ...(may && open && j.status !== 'unrouted' ? [{ t: 'card' as const, title: 'Move it on', blocks: [text('The shop does this in its portal. Use it when the shop asks you to.', true), { t: 'buttons' as const, acts: next.map((s) => act('fulfilment_act', `Mark ${(JOB_STATUS[s] ?? s).toLowerCase()}`, { fields: { id: j.id, do: 'step', to: s }, quiet: true, done: 'Saved.',
+      inputs: stepInputs(s) })) }] }] : []),
+    ...(may && open ? [{ t: 'card' as const, title: 'Problem or cancel', blocks: [{ t: 'buttons' as const, acts: [
+      act('fulfilment_act', 'Flag a problem', { fields: { id: j.id, do: 'issue' }, quiet: true, done: 'Flagged. A To-do is open.', inputs: [{ name: 'kind', label: 'Kind', kind: 'select' as const, required: true, options: Object.entries(JOB_ISSUE).map(([value, label]) => ({ value, label })) }, input('note', 'What happened', { kind: 'long', max: 2000 })] }),
+      act('fulfilment_act', 'Cancel this job', { fields: { id: j.id, do: 'cancel' }, quiet: true, done: 'Cancelled.', confirm: 'Cancel this job?' })] }] }] : []),
+    { t: 'card', title: 'History', blocks: [{ t: 'table', head: ['When', 'What'], rows: j.events.map((e) => [`${when(e.at)}, ${e.by ?? e.actor}`, `${e.kind.replace(/[_:]/g, ' ')}${e.note ? `: ${e.note}` : ''}`]) }] }
+  ];
+  return { path, title: `Job ${j.number}`, kicker: `${JOB_STATUS[j.status] ?? j.status}${j.late ? ', late' : ''}`, live: ['fulfilment'], up: '/staff/fulfilment', blocks };
+};
+
+// ---- problems (src/app/staff/claims/page.tsx)
+const CFILTERS: Array<[string, string]> = [['', 'Open and in hand'], ['open', 'Waiting'], ['reprinting', 'Reprinting'], ['refund_pending', 'Refund on its way'], ['resolved', 'Resolved'], ['declined', 'Closed'], ['all', 'All']];
+export const claims: Builder = async ({ staff, path, query }) => {
+  const f = query.get('filter') ?? '';
+  const filter = CFILTERS.some(([k]) => k === f) ? f : '';
+  const r = (await read<{ rows: Array<{ id: string; number: string; kind: string; status: string; order_number: string; order_id: string; customer_name: string; pieces: number; shop_name: string | null; created_at: string }>; counts: { open: number; working: number } }>(staff, 'staff_read', 'claims', { filter }))!;
+  return { path, title: 'Problems', purpose: 'Customers report a print problem, damage or missing pieces from their order page, with photos. Decide each one within a business day.', live: ['claims'], up: '/staff',
+    chips: CFILTERS.map(([k, t]) => ({ label: t, path: k ? `/staff/claims?filter=${k}` : '/staff/claims', on: k === filter })),
+    blocks: [
+      { t: 'tiles', items: [{ k: 'Waiting for a decision', v: String(r.counts.open), path: '/staff/claims?filter=open', warn: r.counts.open > 0 }, { k: 'Being made right', v: String(r.counts.working), path: '/staff/claims' }] },
+      { t: 'list', search: true, empty: 'No problems here.', rows: r.rows.map((c) => row(c.id, `${c.number}, order ${c.order_number}`, { detail: join(c.customer_name, `${CLAIM_KIND[c.kind] ?? c.kind}${c.pieces > 0 ? `, ${c.pieces} pieces` : ''}`, c.shop_name ?? 'No shop', when(c.created_at)), badge: { text: CLAIM_STATUS[c.status] ?? c.status, tone: tone(c.status === 'open' ? 'waiting' : c.status) }, path: `/staff/claims/${c.id}` })) }] };
+};
+
+// ---- one problem report (src/app/staff/claims/[id]/page.tsx)
+interface Claim {
+  id: string; number: string; kind: string; status: string; note: string; sizes: Record<string, number>; pieces: number; fault: string | null; resolution: string | null; refund_cents: number;
+  shop_charge_cents: number; order_id: string; order_number: string; order_status: string; customer_name: string; left_to_refund_cents: number; job_id: string | null; job_number: string | null;
+  shop_id: string | null; shop_name: string | null; reprint_job_id: string | null; reprint_number: string | null; decided_by_name: string | null; decided_at: string | null; created_at: string;
+  photos: Array<{ id: string }>; shops: Array<{ id: string; name: string }>; sizes_ordered: Record<string, number>;
+}
+export const claim: Builder = async ({ staff, path, segs }) => {
+  const id = segs[0]!;
+  const c = UUID.test(id) ? await read<Claim>(staff, 'staff_read', 'claim', { id }) : null;
+  if (!c) return null;
+  const may = ['admin', 'support', 'production'].includes(staff.role);
+  const fault = { name: 'fault', label: 'Whose fault', kind: 'select' as const, required: true, options: Object.entries(CLAIM_FAULT).map(([value, label]) => ({ value, label })) };
+  const blocks: DBlock[] = [
+    text(`${CLAIM_KIND[c.kind] ?? c.kind} on order ${c.order_number} for ${c.customer_name}, sent ${when(c.created_at)}.`),
+    { t: 'links', items: [{ label: `Open order ${c.order_number}`, path: `/staff/orders/${c.order_id}` }, ...(c.job_id ? [{ label: `Open job ${c.job_number}: compare with the shop's quality check photos`, path: `/staff/fulfilment/${c.job_id}` }] : [])] },
+    { t: 'card', title: 'What the customer says', blocks: [text(c.note), { t: 'kv', rows: [['Pieces', c.pieces > 0 ? Object.entries(c.sizes).map(([s, q]) => `${s} ${q}`).join(', ') : 'Not given (the whole line)'], ['Ordered', Object.entries(c.sizes_ordered).map(([s, q]) => `${s} ${q}`).join(', ')], ['Job', c.job_number ?? 'None'], ['Print shop', c.shop_name ?? 'None']] },
+      c.photos.length ? { t: 'links', items: c.photos.map((p, i) => ({ label: `Photo ${i + 1}`, file: 'claim_photo', query: { id: p.id } })) } : text('No photos.', true)] },
+    ...(c.status !== 'open' ? [{ t: 'card' as const, title: 'Decision', blocks: [{ t: 'kv' as const, rows: [['Outcome', CLAIM_STATUS[c.status] ?? c.status], ['Fault', c.fault ? CLAIM_FAULT[c.fault] ?? c.fault : ''], ['Answer to the customer', c.resolution ?? ''], ...(c.reprint_number ? [['Reprint', c.reprint_number] as [string, string]] : []), ...(c.refund_cents > 0 ? [['Refund', cad(c.refund_cents)] as [string, string]] : []), ...(c.shop_charge_cents > 0 ? [['Charged to the shop', cad(c.shop_charge_cents)] as [string, string]] : []), ['By', `${c.decided_by_name ?? ''}${c.decided_at ? `, ${when(c.decided_at)}` : ''}`]] }, ...(c.reprint_job_id ? [{ t: 'links' as const, items: [{ label: 'Open the reprint job', path: `/staff/fulfilment/${c.reprint_job_id}` }] }] : [])] }] : []),
+    ...(may && c.status === 'open' ? [
+      { t: 'card' as const, title: 'Reprint', tone: 'next' as const, blocks: [text('The pieces reported are reprinted and shipped to the customer at no cost to them. When the shop is at fault, it reprints at no charge and pays the blanks at cost.', true),
+        { t: 'form' as const, act: act('claim_act', 'Reprint', { fields: { id: c.id, do: 'reprint' }, done: 'Reprint sent to the shop.', inputs: [fault, { name: 'shop_id', label: 'Shop', kind: 'select', value: '', options: [{ value: '', label: 'Same shop if active' }, ...c.shops.map((s) => ({ value: s.id, label: s.name }))] }, input('note', 'Note to the customer (optional)', { max: 2000 })] }) }] },
+      { t: 'card' as const, title: 'Refund', blocks: [text(`Up to ${cad(c.left_to_refund_cents)}. Finance gets a To-do to send it; the report closes when the refund is recorded.`, true),
+        { t: 'form' as const, act: act('claim_act', 'Approve refund', { fields: { id: c.id, do: 'refund' }, quiet: true, done: 'Approved. Finance has the To-do.', inputs: [fault, input('amount_cents', 'Amount in cents', { kind: 'number', required: true }), input('note', 'Note to the customer (optional)', { max: 2000 })] }) }] },
+      { t: 'card' as const, title: 'Answer without a change', blocks: [{ t: 'form' as const, act: act('claim_act', 'Send the answer', { fields: { id: c.id, do: 'decline' }, quiet: true, done: 'Sent to the customer.', inputs: [input('note', 'The reason, in a kind sentence the customer reads', { kind: 'long', required: true, max: 2000 })] }) }] }] : []),
+    ...(may && ['reprinting', 'reprint_shipped', 'refund_pending'].includes(c.status) ? [{ t: 'card' as const, title: 'Close it', blocks: [{ t: 'form' as const, act: act('claim_act', 'Mark resolved', { fields: { id: c.id, do: 'resolve' }, quiet: true, done: 'Resolved.', inputs: [input('note', 'What was done')] }) }] }] : []),
+    ...(may ? [{ t: 'card' as const, title: 'Note on the order', blocks: [{ t: 'form' as const, act: act('claim_act', 'Add note', { fields: { id: c.id, do: 'note' }, quiet: true, done: 'Noted.', inputs: [input('note', 'Note', { required: true, max: 1000 })] }) }] }] : [])
+  ];
+  return { path, title: `Report ${c.number}`, kicker: CLAIM_STATUS[c.status] ?? c.status, live: ['claims'], up: '/staff/claims', blocks };
+};

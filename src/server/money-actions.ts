@@ -1,12 +1,12 @@
 "use server";
 
-import { createHash, randomBytes } from "node:crypto";
 import { revalidatePath } from "next/cache";
 import { redirect } from "next/navigation";
 import { payoutLinesFromCsv } from "@/lib/csv";
 import { dbMessage } from "./db";
 import { currentStaff, door } from "./session";
 import type { ActionState } from "./staff-actions";
+import { channelKeyMakeCore } from "./staff-cores";
 
 // Money writes that need the form read first: the card provider's payout file, and a reseller's channel key (made here,
 // shown once, only its hash kept).
@@ -29,11 +29,7 @@ export type KeyState = ActionState & { key?: string };
 export async function channelKeyMake(_prev: KeyState, form: FormData): Promise<KeyState> {
   const staff = await currentStaff();
   if (!staff) redirect("/sso/start");
-  const key = `zch_${randomBytes(24).toString("base64url")}`;
-  try {
-    await door(staff, "staff_do", "channel_key_make", { partner_id: String(form.get("partner_id") ?? ""), label: String(form.get("label") ?? ""),
-      key_sha256: createHash("sha256").update(key).digest("hex"), key_hint: key.slice(-4).replace(/-/g, "_") });
-  } catch (e) { return { ok: false, message: dbMessage(e) }; }
-  revalidatePath("/staff/partners", "layout");
-  return { ok: true, message: "Key made. Copy it now: it is shown only once.", key };
+  const r = await channelKeyMakeCore(staff, form);
+  if (r.ok) revalidatePath("/staff/partners", "layout");
+  return r.ok ? { ok: true, message: r.message, key: r.key } : { ok: false, message: r.message };
 }

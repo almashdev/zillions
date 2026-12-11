@@ -3,7 +3,7 @@
 import { revalidatePath } from "next/cache";
 import { redirect } from "next/navigation";
 import { skusFromCsv } from "@/lib/csv";
-import { shopFields } from "@/features/shop/fields";
+import { printShopSaveCore } from "./staff-cores";
 import { dbMessage } from "./db";
 import { currentStaff, door } from "./session";
 import type { ActionState } from "./staff-actions";
@@ -13,15 +13,10 @@ import type { ActionState } from "./staff-actions";
 export async function printShopSave(_prev: ActionState, form: FormData): Promise<ActionState> {
   const staff = await currentStaff();
   if (!staff) redirect("/sso/start");
-  const p: Record<string, unknown> = { ...shopFields(form), id: String(form.get("id") ?? "") || undefined };
-  if (!p.id) { p.slug = String(form.get("slug") ?? ""); p.email = String(form.get("email") ?? ""); p.name = String(form.get("name") ?? ""); }
-  if (p.id && form.get("members") !== null) p.is_test = form.get("is_test") === "on";
-  if (form.get("members") !== null) p.members = String(form.get("members")).split(/[\s,;]+/).filter((x) => x.includes("@"));
-  let id: string;
-  try { id = (await door<{ id: string }>(staff, "admin_do", "print_shop_save", p)).id; }
-  catch (e) { return { ok: false, message: dbMessage(e) }; }
+  const r = await printShopSaveCore(staff, form);
+  if (!r.ok) return { ok: false, message: r.message };
   revalidatePath("/staff/print-shops", "layout");
-  if (!form.get("id")) redirect(`/staff/print-shops/${id}`);
+  if (!form.get("id")) redirect(`/staff/print-shops/${r.id}`);
   return { ok: true, message: "Saved." };
 }
 

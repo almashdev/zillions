@@ -4,16 +4,18 @@
 // desk-types:begin
 export type Tone = 'ok' | 'warn' | 'bad' | 'accent';
 export interface Opt { value: string; label: string }
-export interface DField { name: string; label: string; kind: 'text' | 'long' | 'number' | 'date' | 'email' | 'select' | 'check' | 'photo' | 'file'; required?: boolean; value?: string; options?: Opt[]; hint?: string; max?: number }
+export interface DField { name: string; label: string; kind: 'text' | 'long' | 'number' | 'date' | 'email' | 'select' | 'check' | 'photo' | 'file' | 'rows'; required?: boolean; value?: string; options?: Opt[]; hint?: string; max?: number; cols?: DField[] }
 /** One door action (or server action) with its fixed fields and the inputs the person fills in. */
-export interface DAct { action: string; label: string; fields?: Record<string, string>; inputs?: DField[]; done?: string; confirm?: string; quiet?: boolean; money?: boolean }
+/** `go` opens the page the action made (its answer carries `path`); `money` marks a step the hub must confirm. */
+export interface DAct { action: string; label: string; fields?: Record<string, string>; inputs?: DField[]; done?: string; confirm?: string; quiet?: boolean; money?: boolean; go?: boolean }
 export interface DRow { id: string; title: string; detail?: string; trailing?: string; badge?: { text: string; tone: Tone }; path?: string; acts?: DAct[]; search?: string }
-export interface DLink { label: string; path?: string; file?: string; query?: Record<string, string> }
+export interface DLink { label: string; path?: string; url?: string; file?: string; query?: Record<string, string> }
 export type DBlock =
+  | { t: 'search'; label: string; path: string; param: string; value: string }
   | { t: 'tiles'; items: Array<{ k: string; v: string; sub?: string; path?: string; warn?: boolean }> }
   | { t: 'card'; title: string; tone?: 'next'; blocks: DBlock[] }
   | { t: 'text'; text: string; quiet?: boolean; tone?: Tone }
-  | { t: 'kv'; rows: Array<[string, string]> }
+  | { t: 'kv'; rows: string[][] }
   | { t: 'list'; title?: string; search?: boolean; empty: string; rows: DRow[]; filters?: Array<{ label: string; path: string; on?: boolean }> }
   | { t: 'form'; title?: string; act: DAct }
   | { t: 'buttons'; acts: DAct[] }

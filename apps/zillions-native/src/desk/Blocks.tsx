@@ -43,7 +43,7 @@ export function BlockView({ b, ctx }: { b: DBlock; ctx: Ctx }) {
     case 'text':
       return b.tone ? <Note kind={b.tone === 'accent' ? 'ok' : b.tone}>{b.text}</Note> : <P quiet={b.quiet}>{b.text}</P>;
     case 'kv':
-      return <View>{b.rows.map(([k, v]) => <Row key={k + v} title={k} detail={v} />)}</View>;
+      return <View>{b.rows.map(([k, v]) => <Row key={`${k}${v}`} title={k ?? ''} detail={v} />)}</View>;
     case 'list': {
       const rows = (b.search ? ctx.search : q) ? b.rows.filter((r) => matches(r, ctx.search || q)) : b.rows;
       return (

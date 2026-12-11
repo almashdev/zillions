@@ -72,7 +72,7 @@ export function createStaffApi(base: string, build: number, getToken: () => Prom
     signOut: () => call<Record<string, never>>('POST', '/staff/auth/sign-out', {}),
     me: () => call<StaffMe>('GET', '/staff/me'),
     desk: (path: string) => call<Desk>('GET', `/staff/desk?path=${encodeURIComponent(path)}`),
-    act: (path: string, action: string, fields: Record<string, string>) => call<{ message: string }>('POST', '/staff/act', { path, action, fields }),
+    act: (path: string, action: string, fields: Record<string, string>) => call<{ message: string; path?: string; url?: string }>('POST', '/staff/act', { path, action, fields }),
     live: () => call<Record<string, number>>('GET', '/staff/live'),
     pushRegister: (token: string, platform: 'ios' | 'android', device: string) => call<{ id: string }>('POST', '/staff/push', { token, platform, device }),
     pushRemove: (token: string | null) => call<{ n: number }>('POST', '/staff/push/remove', { token })

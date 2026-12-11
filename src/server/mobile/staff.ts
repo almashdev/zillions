@@ -9,6 +9,7 @@ import { workFor, type StaffMe } from '@/features/mobile/desk';
 import { staffNav } from '@/features/staff/nav';
 import { fail, ok } from './answer';
 import { buildDesk } from './desks';
+import { CUSTOM } from './custom';
 
 // The staff side of the native app's API (REQ-094). Sign-in: a signed-in aal2 web session opens /staff/app-link, which
 // mints a one-time code (app.staff_app_code_make); the app trades it for an app staff token (app.staff_app_code_trade).
@@ -79,12 +80,17 @@ export const staffHandlers = {
     if (!r.ok) return fail('bad_request', r.message, 400);
     const { action, fields } = r.a;
     const kind = ALLOWED[action];
-    if (!kind) return fail('bad_request', 'That action is not available.', 400);
+    const custom = Object.hasOwn(CUSTOM, action) ? CUSTOM[action] : undefined;
+    if (!kind && !custom) return fail('bad_request', 'That action is not available.', 400);
     // money steps need the hub to answer and a second step within 15 minutes (kit moneyAllowed), as the kit sso module sets
     if (MONEY_ACTIONS.has(action) && !c.money.allowed) return fail('step_up', MONEY_WORDS[c.money.reason], 403);
+    if (custom) {
+      try { return ok(await custom(c.staff, { ...fields })); }
+      catch (e) { return fail('refused', e instanceof Error && !(e as { code?: string }).code ? e.message : dbMessage(e), (e as { code?: string })?.code === '42501' ? 403 : 422); }
+    }
     const fixed = prepareFields(action, { ...fields }, c.staff);
     if (!fixed.ok) return fail('bad_request', fixed.message, 400);
-    try { await door(c.staff, kind, action, fixed.p); if (action === 'store_set') clearCache('tenant_map'); }
+    try { await door(c.staff, kind!, action, fixed.p); if (action === 'store_set') clearCache('tenant_map'); }
     catch (e) { return fail('refused', dbMessage(e), (e as { code?: string })?.code === '42501' ? 403 : 422); }
     return ok({ message: 'Saved.' });
   },
