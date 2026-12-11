@@ -359,3 +359,12 @@ REQ-028 addendum, Dec 5 15:49 and 15:49 Toronto. Owner: "How is it that few when
 - Rule (5B): served places are the core, every country, every Canadian city, Canadian neighbourhoods with a census population and the most populated US neighbourhoods, 4,050 places, 3.9B addressable. Other places still answer 301 to the nearest served parent. Earlier cut rule follows.
 - Rule: every product, brand, method, synonym and use case stays (they are the searches). Places become the 883 that matter: every country, Canada and the States with their provinces and states, Ontario's municipalities (where the shop's customers are) and the largest US cities. 11,483 base pages x synonyms x use cases x 884 places = 0.845B (was 203B), plus 28M print-shop pages. A neighbourhood, town or foreign region (about 211,600 places) answers a permanent redirect to its nearest served parent: no live address ends in an error. The core sitemap drops from 23.9M to 7.3M addresses; the removed ones are all redirected.
 - Done when: the count is measured under 1B, the suite passes, and it is deployed (then resubmit /sitemap-places.xml in Search Console).
+
+### REQ-031 One notification pill replaces every toast (platform REQ-095, CarmaCars REQ-842)
+- Status: done in code
+- Proof: package.json pins @almash/kit kit-v0.20.2; the root layout imports @almash/kit/ui/pill.css; the old .as-toast styles are removed. App alerts and the five form messages (react-hot-toast calls in quote, for-print-shops and the editor) show in the pill; the legacy/ folder is not built and keeps its own import.
+- Test: GAP (layout and motion only; the kit's pill.test.ts covers the logic, checked by screenshots at 375 and 1440)
+- Asked: Dec 7 02:55 Toronto, an Instagram reel link from the owner (a Dynamic Island style toast demo)
+- Owner: (link only, no words)
+- Rule: one pill at the top of the screen, never a stack; built once in the kit, the brand only imports its CSS.
+- Done when: confirmations and app alerts show in the pill at 375 and 1440 on the live site and in the app.
