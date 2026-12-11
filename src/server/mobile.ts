@@ -5,7 +5,7 @@ import { env } from './env';
 import { htmlToBlocks, readablePath, type ScreenDoc } from '@/features/mobile/screens';
 import { allowed, newToken, sha256, type Customer } from './session';
 import { COMMERCE_HANDLERS } from './mobile/commerce';
-import { PORTAL_HANDLERS, type Ctx as PortalCtx, type Handler as PortalHandler } from './mobile/portals';
+import { PORTAL_HANDLERS, type Ctx as PortalCtx } from './mobile/portals';
 import { fail, ok, readBody } from './mobile/respond';
 import { investorDeps } from './investor';
 import { investorMe } from '@almash/kit/investor';
