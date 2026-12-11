@@ -3,7 +3,7 @@
 import { useCallback, useState } from "react";
 import { useDropzone } from "react-dropzone";
 import { Upload, X, Check } from "lucide-react";
-import toast from "react-hot-toast";
+import { pill } from "@almash/kit/ui/pill";
 
 const ACCEPTED_TYPES = {
   "image/png": [".png"],
@@ -32,7 +32,7 @@ export function DesignUploader({ onUploaded }: DesignUploaderProps) {
       if (!file) return;
 
       if (file.size > MAX_FILE_SIZE_MB * 1024 * 1024) {
-        toast.error(`File too large. Max ${MAX_FILE_SIZE_MB}MB.`);
+        pill.error(`File too large. Max ${MAX_FILE_SIZE_MB}MB.`);
         return;
       }
 
@@ -61,10 +61,10 @@ export function DesignUploader({ onUploaded }: DesignUploaderProps) {
         setProgress(100);
         setUploadedName(file.name);
         onUploaded(url);
-        toast.success("Design uploaded!");
+        pill.ok("Design uploaded!");
       } catch (err) {
         const msg = err instanceof Error ? err.message : "Upload failed";
-        toast.error(msg);
+        pill.error(msg);
       } finally {
         setUploading(false);
         setProgress(0);

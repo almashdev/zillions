@@ -1,6 +1,5 @@
 import type { Metadata, Viewport } from "next";
 import localFont from "next/font/local";
-import { Toaster } from "react-hot-toast";
 import { headers } from "next/headers";
 import { graph, jsonLdScript, organization, website } from "@almash/kit/seo";
 import { currentTenant } from "@/server/tenant";
@@ -14,6 +13,7 @@ import "@almash/kit/motion/motion.css";
 import "@almash/kit/loader/loader.css";
 import "./globals.css";
 import "@almash/kit/ui/button-motion.css";
+import "@almash/kit/ui/pill.css";
 import { ButtonMotion } from "@almash/kit/ui/button-motion";
 import { MotionRuntime } from "@almash/kit/motion";
 import { RouteProgress } from "@/features/loader/RouteProgress";
@@ -91,7 +91,6 @@ export default async function RootLayout({ children }: { children: React.ReactNo
           <CurrencyProvider rate={currency ? (currency.rate ?? currency.fallback_rate) * (1 - currency.usd_markup_pct / 100) : null}>
             {children}
           </CurrencyProvider>
-          <Toaster position="top-right" toastOptions={{ style: { fontFamily: "var(--font-barlow)", fontSize: "14px" } }} />
           <CookieBanner />
         </TenantProvider>
         <MotionRuntime hooks={MOTION_HOOKS} />

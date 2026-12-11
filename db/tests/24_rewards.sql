@@ -52,6 +52,7 @@ begin
   perform test.eq('5 days before the birthday is in the window', app.rewards_occasion(cid, v_far) ->> 'why', 'birthday');
   perform test.eq('Platinum gets 10%', (app.rewards_occasion(cid, v_far) ->> 'pct')::integer, 10);
   perform test.ok('8 days away is not', app.rewards_occasion(cid, v_far + 13) is null or app.rewards_occasion(cid, v_far + 13) ->> 'why' = 'holiday');
+  update zil.customers set birthday = null where id = cid; -- the birthday above sat near Dec 23 when the suite ran on Dec 11 (the test read today's date)
   perform test.eq('Christmas Eve is in the holiday window', app.rewards_occasion(cid, make_date(2026, 12, 23)) ->> 'why', 'holiday');
   perform test.eq('so is Canada Day plus 3', app.rewards_occasion(cid, make_date(2026, 7, 4)) ->> 'name', 'Canada Day');
   perform test.ok('Canada Day plus 4 is not', app.rewards_occasion(cid, make_date(2026, 7, 5)) is null or app.rewards_occasion(cid, make_date(2026, 7, 5)) ->> 'why' = 'birthday');
