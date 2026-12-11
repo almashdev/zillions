@@ -1,0 +1,90 @@
+import { useEffect, useState } from 'react';
+import type { EstimateItem, PrintMethod, SpeedTier } from '../shop-api';
+import { cad, shop, useLoad } from '../shop-session';
+import { Choices, Done, Toggles, useSend } from '../shop-ui';
+import { Button, Card, Field, H1, Note, P, Screen, Skeleton } from '../ui';
+
+interface Item { id: string; productType: string; productStyle: string; quantity: number; method: PrintMethod; locations: string[]; colorCount: number; stitchCount: number; threadColors: number; speedTier: SpeedTier; notes: string }
+let seq = 0;
+const makeItem = (): Item => ({ id: `i${++seq}`, productType: 't-shirt', productStyle: '', quantity: 50, method: 'screen_print', locations: ['front'], colorCount: 1, stitchCount: 8000, threadColors: 2, speedTier: 'economy', notes: '' });
+const METHODS: PrintMethod[] = ['screen_print', 'embroidery', 'dtf', 'dtg'];
+const SPEEDS: Array<{ value: SpeedTier; label: string }> = [{ value: 'economy', label: 'Economy (-5%)' }, { value: 'standard', label: 'Standard' }, { value: 'rush', label: 'Rush (+20%)' }];
+
+// The site's /quote: contact info, one or more products with method, locations and speed, a live estimate range, notes,
+// then Submit Quote Request. A bundle from /bundles pre-fills the items (?bundle=).
+export function Quote({ q_bundle }: { q_bundle?: string }) {
+  const form = useLoad(() => shop.quoteForm(q_bundle), [q_bundle]);
+  const [items, setItems] = useState<Item[]>([makeItem()]); const [filled, setFilled] = useState(false);
+  const [contact, setContact] = useState({ name: '', email: '', phone: '', notes: '' });
+  const [est, setEst] = useState<Array<{ low_cents: number; high_cents: number } | null>>([]);
+  const [sent, setSent] = useState(false); const send = useSend();
+  useEffect(() => { const p = form.data?.prefill; if (p && !filled) { setItems(p.map((x) => ({ ...makeItem(), ...x, productStyle: x.productStyle, colorCount: x.colorCount ?? 1, stitchCount: x.stitchCount ?? 8000, threadColors: x.threadColors ?? 2 }))); setFilled(true); } }, [form.data, filled]);
+  const key = JSON.stringify(items.map((i) => [i.productType, i.quantity, i.method, i.locations, i.colorCount, i.stitchCount, i.speedTier]));
+  useEffect(() => {
+    const t = setTimeout(async () => {
+      const r = await shop.estimate(items.map((i): EstimateItem => ({ productType: i.productType, quantity: i.quantity, method: i.method, locations: i.locations, colorCount: i.colorCount, stitchCount: i.stitchCount, speedTier: i.speedTier })));
+      if (r.ok) setEst(r.data.rows);
+    }, 300);
+    return () => clearTimeout(t);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [key]);
+  const upd = (id: string, p: Partial<Item>) => setItems((xs) => xs.map((x) => (x.id === id ? { ...x, ...p } : x)));
+  const low = est.reduce((a, e) => a + (e?.low_cents ?? 0), 0), high = est.reduce((a, e) => a + (e?.high_cents ?? 0), 0);
+
+  async function submit() {
+    if (items.some((i) => i.locations.length === 0)) { send.setMsg({ kind: 'bad', text: 'Each item needs at least one print location.' }); return; }
+    const summaries = items.map((it, n) => {
+      const m = it.method.replace('_', ' ');
+      const detail = it.method === 'screen_print' ? `${m}, ${it.colorCount} color(s)` : it.method === 'embroidery' ? `${m}, ${(it.stitchCount / 1000).toFixed(0)}k stitches, ${it.threadColors} thread color(s)` : m;
+      const desc = it.productStyle ? `${it.productType} (${it.productStyle})` : it.productType;
+      return `Item ${n + 1}: ${it.quantity}x ${desc} / ${detail} / locations: ${it.locations.join(', ')} / ${it.speedTier} speed${it.notes ? ` / notes: ${it.notes}` : ''}`;
+    });
+    await send.run(() => shop.lead({ kind: 'quote', name: contact.name, email: contact.email, phone: contact.phone, message: [...summaries, contact.notes].filter(Boolean).join('\n'),
+      detail: { product_type: items[0]?.productType, quantity: items[0]?.quantity, method: items[0]?.method, items: items.map((it) => ({ product_type: it.productType, quantity: it.quantity, method: it.method, color_count: it.colorCount, stitch_count: it.stitchCount, locations: it.locations, speed_tier: it.speedTier })) } }), () => setSent(true));
+  }
+  if (sent) return <Done title="Quote Sent!" body="We'll follow up within 24 hours with a confirmed quote for all your items." />;
+  return (
+    <Screen>
+      <P quiet>No Commitment</P>
+      <H1>Get a Quote</H1>
+      <P quiet>Add as many products and decoration types as you need. Price updates live. Submit when ready. No account required.</P>
+      <Card>
+        <P>Your Info</P>
+        <Field label="Name *" value={contact.name} onChangeText={(v) => setContact({ ...contact, name: v })} autoComplete="name" textContentType="name" />
+        <Field label="Email *" value={contact.email} onChangeText={(v) => setContact({ ...contact, email: v })} keyboardType="email-address" autoCapitalize="none" autoComplete="email" textContentType="emailAddress" />
+        <Field label="Phone" value={contact.phone} onChangeText={(v) => setContact({ ...contact, phone: v })} keyboardType="phone-pad" autoComplete="tel" textContentType="telephoneNumber" />
+      </Card>
+      {form.busy && !form.data ? <Skeleton rows={4} /> : form.data ? items.map((it, n) => (
+        <Card key={it.id}>
+          <P>Item {n + 1}</P>
+          <Choices label="Product Type" options={form.data!.product_types} value={it.productType} onChange={(v) => upd(it.id, { productType: v })} />
+          <Field label="Quantity" value={String(it.quantity)} onChangeText={(v) => upd(it.id, { quantity: Math.min(1_000_000, Math.max(0, parseInt(v.replace(/\D/g, ''), 10) || 0)) })} keyboardType="number-pad" />
+          <Field label="Brand / Style (optional)" value={it.productStyle} onChangeText={(v) => upd(it.id, { productStyle: v })} placeholder="e.g. Gildan 18500 Heavy Blend Hoodie, Black" />
+          <Choices label="Print Method" options={METHODS.map((m) => ({ value: m, label: m.replace('_', ' ') }))} value={it.method} onChange={(m) => upd(it.id, { method: m })} />
+          <Toggles label="Print Locations" options={form.data!.locations} value={it.locations} onToggle={(l) => upd(it.id, { locations: it.locations.includes(l) ? it.locations.filter((x) => x !== l) : [...it.locations, l] })} />
+          {it.method === 'screen_print' ? <Choices label={`Ink Colors: ${it.colorCount}`} options={[1, 2, 3, 4, 5, 6].map((v) => ({ value: v, label: String(v) }))} value={it.colorCount} onChange={(v) => upd(it.id, { colorCount: v })} /> : null}
+          {it.method === 'embroidery' ? (
+            <>
+              <Choices label="Stitch Count" options={[5000, 6000, 7000, 8000, 9000, 10000].map((v) => ({ value: v, label: `${v / 1000}k` }))} value={it.stitchCount} onChange={(v) => upd(it.id, { stitchCount: v })} />
+              <Choices label={`Thread Colors: ${it.threadColors}`} options={[1, 2, 3, 4, 5, 6, 7, 8].map((v) => ({ value: v, label: String(v) }))} value={it.threadColors} onChange={(v) => upd(it.id, { threadColors: v })} />
+              <P quiet>Number of thread colors in your design</P>
+            </>
+          ) : null}
+          <Choices label="Production Speed" options={SPEEDS} value={it.speedTier} onChange={(v) => upd(it.id, { speedTier: v })} />
+          <Field label="Notes for this item (optional)" value={it.notes} onChangeText={(v) => upd(it.id, { notes: v })} multiline placeholder="Colors, artwork details, special requirements..." style={{ minHeight: 72, textAlignVertical: 'top' }} />
+          {est[n] ? <P quiet>Est. for this item: {cad(est[n]!.low_cents)} to {cad(est[n]!.high_cents)}</P> : null}
+          {items.length > 1 ? <Button kind="quiet" title={`Remove item ${n + 1}`} onPress={() => setItems((xs) => xs.filter((x) => x.id !== it.id))} /> : null}
+        </Card>
+      )) : <Note kind="bad">{form.err?.text}</Note>}
+      <Button kind="quiet" title="Add Another Product" onPress={() => setItems((xs) => [...xs, makeItem()])} />
+      <Field label="General Notes (optional)" value={contact.notes} onChangeText={(v) => setContact({ ...contact, notes: v })} multiline placeholder="Overall artwork notes, deadline, or anything else..." style={{ minHeight: 88, textAlignVertical: 'top' }} />
+      <Card>
+        <P quiet>Total Estimate ({items.length} item{items.length > 1 ? 's' : ''})</P>
+        <H1>{low > 0 ? `${cad(low)} to ${cad(high)}` : '-'}</H1>
+        <P quiet>±15% of final quote</P>
+        {send.msg ? <Note kind={send.msg.kind}>{send.msg.text}</Note> : null}
+        <Button kind="accent" title="Submit Quote Request" busy={send.busy} onPress={submit} />
+      </Card>
+    </Screen>
+  );
+}

@@ -63,3 +63,10 @@ export function expectedWindow(speedTier: SpeedTier, from = new Date()): { from:
   const [min, max] = getExpectedDeliveryRange(speedTier);
   return { from: addBusinessDays(from, min).toISOString().slice(0, 10), to: addBusinessDays(from, max).toISOString().slice(0, 10) };
 }
+
+/** The price of one piece at 24 pieces with the product's first method: the "from" figure of the product page and the app. */
+export function fromPriceCents(p: Pick<Product, "variants" | "product_type" | "available_methods">, markupPct = 0): number {
+  const method = p.available_methods[0] ?? "screen_print";
+  const l = priceLine(p, { color: p.variants[0]?.color ?? "", sizes: { M: 24 }, printMethod: method, locations: ["front"], printSize: "medium", colorCount: 1, stitchCount: 5000, speedTier: "standard" }, markupPct);
+  return Math.round(l.lineTotalCents / 24);
+}

@@ -3,9 +3,9 @@ import { cached } from './db';
 import { setting } from './settings';
 
 // Careers sync from the Almash hub's public role feed: this site shows only Zillions roles, in Zillions branding, and
-// every Apply button opens the central Almash application with the role chosen. No applicant data lives here. Pay is
+// the web Apply button opens the central Almash application; the app posts the same form to the hub itself (server/mobile/careers.ts). No applicant data lives here. Pay is
 // never read from the feed or shown.
-export interface Role { id: string; title: string; summary: string | null; location: string | null; type: string | null; applyUrl: string }
+export interface Role { id: string; title: string; summary: string | null; location: string | null; type: string | null; applyUrl: string; applicantCountries: string[] }
 interface CareersSetting { feed_url: string; apply_url: string; all_roles_url: string }
 const text = (v: unknown, max: number): string | null => (typeof v === 'string' && v.trim() ? v.trim().slice(0, max) : null);
 
@@ -21,7 +21,9 @@ export function readRoles(raw: unknown, applyUrl: string): Role[] {
     // the feed gives each role its apply_url on the central site; anything else falls back to the central application
     const given = text(o.apply_url, 300);
     const central = given && /^https:\/\/([a-z0-9-]+\.)?almash\.ca\//.test(given) ? given : `${applyUrl}?role=${encodeURIComponent(id)}&business=zillions`;
-    out.push({ id, title, summary: text(o.summary, 400), location: text(o.location, 80), type: text(o.type, 40), applyUrl: central });
+    // the countries the role takes applications from (empty: any); the hub checks them again on apply
+    const countries = Array.isArray(o.applicant_countries) ? o.applicant_countries.filter((c): c is string => typeof c === 'string' && /^[A-Za-z]{2}$/.test(c)).map((c) => c.toUpperCase()) : [];
+    out.push({ id, title, summary: text(o.summary, 400), location: text(o.location, 80), type: text(o.type, 40), applyUrl: central, applicantCountries: countries });
   }
   return out;
 }

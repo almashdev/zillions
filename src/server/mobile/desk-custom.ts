@@ -1,0 +1,75 @@
+import 'server-only';
+import { staffAction } from '@almash/kit/chat';
+import { readStaffPath } from '@/features/mobile/contract';
+import { call } from '../db';
+import type { Staff } from '../session';
+import type { Custom, CustomResult } from './custom';
+
+// The staff desks whose site action is a form read first, a server action or a file: each runs the same server code the
+// site's page runs (src/server/staff-cores.ts, src/features/learn/actions.ts, src/server/chat.ts, src/server/proofs.ts,
+// the bug report page). The database checks the role again on every one; nothing here is a second copy of a rule.
+const form = (f: Record<string, string>): FormData => { const d = new FormData(); for (const [k, v] of Object.entries(f)) d.set(k, v); return d; };
+const said = (r: { ok: boolean; message: string }): CustomResult => { if (!r.ok) throw new Error(r.message); return { message: r.message }; };
+const UUID = /^[0-9a-f-]{36}$/;
+const needAdmin = (staff: Staff) => { if (staff.role !== 'admin') throw new Error('This page is for Admin.'); };
+
+export const DESK_CUSTOM: Record<string, Custom> = {
+  // A search form that is only a new address (the accounting period): the app opens the same page with the query.
+  async go_search(_staff, f) {
+    const { path, ...rest } = f;
+    const q = new URLSearchParams();
+    for (const [k, v] of Object.entries(rest)) if (v) q.set(k, v);
+    const address = `${String(path ?? '')}${q.size ? `?${q}` : ''}`;
+    if (!readStaffPath(address)) throw new Error('That page is not available in the app this way.');
+    return { message: 'Showing.', path: address };
+  },
+  // /staff/chat (api/staff/chat route: the kit's staffAction on the chat_* database functions, which check Admin, Sales, Support)
+  async chat_do(staff, f) {
+    const r = await staffAction((await import('../chat')).staffChatDb, staff.id, { action: String(f.action ?? ''), id: String(f.id ?? ''), body: String(f.body ?? '') });
+    if (r.ok === false) throw new Error(r.error === 'action' ? 'That action is not available.' : String(r.error ?? 'That did not work. Try again.'));
+    return { message: 'Done.' };
+  },
+  // /staff/bug-reports, Triage (the page's own server action: Admin only)
+  async bug_report_update(staff, f) {
+    needAdmin(staff);
+    if (!UUID.test(String(f.id ?? ''))) throw new Error('That report was not found.');
+    await call('bug_report_update', staff.id, { id: f.id, status: String(f.status ?? ''), note: String(f.note ?? ''), fixed_in: String(f.fixed_in ?? '') });
+    return { message: 'Saved.' };
+  },
+  // /staff/academy/[slug], the quiz (learnQuiz)
+  async academy_quiz(staff, f) {
+    const [{ learnError, parseQuiz }, { learn }] = await Promise.all([import('@almash/kit/learn'), import('@/features/learn/server')]);
+    const q = parseQuiz(form(f));
+    if (!q) throw new Error('Answer every question, then send your answers.');
+    try {
+      const r = await learn.attempt(staff.id, q.slug, q.answers);
+      return { message: `${r.correct} of ${r.total} right. ${r.passed ? 'Passed.' : 'Not passed yet. Read the lessons again and try once more.'}` };
+    } catch (e) { throw new Error(learnError(e)); }
+  },
+  // the staff-cores forms (partner, investor, investment agreement, company model, channel key): the site's form actions call the same cores
+  async partner_form(staff, f) { return said(await (await import('../staff-cores')).partnerSaveCore(staff, form(f))); },
+  async investor_form(staff, f) { return said(await (await import('../staff-cores')).investorSaveCore(staff, form(f))); },
+  async investment_send(staff, f) { return said(await (await import('../staff-cores')).investmentSendCore(staff, form(f))); },
+  async model_form(staff, f) { return said(await (await import('../staff-cores')).modelSaveCore(staff, form(f))); },
+  // the key is shown once: it goes back in the answer, never into a log
+  async channel_key_form(staff, f) {
+    const r = await (await import('../staff-cores')).channelKeyMakeCore(staff, form(f));
+    if (!r.ok) throw new Error(r.message);
+    return { message: `Key made. Copy it now, it is shown only once: ${r.key}` };
+  },
+  // /staff/money, the card provider's payout file (payoutFileImport): the same 10 MB cap
+  async payout_file_import(staff, _f, file) {
+    if (!file) throw new Error('Choose the payout report file (CSV) first.');
+    if (file.bytes.length > 10_000_000) throw new Error('The file is larger than 10 MB. Download one month at a time.');
+    return said(await (await import('../staff-cores')).payoutImportCore(staff, file.name, new TextDecoder().decode(file.bytes)));
+  },
+  // /staff/orders/[id], send a proof (api/staff/proof): the file type is read from its bytes and the key is built by the server (saveProof)
+  async proof_upload(staff, f, file) {
+    const order = String(f.order_id ?? '');
+    if (!UUID.test(order)) throw new Error('That order does not exist.');
+    if (!file) throw new Error('Choose the proof file.');
+    const r = await (await import('../proofs')).sendProof(staff, order, file.bytes, file.name.slice(0, 120), String(f.note ?? '').slice(0, 1000));
+    if (!r.ok) throw new Error(r.message);
+    return { message: `Proof ${r.version} is on its way to the customer.` };
+  }
+};

@@ -2,40 +2,54 @@
 // Native import, so it runs under node --test. The token is passed in; storage is session.ts's job.
 
 export const API_VERSION = 1;
-export type ApiError = { ok: false; error: string; code: 'auth' | 'not_found' | 'refused' | 'rate' | 'bad_request' | 'update_app' | 'offline' };
+export type ApiError = { ok: false; error: string; code: 'auth' | 'not_found' | 'refused' | 'rate' | 'bad_request' | 'update_app' | 'step_up' | 'suspended' | 'offline' };
 export type Answer<T> = { ok: true; data: T } | ApiError;
 
 export interface Terms { audience: 'customer' | 'shop'; version: number; summary: string; url: string; published: string }
 export interface DataCheck { code: string; level: 'blocking' | 'warning'; title: string; text: string; href?: string }
-export interface Me { id: string; name: string | null; email: string; unread: number; terms: Terms | null; data_checks: DataCheck[] }
+export interface Me { id: string; name: string | null; email: string; unread: number; terms: Terms | null; data_checks: DataCheck[]; roles?: string[] }
 export interface OrderItem { id: string; product_name: string; color: string | null; quantity: number; print_method: string | null; line_total_cents: number }
 export interface Order { id: string; number: string; status: string; total_cents: number; paid_cents: number; currency: string; created_at: string; expected_from: string | null; expected_to: string | null; tracking: string | null; items: OrderItem[] }
 export interface Update { id: string; title: string; body: string | null; link: string | null; urgent: boolean; at: string; read: boolean }
 export interface Topic { topic: string; label: string; hint: string; locked: boolean; channels: string[]; on: Record<string, boolean> }
 export interface Choices { audience: string; profile: { cadence: 'instant' | 'daily' | 'weekly'; quiet_on: boolean; quiet_from: number; quiet_until: number }; topics: Topic[] }
 export interface Rewards { on: boolean; balance: number; points_12m: number; tier: { name: string }; next: { name: string; needs: number } | null; history: Array<{ kind: string; points: number; label: string; at: string }> }
+export type Run = { text: string; href?: string; bold?: boolean };
+export type Block = { t: 'h'; level: 1 | 2 | 3; text: string } | { t: 'p'; runs: Run[] } | { t: 'list'; ordered: boolean; items: Run[][] } | { t: 'img'; src: string; alt: string } | { t: 'table'; head: string[]; rows: string[][] } | { t: 'cta'; label: string; href: string };
+/** A site page as native blocks (server: src/features/mobile/screens.ts). */
+export interface ScreenDoc { path: string; title: string; description: string | null; blocks: Block[] }
 export interface Meta { version: number; min_build: number; site: string; help: string; privacy: string; terms: string; shop: string; delete_account: string }
 
-type Fetch = (url: string, init: { method: string; headers: Record<string, string>; body?: string }) => Promise<{ status: number; json: () => Promise<unknown> }>;
+import type { Desk, StaffMe } from './desk';
 
-export function createApi(base: string, build: number, getToken: () => Promise<string | null>, f: Fetch = fetch as unknown as Fetch) {
-  async function call<T>(method: 'GET' | 'POST', path: string, body?: unknown): Promise<Answer<T>> {
+// method syntax keeps the parameter bivariant: a test fetch that reads only text bodies still fits
+type Fetch = { send(url: string, init: { method: string; headers: Record<string, string>; body?: string | FormData }): Promise<{ status: number; json: () => Promise<unknown> }> }['send'];
+
+function makeCall(base: string, build: number, getToken: () => Promise<string | null>, f: Fetch) {
+  return async function call<T>(method: 'GET' | 'POST', path: string, body?: unknown): Promise<Answer<T>> {
     const token = await getToken();
     const headers: Record<string, string> = { accept: 'application/json', 'x-zillions-build': String(build) };
     if (token) headers.authorization = `Bearer ${token}`;
-    if (body !== undefined) headers['content-type'] = 'application/json';
+    // a picked file goes as multipart (the runtime sets the boundary); everything else is JSON
+    const multipart = typeof FormData !== 'undefined' && body instanceof FormData;
+    if (body !== undefined && !multipart) headers['content-type'] = 'application/json';
     try {
-      const r = await f(`${base}${path}`, { method, headers, body: body === undefined ? undefined : JSON.stringify(body) });
+      const r = await f(`${base}${path}`, { method, headers, body: body === undefined ? undefined : multipart ? (body as FormData) : JSON.stringify(body) });
       const j = (await r.json().catch(() => null)) as Answer<T> | null;
       if (j && typeof j === 'object' && 'ok' in j) return j;
       return { ok: false, code: 'refused', error: 'Something went wrong. Try again.' };
     } catch {
       return { ok: false, code: 'offline', error: 'No connection. Check your signal and try again.' };
     }
-  }
+  };
+}
+
+export function createApi(base: string, build: number, getToken: () => Promise<string | null>, f: Fetch = fetch as unknown as Fetch) {
+  const call = makeCall(base, build, getToken, f);
   const seg = (s: string) => encodeURIComponent(s);
   return {
     meta: () => call<Meta>('GET', '/meta'),
+    screen: (path: string) => call<ScreenDoc>('GET', `/screen?path=${encodeURIComponent(path)}`),
     askLink: (email: string) => call<{ sent: boolean }>('POST', '/auth/link', { email }),
     verify: (t: string, platform: 'ios' | 'android', device: string) => call<{ token: string; expires_in_days: number }>('POST', '/auth/verify', { t, platform, device }),
     signOut: () => call<Record<string, never>>('POST', '/auth/sign-out', {}),
@@ -52,6 +66,36 @@ export function createApi(base: string, build: number, getToken: () => Promise<s
   };
 }
 export type Api = ReturnType<typeof createApi>;
+
+/** The staff client: the same server, the staff token (a customer token never opens these routes). Contract: the /staff routes of src/features/mobile/contract.ts. */
+export function createStaffApi(base: string, build: number, getToken: () => Promise<string | null>, f: Fetch = fetch as unknown as Fetch) {
+  const call = makeCall(base, build, getToken, f);
+  return {
+    trade: (code: string, platform: 'ios' | 'android', device: string) => call<{ token: string; expires_in_hours: number; staff: { id: string; name: string; role: string } }>('POST', '/staff/auth/trade', { code, platform, device }),
+    signOut: () => call<Record<string, never>>('POST', '/staff/auth/sign-out', {}),
+    me: () => call<StaffMe>('GET', '/staff/me'),
+    desk: (path: string) => call<Desk>('GET', `/staff/desk?path=${encodeURIComponent(path)}`),
+    act: (path: string, action: string, fields: Record<string, string>, file?: { uri: string; name: string; type: string } | null) => {
+      if (!file) return call<{ message: string; path?: string; url?: string }>('POST', '/staff/act', { path, action, fields });
+      const d = new FormData();   // { uri, name, type } is what React Native's FormData sends as a file
+      d.append('action', action); d.append('path', path);
+      for (const [k, v] of Object.entries(fields)) d.append(k, v);
+      d.append('file', file as unknown as Blob);
+      return call<{ message: string; path?: string; url?: string }>('POST', '/staff/act', d);
+    },
+    live: () => call<Record<string, number>>('GET', '/staff/live'),
+    restore: (note: string) => call<{ message: string }>('POST', '/staff/restore', { note }),
+    pushRegister: (token: string, platform: 'ios' | 'android', device: string) => call<{ id: string }>('POST', '/staff/push', { token, platform, device }),
+    pushRemove: (token: string | null) => call<{ n: number }>('POST', '/staff/push/remove', { token })
+  };
+}
+export type StaffApi = ReturnType<typeof createStaffApi>;
+
+/** The staff app-return link: https://zillions.ink/staff/app-return?code=... or zillions://staff/app-return?code=..., else null. */
+export function staffCode(url: string | null | undefined): string | null {
+  const m = /^(?:https:\/\/(?:www\.)?zillions\.ink|zillions:\/)\/staff\/app-return\?(?:[^#]*&)?code=([A-Za-z0-9_-]{43})(?:[&#]|$)/.exec(url ?? '');
+  return m ? m[1]! : null;
+}
 
 /** The one-time token of a sign-in link (https://zillions.ink/account/verify?t=...), else null. */
 export function linkToken(url: string | null | undefined): string | null {

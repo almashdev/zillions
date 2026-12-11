@@ -24,7 +24,9 @@
         "usesNonExemptEncryption": false
       },
       "infoPlist": {
-        "NSFaceIDUsageDescription": "Zillions uses Face ID to unlock your account on this phone."
+        "NSFaceIDUsageDescription": "Zillions uses Face ID to unlock your account on this phone.",
+        "NSCameraUsageDescription": "Zillions uses the camera so you can photograph artwork for your design.",
+        "NSPhotoLibraryUsageDescription": "Zillions uses your photos so you can put your own artwork on a product."
       },
       "googleServicesFile": "./GoogleService-Info.plist"
     },
@@ -36,13 +38,13 @@
         "backgroundImage": "../zillions/assets/icon-background.png"
       },
       "permissions": [
-        "USE_BIOMETRIC",
-        "POST_NOTIFICATIONS"
+        "CAMERA",
+        "POST_NOTIFICATIONS",
+        "USE_BIOMETRIC"
       ],
       "blockedPermissions": [
         "android.permission.RECORD_AUDIO",
-        "android.permission.READ_EXTERNAL_STORAGE",
-        "android.permission.CAMERA"
+        "android.permission.READ_EXTERNAL_STORAGE"
       ],
       "intentFilters": [
         {
@@ -53,6 +55,96 @@
               "scheme": "https",
               "host": "zillions.ink",
               "pathPrefix": "/account"
+            },
+            {
+              "scheme": "https",
+              "host": "zillions.ink",
+              "pathPrefix": "/cart"
+            },
+            {
+              "scheme": "https",
+              "host": "zillions.ink",
+              "pathPrefix": "/checkout"
+            },
+            {
+              "scheme": "https",
+              "host": "zillions.ink",
+              "pathPrefix": "/catalog"
+            },
+            {
+              "scheme": "https",
+              "host": "zillions.ink",
+              "pathPrefix": "/product"
+            },
+            {
+              "scheme": "https",
+              "host": "zillions.ink",
+              "pathPrefix": "/quote"
+            },
+            {
+              "scheme": "https",
+              "host": "zillions.ink",
+              "pathPrefix": "/contact"
+            },
+            {
+              "scheme": "https",
+              "host": "zillions.ink",
+              "pathPrefix": "/careers"
+            },
+            {
+              "scheme": "https",
+              "host": "zillions.ink",
+              "pathPrefix": "/order"
+            },
+            {
+              "scheme": "https",
+              "host": "zillions.ink",
+              "pathPrefix": "/q"
+            },
+            {
+              "scheme": "https",
+              "host": "zillions.ink",
+              "pathPrefix": "/po"
+            },
+            {
+              "scheme": "https",
+              "host": "zillions.ink",
+              "pathPrefix": "/sign"
+            },
+            {
+              "scheme": "https",
+              "host": "zillions.ink",
+              "pathPrefix": "/partner"
+            },
+            {
+              "scheme": "https",
+              "host": "zillions.ink",
+              "pathPrefix": "/review"
+            },
+            {
+              "scheme": "https",
+              "host": "zillions.ink",
+              "pathPrefix": "/notifications"
+            },
+            {
+              "scheme": "https",
+              "host": "zillions.ink",
+              "pathPrefix": "/unsubscribe"
+            },
+            {
+              "scheme": "https",
+              "host": "zillions.ink",
+              "pathPrefix": "/investor"
+            },
+            {
+              "scheme": "https",
+              "host": "zillions.ink",
+              "pathPrefix": "/shop"
+            },
+            {
+              "scheme": "https",
+              "host": "zillions.ink",
+              "pathPrefix": "/staff/app-return"
             }
           ],
           "category": [
@@ -87,7 +179,15 @@
         {
           "faceIDPermission": "Zillions uses Face ID to unlock your account on this phone."
         }
-      ]
+      ],
+      [
+        "expo-image-picker",
+        {
+          "cameraPermission": "Zillions uses the camera to take quality check photos of print jobs and photos of a problem with an order.",
+          "photosPermission": "Zillions reads a photo you choose, for a quality check, a problem report or your store logo."
+        }
+      ],
+      "expo-font"
     ],
     "extra": {
       "apiBase": "https://zillions.ink/api/m/v1",

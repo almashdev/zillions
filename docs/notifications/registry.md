@@ -13,6 +13,7 @@ Source: this repo's email catalogue plus the kit investor emails. Reference: the
 | --- | --- | --- | --- | --- |
 | `account_sign_in_link` | account | transactional | A customer asks to sign in | yes |
 | `account_security_notice` | account | transactional | A sign-in to an existing customer account | yes |
+| `applicant_application_received` | applicant | transactional | Someone applies for a Zillions role in the app | yes |
 | `customer_account_created` | customer | transactional | First sign-in of a new customer | yes |
 | `customer_continue_order` | customer | transactional | A checkout was started and left unpaid for an hour | yes |
 | `customer_request_received` | customer | transactional | A quote request, contact message, print shop application or partner application is sent | yes |

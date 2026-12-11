@@ -1,16 +1,9 @@
-import { readInputs, runModel } from '@/features/investors/model';
-import { modelWorkbook } from '@/features/investors/workbook';
-import { XLSX_TYPE } from '@/lib/xlsx';
-import type { ModelData } from '@/server/investors';
-import { currentStaff, door } from '@/server/session';
+import { currentStaff } from '@/server/session';
+import { STAFF_FILES } from '@/server/staff-files';
 
 export const dynamic = 'force-dynamic';
-// The company model as an Excel workbook: the same run as Money > Model.
+// The company model as an Excel workbook: the same run as Money > Model (src/server/staff-files.ts, shared with the native app).
 export async function GET() {
   const staff = await currentStaff();
-  if (!staff || !['admin', 'finance'].includes(staff.role)) return new Response('Not found', { status: 404 });
-  const d = await door<ModelData>(staff, 'staff_read', 'finance_model', {});
-  const inputs = readInputs(d.inputs), now = new Date();
-  const bytes = modelWorkbook(runModel(d.actuals, inputs, d.investors), inputs, now);
-  return new Response(new Uint8Array(bytes), { headers: { 'content-type': XLSX_TYPE, 'content-disposition': `attachment; filename="zillions-model-${now.toISOString().slice(0, 10)}.xlsx"`, 'cache-control': 'private, no-store' } });
+  return staff ? STAFF_FILES.model_excel!(staff, {}) : new Response('Not found', { status: 404 });
 }

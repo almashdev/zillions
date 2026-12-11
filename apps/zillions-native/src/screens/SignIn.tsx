@@ -1,11 +1,13 @@
 import { useState } from 'react';
-import { KeyboardAvoidingView, Linking, Platform } from 'react-native';
+import { KeyboardAvoidingView, Platform } from 'react-native';
 import { Button, Field, H1, Note, P, Screen, success } from '../ui';
-import { api, SITE } from '../session';
+import { api } from '../session';
+import { useGo } from '../nav';
 
 // Zillions has no passwords: the customer asks for a link, and the link in the email opens this app (universal links),
 // which trades its one-time token for the app's own (App.tsx).
 export function SignIn({ problem }: { problem?: string | null }) {
+  const open = useGo();
   const [email, setEmail] = useState('');
   const [busy, setBusy] = useState(false); const [sent, setSent] = useState(false); const [err, setErr] = useState<string | null>(problem ?? null);
   async function go() {
@@ -33,7 +35,8 @@ export function SignIn({ problem }: { problem?: string | null }) {
             <Button title="Email me a sign-in link" onPress={go} busy={busy} />
           </>
         )}
-        <Button kind="quiet" title="Design something new on zillions.ink" onPress={() => Linking.openURL(`${SITE}/catalog`)} />
+        <Button kind="quiet" title="Investor sign-in" onPress={() => open('/investor/sign-in')} />
+        <Button kind="quiet" title="Design something new on zillions.ink" onPress={() => open('/catalog')} />
       </Screen>
     </KeyboardAvoidingView>
   );
