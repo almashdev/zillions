@@ -4,11 +4,14 @@ import AsyncStorage from '@react-native-async-storage/async-storage';
 import Constants from 'expo-constants';
 import { SITE } from './session';
 import { createShopApi, type Money } from './shop-api';
+import { makeAttester } from './attest';
 import { createCart } from './cart';
 
 // The shop client and the cart, one of each for the whole app. Nothing here holds a secret: every shop call is public.
 const extra = (Constants.expoConfig?.extra ?? {}) as { apiBase?: string; build?: number };
-export const shop = createShopApi(extra.apiBase ?? `${SITE}/api/m/v1`, extra.build ?? 1);
+const plain = createShopApi(extra.apiBase ?? `${SITE}/api/m/v1`, extra.build ?? 1);
+// the Careers form proves it comes from this app on a real device (kit attest); the challenge calls use the plain client
+export const shop = createShopApi(extra.apiBase ?? `${SITE}/api/m/v1`, extra.build ?? 1, fetch as never, makeAttester(plain));
 export const cart = createCart({ get: () => AsyncStorage.getItem('zillions-cart'), set: (v) => AsyncStorage.setItem('zillions-cart', v) });
 void cart.load();
 

@@ -28,7 +28,10 @@
         "NSCameraUsageDescription": "Zillions uses the camera so you can photograph artwork for your design.",
         "NSPhotoLibraryUsageDescription": "Zillions uses your photos so you can put your own artwork on a product."
       },
-      "googleServicesFile": "./GoogleService-Info.plist"
+      "googleServicesFile": "./GoogleService-Info.plist",
+      "entitlements": {
+        "com.apple.developer.devicecheck.appattest-environment": "production"
+      }
     },
     "android": {
       "package": "ink.zillions.app",
@@ -192,7 +195,8 @@
     "extra": {
       "apiBase": "https://zillions.ink/api/m/v1",
       "site": "https://zillions.ink",
-      "build": 1
+      "build": 1,
+      "attestCloudProject": ""
     }
   }
 }

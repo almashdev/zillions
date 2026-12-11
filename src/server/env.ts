@@ -40,6 +40,9 @@ export const env = {
   /** SanMar Canada feed (REQ-029): the account number and the EDI email of the signed agreement. Unset: the sync stays off. */
   sanmar: { id: e.SANMAR_API_ID, password: e.SANMAR_API_PASSWORD, url: e.SANMAR_BULK_URL }, sanmarFake: flag(e.SANMAR_FAKE) && e.APP_ENV !== 'production',
   google: { clientId: e.GOOGLE_OAUTH_CLIENT_ID, clientSecret: e.GOOGLE_OAUTH_CLIENT_SECRET }, gscFake: flag(e.GSC_FAKE) && e.APP_ENV !== 'production',
+  /** Device attestation of the app's forms (kit attest). Secrets stay here; mode, app ids and cert digests are the `attest` setting.
+   *  The Apple App Attestation Root CA (PEM, `\n` allowed for newlines) and the Play Integrity service account (JSON) are deploy settings. */
+  attestSecret: e.ATTEST_SECRET, appleAppAttestRootPem: (e.APPLE_APP_ATTEST_ROOT_PEM ?? '').replace(/\\n/g, '\n'), playIntegritySa: e.PLAY_INTEGRITY_SA,
   /** The break-glass admin page answers only when this is 1 (set it on the server while the hub is down, then unset it). */
   breakGlass: flag(e.BREAK_GLASS)
 };

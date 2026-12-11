@@ -45,3 +45,26 @@ test('a reply that is not an answer becomes a plain refusal', async () => {
   assert.equal(r.ok, false);
   assert.equal(r.ok === false && r.code, 'refused');
 });
+
+test('the Careers form sends a proof of the exact body it sends, and still sends when the phone cannot prove', async () => {
+  const seen: Seen[] = [];
+  const body = { role: 'r', name: 'Sam', email: 'sam@example.test', phone: '', country: 'CA', experience: 'e', about: '' };
+  const api = createShopApi('https://x.test', 1, fake({ ok: true, data: { applied: true } }, seen) as never, async (b) => `proof-of:${b}`);
+  assert.equal((await api.careersApply(body)).ok, true);
+  assert.equal(seen[0]!.body, JSON.stringify(body));
+  assert.equal(seen[0]!.headers['x-attest'], `proof-of:${JSON.stringify(body)}`);
+  const none = createShopApi('https://x.test', 1, fake({ ok: true, data: { applied: true } }, seen) as never, async () => { throw new Error('this device cannot attest'); });
+  assert.equal((await none.careersApply(body)).ok, true);
+  assert.equal(seen[1]!.headers['x-attest'], undefined);
+  assert.equal(seen[1]!.body, JSON.stringify(body));
+});
+
+test('only the Careers form is signed; the challenge calls are plain public calls', async () => {
+  const seen: Seen[] = [];
+  const api = createShopApi('https://x.test', 1, fake({ ok: true, data: {} }, seen) as never, async () => 'p');
+  await api.attestChallenge('form');
+  await api.attestRegister({ keyId: 'k', attestation: 'a', challenge: 'c' });
+  await api.lead({ kind: 'contact', name: 'a', email: 'a@example.test', phone: '', message: 'm' });
+  assert.equal(seen[0]!.url, 'https://x.test/attest/challenge?purpose=form');
+  for (const s of seen) assert.equal(s.headers['x-attest'], undefined);
+});

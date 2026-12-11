@@ -61,13 +61,20 @@ type Init = { method: string; headers: Record<string, string>; body?: string | F
 type Fetch = (url: string, init: Init) => Promise<{ status: number; json: () => Promise<unknown> }>;
 export const NO_CONNECTION = 'No connection. Check your signal and try again.';
 
-export function createShopApi(base: string, build: number, f: Fetch = fetch as unknown as Fetch) {
-  async function call<T>(method: 'GET' | 'POST', path: string, body?: unknown): Promise<Answer<T>> {
+/** Proves this is the real app on a real device for one request body: the JSON for the x-attest header, or null when this
+ *  phone cannot (the server then decides: it only records in log mode and refuses in enforce mode). */
+export type Attester = (body: string) => Promise<string | null>;
+
+export function createShopApi(base: string, build: number, f: Fetch = fetch as unknown as Fetch, attest?: Attester) {
+  async function call<T>(method: 'GET' | 'POST', path: string, body?: unknown, signed = false): Promise<Answer<T>> {
     const headers: Record<string, string> = { accept: 'application/json', 'x-zillions-build': String(build) };
     const multipart = typeof FormData !== 'undefined' && body instanceof FormData;
     if (body !== undefined && !multipart) headers['content-type'] = 'application/json';
     try {
-      const r = await f(`${base}${path}`, { method, headers, body: body === undefined ? undefined : multipart ? (body as FormData) : JSON.stringify(body) });
+      const text = body === undefined || multipart ? undefined : JSON.stringify(body);
+      // the proof covers these exact bytes, so the string is made once and sent as is
+      if (signed && attest && text !== undefined) { const proof = await attest(text).catch(() => null); if (proof) headers['x-attest'] = proof; }
+      const r = await f(`${base}${path}`, { method, headers, body: text ?? (multipart ? (body as FormData) : undefined) });
       const j = (await r.json().catch(() => null)) as Answer<T> | null;
       if (j && typeof j === 'object' && 'ok' in j) return j;
       return { ok: false, code: 'refused', error: 'Something went wrong. Try again.' };
@@ -110,7 +117,9 @@ export function createShopApi(base: string, build: number, f: Fetch = fetch as u
     contact: () => call<{ email: string | null; phone: string | null }>('GET', '/shop/contact'),
     lead: (b: { kind: 'contact' | 'quote'; name: string; email: string; phone: string; message: string; detail?: unknown }) => call<{ ok: boolean; estimate?: { low_cents: Money; high_cents: Money } | null }>('POST', '/shop/lead', b),
     careers: () => call<{ roles: Role[]; all_roles_url: string; reachable: boolean }>('GET', '/careers'),
-    careersApply: (b: { role: string; name: string; email: string; phone: string; country: string; experience: string; about: string }) => call<{ applied: boolean }>('POST', '/careers/apply', b),
+    careersApply: (b: { role: string; name: string; email: string; phone: string; country: string; experience: string; about: string }) => call<{ applied: boolean }>('POST', '/careers/apply', b, true),
+    attestChallenge: (purpose: 'register' | 'form') => call<{ challenge: string }>('GET', `/attest/challenge?purpose=${purpose}`),
+    attestRegister: (b: { keyId: string; attestation: string; challenge: string }) => call<{ registered: boolean }>('POST', '/attest/register', b),
     unsubscribe: (t: string) => call<{ done: boolean }>('POST', '/unsubscribe', { t }),
     notifyView: (t: string) => call<NotifyView>('GET', `/notify-link${q(t)}`),
     notifySave: (t: string, b: { topics: Record<string, { email: boolean; push: boolean; text: boolean }>; cadence: string; quiet_on: boolean; quiet_from: string; quiet_until: string }) => call<NotifyView>('POST', '/notify-link', { t, ...b }),
