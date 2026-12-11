@@ -131,3 +131,11 @@ describe('uploads from the app', () => {
     expect(savedForms[1]!.get('file')).toBeNull();
   });
 });
+
+describe('an investor library version', () => {
+  test('only an Admin with a real id gets it', async () => {
+    const { STAFF_FILES } = await import('@/server/staff-files');
+    expect((await STAFF_FILES.investor_version!(support, { id: ID })).status).toBe(404);
+    expect((await STAFF_FILES.investor_version!(admin, { id: 'nope' })).status).toBe(404);
+  });
+});

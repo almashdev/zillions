@@ -171,10 +171,24 @@ const claimPhoto: StaffFile = async (staff, q) => {
   try { return serveStored(await door<StoredRef>(staff, 'staff_read', 'claim_photo', { id: q.id })); } catch { return notFound(); }
 };
 
+/** One version of an investor library document, for an Admin only. The kit answers with a 5-minute signed link on this site: read it here, so the app never holds a link. */
+const investorVersion: StaffFile = async (staff, q) => {
+  if (staff.role !== 'admin' || !UUID.test(q.id ?? '')) return notFound();
+  const [{ adminVersionGet }, { investorDeps }, { env }] = await Promise.all([import('@almash/kit/investor'), import('./investor'), import('./env')]);
+  const r = await adminVersionGet(investorDeps(), staff.id, q.id!);
+  const to = r.headers.get('location');
+  if (r.status < 300 || r.status > 399 || !to) return notFound();
+  const u = new URL(to, env.origin);
+  if (u.origin !== env.origin) return new Response('This version is a link, not a file.', { status: 422 });
+  const f = await fetch(u, { redirect: 'manual', signal: AbortSignal.timeout(15000) }).catch(() => null);
+  if (!f?.ok) return notFound();
+  return new Response(f.body, { headers: { 'content-type': f.headers.get('content-type') ?? 'application/pdf', 'content-disposition': 'attachment; filename="investor-document.pdf"', 'cache-control': 'private, no-store', 'x-content-type-options': 'nosniff', 'x-robots-tag': 'noindex' } });
+};
+
 const design: StaffFile = (_staff, q) => ownFile(q.key ?? '');
 
 /** The names a staff desk link may ask for (the contract lists them too: src/features/mobile/contract.ts STAFF_FILE_NAMES). */
 export const STAFF_FILES: Readonly<Record<string, StaffFile>> = {
   money_export: moneyExport, money_pdf: moneyPdf, model_excel: modelExcel, accounting_export: accountingExport, order_invoice: orderInvoice, dispute_kit: disputeKit,
-  company_document_file: companyDocument, order_document: orderDocument, qc_photo: qcPhoto, claim_photo: claimPhoto, design
+  company_document_file: companyDocument, order_document: orderDocument, qc_photo: qcPhoto, claim_photo: claimPhoto, design, investor_version: investorVersion
 };

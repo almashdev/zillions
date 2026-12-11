@@ -174,7 +174,7 @@ export function readStaffPath(v: unknown): { path: string; segs: string[]; query
 }
 
 /** The files a staff desk link may ask for (GET /staff/file?name=). Each is served by the function of the same name in src/server/staff-files.ts. */
-export const STAFF_FILE_NAMES: readonly string[] = ['money_export', 'money_pdf', 'model_excel', 'accounting_export', 'order_invoice', 'dispute_kit', 'company_document_file', 'order_document', 'qc_photo', 'claim_photo', 'design'];
+export const STAFF_FILE_NAMES: readonly string[] = ['money_export', 'money_pdf', 'model_excel', 'accounting_export', 'order_invoice', 'dispute_kit', 'company_document_file', 'order_document', 'qc_photo', 'claim_photo', 'design', 'investor_version'];
 /** The name and the query of a file request: a known name, at most 6 short plain parts. Anything else is null. */
 export function readStaffFile(sp: URLSearchParams): { name: string; query: Record<string, string> } | null {
   const name = sp.get('name') ?? '';

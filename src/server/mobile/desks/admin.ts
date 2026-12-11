@@ -125,10 +125,11 @@ export const investorsAdmin: Builder = async ({ staff, path }) => {
   const kinds = shownKinds(d.library, true);
   const blocks: DBlock[] = [
     { t: 'card', title: 'Documents', blocks: [text('A replacement is a new version: every earlier one stays here. Every active investor is emailed once per version.', true),
-      ...kinds.map((k): DBlock => ({ t: 'list', title: k.label, empty: 'Nothing in this section yet.', rows: k.items.map((i) => row(i.id, `${i.title}${i.archived ? ' (Hidden)' : ''}`, {
+      ...kinds.flatMap((k): DBlock[] => [{ t: 'list', title: k.label, empty: 'Nothing in this section yet.', rows: k.items.map((i) => row(i.id, `${i.title}${i.archived ? ' (Hidden)' : ''}`, {
         detail: [versionLine(i), ...(i.history ?? []).map((h) => `Version ${h.version}, ${longDate(h.created_at)}${h.uploaded_by ? `, ${h.uploaded_by}` : ''}${h.note ? `: ${h.note}` : ''}`)].join('. '),
         acts: [act('investor_admin', i.archived ? 'Show to investors' : 'Hide from investors', { fields: { what: 'archive', item: i.id, archived: i.archived ? 'false' : 'true' }, quiet: true, done: i.archived ? 'Shown to investors again.' : 'Hidden from investors.' }),
-          act('investor_admin', `Add version ${i.version + 1}`, { fields: { what: 'document', item: i.id }, quiet: true, inputs: [input('file', 'A PDF of the deck', { kind: 'file', hint: 'pdf' }), input('link_url', 'Or a link to the deck (https)', { max: 500 }), input('note', 'What changed (optional)', { max: 500 })] })] })) })),
+          act('investor_admin', `Add version ${i.version + 1}`, { fields: { what: 'document', item: i.id }, quiet: true, inputs: [input('file', 'A PDF of the deck', { kind: 'file', hint: 'pdf' }), input('link_url', 'Or a link to the deck (https)', { max: 500 }), input('note', 'What changed (optional)', { max: 500 })] })] })) },
+        { t: 'links', items: k.items.flatMap((i) => (i.history ?? []).map((h) => (h.file_kind === 'link' && h.link_url ? { label: `${i.title}, version ${h.version} (link)`, url: h.link_url } : { label: `${i.title}, version ${h.version}`, file: 'investor_version', query: { id: h.id } }))) }]),
       { t: 'form', title: 'Add a document', act: act('investor_admin', 'Add the document', { fields: { what: 'document' }, inputs: [
         input('kind', 'Section', { kind: 'select', required: true, value: kinds[0]?.key ?? '_new', options: [...kinds.map((k) => ({ value: k.key, label: k.label })), { value: '_new', label: 'A new section' }] }),
         input('kind_label', 'New section name (only for a new section)', { max: 60 }), input('title', 'Title', { required: true, max: 120 }), input('file', 'A PDF of the deck', { kind: 'file', hint: 'pdf' }), input('link_url', 'Or a link to the deck (https)', { max: 500 })] }) }] },
