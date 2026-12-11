@@ -22,16 +22,19 @@ export interface Meta { version: number; min_build: number; site: string; help: 
 
 import type { Desk, StaffMe } from './desk';
 
-type Fetch = (url: string, init: { method: string; headers: Record<string, string>; body?: string }) => Promise<{ status: number; json: () => Promise<unknown> }>;
+// method syntax keeps the parameter bivariant: a test fetch that reads only text bodies still fits
+type Fetch = { send(url: string, init: { method: string; headers: Record<string, string>; body?: string | FormData }): Promise<{ status: number; json: () => Promise<unknown> }> }['send'];
 
 function makeCall(base: string, build: number, getToken: () => Promise<string | null>, f: Fetch) {
   return async function call<T>(method: 'GET' | 'POST', path: string, body?: unknown): Promise<Answer<T>> {
     const token = await getToken();
     const headers: Record<string, string> = { accept: 'application/json', 'x-zillions-build': String(build) };
     if (token) headers.authorization = `Bearer ${token}`;
-    if (body !== undefined) headers['content-type'] = 'application/json';
+    // a picked file goes as multipart (the runtime sets the boundary); everything else is JSON
+    const multipart = typeof FormData !== 'undefined' && body instanceof FormData;
+    if (body !== undefined && !multipart) headers['content-type'] = 'application/json';
     try {
-      const r = await f(`${base}${path}`, { method, headers, body: body === undefined ? undefined : JSON.stringify(body) });
+      const r = await f(`${base}${path}`, { method, headers, body: body === undefined ? undefined : multipart ? (body as FormData) : JSON.stringify(body) });
       const j = (await r.json().catch(() => null)) as Answer<T> | null;
       if (j && typeof j === 'object' && 'ok' in j) return j;
       return { ok: false, code: 'refused', error: 'Something went wrong. Try again.' };
@@ -72,7 +75,14 @@ export function createStaffApi(base: string, build: number, getToken: () => Prom
     signOut: () => call<Record<string, never>>('POST', '/staff/auth/sign-out', {}),
     me: () => call<StaffMe>('GET', '/staff/me'),
     desk: (path: string) => call<Desk>('GET', `/staff/desk?path=${encodeURIComponent(path)}`),
-    act: (path: string, action: string, fields: Record<string, string>) => call<{ message: string; path?: string; url?: string }>('POST', '/staff/act', { path, action, fields }),
+    act: (path: string, action: string, fields: Record<string, string>, file?: { uri: string; name: string; type: string } | null) => {
+      if (!file) return call<{ message: string; path?: string; url?: string }>('POST', '/staff/act', { path, action, fields });
+      const d = new FormData();   // { uri, name, type } is what React Native's FormData sends as a file
+      d.append('action', action); d.append('path', path);
+      for (const [k, v] of Object.entries(fields)) d.append(k, v);
+      d.append('file', file as unknown as Blob);
+      return call<{ message: string; path?: string; url?: string }>('POST', '/staff/act', d);
+    },
     live: () => call<Record<string, number>>('GET', '/staff/live'),
     restore: (note: string) => call<{ message: string }>('POST', '/staff/restore', { note }),
     pushRegister: (token: string, platform: 'ios' | 'android', device: string) => call<{ id: string }>('POST', '/staff/push', { token, platform, device }),

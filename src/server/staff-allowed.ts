@@ -20,4 +20,4 @@ export function prepareFields(name: string, p: Record<string, unknown>, staff: S
 }
 
 /** Actions that move or record money. In the app they also need the hub to answer and a second step within 15 minutes (kit moneyAllowed). */
-export const MONEY_ACTIONS: ReadonlySet<string> = new Set(['partner_pay', 'shop_referral_pay', 'investor_return_pay', 'investment_received', 'investment_close', 'payout_desk_do', 'statement_finalise', 'shop_statement_make', 'shop_payout_hold', 'ledger_entry', 'ledger_period', 'expense_add', 'expense_remove']);
+export const MONEY_ACTIONS: ReadonlySet<string> = new Set(['partner_pay', 'shop_referral_pay', 'investor_return_pay', 'investment_received', 'investment_close', 'payout_desk_do', 'statement_finalise', 'shop_statement_make', 'shop_payout_hold', 'ledger_entry', 'ledger_period', 'expense_add', 'expense_remove', 'payout_file_import']);

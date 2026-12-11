@@ -192,6 +192,24 @@ export function readAct(b: unknown): { ok: true; a: ActBody } | { ok: false; mes
   return { ok: true, a: { path: typeof o.path === 'string' ? o.path.slice(0, 300) : '/staff', action, fields: { ...fields } } };
 }
 
+/** The biggest file the act route takes (a proof is 25 MB at most on the site); the request body may carry a little more for its fields. */
+export const MAX_ACT_FILE_BYTES = 25 * 1024 * 1024;
+/** The two actions that carry a picked file. Every other action is JSON text only. */
+export const FILE_ACTIONS: ReadonlySet<string> = new Set(['proof_upload', 'payout_file_import']);
+/** A picked file sent as multipart form data to POST /staff/act: text parts are read as readAct reads JSON fields, the part named `file` is the file. */
+export function readActForm(form: FormData): { ok: true; a: ActBody; file: File | null } | { ok: false; message: string } {
+  const fields: Record<string, string> = {};
+  let path = '/staff', action = '';
+  for (const [k, v] of form.entries()) {
+    if (typeof v !== 'string') continue;
+    if (k === 'action') action = v; else if (k === 'path') path = v; else fields[k] = v;
+  }
+  const r = readAct({ action, path, fields });
+  if (!r.ok) return r;
+  const f = form.get('file');
+  return { ok: true, a: r.a, file: f instanceof File && f.size > 0 ? f : null };
+}
+
 const CHANNELS = ['email', 'push', 'text'] as const;
 export interface NotifyBody { topics: Record<string, { email: boolean; push: boolean; text: boolean }>; cadence: 'instant' | 'daily' | 'weekly'; quiet_on: boolean; quiet_from: string; quiet_until: string }
 /** Notification choices from JSON, checked key by key into a map with no prototype (checklist 16). */

@@ -1,6 +1,7 @@
 import { View } from 'react-native';
 import { Button, Field, P } from '../ui';
 import type { DField } from '../desk';
+import { UploadInput } from './Upload';
 
 // One input of a desk form. Text, number, date, email and long text use the kit field; a select and a check are rows of
 // buttons (44 pt each). Photos and files are in Upload.tsx.
@@ -14,6 +15,7 @@ export function FieldInput({ f, value, onChange }: { f: DField; value: string; o
       </View>
     );
   }
+  if (f.kind === 'file' || f.kind === 'photo') return <UploadInput f={f} label={label} value={value} onChange={onChange} />;
   if (f.kind === 'check') return <Button kind={value === 'true' ? 'primary' : 'quiet'} title={`${value === 'true' ? 'On: ' : 'Off: '}${f.label}`} onPress={() => onChange(value === 'true' ? 'false' : 'true')} />;
   const kb = f.kind === 'number' ? 'decimal-pad' : f.kind === 'email' ? 'email-address' : 'default';
   return (

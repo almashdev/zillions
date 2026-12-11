@@ -132,3 +132,16 @@ describe('mobile API v1 contract', () => {
     expect(readFileSync(`${root}src/server/mobile/commerce.ts`, 'utf8')).not.toMatch(/cookies\(|currentCustomer\(/);
   });
 });
+
+describe('staff act with a picked file (multipart)', () => {
+  test('text parts become the same fields as the JSON body, the file part is the file', async () => {
+    const { readActForm, FILE_ACTIONS } = await import('../../src/features/mobile/contract');
+    const f = new FormData();
+    f.set('action', 'proof_upload'); f.set('path', '/staff/orders/x'); f.set('order_id', 'o1'); f.set('__proto__', 'bad'); f.set('file', new File([new Uint8Array([1, 2])], 'p.pdf'));
+    const r = readActForm(f);
+    expect(r.ok && r.a).toEqual({ path: '/staff/orders/x', action: 'proof_upload', fields: { order_id: 'o1' } });
+    expect(r.ok && r.file?.name).toBe('p.pdf');
+    expect(readActForm(new FormData()).ok).toBe(false);
+    expect([...FILE_ACTIONS].sort()).toEqual(['payout_file_import', 'proof_upload']);
+  });
+});

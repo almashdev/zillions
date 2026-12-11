@@ -43,6 +43,7 @@ export function missing(inputs: DField[], values: Record<string, string>): strin
 export function actFields(a: DAct, values: Record<string, string>): Record<string, string> {
   const out: Record<string, string> = { ...(a.fields ?? {}) };
   for (const f of a.inputs ?? []) {
+    if (f.kind === 'file' || f.kind === 'photo') continue;   // a picked file travels as the file part, not as text
     const v = values[f.name] ?? f.value ?? '';
     if (f.kind === 'check') { if (v === 'true') out[f.name] = 'on'; } else if (v !== '') out[f.name] = v;
   }
@@ -53,4 +54,19 @@ export function actFields(a: DAct, values: Record<string, string>): Record<strin
 export function deskAddress(path: string, query?: Record<string, string>): string {
   const q = Object.entries(query ?? {}).map(([k, v]) => `${encodeURIComponent(k)}=${encodeURIComponent(v)}`).join('&');
   return q ? `${path}${path.includes('?') ? '&' : '?'}${q}` : path;
+}
+
+/** A file picked on the phone, kept in the form's values as JSON so one text map holds every input. */
+export interface PickedFile { uri: string; name: string; type: string }
+export const packFile = (f: PickedFile): string => JSON.stringify(f);
+export function pickedOf(v: string | undefined): PickedFile | null {
+  try {
+    const o = JSON.parse(v ?? '') as Partial<PickedFile>;
+    return o && typeof o.uri === 'string' && typeof o.name === 'string' && typeof o.type === 'string' ? { uri: o.uri, name: o.name, type: o.type } : null;
+  } catch { return null; }
+}
+/** The one file an action sends: the value of its first file or photo input. */
+export function fileOf(a: DAct, values: Record<string, string>): PickedFile | null {
+  const f = (a.inputs ?? []).find((i) => i.kind === 'file' || i.kind === 'photo');
+  return f ? pickedOf(values[f.name]) : null;
 }

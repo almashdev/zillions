@@ -82,7 +82,7 @@ export const academySection: Builder = async ({ staff, path, segs }) => {
   return { path, title: s.title, purpose: s.blurb, up: '/staff/academy', blocks: [
     ...s.lessons.map((l): DBlock => ({ t: 'card', title: `${l.title}${l.seen ? ' (seen)' : ''}`, blocks: [text(JSON.stringify(l.scenes.map((x) => (x as { text?: string; title?: string }).text ?? (x as { title?: string }).title ?? '').filter(Boolean)).replace(/^\["|"\]$/g, '').replace(/","/g, '\n\n'))] })),
     ...(s.last ? [text(`Last try: ${s.last.correct} of ${s.last.total}, ${s.last.passed ? 'passed' : 'not passed'}.`, false, s.last.passed ? 'ok' : 'warn')] : []),
-    ...(s.questions.length ? [{ t: 'form' as const, title: 'Quiz', act: act('academy_quiz', 'Submit the answers', { fields: { slug: s.slug }, done: 'Marked.', inputs: s.questions.map((q) => input(`q_${q.id}`, q.prompt, { kind: 'select', required: true, options: q.options.map((o, i) => ({ value: String(i), label: o })) })) }) }] : [])] };
+    ...(s.questions.length ? [{ t: 'form' as const, title: 'Quiz', act: act('academy_quiz', 'Submit the answers', { fields: { slug: s.slug, total: String(s.questions.length) }, inputs: s.questions.map((q, n) => input(`q${n}`, q.prompt, { kind: 'select', required: true, options: q.options.map((o, i) => ({ value: String(i), label: o })) })) }) }] : [])] };
 };
 
 // ---- the sign-in problem page (src/app/staff/no-access/page.tsx): the app shows the same words at its own sign-in

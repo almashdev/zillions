@@ -2,6 +2,7 @@ import 'server-only';
 import { createHash, randomBytes } from 'node:crypto';
 import { createSignRequest } from '@almash/kit/esign';
 import { INPUT_FIELDS } from '@/features/investors/model';
+import { payoutLinesFromCsv } from '@/lib/csv';
 import { shopFields } from '@/features/shop/fields';
 import { dbMessage } from './db';
 import { portalKey } from './partners';
@@ -89,4 +90,14 @@ export async function channelKeyMakeCore(staff: Staff, form: FormData): Promise<
       key_sha256: createHash('sha256').update(key).digest('hex'), key_hint: key.slice(-4).replace(/-/g, '_') });
   } catch (e) { return { ok: false, message: dbMessage(e) }; }
   return { ok: true, message: 'Key made. Copy it now: it is shown only once.', key };
+}
+
+/** The card provider's itemized payout file, already read as text: the site's form (money-actions.ts) and the app share it. */
+export async function payoutImportCore(staff: Staff, name: string, text: string): Promise<CoreResult> {
+  const parsed = payoutLinesFromCsv(text);
+  if (parsed.problem) return { ok: false, message: parsed.problem };
+  try {
+    const r = await door<{ saved: number; already_in: number; skipped: number }>(staff, 'staff_do', 'payout_file_import', { name: name.slice(0, 200), rows: parsed.rows });
+    return { ok: true, message: `${r.saved} lines saved.${r.already_in ? ` ${r.already_in} were already in.` : ''}${r.skipped ? ` ${r.skipped} could not be read.` : ''}` };
+  } catch (e) { return { ok: false, message: dbMessage(e) }; }
 }

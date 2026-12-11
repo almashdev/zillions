@@ -4,7 +4,7 @@ import { applyCheck, moneyAllowed, standing, type CheckReply, type MoneyDecision
 import { call, clearCache, dbMessage } from '../db';
 import { allowed, door, hubPost, newToken, sha256, STAFF_ROLES, type Staff, type StaffRole } from '../session';
 import { ALLOWED, MONEY_ACTIONS, prepareFields } from '../staff-allowed';
-import { readAct, readStaffPath, readTrade } from '@/features/mobile/contract';
+import { FILE_ACTIONS, MAX_ACT_FILE_BYTES, readAct, readActForm, readStaffPath, readTrade } from '@/features/mobile/contract';
 import { workFor, type StaffMe } from '@/features/mobile/desk';
 import { staffNav } from '@/features/staff/nav';
 import { fail, ok } from './answer';
@@ -86,7 +86,22 @@ export const staffHandlers = {
     return d ? ok(d) : fail('not_found', 'This page was not found.', 404);
   },
   act: async (c: StaffCtx) => {
-    const r = readAct(await c.req.json().catch(() => null));
+    // JSON text, or multipart with one picked file for the two actions that take a file (size capped before the body is read)
+    let file: { name: string; bytes: Uint8Array } | null = null;
+    let r: ReturnType<typeof readAct>;
+    if ((c.req.headers.get('content-type') ?? '').startsWith('multipart/form-data')) {
+      if (Number(c.req.headers.get('content-length') ?? 0) > MAX_ACT_FILE_BYTES + 100_000) return fail('bad_request', 'The file is larger than 25 MB.', 413);
+      const form = await c.req.formData().catch(() => null);
+      const m = form ? readActForm(form) : null;
+      if (!m) return fail('bad_request', 'The file could not be read.', 400);
+      if (!m.ok) return fail('bad_request', m.message, 400);
+      if (!FILE_ACTIONS.has(m.a.action)) return fail('bad_request', 'That action is not available.', 400);
+      if (m.file) {
+        if (m.file.size > MAX_ACT_FILE_BYTES) return fail('bad_request', 'The file is larger than 25 MB.', 413);
+        file = { name: m.file.name, bytes: new Uint8Array(await m.file.arrayBuffer()) };
+      }
+      r = { ok: true, a: m.a };
+    } else r = readAct(await c.req.json().catch(() => null));
     if (!r.ok) return fail('bad_request', r.message, 400);
     const { action, fields } = r.a;
     const kind = ALLOWED[action];
@@ -95,7 +110,7 @@ export const staffHandlers = {
     // money steps need the hub to answer and a second step within 15 minutes (kit moneyAllowed), as the kit sso module sets
     if (MONEY_ACTIONS.has(action) && !c.money.allowed) return fail('step_up', MONEY_WORDS[c.money.reason], 403);
     if (custom) {
-      try { return ok(await custom(c.staff, { ...fields })); }
+      try { return ok(await custom(c.staff, { ...fields }, file)); }
       catch (e) { return fail('refused', e instanceof Error && !(e as { code?: string }).code ? e.message : dbMessage(e), (e as { code?: string })?.code === '42501' ? 403 : 422); }
     }
     const fixed = prepareFields(action, { ...fields }, c.staff);

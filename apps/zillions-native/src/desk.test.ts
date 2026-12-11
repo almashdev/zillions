@@ -2,7 +2,7 @@ import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import { join } from 'node:path';
-import { actFields, deskAddress, matches, missing, type DAct } from './desk.ts';
+import { actFields, deskAddress, fileOf, matches, missing, packFile, pickedOf, type DAct } from './desk.ts';
 
 const between = (f: string) => { const s = readFileSync(join(import.meta.dirname, f), 'utf8'); return s.slice(s.indexOf('// desk-types:begin'), s.indexOf('// desk-types:end')); };
 
@@ -28,4 +28,15 @@ test('an action sends its fixed fields and what was typed; a check is on or abse
 test('the desk address joins a query', () => {
   assert.equal(deskAddress('/staff/money', { month: '2026-11-01' }), '/staff/money?month=2026-11-01');
   assert.equal(deskAddress('/staff/orders?status=paid', { q: 'a b' }), '/staff/orders?status=paid&q=a%20b');
+});
+
+test('a picked file travels as the file part, never as a text field', () => {
+  const a: DAct = { action: 'proof_upload', label: 'Send', fields: { order_id: 'o1' }, inputs: [{ name: 'file', label: 'Proof', kind: 'file', required: true }, { name: 'note', label: 'Note', kind: 'long' }] };
+  const p = { uri: 'file:///c/p.pdf', name: 'p.pdf', type: 'application/pdf' };
+  const vals = { file: packFile(p), note: 'Check' };
+  assert.deepEqual(actFields(a, vals), { order_id: 'o1', note: 'Check' });
+  assert.deepEqual(fileOf(a, vals), p);
+  assert.deepEqual(missing(a.inputs!, { file: '' }), ['Proof']);
+  assert.equal(pickedOf('not json'), null);
+  assert.equal(fileOf(a, {}), null);
 });

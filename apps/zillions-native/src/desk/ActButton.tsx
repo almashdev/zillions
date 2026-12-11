@@ -1,6 +1,7 @@
 import { useState } from 'react';
 import { Alert, Linking, View } from 'react-native';
-import { actFields, missing, type DAct } from '../desk';
+import { actFields, fileOf, missing, type DAct } from '../desk';
+import { useGo } from '../nav';
 import { Button, Note, Sheet, success } from '../ui';
 import { staffApi, startStaffSignIn } from '../staff-session';
 import { FieldInput } from './Fields';
@@ -10,13 +11,15 @@ import { FieldInput } from './Fields';
 export function ActButton({ act, path, onDone }: { act: DAct; path: string; onDone: (message: string) => void }) {
   const [open, setOpen] = useState(false); const [busy, setBusy] = useState(false);
   const [vals, setVals] = useState<Record<string, string>>({}); const [err, setErr] = useState<string | null>(null); const [stepUp, setStepUp] = useState(false);
+  const go = useGo();
   const need = missing(act.inputs ?? [], vals);
   async function run() {
     setBusy(true); setErr(null);
-    const r = await staffApi.act(path, act.action, actFields(act, vals));
+    const r = await staffApi.act(path, act.action, actFields(act, vals), fileOf(act, vals));
     setBusy(false);
     if (!r.ok) { setErr(r.error); setStepUp(r.code === 'step_up'); return; }
     success(); setOpen(false); setVals({}); onDone(act.done ?? r.data.message);
+    if (act.go && r.data.path) go(r.data.path);   // the page the action made, or the new address of a search form
     if (r.data.url) Linking.openURL(r.data.url).catch(() => {});   // the phone's browser or phone app, never a web view
   }
   const press = () => {

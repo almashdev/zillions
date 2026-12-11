@@ -54,7 +54,7 @@ export const money: Builder = async ({ staff, path, query }) => {
       text(r.payout_lines === 0 ? 'No payout file lines for this month yet.' : `${r.payout_lines} lines this month, ${cad(r.payout_fee_cents)} in fees.`),
       ...(r.payout_lines > 0 ? [r.payout_unmatched.length === 0 ? text('Every charge and refund ties to a payment.', false, 'ok') : { t: 'table' as const, head: ['Paid out', 'Kind', 'Amount', 'Ref'], rows: r.payout_unmatched.slice(0, 20).map((u) => [u.paid_out_on, u.category, cad(u.gross_cents), u.intent_ref ?? u.balance_txn]) }] : []),
       ...(r.payout_files.length ? [text(`Last imported: ${r.payout_files.map((f) => `${f.name} (${f.lines} lines)`).join(', ')}`, true)] : []),
-      { t: 'buttons', acts: [act('payout_file_import', 'Import a payout file', { quiet: true, done: 'Imported.', inputs: [{ name: 'file', label: 'Itemized payout report (CSV)', kind: 'file', required: true }] })] }] },
+      { t: 'buttons', acts: [act('payout_file_import', 'Import a payout file', { quiet: true, money: true, inputs: [{ name: 'file', label: 'Itemized payout report (CSV)', kind: 'file', hint: 'csv', required: true }] })] }] },
     { t: 'card', title: 'Expenses', blocks: [
       ...(d.status !== 'final' ? [{ t: 'form' as const, act: act('expense_add', 'Add the expense', { money: true, done: 'Added.', inputs: [
         input('spent_on', 'Date paid', { kind: 'date', required: true }),
@@ -222,7 +222,7 @@ export const partner: Builder = async ({ staff, path, segs }) => {
       text('Channel API keys: a key reads the catalogue and prices with the header Authorization: Bearer and the key. The partner is emailed when a key is made.', true),
       { t: 'list', empty: 'No keys yet.', rows: keys.map((k) => row(k.id, `${k.label} ending ${k.hint}`, { detail: k.revoked_at ? `Revoked ${when(k.revoked_at)}` : `${k.uses} reads${k.last_used_at ? `, last ${when(k.last_used_at)}` : ''}`,
         acts: may && !k.revoked_at ? [act('channel_key_revoke', 'Revoke', { fields: { id: k.id }, quiet: true, confirm: 'Revoke this key?', done: 'Revoked.' })] : undefined })) },
-      ...(may && p.status === 'active' ? [{ t: 'form' as const, act: act('channel_key_form', 'Make a key', { fields: { partner_id: p.id }, done: 'Key made.', inputs: [input('label', 'Label', { required: true, max: 60 })] }) }] : [])] },
+      ...(may && p.status === 'active' ? [{ t: 'form' as const, act: act('channel_key_form', 'Make a key', { fields: { partner_id: p.id }, inputs: [input('label', 'Label', { required: true, max: 60 })] }) }] : [])] },
     ...(may ? [{ t: 'card' as const, title: 'Change', blocks: [{ t: 'form' as const, act: act('partner_form', 'Save', { fields: { id: p.id }, done: 'Saved.', inputs: partnerInputs(p) }) }] }] : [])
   ];
   return { path, title: p.name, kicker: `${p.kind}, ${p.status}`, live: ['money'], up: '/staff/partners', blocks };
