@@ -11,6 +11,7 @@
     "test": "node --test --experimental-strip-types --no-warnings src/*.test.ts"
   },
   "dependencies": {
+    "@almash/kit": "git+https://github.com/almashdev/almash.git#kit-v0.17.0",
     "@expo-google-fonts/anton": "0.4.2",
     "@expo-google-fonts/bangers": "0.4.1",
     "@expo-google-fonts/bebas-neue": "0.4.1",
@@ -38,13 +39,15 @@
     "expo-constants": "18.0.9",
     "expo-device": "8.0.9",
     "expo-document-picker": "14.0.8",
+    "expo-file-system": "19.0.17",
     "expo-font": "14.0.12",
     "expo-haptics": "15.0.7",
-    "expo-image-picker": "17.0.11",
+    "expo-image-picker": "17.0.8",
     "expo-linking": "8.0.8",
     "expo-local-authentication": "17.0.7",
     "expo-notifications": "0.32.12",
     "expo-secure-store": "15.0.7",
+    "expo-sharing": "14.0.7",
     "expo-status-bar": "3.0.8",
     "expo-web-browser": "15.0.8",
     "react": "19.1.0",
@@ -52,8 +55,7 @@
     "react-native-safe-area-context": "5.6.1",
     "react-native-screens": "4.16.0",
     "react-native-svg": "15.12.1",
-    "react-native-view-shot": "4.0.3",
-    "@almash/kit": "git+https://github.com/almashdev/almash.git#kit-v0.17.0"
+    "react-native-view-shot": "4.0.3"
   },
   "devDependencies": {
     "@types/react": "19.1.10",

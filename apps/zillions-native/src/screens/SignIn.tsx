@@ -35,6 +35,7 @@ export function SignIn({ problem }: { problem?: string | null }) {
             <Button title="Email me a sign-in link" onPress={go} busy={busy} />
           </>
         )}
+        <Button kind="quiet" title="Investor sign-in" onPress={() => open('/investor/sign-in')} />
         <Button kind="quiet" title="Design something new on zillions.ink" onPress={() => open('/catalog')} />
       </Screen>
     </KeyboardAvoidingView>

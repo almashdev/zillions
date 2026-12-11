@@ -19,8 +19,8 @@ export interface MobileRoute {
   method: Method;
   /** path under /api/m/v1, with :id for one segment */
   path: string;
-  /** 'customer' needs a bearer token; 'public' does not */
-  auth: 'customer' | 'public';
+  /** 'customer' needs a customer bearer token, 'investor' an investor one (its own session); 'public' none */
+  auth: 'customer' | 'investor' | 'public';
   /** calls a minute allowed per customer (signed in) or per address (public): one limit per operation (checklist 5) */
   perMinute: number;
   what: string;
@@ -42,6 +42,54 @@ export const MOBILE_ROUTES: readonly MobileRoute[] = [
   { method: 'POST', path: '/terms/ack', auth: 'customer', perMinute: 20, what: 'One-click "I agree" to the updated terms' },
   { method: 'POST', path: '/push', auth: 'customer', perMinute: 20, what: 'Register this phone for alerts' },
   { method: 'POST', path: '/push/remove', auth: 'customer', perMinute: 20, what: 'Stop alerts on this phone' },
+  // account extras (REQ-094, portals slice)
+  { method: 'GET', path: '/profile', auth: 'customer', perMinute: 60, what: 'My name, phone and email' },
+  { method: 'POST', path: '/profile', auth: 'customer', perMinute: 20, what: 'Save my name and phone' },
+  { method: 'GET', path: '/guide', auth: 'customer', perMinute: 60, what: 'A portal guide as blocks: ?portal=customer|print-shop' },
+  { method: 'GET', path: '/orders/:id/extras', auth: 'customer', perMinute: 120, what: 'An order\'s proofs, problem reports and links' },
+  { method: 'GET', path: '/orders/:id/invoice', auth: 'customer', perMinute: 20, what: 'The invoice PDF' },
+  { method: 'GET', path: '/orders/:id/file', auth: 'customer', perMinute: 60, what: 'A proof or signed approval of the order: ?doc=' },
+  { method: 'POST', path: '/orders/:id/proof-link', auth: 'customer', perMinute: 10, what: 'A fresh sign link for the open proof' },
+  { method: 'POST', path: '/orders/:id/claim', auth: 'customer', perMinute: 5, what: 'Report a problem with photos (multipart)' },
+  { method: 'GET', path: '/rewards/kits', auth: 'customer', perMinute: 60, what: 'Merch kits and the friend code' },
+  { method: 'POST', path: '/rewards/redeem', auth: 'customer', perMinute: 20, what: 'Points to a checkout code' },
+  { method: 'POST', path: '/rewards/cancel', auth: 'customer', perMinute: 20, what: 'Give a code back' },
+  { method: 'POST', path: '/rewards/birthday', auth: 'customer', perMinute: 10, what: 'Save the birthday' },
+  { method: 'POST', path: '/rewards/kit', auth: 'customer', perMinute: 10, what: 'Points for a merch kit' },
+  // e-sign by link token (proofs, shop agreement, investment agreement): the link is the key, as on the site
+  { method: 'GET', path: '/sign', auth: 'public', perMinute: 30, what: 'The text to sign for a link token: ?token=' },
+  { method: 'GET', path: '/sign/proof', auth: 'public', perMinute: 30, what: 'The proof file for a link token: ?token=' },
+  { method: 'POST', path: '/sign', auth: 'public', perMinute: 10, what: 'Sign by typing a name' },
+  { method: 'POST', path: '/sign/changes', auth: 'public', perMinute: 5, what: 'Ask for changes to a proof' },
+  // print shop portal: a customer token whose email is on a shop's member list (the database checks it on every call)
+  { method: 'GET', path: '/shop/home', auth: 'customer', perMinute: 120, what: 'The shop, its jobs, rates and payouts' },
+  { method: 'GET', path: '/shop/jobs/:id', auth: 'customer', perMinute: 120, what: 'One job' },
+  { method: 'POST', path: '/shop/jobs/:id/act', auth: 'customer', perMinute: 30, what: 'Move a job to its next step or report a problem' },
+  { method: 'POST', path: '/shop/jobs/:id/qc', auth: 'customer', perMinute: 30, what: 'Add a quality check photo (multipart)' },
+  { method: 'GET', path: '/shop/jobs/:id/file', auth: 'customer', perMinute: 60, what: 'The approved proof, artwork or mock-up: ?which=' },
+  { method: 'GET', path: '/shop/qc/:id', auth: 'customer', perMinute: 120, what: 'A quality check photo' },
+  { method: 'POST', path: '/shop/profile', auth: 'customer', perMinute: 20, what: 'Save the shop profile and rates' },
+  { method: 'GET', path: '/shop/payouts', auth: 'customer', perMinute: 60, what: 'Payments and the bank account' },
+  { method: 'POST', path: '/shop/bank', auth: 'customer', perMinute: 10, what: 'Save the bank account' },
+  { method: 'POST', path: '/shop/payout-setup', auth: 'customer', perMinute: 10, what: 'Payout account set-up (test provider only)' },
+  { method: 'GET', path: '/shop/store', auth: 'customer', perMinute: 60, what: 'The shop\'s own store' },
+  { method: 'POST', path: '/shop/store', auth: 'customer', perMinute: 20, what: 'Save the store (multipart, with the logo)' },
+  { method: 'POST', path: '/shop/domain/subscribe', auth: 'customer', perMinute: 5, what: 'Start the own-domain plan: the payment page address' },
+  { method: 'POST', path: '/shop/domain/cancel', auth: 'customer', perMinute: 5, what: 'Stop the own-domain plan' },
+  { method: 'GET', path: '/shop/statements', auth: 'customer', perMinute: 60, what: 'Monthly statements' },
+  { method: 'GET', path: '/shop/statements/:id', auth: 'customer', perMinute: 60, what: 'One statement' },
+  { method: 'GET', path: '/shop/referrals', auth: 'customer', perMinute: 60, what: 'The referral link and rewards' },
+  { method: 'POST', path: '/shop/agreement/start', auth: 'customer', perMinute: 5, what: 'A fresh sign link for the partner agreement' },
+  // investor portal: its own bearer session (the site's investor session, 14 days, ended by sign-out)
+  { method: 'POST', path: '/investor/link', auth: 'public', perMinute: 5, what: 'Email the investor a sign-in link' },
+  { method: 'POST', path: '/investor/verify', auth: 'public', perMinute: 10, what: 'The investor link\'s one-time token to an app token' },
+  { method: 'POST', path: '/investor/sign-out', auth: 'investor', perMinute: 30, what: 'Ends the investor session' },
+  { method: 'GET', path: '/investor/home', auth: 'investor', perMinute: 60, what: 'The investor, the document library and the update feed' },
+  { method: 'POST', path: '/investor/updates/read', auth: 'investor', perMinute: 30, what: 'Mark the notices read' },
+  { method: 'GET', path: '/investor/documents/:id/open', auth: 'investor', perMinute: 30, what: 'A 5-minute link to a library document' },
+  { method: 'GET', path: '/investor/page', auth: 'public', perMinute: 30, what: 'The investor\'s private page by its key: ?token=' },
+  { method: 'POST', path: '/investor/calc', auth: 'public', perMinute: 30, what: 'The return calculator' },
+  { method: 'GET', path: '/investor/statement', auth: 'public', perMinute: 10, what: 'A yearly statement PDF: ?token=&year=' },
   ...COMMERCE_ROUTES
 ] as const;
 

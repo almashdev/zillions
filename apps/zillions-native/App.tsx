@@ -15,6 +15,8 @@ import { NavContext } from './src/nav';
 import { Routed } from './src/Routed';
 import { PORTALS } from './src/registry';
 import { onAuth, setSignedIn } from './src/auth-state';
+import { onInvestor, setInvestorIn } from './src/investor-state';
+import { getInvestorToken } from './src/portal-session';
 import { SignIn } from './src/screens/SignIn';
 
 type Stack = { Main: undefined; Route: { address: string } };
@@ -35,9 +37,9 @@ const linking: LinkingOptions<Stack> = {
 
 function SignedOutAccount() { return <SignIn problem={null} />; }
 
-function Main({ signedIn }: { signedIn: boolean }) {
+function Main({ signedIn, roles }: { signedIn: boolean; roles: string[] }) {
   const portals: Portal[] = PORTALS.map((p) => (p.role === 'customer' && !signedIn ? { ...p, tabs: [{ id: 'in', label: 'Sign in', render: () => <SignedOutAccount /> }] } : p));
-  return <PortalShell portals={portals} roles={signedIn ? ['customer'] : []} />;
+  return <PortalShell portals={portals} roles={roles} />;
 }
 
 function Root() {
@@ -45,6 +47,8 @@ function Root() {
   const [state, setState] = useState<'loading' | 'update' | 'locked' | 'ready'>('loading');
   const [signedIn, setIn] = useState(false);
   const [problem, setProblem] = useState<string | null>(null);
+  const [mine, setMine] = useState<string[]>([]);   // the roles /me answers (customer, shop)
+  const [investor, setInvestor] = useState(false);
   const stopRefresh = useRef<(() => void) | null>(null);
   const check = useCallback(async () => {
     const m = await api.meta();
@@ -53,6 +57,7 @@ function Root() {
     if (!(await unlock())) return setState('locked');
     const me = await api.me();
     if (!me.ok && me.code === 'auth') { await setToken(null); setSignedIn(false); return setState('ready'); }
+    setMine(me.ok ? (me.data.roles ?? ['customer']) : ['customer']);
     setSignedIn(true); setState('ready');
     refreshAlerts().then((stop) => { stopRefresh.current?.(); stopRefresh.current = stop; }).catch(() => {});
   }, []);
@@ -65,6 +70,8 @@ function Root() {
     await setToken(r.data.token); setProblem(null); await check(); return true;
   }, [check]);
   useEffect(() => onAuth(setIn), []);
+  useEffect(() => onInvestor(setInvestor), []);
+  useEffect(() => { getInvestorToken().then((t) => setInvestorIn(!!t)); }, []);
   useEffect(() => {
     Linking.getInitialURL().then(async (u) => { if (!(await signInBy(u))) await check(); });
     const sub = Linking.addEventListener('url', ({ url }) => { void signInBy(url); });
@@ -85,7 +92,7 @@ function Root() {
       {problem ? <Screen><Text style={{ color: c.bad }}>{problem}</Text></Screen> : null}
       <NavigationContainer ref={ref} linking={linking} theme={{ ...base, colors: { ...base.colors, primary: c.ink, background: c.bg, card: c.card, text: c.text, border: c.line } }}>
         <S.Navigator>
-          <S.Screen name="Main" options={{ headerShown: false }}>{() => <Main signedIn={signedIn} />}</S.Screen>
+          <S.Screen name="Main" options={{ headerShown: false }}>{() => <Main signedIn={signedIn} roles={[...(signedIn ? mine : []), ...(investor ? ['investor'] : [])]} />}</S.Screen>
           <S.Screen name="Route" options={{ title: '', headerBackTitle: 'Back' }}>{({ route }) => <Routed address={route.params.address} />}</S.Screen>
         </S.Navigator>
       </NavigationContainer>

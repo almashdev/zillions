@@ -38,9 +38,9 @@
         "backgroundImage": "../zillions/assets/icon-background.png"
       },
       "permissions": [
-        "USE_BIOMETRIC",
+        "CAMERA",
         "POST_NOTIFICATIONS",
-        "CAMERA"
+        "USE_BIOMETRIC"
       ],
       "blockedPermissions": [
         "android.permission.RECORD_AUDIO",
@@ -130,6 +130,16 @@
               "scheme": "https",
               "host": "zillions.ink",
               "pathPrefix": "/unsubscribe"
+            },
+            {
+              "scheme": "https",
+              "host": "zillions.ink",
+              "pathPrefix": "/investor"
+            },
+            {
+              "scheme": "https",
+              "host": "zillions.ink",
+              "pathPrefix": "/shop"
             }
           ],
           "category": [
@@ -168,9 +178,8 @@
       [
         "expo-image-picker",
         {
-          "photosPermission": "Zillions uses your photos so you can put your own artwork on a product.",
-          "cameraPermission": "Zillions uses the camera so you can photograph artwork for your design.",
-          "microphonePermission": false
+          "cameraPermission": "Zillions uses the camera to take quality check photos of print jobs and photos of a problem with an order.",
+          "photosPermission": "Zillions reads a photo you choose, for a quality check, a problem report or your store logo."
         }
       ],
       "expo-font"

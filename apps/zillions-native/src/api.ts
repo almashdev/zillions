@@ -7,7 +7,7 @@ export type Answer<T> = { ok: true; data: T } | ApiError;
 
 export interface Terms { audience: 'customer' | 'shop'; version: number; summary: string; url: string; published: string }
 export interface DataCheck { code: string; level: 'blocking' | 'warning'; title: string; text: string; href?: string }
-export interface Me { id: string; name: string | null; email: string; unread: number; terms: Terms | null; data_checks: DataCheck[] }
+export interface Me { id: string; name: string | null; email: string; unread: number; terms: Terms | null; data_checks: DataCheck[]; roles?: string[] }
 export interface OrderItem { id: string; product_name: string; color: string | null; quantity: number; print_method: string | null; line_total_cents: number }
 export interface Order { id: string; number: string; status: string; total_cents: number; paid_cents: number; currency: string; created_at: string; expected_from: string | null; expected_to: string | null; tracking: string | null; items: OrderItem[] }
 export interface Update { id: string; title: string; body: string | null; link: string | null; urgent: boolean; at: string; read: boolean }

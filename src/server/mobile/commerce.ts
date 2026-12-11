@@ -30,7 +30,7 @@ import { decorationConfig, fromPriceCents, priceLine, withMarkup } from '@/lib/p
 import { PO_STATUS } from '@/features/shop/labels';
 import { isPoStep, PRODUCT_REF, payMode, readCatalogQuery, readToken, type TokenKind } from '@/features/mobile/commerce-contract';
 import { notifyFields, readNotify, type MobileAnswer } from '@/features/mobile/contract';
-import type { Ctx } from '../mobile';
+import type { Handler } from './portals';
 import type { Invoice } from '@/lib/invoice';
 import type { Order, Product, ProductPrintArea } from '@/types/database';
 
@@ -43,7 +43,6 @@ type Fail = Extract<MobileAnswer<never>, { ok: false }>['code'];
 const ok = <T,>(data: T) => Response.json({ ok: true, data } satisfies MobileAnswer<T>, { headers: H });
 const fail = (code: Fail, error: string, status = 400) => Response.json({ ok: false, code, error } satisfies MobileAnswer<never>, { status, headers: H });
 const gone = (what: string) => fail('not_found', `${what} was not found. Open the newest link we sent you.`, 404);
-type Handler = (c: Ctx) => Promise<Response>;
 
 /** A JSON object body of at most `max` characters (a cart or a checkout is bigger than a form). */
 async function readJson(req: Request, max = 16 * 1024): Promise<Record<string, unknown>> {

@@ -1,13 +1,14 @@
 import { useCallback, useEffect, useState } from 'react';
-import { Pressable, RefreshControl, ScrollView, Text } from 'react-native';
 import { money, statusWords, type Me, type Order } from '../api';
 import { api } from '../session';
 import { useGo } from '../nav';
-import { Button, Card, Empty, Enter, H1, Note, P, Screen, Skeleton, success, useTheme } from '../ui';
-import { HIT } from '../theme';
+import { PullList } from '../portal-ui';
+import { Button, Card, Note, P, success } from '../ui';
 
+const DONE = ['delivered', 'cancelled', 'refunded'];
+// The customer's orders, newest first. Pull a little to search, further for the filters (open, delivered).
 export function Orders({ open }: { open: (number: string) => void }) {
-  const { c } = useTheme(); const go = useGo();
+  const go = useGo();
   const [me, setMe] = useState<Me | null>(null); const [rows, setRows] = useState<Order[] | null>(null); const [err, setErr] = useState<string | null>(null);
   const load = useCallback(async () => {
     const [m, o] = await Promise.all([api.me(), api.orders()]);
@@ -17,10 +18,12 @@ export function Orders({ open }: { open: (number: string) => void }) {
   useEffect(() => { Promise.resolve().then(load); }, [load]);
   const first = me?.name?.split(' ')[0];
   return (
-    <ScrollView refreshControl={<RefreshControl refreshing={false} onRefresh={load} />}>
-      <Screen>
-        <H1>{first ? `Hi, ${first}` : 'Your orders'}</H1>
-        {err ? <Note kind="bad">{err}</Note> : null}
+    <PullList<Order>
+      title={first ? `Hi, ${first}` : 'Your orders'} rows={rows} load={load} rowKey={(o) => o.id} offline={err}
+      match={(o, q) => `${o.number} ${o.items.map((x) => x.product_name).join(' ')}`.toLowerCase().includes(q)}
+      filters={[{ id: 'open', label: 'Open orders', keep: (o) => !DONE.includes(o.status) }, { id: 'delivered', label: 'Delivered', keep: (o) => o.status === 'delivered' }]}
+      empty={{ title: 'No orders yet', body: 'Design your merch on zillions.ink. Your orders, proofs and tracking show here.' }}
+      header={<>
         {me?.terms ? (
           <Card>
             <P>We have updated our terms</P><P quiet>{me.terms.summary}</P>
@@ -34,20 +37,14 @@ export function Orders({ open }: { open: (number: string) => void }) {
             <Button kind="quiet" title="Open the page to fix it" onPress={() => go(d.href ?? '/account/orders')} />
           </Card>
         ))}
-        {rows === null ? <Skeleton rows={3} /> : rows.length === 0
-          ? <><Empty title="No orders yet" body="Design your merch on zillions.ink. Your orders, proofs and tracking show here." /><Button title="Start designing" onPress={() => go('/catalog')} /></>
-          : rows.map((o, i) => (
-            <Enter key={o.id} index={i}>
-              <Pressable accessibilityRole="link" accessibilityLabel={`Order ${o.number}, ${statusWords(o.status)}`} style={{ minHeight: HIT }} onPress={() => open(o.number)}>
-                <Card>
-                  <Text numberOfLines={1} style={{ fontSize: 16, fontWeight: '700', color: c.text }}>Order {o.number}</Text>
-                  <P quiet>{statusWords(o.status)} · {money(o.total_cents, o.currency)}</P>
-                  <Text numberOfLines={2} style={{ fontSize: 13, color: c.text2 }}>{o.items.map((x) => `${x.quantity} × ${x.product_name}`).join(', ')}</Text>
-                </Card>
-              </Pressable>
-            </Enter>
-          ))}
-      </Screen>
-    </ScrollView>
+        {rows && rows.length === 0 ? <Button title="Start designing" onPress={() => go('/catalog')} /> : null}
+      </>}
+      render={(o) => (
+        <Card onPress={() => open(o.number)}>
+          <P>Order {o.number}</P>
+          <P quiet>{statusWords(o.status)} · {money(o.total_cents, o.currency)}</P>
+          <P quiet>{o.items.map((x) => `${x.quantity} × ${x.product_name}`).join(', ')}</P>
+        </Card>
+      )} />
   );
 }
