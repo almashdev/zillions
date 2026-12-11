@@ -25,7 +25,8 @@ export async function checkPage(page: Page, what: string): Promise<void> {
   await expect(page.getByText('Something went wrong'), `${what}: no error screen`).toHaveCount(0);
   const overflow = await page.evaluate(() => document.documentElement.scrollWidth - document.documentElement.clientWidth);
   expect(overflow, `${what}: no sideways scroll`).toBeLessThanOrEqual(1);
-  await page.evaluate(() => Promise.all(document.getAnimations().filter((a) => Number.isFinite(a.effect?.getComputedTiming().iterations ?? 1)).map((a) => a.finished.catch(() => null)))); // axe reads colours, so let the cookie bar finish fading in
+  await page.emulateMedia({ reducedMotion: 'reduce' }); // axe reads colours: the cookie bar must not be mid fade-in
+  await page.evaluate(() => new Promise((r) => requestAnimationFrame(() => requestAnimationFrame(r))));
   const axe = await new AxeBuilder({ page }).withTags(['wcag2a', 'wcag2aa', 'wcag21a', 'wcag21aa']).analyze();
   const bad = axe.violations.filter((v) => v.impact === 'serious' || v.impact === 'critical').map((v) => `${v.id} (${v.nodes.length}): ${v.nodes[0]?.target.join(' ')}`);
   expect(bad, `${what}: accessibility`).toEqual([]);
