@@ -95,3 +95,14 @@ export async function serveStored(f: { storage_key: string; content_type: string
 }
 
 export const isOwnKey = (k: unknown): k is string => typeof k === 'string' && /^(designs|renders)\/\d{4}\/\d{2}\/[0-9a-f-]{36}\.(png|jpg|pdf|eps|psd|svg)$/.test(k);
+
+/** A customer's artwork file or mock-up by its own key. Raster previews show inline on the site; everything else is a download under a sandboxing policy. */
+export async function ownFile(key: string): Promise<Response> {
+  if (!isOwnKey(key)) return new Response('Not found', { status: 404 });
+  const f = await files().get(key);
+  if (!f) return new Response('Not found', { status: 404 });
+  const inline = (f.contentType === 'image/png' || f.contentType === 'image/jpeg');
+  return new Response(Buffer.from(f.body), { headers: {
+    'content-type': inline ? f.contentType : 'application/octet-stream', 'content-disposition': inline ? 'inline' : `attachment; filename="artwork.${key.split('.').pop()}"`,
+    'cache-control': 'private, max-age=3600', 'x-content-type-options': 'nosniff', 'content-security-policy': "default-src 'none'; sandbox" } });
+}

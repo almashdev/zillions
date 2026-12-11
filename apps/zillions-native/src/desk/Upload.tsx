@@ -9,8 +9,8 @@ import { Button, Note, P } from '../ui';
 const MAX_MB = 25;
 const FILE_TYPES = ['application/pdf', 'image/png', 'image/jpeg', 'text/csv', 'text/comma-separated-values', 'application/csv', 'text/plain', 'application/vnd.ms-excel'];
 
-async function chooseDocument(): Promise<{ uri: string; name: string; type: string } | null> {
-  const r = await DocumentPicker.getDocumentAsync({ type: FILE_TYPES, copyToCacheDirectory: true, multiple: false });
+async function chooseDocument(only?: string[]): Promise<{ uri: string; name: string; type: string } | null> {
+  const r = await DocumentPicker.getDocumentAsync({ type: only ?? FILE_TYPES, copyToCacheDirectory: true, multiple: false });
   const a = r.canceled ? null : r.assets[0];
   if (!a) return null;
   if (a.size && a.size > MAX_MB * 1024 * 1024) { Alert.alert('File too large', `Max ${MAX_MB}MB.`); return null; }
@@ -19,7 +19,7 @@ async function chooseDocument(): Promise<{ uri: string; name: string; type: stri
 
 export function UploadInput({ f, label, value, onChange }: { f: DField; label: string; value: string; onChange: (v: string) => void }) {
   const picked = pickedOf(value);
-  const csv = f.hint === 'csv';   // a spreadsheet file: no camera
+  const csv = f.hint === 'csv' || f.hint === 'pdf';   // a spreadsheet or a PDF: no camera
   const take = async (pick: () => Promise<{ uri: string; name: string; type: string } | null>) => { const p = await pick(); if (p) onChange(packFile(p)); };
   return (
     <View style={{ gap: 8 }}>
@@ -27,7 +27,7 @@ export function UploadInput({ f, label, value, onChange }: { f: DField; label: s
       {picked ? <Note kind="ok">{`Chosen: ${picked.name}`}</Note> : null}
       {csv ? null : <Button kind="quiet" title="Take a photo" onPress={() => take(takePhoto)} />}
       {csv ? null : <Button kind="quiet" title="Choose a photo" onPress={() => take(choosePhoto)} />}
-      {f.kind === 'file' ? <Button kind="quiet" title="Choose a file" onPress={() => take(chooseDocument)} /> : null}
+      {f.kind === 'file' ? <Button kind="quiet" title="Choose a file" onPress={() => take(() => chooseDocument(f.hint === 'pdf' ? ['application/pdf'] : undefined))} /> : null}
     </View>
   );
 }
