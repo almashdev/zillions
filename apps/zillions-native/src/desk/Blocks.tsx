@@ -1,10 +1,11 @@
 import { useState } from 'react';
 import { View, Text } from 'react-native';
-import { matches, type DAct, type DBlock, type DRow, type Tone } from '../desk';
+import { matches, type DAct, type DBlock, type DLink, type DRow, type Tone } from '../desk';
 import { Badge, Button, Card, Empty, Field, H2, Note, P, Row, useTheme } from '../ui';
 import { HIT, space, type } from '../theme';
 import { useGo } from '../nav';
 import { ActButton } from './ActButton';
+import { openStaffFile } from '../staff-session';
 
 // Draws the blocks a staff page is made of, with the kit's rows, cards, buttons and sheet only.
 type Ctx = { path: string; done: (message: string) => void; search: string };
@@ -60,7 +61,7 @@ export function BlockView({ b, ctx }: { b: DBlock; ctx: Ctx }) {
     case 'buttons':
       return <View style={{ gap: space.s }}>{b.acts.map((a) => <ActButton key={a.action + a.label} act={a} path={ctx.path} onDone={ctx.done} />)}</View>;
     case 'links':
-      return <View style={{ gap: space.s }}>{b.items.map((l) => <Button key={l.label} kind="quiet" title={l.label} onPress={() => { if (l.path) go(l.path); }} />)}</View>;
+      return <View style={{ gap: space.s }}>{b.items.map((l) => <LinkButton key={l.label + (l.file ?? '') + JSON.stringify(l.query ?? {})} l={l} />)}</View>;
     case 'table':
       return <View>{b.rows.map((r, i) => <Row key={i} title={r[0] ?? ''} detail={r.slice(1).join('  ·  ')} />)}</View>;
     case 'thread':
@@ -76,6 +77,18 @@ export function BlockView({ b, ctx }: { b: DBlock; ctx: Ctx }) {
         </View>
       );
   }
+}
+
+/** A link of a page: a screen of the app, or a file (downloaded with the staff token, then the share sheet). */
+function LinkButton({ l }: { l: DLink }) {
+  const go = useGo(); const [busy, setBusy] = useState(false); const [err, setErr] = useState<string | null>(null);
+  const press = async () => {
+    if (!l.file) { if (l.path) go(l.path); return; }
+    setBusy(true); setErr(null);
+    setErr(await openStaffFile(l));
+    setBusy(false);
+  };
+  return <View style={{ gap: 4 }}><Button kind="quiet" title={l.label} busy={busy} onPress={press} />{err ? <Note kind="bad">{err}</Note> : null}</View>;
 }
 
 /** A form in the page: one button opens the action's sheet with its fields (one code path for every form). */

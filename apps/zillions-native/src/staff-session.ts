@@ -1,11 +1,13 @@
 import { useEffect, useState } from 'react';
 import { Linking } from 'react-native';
 import * as SecureStore from 'expo-secure-store';
+import * as FileSystem from 'expo-file-system/legacy';
+import * as Sharing from 'expo-sharing';
 import Constants from 'expo-constants';
 import { createStaffApi } from './api';
 import { platform, SITE, unlock } from './session';
 import { onStaff, setStaffMe, setStaffPaused, staffMe, staffPaused } from './staff-state';
-import type { StaffMe } from './desk';
+import { fileAddress, fileNameFrom, type DLink, type StaffMe } from './desk';
 
 // The staff token lives in the Keychain or Keystore only, apart from the customer token, readable only while the phone
 // is unlocked. Staff sign in on the site (the hub, two steps) in the phone's browser; /staff/app-link then opens this app
@@ -18,6 +20,30 @@ async function setStaffToken(t: string | null): Promise<void> { cached = t; if (
 
 const extra = (Constants.expoConfig?.extra ?? {}) as { apiBase?: string; build?: number };
 export const staffApi = createStaffApi(extra.apiBase ?? `${SITE}/api/m/v1`, extra.build ?? 1, getStaffToken);
+
+/** Download a file a staff page links to, then open the phone's share sheet (save, print, send). The staff token goes as the bearer header, never in the address.
+ *  Returns an error sentence or null. */
+export async function openStaffFile(l: Pick<DLink, 'file' | 'query' | 'label'>): Promise<string | null> {
+  const token = await getStaffToken();
+  if (!l.file || !token) return 'Sign in again to open this file.';
+  const base = extra.apiBase ?? `${SITE}/api/m/v1`;
+  const tmp = `${FileSystem.cacheDirectory}download-${Date.now()}`;
+  try {
+    const r = await FileSystem.downloadAsync(`${base}${fileAddress(l.file, l.query)}`, tmp, { headers: { authorization: `Bearer ${token}`, 'x-zillions-build': String(extra.build ?? 1) } });
+    if (r.status !== 200) {
+      const body = await FileSystem.readAsStringAsync(tmp).catch(() => '');
+      await FileSystem.deleteAsync(tmp, { idempotent: true }).catch(() => {});
+      try { const j = JSON.parse(body) as { error?: unknown }; if (typeof j.error === 'string') return j.error; } catch { /* not JSON */ }
+      return r.status === 404 ? 'This file was not found.' : 'This file could not be opened. Try again.';
+    }
+    const dest = `${FileSystem.cacheDirectory}${fileNameFrom(r.headers, l.label)}`;
+    await FileSystem.deleteAsync(dest, { idempotent: true }).catch(() => {});
+    await FileSystem.moveAsync({ from: tmp, to: dest });
+    if (!(await Sharing.isAvailableAsync())) return 'This phone cannot open files from here.';
+    await Sharing.shareAsync(dest, { dialogTitle: l.label });
+    return null;
+  } catch { await FileSystem.deleteAsync(tmp, { idempotent: true }).catch(() => {}); return 'No connection. Check your signal and try again.'; }
+}
 
 /** Start sign-in: the phone's browser opens the site's staff sign-in, which comes back to the app with a code. */
 export const startStaffSignIn = () => Linking.openURL(`${SITE}/staff/app-link`);

@@ -40,16 +40,26 @@ export const ADMIN_CUSTOM: Record<string, Custom> = {
     try { await call('admin_email_rule_set', staff.id, { template: String(f.template ?? ''), mode: String(f.mode ?? '') || null }); } catch (e) { throw new Error(dbMessage(e)); }
     return { message: 'Saved.' };
   },
+  // /admin/company-documents: a file as the document's next version (companyDocumentFile): the same save, size cap (20 MB) and type read from the bytes
+  async company_document_add(staff, f, file) {
+    needAdmin(staff);
+    if (!/^[0-9a-f-]{36}$/.test(String(f.document ?? ''))) throw new Error('That document was not found.');
+    return said(await (await import('../company-documents')).companyDocumentAdd(staff, f.document!, String(f.note ?? ''), file?.bytes ?? null));
+  },
   // /admin/investors: people and documents (investorSaveInvestor, investorSendLink, investorSaveDocument, investorArchive). A PDF
-  // cannot be sent through the app yet: a link to the deck works, and the PDF is added on the site.
-  async investor_admin(staff, f) {
+  // goes to the kit's own save, which keeps the 20 MB cap and reads the type from the bytes.
+  async investor_admin(staff, f, file) {
     needAdmin(staff);
     const [{ adminArchive, adminSaveDocument, adminSaveInvestor, adminSendLink }, { investorDeps }] = await Promise.all([import('@almash/kit/investor'), import('../investor')]);
     const d = investorDeps();
     if (f.what === 'person') return said(await adminSaveInvestor(d, staff.id, form(f)));
     if (f.what === 'link') return said(await adminSendLink(d, staff.id, form(f)));
     if (f.what === 'archive') return said(await adminArchive(d, staff.id, form(f)));
-    if (f.what === 'document') return said(await adminSaveDocument(d, staff.id, form(f)));
+    if (f.what === 'document') {
+      const doc = form(f);
+      if (file) doc.set('file', new File([file.bytes as Uint8Array<ArrayBuffer>], file.name.slice(0, 120)));
+      return said(await adminSaveDocument(d, staff.id, doc));
+    }
     throw new Error('That action is not available.');
   },
   // /admin/seo: Google's consent screen opens in the phone's browser (never a web view); the site's route keeps the state

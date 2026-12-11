@@ -56,6 +56,21 @@ export function deskAddress(path: string, query?: Record<string, string>): strin
   return q ? `${path}${path.includes('?') ? '&' : '?'}${q}` : path;
 }
 
+/** The API address of a file a staff page links to (GET /staff/file): the name and its query. The token is sent as a header, never in the address. */
+export function fileAddress(name: string, query?: Record<string, string>): string {
+  const q = [['name', name], ...Object.entries(query ?? {})].map(([k, v]) => `${encodeURIComponent(k)}=${encodeURIComponent(v)}`).join('&');
+  return `/staff/file?${q}`;
+}
+const EXT: Record<string, string> = { 'application/pdf': 'pdf', 'text/csv': 'csv', 'image/png': 'png', 'image/jpeg': 'jpg', 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet': 'xlsx' };
+/** The name to save a download under: the server's own filename when it sent one, else the link's label with the type's extension. Safe for the cache folder. */
+export function fileNameFrom(headers: Record<string, string>, fallback: string): string {
+  const get = (k: string) => Object.entries(headers).find(([h]) => h.toLowerCase() === k)?.[1] ?? '';
+  const named = /filename="?([^";]+)"?/i.exec(get('content-disposition'))?.[1];
+  const type = get('content-type').split(';')[0]!.trim().toLowerCase();
+  const base = (named ?? `${fallback}${EXT[type] ? `.${EXT[type]}` : ''}`).replace(/[^\w.-]+/g, '-').replace(/^[-.]+/, '').slice(0, 80);
+  return base || 'file';
+}
+
 /** A file picked on the phone, kept in the form's values as JSON so one text map holds every input. */
 export interface PickedFile { uri: string; name: string; type: string }
 export const packFile = (f: PickedFile): string => JSON.stringify(f);

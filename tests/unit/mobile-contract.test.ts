@@ -142,6 +142,6 @@ describe('staff act with a picked file (multipart)', () => {
     expect(r.ok && r.a).toEqual({ path: '/staff/orders/x', action: 'proof_upload', fields: { order_id: 'o1' } });
     expect(r.ok && r.file?.name).toBe('p.pdf');
     expect(readActForm(new FormData()).ok).toBe(false);
-    expect([...FILE_ACTIONS].sort()).toEqual(['payout_file_import', 'proof_upload']);
+    expect([...FILE_ACTIONS].sort()).toEqual(['company_document_add', 'investor_admin', 'payout_file_import', 'proof_upload']);
   });
 });

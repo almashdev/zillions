@@ -107,6 +107,7 @@ const HANDLERS: Record<string, Handler> = {
   'GET /staff/me': ({ staff }) => staffHandlers.me(staff!),
   'GET /staff/desk': ({ staff }) => staffHandlers.desk(staff!),
   'POST /staff/act': ({ staff }) => staffHandlers.act(staff!),
+  'GET /staff/file': ({ staff }) => staffHandlers.file(staff!),
   'GET /staff/live': () => staffHandlers.live(),
   'POST /staff/push': ({ staff }) => staffHandlers.push(staff!),
   'POST /staff/push/remove': ({ staff }) => staffHandlers.pushRemove(staff!)

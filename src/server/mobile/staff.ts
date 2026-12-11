@@ -4,7 +4,7 @@ import { applyCheck, moneyAllowed, standing, type CheckReply, type MoneyDecision
 import { call, clearCache, dbMessage } from '../db';
 import { allowed, door, hubPost, newToken, sha256, STAFF_ROLES, type Staff, type StaffRole } from '../session';
 import { ALLOWED, MONEY_ACTIONS, prepareFields } from '../staff-allowed';
-import { FILE_ACTIONS, MAX_ACT_FILE_BYTES, readAct, readActForm, readStaffPath, readTrade } from '@/features/mobile/contract';
+import { FILE_ACTIONS, MAX_ACT_FILE_BYTES, readAct, readActForm, readStaffFile, readStaffPath, readTrade } from '@/features/mobile/contract';
 import { workFor, type StaffMe } from '@/features/mobile/desk';
 import { staffNav } from '@/features/staff/nav';
 import { fail, ok } from './answer';
@@ -118,6 +118,16 @@ export const staffHandlers = {
     try { await door(c.staff, kind!, action, fixed.p); if (action === 'store_set') clearCache('tenant_map'); }
     catch (e) { return fail('refused', dbMessage(e), (e as { code?: string })?.code === '42501' ? 403 : 422); }
     return ok({ message: 'Saved.' });
+  },
+  // A file a staff page links to: the same function the site's route calls (src/server/staff-files.ts), the same role checks.
+  // The bytes come back as they are; a refusal comes back as the usual JSON answer.
+  file: async (c: StaffCtx) => {
+    const r = readStaffFile(c.url.searchParams);
+    if (!r) return fail('bad_request', 'That file is not available in the app this way.', 400);
+    const res = await (await import('../staff-files')).STAFF_FILES[r.name]!(c.staff, r.query);
+    if (res.ok) return res;
+    const words = (await res.text().catch(() => '')).slice(0, 200);
+    return res.status === 404 ? fail('not_found', 'This file was not found.', 404) : fail('refused', words || 'This file could not be made. Try again.', res.status === 400 ? 400 : 422);
   },
   live: async () => ok(await call('live_versions')),
   push: async (c: StaffCtx) => {

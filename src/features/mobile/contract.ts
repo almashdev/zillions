@@ -97,6 +97,7 @@ export const MOBILE_ROUTES: readonly MobileRoute[] = [
   { method: 'GET', path: '/staff/me', auth: 'staff', perMinute: 120, what: 'The staff member, their menu and what the hub check allows' },
   { method: 'GET', path: '/staff/desk', auth: 'staff', perMinute: 240, what: 'One staff page as a desk: ?path=/staff/orders' },
   { method: 'POST', path: '/staff/act', auth: 'staff', perMinute: 90, what: 'One staff action through the door (the same names as the site)' },
+  { method: 'GET', path: '/staff/file', auth: 'staff', perMinute: 30, what: 'A file a staff page links to, as bytes: ?name=money_export&month=... (the same bytes as the site route)' },
   { method: 'GET', path: '/staff/live', auth: 'staff', perMinute: 120, what: 'The versions of the live topics' },
   { method: 'POST', path: '/staff/push', auth: 'staff', perMinute: 20, what: 'Register this phone for staff alerts' },
   { method: 'POST', path: '/staff/push/remove', auth: 'staff', perMinute: 20, what: 'Stop staff alerts on this phone' },
@@ -172,6 +173,22 @@ export function readStaffPath(v: unknown): { path: string; segs: string[]; query
   return { path: p, segs: p.split('/').filter(Boolean).slice(1), query };
 }
 
+/** The files a staff desk link may ask for (GET /staff/file?name=). Each is served by the function of the same name in src/server/staff-files.ts. */
+export const STAFF_FILE_NAMES: readonly string[] = ['money_export', 'money_pdf', 'model_excel', 'accounting_export', 'order_invoice', 'dispute_kit', 'company_document_file', 'order_document', 'qc_photo', 'claim_photo', 'design'];
+/** The name and the query of a file request: a known name, at most 6 short plain parts. Anything else is null. */
+export function readStaffFile(sp: URLSearchParams): { name: string; query: Record<string, string> } | null {
+  const name = sp.get('name') ?? '';
+  if (!STAFF_FILE_NAMES.includes(name)) return null;
+  const query: Record<string, string> = Object.create(null) as Record<string, string>;
+  let n = 0;
+  for (const [k, v] of sp) {
+    if (k === 'name') continue;
+    if (!/^[a-z][a-z_]{0,20}$/.test(k) || k === '__proto__' || v.length > 200 || ++n > 6) return null;
+    query[k] = v;
+  }
+  return { name, query: { ...query } };
+}
+
 export interface ActBody { path: string; action: string; fields: Record<string, string> }
 /** A staff action: the name, and text fields only (each at most 100,000 characters in all, as the site's form). */
 export function readAct(b: unknown): { ok: true; a: ActBody } | { ok: false; message: string } {
@@ -194,8 +211,8 @@ export function readAct(b: unknown): { ok: true; a: ActBody } | { ok: false; mes
 
 /** The biggest file the act route takes (a proof is 25 MB at most on the site); the request body may carry a little more for its fields. */
 export const MAX_ACT_FILE_BYTES = 25 * 1024 * 1024;
-/** The two actions that carry a picked file. Every other action is JSON text only. */
-export const FILE_ACTIONS: ReadonlySet<string> = new Set(['proof_upload', 'payout_file_import']);
+/** The actions that carry a picked file (a proof, the payout report, a company document, an investor library PDF). Every other action is JSON text only. */
+export const FILE_ACTIONS: ReadonlySet<string> = new Set(['proof_upload', 'payout_file_import', 'company_document_add', 'investor_admin']);
 /** A picked file sent as multipart form data to POST /staff/act: text parts are read as readAct reads JSON fields, the part named `file` is the file. */
 export function readActForm(form: FormData): { ok: true; a: ActBody; file: File | null } | { ok: false; message: string } {
   const fields: Record<string, string> = {};

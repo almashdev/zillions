@@ -2,7 +2,7 @@ import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import { join } from 'node:path';
-import { actFields, deskAddress, fileOf, matches, missing, packFile, pickedOf, type DAct } from './desk.ts';
+import { actFields, deskAddress, fileAddress, fileNameFrom, fileOf, matches, missing, packFile, pickedOf, type DAct } from './desk.ts';
 
 const between = (f: string) => { const s = readFileSync(join(import.meta.dirname, f), 'utf8'); return s.slice(s.indexOf('// desk-types:begin'), s.indexOf('// desk-types:end')); };
 
@@ -39,4 +39,16 @@ test('a picked file travels as the file part, never as a text field', () => {
   assert.deepEqual(missing(a.inputs!, { file: '' }), ['Proof']);
   assert.equal(pickedOf('not json'), null);
   assert.equal(fileOf(a, {}), null);
+});
+
+test('a file link becomes a /staff/file address with the name first, and the token is never in it', () => {
+  assert.equal(fileAddress('money_export', { month: '2026-11-01', what: 'expenses' }), '/staff/file?name=money_export&month=2026-11-01&what=expenses');
+  assert.equal(fileAddress('model_excel'), '/staff/file?name=model_excel');
+  assert.ok(!/token|authorization/i.test(fileAddress('design', { key: 'designs/2026/11/a.png' })));
+});
+test('a download is saved under the server file name, or the link label with its type', () => {
+  assert.equal(fileNameFrom({ 'Content-Disposition': 'attachment; filename="zillions-statement-2026-11.pdf"' }, 'Statement PDF'), 'zillions-statement-2026-11.pdf');
+  assert.equal(fileNameFrom({ 'content-type': 'application/pdf' }, 'Invoice PDF Z-1'), 'Invoice-PDF-Z-1.pdf');
+  assert.equal(fileNameFrom({ 'content-disposition': 'attachment; filename="../../x.csv"' }, 'x'), 'x.csv');
+  assert.equal(fileNameFrom({}, '///'), 'file');
 });
