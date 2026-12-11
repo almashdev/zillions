@@ -2,7 +2,9 @@ import 'server-only';
 import type { Desk } from '@/features/mobile/desk';
 import type { readStaffPath } from '@/features/mobile/contract';
 import type { Staff } from '../../session';
-import type { Builder } from './kit';
+import { closed, type Builder } from './kit';
+
+import { adminHome, audit, companyDocuments, deckPage, academySetup, investorsAdmin, ops, adminPayouts, rewards, selfHealing, seo, settings, staffAccess, terms } from './admin';
 import { today } from './today';
 import { alerts } from './alerts';
 import { chat, bugReports, guides, academy, academySection, noAccess } from './misc';
@@ -32,7 +34,12 @@ export const DESKS: ReadonlyArray<{ pattern: string; build: Builder }> = [
   { pattern: '/staff/print-shops', build: printShops }, { pattern: '/staff/print-shops/:id', build: printShop }, { pattern: '/staff/print-shops/:id/statements/:sid', build: shopStatement },
   { pattern: '/staff/invoices', build: invoices }, { pattern: '/staff/payouts', build: payouts }, { pattern: '/staff/stores', build: stores }, { pattern: '/staff/blanks', build: blanks },
   { pattern: '/staff/social', build: social }, { pattern: '/staff/listings', build: listings }, { pattern: '/staff/evidence', build: evidence },
-  { pattern: '/staff/data-checks', build: dataChecks }, { pattern: '/staff/reports', build: reports }, { pattern: '/staff/visitors', build: visitors }
+  { pattern: '/staff/data-checks', build: dataChecks }, { pattern: '/staff/reports', build: reports }, { pattern: '/staff/visitors', build: visitors },
+  // the Admin pages (src/app/admin/**/page.tsx), for the Admin role only (see buildDesk)
+  { pattern: '/admin', build: adminHome }, { pattern: '/admin/academy', build: academySetup }, { pattern: '/admin/audit', build: audit }, { pattern: '/admin/company-documents', build: companyDocuments },
+  { pattern: '/admin/deck', build: deckPage }, { pattern: '/admin/investors', build: investorsAdmin }, { pattern: '/admin/ops', build: ops }, { pattern: '/admin/payouts', build: adminPayouts },
+  { pattern: '/admin/rewards', build: rewards }, { pattern: '/admin/self-healing', build: selfHealing }, { pattern: '/admin/seo', build: seo }, { pattern: '/admin/settings', build: settings },
+  { pattern: '/admin/staff-access', build: staffAccess }, { pattern: '/admin/terms', build: terms }
 ];
 
 function match(pattern: string, segs: string[], area: string): string[] | null {
@@ -48,9 +55,11 @@ function match(pattern: string, segs: string[], area: string): string[] | null {
 }
 
 export async function buildDesk(staff: Staff, p: NonNullable<ReturnType<typeof readStaffPath>>): Promise<Desk | null> {
+  const area = p.path.split('/')[1]!;
   for (const d of DESKS) {
-    const ids = match(d.pattern, p.segs, p.path.split('/')[1]!);
-    if (ids) return d.build({ staff, segs: ids, query: p.query, path: p.path });
+    const ids = match(d.pattern, p.segs, area);
+    // the site's admin layout sends every other role to /staff: here they get the closed page (the database refuses them too)
+    if (ids) return area === 'admin' && staff.role !== 'admin' ? closed(p.path, 'Admin') : d.build({ staff, segs: ids, query: p.query, path: p.path });
   }
   return null;
 }

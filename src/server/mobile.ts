@@ -102,6 +102,7 @@ const HANDLERS: Record<string, Handler> = {
   ...COMMERCE_HANDLERS,
   // staff: src/server/mobile/staff.ts (the token is a staff token, never a customer token)
   'POST /staff/auth/trade': ({ req }) => staffHandlers.trade({ req }),
+  'POST /staff/restore': ({ req, token }) => staffHandlers.restore(req, token),
   'POST /staff/auth/sign-out': ({ staff }) => staffHandlers.signOut(staff!),
   'GET /staff/me': ({ staff }) => staffHandlers.me(staff!),
   'GET /staff/desk': ({ staff }) => staffHandlers.desk(staff!),
@@ -128,7 +129,11 @@ export async function handleMobile(req: Request, segments: string[]): Promise<Re
   const investor = token && isInvestor ? await investorMe(investorDeps(), token) : null;
   if (isInvestor && !investor) return fail('auth', 'Sign in again to continue.', 401);
   const staff = token && isStaff ? await staffFromToken(token) : null;
-  if (isStaff && !staff) return fail('auth', 'Sign in again to continue.', 401);
+  if (isStaff && !staff) {
+    // a paused person keeps their token only to ask for access back (POST /staff/restore): the app shows that screen
+    if (token && (await call<boolean>('staff_app_paused', sha256(token)).catch(() => false))) return fail('suspended', 'Your access is paused. Ask for it back.', 403);
+    return fail('auth', 'Sign in again to continue.', 401);
+  }
   // one limit per operation, not per request: per customer when signed in, else per address (checklist 5)
   const who = me?.id ?? investor?.id ?? staff?.staff.id;
   const limited = who ? await call<boolean>('rate_check', `m:${key(m.route)}:${who}`, m.route.perMinute, '1 minute').catch(() => false) : await allowed(`m:${key(m.route)}`, m.route.perMinute);

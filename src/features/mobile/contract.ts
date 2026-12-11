@@ -92,6 +92,7 @@ export const MOBILE_ROUTES: readonly MobileRoute[] = [
   { method: 'GET', path: '/investor/statement', auth: 'public', perMinute: 10, what: 'A yearly statement PDF: ?token=&year=' },
   // staff (REQ-094): the code from /staff/app-link on the site becomes an app staff token; every other call needs it
   { method: 'POST', path: '/staff/auth/trade', auth: 'public', perMinute: 10, what: 'The one-time code from /staff/app-link to an app staff token' },
+  { method: 'POST', path: '/staff/restore', auth: 'public', perMinute: 5, what: 'A paused staff member asks for access back (the app staff token proves who asks)' },
   { method: 'POST', path: '/staff/auth/sign-out', auth: 'staff', perMinute: 30, what: 'Ends this staff token' },
   { method: 'GET', path: '/staff/me', auth: 'staff', perMinute: 120, what: 'The staff member, their menu and what the hub check allows' },
   { method: 'GET', path: '/staff/desk', auth: 'staff', perMinute: 240, what: 'One staff page as a desk: ?path=/staff/orders' },
@@ -160,11 +161,12 @@ export function readTrade(b: unknown): { ok: true; code: string; device: string;
   return { ok: true, code, device: device || 'Phone', platform: o.platform === 'android' ? 'android' : 'ios' };
 }
 
-/** A staff page address in the app: /staff, /staff/orders/<id>, with a short query. Anything else is null (no path tricks, no other area). */
+/** A staff page address in the app: /staff, /staff/orders/<id>, or an Admin page /admin/audit, with a short query. Anything else is null (no path tricks, no other area).
+ *  Only an Admin is shown an /admin page: the desk router answers every other role the closed page. */
 export function readStaffPath(v: unknown): { path: string; segs: string[]; query: URLSearchParams } | null {
   if (typeof v !== 'string' || v.length > 300) return null;
   const [p, q = ''] = v.split('?', 2) as [string, string?];
-  if (!/^\/staff(\/[A-Za-z0-9._-]{1,120}){0,4}$/.test(p) || p.includes('..')) return null;
+  if (!/^\/(staff|admin)(\/[A-Za-z0-9._-]{1,120}){0,4}$/.test(p) || p.includes('..')) return null;
   const query = new URLSearchParams(q);
   if ([...query].some(([k, x]) => k.length > 40 || x.length > 120)) return null;
   return { path: p, segs: p.split('/').filter(Boolean).slice(1), query };
@@ -218,4 +220,4 @@ export function notifyFields(n: NotifyBody): Record<string, string> {
 }
 
 /** Every answer is JSON with this shape: ok, then data or the words to show. */
-export type MobileAnswer<T> = { ok: true; data: T } | { ok: false; error: string; code: 'auth' | 'not_found' | 'refused' | 'rate' | 'bad_request' | 'update_app' | 'step_up' };
+export type MobileAnswer<T> = { ok: true; data: T } | { ok: false; error: string; code: 'auth' | 'not_found' | 'refused' | 'rate' | 'bad_request' | 'update_app' | 'step_up' | 'suspended' };

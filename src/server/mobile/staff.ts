@@ -2,7 +2,7 @@ import 'server-only';
 import { randomBytes } from 'node:crypto';
 import { applyCheck, moneyAllowed, standing, type CheckReply, type MoneyDecision, type StaffSession } from '@almash/kit/sso';
 import { call, clearCache, dbMessage } from '../db';
-import { door, hubPost, newToken, sha256, STAFF_ROLES, type Staff, type StaffRole } from '../session';
+import { allowed, door, hubPost, newToken, sha256, STAFF_ROLES, type Staff, type StaffRole } from '../session';
 import { ALLOWED, MONEY_ACTIONS, prepareFields } from '../staff-allowed';
 import { readAct, readStaffPath, readTrade } from '@/features/mobile/contract';
 import { workFor, type StaffMe } from '@/features/mobile/desk';
@@ -61,8 +61,18 @@ async function trade({ req }: { req: Request }): Promise<Response> {
   return ok({ token, expires_in_hours: 12, staff: { id: t.staff_id, name: t.name, role: t.role } });
 }
 
+/** A paused staff member asks for access back (the site's /staff-restore, askRestore in src/server/r48-actions.ts): the app staff token names who asks. */
+async function restore(req: Request, token: string | null): Promise<Response> {
+  if (!token) return fail('auth', 'Sign in first, so we know who is asking.', 401);
+  const b = (await req.json().catch(() => null)) as { note?: unknown } | null;
+  if (!(await allowed('staff_restore', 5, '1 hour'))) return fail('rate', 'Your request was sent. An Admin will answer.', 429);
+  try { await call('staff_app_restore_ask', sha256(token), String(b?.note ?? '').slice(0, 2000)); }
+  catch (e) { return fail('refused', dbMessage(e), 422); }
+  return ok({ message: 'Sent. An Admin will restore your access and you get an email.' });
+}
+
 export const staffHandlers = {
-  trade,
+  trade, restore,
   signOut: async (c: StaffCtx) => { await call('staff_app_token_end', sha256(c.token)); return ok({}); },
   me: async (c: StaffCtx) => {
     const nav = staffNav(c.staff.role).filter(([p]) => p.startsWith('/staff')).map(([path, label]) => ({ path, label }));

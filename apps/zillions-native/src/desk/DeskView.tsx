@@ -7,10 +7,13 @@ import { space, type } from '../theme';
 import { useGo } from '../nav';
 import { staffApi, startStaffSignIn, useStaffState } from '../staff-session';
 import { BlockView } from './Blocks';
+import { StaffRestore } from '../screens/StaffRestore';
 import { Text } from 'react-native';
 
 /** Signed out: the one button starts the site's two-step sign-in in the phone's browser, which returns here. */
 export function StaffSignIn() {
+  const { paused } = useStaffState();
+  if (paused) return <StaffRestore />;   // a paused person is sent to ask for access back (the site's /staff-restore)
   return (
     <Screen>
       <H1>Zillions staff</H1>

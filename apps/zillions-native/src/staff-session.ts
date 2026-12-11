@@ -4,7 +4,7 @@ import * as SecureStore from 'expo-secure-store';
 import Constants from 'expo-constants';
 import { createStaffApi } from './api';
 import { platform, SITE, unlock } from './session';
-import { onStaff, setStaffMe, staffMe } from './staff-state';
+import { onStaff, setStaffMe, setStaffPaused, staffMe, staffPaused } from './staff-state';
 import type { StaffMe } from './desk';
 
 // The staff token lives in the Keychain or Keystore only, apart from the customer token, readable only while the phone
@@ -27,8 +27,9 @@ export async function loadStaff(): Promise<StaffMe | null> {
   if (!(await getStaffToken())) { setStaffMe(null); return null; }
   if (!staffMe() && !(await unlock())) return null;
   const r = await staffApi.me();
-  if (r.ok) { setStaffMe(r.data); return r.data; }
-  if (r.code === 'auth') { await setStaffToken(null); setStaffMe(null); }
+  if (r.ok) { setStaffPaused(false); setStaffMe(r.data); return r.data; }
+  if (r.code === 'suspended') { setStaffMe(null); setStaffPaused(true); return null; }
+  if (r.code === 'auth') { await setStaffToken(null); setStaffMe(null); setStaffPaused(false); }
   return staffMe();
 }
 
@@ -44,14 +45,16 @@ export async function finishStaffSignIn(code: string, device: string): Promise<{
 export async function staffSignOut(): Promise<void> {
   await staffApi.signOut().catch(() => {});
   await setStaffToken(null);
+  setStaffPaused(false);
   setStaffMe(null);
 }
 
 /** The signed-in staff member (null while loading or signed out), and whether the stored token has been read yet. */
-export function useStaffState(): { me: StaffMe | null; ready: boolean } {
+export function useStaffState(): { me: StaffMe | null; ready: boolean; paused: boolean } {
   const [me, set] = useState<StaffMe | null>(staffMe());
+  const [paused, setPaused] = useState(staffPaused());
   const [ready, setReady] = useState(false);
-  useEffect(() => { const off = onStaff(set); void loadStaff().finally(() => setReady(true)); return off; }, []);
-  return { me, ready };
+  useEffect(() => { const off = onStaff((m) => { set(m); setPaused(staffPaused()); }); void loadStaff().finally(() => setReady(true)); return off; }, []);
+  return { me, ready, paused };
 }
 export const useStaff = (): StaffMe | null => useStaffState().me;

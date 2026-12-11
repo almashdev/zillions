@@ -2,7 +2,7 @@
 // Native import, so it runs under node --test. The token is passed in; storage is session.ts's job.
 
 export const API_VERSION = 1;
-export type ApiError = { ok: false; error: string; code: 'auth' | 'not_found' | 'refused' | 'rate' | 'bad_request' | 'update_app' | 'step_up' | 'offline' };
+export type ApiError = { ok: false; error: string; code: 'auth' | 'not_found' | 'refused' | 'rate' | 'bad_request' | 'update_app' | 'step_up' | 'suspended' | 'offline' };
 export type Answer<T> = { ok: true; data: T } | ApiError;
 
 export interface Terms { audience: 'customer' | 'shop'; version: number; summary: string; url: string; published: string }
@@ -74,6 +74,7 @@ export function createStaffApi(base: string, build: number, getToken: () => Prom
     desk: (path: string) => call<Desk>('GET', `/staff/desk?path=${encodeURIComponent(path)}`),
     act: (path: string, action: string, fields: Record<string, string>) => call<{ message: string; path?: string; url?: string }>('POST', '/staff/act', { path, action, fields }),
     live: () => call<Record<string, number>>('GET', '/staff/live'),
+    restore: (note: string) => call<{ message: string }>('POST', '/staff/restore', { note }),
     pushRegister: (token: string, platform: 'ios' | 'android', device: string) => call<{ id: string }>('POST', '/staff/push', { token, platform, device }),
     pushRemove: (token: string | null) => call<{ n: number }>('POST', '/staff/push/remove', { token })
   };

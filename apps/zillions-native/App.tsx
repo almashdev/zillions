@@ -19,6 +19,7 @@ import { onInvestor, setInvestorIn } from './src/investor-state';
 import { getInvestorToken } from './src/portal-session';
 import { SignIn } from './src/screens/SignIn';
 import { useStaff } from './src/staff-session';
+import { staffRoles } from './src/staff-state';
 
 type Stack = { Main: undefined; Route: { address: string } };
 const S = createNativeStackNavigator<Stack>();
@@ -44,7 +45,7 @@ function SignedOutAccount() {
 function Main({ signedIn, roles }: { signedIn: boolean; roles: string[] }) {
   const portals: Portal[] = PORTALS.map((p) => (p.role === 'customer' && !signedIn ? { ...p, tabs: [{ id: 'in', label: 'Sign in', render: () => <SignedOutAccount /> }] } : p));
   const staff = useStaff();
-  return <PortalShell portals={portals} roles={[...roles, ...(staff ? ['staff'] : [])]} />;
+  return <PortalShell portals={portals} roles={[...roles, ...staffRoles(staff)]} />;
 }
 
 function Root() {

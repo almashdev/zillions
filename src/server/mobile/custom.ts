@@ -4,6 +4,7 @@ import { call } from '../db';
 import { env } from '../env';
 import { door, type Staff } from '../session';
 import { quotePayload } from '../quote-payload';
+import { ADMIN_CUSTOM } from './admin-custom';
 
 // Staff actions that are not one door call on the site: the same server code the site's own forms run, reached from the
 // app. A handler answers the words to show, and where to go next (path) or what to open (url, the shared phone line).
@@ -13,6 +14,7 @@ export type Custom = (staff: Staff, f: Record<string, string>) => Promise<Custom
 const toCents = (v: string) => Math.round(Number(String(v ?? '').replace(/[$,\s]/g, '')) * 100);
 
 export const CUSTOM: Record<string, Custom> = {
+  ...ADMIN_CUSTOM,
   // QuoteForm: lines typed in dollars become the cents the door reads (src/features/quotes/QuoteForm.tsx, src/server/quote-payload.ts)
   async quote_save(staff, f) {
     let rows: Array<Record<string, string>> = [];

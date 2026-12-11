@@ -28,7 +28,7 @@ describe('mobile API v1 contract', () => {
   test('only the sign-in steps and meta are public, and they are limited tighter than reads', () => {
     // the e-sign link and the investor's private page are keyed by their link token, as on the site
     const PUBLIC = ['/meta', '/screen', '/auth/link', '/auth/verify', '/sign', '/sign/proof', '/sign/changes', '/investor/link', '/investor/verify', '/investor/page', '/investor/calc', '/investor/statement'];
-    for (const r of MOBILE_ROUTES) expect(r.auth, r.path).toBe(PUBLIC.includes(r.path) || r.path === '/staff/auth/trade' || COMMERCE_ROUTES.includes(r) ? 'public' : r.path.startsWith('/staff/') ? 'staff' : r.path.startsWith('/investor/') ? 'investor' : 'customer');
+    for (const r of MOBILE_ROUTES) expect(r.auth, r.path).toBe(PUBLIC.includes(r.path) || r.path === '/staff/auth/trade' || r.path === '/staff/restore' || COMMERCE_ROUTES.includes(r) ? 'public' : r.path.startsWith('/staff/') ? 'staff' : r.path.startsWith('/investor/') ? 'investor' : 'customer');
     expect(MOBILE_ROUTES.find((r) => r.path === '/auth/link')!.perMinute).toBeLessThanOrEqual(5);
     expect(MOBILE_ROUTES.find((r) => r.path === '/auth/verify')!.perMinute).toBeLessThanOrEqual(10);
     for (const p of ['/investor/link', '/investor/verify', '/sign', '/sign/changes']) expect(MOBILE_ROUTES.find((r) => r.path === p && r.method === 'POST')!.perMinute, p).toBeLessThanOrEqual(10);
@@ -68,7 +68,9 @@ describe('mobile API v1 contract', () => {
 
   test('the staff trade limit is as tight as the customer sign-in, and every other staff call needs a staff token', () => {
     expect(MOBILE_ROUTES.find((r) => r.path === '/staff/auth/trade')!.perMinute).toBeLessThanOrEqual(10);
-    expect(MOBILE_ROUTES.filter((r) => r.path.startsWith('/staff/') && r.path !== '/staff/auth/trade').every((r) => r.auth === 'staff')).toBe(true);
+    expect(MOBILE_ROUTES.filter((r) => r.path.startsWith('/staff/') && r.path !== '/staff/auth/trade' && r.path !== '/staff/restore').every((r) => r.auth === 'staff')).toBe(true);
+    // a paused person has no standing token: the handler reads the token itself, and the database names who it was issued to
+    expect(MOBILE_ROUTES.find((r) => r.path === '/staff/restore')!.perMinute).toBeLessThanOrEqual(5);
   });
 
   test('the app code is exactly 43 base64url characters; the device name is cleaned', () => {
@@ -78,8 +80,10 @@ describe('mobile API v1 contract', () => {
 
   test('a staff page address stays inside /staff with plain segments', () => {
     expect(readStaffPath('/staff')).toMatchObject({ path: '/staff', segs: [] });
+    expect(readStaffPath('/admin/audit?actor=x')).toMatchObject({ path: '/admin/audit', segs: ['audit'] });
+    expect(readStaffPath('/admin')).toMatchObject({ path: '/admin', segs: [] });
     expect(readStaffPath('/staff/orders/abc-1?status=paid')).toMatchObject({ path: '/staff/orders/abc-1', segs: ['orders', 'abc-1'] });
-    for (const bad of ['/admin/audit', '/staffx', '/staff/../admin', '/staff//orders', '/staff/a/b/c/d/e', 'https://evil.test/staff', `/staff/${'a'.repeat(121)}`, '/staff/orders?q=' + 'a'.repeat(121), 7, null]) expect(readStaffPath(bad), String(bad)).toBeNull();
+    for (const bad of ['/administrator', '/adminx/audit', '/admin/../staff', '/staffx', '/staff/../admin', '/staff//orders', '/staff/a/b/c/d/e', 'https://evil.test/staff', `/staff/${'a'.repeat(121)}`, '/staff/orders?q=' + 'a'.repeat(121), 7, null]) expect(readStaffPath(bad), String(bad)).toBeNull();
   });
 
   test('a staff action takes a plain name and text fields only, with no prototype keys', () => {

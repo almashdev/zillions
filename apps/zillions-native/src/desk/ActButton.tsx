@@ -1,5 +1,5 @@
 import { useState } from 'react';
-import { Alert, View } from 'react-native';
+import { Alert, Linking, View } from 'react-native';
 import { actFields, missing, type DAct } from '../desk';
 import { Button, Note, Sheet, success } from '../ui';
 import { staffApi, startStaffSignIn } from '../staff-session';
@@ -17,6 +17,7 @@ export function ActButton({ act, path, onDone }: { act: DAct; path: string; onDo
     setBusy(false);
     if (!r.ok) { setErr(r.error); setStepUp(r.code === 'step_up'); return; }
     success(); setOpen(false); setVals({}); onDone(act.done ?? r.data.message);
+    if (r.data.url) Linking.openURL(r.data.url).catch(() => {});   // the phone's browser or phone app, never a web view
   }
   const press = () => {
     if (act.inputs?.length) { setOpen(true); return; }
