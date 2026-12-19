@@ -48,15 +48,10 @@ Staff emails to an Admin come in one daily email at 07:00, except the kinds set 
 
 Each crash of the site makes one To do per error (it counts the pages and times). It closes by itself after 24 hours with no new report.
 
-### Search
+## Reply channels {#reply-channels}
+> blurb: Each way customers write to us, and who waits too long.
 
-**Search** shows what Google shows and what people click, read once a day.
-
-1. Press **Connect Google Search Console** and choose the Google account that owns the zillions.ink property. Leave the Search Console box ticked.
-2. The first figures arrive within a day. **Pages worth rewriting** lists pages close to page one, or shown often and rarely clicked.
-3. **Disconnect** removes the connection and the stored token.
-
-Published posts and changed products are announced to Bing and the other IndexNow search engines within 10 minutes.
+**Reply channels** lists each way customers write to us (now the live chat). For each one it shows when the last message came in, when the last reply went out, who answered this week (code, the assistant or a person) and how many messages waited past the window. A message with no reply in 10 minutes also opens a To do for Admins. Answer the visitor, and the row is good again.
 
 ## Emergency sign-in {#break-glass}
 Staff sign in through the Almash hub. If the hub cannot be reached, one administrator can still get in with the break-glass account. It is off until someone sets it up on the server.
