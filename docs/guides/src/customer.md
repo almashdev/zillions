@@ -26,6 +26,8 @@ sort: 10
 4. To go ahead, tell us where to ship and press **Approve and pay**. Shipping and tax are added for your province, then you pay on the secure page.
 5. Not for you? Press **Decline this quote** and tell us what would have made it work.
 
+> Tip: An Apple Hide My Email address may not get our messages. Use your real email address so your quote and proof reach you.
+
 ## Approve your proof {#proof}
 > blurb: Check the artwork before we print.
 

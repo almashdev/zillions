@@ -7,6 +7,7 @@ import { Loaded, longDay, Msg, Pull, useAct, useLoad } from '../portal-ui';
 import { useCallback } from 'react';
 import { Button, Card, Field, H1, H2, Note, P } from '../ui';
 import { space } from '../theme';
+import { APPLE_RELAY_NOTE, isAppleRelay } from '@almash/kit/forms/apple-relay';
 import { NotMember } from './ShopHome';
 
 const BACK: Record<string, [boolean, string]> = { paid: [true, 'Thanks. Your own domain switches on as soon as the payment is confirmed, usually within a minute.'], cancelled: [false, 'No payment was taken. Your store stays at its free address.'], unavailable: [false, 'Card payments are not open yet. Try again soon, or write to us.'] };
@@ -59,6 +60,7 @@ export function ShopStore({ q_domain, q_why }: { q_domain?: string; q_why?: stri
                   <Button kind="quiet" title={logo ? 'Choose another logo' : 'Choose a logo'} onPress={async () => { const x = await takePhoto({ library: true }); setPic(x.problem); if (x.upload) setLogo(x.upload); }} />
                   <Field label={`Your markup over our price, in percent (0 to ${r.defaults.markup_max_pct})`} value={v.markup_pct} onChangeText={set('markup_pct')} keyboardType="decimal-pad" />
                   <Field label="Customer email for your store" value={v.contact_email} onChangeText={set('contact_email')} keyboardType="email-address" autoCapitalize="none" />
+                  {isAppleRelay(v.contact_email) ? <Note kind="warn">{APPLE_RELAY_NOTE}</Note> : null}
                   <Field label="Customer phone (optional)" value={v.contact_phone} onChangeText={set('contact_phone')} keyboardType="phone-pad" />
                   <Field label="Your own domain (optional, like shop.yourname.com)" value={v.custom_domain} onChangeText={set('custom_domain')} autoCapitalize="none" />
                   <Msg m={act.msg} />

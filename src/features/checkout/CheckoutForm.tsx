@@ -1,5 +1,6 @@
 "use client";
 
+import { AppleRelayNote } from "@almash/kit/forms/relay-note"
 import Link from "next/link";
 import { useEffect, useState } from "react";
 import { useCartStore } from "@/lib/cart/cartStore";
@@ -77,7 +78,7 @@ export function CheckoutForm({ provinces }: { provinces: Array<{ code: string; n
         <h2 className="text-2xl">Contact</h2>
         <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
           <label className="block"><span className="block label-red mb-1.5">Full name</span><input className={field} name="name" autoComplete="name" value={f.name} onChange={set("name")} /></label>
-          <label className="block"><span className="block label-red mb-1.5">Email</span><input className={field} name="email" type="email" autoComplete="email" value={f.email} onChange={set("email")} /></label>
+          <label className="block"><span className="block label-red mb-1.5">Email</span><input id="rl-checkoutform" className={field} name="email" type="email" autoComplete="email" value={f.email} onChange={set("email")} /></label><AppleRelayNote inputId="rl-checkoutform" className="font-body text-xs text-brand-grey-dark" />
         </div>
         <label className="block"><span className="block label-red mb-1.5">Phone (optional)</span><input className={field} name="phone" type="tel" autoComplete="tel" value={f.phone} onChange={set("phone")} /></label>
         <h2 className="text-2xl mt-4">Ship to</h2>

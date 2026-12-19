@@ -1,5 +1,6 @@
 "use client";
 
+import { AppleRelayNote } from "@almash/kit/forms/relay-note"
 import { useState } from "react";
 import { Problems, type LeadResult } from "@/features/forms/lead";
 
@@ -24,7 +25,7 @@ export function SignInForm({ next }: { next?: string }) {
   return (
     <form noValidate onSubmit={send} className="flex flex-col gap-4">
       <label className="block"><span className="block label-red mb-1.5">Email</span>
-        <input name="email" type="email" autoComplete="email" value={email} onChange={(e) => setEmail(e.target.value)} className="w-full h-11 px-3 border border-brand-grey-dark font-body text-base focus:outline-none focus:border-brand-black" /></label>
+        <input id="rl-signinform" name="email" type="email" autoComplete="email" value={email} onChange={(e) => setEmail(e.target.value)} className="w-full h-11 px-3 border border-brand-grey-dark font-body text-base focus:outline-none focus:border-brand-black" /></label><AppleRelayNote inputId="rl-signinform" className="font-body text-xs text-brand-grey-dark" />
       <Problems result={result} />
       <button data-bm="primary" type="submit" disabled={busy} title={busy ? 'One moment: this is still working.' : undefined} className="h-12 bg-brand-red text-white font-subheading font-semibold uppercase tracking-widest text-sm hover:bg-brand-red-dark disabled:opacity-60">{busy ? "Sending" : "Email me a sign-in link"}</button>
     </form>

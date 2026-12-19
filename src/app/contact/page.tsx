@@ -1,5 +1,6 @@
 "use client";
 
+import { AppleRelayNote } from "@almash/kit/forms/relay-note"
 import { useState } from "react";
 import { StorefrontLayout } from "@/features/layout/StorefrontLayout";
 import { sendLead, Problems, type LeadResult } from "@/features/forms/lead";
@@ -96,7 +97,7 @@ export default function ContactPage() {
                     className="w-full h-11 px-3 border border-brand-grey-dark font-body text-sm focus:outline-none focus:border-brand-black"
                     value={form.email}
                     onChange={(e) => setForm({ ...form, email: e.target.value })}
-                  />
+                  /><AppleRelayNote inputId="contact-email" className="text-sm" />
                 </div>
               </div>
               <div>

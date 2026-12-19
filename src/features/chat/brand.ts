@@ -5,6 +5,7 @@ import { faqItems } from '@/features/site/faq';
 import { PRODUCT_TYPES, METHOD_LABEL } from '@/lib/site-seo';
 import { money, priceAt, shippingFacts, speedDays } from '@/lib/seo-pages';
 import type { PrintMethod } from '@/types/database';
+import { HOLD } from './topics';
 
 // The Zillions live chat assistant (kit chat): what it may say, the tools that read the same pricing the checkout uses,
 // and the lead it can start. It never computes a price itself and never promises a date. A person takes anything else.
@@ -48,6 +49,8 @@ export const zillionsChat: BrandChat = {
     return { cents: [cents(ship.flat), cents(ship.freeFrom)], percents: [] };
   },
   neverSay: ['discount', 'promo code', 'guarantee a delivery date'],
+  // Instant reply (REQ-103): a damage, misprint or payment question reads a fixed answer at once, then a person replies.
+  hold: HOLD,
   tools: { estimate: estimateTool },
   async lead(a) {
     const name = String(a.name ?? '').trim(), email = String(a.email ?? '').trim(), phone = String(a.phone ?? '').trim();

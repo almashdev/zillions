@@ -3,6 +3,7 @@ import { useGo } from '../nav';
 import { shop, useLoad } from '../shop-session';
 import { Done, useSend } from '../shop-ui';
 import { Button, Card, Field, H1, Note, P, Screen } from '../ui';
+import { APPLE_RELAY_NOTE, isAppleRelay } from '@almash/kit/forms/apple-relay';
 
 // The site's /contact: name, email, phone and message; what is missing is listed beside Send and nothing typed is lost.
 export function Contact() {
@@ -24,6 +25,7 @@ export function Contact() {
       <Card>
         <Field label="Name *" value={f.name} onChangeText={set('name')} autoComplete="name" textContentType="name" />
         <Field label="Email *" value={f.email} onChangeText={set('email')} keyboardType="email-address" autoCapitalize="none" autoComplete="email" textContentType="emailAddress" />
+        {isAppleRelay(f.email) ? <Note kind="warn">{APPLE_RELAY_NOTE}</Note> : null}
         <Field label="Phone" value={f.phone} onChangeText={set('phone')} keyboardType="phone-pad" autoComplete="tel" textContentType="telephoneNumber" />
         <Field label="Message *" value={f.message} onChangeText={set('message')} multiline numberOfLines={5} style={{ minHeight: 120, textAlignVertical: 'top' }} placeholder="Tell us what you need..." />
         {send.msg ? <Note kind={send.msg.kind}>{send.msg.text}</Note> : null}

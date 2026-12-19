@@ -3,6 +3,7 @@ import type { EstimateItem, PrintMethod, SpeedTier } from '../shop-api';
 import { cad, shop, useLoad } from '../shop-session';
 import { Choices, Done, Toggles, useSend } from '../shop-ui';
 import { Button, Card, Field, H1, Note, P, Screen, Skeleton } from '../ui';
+import { APPLE_RELAY_NOTE, isAppleRelay } from '@almash/kit/forms/apple-relay';
 
 interface Item { id: string; productType: string; productStyle: string; quantity: number; method: PrintMethod; locations: string[]; colorCount: number; stitchCount: number; threadColors: number; speedTier: SpeedTier; notes: string }
 let seq = 0;
@@ -52,6 +53,7 @@ export function Quote({ q_bundle }: { q_bundle?: string }) {
         <P>Your Info</P>
         <Field label="Name *" value={contact.name} onChangeText={(v) => setContact({ ...contact, name: v })} autoComplete="name" textContentType="name" />
         <Field label="Email *" value={contact.email} onChangeText={(v) => setContact({ ...contact, email: v })} keyboardType="email-address" autoCapitalize="none" autoComplete="email" textContentType="emailAddress" />
+        {isAppleRelay(contact.email) ? <Note kind="warn">{APPLE_RELAY_NOTE}</Note> : null}
         <Field label="Phone" value={contact.phone} onChangeText={(v) => setContact({ ...contact, phone: v })} keyboardType="phone-pad" autoComplete="tel" textContentType="telephoneNumber" />
       </Card>
       {form.busy && !form.data ? <Skeleton rows={4} /> : form.data ? items.map((it, n) => (
