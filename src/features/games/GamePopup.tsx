@@ -1,5 +1,6 @@
 "use client";
 
+import { AppleRelayNote } from "@almash/kit/forms/relay-note"
 import { useEffect, useRef, useState } from "react";
 import { usePathname } from "next/navigation";
 import dynamic from "next/dynamic";
@@ -102,7 +103,7 @@ export function GamePopup() {
           <form noValidate onSubmit={send} className="flex flex-col gap-3">
             <p className="font-body" role="status"><strong>{play.prize?.label}.</strong> Tell us where to send your code. It is valid for {play.valid_days} days and works once.</p>
             <label className="block"><span className="block label-red mb-1">First name</span><input className={input} name="first_name" autoComplete="given-name" value={form.first_name} onChange={(e) => setForm({ ...form, first_name: e.target.value })} /></label>
-            <label className="block"><span className="block label-red mb-1">Email</span><input className={input} name="email" type="email" autoComplete="email" value={form.email} onChange={(e) => setForm({ ...form, email: e.target.value })} /></label>
+            <label className="block"><span className="block label-red mb-1">Email</span><input id="rl-gamepopup" className={input} name="email" type="email" autoComplete="email" value={form.email} onChange={(e) => setForm({ ...form, email: e.target.value })} /></label><AppleRelayNote inputId="rl-gamepopup" className="font-body text-xs text-brand-grey-dark" />
             <label className="block"><span className="block label-red mb-1">Mobile (optional)</span><input className={input} name="phone" type="tel" autoComplete="tel" value={form.phone} onChange={(e) => setForm({ ...form, phone: e.target.value })} /></label>
             <label className="flex gap-2 items-start font-body text-sm"><input type="checkbox" className="mt-1 w-4 h-4" checked={form.marketing} onChange={(e) => setForm({ ...form, marketing: e.target.checked })} /><span>Send me Zillions news and offers by email. I can unsubscribe at any time.</span></label>
             <Problems result={result} />

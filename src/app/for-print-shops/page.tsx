@@ -1,5 +1,6 @@
 "use client";
 
+import { AppleRelayNote } from "@almash/kit/forms/relay-note"
 import Image from "next/image";
 import { useState } from "react";
 import { StorefrontLayout } from "@/features/layout/StorefrontLayout";
@@ -163,7 +164,7 @@ export default function ForPrintShopsPage() {
               <div>
                 <label htmlFor="shop-email" className="block label-red mb-1.5">Email *</label>
                 <input id="shop-email" required type="email" className="w-full h-11 px-3 border border-brand-grey-dark bg-white font-body text-sm focus:outline-none focus:border-brand-black"
-                  value={form.email} onChange={(e) => setForm({ ...form, email: e.target.value })} />
+                  value={form.email} onChange={(e) => setForm({ ...form, email: e.target.value })} /><AppleRelayNote inputId="shop-email" className="font-body text-xs text-brand-grey-dark" />
               </div>
             </div>
 

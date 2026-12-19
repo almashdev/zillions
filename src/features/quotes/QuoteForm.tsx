@@ -1,5 +1,6 @@
 "use client";
 
+import { AppleRelayNote } from "@almash/kit/forms/relay-note"
 import { useActionState, useState } from "react";
 import { saveQuote } from "@/server/quote-actions";
 import type { ActionState } from "@/server/staff-actions";
@@ -31,7 +32,7 @@ export function QuoteForm({ id, lead, initial, defaults, askWho = false }: { id?
         <fieldset className="grid grid-cols-1 sm:grid-cols-3 gap-4 max-w-3xl">
           <legend className="font-subheading text-xs uppercase tracking-widest mb-2">Who the quote is for</legend>
           <label className="font-body text-sm">Name<input className={input} name="customer_name" autoComplete="off" maxLength={120} /></label>
-          <label className="font-body text-sm">Email<input className={input} name="customer_email" type="email" autoComplete="off" maxLength={200} /></label>
+          <label className="font-body text-sm">Email<input id="rl-quoteform" className={input} name="customer_email" type="email" autoComplete="off" maxLength={200} /></label><AppleRelayNote inputId="rl-quoteform" className="font-body text-xs text-brand-grey-dark" />
           <label className="font-body text-sm">Mobile (optional)<input className={input} name="customer_phone" type="tel" autoComplete="off" maxLength={40} /></label>
         </fieldset>
       )}

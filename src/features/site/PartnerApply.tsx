@@ -1,5 +1,6 @@
 "use client";
 
+import { AppleRelayNote } from "@almash/kit/forms/relay-note"
 import { useState } from "react";
 import { sendLead, Problems, type LeadResult } from "@/features/forms/lead";
 
@@ -19,7 +20,7 @@ export function PartnerApply() {
       setSending(false);
     }}>
       <label className="font-body text-sm">Your name<input value={f.name} onChange={set("name")} autoComplete="name" className={input} /></label>
-      <label className="font-body text-sm">Email<input type="email" value={f.email} onChange={set("email")} autoComplete="email" className={input} /></label>
+      <label className="font-body text-sm">Email<input id="rl-partnerapply" type="email" value={f.email} onChange={set("email")} autoComplete="email" className={input} /></label><AppleRelayNote inputId="rl-partnerapply" className="font-body text-xs text-brand-grey-dark" />
       <label className="font-body text-sm">Phone (optional)<input type="tel" value={f.phone} onChange={set("phone")} autoComplete="tel" className={input} /></label>
       <label className="font-body text-sm">Club, school or company (optional)<input value={f.organisation} onChange={set("organisation")} autoComplete="organization" className={input} /></label>
       <label className="font-body text-sm sm:col-span-2">Who would you send to us, and roughly how many people?<textarea value={f.audience} onChange={set("audience")} rows={4} className="w-full px-3 py-2 border border-brand-grey-dark font-body text-base bg-white" /></label>

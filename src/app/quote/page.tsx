@@ -1,5 +1,6 @@
 "use client";
 
+import { AppleRelayNote } from "@almash/kit/forms/relay-note"
 import { useState, useCallback, useEffect } from "react";
 import { useSearchParams } from "next/navigation";
 import { StorefrontLayout } from "@/features/layout/StorefrontLayout";
@@ -317,7 +318,7 @@ export default function QuotePage() {
               <div>
                 <label htmlFor="quote-email" className="block label-red mb-1.5">Email *</label>
                 <input id="quote-email" required type="email" className="w-full h-11 px-3 border border-brand-grey-dark font-body text-sm focus:outline-none focus:border-brand-black"
-                  value={contact.email} onChange={(e) => setContact({ ...contact, email: e.target.value })} />
+                  value={contact.email} onChange={(e) => setContact({ ...contact, email: e.target.value })} /><AppleRelayNote inputId="quote-email" className="font-body text-xs text-brand-grey-dark" />
               </div>
               <div>
                 <label htmlFor="quote-phone" className="block label-red mb-1.5">Phone</label>

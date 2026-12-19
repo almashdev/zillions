@@ -5,6 +5,7 @@ import type { Buyer, Totals } from '../shop-api';
 import { useGo } from '../nav';
 import { Choices, Line, useSend } from '../shop-ui';
 import { Button, Card, Empty, Field, H1, H2, Note, P, Screen, Skeleton } from '../ui';
+import { APPLE_RELAY_NOTE, isAppleRelay } from '@almash/kit/forms/apple-relay';
 
 const EMPTY: Buyer = { name: '', email: '', phone: '', notes: '', promoCode: '', address: { line1: '', line2: '', city: '', province: 'ON', postal_code: '' } };
 let draft: Buyer = EMPTY;   // what was typed is kept while the app is open, so a refusal or a trip back loses nothing
@@ -42,6 +43,7 @@ export function Checkout() {
         <H2>Contact</H2>
         <Field label="Full name" value={b.name} onChangeText={set('name')} autoComplete="name" textContentType="name" />
         <Field label="Email" value={b.email} onChangeText={set('email')} keyboardType="email-address" autoCapitalize="none" autoComplete="email" textContentType="emailAddress" />
+        {isAppleRelay(b.email) ? <Note kind="warn">{APPLE_RELAY_NOTE}</Note> : null}
         <Field label="Phone (optional)" value={b.phone} onChangeText={set('phone')} keyboardType="phone-pad" autoComplete="tel" textContentType="telephoneNumber" />
       </Card>
       <Card>
