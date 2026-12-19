@@ -1,4 +1,5 @@
 import 'server-only';
+import { ago, HEALTH_WORDS, replyHealth, type ReplyChannelRow } from '@almash/kit/reply-watch/model';
 import { crawlerVerdict, healSections, type HealStatus } from '@almash/kit/heal';
 import { scenesText, type AcademyAdminData, type Deck, type DeckUpdate } from '@almash/kit/learn';
 import { deck } from '@/content/deck';
@@ -231,6 +232,19 @@ export const selfHealing: Builder = async ({ staff, path }) => {
       ...(s.crawlers.days.length ? [text(`Googlebot by day: ${s.crawlers.days.map((x) => `${x.day} ${x.hits} visits, ${x.e5xx} errors`).join('; ')}`, true)] : []),
       text('Counted at the server for crawlers verified by their address. Answers Cloudflare served from its cache do not reach the server.', true)] }] : []),
     { t: 'card', title: 'The server', blocks: [s.server.reported_at ? text(`Last report ${at(s.server.reported_at)}: build ${s.server.web_tag ?? 'unknown'}, ${s.server.web_health ?? 'health unknown'}, disk ${s.server.disk_pct ?? '?'}% used, certificate ${s.server.cert_days ?? '?'} days left.`) : text('The heal agent on the server has not reported yet. Server fixes wait until it does.', true), text(s.note, true)] }
+  ] };
+};
+
+// ---- reply channels (REQ-108)
+export const replyChannels: Builder = async ({ path }) => {
+  const rows = await call<ReplyChannelRow[]>('reply_channel_matrix');
+  const now = new Date();
+  return { path, title: 'Reply channels', kicker: 'Admin', up: '/admin', purpose: 'Every message gets a reply within its window. A late one opens a To do.', blocks: [
+    { t: 'list', empty: 'No channel is set up.', rows: rows.map((r) => {
+      const h = replyHealth(r);
+      return row(r.channel, r.label, { badge: { text: HEALTH_WORDS[h], tone: h === 'ok' ? 'ok' : h === 'off' ? 'accent' : 'warn' },
+        detail: [r.missing && !r.connected ? r.missing : '', `Last message in ${ago(r.last_in, now)}, last reply ${ago(r.last_reply, now)}.`, `This week: ${r.code_7d} by code, ${r.assistant_7d} by the assistant, ${r.person_7d} by a person.`, `Waiting over ${r.window_minutes} min: ${r.unanswered}.`].filter(Boolean).join(' ') });
+    }) }
   ] };
 };
 

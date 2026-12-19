@@ -16,6 +16,7 @@
   "/admin/investors": "StaffDesk",
   "/admin/ops": "StaffDesk",
   "/admin/payouts": "StaffDesk",
+  "/admin/reply-channels": "StaffDesk",
   "/admin/rewards": "StaffDesk",
   "/admin/self-healing": "StaffDesk",
   "/admin/seo": "StaffDesk",

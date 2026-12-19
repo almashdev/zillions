@@ -122,7 +122,8 @@ export const JOBS: Job[] = [
   { name: 'daily', dailyAt: '03:30', run: () => call('daily_purge') },
   // reference platform release 50 port (0064): crash To dos with no report for 24 hours close; the Admins' daily email from 07:00
   { name: 'crash_sweep', every: 60, run: () => call('crash_todos_sweep') },
-  { name: 'admin_digest', every: 15, run: () => sendAdminDigests() }
+  { name: 'admin_digest', every: 15, run: () => sendAdminDigests() },
+  { name: 'reply_watch', every: 1, run: () => call('reply_watch') }
 ];
 
 /** The Admin's daily email (kit sql/admin-email-quiet.sql.tmpl): one per Admin with lines waiting, from 07:00 Toronto. */
