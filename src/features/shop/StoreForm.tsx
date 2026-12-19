@@ -1,6 +1,7 @@
 "use client";
 
 import { useActionState } from "react";
+import { AppleRelayNote } from "@almash/kit/forms/relay-note";
 import { shopStoreAction } from "@/server/shop-actions";
 import type { ActionState } from "@/server/staff-actions";
 
@@ -21,7 +22,7 @@ export function StoreForm({ v, isNew, defaultMarkup, maxMarkup, root }: { v: Sto
         <label>Second colour<input type="color" name="secondary" defaultValue={v.brand_colors?.secondary ?? "#0a0a0a"} className="h-11 w-24 border border-brand-grey-dark" /></label>
         <label>Logo (PNG or JPEG, up to 2 MB)<input type="file" name="logo" accept="image/png,image/jpeg" className="mt-1" /></label>
         <label>Your markup over our price, in percent (0 to {maxMarkup})<input name="markup_pct" inputMode="decimal" defaultValue={String(v.markup_pct ?? defaultMarkup)} className={input} /></label>
-        <label>Customer email for your store<input name="contact_email" type="email" defaultValue={v.contact_email ?? ""} className={input} /></label>
+        <label>Customer email for your store<input id="store-email" name="contact_email" type="email" defaultValue={v.contact_email ?? ""} className={input} /><AppleRelayNote inputId="store-email" className="font-body text-xs text-brand-grey-dark" /></label>
         <label>Customer phone (optional)<input name="contact_phone" defaultValue={v.contact_phone ?? ""} className={input} /></label>
         <label className="sm:col-span-2">Your own domain (optional, like shop.yourname.com)<input name="custom_domain" defaultValue={v.custom_domain ?? ""} className={input} /></label>
       </div>

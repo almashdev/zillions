@@ -1,6 +1,7 @@
 "use client";
 
 import { useActionState } from "react";
+import { AppleRelayNote } from "@almash/kit/forms/relay-note";
 import { partnerSaveAction } from "@/server/partner-actions";
 import type { ActionState } from "@/server/staff-actions";
 
@@ -14,7 +15,7 @@ export function PartnerForm({ id, defaults }: { id?: string; defaults?: { name: 
     <form action={run} className="flex flex-wrap items-end gap-3">
       {id && <input type="hidden" name="id" value={id} />}
       <label className="font-body text-sm">Name<br /><input name="name" required={!id} defaultValue={defaults?.name} className={input} maxLength={120} /></label>
-      <label className="font-body text-sm">Email<br /><input name="email" type="email" required={!id} defaultValue={defaults?.email} className={input} /></label>
+      <label className="font-body text-sm">Email<br /><input id="partner-email" name="email" type="email" required={!id} defaultValue={defaults?.email} className={input} /><AppleRelayNote inputId="partner-email" className="font-body text-xs text-brand-grey-dark" /></label>
       {!id && <label className="font-body text-sm">Link code (zillions.ink/r/...)<br /><input name="code" required pattern="[a-z0-9][a-z0-9-]{2,29}" className={input} placeholder="teamgear" /></label>}
       {!id && <label className="font-body text-sm">Kind<br /><select name="kind" className={input}><option value="referral">Referral</option><option value="agency">Agency</option><option value="reseller">Reseller</option><option value="creator">Creator</option></select></label>}
       <label className="font-body text-sm">Commission %<br /><input name="commission_pct" inputMode="decimal" defaultValue={defaults?.commission_pct} placeholder="10" className={`${input} w-24`} /></label>
