@@ -32,12 +32,12 @@ select test.throws('an unknown approval is refused', $$select app.internal_appro
 
 -- Zillions: social posts are decided in the hub; problem reports and held payouts stay in the portal
 -- an earlier suite's monthly plan may already hold today's Instagram slot (the test then failed on some days)
-delete from zil.social_posts where channel = 'instagram' and day = current_date;
-insert into zil.social_posts (month, channel, day, pillar, caption) values (date_trunc('month', now())::date, 'instagram', current_date, 'Hub check', 'Merch that ships in days, not weeks.');
+delete from app.social_plan_post where channel = 'instagram' and day = current_date;
+insert into app.social_plan_post (month, channel, day, pillar, format, caption) values (date_trunc('month', current_date)::date, 'instagram', current_date, 'Hub check', 'photo', 'Merch that ships in days, not weeks.');
 select test.ok('a draft post waits for approval', exists (select 1 from jsonb_array_elements(app.internal_approvals()) a where a ->> 'kind' = 'social_post' and a ->> 'decide' = 'hub'));
-select test.throws('a decline needs a reason', $$select app.internal_approval_decide(test.id('staff:hubowner'), 'social_post:' || (select id from zil.social_posts where pillar = 'Hub check'), false, null)$$, 'why');
-select test.eq('declining from the hub rejects it with the reason', (select app.internal_approval_decide(test.id('staff:hubowner'), 'social_post:' || (select id from zil.social_posts where pillar = 'Hub check'), false, 'Off brand colours') ->> 'ok'), 'true');
-select test.eq('the post is rejected with the note', (select status || ':' || note from zil.social_posts where pillar = 'Hub check'), 'rejected:Off brand colours');
+select test.throws('a decline needs a reason', $$select app.internal_approval_decide(test.id('staff:hubowner'), 'social_post:' || (select id from app.social_plan_post where pillar = 'Hub check'), false, null)$$, 'why');
+select test.eq('declining from the hub rejects it with the reason', (select app.internal_approval_decide(test.id('staff:hubowner'), 'social_post:' || (select id from app.social_plan_post where pillar = 'Hub check'), false, 'Off brand colours') ->> 'ok'), 'true');
+select test.eq('the post is rejected with the note', (select status || ':' || note from app.social_plan_post where pillar = 'Hub check'), 'rejected:Off brand colours');
 select test.ok('the decision is in the audit log as from the hub', exists (select 1 from app.audit_log where action = 'hub_decline' and detail ->> 'via' = 'hub'));
 select test.throws('a payout is decided in the portal', $$select app.internal_approval_decide(test.id('staff:hubowner'), 'payout:' || gen_random_uuid(), true, null)$$, 'portal');
 select test.throws('a problem report is decided in the portal', $$select app.internal_approval_decide(test.id('staff:hubowner'), 'claim:' || gen_random_uuid(), true, null)$$, 'Zillions');
