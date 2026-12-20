@@ -229,19 +229,30 @@ begin
   perform test.eq('the listing counts the lead it brought', (select (x ->> 'leads')::integer from jsonb_array_elements(r -> 'rows') x where x ->> 'id' = v_id::text), 1);
 
   v_n := app.social_plan_make('2026-12-01');
-  perform test.ok('the monthly plan has posts on every channel', v_n > 20 and (select count(distinct channel) = 4 from zil.social_posts where month = '2026-12-01'));
-  perform test.eq('every post starts as a draft', (select count(*) from zil.social_posts where month = '2026-12-01' and status <> 'draft'), 0::bigint);
+  perform test.ok('the monthly plan has posts on every channel', v_n > 20 and (select count(distinct channel) = 4 from app.social_plan_post where month = '2026-12-01'));
+  perform test.eq('every post starts as a draft', (select count(*) from app.social_plan_post where month = '2026-12-01' and status <> 'draft'), 0::bigint);
   perform test.eq('making it again adds nothing', app.social_plan_make('2026-12-01'), 0);
-  select id into v_id from zil.social_posts where month = '2026-12-01' order by day, channel limit 1;
-  perform test.throws('nothing goes out unapproved', format('select app.door(%L, ''aal2'', ''staff_do'', ''social_act'', %L)', sal, jsonb_build_object('what', 'posted', 'id', v_id)), 'Approve it first');
+  select id into v_id from app.social_plan_post where month = '2026-12-01' order by day, channel limit 1;
+  perform test.throws('nothing goes out unapproved', format('select app.door(%L, ''aal2'', ''staff_do'', ''social_act'', %L)', sal, jsonb_build_object('what', 'posted', 'id', v_id)), 'Approve');
   perform test.throws('a rejection says why', format('select app.door(%L, ''aal2'', ''staff_do'', ''social_act'', %L)', sal, jsonb_build_object('what', 'reject', 'id', v_id, 'note', '')), 'Say why');
   perform app.door(sal, 'aal2', 'staff_do', 'social_act', jsonb_build_object('what', 'approve', 'id', v_id, 'caption', 'Edited caption for the first post of the month.'));
   perform app.door(sal, 'aal2', 'staff_do', 'social_act', jsonb_build_object('what', 'posted', 'id', v_id));
-  perform test.ok('approved, edited, then posted', (select status = 'posted' and caption like 'Edited caption%' and decided_by = sal from zil.social_posts where id = v_id));
-  delete from zil.social_posts where month = '2027-01-01';
+  perform test.ok('approved, edited, then posted', (select status = 'posted' and caption like 'Edited caption%' and decided_by = sal from app.social_plan_post where id = v_id));
+  delete from app.social_plan_post where month = '2027-01-01';
   perform test.eq('the job waits for the plan day', app.social_job('2026-12-05') ->> 'made', '0');
   perform test.ok('then writes next month', (app.social_job('2026-12-21') ->> 'made')::integer > 20);
   perform test.ok('and tells staff', exists (select 1 from zil.email_jobs where template = 'staff_social_plan_ready'));
+  -- 0087: the kit's actions through the same door name
+  select id into v_id from app.social_plan_post where month = '2027-01-01' and status = 'draft' order by day, channel limit 1;
+  perform app.door(sal, 'aal2', 'staff_do', 'social_act', jsonb_build_object('do', 'regenerate', 'id', v_id));
+  perform test.ok('writing again keeps it a draft with a format and a time', (select status = 'draft' and format is not null and post_time is not null from app.social_plan_post where id = v_id));
+  perform app.door(sal, 'aal2', 'staff_do', 'social_act', jsonb_build_object('what', 'reject', 'id', v_id, 'note', 'Not this week'));
+  perform test.eq('a rejection keeps its reason', (select status || ': ' || note from app.social_plan_post where id = v_id), 'rejected: Not this week');
+  perform test.ok('the reader shows the reason', exists (select 1 from jsonb_array_elements(app.door(sal, 'aal2', 'staff_read', 'social', '{"month": "2027-01-01"}') -> 'rows') x where x ->> 'note' = 'Not this week'));
+  perform test.throws('a kit refusal reads as written', format('select app.door(%L, ''aal2'', ''staff_do'', ''social_act'', %L)', sal, jsonb_build_object('do', 'save', 'id', v_id, 'caption', 'short')), 'Write the caption');
+  perform app.door(sal, 'aal2', 'staff_do', 'social_act', jsonb_build_object('do', 'approve_all', 'id', v_id));
+  perform test.eq('approve all leaves no draft', (select count(*)::int from app.social_plan_post where month = '2027-01-01' and status = 'draft'), 0);
+  perform test.ok('TikTok posts are videos', (select bool_and(format = 'video') from app.social_plan_post where channel = 'tiktok'));
 
   -- ---------------------------------------------------------------- evidence for a charge
   insert into zil.print_shops (slug, name, status, contact_name, email, province, address, capabilities, service_provinces, agreement_signed_at)

@@ -1,4 +1,5 @@
 import 'server-only';
+import { ACTION_WORDS, SOCIAL_EMPTY, SOCIAL_INTRO, STATE_WORDS, channelName, dayName, formatName, monthName, planSummary, postActions, type SocialPlan, type SocialPost } from '@almash/kit/social/model';
 import { PAYOUT_STATUS } from '@/features/shop/labels';
 import { STATUS_LABEL } from '@/features/orders/OrderSummary';
 import type { DAct, DBlock } from '@/features/mobile/desk';
@@ -93,28 +94,27 @@ export const blanks: Builder = async ({ staff, path }) => {
   return { path, title: 'Blanks providers', purpose: "Each provider's catalogue: style, colour, size, cost and stock. Import their CSV after each price or stock update; a stock column left blank means they confirm each order.", up: '/staff', blocks };
 };
 
-// ---- social
-interface Post { id: string; channel: string; day: string; pillar: string; caption: string; status: string; note: string | null; by: string | null }
-const SOCIAL_LABEL: Record<string, string> = { draft: 'Waiting for approval', approved: 'Approved', rejected: 'Rejected', posted: 'Posted' };
-const monthName = (iso: string) => new Date(`${iso}T12:00:00Z`).toLocaleDateString('en-CA', { month: 'long', year: 'numeric', timeZone: 'UTC' });
-const dayName = (iso: string) => new Date(`${iso}T12:00:00Z`).toLocaleDateString('en-CA', { weekday: 'short', month: 'short', day: 'numeric', timeZone: 'UTC' });
+// ---- social (almash REQ-008): the kit's words and rules (REQ-078, @almash/kit/social/model), as the site's page
 export const social: Builder = async ({ staff, path, query }) => {
   const month = query.get('month') ?? '';
-  const v = await read<{ month: string; months: string[]; rows: Post[] }>(staff, 'staff_read', 'social', /^\d{4}-\d{2}-01$/.test(month) ? { month } : {});
+  const v = await read<Omit<SocialPlan, 'rows'> & { rows: Array<SocialPost & { note: string | null }> }>(staff, 'staff_read', 'social', /^\d{4}-\d{2}-01$/.test(month) ? { month } : {});
   if (!v) return closed(path, 'Content calendar');
-  const waiting = v.rows.filter((r) => r.status === 'draft').length;
+  const drafts = v.rows.filter((r) => r.status === 'draft');
   return {
-    path, title: 'Content calendar', purpose: "Next month's plan is written on the 20th. Approve or reject each post; post the approved ones yourself and mark them posted.", up: '/staff',
+    path, title: 'Content calendar', purpose: SOCIAL_INTRO, up: '/staff',
     chips: [{ label: monthName(v.month), path: `/staff/social?month=${v.month}`, on: true }, ...v.months.filter((m) => m !== v.month).map((m) => ({ label: monthName(m), path: `/staff/social?month=${m}` }))],
     blocks: [
-      text(`${v.rows.length} posts, ${waiting} waiting`, true),
-      ...(v.rows.length === 0 ? [{ t: 'buttons' as const, acts: [act('social_act', "Write next month's plan", { fields: { what: 'plan' }, done: 'Plan written.' })] }, text('No plan for this month yet.')] : []),
-      { t: 'list', search: true, empty: 'No posts.', rows: v.rows.map((r) => row(r.id, `${dayName(r.day)}, ${r.channel}`, {
-        detail: `${r.pillar}. ${r.caption}${r.note ? ` Rejected${r.by ? ` by ${r.by}` : ''}: ${r.note}` : ''}`, badge: { text: SOCIAL_LABEL[r.status] ?? r.status, tone: tone(r.status === 'draft' ? 'waiting' : r.status) },
+      text(planSummary(v), true),
+      ...(v.rows.length === 0 ? [{ t: 'buttons' as const, acts: [act('social_act', "Write next month's plan", { fields: { what: 'plan' }, done: 'Plan written.' })] }, text(SOCIAL_EMPTY)] : []),
+      ...(drafts.length > 1 ? [{ t: 'buttons' as const, acts: [act('social_act', `Approve all ${drafts.length} drafts`, { fields: { what: 'approve_all', id: drafts[0]!.id }, done: 'Every draft is approved.' })] }] : []),
+      { t: 'list', search: true, empty: 'No posts.', rows: v.rows.map((r) => { const can = postActions(r.status); return row(r.id, `${dayName(r.day)} at ${r.time}, ${channelName(r.channel)}`, {
+        detail: `${r.pillar}, ${formatName(r.format).toLowerCase()}. ${r.caption}${r.note ? ` Rejected${r.by ? ` by ${r.by}` : ''}: ${r.note}` : ''}`, badge: { text: STATE_WORDS[r.status] ?? r.status, tone: tone(r.status === 'draft' ? 'waiting' : r.status) },
         acts: [
-          ...(r.status !== 'posted' ? [act('social_act', r.status === 'approved' ? 'Save and keep approved' : 'Approve', { fields: { what: 'approve', id: r.id }, inputs: [input('caption', 'Words of the post', { kind: 'long', required: true, value: r.caption, max: 2200 })], done: 'Approved.' })] : []),
-          ...(r.status === 'approved' ? [act('social_act', 'Mark as posted', { fields: { what: 'posted', id: r.id }, done: 'Marked as posted.', quiet: true })] : []),
-          ...(r.status === 'draft' || r.status === 'approved' ? [act('social_act', 'Reject', { fields: { what: 'reject', id: r.id }, inputs: [input('note', 'Why it is rejected', { required: true })], done: 'Rejected.', quiet: true })] : [])] })) }]
+          ...(can.includes('save') ? [act('social_act', ACTION_WORDS.save, { fields: { what: 'save', id: r.id }, inputs: [input('caption', 'Words of the post', { kind: 'long', required: true, value: r.caption, max: 2200 })], done: 'Saved as a draft: approve it again.', quiet: true })] : []),
+          ...(can.includes('approve') ? [act('social_act', ACTION_WORDS.approve, { fields: { what: 'approve', id: r.id }, done: 'Approved.' })] : []),
+          ...(can.includes('regenerate') ? [act('social_act', ACTION_WORDS.regenerate, { fields: { what: 'regenerate', id: r.id }, done: 'Written again.', quiet: true })] : []),
+          ...(can.includes('posted') ? [act('social_act', ACTION_WORDS.posted, { fields: { what: 'posted', id: r.id }, inputs: [input('url', 'Link to the post (optional)')], done: 'Marked as posted.', quiet: true })] : []),
+          ...(can.includes('reject') ? [act('social_act', 'Reject', { fields: { what: 'reject', id: r.id }, inputs: [input('note', 'Why it is rejected', { required: true })], done: 'Rejected.', quiet: true })] : [])] }); }) }]
   };
 };
 
