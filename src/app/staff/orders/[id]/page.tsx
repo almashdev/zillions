@@ -9,12 +9,13 @@ import { OrderSummary, STATUS_LABEL, cad } from "@/features/orders/OrderSummary"
 import { ProofUpload } from "@/features/proofs/ProofUpload";
 import type { Order } from "@/types/database";
 import { JOB_ISSUE, JOB_STATUS } from "@/features/shop/labels";
+import { StaffDataChecks } from "@/features/staff/DataChecks";
 
 export const metadata = { title: "Order" };
 interface Proof { id: string; version: number; status: string; note: string | null; changes_note: string | null; created_at: string; sent_at: string | null; decided_at: string | null; document_id: string; filename: string | null;
   signed_document_id: string | null; signed_at: string | null; signed_name: string | null; created_by_name: string | null; opened_at: string | null; link_status: string | null }
 type Detail = Order & {
-  customer_phone: string | null; next: string[]; events: Array<{ at: string; kind: string; to: string | null; note: string | null; by: string | null }>;
+  customer_phone: string | null; data_checks: unknown; customer_id: string; next: string[]; events: Array<{ at: string; kind: string; to: string | null; note: string | null; by: string | null }>;
   proofs: Proof[]; proof_required: boolean; documents: Array<{ id: string; kind: string; filename: string | null; created_at: string }>;
   payments: Array<{ kind: string; amount_cents: number; method: string; at: string }>; refund_suggestion: { stage: string; pct: number; cents: number } | null; designs: Array<{ item_id: string; product_name: string; design_key: string | null; render_key: string | null }>;
 };
@@ -43,6 +44,7 @@ export default async function StaffOrder({ params }: { params: Promise<{ id: str
       <p className="label-red mb-1">{STATUS_LABEL[o.status]}</p>
       <h1 className="font-display text-4xl tracking-widest mb-2">Order {o.number}</h1>
       <p className="font-body text-sm mb-4">{o.customer_name}, {o.customer_email}{o.customer_phone ? `, ${o.customer_phone}` : ""}. Placed {when(o.created_at)}.</p>
+      <StaffDataChecks issues={o.data_checks} who={`order ${o.number}`} ids={{ order: o.id, customer: o.customer_id }} remind={{ subject: "order", id: o.id }} />
       <nav aria-label="Sections of the order" className="flex flex-wrap gap-x-4 gap-y-2 font-body text-sm mb-6">{SECTIONS.map(([a, t]) => <a key={a} href={`#${a}`} className="underline">{t}</a>)}</nav>
       <div className="grid grid-cols-1 lg:grid-cols-3 gap-8">
         <div className="lg:col-span-2 flex flex-col gap-6">

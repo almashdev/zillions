@@ -105,6 +105,7 @@ Source: this repo's email catalogue plus the kit investor emails. Reference: the
 | `staff_company_document_due` | staff | staff | Daily: a company document ends in 30, 7 or 0 days | yes |
 | `customer_rewards_kit` | customer | transactional | A customer redeems points for a merch kit | yes |
 | `shop_data_check` | shop | transactional | Staff remind a print shop of open account details | yes |
+| `customer_data_check` | customer | transactional | Staff remind a customer of details to check on an order or their account (data checks, once a day at most) | yes (db/migrations/0085_data_checks.sql) |
 | `staff_suspended` | staff | staff | A staff member is suspended (days without the portal, or by an Admin) | yes |
 | `staff_restore_requested` | staff | staff | A suspended staff member asks for access back | yes |
 | `staff_restored` | staff | staff | An Admin restores a suspended staff member | yes |

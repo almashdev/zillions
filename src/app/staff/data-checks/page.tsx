@@ -1,17 +1,33 @@
 import Link from "next/link";
-import { Act } from "@/features/staff/Act";
+import { readIssues } from "@almash/kit/data-checks";
 import { PageHead } from "@/features/staff/kit";
-import { needStaff, read } from "@/features/staff/need";
+import { needStaff, read, when } from "@/features/staff/need";
+import { AnswerForms, RemindAct, type CheckSubject } from "@/features/staff/DataChecks";
 
 export const metadata = { title: "Data checks" };
-interface Check { code: string; level: string; title: string; text: string }
-interface View { shops: Array<{ id: string; name: string; checks: Check[] }>; orders: Array<{ id: string; number: string; checks: Check[] }> }
-const List = ({ checks }: { checks: Check[] }) => (
-  <ul className="text-sm flex flex-col gap-1 mt-1">{checks.map((c) => <li key={c.code}><span className={c.level === "blocking" ? "text-brand-red font-semibold" : "font-semibold"}>{c.level === "blocking" ? "Needed: " : "Check: "}</span>{c.title}. {c.text}</li>)}</ul>);
+interface Row { id: string; name?: string; number?: string; issues: unknown; reminded_at: string | null }
+interface View { shops: Row[]; orders: Row[]; customers: Row[] }
 
-// Records with something missing or wrong: a print shop without its agreement or payout details, a postal code that
-// is not in the province, an order that would ship to a mismatched address. The shop sees the same list in its portal
-// and fixes it in place; staff can remind it once a day.
+function Rows({ rows, subject, href, empty, testid }: { rows: Row[]; subject: CheckSubject; href: (r: Row) => string | null; empty: string; testid: string }) {
+  if (rows.length === 0) return <p className="font-body mb-8">{empty}</p>;
+  return (
+    <ul className="flex flex-col gap-3 mb-8" data-testid={testid}>{rows.map((r) => {
+      const link = href(r); const title = r.number ?? r.name ?? "";
+      return (
+        <li key={r.id} className="bg-white border border-brand-grey-dark p-4 font-body min-w-0">
+          {link ? <Link href={link} className="underline font-semibold">{title}</Link> : <p className="font-semibold">{title}</p>}
+          <ul className="text-sm flex flex-col gap-3 mt-2">{readIssues(r.issues).map((i) => (
+            <li key={i.key} data-check={i.key}><span className={i.severity === "blocking" ? "text-brand-red font-semibold" : "font-semibold"}>{i.severity === "blocking" ? "Must fix: " : "Check: "}</span>{i.message} {i.fix}
+              {i.severity !== "blocking" ? <div className="mt-2"><AnswerForms issue={i} subjectId={r.id} /></div> : null}</li>))}</ul>
+          <div className="mt-3 flex flex-wrap items-end gap-3"><RemindAct subject={subject} id={r.id} />{r.reminded_at ? <p className="text-sm">Last reminder {when(r.reminded_at)}.</p> : null}</div>
+        </li>);
+    })}</ul>);
+}
+
+// Records with something missing or wrong (REQ-029): a print shop without its agreement or payout details, a payout
+// name that is not the shop's, a postal code that is not in the province, an order that would ship to a mismatched
+// address, a customer phone that cannot be reached. Warnings can be put off or marked correct with the reason; staff
+// email a reminder at most once a day. The shop and the customer see the same list in their portal.
 export default async function DataChecks() {
   const staff = await needStaff();
   const v = await read<View>(staff, "staff_read", "data_checks");
@@ -20,13 +36,11 @@ export default async function DataChecks() {
     <>
       <PageHead title="Data checks" purpose="Details that are missing or do not match. Needed ones stop the work; the others are warnings. Fix an order's address with the customer before it ships." />
       <h2 className="font-subheading font-semibold uppercase tracking-wide mb-3">Orders</h2>
-      {v.orders.length === 0 ? <p className="font-body mb-8">Every open order checks out.</p> : (
-        <ul className="flex flex-col gap-3 mb-8" data-testid="check-orders">{v.orders.map((o) => <li key={o.id} className="bg-white border border-brand-grey-dark p-4 font-body min-w-0"><Link href={`/staff/orders/${o.id}`} className="underline font-semibold">{o.number}</Link><List checks={o.checks} /></li>)}</ul>)}
+      <Rows rows={v.orders} subject="order" href={(r) => `/staff/orders/${r.id}`} empty="Every open order checks out." testid="check-orders" />
+      <h2 className="font-subheading font-semibold uppercase tracking-wide mb-3">Customers</h2>
+      <Rows rows={v.customers ?? []} subject="customer" href={() => null} empty="Every customer with an open order checks out." testid="check-customers" />
       <h2 className="font-subheading font-semibold uppercase tracking-wide mb-3">Print shops</h2>
-      {v.shops.length === 0 ? <p className="font-body">Every print shop checks out.</p> : (
-        <ul className="flex flex-col gap-3" data-testid="check-shops">{v.shops.map((s) => (
-          <li key={s.id} className="bg-white border border-brand-grey-dark p-4 font-body min-w-0"><Link href={`/staff/print-shops/${s.id}`} className="underline font-semibold">{s.name}</Link><List checks={s.checks} />
-            <div className="mt-3"><Act action="data_check_remind" label="Email the shop" tone="plain" fields={{ id: s.id }} done="Reminder sent." /></div></li>))}</ul>)}
+      <Rows rows={v.shops} subject="shop" href={(r) => `/staff/print-shops/${r.id}`} empty="Every print shop checks out." testid="check-shops" />
     </>
   );
 }
