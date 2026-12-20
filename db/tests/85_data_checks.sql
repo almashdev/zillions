@@ -45,7 +45,13 @@ select test.eq('Remind me later closes a warning', pg_temp.keys(app.data_issues_
 select pg_temp.d('sup', 'staff_do', 'data_check_remind', '{"id":"00000000-0000-4000-8000-0000000085b1","subject":"order"}');
 select test.eq('the order''s customer gets one email naming the order', (select count(*)::int from zil.email_jobs where template = 'customer_data_check' and to_address = 'dc85-cust@example.test' and vars ->> 'number' = 'ZDC-85'), 1);
 select test.throws('one reminder a day', $$select pg_temp.d('sup', 'staff_do', 'data_check_remind', '{"id":"00000000-0000-4000-8000-0000000085b1","subject":"order"}')$$, 'last day');
+-- 0086: the limit is on the customer, whichever path staff use
+select test.throws('the same customer by the customer path waits a day', $$select pg_temp.d('sup', 'staff_do', 'data_check_remind', '{"id":"00000000-0000-4000-8000-0000000085c1","subject":"customer"}')$$, 'last day');
+select test.eq('so the customer got one email', (select count(*)::int from zil.email_jobs where template = 'customer_data_check' and to_address = 'dc85-cust@example.test'), 1);
+select test.throws('a bad id is refused in plain words', $$select pg_temp.d('sup', 'staff_do', 'data_check_remind', '{"id":"not-an-id","subject":"order"}')$$, 'not found');
+update app.data_check_reminder set sent_at = now() - interval '21 hours' where subject = 'order' and subject_id = '00000000-0000-4000-8000-0000000085b1';
 select pg_temp.d('sup', 'staff_do', 'data_check_remind', '{"id":"00000000-0000-4000-8000-0000000085c1","subject":"customer"}');
+select test.throws('and the order path waits a day after the customer one', $$select pg_temp.d('sup', 'staff_do', 'data_check_remind', '{"id":"00000000-0000-4000-8000-0000000085b1","subject":"order"}')$$, 'last day');
 select test.ok('the customer reminder reopens Remind me later', position('customer_name' in pg_temp.keys(app.data_issues_of('customer', '00000000-0000-4000-8000-0000000085c1'))) > 0);
 select test.eq('only the door reaches the checks', (select count(*)::int from pg_proc p join pg_namespace n on n.oid = p.pronamespace where n.nspname = 'app' and (p.proname like 'dc\_%' or p.proname like 'data\_check%' or p.proname = 'data_issues_of') and p.proname <> 'data_checks' and has_function_privilege('service_role', p.oid, 'execute')), 0);
 delete from app.payout_bank where party_id = '00000000-0000-4000-8000-0000000085a1';
