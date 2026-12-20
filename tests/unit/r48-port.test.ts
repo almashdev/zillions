@@ -82,7 +82,8 @@ describe("design rules", () => {
   const css = files("src", /\.css$/);
   const tsx = files("src", /\.tsx$/);
   test("full-height areas use the visible screen (dvh), never 100vh", () => {
-    for (const f of [...css, ...tsx]) expect(read(f), f).not.toMatch(/(?<![\w-])100vh\b|\b(min-)?h-\[100vh\]/);
+    // route handlers that answer their own HTML (src/app/**/route.ts) count too
+    for (const f of [...css, ...tsx, ...files("src/app", /route\.ts$/)]) expect(read(f), f).not.toMatch(/(?<![\w-])100vh\b|\b(min-)?h-\[100vh\]/);
     expect(read("src/app/globals.css")).toContain(".min-h-screen { min-height: 100dvh; }");
   });
   test("UI transitions never use linear easing (spinners, shimmer and the progress bar's fade aside)", () => {
