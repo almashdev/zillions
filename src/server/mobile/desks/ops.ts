@@ -7,6 +7,7 @@ import type { Order } from '@/types/database';
 import type { DAct, DBlock } from '@/features/mobile/desk';
 import type { Builder } from './kit';
 import { act, cad, input, join, read, row, text, tone, when } from './kit';
+import { dataCheckCard, type Issue } from './queues';
 
 // Production and Support pages: one order, fulfilment jobs, problem reports. Each cites the site page it follows.
 const UUID = /^[0-9a-f-]{36}$/;
@@ -14,7 +15,7 @@ const UUID = /^[0-9a-f-]{36}$/;
 // ---- one order (src/app/staff/orders/[id]/page.tsx)
 interface Proof { id: string; version: number; status: string; note: string | null; changes_note: string | null; created_at: string; sent_at: string | null; decided_at: string | null; document_id: string; filename: string | null;
   signed_document_id: string | null; signed_at: string | null; signed_name: string | null; created_by_name: string | null; opened_at: string | null; link_status: string | null }
-type Detail = Order & {
+type Detail = Order & { data_checks?: Issue[]; customer_id: string;
   customer_phone: string | null; next: string[]; events: Array<{ at: string; kind: string; to: string | null; note: string | null; by: string | null }>;
   proofs: Proof[]; proof_required: boolean; documents: Array<{ id: string; kind: string; filename: string | null; created_at: string }>;
   payments: Array<{ kind: string; amount_cents: number; method: string; at: string }>; refund_suggestion: { stage: string; pct: number; cents: number } | null; designs: Array<{ item_id: string; product_name: string; design_key: string | null; render_key: string | null }>;
@@ -34,6 +35,7 @@ export const order: Builder = async ({ staff, path, segs }) => {
   const moves: DAct[] = o.next.map((s) => act('order_status', `Mark ${STATUS_LABEL[s]?.toLowerCase() ?? s}`, { fields: { id: o.id, status: s }, quiet: s === 'cancelled', done: `Order is now ${STATUS_LABEL[s]?.toLowerCase() ?? s}.`, confirm: s === 'cancelled' ? 'Cancel this order?' : undefined, inputs: s === 'shipped' ? [input('tracking', 'Tracking number')] : undefined }));
   const blocks: DBlock[] = [
     text(`${o.customer_name}, ${o.customer_email}${o.customer_phone ? `, ${o.customer_phone}` : ''}. Placed ${when(o.created_at)}.`),
+    ...dataCheckCard(o.data_checks, { order: o.id, customer: o.customer_id }, { subject: 'order', id: o.id }),
     { t: 'card', title: 'Items and artwork', blocks: [
       { t: 'table', head: ['Item', 'Detail', 'Pieces', 'Total'], rows: o.items.map((i) => [i.product_name, `${i.color}, ${i.print_method.replace('_', ' ')}, ${i.locations.map((l) => l.replace('_', ' ')).join(', ')}. ${Object.entries(i.sizes).map(([s, n]) => `${s} x ${n}`).join(', ')}`, String(i.quantity), cad(i.line_total_cents)]) },
       { t: 'kv', rows: [['Subtotal', cad(o.subtotal_cents)], ...(o.discount_cents > 0 ? [[`Discount${o.promo_code ? ` (${o.promo_code})` : ''}`, `-${cad(o.discount_cents)}`] as [string, string]] : []), ['Shipping', o.shipping_cents === 0 ? 'Free' : cad(o.shipping_cents)], ['Tax', cad(o.tax_cents)], ['Total (CAD)', cad(o.total_cents)], ...(o.refunded_cents > 0 ? [['Refunded', cad(o.refunded_cents)] as [string, string]] : [])] },

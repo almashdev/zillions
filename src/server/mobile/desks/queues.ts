@@ -161,17 +161,35 @@ export const evidence: Builder = async ({ staff, path }) => {
   };
 };
 
-// ---- data checks
-interface Check { code: string; level: string; title: string; text: string }
+// ---- data checks (REQ-029): the same list as the web page, with Remind me later, It is correct (with the reason) and the email reminder.
+export interface Issue { key: string; severity: string; message: string; fix: string }
+type Subject = 'shop' | 'order' | 'customer';
+const answerActs = (i: Issue, id: string): DAct[] => i.severity === 'blocking' ? [] : [
+  act('data_check_answer', `Remind me later: ${i.message}`, { fields: { key: i.key, subject_id: id, answer: 'later' }, quiet: true, done: 'Put off for now.' }),
+  act('data_check_answer', `It is correct: ${i.message}`, { fields: { key: i.key, subject_id: id, answer: 'correct' }, quiet: true, done: 'Marked correct.', inputs: [input('reason', 'Why it is correct', { required: true, max: 300 })] })];
+const remindAct = (subject: Subject, id: string): DAct => act('data_check_remind', subject === 'shop' ? 'Email the shop' : 'Email the customer', { fields: { id, subject }, done: 'Reminder sent.', quiet: true });
+/** The data check card on an order's or a print shop's screen (the web page's pop-up). Each key names its subject. */
+export function dataCheckCard(issues: Issue[] | undefined, ids: Partial<Record<Subject, string>>, remind: { subject: Subject; id: string }): DBlock[] {
+  if (!issues?.length) return [];
+  const subjectOf = (k: string): Subject => (k.startsWith('shop_') ? 'shop' : k.startsWith('order_') ? 'order' : 'customer');
+  return [{ t: 'card', title: issues.some((i) => i.severity === 'blocking') ? 'Fix before going on' : 'Please check', blocks: [{ t: 'list', empty: '', rows: issues.map((i) => row(i.key, `${i.severity === 'blocking' ? 'Must fix: ' : ''}${i.message}`, {
+    detail: i.fix, badge: i.severity === 'blocking' ? { text: 'Must fix', tone: 'bad' } : { text: 'Check', tone: 'warn' }, acts: ids[subjectOf(i.key)] ? answerActs(i, ids[subjectOf(i.key)]!) : undefined })) },
+    { t: 'buttons', acts: [remindAct(remind.subject, remind.id)] }] }];
+}
+interface CheckRow { id: string; name?: string; number?: string; issues: Issue[]; reminded_at: string | null }
 export const dataChecks: Builder = async ({ staff, path }) => {
-  const v = await read<{ shops: Array<{ id: string; name: string; checks: Check[] }>; orders: Array<{ id: string; number: string; checks: Check[] }> }>(staff, 'staff_read', 'data_checks');
+  const v = await read<{ shops: CheckRow[]; orders: CheckRow[]; customers?: CheckRow[] }>(staff, 'staff_read', 'data_checks');
   if (!v) return closed(path, 'Data checks');
-  const lines = (c: Check[]) => c.map((x) => `${x.level === 'blocking' ? 'Needed' : 'Check'}: ${x.title}. ${x.text}`).join(' ');
+  const rows = (list: CheckRow[], subject: Subject, href: (r: CheckRow) => string | undefined) => list.map((r) => row(r.id, r.number ?? r.name ?? '', {
+    detail: [...r.issues.map((i) => `${i.severity === 'blocking' ? 'Must fix' : 'Check'}: ${i.message} ${i.fix}`.trim()), r.reminded_at ? `Last reminder ${when(r.reminded_at)}.` : ''].filter(Boolean).join(' '),
+    path: href(r), badge: r.issues.some((i) => i.severity === 'blocking') ? { text: 'Must fix', tone: 'bad' } : { text: 'Check', tone: 'warn' },
+    acts: [...r.issues.flatMap((i) => answerActs(i, r.id)), remindAct(subject, r.id)] }));
   return {
     path, title: 'Data checks', purpose: "Details that are missing or do not match. Needed ones stop the work; the others are warnings. Fix an order's address with the customer before it ships.", up: '/staff',
     blocks: [
-      { t: 'list', title: 'Orders', empty: 'Every open order checks out.', rows: v.orders.map((o) => row(o.id, o.number, { detail: lines(o.checks), path: `/staff/orders/${o.id}`, badge: o.checks.some((c) => c.level === 'blocking') ? { text: 'Needed', tone: 'bad' } : { text: 'Check', tone: 'warn' } })) },
-      { t: 'list', title: 'Print shops', empty: 'Every print shop checks out.', rows: v.shops.map((s) => row(s.id, s.name, { detail: lines(s.checks), path: `/staff/print-shops/${s.id}`, acts: [act('data_check_remind', 'Email the shop', { fields: { id: s.id }, done: 'Reminder sent.', quiet: true })] })) }
+      { t: 'list', title: 'Orders', empty: 'Every open order checks out.', rows: rows(v.orders, 'order', (r) => `/staff/orders/${r.id}`) },
+      { t: 'list', title: 'Customers', empty: 'Every customer with an open order checks out.', rows: rows(v.customers ?? [], 'customer', () => undefined) },
+      { t: 'list', title: 'Print shops', empty: 'Every print shop checks out.', rows: rows(v.shops, 'shop', (r) => `/staff/print-shops/${r.id}`) }
     ]
   };
 };

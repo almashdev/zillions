@@ -8,9 +8,10 @@ import { cad } from "@/features/orders/OrderSummary";
 import { JOB_STATUS, METHOD, PAYOUT_STATUS, REWARD_STATUS, SHOP_STATUS, type Referrals } from "@/features/shop/labels";
 import { ShopForm, type ShopFormValues } from "@/features/shop/ShopForm";
 import { printShopSave } from "@/server/fulfilment-actions";
+import { StaffDataChecks } from "@/features/staff/DataChecks";
 
 export const metadata = { title: "Print shop" };
-type Shop = ShopFormValues & { id: string; name: string; status: string; email: string; slug: string; open_pieces: number; jobs_done: number; agreement_signed_at: string | null; notes: string | null; created_at: string;
+type Shop = ShopFormValues & { id: string; name: string; status: string; email: string; slug: string; open_pieces: number; jobs_done: number; agreement_signed_at: string | null; notes: string | null; created_at: string; data_checks: unknown;
   payout_account: { payouts_enabled: boolean; currently_due: string[] } | null; jobs: Array<{ id: string; number: string; status: string; quantity: number; payout_cents: number; created_at: string }>;
   payouts: Array<{ id: string; reference: string; amount_cents: number; status: string; eligible_at: string }> };
 const MOVES: Record<string, Array<[string, string]>> = { applied: [["approved", "Approve"], ["declined", "Decline"]], approved: [["active", "Activate"], ["paused", "Pause"]], active: [["paused", "Pause"], ["ended", "End"]], paused: [["active", "Activate"], ["ended", "End"]], declined: [["approved", "Approve"]] };
@@ -32,6 +33,7 @@ export default async function PrintShop({ params }: { params: Promise<{ id: stri
       <p className="label-red mb-1">{SHOP_STATUS[s.status] ?? s.status}</p>
       <h1 className="font-display text-4xl tracking-widest mb-2">{s.name}</h1>
       <p className="font-body text-sm mb-6">{s.is_test ? "Test shop: emails go to the test inbox. " : ""}{s.email}{s.phone ? `, ${s.phone}` : ""}. Applied {when(s.created_at)}</p>
+      <StaffDataChecks issues={s.data_checks} who={s.name} ids={{ shop: s.id }} remind={{ subject: "shop", id: s.id }} />
       <div className="grid grid-cols-1 lg:grid-cols-3 gap-6">
         <div className="lg:col-span-2 flex flex-col gap-6">
           <Card title="Profile and rates">{admin ? <ShopForm action={printShopSave} v={s} admin /> : (

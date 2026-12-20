@@ -8,6 +8,7 @@ import { setting } from '../../settings';
 import type { DBlock, DField } from '@/features/mobile/desk';
 import type { Builder } from './kit';
 import { act, cad, closed, input, monthLabel, read, row, text, tone, when, words } from './kit';
+import { dataCheckCard, type Issue } from './queues';
 
 // Money, accounting, investors, partners and print shops. Each follows its site page (src/app/staff/<name>/page.tsx).
 const UUID = /^[0-9a-f-]{36}$/;
@@ -243,7 +244,7 @@ export const printShops: Builder = async ({ staff, path, query }) => {
     chips: SHOP_FILTERS.map(([k, t]) => ({ label: t, path: k ? `/staff/print-shops?status=${k}` : '/staff/print-shops', on: k === status })), blocks };
 };
 
-interface ShopFull extends Shop { contact_name?: string | null; phone?: string | null; turnaround_days?: number | null; rates?: Array<{ method: string; unit_cents: number; setup_cents?: number; extra_location_cents?: number }>; members?: Array<{ email: string; role: string }>;
+interface ShopFull extends Shop { data_checks?: Issue[]; contact_name?: string | null; phone?: string | null; turnaround_days?: number | null; rates?: Array<{ method: string; unit_cents: number; setup_cents?: number; extra_location_cents?: number }>; members?: Array<{ email: string; role: string }>;
   slug: string; jobs_done: number; agreement_signed_at: string | null; notes: string | null; payout_account: { payouts_enabled: boolean } | null;
   jobs: Array<{ id: string; number: string; status: string; quantity: number; payout_cents: number; created_at: string }>; payouts: Array<{ id: string; reference: string; amount_cents: number; status: string }> }
 const MOVES: Record<string, Array<[string, string]>> = { applied: [['approved', 'Approve'], ['declined', 'Decline']], approved: [['active', 'Activate'], ['paused', 'Pause']], active: [['paused', 'Pause'], ['ended', 'End']], paused: [['active', 'Activate'], ['ended', 'End']], declined: [['approved', 'Approve']] };
@@ -271,6 +272,7 @@ export const printShop: Builder = async ({ staff, path, segs }) => {
   const statements = moneyRole ? (await read<Array<{ id: string; period_start: string; earned_cents: number; charges_cents: number; paid_cents: number }>>(staff, 'staff_read', 'shop_statements', { shop_id: s.id })) ?? [] : [];
   const blocks: DBlock[] = [
     text(`${s.is_test ? 'Test shop: emails go to the test inbox. ' : ''}${s.email}${s.phone ? `, ${s.phone}` : ''}. Applied ${when(s.created_at)}`, true),
+    ...dataCheckCard(s.data_checks, { shop: s.id }, { subject: 'shop', id: s.id }),
     { t: 'card', title: 'Status', blocks: [{ t: 'kv', rows: [['Agreement', s.agreement_signed_at ? `Signed ${when(s.agreement_signed_at)}` : 'Not signed yet'], ['Payout account', s.payout_account?.payouts_enabled ? 'Ready' : 'Not set up yet'], ['Open pieces', String(s.open_pieces)], ['Jobs shipped', String(s.jobs_done)]] },
       ...(admin ? [{ t: 'buttons' as const, acts: [...(MOVES[s.status] ?? []).map(([to, label]) => act('print_shop_status', label, { fields: { id: s.id, status: to }, quiet: to !== 'approved' && to !== 'active', done: `${SHOP_STATUS[to]}.` })),
         ...(s.status === 'applied' || s.status === 'approved' ? [act('print_shop_ask', 'Ask for more', { fields: { id: s.id }, quiet: true, done: 'Emailed to the shop.', inputs: [input('note', 'What you need from them', { kind: 'long', required: true, max: 1000 })] })] : [])] }] : [])] },

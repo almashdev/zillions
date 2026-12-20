@@ -635,6 +635,13 @@ export const TEMPLATES: Record<string, Template> = {
         ...(Array.isArray(v.items) ? (v.items as unknown[]).map((i) => p(`- ${s(i)}`)) : []), p('Open your portal: each one is shown with where to fix it. Jobs and payouts wait on the ones marked as needed.'),
         button('Open the print shop portal', `${c.origin}/shop`)] })
   },
+  customer_data_check: {
+    trigger: 'Staff remind a customer of details to check on an order or their account (data checks, once a day at most, 0085)', category: 'transactional',
+    build: (v, c) => ({ subject: s(v.number) ? `Please check a detail on your Zillions order ${s(v.number)}` : 'A few details to check on your Zillions account', preheader: 'A quick check so your order ships on time.',
+      blocks: [h('Details to check'), p(hi(v)), p(s(v.number) ? `Before order ${s(v.number)} ships, please check these details:` : 'These details are open on your account:'),
+        ...(Array.isArray(v.items) ? (v.items as unknown[]).map((i) => p(`- ${s(i)}`)) : []), p('Update them in your account, or reply to this email if they are right.'),
+        button('Open my account', `${c.origin}/account`)] })
+  },
   staff_suspended: {
     trigger: 'A staff member is suspended (days without the portal, or by an Admin)', category: 'staff',
     build: (v, c) => ({ subject: 'Your Zillions staff access is paused', preheader: 'Ask for it back in one step.',
