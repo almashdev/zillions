@@ -3,13 +3,14 @@ do $$
 declare r jsonb; adm uuid := test.mk_staff('Opal', 'admin'); sal uuid := test.mk_staff('Sam', 'sales'); v_lead uuid; v_lead2 uuid; t uuid; i int; kinds text[];
 begin
   -- games
-  perform test.ok('five games may be drawn', (select value -> 'kinds' from zil.settings where key = 'game') = '["wheel", "scratch", "cups", "coin", "dice"]'::jsonb);
+  perform test.ok('six games may be drawn', (select value -> 'kinds' from zil.settings where key = 'game') = '["wheel", "scratch", "cups", "coin", "dice", "jar"]'::jsonb);
   for i in 1..60 loop r := app.game_start(jsonb_build_object('visitor', 'v-kinds-' || i, 'path', '/')); kinds := kinds || (r ->> 'kind'); end loop;
   perform test.ok('the new games are drawn', 'coin' = any (kinds) or 'dice' = any (kinds));
-  perform test.ok('only known games are drawn', kinds <@ array['wheel', 'scratch', 'cups', 'coin', 'dice']);
+  perform test.ok('the cookie jar is drawn', 'jar' = any (kinds));
+  perform test.ok('only known games are drawn', kinds <@ array['wheel', 'scratch', 'cups', 'coin', 'dice', 'jar']);
   update zil.settings set value = value || '{"kinds": ["dice"]}'::jsonb where key = 'game';
   perform test.eq('a game switched off in settings is never drawn', app.game_start('{"visitor": "v-only-dice", "path": "/"}') ->> 'kind', 'dice');
-  update zil.settings set value = value || '{"kinds": ["wheel", "scratch", "cups", "coin", "dice"]}'::jsonb where key = 'game';
+  update zil.settings set value = value || '{"kinds": ["wheel", "scratch", "cups", "coin", "dice", "jar"]}'::jsonb where key = 'game';
 
   -- texts through the hub
   v_lead := (app.lead_create('{"kind": "contact", "name": "Tess Example", "email": "tess@example.test", "phone": "416 555 0142", "message": "Hello there, a question about hoodies."}') ->> 'id')::uuid;

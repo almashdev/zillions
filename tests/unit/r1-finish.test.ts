@@ -80,7 +80,7 @@ describe("Search Console with the fake Google", () => {
 });
 
 describe("games", () => {
-  test("five games, each with a title", () => { expect(GAME_KINDS).toHaveLength(5); for (const k of GAME_KINDS) expect(GAME_TITLE[k]).toBeTruthy(); });
+  test("six games, each with a title", () => { expect(GAME_KINDS).toHaveLength(6); for (const k of GAME_KINDS) expect(GAME_TITLE[k]).toBeTruthy(); });
   test("the coin and the dice stay in range", () => {
     expect(coinFlip(() => 0)).toBe("heads"); expect(coinFlip(() => 0.99)).toBe("tails");
     expect(dieFace(() => 0)).toBe(1); expect(dieFace(() => 0.999999)).toBe(6); expect(dieFace(() => 1)).toBe(6);

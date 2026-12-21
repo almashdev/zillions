@@ -386,3 +386,12 @@ REQ-028 addendum, Dec 5 15:49 and 15:49 Toronto. Owner: "How is it that few when
 - Owner: "Follow this everywhere". A date is the day the facts changed, never a stamp; find old pages that still win clicks, fix what changed, answer the next question, then the date moves.
 - Rule: a note's updated_at moves only when its title, description or body changes. A note with 3 or more clicks in 28 days and no content change for 180 days is queued for a rewrite with reason stale.
 - Done when: merged, deployed, and /admin/seo lists a stale note with the reason "Still clicked, content not changed for 180 days".
+
+### REQ-034 A cookie jar guessing game (almash REQ-111, CarmaCars REQ-1250)
+- Status: in progress
+- Proof: db/migrations/0089_cookie_jar_game.sql, src/features/games/games/Jar.tsx, src/features/games/GamePopup.tsx
+- Test: db/tests/07_r1_finish.sql (the jar is drawn), tests/unit/r1-finish.test.ts
+- Asked: Dec 16 2026 (owner, relayed Dec 21)
+- Owner: "Add in a game about guessing how many cookies are in the cookie jar, and add it to all Almash businesses as well."
+- Rule: the jar is one of the discount games; the database still draws the prize; every play wins.
+- Done when: deployed and the game pop-up can show the jar on the live site.

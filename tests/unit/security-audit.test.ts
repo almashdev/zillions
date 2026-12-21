@@ -47,7 +47,7 @@ describe('security audit', () => {
   });
 
   test('13: tokens, codes and links come from the cryptographic generator, never Math.random', () => {
-    const allowed = new Set(['src/app/quote/page.tsx', 'src/features/games/games/Dice.tsx', 'src/features/games/games/Coin.tsx']);   // row keys and dice animation; prizes are drawn by the database
+    const allowed = new Set(['src/app/quote/page.tsx', 'src/features/games/games/Dice.tsx', 'src/features/games/games/Coin.tsx', 'src/features/games/games/Jar.tsx']);   // row keys, dice and jar animation; prizes are drawn by the database
     for (const f of CODE) if (!allowed.has(f)) expect(src(f), f).not.toMatch(/Math\.random/);
   });
 

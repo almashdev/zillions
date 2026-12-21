@@ -10,12 +10,13 @@ import { GAME_KINDS, GAME_TITLE, type GameKind } from "./rules";
 
 const Coin = dynamic(() => import("./games/Coin"));
 const Dice = dynamic(() => import("./games/Dice"));
+const Jar = dynamic(() => import("./games/Jar"));
 const Scratch = dynamic(() => import("./games/Scratch"));
 const Wheel = dynamic(() => import("./games/Wheel"));
 
 // The discount game for visitors who browse (ported, see db/migrations/0009_leads_games.sql). The prize is drawn by the database before
-// the game shows; the game only reveals it. Five games, one chosen per visitor: spin the wheel, scratch the card, pick
-// a cup, flip the coin, roll the dice. Claiming needs a first name and an email; the marketing box starts unticked. Shown once a day after three page
+// the game shows; the game only reveals it. Six games, one chosen per visitor: spin the wheel, scratch the card, pick
+// a cup, flip the coin, roll the dice, guess the cookies in the jar. Claiming needs a first name and an email; the marketing box starts unticked. Shown once a day after three page
 // views, never on the cart, checkout or account pages, and it can always be closed.
 interface Play { ok: boolean; token?: string; kind?: GameKind; prize?: { label: string }; prizes?: string[]; valid_days?: number }
 // REQ-092: the games take turns. The server picks the prize; which game shows it is this browser's next one, never the same twice in a row.
@@ -88,6 +89,7 @@ export function GamePopup() {
             {play.kind === "wheel" && <Wheel prize={play.prize?.label ?? ""} prizes={play.prizes} reduced={reduced} onReveal={() => setStage("won")} />}
             {play.kind === "scratch" && <Scratch prize={play.prize?.label ?? ""} reduced={reduced} onReveal={() => setStage("won")} />}
             {play.kind === "coin" && <Coin prize={play.prize?.label ?? ""} reduced={reduced} onReveal={() => setStage("won")} />}
+            {play.kind === "jar" && <Jar prize={play.prize?.label ?? ""} reduced={reduced} onReveal={() => setStage("won")} />}
             {play.kind === "dice" && <Dice prize={play.prize?.label ?? ""} reduced={reduced} onReveal={() => setStage("won")} />}
             {play.kind === "cups" && (
               <div className="grid grid-cols-3 gap-3">
