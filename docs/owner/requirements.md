@@ -377,3 +377,12 @@ REQ-028 addendum, Dec 5 15:49 and 15:49 Toronto. Owner: "How is it that few when
 - Owner: "Make sure that's done every single time from now on"
 - Rule: a place the 5B cap cut answers one permanent redirect (Next.js sends 308) to the same page on its nearest served parent; 410 only when nothing relevant exists; redirected addresses are never in a sitemap (only served places are listed); no chains. Any later cut ships with its redirect. Zillions keeps its own place index; moving it onto the kit retiredPlaces helper needs a kit bump from 0.27.1 and is not required for the rule.
 - Done when: a cut place URL on live answers a permanent redirect (checked after the next deploy).
+
+### REQ-033 Fresh pages for Google's January 2027 core update (platform REQ-110, CarmaCars REQ-1229)
+- Status: in progress
+- Proof: db/migrations/0088_content_freshness.sql (note_post date trigger, stale reason, content_dates in gsc_begin); src/app/admin/seo/page.tsx and src/server/mobile/desks/admin.ts (rewriteReasonText); kit 0.44.2
+- Test: db/tests/88_content_freshness.sql
+- Asked: Dec 21 2026 (owner, via the coordinator: "Follow this everywhere", on a post about Google's January 2027 freshness update)
+- Owner: "Follow this everywhere". A date is the day the facts changed, never a stamp; find old pages that still win clicks, fix what changed, answer the next question, then the date moves.
+- Rule: a note's updated_at moves only when its title, description or body changes. A note with 3 or more clicks in 28 days and no content change for 180 days is queued for a rewrite with reason stale.
+- Done when: merged, deployed, and /admin/seo lists a stale note with the reason "Still clicked, content not changed for 180 days".

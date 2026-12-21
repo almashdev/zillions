@@ -1,6 +1,7 @@
 import { Act } from "@/features/staff/Act";
 import { Badge, Card, Kv, PageHead, Tiles } from "@/features/staff/kit";
 import { needStaff, read, when } from "@/features/staff/need";
+import { rewriteReasonText } from "@almash/kit/seo";
 import { env } from "@/server/env";
 
 export const metadata = { title: "Search" };
@@ -45,7 +46,7 @@ export default async function AdminSeo({ searchParams }: { searchParams: Promise
         )}
       </Card>
       <Card title="Pages worth rewriting" aside={<span className="small muted">Position 8 to 20, or shown 50 times with under 1% clicks</span>}>
-        {d.rewrite.length === 0 ? <p className="small muted">None right now.</p> : <Kv rows={d.rewrite.map((r) => [r.path, `${r.reason === "position" ? "close to page one" : "shown but rarely clicked"}, shown ${r.impressions} times, position ${n1(r.position)}`])} />}
+        {d.rewrite.length === 0 ? <p className="small muted">None right now.</p> : <Kv rows={d.rewrite.map((r) => [r.path, `${rewriteReasonText(r.reason)}, shown ${r.impressions} times, position ${n1(r.position)}`])} />}
       </Card>
       <Card title="Index state of inspected pages">
         {Object.keys(d.index).length === 0 ? <p className="small muted">No page inspected yet.</p> : <Kv rows={Object.entries(d.index).map(([k, v]) => [k, String(v)])} />}
