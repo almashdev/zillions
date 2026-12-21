@@ -1,5 +1,6 @@
 import 'server-only';
 import { ago, HEALTH_WORDS, replyHealth, type ReplyChannelRow } from '@almash/kit/reply-watch/model';
+import { rewriteReasonText } from '@almash/kit/seo';
 import { crawlerVerdict, healSections, type HealStatus } from '@almash/kit/heal';
 import { scenesText, type AcademyAdminData, type Deck, type DeckUpdate } from '@almash/kit/learn';
 import { deck } from '@/content/deck';
@@ -271,7 +272,7 @@ export const seo: Builder = async ({ staff, path, query }) => {
   if (l.last_sync_at) blocks.push({ t: 'tiles', items: [{ k: 'Clicks', v: String(l.clicks) }, { k: 'Times shown', v: String(l.impressions) }, { k: 'Click rate', v: l.ctr === null ? '' : `${(l.ctr * 100).toFixed(1)}%` }, { k: 'Average position', v: n1(l.position) }] });
   blocks.push({ t: 'card', title: 'Pages', blocks: d.pages.length === 0 ? [text('No figures yet.', true)] : [{ t: 'table', head: ['Page', 'Clicks', 'Shown', 'Position'], rows: d.pages.map((p) => [p.path, String(p.clicks), String(p.impressions), n1(p.position)]) }] });
   blocks.push({ t: 'card', title: 'Searches', blocks: d.queries.length === 0 ? [text('No figures yet.', true)] : [{ t: 'table', head: ['Search', 'Clicks', 'Shown'], rows: d.queries.map((q) => [q.query, String(q.clicks), String(q.impressions)]) }] });
-  blocks.push({ t: 'card', title: 'Pages worth rewriting', blocks: [text('Position 8 to 20, or shown 50 times with under 1% clicks', true), ...(d.rewrite.length === 0 ? [text('None right now.', true)] : [{ t: 'kv' as const, rows: d.rewrite.map((r) => [r.path, `${r.reason === 'position' ? 'close to page one' : 'shown but rarely clicked'}, shown ${r.impressions} times, position ${n1(r.position)}`]) }])] });
+  blocks.push({ t: 'card', title: 'Pages worth rewriting', blocks: [text('Position 8 to 20, or shown 50 times with under 1% clicks', true), ...(d.rewrite.length === 0 ? [text('None right now.', true)] : [{ t: 'kv' as const, rows: d.rewrite.map((r) => [r.path, `${rewriteReasonText(r.reason)}, shown ${r.impressions} times, position ${n1(r.position)}`]) }])] });
   blocks.push({ t: 'card', title: 'Index state of inspected pages', blocks: Object.keys(d.index).length === 0 ? [text('No page inspected yet.', true)] : [{ t: 'kv', rows: Object.entries(d.index).map(([k, v]) => [k, String(v)]) }] });
   return { path, title: 'Search', kicker: 'Admin', purpose: 'What Google shows and what people click, read once a day from Search Console. Changed pages are announced to other search engines through IndexNow.', up: '/admin', blocks };
 };
