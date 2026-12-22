@@ -1,3 +1,4 @@
+import { permissionsPolicy } from '@/lib/permissions-policy';
 import { NextResponse, type NextRequest } from 'next/server';
 import { EDGE_HEADER, edgeCache } from '@/lib/edge-cache';
 import { isRootHost, ZILLIONS_ONLY } from '@/lib/hosts';
@@ -52,7 +53,7 @@ export function proxy(req: NextRequest) {
   res.headers.set('strict-transport-security', 'max-age=31536000; includeSubDomains');
   res.headers.set('x-content-type-options', 'nosniff');
   res.headers.set('referrer-policy', 'strict-origin-when-cross-origin');
-  res.headers.set('permissions-policy', awx ? 'camera=(), microphone=(), geolocation=(), payment=(self "https://checkout.airwallex.com" "https://static.airwallex.com")' : 'camera=(), microphone=(), geolocation=()');
+  res.headers.set('permissions-policy', permissionsPolicy(pathname, awx !== ''));
   return res;
 }
 
