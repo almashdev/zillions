@@ -75,6 +75,7 @@ Every quote request, contact message, print shop application and discount game c
 
 1. Open **Leads**. Leads with **No owner** are waiting.
 2. Open the lead and press **Take this lead**. It is yours, and the "waiting for an owner" alert clears for everyone.
+3. Press **Dashboard** at the top of Leads to see where leads come from and what became of them: today, 7, 30 or 90 days, or all time.
 
 A lead with no owner raises an alert for all staff after 10 minutes and an email to the team inbox after 24 hours. An Admin can change both times in **Settings** (the lead settings).
 
