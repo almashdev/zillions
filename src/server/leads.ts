@@ -1,3 +1,4 @@
+import { pageField } from '@almash/kit/track';
 import 'server-only';
 import { call } from './db';
 import { callerKey } from './session';
@@ -50,7 +51,7 @@ export async function makeLead(b: Record<string, unknown>, source: string): Prom
   }
   const tenant = await currentTenant();
   const r = await call<{ ok: boolean; missing?: string[]; id?: string }>('lead_create', { kind, name: str(b.name, 120), email: str(b.email, 200), phone: str(b.phone, 40), message: str(b.message, 4000),
-    detail, path: str(b.path, 300), visitor: await callerKey(), source, tenant_id: tenant?.id ?? null, marketing: b.marketing === true });
+    detail, path: pageField(b.path), visitor: await callerKey(), source, tenant_id: tenant?.id ?? null, marketing: b.marketing === true });
   if (!r.ok) return { status: 422, body: { ok: false, missing: r.missing ?? [], message: 'Some details are missing.' } };
   return { status: 200, body: { ok: true, estimate: detail.estimate_low_cents ? { low_cents: detail.estimate_low_cents, high_cents: detail.estimate_high_cents } : null } };
 }

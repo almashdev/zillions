@@ -1,3 +1,4 @@
+import { pageField } from '@almash/kit/track';
 import { clientErrorKind } from '@almash/kit/client-error';
 import { call } from '@/server/db';
 import { env } from '@/server/env';
@@ -12,7 +13,7 @@ export async function POST(req: Request): Promise<Response> {
   try {
     if (Number(req.headers.get('content-length') ?? 0) <= 4096 && (await allowed('client-error', 30, '1 hour'))) {
       const b = JSON.parse((await req.text()).slice(0, 4096)) as { path?: unknown; message?: unknown; digest?: unknown };
-      const path = String(b.path ?? '/').split(/[?#]/)[0]!.replace(EMAIL, '[email]').slice(0, 300) || '/';
+      const path = (pageField(b.path) ?? '/').replace(EMAIL, '[email]') || '/';
       const message = String(b.message ?? '').replace(EMAIL, '[email]').slice(0, 300);
       const digest = typeof b.digest === 'string' ? b.digest.slice(0, 100) : undefined;
       if (message && clientErrorKind({ message, origin: env.origin }) === 'crash') await call('site_error_log', { kind: 'crash', path, message, ...(digest ? { digest } : {}) });
