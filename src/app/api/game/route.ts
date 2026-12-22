@@ -1,3 +1,4 @@
+import { pageField } from '@almash/kit/track';
 import { call } from '@/server/db';
 import { allowed, callerKey } from '@/server/session';
 import { body, dbRefusal, json, refuse, str, tooMany } from '@/server/http';
@@ -10,7 +11,7 @@ export async function POST(req: Request) {
   try {
     if (b.action === 'start') {
       if (!(await allowed('game_start', 20, '10 minutes'))) return tooMany();
-      return json(await call('game_start', { visitor: await callerKey(), path: str(b.path, 300) }));
+      return json(await call('game_start', { visitor: await callerKey(), path: pageField(b.path) }));
     }
     if (!(await allowed('game_claim', 5, '10 minutes'))) return tooMany();
     if (typeof b.token !== 'string' || !/^[0-9a-f]{64}$/.test(b.token)) return refuse('This game has ended. Reload the page.');
