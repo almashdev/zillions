@@ -27,7 +27,7 @@ export default async function Privacy() {
       <h2>Who we share it with</h2>
       <p>Only the service providers that help us run Zillions, each bound to protect it: our payment processor, our email providers, our shipping carriers and our hosting. We do not sell personal information. A print shop storefront on Zillions receives the orders placed in its own store.</p>
       <h2>Cookies</h2>
-      <p>We use cookies to keep your cart and your sign-in, and a first-party cookie to count visits. You can choose in the cookie notice and clear cookies in your browser at any time.</p>
+      <p>We use cookies to keep your cart and your sign-in, and a first-party cookie to count visits. If you choose "all" in the cookie notice, we also keep where you click and how far you read on our public pages, with the page text masked and nothing you type, and a signed-in customer keeps clicks only. It is kept for a short time (30 days unless we change it) and then deleted. You can choose in the cookie notice and clear cookies in your browser at any time.</p>
       <h2>Your choices</h2>
       <p>You can ask to see, correct or delete the personal information we hold about you, or withdraw consent, by writing to <a href={`mailto:${ORG.email}`}>{ORG.email}</a> or through the <Link href="/contact">contact page</Link>. We reply within 30 days. If you are not satisfied, you can contact the Office of the Privacy Commissioner of Canada.</p>
       <h2>Security</h2>

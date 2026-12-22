@@ -8,6 +8,7 @@ import { SITE, ORG } from "@/lib/site-seo";
 import { TenantProvider } from "@/features/providers/TenantProvider";
 import { CurrencyProvider } from "@/lib/currency/context";
 import { CookieBanner } from "@/features/layout/CookieBanner";
+import { Lens } from "@/features/layout/Lens";
 import "@/features/motion/tokens.css";
 import "@almash/kit/motion/motion.css";
 import "@almash/kit/loader/loader.css";
@@ -92,6 +93,7 @@ export default async function RootLayout({ children }: { children: React.ReactNo
             {children}
           </CurrencyProvider>
           <CookieBanner />
+          <Lens />
         </TenantProvider>
         <MotionRuntime hooks={MOTION_HOOKS} />
         <ButtonMotion />

@@ -1,4 +1,5 @@
 import 'server-only';
+import { CHANNEL_LABEL, pageName, type LensDevice } from '@almash/kit/lens/model';
 import { ago, HEALTH_WORDS, replyHealth, type ReplyChannelRow } from '@almash/kit/reply-watch/model';
 import { rewriteReasonText } from '@almash/kit/seo';
 import { crawlerVerdict, healSections, type HealStatus } from '@almash/kit/heal';
@@ -316,5 +317,17 @@ export const terms: Builder = async ({ staff, path }) => {
     { t: 'card', title: 'Publish an update', blocks: [{ t: 'form', act: act('terms_publish', 'Publish the update', { done: 'Published. The emails are on their way.', inputs: [
       input('audience', 'Who it is for', { kind: 'select', required: true, value: 'customer', options: Object.entries(WHO).map(([value, label]) => ({ value, label })) }), input('summary', 'What changed, in a sentence or two', { kind: 'long', required: true, max: 600 })] }) }] },
     { t: 'list', title: 'Versions', search: true, empty: 'Nothing published yet.', rows: rows.map((r) => row(`${r.audience}${r.version}`, `${WHO[r.audience] ?? r.audience}, version ${r.version}`, { detail: `${r.summary} Published ${when(r.published_at)}.`, trailing: r.version === 1 ? undefined : `${r.accepted} agreed` })) }
+  ] };
+};
+
+// ---- Lens (REQ-112): the Admin > Lens overview, natively. Replays, heat maps and the live Watch page draw page copies and stay on the website.
+type LensOverview = { totals: { views: number; sessions: number; rage: number; dead: number; avg_depth: number };
+  pages: Array<{ path: string; device: LensDevice; views: number; rage: number; dead: number }>; channels: Array<{ channel: string; group: string; sessions: number }> };
+export const lens: Builder = async ({ path, staff }) => {
+  const d = await call<LensOverview>('lens_read', staff.id, 'aal2', 'lens_overview', { days: 7 });
+  return { path, title: 'Lens', kicker: 'Admin', up: '/admin', purpose: "Where people click, where they get stuck and how far they read on the public pages. Replays and the Watch page are on the website.", blocks: [
+    { t: 'card', title: 'Last 7 days', blocks: [text(`${d.totals.views} page views in ${d.totals.sessions} visits, read ${d.totals.avg_depth}% on average`), text(`${d.totals.rage} rage clicks, ${d.totals.dead} dead clicks`, true)] },
+    { t: 'list', empty: 'No page has a stuck click yet.', rows: d.pages.map((p) => row(`${p.path}|${p.device}`, pageName(p), { badge: { text: `${p.rage} rage, ${p.dead} dead`, tone: 'warn' }, detail: `${p.views} views` })) },
+    { t: 'card', title: 'Where visits came from', blocks: d.channels.length ? d.channels.map((c) => text(`${CHANNEL_LABEL[c.channel] ?? c.channel}: ${c.sessions}${c.group === 'ai' ? ' (AI answer engine)' : ''}`)) : [text('No visits kept yet.', true)] }
   ] };
 };

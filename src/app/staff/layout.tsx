@@ -12,6 +12,8 @@ import { StaffSearch } from "@/features/search/StaffSearch";
 import { staffNav } from "@/features/staff/nav";
 import { StaffHelp } from "@/features/guide-me/StaffHelp";
 import { WhatsNew } from "@/features/whats-new/WhatsNew";
+import "@almash/kit/bug-report/bug-report.css";
+import { VoiceEnhancer } from "@almash/kit/dictation/enhancer";
 import "@almash/kit/ui/tokens.css";
 import "@almash/kit/ui/ui-kit.css";
 import "@/features/staff/portal.css";
@@ -48,6 +50,7 @@ export default async function StaffLayout({ children }: { children: React.ReactN
       </header>
       <main className="ad zil-portal max-w-7xl mx-auto px-4 py-8">{children}</main>
       <TermsPopup terms={terms} />
+      <VoiceEnhancer buttonClass="underline py-2" />
     </div>
   );
 }
