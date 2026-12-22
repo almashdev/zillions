@@ -3,6 +3,9 @@ import { Badge, PageHead } from "@/features/staff/kit";
 import { Live } from "@/features/staff/Live";
 import { needStaff, read, when } from "@/features/staff/need";
 import { cad } from "@/features/orders/OrderSummary";
+import { LeadDashboard } from "@almash/kit/lead-dashboard/view";
+import { rangeOf, type LeadDashboardData } from "@almash/kit/lead-dashboard";
+import "@almash/kit/lead-dashboard/lead-dashboard.css";
 
 export const metadata = { title: "Leads" };
 export interface Lead { id: string; created_at: string; kind: string; status: string; source: string; name: string | null; email: string | null; phone: string | null; message: string | null; detail: Record<string, unknown>;
@@ -12,18 +15,25 @@ export interface Lead { id: string; created_at: string; kind: string; status: st
 export const KIND: Record<string, string> = { quote: "Quote request", contact: "Contact", supplier: "Print shop", game: "Discount game", checkout: "Checkout" };
 const FILTERS = ["", "new", "contacted", "won", "lost"];
 
-export default async function StaffLeads({ searchParams }: { searchParams: Promise<{ status?: string }> }) {
+export default async function StaffLeads({ searchParams }: { searchParams: Promise<{ status?: string; view?: string; range?: string }> }) {
   const staff = await needStaff();
   const sp = await searchParams;
+  const mayDash = ["admin", "sales", "support", "finance"].includes(staff.role), dash = mayDash && sp.view === "dashboard";
   const status = FILTERS.includes(sp.status ?? "") ? (sp.status ?? "") : "";
+  const nav = (
+    <nav aria-label="Lead status" className="flex flex-wrap gap-2 mb-4 font-subheading text-xs uppercase tracking-widest">
+      {[...FILTERS.map((f) => ({ href: f ? `/staff/leads?status=${f}` : "/staff/leads", on: !dash && f === status, label: f || "All" })), ...(mayDash ? [{ href: "/staff/leads?view=dashboard", on: dash, label: "Dashboard" }] : [])].map((x) => <Link key={x.href} href={x.href} aria-current={x.on ? "page" : undefined} className={`px-3 py-2 border ${x.on ? "bg-brand-black text-white border-brand-black" : "bg-white border-brand-grey-dark hover:border-brand-red"}`}>{x.label}</Link>)}
+    </nav>);
+  if (dash) {
+    const d = (await read<LeadDashboardData>(staff, "staff_read", "lead_dashboard", { range: rangeOf(sp.range) }))!;
+    return <><Live topics={["leads"]} /><PageHead title="Leads" purpose="Every way people reach the shop, and what became of them." />{nav}<LeadDashboard d={d} base="/staff/leads?view=dashboard" words={{ request: "Quotes and orders", win: "Paid orders" }} /></>;
+  }
   const r = (await read<{ rows: Lead[] }>(staff, "staff_read", "leads", { status }))!;
   return (
     <>
       <Live topics={["leads"]} />
       <PageHead title="Leads" purpose="Quote requests, messages, print shop applications and game claims, newest first. A lead with no owner alerts the team after 10 minutes." />
-      <nav aria-label="Lead status" className="flex flex-wrap gap-2 mb-4 font-subheading text-xs uppercase tracking-widest">
-        {FILTERS.map((f) => <Link key={f} href={f ? `/staff/leads?status=${f}` : "/staff/leads"} aria-current={f === status ? "page" : undefined} className={`px-3 py-2 border ${f === status ? "bg-brand-black text-white border-brand-black" : "bg-white border-brand-grey-dark hover:border-brand-red"}`}>{f || "All"}</Link>)}
-      </nav>
+      {nav}
       <div role="region" aria-label="Leads" tabIndex={0} className="overflow-x-auto bg-white border border-brand-grey-dark">
         <table className="w-full font-body text-sm" data-testid="leads">
           <caption className="sr-only">Leads, newest first</caption>
