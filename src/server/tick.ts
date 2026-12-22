@@ -90,6 +90,7 @@ export const JOBS: Job[] = [
   { name: 'orders_unpaid', every: 10, run: () => call('orders_unpaid_remind') },
   { name: 'chat_close', every: 5, run: () => call('job_chat_auto_close') },
   { name: 'notes', every: 60, run: () => runNotes() },
+  { name: 'lens', every: 60, run: () => call('lens_housekeeping') },
   { name: 'quotes', every: 10, run: () => call('quotes_tick') },
   { name: 'proofs', every: 30, run: () => call('proofs_tick') },
   { name: 'fulfilment', every: 15, run: () => call('fulfilment_tick') },

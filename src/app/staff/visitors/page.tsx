@@ -1,3 +1,5 @@
+import "@almash/kit/lens/lens.css";
+import { LensPanel } from "@almash/kit/lens";
 import { Live } from "@/features/staff/Live";
 import { PageHead } from "@/features/staff/kit";
 import { needStaff, read, when } from "@/features/staff/need";
@@ -25,6 +27,7 @@ export default async function Visitors() {
           </tbody>
         </table>
       </div>
+      {(staff.role === "admin" || staff.role === "sales") && <section aria-labelledby="lens-h" className="mt-8"><h2 id="lens-h" className="font-heading text-xl mb-3">Lens</h2><LensPanel admin={staff.role === "admin"} /></section>}
     </>
   );
 }

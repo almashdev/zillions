@@ -10,7 +10,7 @@ vi.mock('@/server/session', () => ({
   door: vi.fn(async (...a: unknown[]) => { doorCalls.push(a); const name = String(a[2]); if (name in reads) return reads[name]; const e = new Error('no') as Error & { code: string }; e.code = '42501'; throw e; })
 }));
 vi.mock('@/server/db', () => ({
-  call: vi.fn(async (fn: string) => (fn === 'reply_channel_matrix' ? [] : fn === 'heal_status' ? reads.heal_status : fn === 'admin_email_rules_read' ? reads.email_rules : {})), callNamed: vi.fn(async () => ({})), clearCache: vi.fn(), dbMessage: (e: unknown) => (e as Error).message
+  call: vi.fn(async (fn: string) => (fn === 'reply_channel_matrix' ? [] : fn === 'lens_read' ? { totals: { views: 3, sessions: 2, rage: 1, dead: 0, avg_depth: 40 }, pages: [], channels: [] } : fn === 'heal_status' ? reads.heal_status : fn === 'admin_email_rules_read' ? reads.email_rules : {})), callNamed: vi.fn(async () => ({})), clearCache: vi.fn(), dbMessage: (e: unknown) => (e as Error).message
 }));
 vi.mock('@/features/learn/server', () => ({ learn: { admin: vi.fn(async () => reads.academy), save: vi.fn() } }));
 vi.mock('@/server/settings', () => ({ setting: vi.fn(async () => ({ enabled: true, yearly_bps: 3000, lockup_months: 6, payment_day: 15, min_cents: 1_000_000 })) }));
@@ -67,7 +67,7 @@ beforeEach(() => {
   });
 });
 
-const PAGES = ['/admin', '/admin/academy', '/admin/audit', '/admin/company-documents', '/admin/deck', '/admin/investors', '/admin/ops', '/admin/payouts', '/admin/reply-channels', '/admin/rewards', '/admin/self-healing', '/admin/seo', '/admin/settings', '/admin/staff-access', '/admin/terms'];
+const PAGES = ['/admin', '/admin/academy', '/admin/audit', '/admin/company-documents', '/admin/deck', '/admin/investors', '/admin/lens', '/admin/ops', '/admin/payouts', '/admin/reply-channels', '/admin/rewards', '/admin/self-healing', '/admin/seo', '/admin/settings', '/admin/staff-access', '/admin/terms'];
 
 describe('Admin desks', () => {
   test.each(PAGES)('%s is described for an Admin, with a title and blocks', async (path) => {
@@ -131,7 +131,7 @@ describe('Admin desks', () => {
   test('the Admin index lists the site menu for Admin', async () => {
     const d = (await ask(admin, '/admin'))!;
     const l = d.blocks[0]!;
-    expect(l.t === 'list' && l.rows.map((r) => r.path)).toEqual(['/admin/settings', '/admin/academy', '/admin/deck', '/admin/investors', '/admin/company-documents', '/admin/rewards', '/admin/payouts', '/admin/staff-access', '/admin/terms', '/admin/seo', '/admin/ops', '/admin/self-healing', '/admin/reply-channels', '/admin/audit']);
+    expect(l.t === 'list' && l.rows.map((r) => r.path)).toEqual(['/admin/settings', '/admin/academy', '/admin/deck', '/admin/investors', '/admin/company-documents', '/admin/rewards', '/admin/payouts', '/admin/staff-access', '/admin/terms', '/admin/seo', '/admin/ops', '/admin/self-healing', '/admin/reply-channels', '/admin/lens', '/admin/audit']);
   });
 });
 

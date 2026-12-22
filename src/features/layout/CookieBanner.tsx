@@ -10,6 +10,6 @@ const read = () => { try { return localStorage.getItem(STORAGE_KEY); } catch { r
 export function CookieBanner() {
   return <CookieBar text="We use cookies to keep you signed in, save your cart and remember your preferences."
     decided={() => read() !== null}
-    onChoice={(c) => { try { localStorage.setItem(STORAGE_KEY, c === "all" ? "accepted" : "essential"); } catch { /* storage is off */ } }}
+    onChoice={(c) => { try { localStorage.setItem(STORAGE_KEY, c === "all" ? "accepted" : "essential"); } catch { /* storage is off */ } window.dispatchEvent(new Event("almash:consent")); }}
     privacyHref="/privacy" hideOn={/^\/(staff|admin)(\/|$)/} />;
 }
