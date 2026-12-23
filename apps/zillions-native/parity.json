@@ -14,6 +14,7 @@
   "/admin/company-documents": "StaffDesk",
   "/admin/deck": "StaffDesk",
   "/admin/investors": "StaffDesk",
+  "/admin/lens": "StaffDesk",
   "/admin/ops": "StaffDesk",
   "/admin/payouts": "StaffDesk",
   "/admin/reply-channels": "StaffDesk",
