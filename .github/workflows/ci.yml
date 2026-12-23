@@ -42,6 +42,8 @@ jobs:
       - uses: actions/setup-node@v4
         with: { node-version: 22, cache: npm }
       - run: npm ci
+      - name: "Native parity (REQ-094), every site page has a native screen and no web view"
+        run: node node_modules/@almash/kit/bin/native-parity-check.mjs zillions
       - name: Migration guard (names, numbers, nothing on main changed)
         run: node node_modules/@almash/kit/bin/check-migrations.mjs
       - name: Notification registry (REQ-030)
