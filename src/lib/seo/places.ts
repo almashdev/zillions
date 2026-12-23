@@ -87,7 +87,7 @@ export function placeIndex(): PlaceIndex {
     },
     children(p, n = 12) { return (byParent.get(p.slug) ?? []).filter((q) => idx.served.has(q.slug)).slice(0, n); }
   };
-  // REQ-084 (Abbas Dec 6 08:14: "I think 1 billion pages is too little. Let's keep it at 5 billion pages"): the served places are the indexed core
+  // REQ-084 (owner Dec 6 08:14: "I think 1 billion pages is too little. Let's keep it at 5 billion pages"): the served places are the indexed core
   // (Canada, the States, their provinces and states, Ontario's municipalities, the largest US cities), every country, every Canadian city and the
   // Canadian neighbourhoods that have a census population. Any other place (a town elsewhere, a foreign region) answers with a permanent redirect to
   // its nearest served parent, so no live address ends in an error.
