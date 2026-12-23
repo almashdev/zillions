@@ -4,7 +4,7 @@ import { isCrawler } from '@almash/kit/security';
 export function fromOwnPage(req: Pick<Request, 'headers'>): boolean {
   const h = (n: string) => req.headers.get(n) ?? '';
   const ua = h('user-agent');
-  if (!/^Mozilla\/5\.0 /.test(ua) || /headless/i.test(ua) || isCrawler(ua) || !h('accept-language')) return false;
+  if (!/^Mozilla\/5\.0 /.test(ua) || /headless/i.test(ua) || isCrawler(ua.replace(/cubot/gi, '')) || !h('accept-language')) return false;
   let from = '';
   try { from = new URL(h('origin')).host; } catch { return false; }
   const site = h('sec-fetch-site');
