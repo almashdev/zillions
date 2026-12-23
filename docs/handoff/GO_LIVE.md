@@ -37,7 +37,7 @@ Then, with no further click: Claude writes `/opt/almash/env/zillions.env`, creat
 
 ## Environment variables
 
-Names are in `.env.example`; the server env file holds them, nothing is a build input. Required: `APP_ENV`, `SITE_ORIGIN`, `ROOT_DOMAIN`, `DATABASE_URL`, `SESSION_SECRET`, `VISITOR_SALT`, `TICK_SECRET`, hub keys (`HUB_*`, `INTERNAL_KEY_*`), `STRIPE_SECRET_KEY`, `STRIPE_WEBHOOK_SECRET`, SES (`AWS_*`, `SES_CONFIGURATION_SET`), `RESEND_API_KEY`, `TURNSTILE_SECRET`, `TURNSTILE_SITE_KEY` (read at run time), storage (`STORAGE_*`). Optional (feature hides or runs on its fake until set): `FCM_SERVICE_ACCOUNT` and `APP_APPLE_TEAM_ID` (apps), `INDEXNOW_KEY`, `GOOGLE_OAUTH_*`, `SHOPIFY_*`, `BLOG_FEED_URL`. Never in production: `PAYMENTS_FAKE`, `EMAIL_FAKE`, `TEXTS_FAKE`, `INDEXNOW_FAKE`, `GSC_FAKE`.
+Names are in `.env.example`; the server env file holds them, nothing is a build input. Required: `APP_ENV`, `SITE_ORIGIN`, `ROOT_DOMAIN`, `DATABASE_URL`, `SESSION_SECRET`, `VISITOR_SALT`, `TICK_SECRET`, hub keys (`HUB_*`, `INTERNAL_KEY_*`), `STRIPE_SECRET_KEY`, `STRIPE_WEBHOOK_SECRET`, SES (`AWS_*`, `SES_CONFIGURATION_SET`), `TURNSTILE_SECRET`, `TURNSTILE_SITE_KEY` (read at run time), storage (`STORAGE_*`). Optional (feature hides or runs on its fake until set): `FCM_SERVICE_ACCOUNT` and `APP_APPLE_TEAM_ID` (apps), `INDEXNOW_KEY`, `GOOGLE_OAUTH_*`, `SHOPIFY_*`, `BLOG_FEED_URL`. Never in production: `PAYMENTS_FAKE`, `EMAIL_FAKE`, `TEXTS_FAKE`, `INDEXNOW_FAKE`, `GSC_FAKE`.
 
 ## Not in this build
 

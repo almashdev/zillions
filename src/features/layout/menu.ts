@@ -19,7 +19,7 @@ export function menuFor(isPlatform: boolean): MenuItem[] {
     { label: 'How it works', href: '/how-it-works' },
     { label: 'Resources', href: '/guides', allLabel: 'Guides', children: [
       { label: 'Guides', href: '/guides' }, { label: 'Cost guide', href: '/cost' }, { label: 'Brands', href: '/brands' },
-      { label: 'Compare', href: '/compare' }, { label: 'Blog', href: '/blog' }, { label: 'FAQ', href: '/faq' },
+      { label: 'Places', href: '/in' }, { label: 'Compare', href: '/compare' }, { label: 'Blog', href: '/blog' }, { label: 'FAQ', href: '/faq' }, { label: 'Contact', href: '/contact' },
     ] },
     { label: 'Get a quote', href: '/quote' },
   ];

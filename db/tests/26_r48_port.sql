@@ -4,7 +4,7 @@ select test.suite('26 r48 port');
 create temp table catalogue (template text primary key);
 insert into catalogue values
   ('account_sign_in_link'), ('account_security_notice'), ('customer_account_created'), ('customer_continue_order'), ('customer_request_received'), ('customer_payment_receipt'),
-  ('customer_payment_failed'), ('customer_order_confirmed'), ('customer_order_in_production'), ('customer_order_shipped'), ('customer_order_delivered'), ('customer_order_cancelled'),
+  ('customer_payment_failed'), ('customer_chat_reply'), ('customer_order_confirmed'), ('customer_order_in_production'), ('customer_order_shipped'), ('customer_order_delivered'), ('customer_order_cancelled'),
   ('customer_order_refunded'), ('customer_game_code'), ('customer_quote_ready'), ('customer_quote_reminder'), ('customer_quote_expired'), ('customer_quote_withdrawn'),
   ('staff_quote_approved'), ('staff_quote_declined'), ('staff_quote_request_new'), ('staff_request_waiting'), ('customer_proof_ready'), ('customer_proof_reminder'),
   ('staff_proof_approved'), ('staff_proof_changes'), ('staff_order_paid'), ('staff_payment_failed'), ('staff_site_alert'), ('staff_site_recovered'), ('staff_job_failed'),

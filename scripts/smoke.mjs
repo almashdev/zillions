@@ -71,6 +71,7 @@ try {
   check('product page has Product JSON-LD with a price', productPage.status === 200 && /"@type":"Product"/.test(productHtml) && /"price"/.test(productHtml));
   for (const p of ['/bundles', '/services', '/services/dtf', '/quote', '/contact', '/for-print-shops', '/blog', '/careers', '/cost', '/custom', '/custom/hoodies', '/shipping', '/cost/custom-t-shirts/screen-printing/50', '/cart', '/checkout', '/account/login', '/llms.txt', '/robots.txt', '/sitemap.xml', '/og?title=Zillions'])
     check(`GET ${p} answers 200`, (await get(p)).status === 200);
+  check('the share image is a PNG (REQ-090)', (await get('/og?title=Test')).headers.get('content-type') === 'image/png');
   check('an unknown page answers 404', (await get('/no-such-page')).status === 404);
   // no soft 404s and no meta-refresh redirects (docs/almash-port/design-rules-reels.md, HTTP status): never loosen these
   for (const p of ['/product/no-such-product-here', '/blog/no-such-post-here', '/catalog/no-such-category-here', '/notifications/' + 'b'.repeat(64)]) { const r = await get(p); check(`missing ${p} answers a real 404`, r.status === 404 && !/http-equiv="refresh"/.test(await r.text()), String(r.status)); }

@@ -1,5 +1,5 @@
 // ported from carmacars apps/carmacars/scripts/gen-assets.mjs
-// The store app's icon, splash and store graphics, drawn from the brand kit (public/brand/zillions-mark.svg: the red Z on
+// The store app's icon, splash and store graphics, drawn from the brand kit (public/brand/zillions-mark.svg: the double Z of the logo in white on
 // Zillions black), with the name on the Play Store feature graphic. Rendered with sharp.
 //
 //   node apps/zillions/scripts/gen-assets.mjs   (from the repository root) writes assets/ (the inputs of

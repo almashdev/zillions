@@ -105,6 +105,12 @@ export const TEMPLATES: Record<string, Template> = {
         { kind: 'table', rows: [['Order', s(v.order_number)], ...(s(v.tracking) ? [['Tracking', s(v.tracking)] as [string, string]] : []), ...(s(v.expected_to) ? [['Expected delivery', `${s(v.expected_from)} to ${s(v.expected_to)}`] as [string, string]] : [])] },
         button('Follow your order', orderLink(v, c)), note('Something not right when it arrives? Reply within 14 days with a photo and we will make it right.')] })
   },
+  customer_chat_reply: {
+    trigger: 'Staff answer a live chat after the visitor left the page', category: 'transactional',
+    build: (v, c) => ({ subject: 'A reply to your chat with Zillions', preheader: 'We answered the message you left in the chat.',
+      blocks: [h('We replied to your chat'), p(hi(v)), p('You left the chat before we could answer. Here is our reply:'), p(s(v.message)),
+        button('Open the chat', c.origin), note('Reply to this email, or open the site in the same browser to keep talking in the chat.')] })
+  },
   customer_order_delivered: {
     trigger: 'Staff mark an order delivered', category: 'transactional',
     build: (v, c) => ({ subject: `Order ${s(v.order_number)} was delivered`, preheader: 'We hope it looks great. Tell us how we did.',
