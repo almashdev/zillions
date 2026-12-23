@@ -2,6 +2,7 @@
 
 import { useActionState } from "react";
 import type { ActionState } from "@/server/staff-actions";
+import { Said } from "@almash/kit/ui/said";
 
 const START: ActionState = { ok: true, message: "" };
 /** A file form for a staff action that stores a file: the answer shows beside the button. */
@@ -13,7 +14,7 @@ export function FileForm({ run, label, fields = {}, accept }: { run: (p: ActionS
       <label>File<br /><input type="file" name="file" accept={accept} required className="mt-1" /></label>
       <label>What changed (optional)<br /><input name="note" maxLength={500} className="mt-1 h-11 px-3 border border-brand-grey-dark bg-white" /></label>
       <button disabled={pending} title={pending ? "One moment: this is still working." : undefined} className="h-11 px-4 border border-brand-black font-subheading font-semibold uppercase tracking-widest text-xs disabled:opacity-60">{pending ? "Saving" : label}</button>
-      {state.message && <p role={state.ok ? "status" : "alert"} className={`basis-full ${state.ok ? "text-green-800" : "text-brand-red"}`}>{state.message}</p>}
+      {state.ok ? <Said text={state.message} at={state} className="basis-full text-green-800" /> : <p role="alert" className="basis-full text-brand-red">{state.message}</p>}
     </form>
   );
 }

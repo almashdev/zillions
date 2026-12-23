@@ -139,9 +139,7 @@ export async function sendAdminDigests(): Promise<number> {
 }
 
 export async function runTick(now = new Date(), only?: string) {
-  // the kit's heal log keeps only the error class: carry the message in it so a failing job can be read in the job log
-  const withText = (j: Job): Job => ({ ...j, run: async (now) => { try { return await j.run(now); } catch (e) { const m = e instanceof Error ? e.message : String(e); const x = new Error(m); x.name = `${e instanceof Error ? e.name : 'Error'}: ${m.slice(0, 160)}`; throw x; } } });
-  const jobs = (only ? JOBS.filter((j) => j.name === only).map((j) => ({ ...j, every: 1, dailyAt: undefined })) : JOBS).map(withText);
+  const jobs = (only ? JOBS.filter((j) => j.name === only).map((j) => ({ ...j, every: 1, dailyAt: undefined })) : JOBS);
   // self-healing (0064): each result is reported, a job a fix asked for runs again once, then the engine runs
   const out = await tickWithHeal(jobs, {
     report: (r) => call<string[]>('heal_tick_report', r.map((x) => ({ name: x.name, ok: x.ok, error: x.error }))),

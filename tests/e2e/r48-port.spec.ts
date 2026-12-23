@@ -69,8 +69,8 @@ test.describe('release 48 port', () => {
     await checkPage(page, 'notification choices');
     await page.getByRole('radio', { name: /one email a day/i }).check();
     await page.getByRole('button', { name: 'Save my choices' }).click();
-    // a saved answer is a status (src/features/r48/SelfForm.tsx), not an alert
-    await expect(page.locator('[data-saved]')).toBeVisible();
+    // a saved answer shows in the notification pill (REQ-095), not an alert
+    await expect(page.locator('[data-testid="pill"]')).toBeVisible();
     await expect.poll(() => sql(`select cadence from zil.notify_profile where who = app.nwho('customer', '${email}')`)).toBe('daily');
   });
 });

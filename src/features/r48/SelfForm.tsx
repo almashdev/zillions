@@ -2,6 +2,7 @@
 
 import { useActionState } from "react";
 import type { ActionState } from "@/server/staff-actions";
+import { Said } from "@almash/kit/ui/said";
 
 const START: ActionState = { ok: true, message: "" };
 /** A form for one of a person's own actions (choices, terms, details). The button shows it is busy, a saved form shows
@@ -16,7 +17,7 @@ export function SelfForm({ run, label, children, tone = "red", className = "flex
       <div className="flex flex-wrap items-center gap-3">
         <button data-bm="sm" disabled={pending} title={pending ? 'One moment: this is still working.' : undefined} aria-busy={pending} data-bl-busy={pending ? "" : undefined}
           className={`mo-ripple min-h-11 px-5 font-subheading font-semibold uppercase tracking-widest text-xs disabled:opacity-60 ${tone === "red" ? "bg-brand-red text-white hover:bg-brand-red-dark" : "border border-brand-black hover:border-brand-red hover:text-brand-red"}`}>{pending ? "Saving" : label}</button>
-        {state.message && (state.ok ? <p role="status" data-saved className="zil-ok text-green-800" data-mo-saved>{state.message}</p> : <p role="alert" className="text-brand-red">{state.message}</p>)}
+        {state.message && (state.ok ? <Said text={state.message} at={state} className="zil-ok text-green-800" /> : <p role="alert" className="text-brand-red">{state.message}</p>)}
       </div>
     </form>
   );

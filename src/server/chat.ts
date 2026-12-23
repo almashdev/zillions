@@ -11,7 +11,9 @@ export const chatDb: ChatDb = {
   handoff: (t, r, m) => call<J>('chat_handoff', t, r, m ?? null), contact: (t, p) => call<J>('chat_contact', t, p), staffNote: (t, n) => call<J>('chat_staff_note', t, n)
 };
 export const staffChatDb: StaffDb = {
-  inbox: (by, p) => call<J>('chat_inbox', by, p), counts: (by) => call<J>('chat_counts', by), thread: (by, p) => call<J>('chat_thread', by, p), act: (by, a, p) => call<J>('chat_staff_do', by, a, p)
+  inbox: (by, p) => call<J>('chat_inbox', by, p), counts: (by) => call<J>('chat_counts', by), thread: (by, p) => call<J>('chat_thread', by, p), act: (by, a, p) => call<J>('chat_staff_do', by, a, p),
+  // the visitor has left the page: the answer goes to the email they gave, once per ten minutes (REQ-035)
+  away: (m) => call('email_enqueue', 'customer_chat_reply', m.email, { first_name: m.name?.split(' ')[0] ?? '', message: m.body }, 'transactional', m.once)
 };
 const GREETING = 'Hi, I am the Zillions assistant. Ask about products, prices or shipping, or ask for a person any time.';
 
