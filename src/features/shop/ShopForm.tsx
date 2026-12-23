@@ -61,7 +61,7 @@ export function ShopForm({ action, v, admin = false, isNew = false }: { action: 
       {admin && !isNew && <label className="flex items-center gap-2"><input type="checkbox" name="is_test" defaultChecked={!!v.is_test} role="switch" className="switch" />Test shop: its emails go to the test inbox and it is never texted</label>}
       <div className="flex flex-wrap items-center gap-3">
         <button data-bm="sm" disabled={pending} title={pending ? 'One moment: this is still working.' : undefined} className="h-11 px-5 bg-brand-red text-white font-subheading font-semibold uppercase tracking-widest text-xs disabled:opacity-60">{pending ? "Saving" : isNew ? "Add the shop" : "Save"}</button>
-        {state.ok ? <Said text={state.message} at={state} className="text-green-800" /> : <p role="alert" className="text-brand-red">{state.message}</p>}
+        {state.ok ? <Said text={state.message} at={state} className="text-green-800" /> : state.message && <p role="alert" className="text-brand-red">{state.message}</p>}
       </div>
     </form>
   );

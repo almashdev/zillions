@@ -60,7 +60,7 @@ export function QuoteForm({ id, lead, initial, defaults, askWho = false }: { id?
       </div>
       <label className="font-body text-sm max-w-3xl">Note the customer reads (optional)<textarea className={`${input} h-24 py-2`} name="note" maxLength={2000} defaultValue={initial?.note ?? ""} /></label>
       <p className="font-body" aria-live="polite">Total before shipping and tax: <strong>{money(subtotal - (toCents(discount || "0") || 0))}</strong></p>
-      {state.ok ? <Said text={state.message} at={state} className="font-body text-sm text-green-800" /> : <p role="alert" className="font-body text-sm text-brand-red">{state.message}</p>}
+      {state.ok ? <Said text={state.message} at={state} className="font-body text-sm text-green-800" /> : state.message && <p role="alert" className="font-body text-sm text-brand-red">{state.message}</p>}
       <div><button data-bm="primary" disabled={pending} title={pending ? 'One moment: this is still working.' : undefined} className="h-12 px-8 bg-brand-red text-white font-subheading font-semibold uppercase tracking-widest text-sm disabled:opacity-60">{pending ? "Saving" : "Save the draft"}</button></div>
     </form>
   );

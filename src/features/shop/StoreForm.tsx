@@ -29,7 +29,7 @@ export function StoreForm({ v, isNew, defaultMarkup, maxMarkup, root }: { v: Sto
       </div>
       <div className="flex flex-wrap items-center gap-3">
         <button data-bm="sm" disabled={pending} title={pending ? 'One moment: this is still working.' : undefined} className="h-11 px-5 bg-brand-red text-white font-subheading font-semibold uppercase tracking-widest text-xs disabled:opacity-60">{pending ? "Saving" : isNew ? "Open my store" : "Save the store"}</button>
-        {state.ok ? <Said text={state.message} at={state} className="text-green-800" /> : <p role="alert" className="text-brand-red">{state.message}</p>}
+        {state.ok ? <Said text={state.message} at={state} className="text-green-800" /> : state.message && <p role="alert" className="text-brand-red">{state.message}</p>}
       </div>
     </form>
   );
