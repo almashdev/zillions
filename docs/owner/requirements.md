@@ -388,8 +388,8 @@ REQ-028 addendum, Dec 5 15:49 and 15:49 Toronto. Owner: "How is it that few when
 - Done when: merged, deployed, and /admin/seo lists a stale note with the reason "Still clicked, content not changed for 180 days".
 
 ### REQ-034 A cookie jar guessing game (almash REQ-111, CarmaCars REQ-1250)
-- Status: in progress
-- Proof: db/migrations/0089_cookie_jar_game.sql, src/features/games/games/Jar.tsx, src/features/games/GamePopup.tsx
+- Status: done
+- Proof: db/migrations/0089_cookie_jar_game.sql, src/features/games/games/Jar.tsx, src/features/games/GamePopup.tsx. Live since Dec 21 2026: production deploy and live overflow check passed
 - Test: db/tests/07_r1_finish.sql (the jar is drawn), tests/unit/r1-finish.test.ts
 - Asked: Dec 16 2026 (owner, relayed Dec 21)
 - Owner: "Add in a game about guessing how many cookies are in the cookie jar, and add it to all Almash businesses as well."
