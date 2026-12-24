@@ -1,4 +1,5 @@
 import 'server-only';
+import { lineFiles } from '@/lib/editor/sides';
 import { CLAIM_FAULT, CLAIM_KIND, CLAIM_STATUS } from '@/features/shop/claims';
 import { JOB_ISSUE, JOB_STATUS, PAYOUT_STATUS, PO_STATUS } from '@/features/shop/labels';
 import { STATUS_LABEL } from '@/features/orders/OrderSummary';
@@ -44,7 +45,7 @@ export const order: Builder = async ({ staff, path, segs }) => {
       { t: 'kv', rows: [['Subtotal', cad(o.subtotal_cents)], ...(o.discount_cents > 0 ? [[`Discount${o.promo_code ? ` (${o.promo_code})` : ''}`, `-${cad(o.discount_cents)}`] as [string, string]] : []), ['Shipping', o.shipping_cents === 0 ? 'Free' : cad(o.shipping_cents)], ['Tax', cad(o.tax_cents)], ['Total (CAD)', cad(o.total_cents)], ...(o.refunded_cents > 0 ? [['Refunded', cad(o.refunded_cents)] as [string, string]] : [])] },
       ...(o.status !== 'new' ? [{ t: 'links' as const, items: [{ label: "Download the customer's invoice (PDF)", file: 'order_invoice', query: { id: o.id } }] }] : []),
       ...(o.notes ? [text(`Customer note: ${o.notes}`)] : []),
-      ...(o.designs.length ? [{ t: 'links' as const, items: o.designs.flatMap((d) => [...(d.design_key ? [{ label: `${d.product_name}: artwork file`, file: 'design', query: { key: d.design_key } }] : []), ...(d.render_key ? [{ label: `${d.product_name}: mock-up`, file: 'design', query: { key: d.render_key } }] : [])]) }] : [])] },
+      ...(o.designs.length ? [{ t: 'links' as const, items: o.designs.flatMap((d) => lineFiles(o.items.find((x) => x.id === d.item_id)?.specs, d.design_key, d.render_key).map((f) => ({ label: `${d.product_name}: ${f.label.toLowerCase()}`, file: 'design', query: { key: f.key } }))) }] : [])] },
     { t: 'card', title: 'Proofs', blocks: [
       ...(waitingProof ? [text('Production starts when the customer approves a proof.', true)] : []),
       ...(o.proofs.length === 0 ? [text('No proof sent yet.', true)] : o.proofs.map((p): DBlock => ({ t: 'list', empty: '', rows: [row(p.id, `Proof ${p.version}: ${PROOF[p.status] ?? p.status}`, {

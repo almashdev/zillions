@@ -1,5 +1,7 @@
-// The designer's clipart and fonts: the site's editor and the native app read the same lists.
-export const CLIPART = [
+// The designer's clipart and fonts: the site's editor and the native app read the same lists. A picture with `line` is
+// made of strokes, not of filled shapes: painted with a fill it would be blank.
+export interface Clip { id: string; label: string; path: string; line?: boolean }
+export const CLIPART: Clip[] = [
   { id: "star", label: "Star", path: "M12 2l3.09 6.26L22 9.27l-5 4.87 1.18 6.88L12 17.77l-6.18 3.25L7 14.14 2 9.27l6.91-1.01L12 2z" },
   { id: "heart", label: "Heart", path: "M20.84 4.61a5.5 5.5 0 0 0-7.78 0L12 5.67l-1.06-1.06a5.5 5.5 0 0 0-7.78 7.78l1.06 1.06L12 21.23l7.78-7.78 1.06-1.06a5.5 5.5 0 0 0 0-7.78z" },
   { id: "crown", label: "Crown", path: "M2 19h20v2H2v-2zM2 6l5 5 5-8 5 8 5-5v11H2V6z" },
@@ -8,34 +10,34 @@ export const CLIPART = [
   { id: "diamond", label: "Diamond", path: "M12 2l9 7-9 13L3 9z" },
   { id: "burst", label: "Burst", path: "M12 2a10 10 0 1 0 10 10A10 10 0 0 0 12 2zm0 3l1.8 3.6L18 9.2l-2.8 2.7.7 3.8-3.9-2-3.9 2 .7-3.8L6 9.2l4.2-.6z" },
   { id: "ribbon", label: "Ribbon", path: "M12 15l-6 4 1.5-7L2 8l7-1L12 1l3 6 7 1-5.5 4L18 19z" },
-  { id: "infinity", label: "Infinity", path: "M12 12c-2-2.5-4-4-6-4a4 4 0 0 0 0 8c2 0 4-1.5 6-4zm0 0c2 2.5 4 4 6 4a4 4 0 0 0 0-8c-2 0-4 1.5-6 4z" },
+  { id: "infinity", label: "Infinity", path: "M12 12c-2-2.5-4-4-6-4a4 4 0 0 0 0 8c2 0 4-1.5 6-4zm0 0c2 2.5 4 4 6 4a4 4 0 0 0 0-8c-2 0-4 1.5-6 4z", line: true },
   { id: "flame", label: "Flame", path: "M8.5 2c0 0 2 4 0 7 0 0 3-2 3-5 0 0 2 3 1 6 0 0 2-1 2-3 2 2 2 5 0 7-2 3-6 4-8 2-3-2-3-7 0-9 0 0 0 3 2 3-1-2 0-6 0-8z" },
-  { id: "arrow", label: "Arrow", path: "M5 12h14M12 5l7 7-7 7" },
+  { id: "arrow", label: "Arrow", path: "M5 12h14M12 5l7 7-7 7", line: true },
   { id: "paw", label: "Paw", path: "M11 4a2 2 0 1 1-4 0 2 2 0 0 1 4 0zM17 4a2 2 0 1 1-4 0 2 2 0 0 1 4 0zM8 9a2 2 0 1 1-4 0 2 2 0 0 1 4 0zM20 9a2 2 0 1 1-4 0 2 2 0 0 1 4 0zM12 22c-3.5 0-7-2-7-6 0-2 1.5-4 3.5-5.5S12 9 12 9s2 .5 3.5 1.5S19 14 19 16c0 4-3.5 6-7 6z" },
   { id: "circle", label: "Circle", path: "M12 22c5.523 0 10-4.477 10-10S17.523 2 12 2 2 6.477 2 12s4.477 10 10 10z" },
   { id: "triangle", label: "Triangle", path: "M10.29 3.86L1.82 18a2 2 0 0 0 1.71 3h16.94a2 2 0 0 0 1.71-3L13.71 3.86a2 2 0 0 0-3.42 0z" },
   { id: "hexagon", label: "Hex", path: "M21 16V8a2 2 0 0 0-1-1.73l-7-4a2 2 0 0 0-2 0l-7 4A2 2 0 0 0 3 8v8a2 2 0 0 0 1 1.73l7 4a2 2 0 0 0 2 0l7-4A2 2 0 0 0 21 16z" },
   { id: "leaf", label: "Leaf", path: "M17 8C8 10 5.9 16.17 3.82 22H5.71c.57-1.35 1.27-2.65 2.15-3.67C9.5 16.45 12 14 17 8z" },
-  { id: "sun", label: "Sun", path: "M12 17A5 5 0 1 0 12 7a5 5 0 0 0 0 10zM12 1v2M12 21v2M4.22 4.22l1.42 1.42M18.36 18.36l1.42 1.42M1 12h2M21 12h2M4.22 19.78l1.42-1.42M18.36 5.64l1.42-1.42" },
-  { id: "music", label: "Music", path: "M9 18V5l12-2v13M6 21a3 3 0 1 0 0-6 3 3 0 0 0 0 6zM18 19a3 3 0 1 0 0-6 3 3 0 0 0 0 6z" },
-  { id: "anchor", label: "Anchor", path: "M12 22V12M8 12H5a7 7 0 0 0 14 0h-3M12 5a3 3 0 1 0 0-6 3 3 0 0 0 0 6zM12 5v2" },
-  { id: "cross", label: "Cross", path: "M11 2v20M2 11h20" },
+  { id: "sun", label: "Sun", path: "M12 17A5 5 0 1 0 12 7a5 5 0 0 0 0 10zM12 1v2M12 21v2M4.22 4.22l1.42 1.42M18.36 18.36l1.42 1.42M1 12h2M21 12h2M4.22 19.78l1.42-1.42M18.36 5.64l1.42-1.42", line: true },
+  { id: "music", label: "Music", path: "M9 18V5l12-2v13M6 21a3 3 0 1 0 0-6 3 3 0 0 0 0 6zM18 19a3 3 0 1 0 0-6 3 3 0 0 0 0 6z", line: true },
+  { id: "anchor", label: "Anchor", path: "M12 22V12M8 12H5a7 7 0 0 0 14 0h-3M12 5a3 3 0 1 0 0-6 3 3 0 0 0 0 6zM12 5v2", line: true },
+  { id: "cross", label: "Cross", path: "M11 2v20M2 11h20", line: true },
   { id: "compass", label: "Compass", path: "M12 22a10 10 0 1 0 0-20 10 10 0 0 0 0 20zM16.24 7.76l-2.12 6.36-6.36 2.12 2.12-6.36 6.36-2.12z" },
-  { id: "trophy", label: "Trophy", path: "M6 9H4.5a2.5 2.5 0 0 1 0-5H6M18 9h1.5a2.5 2.5 0 0 0 0-5H18M4 22h16M11 4h2v7l-2 2-2-2V4zM9 11v2a3 3 0 0 0 6 0v-2" },
-  { id: "feather", label: "Feather", path: "M20.24 12.24a6 6 0 0 0-8.49-8.49L5 10.5V19h8.5zM16 8L2 22M17.5 15H9" },
+  { id: "trophy", label: "Trophy", path: "M6 9H4.5a2.5 2.5 0 0 1 0-5H6M18 9h1.5a2.5 2.5 0 0 0 0-5H18M4 22h16M10 14.7V17c0 .6-.5 1-1 1.2C7.8 18.8 7 20.2 7 22M14 14.7V17c0 .6.5 1 1 1.2c1.2.6 2 2 2 3.8M18 2H6v7a6 6 0 0 0 12 0V2z", line: true },
+  { id: "feather", label: "Feather", path: "M20.24 12.24a6 6 0 0 0-8.49-8.49L5 10.5V19h8.5zM16 8L2 22M17.5 15H9", line: true },
   { id: "thumbsup", label: "Thumbs Up", path: "M14 9V5a3 3 0 0 0-3-3l-4 9v11h11.28a2 2 0 0 0 2-1.7l1.38-9a2 2 0 0 0-2-2.3zM7 22H4a2 2 0 0 1-2-2v-7a2 2 0 0 1 2-2h3" },
   { id: "skull", label: "Skull", path: "M12 3a7 7 0 0 0-7 7c0 2.38 1.19 4.47 3 5.74V18a1 1 0 0 0 1 1h6a1 1 0 0 0 1-1v-2.26A7 7 0 0 0 19 10a7 7 0 0 0-7-7zM9.5 13a1.5 1.5 0 1 1 0-3 1.5 1.5 0 0 1 0 3zm5 0a1.5 1.5 0 1 1 0-3 1.5 1.5 0 0 1 0 3z" },
-  { id: "peace", label: "Peace", path: "M12 2a10 10 0 1 0 0 20A10 10 0 0 0 12 2zM12 2v20M12 12L4.93 16.5M12 12l7.07 4.5" },
+  { id: "peace", label: "Peace", path: "M12 2a10 10 0 1 0 0 20A10 10 0 0 0 12 2zM12 2v20M12 12L4.93 16.5M12 12l7.07 4.5", line: true },
   { id: "rocket", label: "Rocket", path: "M4.5 16.5c-1.5 1.26-2 5-2 5s3.74-.5 5-2c.71-.84.7-2.13-.09-2.91a2.18 2.18 0 0 0-2.91-.09zM12 15l-3-3a22 22 0 0 1 2-3.95A12.88 12.88 0 0 1 22 2c0 2.72-.78 7.5-6 11a22.35 22.35 0 0 1-4 2z" },
-  { id: "hashtag", label: "Hashtag", path: "M4 9h16M4 15h16M10 3L8 21M16 3l-2 18" },
-  { id: "planet", label: "Planet", path: "M12 12m-4 0a4 4 0 1 0 8 0 4 4 0 1 0-8 0M2 12h3M19 12h3M4.5 5.5l2.1 2.1M17.4 16.4l2.1 2.1M4.5 18.5l2.1-2.1M17.4 7.6l2.1-2.1" },
-  { id: "baseball", label: "Ball", path: "M12 22c5.523 0 10-4.477 10-10S17.523 2 12 2 2 6.477 2 12s4.477 10 10 10zM7 9c1 0 2.5.5 3 1.5M17 9c-1 0-2.5.5-3 1.5M9 15c.5 1 2 1.5 3 1.5s2.5-.5 3-1.5" },
-  { id: "wings", label: "Wings", path: "M2 12c0-4 4-8 9-8 1 0 2 .2 2.8.5C12 6 10 8 10 10s1.5 4 4 4c1.5 0 3-.5 4-1.5C17.5 15.5 15 18 12 18c-5.5 0-10-2.7-10-6zM22 12c0-4-4-8-9-8-1 0-2 .2-2.8.5C12 6 14 8 14 10s-1.5 4-4 4c-1.5 0-3-.5-4-1.5C6.5 15.5 9 18 12 18c5.5 0 10-2.7 10-6z" },
-  { id: "clover", label: "Clover", path: "M12 12c0-3 2-5 4.5-5S21 9 21 12s-2 5-4.5 5M12 12c0-3-2-5-4.5-5S3 9 3 12s2 5 4.5 5M12 12c3 0 5 2 5 4.5S15 21 12 21s-5-2-5-4.5S9 12 12 12zm0 0c3 0 5-2 5-4.5S15 3 12 3s-5 2-5 4.5S9 12 12 12z" },
+  { id: "hashtag", label: "Hashtag", path: "M4 9h16M4 15h16M10 3L8 21M16 3l-2 18", line: true },
+  { id: "planet", label: "Planet", path: "M12 6a6 6 0 1 0 0 12 6 6 0 0 0 0-12zM6.6 14.6C3.4 17 1.6 19.2 2.3 20.2C3.2 21.6 8.3 19.2 13.7 14.8C19.1 10.4 22.6 5.3 21.7 3.9C21 2.9 18.2 3.8 15 5.8", line: true },
+  { id: "baseball", label: "Ball", path: "M12 22a10 10 0 1 0 0-20 10 10 0 0 0 0 20zM5.5 4.5C8.5 8.5 8.5 15.5 5.5 19.5M18.5 4.5C15.5 8.5 15.5 15.5 18.5 19.5", line: true },
+  { id: "wings", label: "Wings", path: "M11 8C9 5 5.5 4 1 4C1.5 7 3 8.5 4.5 9C3.5 9.2 2.8 9.1 2 9C3 11.5 5 12.3 6.5 12.3C5.8 12.7 5.2 12.8 4.5 12.8C6 15 9 15.5 11 14zM13 8C15 5 18.5 4 23 4C22.5 7 21 8.5 19.5 9C20.5 9.2 21.2 9.1 22 9C21 11.5 19 12.3 17.5 12.3C18.2 12.7 18.8 12.8 19.5 12.8C18 15 15 15.5 13 14z" },
+  { id: "clover", label: "Clover", path: "M12 12c0-3 2-5 4.5-5S21 9 21 12s-2 5-4.5 5M12 12c0-3-2-5-4.5-5S3 9 3 12s2 5 4.5 5M12 12c3 0 5 2 5 4.5S15 21 12 21s-5-2-5-4.5S9 12 12 12zm0 0c3 0 5-2 5-4.5S15 3 12 3s-5 2-5 4.5S9 12 12 12z", line: true },
 ];
 
 export const FONTS = [
-  // System fonts
+  // on the visitor's device
   "Arial",
   "Arial Black",
   "Georgia",
@@ -43,7 +45,7 @@ export const FONTS = [
   "Times New Roman",
   "Courier New",
   "Verdana",
-  // Google Fonts
+  // from our own files (src/features/editor/fonts)
   "Bebas Neue",
   "Oswald",
   "Montserrat",
@@ -60,3 +62,5 @@ export const FONTS = [
   "Boogaloo",
   "Press Start 2P",
 ];
+/** The font list a browser draws a font with: a phone has no Impact, so it gets Anton, which is drawn the same way (as in the app). */
+export const fontStack = (font: string): string => (font === "Impact" ? "Impact, Anton" : font === "Arial Black" ? "Arial Black, Arial" : font);

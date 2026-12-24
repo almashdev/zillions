@@ -1,10 +1,10 @@
 "use client";
 
 import Link from "next/link";
-import Image from "next/image";
 import { useCartItems, useCartReady, useCartStore } from "@/lib/cart/cartStore";
 import { StorefrontLayout } from "@/features/layout/StorefrontLayout";
 import { LineTools } from "@/features/cart/LineTools";
+import { DesignPictures } from "@/features/garment/DesignPictures";
 import { ShareCart } from "@/features/cart/ShareCart";
 import { useCartPrices } from "@/features/cart/use-cart-prices";
 import { bySize } from "@/lib/sizes";
@@ -14,7 +14,7 @@ import { Trash2, ArrowRight, Truck } from "lucide-react";
 
 export default function CartPage() {
   const items = useCartItems(), ready = useCartReady(), removeItem = useCartStore((s) => s.removeItem);
-  const { totals, offered, problem } = useCartPrices();
+  const { totals, offered, hexes, problem } = useCartPrices();
   const { formatPrice } = useCurrency();
   // the server's own subtotal and shipping once it answered; the browser's until then
   const sub = totals ? totals.subtotal_cents / 100 : items.reduce((n, i) => n + i.lineTotal, 0);
@@ -49,30 +49,13 @@ export default function CartPage() {
               {items.map((item) => (
                 <div
                   key={item.id}
-                  className="flex flex-wrap gap-x-4 border border-brand-grey-dark p-4"
+                  className="flex flex-wrap gap-x-4 gap-y-3 border border-brand-grey-dark p-4"
                 >
                   {/* Mockup */}
-                  <div className="w-24 h-24 bg-brand-grey flex-shrink-0 flex items-center justify-center">
-                    {item.canvasRenderUrl ? (
-                      <Image
-                        src={item.canvasRenderUrl}
-                        alt={item.productName}
-                        width={96}
-                        height={96}
-                        className="object-cover"
-                      />
-                    ) : (
-                      <span className="font-display text-3xl text-brand-grey-dark">
-                        {item.productType === "t-shirt" && "👕"}
-                        {item.productType === "hoodie" && "🧥"}
-                        {item.productType.startsWith("hat") && "🧢"}
-                        {!["t-shirt", "hoodie"].includes(item.productType) && !item.productType.startsWith("hat") && "📦"}
-                      </span>
-                    )}
-                  </div>
+                  <DesignPictures name={item.productName} type={item.productType} colour={item.colorHex ?? hexes[item.id]} sides={item.sides} render={item.canvasRenderUrl} />
 
                   {/* Info */}
-                  <div className="flex-1 min-w-0">
+                  <div className="min-w-44 flex-1">
                     <h3 className="font-subheading text-sm font-semibold uppercase tracking-wide">
                       {item.productName}
                     </h3>

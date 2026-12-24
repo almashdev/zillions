@@ -7,6 +7,7 @@ import { airwallexOnly } from './airwallex';
 import { siteData } from './settings';
 import { isOwnKey } from './storage';
 import { expectedWindow, priceLine, type LineInput } from '@/lib/pricing/line';
+import type { SideFiles } from '@/lib/editor/sides';
 import type { Order, PrintLocation, PrintMethod, Product, SpeedTier } from '@/types/database';
 
 // Checkout prices every line on the server from the pricing engine. Nothing the browser says about money is used: the
@@ -24,7 +25,17 @@ const int = (v: unknown, lo: number, hi: number): number | undefined => (typeof 
 /** The cart keeps a file's address (/files/<key>); only keys this server made are accepted. */
 const keyOf = (v: unknown): string | null => { const k = typeof v === 'string' && v.startsWith('/files/') ? v.slice(7) : null; return isOwnKey(k) ? k : null; };
 
-export interface CartLine extends LineInput { productId: string; designKey: string | null; renderKey: string | null }
+function readSides(v: unknown): SideFiles[] {
+  if (!Array.isArray(v)) return [];
+  const out = new Map<PrintLocation, SideFiles>();
+  for (const x of v.slice(0, LOCATIONS.length) as Raw[]) {
+    if (!x || !LOCATIONS.includes(x.location as PrintLocation)) continue;
+    const files = (Array.isArray(x.files) ? x.files : []).slice(0, 10).map(keyOf).filter((k): k is string => !!k), render = keyOf(x.render);
+    if (files.length || render) out.set(x.location as PrintLocation, { location: x.location as PrintLocation, files: [...new Set(files)], render });
+  }
+  return [...out.values()];
+}
+export interface CartLine extends LineInput { productId: string; designKey: string | null; renderKey: string | null; sides: SideFiles[] }
 
 export function readCartLine(raw: unknown): CartLine {
   const r = (raw && typeof raw === 'object' ? raw : {}) as Raw;
@@ -33,7 +44,9 @@ export function readCartLine(raw: unknown): CartLine {
   for (const [k, v] of Object.entries((r.sizeBreakdown && typeof r.sizeBreakdown === 'object' ? r.sizeBreakdown : {}) as Raw)) {
     if (/^[A-Za-z0-9 ]{1,12}$/.test(k) && typeof v === 'number' && Number.isInteger(v) && v > 0 && v <= 10000) sizes[k] = v;
   }
-  const locations = Array.isArray(r.locations) ? [...new Set(r.locations.filter((l): l is PrintLocation => LOCATIONS.includes(l as PrintLocation)))] : [];
+  const sides = readSides(r.sides);
+  // a side that carries artwork is printed, so it is priced, whatever the browser listed
+  const locations = [...new Set([...(Array.isArray(r.locations) ? r.locations.filter((l): l is PrintLocation => LOCATIONS.includes(l as PrintLocation)) : []), ...sides.map((s) => s.location)])];
   if (typeof r.productId !== 'string' || !/^[0-9a-f-]{36}$/.test(r.productId)) throw new CartProblem('A product in your cart is no longer available.');
   if (!METHODS.includes(r.printMethod as PrintMethod)) throw new CartProblem('Choose a print method for every item.');
   if (locations.length === 0) throw new CartProblem('Choose at least one print location for every item.');
@@ -43,12 +56,12 @@ export function readCartLine(raw: unknown): CartLine {
     printSize: SIZES.includes(specs.print_size as (typeof SIZES)[number]) ? (specs.print_size as (typeof SIZES)[number]) : 'medium',
     colorCount: int(specs.color_count, 1, 12), stitchCount: int(specs.stitch_count, 1000, 100000), threadColors: int(specs.thread_colors, 1, 15),
     speedTier: SPEEDS.includes(r.speedTier as SpeedTier) ? (r.speedTier as SpeedTier) : 'standard',
-    designKey: keyOf(r.designFileUrl), renderKey: keyOf(r.canvasRenderUrl)
+    designKey: keyOf(r.designFileUrl) ?? sides.find((s) => s.files.length)?.files[0] ?? null, renderKey: keyOf(r.canvasRenderUrl) ?? sides.find((s) => s.render)?.render ?? null, sides
   };
 }
 
-/** offered: the sizes each line can be ordered in, for the cart page. */
-export interface PricedCart { items: Array<Record<string, unknown>>; subtotalCents: number; speedTier: SpeedTier; offered: string[][] }
+/** offered: the sizes each line can be ordered in, for the cart page. hexes: the colour of each line's picture. */
+export interface PricedCart { items: Array<Record<string, unknown>>; subtotalCents: number; speedTier: SpeedTier; offered: string[][]; hexes: Array<string | null> }
 
 export async function priceCart(rawItems: unknown, markupPct = 0): Promise<PricedCart> {
   if (!Array.isArray(rawItems) || rawItems.length === 0) throw new CartProblem('Your cart is empty.');
@@ -60,6 +73,8 @@ export async function priceCart(rawItems: unknown, markupPct = 0): Promise<Price
     const r = await call<{ product: Product } | null>('product_get', id);
     if (r) products.set(id, r.product);
   }));
+  const variantOf = (l: CartLine) => { const v = products.get(l.productId)?.variants; return v?.find((x) => x.color === l.color) ?? v?.[0]; };
+  const hexOf = (l: CartLine) => variantOf(l)?.color_hex ?? null;
   let subtotalCents = 0;
   const order: SpeedTier[] = ['economy', 'standard', 'rush'];
   let speed: SpeedTier = 'economy';
@@ -72,12 +87,14 @@ export async function priceCart(rawItems: unknown, markupPct = 0): Promise<Price
     subtotalCents += p.lineTotalCents;
     if (order.indexOf(l.speedTier) > order.indexOf(speed)) speed = l.speedTier;
     return { product_id: product.id, color: l.color, sizes: l.sizes, quantity: p.quantity, print_method: l.printMethod, locations: l.locations,
-      specs: { print_size: l.printSize, color_count: l.colorCount, stitch_count: l.stitchCount, thread_colors: l.threadColors, speed_tier: l.speedTier },
+      specs: { print_size: l.printSize, color_count: l.colorCount, stitch_count: l.stitchCount, thread_colors: l.threadColors, speed_tier: l.speedTier,
+        // what the pictures of the order need: the drawing, its colour, and the files of every printed side
+        product_type: product.product_type, color_hex: hexOf(l), ...(l.sides.length ? { sides: l.sides } : {}) },
       garment_unit_cents: p.garmentUnitCents, decoration_unit_cents: p.decorationUnitCents, unit_cents: p.unitCents, setup_cents: p.setupCents, line_total_cents: p.lineTotalCents,
       design_key: l.designKey, render_key: l.renderKey, product_name: product.name };
   });
-  const offered = lines.map((l) => (products.get(l.productId)?.variants.find((v) => v.color === l.color) ?? products.get(l.productId)?.variants[0])?.sizes ?? []);
-  return { items, subtotalCents, speedTier: speed, offered };
+  const offered = lines.map((l) => variantOf(l)?.sizes ?? []);
+  return { items, subtotalCents, speedTier: speed, offered, hexes: lines.map(hexOf) };
 }
 
 export interface Totals { subtotal_cents: number; discount_cents: number; shipping_cents: number; tax_cents: number; tax_rate_bps: number; total_cents: number; province: string }

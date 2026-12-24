@@ -1,8 +1,8 @@
 "use client";
 
 import Link from "next/link";
-import Image from "next/image";
 import { CurrencyPrice } from "@/features/ui/CurrencyPrice";
+import { GarmentPicture } from "@/features/garment/GarmentPicture";
 import type { Product } from "@/types/database";
 
 interface ProductCardProps {
@@ -10,9 +10,6 @@ interface ProductCardProps {
 }
 
 export function ProductCard({ product }: ProductCardProps) {
-  const firstVariant = product.variants[0];
-  const firstImage = firstVariant?.images?.[0];
-
   return (
     <Link
       href={`/product/${product.slug}`}
@@ -20,31 +17,9 @@ export function ProductCard({ product }: ProductCardProps) {
     >
       {/* Image */}
       <div className="relative aspect-square bg-brand-grey overflow-hidden">
-        {firstImage ? (
-          <Image
-            src={firstImage}
-            alt={product.name}
-            fill
-            sizes="(max-width: 640px) 50vw, (max-width: 1024px) 33vw, 25vw"
-            className="object-cover group-hover:scale-105 transition-transform duration-300"
-          />
-        ) : (
-          <div className="absolute inset-0 flex items-center justify-center">
-            <span className="font-display text-5xl text-brand-grey-dark">
-              {product.product_type === "t-shirt" && "👕"}
-              {product.product_type === "hoodie" && "🧥"}
-              {product.product_type === "crewneck" && "👕"}
-              {(product.product_type === "hat-snapback" ||
-                product.product_type === "hat-fitted" ||
-                product.product_type === "hat-dad") && "🧢"}
-              {product.product_type === "tote-bag" && "🛍️"}
-              {product.product_type === "long-sleeve" && "👕"}
-              {product.product_type === "polo" && "👕"}
-              {product.product_type === "jacket" && "🧥"}
-              {product.product_type === "promo" && "🎁"}
-            </span>
-          </div>
-        )}
+        <div className="h-full w-full p-2 pb-7 transition-transform duration-300 group-hover:scale-105">
+          <GarmentPicture type={product.product_type} colour={product.variants[0]?.color_hex ?? "#F2F2F2"} />
+        </div>
 
         {/* Color dots */}
         {product.variants.length > 1 && (

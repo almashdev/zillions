@@ -1,0 +1,17 @@
+/* The designer's fonts, from our own files (LICENSES.txt): a browser fetches one only when a design uses it. Each has one
+   weight, so the whole range points at it and no browser fakes a bold. */
+@font-face { font-family: "Oswald"; src: url("./oswald-latin-700-normal.woff2") format("woff2"); font-weight: 100 900; font-display: swap; }
+@font-face { font-family: "Montserrat"; src: url("./montserrat-latin-700-normal.woff2") format("woff2"); font-weight: 100 900; font-display: swap; }
+@font-face { font-family: "Playfair Display"; src: url("./playfair-display-latin-700-normal.woff2") format("woff2"); font-weight: 100 900; font-display: swap; }
+@font-face { font-family: "Lobster"; src: url("./lobster-latin-400-normal.woff2") format("woff2"); font-weight: 100 900; font-display: swap; }
+@font-face { font-family: "Pacifico"; src: url("./pacifico-latin-400-normal.woff2") format("woff2"); font-weight: 100 900; font-display: swap; }
+@font-face { font-family: "Anton"; src: url("./anton-latin-400-normal.woff2") format("woff2"); font-weight: 100 900; font-display: swap; }
+@font-face { font-family: "Russo One"; src: url("./russo-one-latin-400-normal.woff2") format("woff2"); font-weight: 100 900; font-display: swap; }
+@font-face { font-family: "Bangers"; src: url("./bangers-latin-400-normal.woff2") format("woff2"); font-weight: 100 900; font-display: swap; }
+@font-face { font-family: "Permanent Marker"; src: url("./permanent-marker-latin-400-normal.woff2") format("woff2"); font-weight: 100 900; font-display: swap; }
+@font-face { font-family: "Special Elite"; src: url("./special-elite-latin-400-normal.woff2") format("woff2"); font-weight: 100 900; font-display: swap; }
+@font-face { font-family: "Raleway"; src: url("./raleway-latin-700-normal.woff2") format("woff2"); font-weight: 100 900; font-display: swap; }
+@font-face { font-family: "Righteous"; src: url("./righteous-latin-400-normal.woff2") format("woff2"); font-weight: 100 900; font-display: swap; }
+@font-face { font-family: "Boogaloo"; src: url("./boogaloo-latin-400-normal.woff2") format("woff2"); font-weight: 100 900; font-display: swap; }
+@font-face { font-family: "Press Start 2P"; src: url("./press-start-2p-latin-400-normal.woff2") format("woff2"); font-weight: 100 900; font-display: swap; }
+@font-face { font-family: "Bebas Neue"; src: url("../../../app/fonts/bebas-neue-latin-400-normal.woff2") format("woff2"); font-weight: 100 900; font-display: swap; }

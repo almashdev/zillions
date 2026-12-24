@@ -295,6 +295,8 @@ export function printBox(type: string, place: string): PrintBox | null {
   if (p === "hood" && type !== "hoodie") return null;
   return BOX[type]?.[p] ?? TOP_BOX[p] ?? null;
 }
+/** Where a design usually goes on a garment, for a page that names a method but no place. */
+export const usualPlace = (type: string, method?: string): string => (HATS.has(type) ? "hat-front" : type === "tote-bag" ? "tote-front" : method === "embroidery" || type === "polo" || type === "jacket" ? "left-chest" : "center-chest");
 /** The side of the product one looks at to see a place. */
 export function sideOf(type: string, place: string): GarmentSide {
   const p = PLACE[place] ?? place;
