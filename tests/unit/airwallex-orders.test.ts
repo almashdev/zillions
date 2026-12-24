@@ -29,10 +29,11 @@ const fake = {
   async createIntent(r: Record<string, unknown>) {
     const k = String(r.request_id); if (api.keys.has(k)) return api.intents.get(api.keys.get(k)!)!;
     const id = `int_${api.intents.size + 1}`;
-    api.intents.set(id, { id, status: "REQUIRES_PAYMENT_METHOD", amount: Number(r.amount), currency: "CAD", client_secret: `sec_${id}`, metadata: r.metadata as Record<string, string>, created_at: new Date().toISOString() } as AwxIntent);
+    api.intents.set(id, { id, status: "REQUIRES_PAYMENT_METHOD", amount: Number(r.amount), currency: "CAD", client_secret: `sec_${id}`, request_id: k, merchant_order_id: r.merchant_order_id, metadata: r.metadata as Record<string, string>, created_at: new Date().toISOString() } as AwxIntent);
     api.keys.set(k, id); return api.intents.get(id)!;
   },
   async intent(id: string) { if (api.down) throw new Error("no answer"); const i = api.intents.get(id); if (!i) throw Object.assign(new Error("not found"), { status: 404 }); return i; },
+  async intents(q: { merchant_order_id?: string }) { return { items: [...api.intents.values()].filter((i) => i.merchant_order_id === q.merchant_order_id), has_more: false }; },
   async cancel(id: string) { const i = api.intents.get(id)!; if (api.payOnCancel) { pay(id); throw new Error("already paid"); } i.status = "CANCELLED"; return i; },
   async refunds() { return { items: api.refunds, has_more: false }; }
 } as unknown as AirwallexApi;

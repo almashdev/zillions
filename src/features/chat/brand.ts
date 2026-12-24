@@ -33,7 +33,7 @@ export const estimateTool: ChatTool = {
 const ASKED: Array<[question: string, test: RegExp]> = [
   ['Is there a minimum order?', /\b(minimum|min order|moq|just one|single (piece|shirt|item))\b/],
   ['Which decoration method should I choose?', /\b(which|what|best) (decoration |print(ing)? )?method\b/],
-  ['How long does production take?', /\b(how (long|fast|soon)|turnaround|production time|lead time)\b/],
+  ['How long does an order take?', /\b(how (long|fast|soon)|turnaround|production time|lead time)\b/],
   ['How much is shipping?', /\b(shipping|delivery) (cost|fee|price|rate)s?\b|\bhow much (is|for|does) (the )?(shipping|delivery)\b|\bfree shipping\b/],
   ['Will I see a proof before you print?', /\b(proof|mock-?up)\b/],
   ['What artwork files work best?', /\b(file (type|format)s?|vector|dpi|(what|which) (artwork |kind of )?files?)\b/],
