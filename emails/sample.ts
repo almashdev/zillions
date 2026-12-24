@@ -3,15 +3,42 @@
 import type { Sender, StoreBrand } from './theme.ts';
 
 const origin = 'https://zillions.example.test';
-export const SAMPLE_SENDER: Sender = { origin, fromName: 'Zillions', fromAddress: 'orders@zillions.example.test', replyTo: 'hello@zillions.example.test', footerAddress: 'Zillions, Toronto, Ontario, Canada', supportEmail: 'hello@zillions.example.test' };
+export const SAMPLE_SENDER: Sender = { origin, fromName: 'Zillions', fromAddress: 'orders@zillions.example.test', replyTo: 'hello@zillions.example.test', footerAddress: 'Zillions, Ontario, Canada', supportEmail: 'hello@zillions.example.test' };
 export const SAMPLE_STORE: StoreBrand = { name: 'Lake Print', primary: '#0B5FA5', secondary: '#0A1A2F', logo_url: null, support_email: 'help@lakeprint.example.test', origin: 'https://store.example.test' };
 
 export const SAMPLE: Record<string, unknown> = {
   first_name: 'Sam', order_number: 'Z-10001', order_token: 'a'.repeat(48), order_id: '00000000-0000-0000-0000-000000000002', total: '$480.25', subtotal: '$400.00', shipping: '$25.00', tax: '$55.25', discount: '$10.00', ship_to: 'Toronto, ON',
   expected_from: 'November 20', expected_to: 'November 27, 2026', items: [{ name: 'Essential T-Shirt', detail: '24 x Black, screen print', total: '$400.00' }], link: `${origin}/account/verify?t=x`,
   lead_id: '00000000-0000-0000-0000-000000000001', kind: 'quote', summary: '50 x hoodie, embroidery', estimate: '$1,000.00 to $1,350.00', hours: 24, code: 'ZABC1234', prize: '10% off your order', expires: 'November 20, 2026',
-  problem: 'Emails failed to send in the last hour.', since: 'November 13, 09:00', job: 'outbox', error: 'Error', reason: 'The card was declined.', when: 'November 13, 2026 at 09:00', tracking: '1Z999AA10123456784', refunded: '$480.25',
-  etransfer_email: 'pay@example.test', balance: '$480.25', was_paid: true, name: 'Team hoodies', note: 'Can we have the logo a little bigger?', by: 'Alex', approved: true, cart_token: 'b'.repeat(48), customer_name: 'Sam Lee',
+  problem: 'Emails failed to send in the last hour.', since: 'November 13, 09:00', job: 'outbox', error: 'the provider did not answer', reason: 'The card was declined.', when: 'November 13, 2026 at 09:00', tracking: '1Z999AA10123456784', refunded: '$480.25',
+  etransfer_email: 'pay@example.test', balance: 1480, was_paid: true, name: 'Sam Lee', note: 'Can we have the logo a little bigger?', by: 'Alex', approved: true, cart_token: 'b'.repeat(48), customer_name: 'Sam Lee',
   quote_number: 'Q-1001', quote_token: 'c'.repeat(48), quote_id: '00000000-0000-0000-0000-000000000003', number: 'Q-1001', amount: '$150.00', refund: '$24.00', claim_number: 'P-1001', resolution: 'We will reprint 3 pieces.', claim_kind: 'damaged',
-  shop_name: 'Lake Print', shop: 'Lake Print', job_number: 'J-1001', ship_due: 'November 24, 2026', price: '$150.00', pieces: 24, month: 'November 2026', month_iso: '2026-11', title: 'Logo files', on: 'December 20, 2026', points: 480, tier: 'Silver', reward: '$10.00', until: 'December 31, 2026', message: 'Thanks, that works for us.'
+  shop_name: 'Lake Print', shop: 'Lake Print', job_number: 'J-1001', ship_due: 'November 24, 2026', price: '$150.00', pieces: 24, month: 'November 2026', month_iso: '2026-11', title: 'Logo files', on: 'December 20, 2026', points: 480, tier: 'Silver', reward: '$10.00', until: 'December 31, 2026', message: 'Thanks, that works for us.',
+  job_id: '00000000-0000-0000-0000-000000000004', shop_id: '00000000-0000-0000-0000-000000000005', claim_id: '00000000-0000-0000-0000-000000000006', statement_id: '00000000-0000-0000-0000-000000000007', investor_id: '00000000-0000-0000-0000-000000000008',
+  total_before_tax: '$390.00', proof_version: 2, proof_note: 'The logo is centred, 10 inches wide.', changes: 'Make the logo a little bigger.', issue: 'Blanks out of stock', role: 'Print operator', contact: 'orders@lakeprint.example.test',
+  item: 'Essential T-Shirt, 24 x Black, screen print', blanks_from: 'Prairie Blanks', payout: '$150.00', first_job: 'J-1000', ship_by: 'November 24, 2026', po_number: 'PO-1001', po_token: 'd'.repeat(48), provider_name: 'Prairie Blanks',
+  lines: [{ item: 'Essential T-Shirt, Black, M', qty: 12, total: '$48.00' }, { item: 'Essential T-Shirt, Black, L', qty: 12, total: '$48.00' }], ship_to_name: 'Lake Print', ship_to_phone: '+1 555 0100',
+  domain: 'shop.lakeprint.example.test', store_name: 'Lake Print', store_url: 'https://store.example.test', free_url: 'https://lake-print.zillions.example.test', date: 'December 20, 2026', reference: 'BANK-2041', new_shop: 'Hill Stitch', jobs: 3,
+  earned: '$450.00', charges: '$20.00', paid: '$430.00', count: 3, posts: 12, mismatches: 0, problems: 0, revenue: '$12,400.00', expenses: '$8,100.00', net: '$4,300.00', net_tax: '$610.00', owed: '$1,250.00', from: '2026-11-01', to: '2026-11-30',
+  partner_name: 'Robin', pct: '8', days: 30, portal_token: 'e'.repeat(48), label: 'Robin web shop', hint: '7f3a', investor_name: 'Jordan', sign_token: 'f'.repeat(48), invested_on: 'November 13, 2026', lockup_end: 'November 13, 2027', year: 2026,
+  perks: '5% off every order and free proofs', credit: '$10.00', credit_days: 30, kit: 'sample kit', due: 'December 20, 2026', signed: 'November 13, 2026', version: 2, minutes: 60, cadence: 'daily'
 };
+
+/** Values that mean something else in one template than in the rest. */
+const ONLY: Record<string, Record<string, unknown>> = {
+  staff_claim_new: { kind: 'Damaged pieces', note: 'Three shirts arrived with a tear at the seam.' },
+  staff_fulfilment_issue: { note: 'Size M is out of stock at the supplier.' },
+  shop_reprint_new: { reason: 'Damaged pieces', pieces: 3 },
+  shop_payout_sent: { reference: 'J-1001' },
+  staff_suspended: { reason: 'Leave until December.' }, staff_restore_requested: { note: 'I was on leave and I am back now.' },
+  shop_info_requested: { note: 'Which print methods do you run, and how many pieces a day can you take?' },
+  shop_store_domain_live: { price: '$15.00' },
+  customer_quote_ready: { note: 'The price includes your logo on the front and back.' },
+  account_terms_updated: { summary: 'You can now cancel an order from your order page until it goes into production.' },
+  shop_data_check: { items: ['Add your payout account.', 'Add a photo of your press.'] },
+  customer_data_check: { number: 'Z-10001', items: ['The postal code does not match the city.', 'The phone number is one digit short.'] },
+  notify_digest: { items: [{ template: 'customer_order_shipped', vars: { order_number: 'Z-10001', order_token: 'a'.repeat(48) } }, { template: 'customer_quote_reminder', vars: { quote_number: 'Q-1001', quote_token: 'c'.repeat(48), total_before_tax: '$390.00', expires: 'November 20, 2026' } }] },
+  admin_digest: { items: [{ line: 'New quote lead', more: 2 }, { line: 'Order Z-10001 paid: $480.25', more: 0 }] }
+};
+/** The sample values of one template. */
+export const sampleFor = (code: string): Record<string, unknown> => ({ ...SAMPLE, ...ONLY[code] });

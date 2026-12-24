@@ -17,6 +17,10 @@ select pg_temp.patch_fn('app.fill(text, jsonb)'::regprocedure,
 -- the ones already saved
 update zil.customer_notice set body = replace(body, ' Expected between and .', '') where body like '% Expected between and .';
 
+-- our address in the email footer and on the invoice is Ontario, without a city (only where the first wording is still there)
+update zil.settings set value = jsonb_set(value, '{footer_address}', '"Zillions, Ontario, Canada"') where key = 'email' and value ->> 'footer_address' = 'Zillions, Toronto, Ontario, Canada';
+update zil.settings set value = jsonb_set(value, '{address}', '"Ontario, Canada"') where key = 'invoice' and value ->> 'address' = 'Toronto, Ontario, Canada';
+
 -- ---------------------------------------------------------------- product photos on our own address
 -- The site shows pictures from its own address only (img-src 'self'), so a photo kept at the supplier never showed. A page now
 -- gets /media/<product>/<md5 of the stored address>, and the site fetches that one stored address, checks it and keeps a copy.

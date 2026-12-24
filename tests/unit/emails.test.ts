@@ -2,7 +2,7 @@ import { describe, test, expect } from "vitest";
 import { readdirSync, readFileSync } from "node:fs";
 import { BRAND, layout, type Sender } from "../../emails/theme";
 import { TEMPLATES, TEMPLATE_CODES } from "../../emails/templates";
-import { SAMPLE, SAMPLE_SENDER } from "../../emails/sample";
+import { SAMPLE, SAMPLE_SENDER, sampleFor } from "../../emails/sample";
 import { privateName } from "@almash/kit/seo";
 
 const sender: Sender = SAMPLE_SENDER;
@@ -16,7 +16,7 @@ describe("email catalogue", () => {
   test("holds every R1 email", () => { for (const c of R1) expect(TEMPLATE_CODES).toContain(c); });
   test.each(TEMPLATE_CODES)("%s renders in the Zillions theme only", (code) => {
     const t = TEMPLATES[code]!;
-    const r = layout(t.build(vars, { origin: sender.origin }), sender, t.category === "marketing" ? "https://zillions.example.test/unsubscribe?t=x" : null);
+    const r = layout(t.build(sampleFor(code), { origin: sender.origin }), sender, t.category === "marketing" ? "https://zillions.example.test/unsubscribe?t=x" : null);
     expect(r.subject.length).toBeGreaterThan(5);
     expect(r.subject.length).toBeLessThanOrEqual(78);
     expect(r.html).toContain(BRAND.red);
@@ -29,6 +29,23 @@ describe("email catalogue", () => {
     expect(r.html).not.toMatch(/unsubscribe/i);          // transactional and staff mail carries no unsubscribe link
     expect(r.text.length).toBeGreaterThan(40);
     expect(r.html + r.text).not.toMatch(/\b(vehicle|rental|renter|trip)s?\b/i);
+  });
+  test.each(TEMPLATE_CODES)("%s has no gap where a value belongs, and names no city or place of work", (code) => {
+    const c = TEMPLATES[code]!.build(sampleFor(code), { origin: sender.origin });
+    const words = [c.subject, c.preheader, ...c.blocks.flatMap((b) => [b.text ?? "", ...(b.items ?? [])])];
+    for (const w of words) expect(w).not.toMatch(/ [.,:;)]|\(\s*\)|\( |""| {2}|^[.,]/);
+    for (const b of c.blocks) {
+      if (b.kind !== "table" && b.kind !== "steps" && b.kind !== "list") expect(b.text, `${code} ${b.kind}`).toBeTruthy();
+      if (b.kind === "steps" || b.kind === "list") expect(b.items!.length).toBeGreaterThan(0);
+      for (const [k, v] of b.rows ?? []) { expect(k, code).toBeTruthy(); expect(v, `${code}: ${k}`).toBeTruthy(); }
+      if (b.href) expect(b.href, code).toMatch(/^https:\/\/[^ ]+[^/=]$/);
+      expect(b.text ?? "", `${code}: a link belongs in a button`).not.toMatch(/https:\/\/\S{60}/);
+    }
+    if (code.startsWith("customer_")) expect(layout(c, sender).text).not.toMatch(/toronto(?!, ON)|production house|production floor|our shop|in-house|print shop/i);
+  });
+  test("a long value wraps on a phone", () => {
+    const r = layout({ subject: "Long", preheader: "", blocks: [{ kind: "table", rows: [["Your link", `https://zillions.example.test/r/${"x".repeat(60)}`]] }] }, sender);
+    expect(r.html).toMatch(/overflow-wrap:anywhere[^>]*>https:/);
   });
   test("values are escaped", () => {
     const r = layout(TEMPLATES.customer_request_received!.build({ ...vars, first_name: "<script>x</script>" }, { origin: sender.origin }), sender);

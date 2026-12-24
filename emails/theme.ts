@@ -22,9 +22,10 @@ export function storeBrand(v: unknown): StoreBrand | null {
 /** The content of a Zillions template told in the store's name: every mention of Zillions becomes the store's name. */
 export function rebrand(c: EmailContent, name: string): EmailContent {
   const r = (t: string | undefined) => (t === undefined ? t : t.replace(/Zillions/g, name));
-  return { ...c, subject: r(c.subject)!, preheader: r(c.preheader)!, blocks: c.blocks.map((b) => ({ ...b, text: r(b.text), rows: b.rows?.map(([k, v]) => [r(k)!, r(v)!] as [string, string]) })) };
+  return { ...c, subject: r(c.subject)!, preheader: r(c.preheader)!, blocks: c.blocks.map((b) => ({ ...b, text: r(b.text), rows: b.rows?.map(([k, v]) => [r(k)!, r(v)!] as [string, string]), items: b.items?.map((i) => r(i)!) })) };
 }
-export interface Block { kind: 'p' | 'h' | 'button' | 'table' | 'note' | 'code'; text?: string; href?: string; rows?: Array<[string, string]> }
+/** 'steps' is a numbered list and 'list' one with dots, both from `items`. */
+export interface Block { kind: 'p' | 'h' | 'button' | 'table' | 'note' | 'code' | 'steps' | 'list'; text?: string; href?: string; rows?: Array<[string, string]>; items?: string[] }
 export interface EmailContent { subject: string; preheader: string; blocks: Block[]; marketing?: boolean }
 export interface Rendered { subject: string; html: string; text: string }
 
@@ -32,22 +33,30 @@ export const esc = (s: unknown): string => String(s ?? '').replace(/&/g, '&amp;'
 /** A link address for an email: only https, http and mailto ever reach an href (security checklist 17). */
 export const safeHref = (u: unknown): string => { const v = String(u ?? '').trim(); return /^(https?:\/\/|mailto:)/i.test(v) ? v : '#'; };
 
+/** Long words (links, codes, tracking numbers) break instead of making the email wider than a phone. */
+const WRAP = 'overflow-wrap:anywhere;word-break:break-word';
+const CELL = `padding:10px 0;border-bottom:1px solid ${BRAND.greyDark};font-size:15px;line-height:1.4;vertical-align:top;color:${BRAND.text}`;
+const mark = (b: Block, n: number) => (b.kind === 'steps' ? `${n + 1}.` : '\u2022');
 function blockHtml(b: Block, L: Look): string {
   switch (b.kind) {
     case 'h': return `<h1 style="margin:0 0 16px;font-family:${BRAND.display};font-size:30px;line-height:1.1;letter-spacing:2px;text-transform:uppercase;color:${BRAND.black};font-weight:400">${esc(b.text)}</h1>`;
-    case 'p': return `<p style="margin:0 0 16px;font-size:16px;line-height:1.55;color:${BRAND.text}">${esc(b.text)}</p>`;
-    case 'note': return `<p style="margin:0 0 16px;font-size:13px;line-height:1.5;color:${BRAND.muted}">${esc(b.text)}</p>`;
+    case 'p': return `<p style="margin:0 0 16px;font-size:16px;line-height:1.55;color:${BRAND.text};${WRAP}">${esc(b.text)}</p>`;
+    case 'note': return `<p style="margin:0 0 16px;font-size:13px;line-height:1.5;color:${BRAND.muted};${WRAP}">${b.href ? `<a href="${esc(safeHref(b.href))}" style="color:${L.accent};font-weight:600">${esc(b.text)}</a>` : esc(b.text)}</p>`;
     case 'code': return `<p style="margin:0 0 20px;padding:16px;background:${BRAND.grey};border:2px dashed ${L.accent};font-family:${BRAND.display};font-size:32px;letter-spacing:6px;text-align:center;color:${BRAND.black}">${esc(b.text)}</p>`;
     case 'button': return `<p style="margin:8px 0 24px"><a href="${esc(safeHref(b.href))}" style="display:inline-block;background:${L.accent};color:#ffffff;text-decoration:none;font-family:${BRAND.font};font-weight:600;font-size:16px;letter-spacing:1px;text-transform:uppercase;padding:14px 28px">${esc(b.text)}</a></p>`;
     case 'table': return `<table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="margin:0 0 20px;border-top:1px solid ${BRAND.greyDark}">${(b.rows ?? []).map(([k, v]) =>
-      `<tr><td style="padding:10px 0;border-bottom:1px solid ${BRAND.greyDark};font-size:15px;color:${BRAND.text}">${esc(k)}</td><td align="right" style="padding:10px 0;border-bottom:1px solid ${BRAND.greyDark};font-size:15px;color:${BRAND.text};font-weight:600;white-space:nowrap">${esc(v)}</td></tr>`).join('')}</table>`;
+      `<tr><td style="${CELL};padding-right:16px">${esc(k)}</td><td align="right" style="${CELL};font-weight:600;${v.length <= 16 ? 'white-space:nowrap' : WRAP}">${esc(v)}</td></tr>`).join('')}</table>`;
+    case 'steps': case 'list': return `<table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="margin:0 0 16px">${(b.items ?? []).map((i, n) =>
+      `<tr><td width="26" style="padding:0 0 8px;font-size:16px;line-height:1.5;vertical-align:top;font-weight:600;color:${BRAND.text}">${mark(b, n)}</td><td style="padding:0 0 8px;font-size:16px;line-height:1.5;color:${BRAND.text};${WRAP}">${esc(i)}</td></tr>`).join('')}</table>`;
   }
 }
 function blockText(b: Block): string {
   switch (b.kind) {
     case 'h': return `${(b.text ?? '').toUpperCase()}\n`;
     case 'button': return `${b.text}: ${b.href}\n`;
+    case 'note': return b.href ? `${b.text}: ${b.href}\n` : `${b.text ?? ''}\n`;
     case 'table': return (b.rows ?? []).map(([k, v]) => `${k}: ${v}`).join('\n') + '\n';
+    case 'steps': case 'list': return (b.items ?? []).map((i, n) => `${b.kind === 'steps' ? `${n + 1}.` : '*'} ${i}`).join('\n') + '\n';
     default: return `${b.text ?? ''}\n`;
   }
 }
@@ -59,7 +68,7 @@ export function layout(c0: EmailContent, s: Sender, unsubscribeUrl?: string | nu
   const home = store ? store.origin : s.origin;
   const footer = store
     ? [`${store.name}.`, ...(store.support_email ? [`Questions? Reply to this email or write to ${store.support_email}.`] : ['Questions? Reply to this email.'])]
-    : [`${BRAND.name}. Custom merch production house, Toronto.`, s.footerAddress, `Questions? Reply to this email or write to ${s.supportEmail}.`];
+    : [`${BRAND.name}. Custom merch for teams, events and brands.`, s.footerAddress, `Questions? Reply to this email or write to ${s.supportEmail}.`];
   const head = L.logo
     ? `<img src="${esc(home + L.logo)}" alt="${esc(L.name)}" height="34" style="display:block;border:0;height:34px;color:#ffffff;font-family:${BRAND.display};font-size:28px;letter-spacing:4px">`
     : `<span style="color:#ffffff;font-family:${BRAND.display};font-size:28px;letter-spacing:4px">${esc(L.name)}</span>`;

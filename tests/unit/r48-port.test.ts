@@ -12,7 +12,7 @@ function files(dir: string, ext: RegExp, out: string[] = []): string[] {
   for (const f of readdirSync(join(root, dir))) { const p = `${dir}/${f}`; if (statSync(join(root, p)).isDirectory()) files(p, ext, out); else if (ext.test(f)) out.push(p); }
   return out;
 }
-const sender: Sender = { origin: "https://zillions.example.test", fromName: "Zillions", fromAddress: "orders@zillions.example.test", replyTo: "hello@zillions.example.test", footerAddress: "Zillions, Toronto, Ontario, Canada", supportEmail: "hello@zillions.example.test" };
+const sender: Sender = { origin: "https://zillions.example.test", fromName: "Zillions", fromAddress: "orders@zillions.example.test", replyTo: "hello@zillions.example.test", footerAddress: "Zillions, Ontario, Canada", supportEmail: "hello@zillions.example.test" };
 
 describe("release 48 port", () => {
   test("the database test lists every template of the catalogue, so each has a topic in the notification choices", () => {

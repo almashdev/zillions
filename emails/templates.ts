@@ -8,11 +8,16 @@ type Ctx = { origin: string };
 type Template = { trigger: string; category: 'transactional' | 'staff' | 'marketing'; build: (v: V, c: Ctx) => EmailContent };
 
 const s = (v: unknown, fallback = ''): string => (typeof v === 'string' && v.trim() ? v.trim() : fallback);
+/** A web address as people say it, without https. */
+const bare = (v: unknown): string => s(v).replace(/^https:\/\//, '');
 const hi = (v: V): string => (s(v.first_name) ? `Hi ${s(v.first_name)},` : 'Hi,');
 const p = (text: string): Block => ({ kind: 'p', text });
 const h = (text: string): Block => ({ kind: 'h', text });
 const button = (text: string, href: string): Block => ({ kind: 'button', text, href });
 const note = (text: string): Block => ({ kind: 'note', text });
+const steps = (...items: string[]): Block => ({ kind: 'steps', items });
+/** The open details of a data check, one line each. */
+const details = (v: V): Block[] => (Array.isArray(v.items) && v.items.length > 0 ? [{ kind: 'list', items: (v.items as unknown[]).map((i) => s(i)).filter(Boolean) }] : []);
 
 function orderRows(v: V): Array<[string, string]> {
   const items = Array.isArray(v.items) ? (v.items as Array<{ name?: string; detail?: string; total?: string }>) : [];
@@ -35,7 +40,7 @@ const orderLink = (v: V, c: Ctx) => `${c.origin}/order/${s(v.order_token)}`;
 /** How to pay by Interac e-Transfer: the same facts as the order page. A partner store has no address of ours, so it says who to write to. */
 const etransferBlocks = (v: V): Block[] => s(v.etransfer_email)
   ? [{ kind: 'table', rows: [['Amount', s(v.amount)], ['Send to', s(v.etransfer_email)], ['Message', s(v.order_number)]] },
-    p('1. Open your bank app and choose Interac e-Transfer. 2. Send the exact amount to the address above. 3. Put the order number in the message, so we match it to you. We email your receipt as soon as it arrives.')]
+    steps('Open your bank app and choose Interac e-Transfer.', 'Send the exact amount to the address above.', 'Put the order number in the message, so we match it to you.'), p('We email your receipt as soon as it arrives.')]
   : [p(`Write to ${s(v.contact, 'us')} with order ${s(v.order_number)} and we will tell you how to pay. Nothing has been charged.`)];
 const leadLink = (v: V, c: Ctx) => `${c.origin}/staff/leads/${s(v.lead_id)}`;
 
@@ -56,7 +61,7 @@ export const TEMPLATES: Record<string, Template> = {
     trigger: 'Someone applies for a Zillions role in the app', category: 'transactional',
     build: (v, c) => ({ subject: `Your application: ${s(v.role, 'Zillions')}`.slice(0, 78), preheader: 'We have your application. Here is what happens next.',
       blocks: [h('We have your application'), p(hi(v)), p(`Thanks for applying for ${s(v.role, 'a role')} at Zillions.`),
-        h('What happens next'), p('1. We read your application. 2. A short video interview you can record at any time. 3. A short conversation with a person. 4. An offer.'),
+        h('What happens next'), steps('We read your application.', 'You record a short video interview at any time that suits you.', 'You have a short conversation with a person.', 'We make an offer.'),
         button('See our open roles', `${c.origin}/careers`), note('There are no tests of any kind. If we need anything else we will write to this address.')] })
   },
   customer_account_created: {
@@ -106,7 +111,7 @@ export const TEMPLATES: Record<string, Template> = {
     trigger: 'A payment succeeds', category: 'transactional',
     build: (v, c) => ({ subject: `Receipt for Zillions order ${s(v.order_number)}`, preheader: `We received ${s(v.total)}. Thank you.`,
       blocks: [h('Payment received'), p(hi(v)), p(`We received your payment of ${s(v.total)} (CAD) for order ${s(v.order_number)}.`), { kind: 'table', rows: orderRows(v) },
-        button('View your order', orderLink(v, c)), p(`Need an invoice for your records? Download it as a PDF: ${orderLink(v, c)}/invoice`), note('Keep this email as your receipt.')] })
+        button('View your order', orderLink(v, c)), p('Need an invoice for your records?'), button('Download the invoice (PDF)', `${orderLink(v, c)}/invoice`), note('Keep this email as your receipt.')] })
   },
   customer_payment_failed: {
     trigger: 'A payment fails', category: 'transactional',
@@ -116,21 +121,21 @@ export const TEMPLATES: Record<string, Template> = {
   },
   customer_order_confirmed: {
     trigger: 'An order is paid', category: 'transactional',
-    build: (v, c) => ({ subject: `Order ${s(v.order_number)} is confirmed`, preheader: 'Your order is with our production team.',
-      blocks: [h('Order confirmed'), p(hi(v)), p(`Order ${s(v.order_number)} is confirmed and with our production team.`),
+    build: (v, c) => ({ subject: `Order ${s(v.order_number)} is confirmed`, preheader: 'Your payment is in and your order is confirmed.',
+      blocks: [h('Order confirmed'), p(hi(v)), p(`Order ${s(v.order_number)} is confirmed. Thank you.`),
         { kind: 'table', rows: [['Order', s(v.order_number)], ['Ships to', s(v.ship_to)], ...(s(v.expected_to) ? [['Expected delivery', `${s(v.expected_from)} to ${s(v.expected_to)}`] as [string, string]] : [])] },
         p('We check your artwork before printing. If anything needs your attention we will email you first.'), button('Follow your order', orderLink(v, c))] })
   },
   customer_order_in_production: {
     trigger: 'Staff start production on an order', category: 'transactional',
     build: (v, c) => ({ subject: `Order ${s(v.order_number)} is in production`, preheader: 'Your merch is being made now.',
-      blocks: [h('Your order is in production'), p(hi(v)), p(`Order ${s(v.order_number)} is on the production floor. Your approved artwork is being printed or stitched now.`),
+      blocks: [h('Your order is in production'), p(hi(v)), p(`Order ${s(v.order_number)} is being made now, with the artwork you approved.`),
         ...(s(v.expected_to) ? [p(`Expected delivery: ${s(v.expected_from)} to ${s(v.expected_to)}.`)] : []), button('Follow your order', orderLink(v, c))] })
   },
   customer_order_shipped: {
     trigger: 'Staff mark an order shipped', category: 'transactional',
     build: (v, c) => ({ subject: `Order ${s(v.order_number)} has shipped`, preheader: 'Your merch is on its way.',
-      blocks: [h('Your order is on its way'), p(hi(v)), p(`Order ${s(v.order_number)} has left our shop and is on its way to ${s(v.ship_to, 'you')}.`),
+      blocks: [h('Your order is on its way'), p(hi(v)), p(`Order ${s(v.order_number)} has shipped and is on its way to ${s(v.ship_to, 'you')}.`),
         { kind: 'table', rows: [['Order', s(v.order_number)], ...(s(v.tracking) ? [['Tracking', s(v.tracking)] as [string, string]] : []), ...(s(v.expected_to) ? [['Expected delivery', `${s(v.expected_from)} to ${s(v.expected_to)}`] as [string, string]] : [])] },
         button('Follow your order', orderLink(v, c)), note('Something not right when it arrives? Reply within 14 days with a photo and we will make it right.')] })
   },
@@ -274,7 +279,7 @@ export const TEMPLATES: Record<string, Template> = {
     trigger: 'Admin approves a print shop application', category: 'transactional',
     build: (v, c) => ({ subject: 'Welcome to the Zillions print shop network', preheader: 'Sign in, check your rates and sign the partner agreement.',
       blocks: [h('You are approved'), p(hi(v)), p(`${s(v.shop_name, 'Your shop')} is approved as a Zillions partner print shop.`),
-        p('Three steps and the first jobs come your way: sign in with this email address, check your methods, capacity and rates, then sign the partner agreement in the portal.'),
+        p('Three steps and the first jobs come your way:'), steps('Sign in with this email address.', 'Check your methods, capacity and rates.', 'Sign the partner agreement in the portal.'),
         button('Open your print shop portal', `${c.origin}/shop`), note('You sign in with a link we email you. There is no password.')] })
   },
   shop_declined: {
@@ -340,7 +345,7 @@ export const TEMPLATES: Record<string, Template> = {
   customer_order_delayed: {
     trigger: 'A job of the order is past its ship-by date', category: 'transactional',
     build: (v, c) => ({ subject: `An update on order ${s(v.order_number)}`, preheader: 'Your order is taking a little longer.',
-      blocks: [h('A short delay'), p(hi(v)), p(`Your order ${s(v.order_number)} is taking a little longer than planned. We are on it with our production team and will email you as soon as it ships.`),
+      blocks: [h('A short delay'), p(hi(v)), p(`Your order ${s(v.order_number)} is taking a little longer than planned. We are following it closely and will email you as soon as it ships.`),
         button('Follow your order', orderLink(v, c)), note('Need it by a firm date? Reply to this email and we will do what we can.')] })
   },
   staff_fulfilment_issue: {
@@ -371,7 +376,7 @@ export const TEMPLATES: Record<string, Template> = {
     trigger: 'A print shop stops its own domain plan', category: 'transactional',
     build: (v, c) => ({ subject: `${s(v.domain, 'Your domain')} stays on until ${s(v.date)}`, preheader: 'Your plan is stopped. No more payments are taken.',
       blocks: [h('Your plan is stopped'), p(`Hi ${s(v.shop_name, 'there')}, no more payments are taken for ${s(v.domain, 'your domain')}.`),
-        p(`It stays on until ${s(v.date)}. From then on your store is at ${s(v.free_url)}. Tell your customers the new address, or switch the plan on again before that day.`),
+        p(`It stays on until ${s(v.date)}. From then on your store is at ${bare(v.free_url)}. Tell your customers the new address, or switch the plan on again before that day.`),
         button('Open Your store', `${c.origin}/shop/store`)] })
   },
   shop_domain_payment_failed: {
@@ -379,19 +384,19 @@ export const TEMPLATES: Record<string, Template> = {
     build: (v, c) => ({ subject: `Update your card to keep ${s(v.domain, 'your domain')}`, preheader: `Your domain stays on until ${s(v.date)}.`,
       blocks: [h('Your payment did not go through'), p(`Hi ${s(v.shop_name, 'there')}, the monthly payment for ${s(v.domain, 'your own domain')} did not go through.`),
         p(`Your domain stays on until ${s(v.date)}. Update your card by then and nothing changes. The card company retries the payment on its own.`),
-        button('Open Your store', `${c.origin}/shop/store`), note(`If it is not paid by ${s(v.date)}, your store goes back to ${s(v.free_url)}.`)] })
+        button('Open Your store', `${c.origin}/shop/store`), note(`If it is not paid by ${s(v.date)}, your store goes back to ${bare(v.free_url)}.`)] })
   },
   shop_domain_last_days: {
     trigger: 'Two days before the grace of a failed own domain payment ends', category: 'transactional',
     build: (v, c) => ({ subject: `Last days for ${s(v.domain, 'your domain')}`, preheader: `It switches off on ${s(v.date)}.`,
       blocks: [h('Your domain switches off soon'), p(`Hi ${s(v.shop_name, 'there')}, the payment for ${s(v.domain, 'your own domain')} is still open.`),
-        p(`Update your card by ${s(v.date)} to keep it. After that your store is at ${s(v.free_url)} and your customers need the new address.`),
+        p(`Update your card by ${s(v.date)} to keep it. After that your store is at ${bare(v.free_url)} and your customers need the new address.`),
         button('Update my card', `${c.origin}/shop/store`)] })
   },
   shop_domain_ended: {
     trigger: 'A print shop store\'s own domain plan ends (stopped month ran out, or a failed payment past its grace)', category: 'transactional',
-    build: (v, c) => ({ subject: `Your store is at ${s(String(v.free_url ?? '').replace('https://', ''), 'its free address')}`, preheader: `${s(v.domain, 'Your own domain')} is off.`,
-      blocks: [h('Your store is on its free address'), p(`Hi ${s(v.shop_name, 'there')}, ${s(v.domain, 'your own domain')} is off and your store now opens at ${s(v.free_url)}.`),
+    build: (v, c) => ({ subject: `Your store is at ${bare(v.free_url) || 'its free address'}`, preheader: `${s(v.domain, 'Your own domain')} is off.`,
+      blocks: [h('Your store is on its free address'), p(`Hi ${s(v.shop_name, 'there')}, ${s(v.domain, 'your own domain')} is off and your store now opens at ${bare(v.free_url)}.`),
         p('Your products, prices and orders are all still there. Switch your domain on again at any time from Your store.'),
         button('Open Your store', `${c.origin}/shop/store`)] })
   },
@@ -549,7 +554,7 @@ export const TEMPLATES: Record<string, Template> = {
     trigger: 'Finance records the money of an investment as received', category: 'transactional',
     build: (v, c) => ({ subject: `We received your investment ${s(v.number)}`, preheader: `${s(v.amount)} received on ${s(v.invested_on)}.`,
       blocks: [h('Money received'), p(`Hi ${s(v.investor_name, 'there')},`), { kind: 'table', rows: [['Investment', s(v.number)], ['Amount', s(v.amount)], ['Investment Date', s(v.invested_on)], ['Lockup ends', s(v.lockup_end)]] },
-        p('Returns start from the end of the lockup. Your investor page shows each one as it is earned.'), button('Open Zillions', `${c.origin}/`)] })
+        p('Returns start from the end of the lockup. Your investor page shows each one as it is earned.'), button('Open Zillions', c.origin)] })
   },
   investor_return_paid: {
     trigger: 'Finance records a paid Return', category: 'transactional',
@@ -653,7 +658,7 @@ export const TEMPLATES: Record<string, Template> = {
         try { const e = t.build(i.vars ?? {}, c); return { subject: e.subject, preheader: e.preheader, link: e.blocks.find((b) => b.kind === 'button')?.href }; } catch { return null; }
       }).filter((x): x is { subject: string; preheader: string; link: string | undefined } => x !== null);
       return { subject: `Your Zillions ${s(v.cadence) === 'weekly' ? 'weekly' : 'daily'} update: ${items.length} ${items.length === 1 ? 'item' : 'items'}`, preheader: items.map((i) => i.subject).slice(0, 3).join('. '),
-        blocks: [h(s(v.cadence) === 'weekly' ? 'Your week at Zillions' : 'Your day at Zillions'), ...items.flatMap((i) => [p(`${i.subject}. ${i.preheader}`), ...(i.link ? [note(`Open: ${i.link}`)] : [])]),
+        blocks: [h(s(v.cadence) === 'weekly' ? 'Your week at Zillions' : 'Your day at Zillions'), ...items.flatMap((i) => [p(`${i.subject}. ${i.preheader}`), ...(i.link ? [{ kind: 'note', text: 'Open it', href: i.link } as Block] : [])]),
           button('Open your account', `${c.origin}/account/updates`), note('Receipts, security notices and anything urgent still come at once.')] };
     }
   },
@@ -667,14 +672,14 @@ export const TEMPLATES: Record<string, Template> = {
     trigger: 'Staff remind a print shop of open account details', category: 'transactional',
     build: (v, c) => ({ subject: 'A few details to fix on your Zillions print shop account', preheader: 'Each takes a minute in your portal.',
       blocks: [h('Details to fix'), p(`Hi ${s(v.shop, 'there')},`), p('These are open on your print shop account:'),
-        ...(Array.isArray(v.items) ? (v.items as unknown[]).map((i) => p(`- ${s(i)}`)) : []), p('Open your portal: each one is shown with where to fix it. Jobs and payouts wait on the ones marked as needed.'),
+        ...details(v), p('Open your portal: each one is shown with where to fix it. Jobs and payouts wait on the ones marked as needed.'),
         button('Open the print shop portal', `${c.origin}/shop`)] })
   },
   customer_data_check: {
     trigger: 'Staff remind a customer of details to check on an order or their account (data checks, once a day at most, 0085)', category: 'transactional',
     build: (v, c) => ({ subject: s(v.number) ? `Please check a detail on your Zillions order ${s(v.number)}` : 'A few details to check on your Zillions account', preheader: 'A quick check so your order ships on time.',
       blocks: [h('Details to check'), p(hi(v)), p(s(v.number) ? `Before order ${s(v.number)} ships, please check these details:` : 'These details are open on your account:'),
-        ...(Array.isArray(v.items) ? (v.items as unknown[]).map((i) => p(`- ${s(i)}`)) : []), p('Update them in your account, or reply to this email if they are right.'),
+        ...details(v), p('Update them in your account, or reply to this email if they are right.'),
         button('Open my account', `${c.origin}/account`)] })
   },
   staff_suspended: {
@@ -739,7 +744,7 @@ export const TEMPLATES: Record<string, Template> = {
       const n = Number(v.count ?? items.length) || 0;
       const updates = `${n} ${n === 1 ? 'update' : 'updates'}`;
       return { subject: `Your Zillions daily summary: ${updates}`, preheader: 'Nothing here needed you at once.',
-        blocks: [h('Your daily summary'), p(`${hi(v)} ${updates} since the last summary. Nothing here needed you at once.`),
+        blocks: [h('Your daily summary'), p(hi(v)), p(`${updates} since the last summary. Nothing here needed you at once.`),
           ...items.map((i) => p(`${s(i.line)}${Number(i.more) > 0 ? ` (and ${Number(i.more)} more like it)` : ''}`)),
           note('Choose which emails come at once under Settings, Emails to you.'), button('Open the Admin portal', `${c.origin}/admin/settings`)] };
     }
