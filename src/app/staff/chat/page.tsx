@@ -1,4 +1,4 @@
-import { ChatInbox } from "@almash/kit/chat/inbox";
+import { ChatInbox } from "@/features/staff/ClientPanels";
 import "@almash/kit/chat/chat.css";
 import { PageHead } from "@/features/staff/kit";
 import { needStaff } from "@/features/staff/need";

@@ -33,6 +33,12 @@ select app.email_enqueue('customer_payment_failed', 'cara.channel@example.test',
 select test.ok('with the setting off, nothing is texted', not exists (select 1 from zil.text_outbox where to_phone = '+15550100931'));
 update zil.settings set value = value || '{"text_urgent": true}'::jsonb where key = 'notify';
 
+select app.email_enqueue('customer_order_in_production', 'cara.channel@example.test', '{"order_number":"Z-9004","expected_from":null}', 'transactional', 'ch-10');
+select test.eq('an order without dates says nothing about them', (select body from zil.customer_notice where dedupe_key = 'ch-10'), 'Your order is being printed.');
+select app.email_enqueue('customer_order_in_production', 'cara.channel@example.test', '{"order_number":"Z-9005","expected_from":"May 4","expected_to":"May 9, 2027"}', 'transactional', 'ch-11');
+select test.eq('and with dates it gives them', (select body from zil.customer_notice where dedupe_key = 'ch-11'), 'Your order is being printed. Expected between May 4 and May 9, 2027.');
+select test.eq('one sentence with a gap still says something', app.fill('Report {claim_number}: tracking {tracking}.', '{"claim_number":"C-1"}'), 'Report C-1: tracking .');
+
 select app.email_enqueue('customer_order_shipped', 'nobody@example.test', '{"order_number":"Z-1"}', 'transactional', 'ch-8');
 select test.ok('an address with no customer gets the email only', exists (select 1 from zil.email_jobs where dedupe_key = 'ch-8') and not exists (select 1 from zil.customer_notice where dedupe_key = 'ch-8'));
 select app.email_enqueue('customer_order_shipped', 'cara.channel@example.test', '{"order_number":"Z-1"}', 'marketing', 'ch-9');

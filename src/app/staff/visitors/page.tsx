@@ -1,5 +1,5 @@
 import "@almash/kit/lens/lens.css";
-import { LensPanel } from "@almash/kit/lens";
+import { LensPanel } from "@/features/staff/ClientPanels";
 import { Live } from "@/features/staff/Live";
 import { PageHead } from "@/features/staff/kit";
 import { needStaff, read, when } from "@/features/staff/need";
