@@ -86,7 +86,7 @@ export function QuoteView({ token }: { token: string }) {
               <Card key={i}>
                 <Line strong label={l.description} value={cad(l.line_total_cents)} />
                 <P quiet>{METHOD[l.print_method] ?? l.print_method}</P>
-                <P quiet>{l.quantity} pieces, {cad(l.unit_cents)} each, setup {l.setup_cents ? cad(l.setup_cents) : 'None'}</P>
+                <P quiet>{l.quantity} pieces, {cad(l.unit_cents)} each, {l.setup_cents ? `setup ${cad(l.setup_cents)}` : 'no setup fee'}</P>
               </Card>
             ))}
             <Line label="Subtotal" value={cad(q.subtotal_cents)} />

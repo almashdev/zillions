@@ -10,6 +10,8 @@ import { Button, Card, H1, H2, Kicker, Note, P, Row, Screen, success, useTheme }
 import { font, space, type } from '../theme';
 
 const STATUS_LABEL: Record<string, string> = { new: 'Waiting for payment', paid: 'Paid', in_production: 'In production', shipped: 'Shipped', delivered: 'Delivered', cancelled: 'Cancelled', refunded: 'Refunded' };
+// what the page says about a paid order, by where it is
+const LEAD: Record<string, string> = { in_production: 'Your order is being printed. We email you when it ships.', shipped: 'Your order is on its way.', delivered: 'Your order was delivered.', refunded: 'This order was refunded.' };
 const STEPS = ['paid', 'in_production', 'shipped', 'delivered'];
 const PROOF_STATE: Record<string, string> = { sent: 'Waiting for your approval', approved: 'Approved', changes: 'You asked for changes', replaced: 'Replaced by a newer proof' };
 
@@ -78,12 +80,12 @@ export function OrderByLink({ token }: { token: string }) {
     <Loaded busy={busy} err={err} hasData={!!p} retry={reload}>
       {p ? (() => {
         const o = p.order; const at = STEPS.indexOf(o.status);
-        const lead = o.status === 'new' ? (p.mode === 'etransfer' ? 'Your order is saved and waits for your e-Transfer.' : p.mode === 'card' ? 'Your order is saved. Pay by card below to start it.' : 'We are waiting for your payment to finish. This page updates when it does.') : p.paid ? 'Thank you. Your receipt is on its way to your email.' : 'This order was cancelled.';
+        const lead = o.status === 'new' ? (p.mode === 'etransfer' ? 'Your order is saved and waits for your e-Transfer.' : p.mode === 'card' ? 'Your order is saved. Pay by card below to start it.' : 'We are waiting for your payment to finish. This page updates when it does.') : LEAD[o.status] ?? (p.paid ? 'Thank you. Your receipt is on its way to your email.' : 'This order was cancelled.');
         return (
           <Screen onRefresh={reload}>
             <Kicker>{STATUS_LABEL[o.status] ?? o.status}</Kicker>
             <H1>Order {o.number}</H1>
-            <Note kind={p.paid ? 'ok' : o.status === 'new' ? 'warn' : 'bad'}>{lead}</Note>
+            <Note kind={p.paid && o.status !== 'refunded' ? 'ok' : o.status === 'cancelled' ? 'bad' : 'warn'}>{lead}</Note>
             <Pay t={token} p={p} reload={reload} fallback={() => setOff(true)} />
             {(p.mode === 'etransfer' || off) && p.etransfer ? <ETransfer e={p.etransfer} /> : null}
             {at >= 0 ? (
