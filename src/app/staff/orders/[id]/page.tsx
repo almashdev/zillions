@@ -6,6 +6,7 @@ import { Live } from "@/features/staff/Live";
 import { Badge } from "@/features/staff/kit";
 import { needStaff, read, when } from "@/features/staff/need";
 import { OrderSummary, STATUS_LABEL, cad } from "@/features/orders/OrderSummary";
+import { extraWords, PAY_WORDS } from "@/features/orders/payment-words";
 import { ProofUpload } from "@/features/proofs/ProofUpload";
 import type { Order } from "@/types/database";
 import { JOB_ISSUE, JOB_STATUS } from "@/features/shop/labels";
@@ -17,13 +18,17 @@ interface Proof { id: string; version: number; status: string; note: string | nu
 type Detail = Order & {
   customer_phone: string | null; data_checks: unknown; customer_id: string; next: string[]; events: Array<{ at: string; kind: string; to: string | null; note: string | null; by: string | null }>;
   proofs: Proof[]; proof_required: boolean; documents: Array<{ id: string; kind: string; filename: string | null; created_at: string }>;
-  payments: Array<{ kind: string; amount_cents: number; method: string; at: string }>; refund_suggestion: { stage: string; pct: number; cents: number } | null; designs: Array<{ item_id: string; product_name: string; design_key: string | null; render_key: string | null }>;
+  payments: Array<{ kind: string; amount_cents: number; method: string; at: string }>; etransfer_cents: number; extra_payments: Array<{ ref: string; amount_cents: number; returned_cents: number; reason: string; at: string }>; refund_suggestion: { stage: string; pct: number; cents: number } | null; designs: Array<{ item_id: string; product_name: string; design_key: string | null; render_key: string | null }>;
 };
 const input = "h-11 px-3 border border-brand-grey-dark font-body text-sm bg-white";
 const box = "bg-white border border-brand-grey-dark p-5 scroll-mt-24";
 const PROOF: Record<string, string> = { draft: "Not sent", sent: "Waiting for the customer", approved: "Approved", changes: "Changes asked", replaced: "Replaced" };
 interface Job { id: string; number: string; status: string; issue: string | null; item: string; shop_name: string | null; provider_name: string | null; ship_due: string | null; tracking: string | null; carrier: string | null; late: boolean }
 const SECTIONS = [["items", "Items and artwork"], ["proofs", "Proofs"], ["fulfilment", "Print shops"], ["payment", "Payment"], ["shipping", "Shipping"], ["messages", "Messages"]] as const;
+
+const PayFields = ({ amount }: { amount: string }) => (<>
+  <label className="font-body text-sm">{amount}<br /><input name="amount" inputMode="decimal" autoComplete="off" required maxLength={12} className={`${input} w-40`} /></label>
+  <label className="font-body text-sm">e-Transfer reference<br /><input name="reference" autoComplete="off" required minLength={3} maxLength={60} className={`${input} w-56 max-w-full`} /></label></>);
 
 // The order page in sections (ported from the reference booking page): items and artwork, proofs, payment, shipping, messages.
 // Every staff role reads it; Production and Admin move the order; Production, Sales, Support and Admin send proofs.
@@ -34,6 +39,7 @@ export default async function StaffOrder({ params }: { params: Promise<{ id: str
   const [o, jobs] = ok ? await Promise.all([read<Detail>(staff, "staff_read", "order", { id }), read<Job[]>(staff, "staff_read", "order_fulfilment", { id })]) : [null, null];
   if (!o) notFound();
   const mayMove = staff.role === "admin" || staff.role === "production";
+  const mayPay = staff.role === "admin" || staff.role === "finance";
   const mayProof = staff.role !== "finance" && ["new", "paid", "in_production"].includes(o.status);
   const file = (doc: string) => `/staff/orders/${o.id}/files/${doc}`;
   const waitingProof = o.proof_required && o.next.includes("in_production") && !o.proofs.some((p) => p.status === "approved");
@@ -98,7 +104,10 @@ export default async function StaffOrder({ params }: { params: Promise<{ id: str
                 <tbody>{o.payments.map((p, i) => <tr key={i} className="border-t border-brand-grey-dark"><td className="py-1">{when(p.at)}</td><td>{p.kind === "refund" ? "Refund" : "Payment"}, {p.method}</td><td className="text-right">{p.kind === "refund" ? "-" : ""}{cad(p.amount_cents)}</td></tr>)}</tbody>
               </table>
             )}
-            <p className="font-body text-sm mt-3 text-brand-black/70">Payments and refunds are recorded by the payment provider.</p>
+            {o.extra_payments.map((x) => <p key={x.ref} className="font-body text-sm mt-3 text-brand-red" data-testid="extra-payment">{extraWords(x)}</p>)}
+            {mayPay && o.status === "new" && <div className="mt-4" data-testid="record-payment"><Act action="order_payment" guide="order-payment-record" label="Record an e-Transfer" fields={{ id: o.id, do: "payment" }} done="Payment recorded."><PayFields amount={`Amount received ($), ${cad(o.total_cents - o.paid_cents)} is owed`} /></Act></div>}
+            {mayPay && o.status !== "new" && o.etransfer_cents > 0 && <div className="mt-4" data-testid="record-refund"><Act action="order_payment" guide="order-refund-record" label="Record a refund sent" tone="plain" fields={{ id: o.id, do: "refund" }} done="Refund recorded."><PayFields amount={`Amount sent back ($), at most ${cad(o.etransfer_cents)}`} /></Act></div>}
+            <p className="font-body text-sm mt-3 text-brand-black/70">{PAY_WORDS}</p>
           </section>
           <section id="shipping" className={box} aria-labelledby="h-shipping">
             <h2 id="h-shipping" className="text-xl mb-3">Shipping</h2>

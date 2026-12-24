@@ -36,7 +36,19 @@ Open **Orders**. The list is newest first and updates by itself: a paid order ap
 
 An order moves one step at a time. If a step is refused, the message beside the button says why.
 
-Paid and Refunded are never set by hand: they come from the payment provider.
+Card payments and card refunds show on the order by themselves. An e-Transfer is recorded by Finance or an Admin.
+
+### Record an e-Transfer (Finance and Admin)
+
+1. Check in the bank that the money arrived. The message of the e-Transfer is the order number.
+2. Open the order. Under **Payment**, type the amount and the reference, then press **Record an e-Transfer**.
+3. When the whole amount is in, the order is paid: the customer gets a receipt and production can start. A part of the amount is recorded too, and the order waits for the rest.
+
+To give an e-Transfer back, send it from the bank first, then type the amount and the reference and press **Record a refund sent**. A card refund is made in the card account and shows here by itself.
+
+### Money to give back (Finance)
+
+You get a To do when an order is cancelled after payment, when a card payment arrives for an order that is already paid, cancelled or of another amount, and when the bank sends a refund back. It closes when the refund is recorded.
 
 ### Add a note
 

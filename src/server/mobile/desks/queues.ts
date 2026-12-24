@@ -17,7 +17,7 @@ export const orders: Builder = async ({ staff, path, query }) => {
   const status = ORDER_FILTERS.includes(query.get('status') ?? '') ? (query.get('status') ?? '') : '';
   const r = (await read<{ rows: OrderRow[] }>(staff, 'staff_read', 'orders', { status }))!;
   return {
-    path, title: 'Orders', purpose: 'Every order, newest first. Production moves an order along; payments and refunds come from the payment provider.', live: ['orders'], up: '/staff',
+    path, title: 'Orders', purpose: 'Every order, newest first. Production moves an order along; card payments show by themselves and Finance records an e-Transfer.', live: ['orders'], up: '/staff',
     chips: ORDER_FILTERS.map((f) => ({ label: f ? STATUS_LABEL[f]! : 'All paid', path: f ? `/staff/orders?status=${f}` : '/staff/orders', on: f === status })),
     blocks: [{ t: 'list', search: true, empty: 'No orders here yet.', rows: r.rows.map((o) => row(o.id, `${o.number}${o.speed_tier === 'rush' ? ' (Rush)' : ''}`, {
       detail: `${o.customer_name}, ${o.pieces} pieces, placed ${when(o.created_at)}`, trailing: cad(o.total_cents), badge: { text: STATUS_LABEL[o.status] ?? o.status, tone: STATUS_TONE(o.status) }, path: `/staff/orders/${o.id}` })) }]

@@ -105,7 +105,7 @@ export function createShopApi(base: string, build: number, f: Fetch = fetch as u
     },
     cart: (items: LineSpec[]) => call<CartSummary>('POST', '/shop/cart', { items }),
     checkoutInfo: () => call<CheckoutInfo>('GET', '/shop/checkout'),
-    totals: (items: LineSpec[], province: string, promoCode: string) => call<{ totals: Totals; promo: { ok: boolean; message?: string } | null }>('POST', '/shop/totals', { items, province, promoCode }),
+    totals: (items: LineSpec[], province: string, promoCode: string, email = '') => call<{ totals: Totals; promo: { ok: boolean; message?: string } | null }>('POST', '/shop/totals', { items, province, promoCode, email }),
     checkout: (items: LineSpec[], b: Buyer) => call<{ number: string; token: string; mode: PayMode }>('POST', '/shop/checkout', { items, ...b }),
     order: (t: string) => call<OrderPage>('GET', `/shop/order${q(t)}`),
     card: (t: string) => call<CardSession>('POST', '/shop/order/card', { t }),

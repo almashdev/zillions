@@ -19,18 +19,19 @@ export function Checkout() {
   const info = useLoad(() => shop.checkoutInfo(), []);
   const send = useSend();
   useEffect(() => { draft = b; }, [b]);
+  const codeEmail = b.promoCode.trim() ? b.email.trim() : ''; // a rewards or friend code is checked with its email
   const lines = JSON.stringify(toLines(items));
   useEffect(() => {
     if (items.length === 0) return;
     let live = true;
     const t = setTimeout(async () => {
-      const r = await shop.totals(toLines(items), b.address.province, b.promoCode);
+      const r = await shop.totals(toLines(items), b.address.province, b.promoCode, codeEmail);
       if (!live) return;
       if (r.ok) { setTotals(r.data.totals); setPromo(r.data.promo ? (r.data.promo.ok ? 'Code applied.' : r.data.promo.message ?? null) : null); setNote(null); } else setNote(r.error);
     }, 300);
     return () => { live = false; clearTimeout(t); };
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [lines, b.address.province, b.promoCode]);
+  }, [lines, b.address.province, b.promoCode, codeEmail]);
   const set = (k: 'name' | 'email' | 'phone' | 'notes' | 'promoCode') => (v: string) => setB((x) => ({ ...x, [k]: v }));
   const addr = (k: keyof Buyer['address']) => (v: string) => setB((x) => ({ ...x, address: { ...x.address, [k]: v } }));
 
@@ -73,7 +74,7 @@ export function Checkout() {
         {send.msg ? <Note kind={send.msg.kind}>{send.msg.text}</Note> : null}
         <Button kind="accent" title="Continue to payment" busy={send.busy} disabled={!totals}
           onPress={() => send.run(() => shop.checkout(toLines(items), b), (d) => go(`/order/${d.token}`))} />
-        <P quiet>You pay in our payment provider's secure card form. We never see your card number.</P>
+        <P quiet>{info.data?.provider === 'off' ? 'You pay by Interac e-Transfer. The next page shows where to send it.' : "You pay in our payment provider's secure card form. We never see your card number."}</P>
       </Card>
     </Screen>
   );

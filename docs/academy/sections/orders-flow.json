@@ -13,7 +13,7 @@
           ]
         },
         {
-          "caption": "Paid and Refunded are never set by hand: they come from the payment provider."
+          "caption": "Card payments show by themselves. Finance or an Admin records an e-Transfer once the bank shows it."
         }
       ]
     },
@@ -109,14 +109,14 @@
       "explain": "Type the tracking number, then press Mark shipped."
     },
     {
-      "prompt": "Can staff set an order to Paid by hand?",
+      "prompt": "How does an order paid by e-Transfer become Paid?",
       "options": [
-        "No, it comes from the payment provider",
-        "Yes, any Admin",
-        "Yes, Finance"
+        "Finance or an Admin records the e-Transfer on the order",
+        "Production marks it paid",
+        "By itself, after a day"
       ],
       "answer": 0,
-      "explain": "Money states come only from the provider."
+      "explain": "Card payments show by themselves; an e-Transfer is recorded under Payment with its amount and reference."
     },
     {
       "prompt": "Can an order skip from paid straight to delivered?",

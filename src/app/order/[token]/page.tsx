@@ -20,15 +20,18 @@ export function generateMetadata(): Promise<Metadata> { return forStore(privateM
 // made by the database, never the order id, and the page reads through one function that takes only that token.
 export default async function OrderPage({ params, searchParams }: { params: Promise<{ token: string }>; searchParams: Promise<{ pay?: string }> }) {
   const [{ token }, sp] = await Promise.all([params, searchParams]);
-  const order = /^[0-9a-f]{48}$/.test(token) ? await call<Order | null>("order_by_token", token) : null;
+  let order = /^[0-9a-f]{48}$/.test(token) ? await call<Order | null>("order_by_token", token) : null;
   if (!order) notFound();
-  const paid = order.status !== "new" && order.status !== "cancelled";
   // cards off (or sent here to pay by e-Transfer): the steps instead of "waiting for your payment"
   const provider = checkoutProvider();
   const eTransfer = order.status === "new" && (sp.pay === "etransfer" || provider === "off");
-  // Airwallex on: the order's one Airwallex payment and its card window (made once per order and total)
+  // Airwallex on: the order's one Airwallex payment and its card window (made once per order and amount owed)
   const h = order.status === "new" && !eTransfer && provider === "airwallex" ? airwallexOnly() : null;
   const card = h ? await orderIntent(h, order).catch(() => null) : null;
+  // the card went through while nobody was looking (the browser was closed): orderIntent just settled it
+  if (card?.status === "succeeded") order = await call<Order | null>("order_by_token", token) ?? order;
+  const inHand = card?.status === "succeeded" || card?.status === "processing";
+  const paid = order.status !== "new" && order.status !== "cancelled";
   return (
     <StorefrontLayout>
       {paid && <ClearCart />}
@@ -39,8 +42,8 @@ export default async function OrderPage({ params, searchParams }: { params: Prom
           {order.status === "new" ? (eTransfer ? "Your order is saved and waits for your e-Transfer." : card?.clientSecret ? "Your order is saved. Pay by card below to start it." : "We are waiting for your payment to finish. This page updates when it does.") : paid ? "Thank you. Your receipt is on its way to your email." : "This order was cancelled."}
         </p>
         {eTransfer && <ETransferPay token={token} />}
-        {card?.clientSecret && <AirwallexCard checkoutToken={card.clientSecret} token={token} total={new Intl.NumberFormat("en-CA", { style: "currency", currency: "CAD" }).format(order.total_cents / 100)} />}
-        {h && !card?.clientSecret && <ETransferPay token={token} />}
+        {card?.clientSecret && <AirwallexCard checkoutToken={card.clientSecret} token={token} total={new Intl.NumberFormat("en-CA", { style: "currency", currency: "CAD" }).format(card.amountCents / 100)} />}
+        {h && !card?.clientSecret && !inHand && <ETransferPay token={token} />}
         <OrderSummary order={order} />
         {paid && <p className="mt-4 font-body text-sm"><a href={`/order/${token}/invoice`} download className="underline hover:text-brand-red">Download your invoice (PDF)</a></p>}
         <OrderProofs token={token} />

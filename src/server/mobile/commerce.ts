@@ -148,7 +148,7 @@ export const COMMERCE_HANDLERS: Record<string, Handler> = {
   'POST /shop/totals': async ({ req }) => {
     const b = await readJson(req, 400_000);
     try {
-      const q = await quoteCart(b.items, text(b.province, 2).toUpperCase() || 'ON', text(b.promoCode, 20));
+      const q = await quoteCart(b.items, text(b.province, 2).toUpperCase() || 'ON', text(b.promoCode, 20), 0, text(b.email, 200));
       return ok({ totals: q.totals, promo: q.promo });
     } catch (e) { if (e instanceof CartProblem) return fail('bad_request', e.message); throw e; }
   },
@@ -168,7 +168,7 @@ export const COMMERCE_HANDLERS: Record<string, Handler> = {
     const t = order.token!;
     const provider = checkoutProvider();
     const mode = payMode(order, provider);
-    const inv = order.status === 'new' && provider !== 'fake' ? await call<Invoice | null>('order_invoice_by_token', t).catch(() => null) : null;
+    const inv = order.status === 'new' && provider !== 'fake' ? await call<Invoice | null>('order_pay_facts', t).catch(() => null) : null;
     const open = inv && inv.balance_cents > 0 ? inv : null;
     const steps = open ? eTransferSteps({ email: open.etransfer_email ?? '', reference: open.number, amountCents: open.balance_cents }) : null;
     const proofs = await call<unknown[]>('order_proofs_public', t).catch(() => []);
@@ -185,7 +185,7 @@ export const COMMERCE_HANDLERS: Record<string, Handler> = {
     const t = i?.clientSecret ? readDropInToken(i.clientSecret) : null;
     if (!i || !t) return fail('refused', 'The card form could not open. Pay by Interac e-Transfer.', 502);
     // exactly what the provider's native sheet needs: the payment, its client secret, the money. Nothing else.
-    return ok({ intent_id: t.intent, client_secret: t.secret, currency: t.currency.toUpperCase(), env: t.env, amount_cents: order.total_cents, country_code: 'CA' });
+    return ok({ intent_id: t.intent, client_secret: t.secret, currency: t.currency.toUpperCase(), env: t.env, amount_cents: i.amountCents, country_code: 'CA' });
   },
   'POST /shop/order/settle': async ({ req }) => {
     const b = await readJson(req);

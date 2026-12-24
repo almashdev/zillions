@@ -11,7 +11,10 @@ export async function POST(req: Request) {
   if (!b) return refuse('Your cart could not be read. Reload the page.');
   try {
     const tenant = await currentTenant();
-    const q = await quoteCart(b.items, str(b.province, 2)?.toUpperCase() || 'ON', str(b.promoCode, 20), tenant && !tenant.is_platform ? tenant.markup_pct : 0);
+    const store = tenant && !tenant.is_platform;
+    const q = await quoteCart(b.items, str(b.province, 2)?.toUpperCase() || 'ON', store ? null : str(b.promoCode, 20), store ? tenant.markup_pct : 0, str(b.email, 200));
+    // a Zillions code is not for a print shop's own store (order_create refuses it too)
+    if (store && str(b.promoCode, 20)) q.promo = { ok: false, message: 'That code cannot be used in this store.' };
     return json({ ok: true, totals: q.totals, promo: q.promo,
       lines: q.cart.items.map((i) => ({ product_id: i.product_id, quantity: i.quantity, unit_cents: i.unit_cents, setup_cents: i.setup_cents, line_total_cents: i.line_total_cents })) });
   } catch (e) { return e instanceof CartProblem ? refuse(e.message) : dbRefusal(e); }
