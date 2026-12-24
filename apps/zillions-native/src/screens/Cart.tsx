@@ -35,7 +35,7 @@ export function Cart() {
                 <Card>
                   <View style={{ flexDirection: 'row', gap: space.m }}>
                     <View style={{ width: 96, height: 96, borderRadius: radius.inner, backgroundColor: c.surface, overflow: 'hidden', alignItems: 'center', justifyContent: 'center' }}>
-                      {render ? <Image source={{ uri: render }} accessibilityLabel={i.productName} style={{ width: 96, height: 96 }} resizeMode="cover" /> : <Text style={{ color: c.text2, fontFamily: font.body, fontSize: type.small }}>{i.productType.replace('-', ' ')}</Text>}
+                      {render ? <Image source={{ uri: render }} accessibilityLabel={i.productName} style={{ width: 96, height: 96 }} resizeMode="contain" /> : <Text style={{ color: c.text2, fontFamily: font.body, fontSize: type.small }}>{i.productType.replace('-', ' ')}</Text>}
                     </View>
                     <View style={{ flex: 1, gap: space.xs }}>
                       <Text style={{ color: c.text, fontSize: type.body, fontFamily: font.bodyBold }}>{i.productName}</Text>

@@ -1,35 +1,17 @@
 {
   "devices": {
-    "iphone-6.9": [
-      1320,
-      2868
-    ],
-    "android-phone": [
-      1080,
-      1920
-    ]
+    "iphone-6.9": [1320, 2868],
+    "ipad-13": [2064, 2752],
+    "android-phone": [1080, 1920],
+    "android-tablet": [1600, 2560]
   },
-  "how": "Install the TestFlight or internal-test build, open each screen as the demo account and capture it on the device. Name files 01.png, 02.png and so on in store/screenshots/<device>/.",
+  "how": "Files 01.png to 06.png in store/screenshots/<device>/, in this order. They are the app's own screens with test data (example.test, made-up names), drawn at each device's size. Take them again when a screen's look changes.",
   "shots": [
-    {
-      "screen": "Orders",
-      "caption": "Track every custom order."
-    },
-    {
-      "screen": "Order",
-      "caption": "Approve your proof from your phone."
-    },
-    {
-      "screen": "Rewards",
-      "caption": "See your rewards and codes."
-    },
-    {
-      "screen": "Updates",
-      "caption": "An alert when your proof or order moves."
-    },
-    {
-      "screen": "Settings",
-      "caption": "Alerts and face unlock, on your phone."
-    }
+    { "screen": "Home", "caption": "Your logo on shirts, hoodies, hats and totes." },
+    { "screen": "Product designer", "caption": "Add your logo to any side. See the price." },
+    { "screen": "Quote", "caption": "A price for a big order in a minute." },
+    { "screen": "Proof", "caption": "Approve your proof before we print." },
+    { "screen": "Order", "caption": "Follow every order to your door." },
+    { "screen": "Rewards", "caption": "Earn points on every order." }
   ]
 }
