@@ -8,6 +8,7 @@ on:
     inputs:
       platform: { description: 'web walks the web preview only; ios and android add the devices', required: true, default: all, type: choice, options: [all, ios, android, web] }
       looks: { description: 'light, dark and large (larger text), in this order; the first one gets every page', required: true, default: 'light,dark,large' }
+      fold: { description: 'fold, open and turn the iPhone Duo with duoctl (an outside tool); off shows it as it starts', required: false, default: false, type: boolean }
 permissions:
   contents: read
 concurrency: { group: apps-sim, cancel-in-progress: true }
@@ -92,11 +93,12 @@ jobs:
             -destination 'generic/platform=iOS Simulator' -derivedDataPath build/sim CODE_SIGN_IDENTITY=- ARCHS=arm64 ONLY_ACTIVE_ARCH=NO -quiet
       # folds and turns the Simulator from a script; read before it was pinned (MIT, no network), used only here where there is no secret
       - name: duoctl
+        if: ${{ inputs.fold }}
         run: |
           git clone -q https://github.com/skarol/duoctl.git "$RUNNER_TEMP/duoctl"
           git -C "$RUNNER_TEMP/duoctl" checkout -q c6ff3e961a9858fb061907448e702d7d1617dc4a
       - name: Walk every page
-        env: { LOOKS: '${{ inputs.looks }}' }
+        env: { LOOKS: '${{ inputs.looks }}', FOLD: '${{ inputs.fold }}' }
         run: |
           nohup node scripts/preview/server.mjs --replay "$RUNNER_TEMP/walk/kept" > build/server.log 2>&1 &
           app=$(ls -d build/sim/Build/Products/Release-iphonesimulator/*.app | head -1)
@@ -111,7 +113,7 @@ jobs:
             node scripts/preview/devices.mjs --screens "$RUNNER_TEMP/walk/screens.json" --out build/shots --ios "$id" --name "$1" --looks "$LOOKS" "${@:3}" || bad=1
             xcrun simctl shutdown "$id"
           }
-          walk duo com.apple.CoreSimulator.SimDeviceType.iPhone-Duo --duo "$RUNNER_TEMP/duoctl/bin/duoctl" --minutes 70
+          walk duo com.apple.CoreSimulator.SimDeviceType.iPhone-Duo $([ "$FOLD" = true ] && echo "--duo $RUNNER_TEMP/duoctl/bin/duoctl") --minutes 70
           walk iphone "$(kind '^iPhone [0-9]+$')" --minutes 25
           walk ipad "$(kind '^iPad Pro 1[13]')" --minutes 25
           exit $bad
