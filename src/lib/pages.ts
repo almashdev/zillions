@@ -45,15 +45,17 @@ export const STATIC_PAGES: StaticPage[] = [
 ];
 const BY_PATH = new Map(STATIC_PAGES.map((p) => [p.path, p]));
 
+/** The share image says what the page is about. */
+const shareImage = (title: string) => `/og?title=${encodeURIComponent(title)}`;
 /** Next.js metadata for a fixed page. */
 export function staticMeta(path: string): Metadata {
   const p = BY_PATH.get(path);
   if (!p) throw new Error(`no static page ${path}`);
-  return pageMeta(SITE, { title: p.title, description: p.description, path }) as Metadata;
+  return pageMeta(SITE, { title: p.title, description: p.description, path, image: shareImage(p.title) }) as Metadata;
 }
 /** Metadata for a generated page. `index: false` gives noindex and no canonical (kit pageMeta). */
 export const dynamicMeta = (o: { title: string; description: string; path: string; index?: boolean; type?: 'website' | 'article'; published?: string | null; modified?: string | null }): Metadata =>
-  pageMeta(SITE, { title: o.title, description: o.description, path: o.path, noindex: o.index === false, type: o.type, published: o.published, modified: o.modified }) as Metadata;
+  pageMeta(SITE, { title: o.title, description: o.description, path: o.path, image: shareImage(o.title), noindex: o.index === false, type: o.type, published: o.published, modified: o.modified }) as Metadata;
 export const privateMeta = (title: string): Metadata => ({ title: `${title}${SITE.titleSuffix}`, robots: { index: false, follow: false } });
 /** Shorten to a length at a word boundary (titles are cut between words, never inside one). */
 export const fit = (s: string, max: number): string => (s.length <= max ? s : s.slice(0, s.lastIndexOf(' ', max)).replace(/[\s,:&-]+$/, ''));

@@ -2,7 +2,7 @@ import { describe, test, expect } from "vitest";
 import { checkMeta } from "@almash/kit/seo";
 import { SITE } from "@/lib/site-seo";
 import { ALIASES, addressable, basePaths, coreCount, coreFiles, coreUrl, resolveFull, forPaths } from "@/lib/seo/localized";
-import { placeIndex, retiredTo, shipsTo } from "@/lib/seo/places";
+import { placeIndex, retiredTo } from "@/lib/seo/places";
 import { applyShipCountries } from "@/lib/ship-countries";
 import { retiredPath } from "@/lib/seo/routes";
 import { USE_CASES } from "@/lib/seo/usecases";
@@ -57,11 +57,11 @@ describe("place, use-case and synonym pages (REQ-028)", () => {
     const text = (path: string) => { const p = resolveFull(path)!.page; return `${p.lead} ${p.placeLine ?? ""}`; };
     expect(text("/brands/gildan/hoodies/in/france")).toContain("coming soon");
     const ca = text("/brands/gildan/hoodies/in/toronto-on-ca"); expect(ca).toContain("flat"); expect(ca).not.toContain("coming soon");
-    // the United States follows the shipping setting the checkout checks: not indexed and not promised until it is on the list
+    // the United States is sold to and indexed (owner, Dec 5), but the page never promises the checkout while the setting leaves it out
     const ny = "/brands/gildan/hoodies/in/new-york-city-ny-us";
-    expect(text(ny)).toContain("coming soon"); expect(resolveFull(ny)!.index).toBe(false);
+    expect(resolveFull(ny)!.index).toBe(true); expect(text(ny)).toContain("quote request"); expect(text(ny)).not.toMatch(/coming soon|flat, free from/);
     applyShipCountries(["CA", "US"]);
-    try { expect(text(ny)).not.toContain("coming soon"); expect(resolveFull(ny)!.index).toBe(true); } finally { applyShipCountries(["CA"]); }
+    try { expect(text(ny)).toContain("flat"); expect(text(ny)).not.toContain("quote request"); } finally { applyShipCountries(["CA"]); }
   });
   test("synonyms are their own addresses and keep the method's facts", () => {
     expect(ALIASES.size).toBeGreaterThan(20); const [slug, a] = [...ALIASES][0]!;
@@ -73,7 +73,7 @@ describe("place, use-case and synonym pages (REQ-028)", () => {
     expect(resolveFull("/brands/gildan/long-sleeve-shirts/for/restaurants")).toBeNull();
   });
   test("the core sitemap decodes to indexed, resolvable addresses and fits its files", () => {
-    expect(coreCount()).toBe(bases.length * idx.core.filter((p) => shipsTo(p)).length); expect(coreFiles()).toBe(Math.ceil(coreCount() / 50000));
+    expect(coreCount()).toBe(bases.length * idx.core.length); expect(coreFiles()).toBe(Math.ceil(coreCount() / 50000));
     for (const i of [0, 1, 777, coreCount() - 1, Math.floor(coreCount() / 2)]) { const r = resolveFull(coreUrl(i)); expect(r, coreUrl(i)).not.toBeNull(); expect(r!.index, coreUrl(i)).toBe(true); }
     expect(forPaths().length).toBeGreaterThan(100);
   });

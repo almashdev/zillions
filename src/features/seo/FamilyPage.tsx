@@ -36,7 +36,7 @@ export function FamilyPage({ page: d }: { page: SeoPage }) {
             {d.calc ? null : <p className="mt-6 flex flex-wrap gap-3"><a data-bm="primary" href={d.cta.href} className={`${btn} bg-brand-red text-white hover:bg-brand-red-dark`}>{d.cta.label}</a><a href="/tools/method-picker" className={`${btn} border border-brand-black hover:border-brand-red hover:text-brand-red`}>Find a method with a price</a></p>}
             {d.art && d.calc ? <Art {...d.art} className="hidden lg:block mt-6 max-w-sm mx-auto" /> : null}
           </div>
-          {d.calc ? <PriceCalc key={d.path} type={d.calc.type} method={d.calc.method} brand={d.calc.brand} pickProduct={!d.prices} heading={d.calc.brand ? "Price on our standard garment" : "Price for your quantity"} /> : d.art ? <Art {...d.art} className="max-w-xs mx-auto w-full" /> : null}
+          {d.calc ? <PriceCalc key={d.path} type={d.calc.type} method={d.calc.method} brand={d.calc.brand} size={d.calc.size} pickProduct={!d.prices} heading={d.calc.brand ? "Price on our standard garment" : "Price for your quantity"} /> : d.art ? <Art {...d.art} className="max-w-xs mx-auto w-full" /> : null}
         </div>
         {d.art && d.calc ? <Art {...d.art} className="lg:hidden mb-8 max-w-xs mx-auto" /> : null}
         <VizBoard sections={[

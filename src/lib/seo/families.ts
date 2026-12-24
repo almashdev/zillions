@@ -9,7 +9,7 @@ import type { BoardInput } from "./data-blocks";
 import type { DecorationConfig } from "@/lib/pricing/types";
 import type { PrintLocation, PrintMethod, ProductType } from "@/types/database";
 import { BRANDS, brandBySlug, type Brand, type Fabric } from "./brands";
-import { LOCATIONS, METHODS, locationBySlug, methodBySlug, type Fit, type Location, type Method } from "./methods";
+import { FIT_WORDS, LOCATIONS, METHODS, locationBySlug, methodBySlug, type Fit, type Location, type Method } from "./methods";
 
 export interface Section { h: string; p?: string[]; ul?: string[] }
 export interface Grid { caption: string; head: string[]; rows: string[][] }
@@ -19,7 +19,7 @@ export interface SeoPage {
   faqs: Array<{ question: string; answer: string }>; links: Array<{ title: string; links: Array<{ href: string; label: string }> }>;
   cta: { label: string; href: string }; facts: number; price: number;
   /** What the price calculator on the page opens on; a page whose method has no online price has none. */
-  calc?: { type: string; method: PrintMethod; brand?: string };
+  calc?: { type: string; method: PrintMethod; brand?: string; size?: "small" | "medium" | "large" };
   /** The garment drawn at the top: the product, where the design sits and how it is made. */
   art?: { product: string; placement?: string; method?: PrintMethod };
   /** One line for the place, when the page is about one (src/lib/seo/localized.ts). */
@@ -252,7 +252,7 @@ const bestMethodFor = (l: Location, p: ProductTerm) => { const m = METHODS.find(
 export function locationPage(l: Location): SeoPage {
   const path = `/placement/${l.slug}`; const prods = l.products.map((s) => productBySlug(s)).filter((p): p is ProductTerm => !!p);
   const p0 = prods[0]!; const bm = bestMethodFor(l, p0)!;
-  const one = priceLoc(p0.type, bm.v, 50, [l.key], l.size); const two = priceLoc(p0.type, bm.v, 50, [l.key, "back"], l.size);
+  const one = priceLoc(p0.type, bm.v, 50, [l.key], l.size); const two = priceLoc(p0.type, bm.v, 50, [l.key, l.key === "back" ? "front" : "back"], l.size);
   return {
     path, title: fit(`${l.name} Print and Embroidery Placement`, 49), h1: `${l.name} placement for custom apparel`, trail: [["Home", "/"], ["Placement", "/placement"], [l.name]],
     description: fit(`${l.name} placement: where it goes, typical size (${l.typical.replace(/\.$/, "").toLowerCase()}), best methods and cost. ${money(one.perPieceAllIn)} a piece for 50 ${p0.plural}.`, 160),
@@ -273,7 +273,7 @@ export function locationPage(l: Location): SeoPage {
       { title: "Compare with another location", links: LOCATIONS.filter((o) => o.slug !== l.slug && o.hat === l.hat).map((o) => ({ href: comparePath(...ord(l, o)), label: `${l.name} vs ${o.name.toLowerCase()}` })) },
       { title: "Methods for this location", links: l.suits.map((s) => ({ href: `/decoration/${s}`, label: `About ${methodBySlug(s)!.short}` })) }
     ],
-    cta: { label: "Get a quote", href: quoteHref(p0, bm.v) }, calc: { type: p0.type, method: bm.v }, art: { product: p0.type, placement: l.slug, method: bm.v }, facts: 12 + QTY_BANDS.length, price: one.total
+    cta: { label: "Get a quote", href: quoteHref(p0, bm.v) }, calc: { type: p0.type, method: bm.v, size: l.size }, art: { product: p0.type, placement: l.slug, method: bm.v }, facts: 12 + QTY_BANDS.length, price: one.total
   };
 }
 
@@ -285,11 +285,11 @@ export function locationProductPage(l: Location, p: ProductTerm): SeoPage {
     path, title: fit(`${l.name} on ${cap(p.plural)}: Size and Cost`, 49), h1: `${l.name} print or embroidery on ${p.plural}`, trail: [["Home", "/"], ["Placement", "/placement"], [l.name, `/placement/${l.slug}`], [cap(p.plural)]],
     description: fit(`${l.name} on custom ${p.plural}: ${l.typical.replace(/\.$/, "").toLowerCase()}. ${money(x.perPieceAllIn)} a piece at 50 with ${METHOD_LABEL[bm.v]}.`, 160),
     lead: `${l.where} ${l.typical} 50 ${p.plural} with ${METHOD_LABEL[bm.v]} there cost ${money(x.perPieceAllIn)} a piece, garment and setup included.`,
-    sections: [{ h: "Design tip", p: [l.tip] }, { h: "Adding another place", p: [`On ${p.plural} this counts as one place. A second place adds its own decoration and setup.`] }, { h: `Methods that suit ${p.plural} here`, ul: ms.map((mm) => `${mm.name}: ${low1(mm.best[0]!)}.`) }],
+    sections: [{ h: "Design tip", p: [l.tip] }, { h: "Adding another place", p: [`On ${p.plural} this counts as one place. A second place adds its own decoration and setup: for 50 ${p.plural} with ${METHOD_LABEL[bm.v]} it takes a piece from ${money(x.perPieceAllIn)} to ${money(priceLoc(p.type, bm.v, 50, [l.key, l.key === "back" ? "front" : "back"], l.size).perPieceAllIn)}.`] }, { h: `Methods that suit ${p.plural} here`, ul: ms.map((mm) => `${mm.name}: ${low1(mm.best[0]!)}.`) }],
     prices: { rows, caption: `${cap(p.plural)} with ${METHOD_LABEL[bm.v]}, ${l.name.toLowerCase()}, by quantity (CAD, before tax)` },
     faqs: [{ question: `How much is a ${l.name.toLowerCase()} design on ${p.plural}?`, answer: `${money(x.total)} before tax at 50 pieces with ${METHOD_LABEL[bm.v]}, ${money(x.perPieceAllIn)} a piece all in.` }, { question: `Where exactly does the ${l.name.toLowerCase()} go?`, answer: l.where }],
     links: [{ title: "Related", links: [{ href: `/placement/${l.slug}`, label: `${l.name} placement guide` }, { href: `/custom/${p.slug}`, label: `Custom ${p.plural}` }, ...locsFor(p.slug).filter((o) => o.slug !== l.slug).map((o) => ({ href: `/placement/${o.slug}/${p.slug}`, label: `${o.name} on ${p.plural}` }))] }],
-    cta: { label: "Get a quote", href: quoteHref(p, bm.v) }, calc: { type: p.type, method: bm.v }, art: { product: p.type, placement: l.slug, method: bm.v }, facts: 8 + rows.length, price: x.total
+    cta: { label: "Get a quote", href: quoteHref(p, bm.v) }, calc: { type: p.type, method: bm.v, size: l.size }, art: { product: p.type, placement: l.slug, method: bm.v }, facts: 8 + rows.length, price: x.total
   };
 }
 
@@ -313,7 +313,7 @@ export function methodComparePage(a: Method, b: Method): SeoPage {
       { h: `How ${a.short} works`, p: [a.how] }, { h: `How ${b.short} works`, p: [b.how] },
       { h: "What each does badly", ul: [`${a.name}: ${low1(a.avoid[0]!)}.`, `${b.name}: ${low1(b.avoid[0]!)}.`] }
     ],
-    grid: { caption: `${cap(a.short)} vs ${b.short}`, head: ["", a.name, b.name], rows: [["Feel", a.feel, b.feel], ["Durability", a.durability, b.durability], ["Colours", a.colours, b.colours], ["Setup", a.setup, b.setup], ["Minimum", a.minimum, b.minimum], ["Cotton", FIT_WORD[a.fit.cotton], FIT_WORD[b.fit.cotton]], ["Polyester", FIT_WORD[a.fit.poly], FIT_WORD[b.fit.poly]], ["50 T-shirts, all in", cell(xa), cell(xb)], ["50 hoodies, all in", hood(a), hood(b)]] },
+    grid: { caption: `${cap(a.short)} vs ${b.short}`, head: ["", a.name, b.name], rows: [["Feel", a.feel, b.feel], ["Durability", a.durability, b.durability], ["Colours", a.colours, b.colours], ["Setup", a.setup, b.setup], ["Minimum", a.minimum, b.minimum], ["Cotton", cap(FIT_WORDS[a.fit.cotton]), cap(FIT_WORDS[b.fit.cotton])], ["Polyester", cap(FIT_WORDS[a.fit.poly]), cap(FIT_WORDS[b.fit.poly])], ["50 T-shirts, all in", cell(xa), cell(xb)], ["50 hoodies, all in", hood(a), hood(b)]] },
     faqs: [
       { question: `Is ${a.short} better than ${b.short}?`, answer: `It depends on the artwork and the fabric. ${cap(a.short)} suits ${low1(a.best[0]!)}. ${cap(b.short)} suits ${low1(b.best[0]!)}.` },
       { question: `Which is cheaper, ${a.short} or ${b.short}?`, answer: `${win} The order changes with the design and the quantity, so try both in the calculator on this page.` }
@@ -339,7 +339,7 @@ export function locationComparePage(a: Location, b: Location): SeoPage {
     grid: { caption: `${a.name} vs ${b.name.toLowerCase()}`, head: ["", a.name, b.name], rows: [["Typical size", a.typical, b.typical], ["Best methods", a.suits.map((s) => methodBySlug(s)!.short).join(", "), b.suits.map((s) => methodBySlug(s)!.short).join(", ")], ["Works on", list(a.products.map((x) => productBySlug(x)!.plural)), list(b.products.map((x) => productBySlug(x)!.plural))], [`50 ${p.plural}, all in`, money(xa.perPieceAllIn), money(xb.perPieceAllIn)]] },
     faqs: [{ question: `Should I print ${a.name.toLowerCase()} or ${b.name.toLowerCase()}?`, answer: `${a.name}: ${a.tip} ${b.name}: ${b.tip}` }, { question: `Can I use both?`, answer: `Yes. Both together cost ${money(both.perPieceAllIn)} a piece all in for 50 ${p.plural} with ${METHOD_LABEL[v]}, because each location adds its own cost.` }],
     links: [{ title: "Placement guides", links: [{ href: `/placement/${a.slug}`, label: `${a.name} placement` }, { href: `/placement/${b.slug}`, label: `${b.name} placement` }] }],
-    cta: { label: "Get a quote", href: quoteHref(p, v) }, calc: { type: p.type, method: v }, art: { product: p.type, placement: a.slug, method: v }, facts: 12, price: both.total
+    cta: { label: "Get a quote", href: quoteHref(p, v) }, calc: { type: p.type, method: v, size: a.size }, art: { product: p.type, placement: a.slug, method: v }, facts: 12, price: both.total
   };
 }
 

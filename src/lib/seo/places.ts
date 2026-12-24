@@ -109,4 +109,8 @@ export function retiredTo(slug: string): string | null {
 /** The label of a place in running text: "Toronto, Ontario", "Ontario, Canada", "Canada". */
 export const placeLabel = (p: Place) => (p.kind === "country" ? p.name : p.kind === "region" ? `${p.name}, ${p.country}` : `${p.name}, ${p.regionName || p.country}`);
 /** True when the checkout ships to the country of a place (the shipping setting). Every other place says so and is not indexed. */
+/** The checkout takes this address today (the shipping.countries setting). */
 export const shipsTo = (p: Place) => shipsToCountry(p.cc);
+/** The countries Zillions sells to (owner, Dec 5): their pages are indexed. Where the checkout does not take the address yet, the page says so and asks for a quote request. */
+export const SELLS_TO = new Set(["CA", "US"]);
+export const closedNote = (p: Place) => (SELLS_TO.has(p.cc) ? `Our online checkout takes Canadian addresses only today. For an order to ${p.name}, send a quote request and a person replies.` : `We do not ship to ${p.country} yet. Shipping there is coming soon.`);

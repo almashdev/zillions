@@ -14,6 +14,6 @@ Neighbourhoods: `neighbourhoods.tsv.gz` (tab separated: country code, region cod
 
 ## Rules
 
-- Shipping: `SHIPS_TO` in `src/lib/seo/places.ts` lists the countries Zillions ships to (Canada and the United States, owner Dec 5). US pages say shipping is worked out at checkout and prices are in Canadian dollars. Every other place says shipping is coming soon. Add a country there when it is true.
+- Shipping: `SELLS_TO` in `src/lib/seo/places.ts` lists the countries Zillions sells to (Canada and the United States, owner Dec 5). The checkout takes the countries in the `shipping.countries` setting, Canada today, and refuses the rest. A page follows the setting: a place the checkout takes shows the shipping price and the delivery days; a United States page says the checkout takes Canadian addresses only and asks for a quote request; every other place says shipping is coming soon.
 - Indexing: the core scope is Canada, its provinces and territories, Ontario's municipalities, the United States, its 50 states and DC and about 120 of its largest cities, with every base page. Everything else is served at once with `noindex, follow` and no canonical, and is linked from nearby-place bands. Sitemaps: `/sitemap-places.xml` lists the core in files of 50,000 addresses.
 - Nothing is stored per page. The addressable count is `addressable()` in `src/lib/seo/localized.ts`.

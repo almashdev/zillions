@@ -46,8 +46,6 @@ export default async function CostPage({ params }: Props) {
   const rush = priceAt(p.type, method, qty, "rush");
   const path = `/cost/${costSlug(p)}/${METHOD_SLUG[method]}/${qty}`;
   const trail = [["Home", "/"], ["Price guides", "/cost"], [`${qty} ${p.plural}, ${label}`]] as const;
-  const hat = p.type.startsWith("hat");
-  const art = { product: p.type, method, placement: hat ? "hat-front" : p.type === "tote-bag" ? "tote-front" : method === "embroidery" || p.type === "polo" || p.type === "jacket" ? "left-chest" : "center-chest" };
   const shipsFree = x.total >= ship.freeFrom;
   const faqs = [
     { question: `How much do ${qty} custom ${p.plural} cost with ${label}?`, answer: `${money(x.total)} before tax and shipping: ${money(x.unit)} a piece${x.setup > 0 ? ` plus a one-time setup of ${money(x.setup)}` : ", with no setup fee"}. That is ${money(x.perPieceAllIn)} a piece all in, for ${ASSUMPTION[method]}.` },
@@ -67,7 +65,7 @@ export default async function CostPage({ params }: Props) {
           <div className="min-w-0">
             <h1 className="font-display text-4xl sm:text-5xl tracking-wide leading-none mb-4">What {qty.toLocaleString("en-CA")} custom {p.plural} cost with {label}</h1>
             <p className="font-body text-lg"><strong>{money(x.total)}</strong> before tax for {qty.toLocaleString("en-CA")} {p.plural}, or {money(x.perPieceAllIn)} a piece all in: {money(x.unit)} each{x.setup > 0 ? <> plus a one-time setup of {money(x.setup)}</> : <> with no setup fee</>}. The figure is for {ASSUMPTION[method]} at standard speed.</p>
-            <Art {...art} className="hidden lg:block mt-6 max-w-xs mx-auto" />
+            <Art product={p.type} method={method} className="hidden lg:block mt-6 max-w-xs mx-auto" />
           </div>
           <PriceCalc type={p.type} method={method} quantity={qty} heading="Change the order" />
         </div>

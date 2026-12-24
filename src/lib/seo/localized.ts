@@ -14,7 +14,7 @@ import { fit } from "@/lib/pages";
 import { LOCATIONS, METHODS, methodBySlug, type Method } from "./methods";
 import { BRANDS } from "./brands";
 import { familyPaths, resolvePath, viaFor, type SeoPage } from "./families";
-import { placeBySlug, placeIndex, placeLabel, shipsTo, type Place } from "./places";
+import { placeBySlug, placeIndex, placeLabel, shipsTo, closedNote, SELLS_TO, type Place } from "./places";
 import { USE_CASES, ucBySlug, type UseCase } from "./usecases";
 
 
@@ -88,8 +88,8 @@ function shipWords(p: Place, label: string) {
   };
 }
 /** What the page says of a place the checkout does not ship to yet. */
-const notYet = (p: Place) => `Zillions ships within ${SHIPS} today. Shipping to ${p.country} is coming soon.`;
-const SHIPS = "Canada";
+const notYet = closedNote;
+const notYetShort = (p: Place) => (SELLS_TO.has(p.cc) ? "order by quote request" : "shipping there is coming soon");
 
 /** The opening price line of a place hub. */
 const hubPrice = () => { const [t, h] = [fromPrice(PRODUCT_TYPES[0]!, 50), fromPrice(PRODUCT_TYPES[1]!, 50)]; return `At 50 pieces a T-shirt costs from ${money(t.perPiece)} and a hoodie from ${money(h.perPiece)}, garment, print and setup included.`; };
@@ -102,13 +102,13 @@ export function placePage(p: Place): SeoPage {
   const trail: SeoPage["trail"] = [["Home", "/"], ["Places", "/in"], ...((p.kind === "city" || p.kind === "neighbourhood") && p.parent ? [[placeBySlug(p.parent)?.name ?? p.regionName, `/in/${p.parent}`] as [string, string]] : []), [p.name]];
   return {
     path, title: titleIn("Custom Apparel and Merch", p.name, p.regionCode || undefined), h1: `Custom apparel and merch in ${label}`, trail,
-    description: fit(`Custom T-shirts, hoodies, hats and totes in ${label}: ${ships ? sw.short : "shipping there is coming soon"}, every decoration method and placement, priced online.`, 160),
+    description: fit(`Custom T-shirts, hoodies, hats and totes in ${label}: ${ships ? sw.short : notYetShort(p)}, every decoration method and placement, priced online.`, 160),
     lead: ships ? `Custom T-shirts, hoodies, hats and totes delivered to ${label}. ${hubPrice()}` : `${notYet(p)} ${hubPrice()}`, placeLine: ships ? sw.line : undefined,
     sections: [
       ...(ships ? [] : [{ h: `Ordering for ${p.name}`, p: [`We do not ship to ${p.country} yet. Tell us on the quote form if you want to be told when we do.`] }]),
       ...(around.length ? [{ h: `Also delivered near ${p.name}`, p: [`The price and the shipping are the same for: ${around.map((a) => `${a.name} (${a.km < 1 ? "under 1 km" : `${Math.round(a.km)} km`})`).join(", ")}.`] }] : [])
     ],
-    faqs: [{ question: `Do you ship custom merch to ${p.name}?`, answer: ships ? sw.faq : `Not yet. Shipping to ${p.country} is coming soon; today Zillions ships within ${SHIPS}.` }, { question: `How much does custom merch cost in ${p.name}?`, answer: `${hubPrice()} The price is the same everywhere in Canada.` }],
+    faqs: [{ question: `Do you ship custom merch to ${p.name}?`, answer: ships ? sw.faq : closedNote(p) }, { question: `How much does custom merch cost in ${p.name}?`, answer: `${hubPrice()} The price is the same everywhere in Canada.` }],
     grid: { caption: `What custom merch costs${ships ? ` in ${p.name}` : ""}`, head: ["Product", "Each at 24", "Each at 50", "Each at 100"], rows: PRODUCT_TYPES.map((t) => [cap(t.plural), ...[24, 50, 100].map((q) => { const f = fromPrice(t, q); return `${money(f.perPiece)}, ${METHOD_LABEL[f.method]}`; })]) },
     links: [
       { title: `Popular in ${p.name}`, links: topBases.map((b) => { const r = resolvePath(b) ?? ucPathPage(b); return { href: `${b}/in/${p.slug}`, label: `${r ? r.h1 : b} in ${p.name}` }; }) },
@@ -142,10 +142,10 @@ function withPlace(page: SeoPage, p: Place, path: string): SeoPage {
   const stem = path.slice(0, path.lastIndexOf("/in/"));
   return {
     ...page, path, title: titleIn(core, p.name, p.regionCode || undefined), h1: `${page.h1} in ${label}`,
-    description: fit(`${page.h1} in ${label}. ${ships ? `${cap(sw.short)}.` : `Shipping to ${p.country} is coming soon.`} ${page.description}`, 160),
+    description: fit(`${page.h1} in ${label}. ${ships ? `${cap(sw.short)}.` : `${cap(notYetShort(p))}.`} ${page.description}`, 160),
     lead: ships ? page.lead : `${notYet(p)} ${page.lead}`, placeLine: ships ? sw.line : undefined,
     sections: ships ? page.sections : [{ h: `Ordering from ${p.name}`, p: [`We do not ship to ${p.country} yet. Use the quote form to be told when we do.`] }, ...page.sections],
-    faqs: [{ question: `Do you ship to ${p.name}?`, answer: ships ? sw.faq : `Not yet. Shipping to ${p.country} is coming soon; today Zillions ships within ${SHIPS}.` }, ...page.faqs],
+    faqs: [{ question: `Do you ship to ${p.name}?`, answer: ships ? sw.faq : closedNote(p) }, ...page.faqs],
     trail: [...page.trail.slice(0, -1), [last[0], stem], [p.name]] as SeoPage["trail"],
     links: [...(near.length ? [{ title: `Near ${p.name}`, links: near.map((q) => ({ href: `${stem}/in/${q.slug}`, label: `${core} in ${q.name}` })) }] : []), { title: `More in ${p.name}`, links: [{ href: `/in/${p.slug}`, label: `Custom merch in ${p.name}` }, { href: stem, label: page.h1 }] }, ...page.links],
     facts: page.facts + 5
@@ -156,7 +156,7 @@ function withPlace(page: SeoPage, p: Place, path: string): SeoPage {
 export interface Resolved { page: SeoPage; index: boolean }
 let coreSet: Set<string> | null = null;
 /** Indexed: a place of the core scope that the checkout ships to. A place that cannot be ordered for is served noindex, follow. */
-const indexed = (p: Place): boolean => (coreSet ??= new Set(placeIndex().core.map((q) => q.slug))).has(p.slug) && shipsTo(p);
+const indexed = (p: Place): boolean => (coreSet ??= new Set(placeIndex().core.map((q) => q.slug))).has(p.slug);
 
 export function resolveFull(path: string): Resolved | null {
   const segs = path.replace(/^\/+|\/+$/g, "").split("/").filter(Boolean); if (segs.length === 0) return null;
@@ -188,7 +188,7 @@ export function resolveFull(path: string): Resolved | null {
 export const basePaths = (): string[] => [...familyPaths(), ...forPaths()];
 let baseCache: string[] | null = null;
 export const bases = () => (baseCache ??= basePaths());
-export const corePlaces = () => placeIndex().core.filter(shipsTo);
+export const corePlaces = () => placeIndex().core;
 export const CORE_FILE = 50_000;
 export const coreCount = () => bases().length * corePlaces().length;
 export const coreFiles = () => Math.ceil(coreCount() / CORE_FILE);

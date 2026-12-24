@@ -57,7 +57,7 @@ export default async function CustomProduct({ params }: Props) {
             <h1 className="font-display text-4xl sm:text-5xl tracking-wide leading-none mb-4">Custom {p.plural}</h1>
             <p className="font-body text-lg">Add your logo or artwork to {p.plural} with {p.methods.map((m) => METHOD_LABEL[m]).join(", ")}. From <strong>{money(from[1]!.perPiece)} a piece at 50 pieces</strong> with {METHOD_LABEL[from[1]!.method]}, setup included.</p>
             <ul className="mt-4 grid grid-cols-3 gap-2">{from.map((f) => <li key={f.q} className="bg-brand-grey p-3"><span className="block font-subheading text-xl font-bold">{money(f.perPiece)}</span><span className="block font-body text-sm">a piece at {f.q}</span></li>)}</ul>
-            <Art product={p.type} placement={p.type.startsWith("hat") ? "hat-front" : p.type === "tote-bag" ? "tote-front" : p.methods.includes("screen_print") ? "center-chest" : "left-chest"} className="hidden lg:block mt-6 max-w-xs mx-auto" />
+            <Art product={p.type} method={from[1]!.method} className="hidden lg:block mt-6 max-w-xs mx-auto" />
           </div>
           <PriceCalc type={p.type} method={from[1]!.method} heading="Price for your quantity" />
         </div>

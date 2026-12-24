@@ -7,7 +7,7 @@ import type { VizSection } from "@almash/kit/seo-viz";
 import { money, shippingFacts, speedDays } from "@/lib/seo-pages";
 import type { Priced } from "@/lib/seo-pages";
 import type { Fit, Method } from "./methods";
-import { placeIndex, shipsTo, type Place } from "./places";
+import { closedNote, placeIndex, shipsTo, type Place } from "./places";
 import type { UseCase } from "./usecases";
 
 const ENGINE: Source = { name: "Zillions price list, the one the checkout charges", url: "/quote" };
@@ -45,7 +45,7 @@ export function turnaround(place: Place | undefined): VizSection | null {
   const days = speedDays(); const sh = shippingFacts();
   if (!days.length) return null;
   const std = days.find((d) => d.tier === "standard") ?? days[0]!;
-  const paras = [`Counted in business days from the day you order. We print only after you approve the proof, so approve it as soon as it arrives.${place && !shipsTo(place) ? ` Shipping to ${place.country} is coming soon.` : ""}`];
+  const paras = [`Counted in business days from the day you order. We print only after you approve the proof, so approve it as soon as it arrives.${place && !shipsTo(place) ? ` ${closedNote(place)}` : ""}`];
   return { id: "turnaround", heading: "How long it takes", icon: "truck", paras,
     timeline: days.map((d) => ({ when: `${d.days[0]} to ${d.days[1]} days`, title: d.label, sub: d.tier === "rush" ? "Costs more" : d.tier === "economy" ? "Lowest price" : "The usual choice" })),
     stats: [{ value: `${std.days[0]} to ${std.days[1]}`, unit: "business days", label: "Standard delivery", key: true }, { value: money(sh.flat), label: "Flat shipping" }, { value: money(sh.freeFrom), label: "Free shipping from" }] };

@@ -49,8 +49,12 @@ function Top({ type, view }: { type: string; view: View }) {
   </>;
 }
 
+/** Where a design usually goes on a garment, for a page that names a method but no place. */
+export const usualPlace = (type: string, method?: string): string => (HATS.has(type) ? "hat-front" : type === "tote-bag" ? "tote-front" : method === "embroidery" || type === "polo" || type === "jacket" ? "left-chest" : "center-chest");
+
 /** One garment, seen from the side the print goes on, with the print area in red. */
-export function Art({ product, placement, method, className, small }: ArtProps & { className?: string; small?: boolean }) {
+export function Art({ product, placement: place, method, className, small }: ArtProps & { className?: string; small?: boolean }) {
+  const placement = place ?? (method ? usualPlace(product, method) : undefined);
   const hat = HATS.has(product); const view = viewOf(placement); const b = placement ? boxFor(placement, product) : null;
   const name = PRODUCT_TYPES.find((p) => p.type === product)?.singular ?? "garment"; const loc = placement ? locationBySlug(placement)?.name.toLowerCase() : undefined;
   const label = `Drawing of a ${name}, seen from the ${view}${loc ? `, with the ${loc} print area marked in red` : ""}`;

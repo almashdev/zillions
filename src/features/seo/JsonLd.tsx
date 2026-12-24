@@ -15,7 +15,7 @@ export function Crumbs({ trail, dark = false }: { trail: Trail; dark?: boolean }
         {trail.map(([name, path], i) => (
           <li key={name} className="flex items-center gap-x-2 min-h-11">
             {i > 0 && <span aria-hidden="true">/</span>}
-            {path ? <a href={path} className="inline-flex min-h-11 min-w-11 items-center underline-offset-2 hover:underline">{name}</a> : <span aria-current="page">{name}</span>}
+            {path ? <a href={path} className="inline-flex min-h-11 items-center underline-offset-2 hover:underline">{name}</a> : <span aria-current="page">{name}</span>}
           </li>
         ))}
       </ol>

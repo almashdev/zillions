@@ -15,9 +15,9 @@ const lab = "block font-subheading text-xs font-semibold uppercase tracking-wide
 
 /** The price for my quantity, live: the same engine as the checkout. The server prints the opening figure, so the answer
  *  is in the page before any script runs. `brand` goes into the quote link as the style asked for. */
-export function PriceCalc({ type = "t-shirt", method = "screen_print", quantity = 50, pickProduct = false, brand, heading = "Your price", level = 2 }: { type?: string; method?: PrintMethod; quantity?: number; pickProduct?: boolean; brand?: string; heading?: string; level?: 2 | 3 }) {
+export function PriceCalc({ type = "t-shirt", method = "screen_print", quantity = 50, size, pickProduct = false, brand, heading = "Your price", level = 2 }: { type?: string; method?: PrintMethod; quantity?: number; size?: DesignSize; pickProduct?: boolean; brand?: string; heading?: string; level?: 2 | 3 }) {
   const id = useId(); const H = `h${level}` as const; const tenant = useTenant();
-  const [spec, setSpec] = useState<Spec>(() => defaultSpec(type, method, quantity));
+  const [spec, setSpec] = useState<Spec>(() => ({ ...defaultSpec(type, method, quantity), ...(size ? { size } : {}) }));
   const [chosen, setChosen] = useState<PrintMethod>(method);
   const [qtyText, setQtyText] = useState(String(quantity));
   const set = (p: Partial<Spec>) => setSpec((s) => ({ ...s, ...p }));
