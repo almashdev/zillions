@@ -31,6 +31,7 @@ export function Order({ number }: { number: string }) {
         {o && at >= 0 ? <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: space.s }}>{ORDER_STEPS.map(([k, t], i) => <Badge key={k} kind={i <= at ? 'ok' : 'warn'}>{t}</Badge>)}</View> : null}
         {o ? <Summary o={o} /> : null}
         {file ? <Note kind="bad">{file}</Note> : null}
+        {o?.token ? <Button title={o.status === 'new' ? 'See how to pay' : 'Timeline, artwork and order again'} onPress={() => go(`/order/${o.token}`)} /> : null}
         {x?.invoice ? <Button kind="quiet" title="Download your invoice (PDF)" onPress={() => open(portal.invoice(number), `invoice-${number}.pdf`)} /> : null}
         {x && x.proofs.length > 0 ? <Proofs number={number} proofs={x.proofs} open={open} reload={load} /> : null}
         {x?.shipped ? <Problems number={number} x={x} reload={load} /> : null}

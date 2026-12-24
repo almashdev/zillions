@@ -1,6 +1,6 @@
 import { useEffect, useState } from 'react';
 import { toLines } from '../cart';
-import { cad, shop, useCartItems, useLoad } from '../shop-session';
+import { cad, cart, shop, useCartItems, useLoad } from '../shop-session';
 import type { Buyer, Totals } from '../shop-api';
 import { useGo } from '../nav';
 import { Choices, Line, useSend } from '../shop-ui';
@@ -17,7 +17,7 @@ export function Checkout() {
   const [b, setB] = useState<Buyer>(draft);
   const [totals, setTotals] = useState<Totals | null>(null); const [promo, setPromo] = useState<string | null>(null); const [note, setNote] = useState<string | null>(null);
   const info = useLoad(() => shop.checkoutInfo(), []);
-  const send = useSend();
+  const send = useSend(); const off = info.data?.provider === 'off';
   useEffect(() => { draft = b; }, [b]);
   const lines = JSON.stringify(toLines(items));
   useEffect(() => {
@@ -71,9 +71,9 @@ export function Checkout() {
         ) : note ? null : <Skeleton rows={4} />}
         {note ? <Note kind="bad">{note}</Note> : null}
         {send.msg ? <Note kind={send.msg.kind}>{send.msg.text}</Note> : null}
-        <Button kind="accent" title="Continue to payment" busy={send.busy} disabled={!totals}
-          onPress={() => send.run(() => shop.checkout(toLines(items), b), (d) => go(`/order/${d.token}`))} />
-        <P quiet>You pay in our payment provider's secure card form. We never see your card number.</P>
+        <Button kind="accent" title={off ? 'Place my order' : 'Continue to payment'} busy={send.busy} disabled={!totals}
+          onPress={() => send.run(() => shop.checkout(toLines(items), b), (d) => { cart.placed(d.token); go(`/order/${d.token}`); })} />
+        <P quiet>{off ? 'You pay by Interac e-Transfer. The next page shows the address, the amount and the message, and we email them to you.' : "You pay in our payment provider's secure card form. We never see your card number."}</P>
       </Card>
     </Screen>
   );

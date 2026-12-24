@@ -1,4 +1,5 @@
 import 'server-only';
+import { randomUUID } from 'node:crypto';
 import { pricedItems } from './carts';
 import { priceCart } from './checkout';
 import { call } from './db';
@@ -32,11 +33,11 @@ export async function sizesDo(what: string, b: Record<string, unknown>, tenantId
     return { ok: true, ...r };
   }
   if (what === 'view' || what === 'answer') {
-    const token = str(b.token, 40) ?? '', key = keyHash(b.key);
+    const token = str(b.token, 40) ?? '', key = keyHash(b.key), made = key ? undefined : randomUUID();   // the app gets its key from here
     if (!LIST_TOKEN.test(token)) return { ok: false, message: 'This list could not be found. Ask for the link again.' };
-    const list = what === 'view' ? await call<SizeList | null>('size_list_view', token, key)
+    const list = what === 'view' ? await call<SizeList | null>('size_list_view', token, key ?? '')
       : await call<SizeList>('size_list_answer', token, key, { name: str(b.name, 80) ?? '', size: str(b.size, 12) ?? '', quantity: Number.isInteger(b.quantity) ? b.quantity : 1 });
-    return list ? { ok: true, list } : { ok: false, message: 'This list could not be found. Ask for the link again.' };
+    return list ? { ok: true, list, key: made } : { ok: false, message: 'This list could not be found. Ask for the link again.' };
   }
   const token = str(b.token, 64) ?? '';
   if (!MANAGE_TOKEN.test(token)) return { ok: false, message: 'This list could not be found.' };

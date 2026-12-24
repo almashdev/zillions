@@ -27,12 +27,12 @@ describe('security audit', () => {
   });
 
   test('bot check: every form the server checks sends a fresh answer, and the site key is read at run time', () => {
-    for (const [route, form, action] of [['src/app/api/lead/route.ts', 'src/features/forms/lead.tsx', 'lead'], ['src/app/api/checkout/route.ts', 'src/features/checkout/CheckoutForm.tsx', 'checkout']] as const) {
+    for (const [route, form, action] of [['src/app/api/lead/route.ts', 'src/features/forms/lead.tsx', 'lead'], ['src/app/api/checkout/route.ts', 'src/features/checkout/CheckoutForm.tsx', 'checkout'], ['src/app/api/cart/[what]/route.ts', 'src/features/cart/ShareCart.tsx', 'cart_share']] as const) {
       expect(src(route), route).toMatch(/humanCheck\(b\.turnstile, req\)/);
       expect(src(form), form).toContain(`turnstile: await botToken("${action}")`);
     }
     // every route that checks a person sends its answer from a form above (a new one must be added here)
-    expect(CODE.filter((f) => /humanCheck\(/.test(src(f)) && f.startsWith('src/app/')).sort()).toEqual(['src/app/api/checkout/route.ts', 'src/app/api/lead/route.ts']);
+    expect(CODE.filter((f) => /humanCheck\(/.test(src(f)) && f.startsWith('src/app/')).sort()).toEqual(['src/app/api/cart/[what]/route.ts', 'src/app/api/checkout/route.ts', 'src/app/api/lead/route.ts']);
     expect(src('src/app/layout.tsx')).toMatch(/<meta name="zil-bot-key" content=\{env\.turnstileSiteKey\}/);
     expect(src('src/features/forms/bot-check.ts')).toMatch(/meta\[name="zil-bot-key"\]/);
     for (const f of CODE) expect(src(f), f).not.toMatch(/process\.env\.NEXT_PUBLIC_/);   // the compiler would fix it at build

@@ -1,15 +1,16 @@
 import { useEffect, useState } from 'react';
-import { Text, View } from 'react-native';
+import { Alert, AppState, Linking, Share, Text, View } from 'react-native';
+import { fromSite } from '../cart';
+import { chooseFile } from '../design/artwork';
 import { payByCard } from '../pay';
 import type { OrderPage } from '../shop-api';
 import { cad, cart, day, openFile, shop, useLoad } from '../shop-session';
 import { useGo } from '../nav';
-import { Line, Loaded } from '../shop-ui';
+import { Line, Loaded, useSend } from '../shop-ui';
 import { Button, Card, H1, H2, Note, P, Row, Screen, success, useTheme } from '../ui';
 import { space, type } from '../theme';
 
 const STATUS_LABEL: Record<string, string> = { new: 'Waiting for payment', paid: 'Paid', in_production: 'In production', shipped: 'Shipped', delivered: 'Delivered', cancelled: 'Cancelled', refunded: 'Refunded' };
-const STEPS = ['paid', 'in_production', 'shipped', 'delivered'];
 const PROOF_STATE: Record<string, string> = { sent: 'Waiting for your approval', approved: 'Approved', changes: 'You asked for changes', replaced: 'Replaced by a newer proof' };
 
 function Pay({ t, p, reload, fallback }: { t: string; p: OrderPage; reload: () => void; fallback: () => void }) {
@@ -52,14 +53,75 @@ function Pay({ t, p, reload, fallback }: { t: string; p: OrderPage; reload: () =
   return null;
 }
 
-function ETransfer({ e }: { e: NonNullable<OrderPage['etransfer']> }) {
-  const go = useGo();
+function Fact({ label, value, send }: { label: string; value: string; send?: string }) {
+  const { c } = useTheme();
+  return (
+    <View style={{ flexDirection: 'row', alignItems: 'center', gap: space.m }}>
+      <View style={{ flex: 1 }}><Text style={{ color: c.text2, fontSize: type.small }}>{label}</Text><Text selectable style={{ color: c.text, fontSize: type.body, fontWeight: '700' }}>{value}</Text></View>
+      <Button kind="quiet" title="Copy or send" onPress={() => { void Share.share({ message: send ?? value }); }} />
+    </View>
+  );
+}
+
+function ETransfer({ t, e, reload }: { t: string; e: NonNullable<OrderPage['etransfer']>; reload: () => void }) {
+  const go = useGo(); const send = useSend();
+  const act = (what: 'sent' | 'cancel') => send.run(() => shop.orderDo(t, what), () => { success(); reload(); });
+  const cancel = () => Alert.alert('Cancel this order?', 'Nothing has been charged. Do not cancel if you have already sent the money.', [{ text: 'Keep my order', style: 'cancel' }, { text: 'Yes, cancel it', style: 'destructive', onPress: () => void act('cancel') }]);
   return (
     <Card>
       <H2>Pay by Interac e-Transfer</H2>
-      <P>Card payments are paused for a short while. Your order is saved and starts as soon as the payment arrives.</P>
-      {e.steps ? e.steps.map((s, i) => <P key={s}>{i + 1}. {s}</P>)
-        : <><P>Write to {e.contact ?? 'us'} with order {e.reference} and we will send you a way to pay. Nothing has been charged.</P>{e.contact ? <Button kind="quiet" title={e.contact} onPress={() => go(`mailto:${e.contact}`)} /> : null}</>}
+      {e.email ? (
+        <>
+          <P>Open your bank app, choose Interac e-Transfer and put these three things in.</P>
+          <Fact label="Amount (CAD)" value={cad(e.amount_cents)} send={(e.amount_cents / 100).toFixed(2)} />
+          <Fact label="Address to send to" value={e.email} />
+          <Fact label="Message" value={e.reference} />
+          <P>1. Send the exact amount, with {e.reference} in the message so we can match it to you.</P>
+          <P>2. We check for it and record it. You get a receipt by email.</P>
+          <P>3. We email you a proof of your artwork. We print once you approve it.</P>
+          {e.sent ? <Note kind="ok">You told us it was sent. We email your receipt when it arrives.</Note> : <Button kind="accent" title="I sent the e-Transfer" busy={send.busy} onPress={() => act('sent')} />}
+        </>
+      ) : <><P>Write to {e.contact ?? 'us'} with order {e.reference} and we will send you a way to pay. Nothing has been charged.</P>{e.contact ? <Button kind="quiet" title={e.contact} onPress={() => go(`mailto:${e.contact}`)} /> : null}</>}
+      {send.msg ? <Note kind={send.msg.kind}>{send.msg.text}</Note> : null}
+      {e.can_cancel ? <Button kind="quiet" title="Cancel this order" disabled={send.busy} onPress={cancel} /> : null}
+    </Card>
+  );
+}
+
+function Timeline({ steps }: { steps: OrderPage['timeline'] }) {
+  const { c } = useTheme();
+  if (!steps.length) return null;
+  return (
+    <View accessibilityLabel="Order progress">
+      {steps.map((s, i) => (
+        <View key={s.key} style={{ flexDirection: 'row', gap: space.m, borderLeftWidth: 4, borderLeftColor: s.state === 'later' ? c.line : c.accent, paddingLeft: space.m, paddingVertical: space.s }}>
+          <Text style={{ width: 20, color: s.state === 'later' ? c.text2 : c.text, fontWeight: '700' }}>{s.state === 'done' ? '\u2713' : i + 1}</Text>
+          <View style={{ flex: 1 }}><Text style={{ color: c.text, fontWeight: '700', fontSize: type.body }}>{s.title}{s.state === 'now' ? ' (now)' : ''}</Text><Text style={{ color: c.text2, fontSize: type.small }}>{s.text}</Text></View>
+        </View>
+      ))}
+    </View>
+  );
+}
+
+/** What we still need to print: each item with the artwork we have, or a button to add it. */
+function Artwork({ t, items, reload }: { t: string; items: OrderPage['order']['items']; reload: () => void }) {
+  const [busy, setBusy] = useState<string | null>(null); const [msg, setMsg] = useState<{ kind: 'ok' | 'bad'; text: string } | null>(null);
+  async function add(id: string) {
+    const f = await chooseFile();
+    if (!f) return;
+    setBusy(id); setMsg(null);
+    const up = await shop.upload(f, 'design');
+    const r = up.ok ? await shop.orderDo(t, 'artwork', { item: id, url: up.data.url, name: f.name }) : up;
+    setBusy(null);
+    if (r.ok) { setMsg({ kind: 'ok', text: r.data.message }); success(); reload(); } else setMsg({ kind: 'bad', text: r.error });
+  }
+  const missing = items.filter((i) => !i.has_design).length;
+  return (
+    <Card>
+      <H2>Your artwork</H2>
+      <P quiet>{missing ? `We need your artwork for ${missing === 1 ? '1 item' : `${missing} items`}. We make your proof from it.` : 'We have artwork for every item. You can swap a file until we send your proof.'}</P>
+      {items.map((i) => <View key={i.id} style={{ gap: space.xs }}><P>{i.product_name}: {i.has_design ? 'artwork received' : 'artwork missing'}</P><Button kind="quiet" title={i.has_design ? 'Swap the file' : 'Add artwork'} busy={busy === i.id} disabled={!!busy} onPress={() => add(i.id)} /></View>)}
+      {msg ? <Note kind={msg.kind}>{msg.text}</Note> : null}
     </Card>
   );
 }
@@ -70,29 +132,29 @@ export function OrderByLink({ token }: { token: string }) {
   const { c } = useTheme(); const go = useGo();
   const { data: p, err, busy, reload } = useLoad(() => shop.order(token), [token]);
   const [off, setOff] = useState(false); const [asking, setAsking] = useState<number | null>(null); const [pmsg, setPmsg] = useState<string | null>(null);
-  useEffect(() => { if (p?.paid) cart.clear(); }, [p?.paid]);
+  const placed = p?.paid || p?.mode === 'etransfer';
+  useEffect(() => { if (placed) cart.done(token); }, [placed, token]);
+  // back from the bank app: read the order again
+  useEffect(() => { const s = AppState.addEventListener('change', (v) => { if (v === 'active') void reload(); }); return () => s.remove(); }, [reload]);
+  const again = useSend();
   return (
     <Loaded busy={busy} err={err} hasData={!!p} retry={reload}>
       {p ? (() => {
-        const o = p.order; const at = STEPS.indexOf(o.status);
-        const lead = o.status === 'new' ? (p.mode === 'etransfer' ? 'Your order is saved and waits for your e-Transfer.' : p.mode === 'card' ? 'Your order is saved. Pay by card below to start it.' : 'We are waiting for your payment to finish. This page updates when it does.') : p.paid ? 'Thank you. Your receipt is on its way to your email.' : 'This order was cancelled.';
+        const o = p.order;
         return (
           <Screen>
             <P quiet>{STATUS_LABEL[o.status] ?? o.status}</P>
             <H1>Order {o.number}</H1>
-            <Note kind={p.paid ? 'ok' : o.status === 'new' ? 'warn' : 'bad'}>{lead}</Note>
+            <Note kind={p.paid ? 'ok' : o.status === 'new' ? 'warn' : 'bad'}>{p.lead}</Note>
             <Pay t={token} p={p} reload={reload} fallback={() => setOff(true)} />
-            {(p.mode === 'etransfer' || off) && p.etransfer ? <ETransfer e={p.etransfer} /> : null}
-            {at >= 0 ? (
-              <View accessibilityLabel="Order progress" style={{ flexDirection: 'row', gap: space.s }}>
-                {STEPS.map((s, i) => <View key={s} accessibilityState={{ selected: i === at }} style={{ flex: 1, borderTopWidth: 4, borderTopColor: i <= at ? c.accent : c.line, paddingTop: space.xs }}><Text style={{ fontSize: 11, color: i <= at ? c.text : c.text2 }}>{STATUS_LABEL[s]}</Text></View>)}
-              </View>
-            ) : null}
+            {(p.mode === 'etransfer' || off) && p.etransfer ? <ETransfer t={token} e={p.etransfer} reload={reload} /> : null}
+            <Timeline steps={p.timeline} />
+            {p.artwork_open ? <Artwork t={token} items={o.items} reload={reload} /> : null}
             <Card>
               {o.items.map((i) => (
                 <View key={i.id} style={{ gap: 2 }}>
                   <Line strong label={i.product_name} value={cad(i.line_total_cents)} />
-                  <Text style={{ color: c.text2, fontSize: type.small }}>{i.color}, {i.print_method.replace('_', ' ')}, {i.locations.map((l) => l.replace('_', ' ')).join(', ')}{'\n'}{Object.entries(i.sizes).map(([s, n]) => `${s} x ${n}`).join(', ')} ({i.quantity} pieces)</Text>
+                  <Text style={{ color: c.text2, fontSize: type.small }}>{[i.color, i.print_method.replace('_', ' '), i.locations.map((l) => l.replace('_', ' ')).join(', ')].filter(Boolean).join(', ')}{'\n'}{Object.entries(i.sizes).map(([s, n]) => `${s} x ${n}`).join(', ')} ({i.quantity} pieces)</Text>
                 </View>
               ))}
             </Card>
@@ -108,9 +170,13 @@ export function OrderByLink({ token }: { token: string }) {
               <H2>Ships to</H2>
               <P>{o.customer_name}{'\n'}{o.shipping_address.line1}{o.shipping_address.line2 ? `, ${o.shipping_address.line2}` : ''}{'\n'}{o.shipping_address.city}, {o.shipping_address.province} {o.shipping_address.postal_code}</P>
               <H2>Delivery</H2>
-              <P>{o.expected_to ? `Expected ${day(o.expected_from)} to ${day(o.expected_to)}` : 'We will email you the delivery date.'}{o.tracking ? `\nTracking: ${o.tracking}` : ''}</P>
+              <P>{o.status === 'new' ? 'The dates are set once the order is paid.' : o.status === 'delivered' ? 'Delivered.' : o.status === 'cancelled' || o.status === 'refunded' ? 'Nothing is on its way.' : o.expected_to ? `Expected ${day(o.expected_from)} to ${day(o.expected_to)}` : 'We will email you the delivery date.'}{o.tracking ? `\nTracking: ${o.tracking}` : ''}</P>
+              {p.tracking_url ? <Button kind="quiet" title="Follow the parcel" onPress={() => { void Linking.openURL(p.tracking_url!); }} /> : null}
             </Card>
-            {p.paid ? <Button kind="quiet" title="Download your invoice (PDF)" onPress={() => openFile(`/order/${token}/invoice`)} /> : null}
+            {o.status !== 'new' && o.items.some((i) => i.from_catalogue) ? <Button title="Order again" busy={again.busy} onPress={() => again.run(() => shop.orderDo(token, 'again'), (d) => { for (const i of d.items ?? []) cart.add(fromSite(i)); if (d.left_out) Alert.alert('Some items were left out', 'They are not in our catalogue, so ask us for a quote for those. The rest is in your cart.'); go('/cart'); })} /> : null}
+            {again.msg ? <Note kind={again.msg.kind}>{again.msg.text}</Note> : null}
+            {p.can_review ? <Button kind="quiet" title="Leave a review" onPress={() => go(`/review/${token}`)} /> : null}
+            {o.status !== 'cancelled' ? <Button kind="quiet" title="Download your invoice (PDF)" onPress={() => openFile(`/order/${token}/invoice`)} /> : null}
             {p.proofs.length > 0 ? (
               <>
                 <H2>Artwork proofs</H2>
@@ -127,7 +193,7 @@ export function OrderByLink({ token }: { token: string }) {
                 ))}
               </>
             ) : null}
-            <Button kind="quiet" title={o.status === 'new' ? 'Return to your cart' : 'Sign in to see all your orders'} onPress={() => go(o.status === 'new' ? '/cart' : '/account/login')} />
+            <Button kind="quiet" title="All your orders" onPress={() => go('/account/orders')} />
           </Screen>
         );
       })() : null}
