@@ -47,7 +47,6 @@ export function GarmentPicture({ type, colour, side = "front", artwork, label, c
 export function GarmentFile({ type, colour, side = "front", label, className = "", eager = false, children }: Omit<Props, "artwork"> & { eager?: boolean }) {
   return (
     <span className={`relative block aspect-square w-full ${className}`} data-garment={type} data-side={side} data-colour={colour} {...(label ? { role: "img", "aria-label": label } : { "aria-hidden": true })}>
-      {/* eslint-disable-next-line @next/next/no-img-element -- our own drawing, already the right size */}
       <img src={`/garment/${type}.${side}.${colour.slice(1).toLowerCase()}.svg`} alt="" width={CANVAS} height={CANVAS} loading={eager ? "eager" : "lazy"} fetchPriority={eager ? "high" : undefined} decoding="async" className="absolute inset-0 h-full w-full" />
       {children ? <svg viewBox={`0 0 ${CANVAS} ${CANVAS}`} className="absolute inset-0 h-full w-full" focusable="false">{children}</svg> : null}
     </span>

@@ -1,7 +1,7 @@
 "use client";
 
 import Link from "next/link";
-import { useMemo, useState } from "react";
+import { useState } from "react";
 import { ArrowRight } from "lucide-react";
 import { useTenant } from "@/features/providers/TenantProvider";
 import { PrintedGarment } from "@/features/garment/PrintedGarment";
@@ -30,10 +30,10 @@ export function LivePrice({ products, children }: { products: HomeProduct[]; chi
   const [type, setType] = useState(list[0]?.type), [colour, setColour] = useState(firstColour(list[0])), [qty, setQty] = useState(50), [text, setText] = useState("50");
   const p = list.find((x) => x.type === type) ?? list[0];
   const method = p ? usual(p) : "screen_print";
-  const at = useMemo(() => (q: number) => {
+  const at = (q: number) => {
     const l = priceLine({ product_type: p?.type ?? "t-shirt", variants: (p?.colours ?? []).map((c) => ({ ...c, sizes: [], images: [] })) }, { ...DESIGN_START, printSize: startSize(method), color: colour, sizes: { M: q }, printMethod: method, locations: ["front"] }, markup);
     return { each: l.lineTotalCents / q / 100, total: l.lineTotalCents / 100 };
-  }, [p, colour, method, markup]);
+  };
   if (!p) return <div className="max-w-3xl">{children}</div>;
   const hex = p.colours.find((c) => c.color === colour)?.color_hex ?? "#FFFFFF", now = at(qty), more = QUICK.find((q) => q > qty && at(q).each < now.each), [d0, d1] = getExpectedDeliveryRange(DESIGN_START.speedTier);
   const put = (n: number) => { setQty(n); setText(String(n)); };
