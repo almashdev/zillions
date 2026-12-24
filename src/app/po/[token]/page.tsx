@@ -3,6 +3,7 @@ import { notFound } from "next/navigation";
 import { cad } from "@/features/orders/OrderSummary";
 import { PO_STATUS } from "@/features/shop/labels";
 import { PoForm } from "@/features/shop/PoForm";
+import { PlainLayout } from "@/features/layout/PlainLayout";
 import { purchaseOrder } from "@/server/fulfilment";
 
 export const metadata: Metadata = { title: "Purchase order", robots: { index: false, follow: false } };
@@ -17,7 +18,7 @@ export default async function PurchaseOrderPage({ params }: { params: Promise<{ 
   const t = po.ship_to;
   const open = !["received", "cancelled"].includes(po.status);
   return (
-    <main className="max-w-3xl mx-auto px-4 py-10 font-body">
+    <PlainLayout><div className="max-w-3xl mx-auto px-4 py-10 font-body">
       <p className="label-red mb-1">Zillions purchase order</p>
       <h1 className="font-display text-5xl tracking-widest mb-2">{po.number}</h1>
       <p className="mb-6">For {po.provider_name}. Status: <strong>{PO_STATUS[po.status] ?? po.status}</strong>{po.provider_ref ? `. Your ref ${po.provider_ref}` : ""}{po.tracking ? `. Tracking ${po.carrier ?? ""} ${po.tracking}` : ""}.</p>
@@ -37,6 +38,6 @@ export default async function PurchaseOrderPage({ params }: { params: Promise<{ 
           <section><h2 className="text-2xl mb-2">A problem</h2><PoForm token={token} step="problem" /></section>
         </div>
       ) : <p role="status">This purchase order is {PO_STATUS[po.status]?.toLowerCase() ?? po.status}. Thank you.</p>}
-    </main>
+    </div></PlainLayout>
   );
 }

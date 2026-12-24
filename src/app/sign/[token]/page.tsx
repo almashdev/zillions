@@ -3,9 +3,11 @@ import Link from "next/link";
 import { notFound } from "next/navigation";
 import { CONSENT_TEXT } from "@almash/kit/esign";
 import { SignProof } from "@/features/proofs/SignProof";
+import { PlainLayout } from "@/features/layout/PlainLayout";
+import { forStore } from "@/server/store-meta";
 import { proofForSign, signFacts } from "@/server/proofs";
 
-export const metadata: Metadata = { title: "Approve your proof", robots: { index: false, follow: false } };
+export function generateMetadata(): Promise<Metadata> { return forStore({ title: "Approve your proof", robots: { index: false, follow: false } }); }
 export const dynamic = "force-dynamic";
 
 const CLOSED: Record<string, string> = {
@@ -23,7 +25,7 @@ export default async function SignPage({ params }: { params: Promise<{ token: st
   if (!facts || !proof) notFound();
   const image = proof.content_type === "image/png" || proof.content_type === "image/jpeg";
   return (
-    <main className="max-w-3xl mx-auto px-4 py-10">
+    <PlainLayout><div className="max-w-3xl mx-auto px-4 py-10">
       <p className="label-red mb-1">Order {proof.order_number}</p>
       <h1 className="font-display text-5xl tracking-widest mb-6">Proof {proof.version}</h1>
       <figure className="mb-6 border border-brand-grey-dark bg-white p-3">
@@ -39,6 +41,6 @@ export default async function SignPage({ params }: { params: Promise<{ token: st
         ? <SignProof token={token} content={facts.content_sha256} signer={facts.signer_name} consentText={CONSENT_TEXT} />
         : <p className="font-body text-lg" role="status">{CLOSED[facts.status] ?? "This link is closed."}</p>}
       <p className="font-body text-sm mt-8"><Link href={`/order/${proof.order_token}`} className="underline">Your order page</Link></p>
-    </main>
+    </div></PlainLayout>
   );
 }

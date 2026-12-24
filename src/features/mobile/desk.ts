@@ -39,3 +39,12 @@ export function workFor(role: string): Array<{ path: string; label: string }> {
   };
   return (m[role] ?? m.support!).map(([path, label]) => ({ path, label }));
 }
+
+const TIDY = new Set(['title', 'detail', 'text', 'purpose', 'kicker', 'sub']);
+/** The words a person reads, put right in one place: a sentence built from parts never shows two full stops ("3:31 p.m..") or starts with one. */
+export const tidyWords = (s: string): string => s.replace(/(?<!\.)\.\.(?!\.)/g, '.').replace(/^[.,]\s+/, '');
+export function tidyDesk<T>(v: T): T {
+  if (Array.isArray(v)) return v.map(tidyDesk) as T;
+  if (!v || typeof v !== 'object') return v;
+  return Object.fromEntries(Object.entries(v).map(([k, x]) => [k, k === 'fields' || k === 'inputs' ? x : typeof x === 'string' && TIDY.has(k) ? tidyWords(x) : tidyDesk(x)])) as T;
+}

@@ -3,11 +3,11 @@ import { safeNext } from '@almash/kit/security';
 import { call } from '@/server/db';
 import { env } from '@/server/env';
 import { CUSTOMER_COOKIE, newToken, sha256 } from '@/server/session';
-import { originOf } from '@/server/http';
+import { siteOrigin } from '@/server/tenant';
 
 // The sign-in link lands here: the one-time token is traded for a session cookie (the stored value is only a hash).
 export async function GET(req: Request) {
-  const origin = originOf(req);
+  const origin = await siteOrigin(req);
   const t = new URL(req.url).searchParams.get('t') ?? '';
   if (!/^[A-Za-z0-9_-]{20,100}$/.test(t)) return NextResponse.redirect(`${origin}/account/login?expired=1`, 303);
   const session = newToken();

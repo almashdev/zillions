@@ -4,8 +4,9 @@ import { revalidatePath } from "next/cache";
 import { redirect } from "next/navigation";
 import { clearCache, dbMessage } from "./db";
 import { currentStaff, door } from "./session";
-import { ALLOWED, prepareFields } from "./staff-allowed";
+import { ALLOWED, doneWords, prepareFields } from "./staff-allowed";
 import { env } from "./env";
+import { afterStaffAction } from "./airwallex";
 import { safeFields } from "@/lib/client-ip";
 import { requestHubCall } from "@almash/kit/comms";
 import { sendLeadEmail, type LeadEmailResult } from "@almash/kit/email";
@@ -23,10 +24,11 @@ export async function doorAction(_prev: ActionState, form: FormData): Promise<Ac
   const p: Record<string, unknown> = safeFields(form, 100_000);
   const fixed = prepareFields(name, p, staff);
   if (!fixed.ok) return { ok: false, message: fixed.message };
-  try { await door(staff, kind, name, fixed.p); if (name === "store_set") clearCache("tenant_map"); }
+  let r: unknown;
+  try { r = await door(staff, kind, name, fixed.p); if (name === "store_set") clearCache("tenant_map"); await afterStaffAction(name, fixed.p); }
   catch (e) { return { ok: false, message: dbMessage(e) }; }
   revalidatePath("/", "layout");   // the portals, and the public pages kept for five minutes
-  return { ok: true, message: String(form.get("_done") ?? "Saved.") };
+  return { ok: true, message: doneWords(r, String(form.get("_done") ?? "Saved.")) };
 }
 
 /** Call on the shared line (r44 port, kit 0.1.4): the call is placed in the Almash hub's browser phone from the shared

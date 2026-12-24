@@ -47,7 +47,8 @@ export function readCartLine(raw: unknown): CartLine {
   };
 }
 
-export interface PricedCart { items: Array<Record<string, unknown>>; subtotalCents: number; speedTier: SpeedTier }
+/** offered: the sizes each line can be ordered in, for the cart page. */
+export interface PricedCart { items: Array<Record<string, unknown>>; subtotalCents: number; speedTier: SpeedTier; offered: string[][] }
 
 export async function priceCart(rawItems: unknown, markupPct = 0): Promise<PricedCart> {
   if (!Array.isArray(rawItems) || rawItems.length === 0) throw new CartProblem('Your cart is empty.');
@@ -75,18 +76,19 @@ export async function priceCart(rawItems: unknown, markupPct = 0): Promise<Price
       garment_unit_cents: p.garmentUnitCents, decoration_unit_cents: p.decorationUnitCents, unit_cents: p.unitCents, setup_cents: p.setupCents, line_total_cents: p.lineTotalCents,
       design_key: l.designKey, render_key: l.renderKey, product_name: product.name };
   });
-  return { items, subtotalCents, speedTier: speed };
+  const offered = lines.map((l) => (products.get(l.productId)?.variants.find((v) => v.color === l.color) ?? products.get(l.productId)?.variants[0])?.sizes ?? []);
+  return { items, subtotalCents, speedTier: speed, offered };
 }
 
 export interface Totals { subtotal_cents: number; discount_cents: number; shipping_cents: number; tax_cents: number; tax_rate_bps: number; total_cents: number; province: string }
 
 /** The totals the checkout page shows before paying: the same functions the order uses. */
-export async function quoteCart(rawItems: unknown, province: string, promoCode?: string | null, markupPct = 0): Promise<{ cart: PricedCart; totals: Totals; promo: { ok: boolean; message?: string; code?: string } | null }> {
+export async function quoteCart(rawItems: unknown, province: string, promoCode?: string | null, markupPct = 0, email?: string | null): Promise<{ cart: PricedCart; totals: Totals; promo: { ok: boolean; message?: string; code?: string } | null }> {
   const cart = await priceCart(rawItems, markupPct);
   let discount = 0;
   let promo: { ok: boolean; message?: string; code?: string } | null = null;
   if (promoCode && promoCode.trim()) {
-    const r = await call<{ ok: boolean; message?: string; code?: string; discount_cents?: number }>('promo_check', promoCode.trim().slice(0, 20), cart.subtotalCents);
+    const r = await call<{ ok: boolean; message?: string; code?: string; discount_cents?: number }>('promo_check', promoCode.trim().slice(0, 20), cart.subtotalCents, email?.trim() || null);
     promo = { ok: r.ok, message: r.message, code: r.code };
     if (r.ok) discount = r.discount_cents ?? 0;
   }
@@ -107,10 +109,12 @@ export function checkoutProvider(): CardProvider {
 export async function startCheckout(rawItems: unknown, b: Buyer, origin: string): Promise<{ order: Order; payUrl: string }> {
   const cart = await priceCart(rawItems, b.markupPct ?? 0);
   const win = expectedWindow(cart.speedTier);
-  const order = await call<Order>('order_create', {
+  const p = {
     tenant_id: b.tenantId ?? null, name: b.name, email: b.email, phone: b.phone ?? null, speed_tier: cart.speedTier, notes: b.notes ?? null, promo_code: b.promoCode?.trim() || null,
     shipping_address: { ...b.address, country: 'CA' }, items: cart.items, expected_from: win.from, expected_to: win.to
-  });
+  };
+  // the same cart sent twice (the back button, a second press, a slow line) opens the order that already waits for payment
+  const order = await call<Order>('order_place', p);
   return { order, payUrl: await payForOrder(order, origin) };
 }
 
@@ -123,7 +127,9 @@ export async function payForOrder(order: Pick<Order, 'id' | 'number' | 'token' |
     return `${origin}/checkout/test-pay?token=${order.token}`;
   }
   if (provider === 'airwallex') return `${origin}/order/${order.token}?pay=card`;
-  // cards off: the order page shows how to pay by Interac e-Transfer (the order waits as new until Finance records it)
+  // cards off: the order page shows how to pay by Interac e-Transfer (the order waits as new until Finance records it), and
+  // the same steps go out by email, once
+  await call('order_etransfer_tell', order.id);
   return `${origin}/order/${order.token}?pay=etransfer`;
 }
 

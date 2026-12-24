@@ -37,11 +37,14 @@ export function carrySizes(prev: Record<string, number>, variant?: Pick<Variant,
   (variant?.sizes ?? []).forEach((s) => { out[s] = prev[s] ?? 0; });
   return out;
 }
-/** Keep at least one location selected. */
-export function toggleLocation(selected: string[], loc: string): string[] {
-  if (selected.includes(loc)) return selected.length === 1 ? selected : selected.filter((l) => l !== loc);
-  return [...selected, loc];
-}
+const SIDE_ORDER = ['front', 'back', 'left_chest', 'right_chest', 'left_sleeve', 'right_sleeve', 'hood', 'under_brim'];
+const rank = (l: string) => { const i = SIDE_ORDER.indexOf(l); return i < 0 ? SIDE_ORDER.length : i; };
+/** The sides of a product, front first. */
+export const orderSides = <T extends { location: string }>(areas: T[]): T[] => [...areas].sort((x, y) => rank(x.location) - rank(y.location));
+/** The sides that carry artwork, in the same order: these are printed and priced, no other. */
+export const sidesWithArt = (areas: Array<{ location: string }>, layers: Array<{ side: string }>): string[] => orderSides(areas).map((a) => a.location).filter((l) => layers.some((x) => x.side === l));
+/** What one looks at to see a side: the chest is on the front. */
+export const viewOf = (location: string): string => (location === 'left_chest' || location === 'right_chest' ? 'front' : location);
 /** The line the server prices and the cart keeps. */
 export function lineOf(o: { productId: string; color: string; sizeBreakdown: Record<string, number>; printMethod: PrintMethod; locations: string[]; colorCount: number; stitchCount: number; threadColors: number; printSize: PrintSize; speedTier: SpeedTier; designFileUrl?: string | null; canvasRenderUrl?: string | null }) {
   const positive = Object.fromEntries(Object.entries(o.sizeBreakdown).filter(([, n]) => n > 0));
@@ -50,3 +53,9 @@ export function lineOf(o: { productId: string; color: string; sizeBreakdown: Rec
 }
 /** Where the artwork sits on the preview: the print area's box, as fractions of the picture (the site's getPrintAreaBounds). */
 export const areaBox = (a: Pick<PrintArea, 'canvas_x_pct' | 'canvas_y_pct' | 'canvas_width_pct' | 'canvas_height_pct'>) => ({ left: a.canvas_x_pct / 100, top: a.canvas_y_pct / 100, width: a.canvas_width_pct / 100, height: a.canvas_height_pct / 100 });
+/** Black or white, whichever shows on that garment colour: where new text and clipart start. */
+export function inkOn(hex: string | undefined): '#000000' | '#FFFFFF' {
+  const m = /^#?([0-9a-f]{2})([0-9a-f]{2})([0-9a-f]{2})$/i.exec(hex ?? ''); if (!m) return '#000000';
+  const [r, g, b] = m.slice(1).map((x) => parseInt(x, 16)) as [number, number, number];
+  return (r * 299 + g * 587 + b * 114) / 1000 < 110 ? '#FFFFFF' : '#000000';
+}

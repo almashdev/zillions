@@ -9,7 +9,7 @@ const EMPTY = { name: "", phone: "", line1: "", line2: "", city: "", province: "
 
 /** The customer's answer to a quote: approve with a shipping address and pay, or decline with a reason. Shipping and
  *  tax follow the chosen province. What is typed is kept when something is missing. */
-export function QuoteAnswer({ token, name, provinces, payOnly = false }: { token: string; name: string; provinces: Array<{ code: string; name: string }>; payOnly?: boolean }) {
+export function QuoteAnswer({ token, name, provinces, eTransfer, payOnly = false }: { token: string; name: string; eTransfer: boolean; provinces: Array<{ code: string; name: string }>; payOnly?: boolean }) {
   const [f, setF] = useState({ ...EMPTY, name });
   const [totals, setTotals] = useState<Totals | null>(null);
   const [result, setResult] = useState<LeadResult | null>(null);
@@ -48,14 +48,14 @@ export function QuoteAnswer({ token, name, provinces, payOnly = false }: { token
     <form translate="no" onSubmit={approve} className="flex flex-col gap-3">
       <p className="font-body" role="status">You approved this quote. The order is waiting for payment.</p>
       <Problems result={result} />
-      <div><button type="submit" disabled={busy} title={busy ? 'One moment: this is still working.' : undefined} className={primary}>{busy ? "Opening" : "Pay now"}</button></div>
+      <div><button type="submit" disabled={busy} title={busy ? 'One moment: this is still working.' : undefined} className={primary}>{busy ? "Opening" : eTransfer ? "See how to pay" : "Pay now"}</button></div>
     </form>
   );
   return (
     <>
       <form translate="no" noValidate onSubmit={approve} className="flex flex-col gap-4">
-        <h2 className="text-2xl">Approve and pay</h2>
-        <p className="font-body text-sm">Tell us where to ship. Shipping and tax are added for your province, then you pay on a secure payment page.</p>
+        <h2 className="text-2xl">{eTransfer ? "Approve this quote" : "Approve and pay"}</h2>
+        <p className="font-body text-sm">Tell us where to ship. Shipping and tax are added for your province, then {eTransfer ? "the next page shows how to pay by Interac e-Transfer" : "you pay in a secure form"}.</p>
         <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
           <label className="block"><span className={lab}>Name</span><input className={field} name="name" autoComplete="name" value={f.name} onChange={set("name")} /></label>
           <label className="block"><span className={lab}>Mobile (optional)</span><input className={field} name="phone" type="tel" autoComplete="tel" value={f.phone} onChange={set("phone")} /></label>
@@ -75,7 +75,7 @@ export function QuoteAnswer({ token, name, provinces, payOnly = false }: { token
         </div>
         <Problems result={declining ? null : result} />
         <div className="flex flex-wrap gap-3 items-center">
-          <button type="submit" disabled={busy} title={busy ? 'One moment: this is still working.' : undefined} className={primary}>{busy ? "Opening the payment page" : "Approve and pay"}</button>
+          <button type="submit" disabled={busy} title={busy ? 'One moment: this is still working.' : undefined} className={primary}>{busy ? "One moment" : eTransfer ? "Approve the quote" : "Approve and pay"}</button>
           {!declining && <button type="button" onClick={() => { setDeclining(true); setResult(null); }} className="h-12 px-4 underline font-body text-sm">Decline this quote</button>}
         </div>
       </form>

@@ -58,7 +58,7 @@ export function ShopPayouts() {
             ) : null}
           </>
         ) : null}
-        render={(p) => <Card><P>{p.reference}: {money(p.amount_cents)} <Badge>{PAYOUT_STATUS[p.status] ?? p.status}</Badge></P><P quiet>{longDay(p.sent_at ?? p.eligible_at)}</P></Card>} />
+        render={(p) => <Card><P bold>{p.reference}: {money(p.amount_cents)}</P><Badge>{PAYOUT_STATUS[p.status] ?? p.status}</Badge><P quiet>{longDay(p.sent_at ?? p.eligible_at)}</P></Card>} />
     </Loaded>
   );
 }

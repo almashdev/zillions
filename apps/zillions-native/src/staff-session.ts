@@ -3,9 +3,9 @@ import { Linking } from 'react-native';
 import * as SecureStore from 'expo-secure-store';
 import * as FileSystem from 'expo-file-system/legacy';
 import * as Sharing from 'expo-sharing';
-import Constants from 'expo-constants';
 import { createStaffApi } from './api';
-import { platform, SITE, unlock } from './session';
+import { API, BUILD, net, SITE } from './net-session';
+import { platform, unlock } from './session';
 import { onStaff, setStaffMe, setStaffPaused, staffMe, staffPaused } from './staff-state';
 import { fileAddress, fileNameFrom, type DLink, type StaffMe } from './desk';
 
@@ -18,18 +18,20 @@ let cached: string | null | undefined;
 export async function getStaffToken(): Promise<string | null> { if (cached === undefined) cached = await SecureStore.getItemAsync(KEY, opts); return cached; }
 async function setStaffToken(t: string | null): Promise<void> { cached = t; if (t) await SecureStore.setItemAsync(KEY, t, opts); else await SecureStore.deleteItemAsync(KEY, opts); }
 
-const extra = (Constants.expoConfig?.extra ?? {}) as { apiBase?: string; build?: number };
-export const staffApi = createStaffApi(extra.apiBase ?? `${SITE}/api/m/v1`, extra.build ?? 1, getStaffToken);
+export const staffApi = createStaffApi(API, BUILD, getStaffToken, async (url, init) => {
+  const r = await net.fetch(url, init);
+  if (r.status === 401 && cached && init.headers.authorization === `Bearer ${cached}`) { await setStaffToken(null); setStaffPaused(false); setStaffMe(null); }
+  return r;
+});
 
 /** Download a file a staff page links to, then open the phone's share sheet (save, print, send). The staff token goes as the bearer header, never in the address.
  *  Returns an error sentence or null. */
 export async function openStaffFile(l: Pick<DLink, 'file' | 'query' | 'label'>): Promise<string | null> {
   const token = await getStaffToken();
   if (!l.file || !token) return 'Sign in again to open this file.';
-  const base = extra.apiBase ?? `${SITE}/api/m/v1`;
   const tmp = `${FileSystem.cacheDirectory}download-${Date.now()}`;
   try {
-    const r = await FileSystem.downloadAsync(`${base}${fileAddress(l.file, l.query)}`, tmp, { headers: { authorization: `Bearer ${token}`, 'x-zillions-build': String(extra.build ?? 1) } });
+    const r = await FileSystem.downloadAsync(`${API}${fileAddress(l.file, l.query)}`, tmp, { headers: { authorization: `Bearer ${token}`, 'x-zillions-build': String(BUILD) } });
     if (r.status !== 200) {
       const body = await FileSystem.readAsStringAsync(tmp).catch(() => '');
       await FileSystem.deleteAsync(tmp, { idempotent: true }).catch(() => {});

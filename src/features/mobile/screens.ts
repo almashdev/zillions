@@ -10,11 +10,13 @@ export type Block =
   | { t: 'list'; ordered: boolean; items: Run[][] }
   | { t: 'img'; src: string; alt: string }
   | { t: 'table'; head: string[]; rows: string[][] }
-  | { t: 'cta'; label: string; href: string };
+  | { t: 'cta'; label: string; href: string }
+  | { t: 'kick'; text: string }
+  | { t: 'link'; title: string; detail?: string; href: string };
 export interface ScreenDoc { path: string; title: string; description: string | null; blocks: Block[] }
 
 /** Paths that need a sign-in or act on something private; the page reader refuses them (they have their own native screens). */
-export const PRIVATE_PREFIXES = ['/account', '/staff', '/admin', '/shop', '/investor', '/api', '/internal', '/sso', '/order', '/po', '/sign', '/q', '/partner', '/review', '/notifications', '/checkout', '/cart', '/unsubscribe', '/staff-restore'] as const;
+export const PRIVATE_PREFIXES = ['/account', '/staff', '/admin', '/shop', '/investor', '/api', '/internal', '/sso', '/order', '/po', '/sign', '/q', '/sizes', '/partner', '/review', '/notifications', '/checkout', '/cart', '/unsubscribe', '/staff-restore'] as const;
 const PATH = /^\/[A-Za-z0-9._~\-\/]{0,200}$/;
 export function readablePath(p: string): string | null {
   if (!PATH.test(p) || p.includes('..') || p.includes('//')) return null;
@@ -72,9 +74,16 @@ export function htmlToBlocks(html: string, origin: string): { title: string; des
   let href: string | undefined; let ctaPrimary = false; let bold = 0;
   const lists: Array<{ ordered: boolean; items: Run[][] }> = [];
   let table: { head: string[]; rows: string[][]; row: string[]; inHead: boolean; cell: Run[] | null; th: number } | null = null;
+  // a link that holds a whole card (a heading, or words in more than one element) is one `link` block, never glued words
+  let card: { segs: string[]; fresh: boolean; solid: boolean; from: number } | null = null;
+  let kick = false;
   const flush = () => {
+    if (card) { card.fresh = true; card.solid = true; return; }
     const r = tidy(runs); runs = [];
     if (!r.length) return;
+    const words = r.filter((x) => /[^\s|\u00b7\u2022,]/.test(x.text));
+    if (words.length && words.every((x) => x.href)) { for (const x of words) blocks.push({ t: 'link', title: x.text.trim(), href: x.href! }); return; }
+    if (kick && !heading) { blocks.push({ t: 'kick', text: plain(r) }); return; }
     if (heading) { blocks.push({ t: 'h', level: heading, text: plain(r) }); return; }
     const list = lists[lists.length - 1];
     if (list) { list.items.push(r); return; }
@@ -99,6 +108,7 @@ export function htmlToBlocks(html: string, origin: string): { title: string; des
       if (skip) continue;
       const text = squash(decode(m[3]));
       if (table?.cell) pushRun(table.cell, text); else pushRun(runs, text, href, bold > 0);
+      if (card && text.trim()) { if (card.fresh || !card.segs.length) card.segs.push(text); else card.segs[card.segs.length - 1] += text; card.fresh = false; }
       continue;
     }
     const name = m[1]?.toLowerCase();
@@ -115,15 +125,25 @@ export function htmlToBlocks(html: string, origin: string): { title: string; des
     }
     if (name === 'img' && !close) {
       const src = a.src ? appHref(a.src, origin) : undefined;
-      if (src && !src.startsWith('data:') && a['aria-hidden'] !== 'true') { flush(); blocks.push({ t: 'img', src: src.startsWith('/') ? `${origin}${src}` : src, alt: a.alt ?? '' }); }
+      // an image with no words is decoration (a background, the logo): the app has its own
+      if (src && !src.startsWith('data:') && a.alt?.trim() && !card) { flush(); blocks.push({ t: 'img', src: src.startsWith('/') ? `${origin}${src}` : src, alt: a.alt }); }
       continue;
     }
     if (name === 'br') { pushRun(runs, ' '); continue; }
+    if (card && name !== 'a') { card.fresh = true; if (!BLOCK.has(name)) { if (name === 'strong' || name === 'b') bold = Math.max(0, bold + (close ? -1 : 1)); continue; } }
     if (name === 'a') {
       if (close) {
         if (href && ctaPrimary) { const r = tidy(runs); const label = plain(r); runs = []; if (label) blocks.push({ t: 'cta', label, href }); }
-        href = undefined; ctaPrimary = false;
-      } else { href = appHref(a.href ?? '', origin); ctaPrimary = a['data-bm'] === 'primary'; if (ctaPrimary) flush(); }
+        else if (href && card) {
+          const segs = card.segs.map((x) => x.trim()).filter(Boolean);
+          const alone = !plain(tidy(runs.slice(0, card.from)));
+          if (segs.length > 1 && (card.solid || alone)) {
+            runs = runs.slice(0, card.from); const to = href; card = null; flush();
+            blocks.push({ t: 'link', title: segs[0]!, detail: segs.slice(1).join('\n'), href: to });
+          }
+        }
+        href = undefined; ctaPrimary = false; card = null;
+      } else { href = appHref(a.href ?? '', origin); ctaPrimary = a['data-bm'] === 'primary'; if (ctaPrimary) flush(); else if (href && !table) { if (heading === null) runs.push({ text: '' }); card = { segs: [], fresh: true, solid: false, from: runs.length }; } }
       continue;
     }
     if (name === 'strong' || name === 'b') { bold += close ? -1 : 1; if (bold < 0) bold = 0; continue; }
@@ -141,8 +161,10 @@ export function htmlToBlocks(html: string, origin: string): { title: string; des
       continue;
     }
     if (name === 'table' && !close) { flush(); table = { head: [], rows: [], row: [], inHead: false, cell: null, th: 0 }; continue; }
+    if (name === 'p' && !card) { flush(); kick = !close && !!a.class?.split(/\s+/).includes('label-red'); continue; }
     if (/^h[1-6]$/.test(name)) {
       flush();
+      if (card) continue;
       heading = close ? null : (Math.min(3, Number(name[1])) as 1 | 2 | 3);
       continue;
     }

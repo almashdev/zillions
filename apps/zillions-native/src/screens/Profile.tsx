@@ -26,7 +26,7 @@ export function Profile() {
         <Row title="Your orders" onPress={() => go('/account/orders')} />
         <Row title="Notifications" onPress={() => go('/account/notifications')} />
         <Row title="Your guide" onPress={() => go('/account/guide')} />
-        <Row title="Delete your account" onPress={() => go('/account/updates')} />
+        <Row title="Delete your account" onPress={() => go('/account/delete')} />
       </Pull>
     </Loaded>
   );

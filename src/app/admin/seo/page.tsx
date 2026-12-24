@@ -36,13 +36,13 @@ export default async function AdminSeo({ searchParams }: { searchParams: Promise
       <Card title="Pages">
         {d.pages.length === 0 ? <p className="small muted">No figures yet.</p> : (
           <div className="adm-scroll" tabIndex={0}><table className="adm-table"><thead><tr><th>Page</th><th className="num">Clicks</th><th className="num">Shown</th><th className="num">Position</th></tr></thead>
-            <tbody>{d.pages.map((p) => <tr key={p.path}><td>{p.path}</td><td className="num">{p.clicks}</td><td className="num">{p.impressions}</td><td className="num">{n1(p.position)}</td></tr>)}</tbody></table></div>
+            <tbody>{d.pages.map((p) => <tr key={p.path}><td data-l="Page">{p.path}</td><td data-l="Clicks" className="num">{p.clicks}</td><td data-l="Shown" className="num">{p.impressions}</td><td data-l="Position" className="num">{n1(p.position)}</td></tr>)}</tbody></table></div>
         )}
       </Card>
       <Card title="Searches">
         {d.queries.length === 0 ? <p className="small muted">No figures yet.</p> : (
           <div className="adm-scroll" tabIndex={0}><table className="adm-table"><thead><tr><th>Search</th><th className="num">Clicks</th><th className="num">Shown</th></tr></thead>
-            <tbody>{d.queries.map((q) => <tr key={q.query}><td>{q.query}</td><td className="num">{q.clicks}</td><td className="num">{q.impressions}</td></tr>)}</tbody></table></div>
+            <tbody>{d.queries.map((q) => <tr key={q.query}><td data-l="Search">{q.query}</td><td data-l="Clicks" className="num">{q.clicks}</td><td data-l="Shown" className="num">{q.impressions}</td></tr>)}</tbody></table></div>
         )}
       </Card>
       <Card title="Pages worth rewriting" aside={<span className="small muted">Position 8 to 20, or shown 50 times with under 1% clicks</span>}>

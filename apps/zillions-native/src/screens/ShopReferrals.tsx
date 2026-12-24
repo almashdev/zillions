@@ -23,7 +23,7 @@ export function ShopReferrals() {
         empty={{ title: 'No shops yet', body: 'No shops have joined through your link yet.' }}
         header={r ? (
           <>
-            <P quiet>Know a print shop that would like more work? Send them your link. Once we approve them and they ship their first {r.after_jobs} jobs, you earn {money(r.reward_cents)}.</P>
+            <P quiet>Know a print shop that would like more work? Send them your link. Once we approve them and they ship {r.after_jobs === 1 ? 'their first job' : `their first ${r.after_jobs} jobs`}, you earn {money(r.reward_cents)}.</P>
             {r.enabled ? (
               <Card>
                 <H2>Your link</H2><P>{r.link}</P>
@@ -36,7 +36,7 @@ export function ShopReferrals() {
         ) : null}
         render={(x) => (
           <Card>
-            <P>{x.shop} <Badge>{REWARD_STATUS[x.status] ?? x.status}</Badge></P>
+            <P bold>{x.shop}</P><Badge>{REWARD_STATUS[x.status] ?? x.status}</Badge>
             <P quiet>{money(x.amount_cents)}. {x.status === 'waiting' ? `${x.jobs_shipped} of ${x.after_jobs} jobs shipped.` : x.status === 'due' ? 'We send it within 7 days.' : x.reference ? `Reference ${x.reference}.` : ''}</P>
           </Card>
         )} />

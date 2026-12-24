@@ -1,7 +1,7 @@
 import Link from "next/link";
 import { readIssues } from "@almash/kit/data-checks";
 import { PageHead } from "@/features/staff/kit";
-import { needStaff, read, when } from "@/features/staff/need";
+import { needStaff, read, whenEnd } from "@/features/staff/need";
 import { AnswerForms, RemindAct, type CheckSubject } from "@/features/staff/DataChecks";
 
 export const metadata = { title: "Data checks" };
@@ -19,7 +19,7 @@ function Rows({ rows, subject, href, empty, testid }: { rows: Row[]; subject: Ch
           <ul className="text-sm flex flex-col gap-3 mt-2">{readIssues(r.issues).map((i) => (
             <li key={i.key} data-check={i.key}><span className={i.severity === "blocking" ? "text-brand-red font-semibold" : "font-semibold"}>{i.severity === "blocking" ? "Must fix: " : "Check: "}</span>{i.message} {i.fix}
               {i.severity !== "blocking" ? <div className="mt-2"><AnswerForms issue={i} subjectId={r.id} /></div> : null}</li>))}</ul>
-          <div className="mt-3 flex flex-wrap items-end gap-3"><RemindAct subject={subject} id={r.id} />{r.reminded_at ? <p className="text-sm">Last reminder {when(r.reminded_at)}.</p> : null}</div>
+          <div className="mt-3 flex flex-wrap items-end gap-3"><RemindAct subject={subject} id={r.id} />{r.reminded_at ? <p className="text-sm">Last reminder {whenEnd(r.reminded_at)}</p> : null}</div>
         </li>);
     })}</ul>);
 }

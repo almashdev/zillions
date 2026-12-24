@@ -1,6 +1,7 @@
 import Link from "next/link";
 import Image from "next/image";
 import { MotionPauseToggle } from "@almash/kit/motion";
+import { footerGroups } from "./menu";
 import { Instagram, Mail, Phone, MapPin } from "lucide-react";
 
 function formatPhone(raw: string): string {
@@ -19,10 +20,10 @@ export function Footer({ tenant }: { tenant: { name: string; contact_email: stri
   return (
     <footer className="bg-brand-black text-white mt-auto">
       <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-16">
-        <div className="grid grid-cols-2 md:grid-cols-4 gap-10">
+        <div className="grid grid-cols-2 md:grid-cols-3 lg:grid-cols-[1.6fr_repeat(5,1fr)] gap-x-6 gap-y-10">
 
           {/* Brand */}
-          <div className="col-span-2 md:col-span-2">
+          <div className="col-span-2 md:col-span-3 lg:col-span-1">
             {tenant.is_platform ? (
               <Image
                 src="/zillions-logo-white.png"
@@ -38,7 +39,7 @@ export function Footer({ tenant }: { tenant: { name: string; contact_email: stri
             )}
             <p className="mt-4 font-body text-sm text-white/60 max-w-xs leading-relaxed">
               {tenant.is_platform
-                ? "Custom merch production house. Screen printing, embroidery, DTF, and DTG. Toronto\u2019s source for quality branded goods."
+                ? "Custom merch made to order: screen printing, embroidery, DTF and DTG, shipped across Canada."
                 : "Custom merch and branded products. Screen printing, embroidery, DTF, and DTG."}
             </p>
             <div className="mt-6 flex flex-col gap-2.5">
@@ -61,79 +62,18 @@ export function Footer({ tenant }: { tenant: { name: string; contact_email: stri
               {tenant.is_platform && (
                 <span className="flex items-center gap-2.5 text-sm text-white/70">
                   <MapPin className="w-4 h-4 flex-shrink-0" />
-                  Toronto, Canada
+                  Ontario, Canada
                 </span>
               )}
             </div>
           </div>
 
-          {/* Shop */}
-          <div>
-            <h2 className="font-subheading text-sm font-semibold uppercase tracking-widest text-brand-red-on-dark mb-4">
-              Shop
-            </h2>
-            <ul className="space-y-0.5">
-              {[
-                { label: "T-Shirts", href: "/catalog?type=t-shirt" },
-                { label: "Hoodies", href: "/catalog?type=hoodie" },
-                { label: "Hats", href: "/catalog?type=hat-snapback" },
-                { label: "Tote Bags", href: "/catalog?type=tote-bag" },
-                { label: "All Products", href: "/catalog" },
-              ].map((l) => (
-                <li key={l.href}>
-                  <Link
-                    href={l.href}
-                    className="inline-block text-sm text-white/70 hover:text-white transition-colors py-2.5"
-                  >
-                    {l.label}
-                  </Link>
-                </li>
-              ))}
-            </ul>
-          </div>
-
-          {/* Services */}
-          <div>
-            <h2 className="font-subheading text-sm font-semibold uppercase tracking-widest text-brand-red-on-dark mb-4">
-              Services
-            </h2>
-            <ul className="space-y-0.5">
-              {[
-                { label: "Get a Quote", href: "/quote" },
-                { label: "Contact", href: "/contact" },
-                ...(tenant.is_platform
-                  ? [
-                      { label: "Screen Printing", href: "/services/screen-printing" },
-                      { label: "Embroidery", href: "/services/embroidery" },
-                      { label: "DTF Printing", href: "/services/dtf" },
-                      { label: "DTG Printing", href: "/services/dtg" },
-                      { label: "Compare Methods", href: "/services" },
-                      { label: "Bundles", href: "/bundles" },
-                      { label: "Blog", href: "/blog" },
-                      { label: "Price Guides", href: "/cost" },
-                      { label: "Custom Merch by Product", href: "/custom" },
-                      { label: "Apparel Brands", href: "/brands" },
-                      { label: "Decoration Glossary", href: "/decoration" },
-                      { label: "Design Placement", href: "/placement" },
-                      { label: "Merch by Use Case", href: "/for" },
-                      { label: "Shipping by Place", href: "/in" },
-                      { label: "Compare Methods and Placements", href: "/compare" },
-                      { label: "Shipping", href: "/shipping" },
-                      { label: "Careers", href: "/careers" },
-                    ]
-                  : []),
-              ].map((l, i) => (
-                <li key={`${l.href}-${i}`}>
-                  <Link
-                    href={l.href}
-                    className="inline-block text-sm text-white/70 hover:text-white transition-colors py-2.5"
-                  >
-                    {l.label}
-                  </Link>
-                </li>
-              ))}
-            </ul>
-          </div>
+          {footerGroups(tenant.is_platform).map((g) => (
+            <nav key={g.title} aria-label={`${g.title}, footer`}>
+              <h2 className="font-subheading text-sm font-semibold uppercase tracking-widest text-brand-red-on-dark mb-2">{g.title}</h2>
+              <ul>{g.links.map(([label, href]) => <li key={href}><Link href={href} prefetch={false} className="flex items-center min-h-11 text-sm text-white/70 hover:text-white transition-colors">{label}</Link></li>)}</ul>
+            </nav>
+          ))}
         </div>
 
         {/* Bottom bar */}
@@ -143,8 +83,8 @@ export function Footer({ tenant }: { tenant: { name: string; contact_email: stri
               &copy; {new Date().getFullYear()} {tenant.name}. All rights reserved.
             </p>
             <nav aria-label="Company" className="flex flex-wrap justify-center gap-x-4 gap-y-2 text-xs">
-              {(tenant.is_platform ? [["About", "/about"], ["FAQ", "/faq"], ["How it works", "/how-it-works"], ["Guides", "/guides"], ["Reviews", "/reviews"], ["Cancellations", "/cancellations"], ["Notes", "/notes"]] : []).concat([["Terms", "/terms"], ["Privacy", "/privacy"]]).map(([label, href]) => (
-                <Link key={href} href={href} className="inline-block py-3 text-white/70 hover:text-white transition-colors">{label}</Link>
+              {(tenant.is_platform ? [["About", "/about"], ["Reviews", "/reviews"], ["Careers", "/careers"], ["Notes", "/notes"]] : []).concat([["Terms", "/terms"], ["Privacy", "/privacy"]]).map(([label, href]) => (
+                <Link key={href} href={href} className="inline-flex min-h-11 items-center text-white/70 hover:text-white transition-colors">{label}</Link>
               ))}
             </nav>
           </div>

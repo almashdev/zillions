@@ -67,7 +67,7 @@ export function fileNameFrom(headers: Record<string, string>, fallback: string):
   const get = (k: string) => Object.entries(headers).find(([h]) => h.toLowerCase() === k)?.[1] ?? '';
   const named = /filename="?([^";]+)"?/i.exec(get('content-disposition'))?.[1];
   const type = get('content-type').split(';')[0]!.trim().toLowerCase();
-  const base = (named ?? `${fallback}${EXT[type] ? `.${EXT[type]}` : ''}`).replace(/[^\w.-]+/g, '-').replace(/^[-.]+/, '').slice(0, 80);
+  const base = (named ?? (EXT[type] && !fallback.toLowerCase().endsWith(`.${EXT[type]}`) ? `${fallback}.${EXT[type]}` : fallback)).replace(/[^\w.-]+/g, '-').replace(/^[-.]+/, '').slice(0, 80);
   return base || 'file';
 }
 
@@ -84,4 +84,19 @@ export function pickedOf(v: string | undefined): PickedFile | null {
 export function fileOf(a: DAct, values: Record<string, string>): PickedFile | null {
   const f = (a.inputs ?? []).find((i) => i.kind === 'file' || i.kind === 'photo');
   return f ? pickedOf(values[f.name]) : null;
+}
+
+/** The words on a button that opens a sheet: it opens the fields, so it never says it saves yet. */
+export function openLabel(a: Pick<DAct, 'label' | 'inputs'>): string {
+  if (!a.inputs?.length) return a.label;
+  if (/^Save(?: the edit)?$/.test(a.label)) return 'Edit';
+  return a.label.replace(/^Save my /, 'Change my ').replace(/^Save the /, 'Edit the ').replace(/^Save /, 'Edit ');
+}
+/** Plain words as a label starts them: "in production" to "In production"; codes, emails and names stay as they are. */
+export const startCase = (s: string): string => (/^[a-z][a-z' -]*$/.test(s) ? s.charAt(0).toUpperCase() + s.slice(1) : s);
+/** A table row on a phone: the first cell, then each other cell that holds something with its column's name; one short last value stands on the right. */
+export function tableRow(head: string[], r: string[]): { title: string; detail: string; trailing?: string } {
+  const cells = r.slice(1).map((v, i) => ({ v: (v ?? '').trim(), h: head[i + 1] ?? '' })).filter((x) => x.v);
+  if (cells.length === 1 && cells[0]!.v.length <= 16) return { title: startCase(r[0] ?? ''), detail: '', trailing: cells[0]!.v };
+  return { title: startCase(r[0] ?? ''), detail: cells.map((x) => (x.h && !x.v.toLowerCase().includes(x.h.toLowerCase()) ? `${x.h}: ${x.v}` : x.v)).join('\n') };
 }

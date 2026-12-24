@@ -33,7 +33,7 @@ export default async function Partners() {
       <ul>
         <li>No stock, no minimums for your members: each person orders and pays on their own.</li>
         <li>Live design editor, artwork proofs before printing, and tracking on every order.</li>
-        <li>Printed by partner print shops across Canada and shipped straight to the customer.</li>
+        <li>Made to order and shipped across Canada, straight to the customer.</li>
       </ul>
       <h2>Questions</h2>
       {QA.map((q) => <section key={q.question}><h3 className="font-subheading text-xl mt-4">{q.question}</h3><p>{q.answer}</p></section>)}

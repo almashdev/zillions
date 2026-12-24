@@ -1,5 +1,5 @@
 import 'server-only';
-import type { Desk } from '@/features/mobile/desk';
+import { tidyDesk, type Desk } from '@/features/mobile/desk';
 import type { readStaffPath } from '@/features/mobile/contract';
 import type { Staff } from '../../session';
 import { closed, type Builder } from './kit';
@@ -9,7 +9,8 @@ import { today } from './today';
 import { alerts } from './alerts';
 import { chat, bugReports, guides, academy, academySection, noAccess } from './misc';
 import { order, fulfilment, job, claims, claim } from './ops';
-import { leads, lead, quotes, quoteNew, quote, customers, reviews, disputes, agreement, workChats, notifications } from './people';
+import { replies } from './replies';
+import { leads, lead, quotes, quoteNew, quote, customers, customer, reviews, disputes, agreement, workChats, notifications } from './people';
 import { money, model, accounting, investors, investor, partners, partner, printShops, printShop, shopStatement } from './finance';
 import { orders, invoices, payouts, stores, blanks, social, listings, evidence, dataChecks, reports, visitors } from './queues';
 
@@ -26,7 +27,7 @@ export const DESKS: ReadonlyArray<{ pattern: string; build: Builder }> = [
   { pattern: '/staff/claims', build: claims }, { pattern: '/staff/claims/:id', build: claim },
   { pattern: '/staff/leads', build: leads }, { pattern: '/staff/leads/:id', build: lead },
   { pattern: '/staff/quotes', build: quotes }, { pattern: '/staff/quotes/new', build: quoteNew }, { pattern: '/staff/quotes/:id', build: quote },
-  { pattern: '/staff/customers', build: customers }, { pattern: '/staff/reviews', build: reviews }, { pattern: '/staff/disputes', build: disputes },
+  { pattern: '/staff/customers', build: customers }, { pattern: '/staff/customers/:id', build: customer }, { pattern: '/staff/replies', build: replies }, { pattern: '/staff/reviews', build: reviews }, { pattern: '/staff/disputes', build: disputes },
   { pattern: '/staff/agreement', build: agreement }, { pattern: '/staff/work-chats', build: workChats }, { pattern: '/staff/notifications', build: notifications },
   { pattern: '/staff/money', build: money }, { pattern: '/staff/money/model', build: model }, { pattern: '/staff/accounting', build: accounting },
   { pattern: '/staff/investors', build: investors }, { pattern: '/staff/investors/:id', build: investor },
@@ -59,7 +60,10 @@ export async function buildDesk(staff: Staff, p: NonNullable<ReturnType<typeof r
   for (const d of DESKS) {
     const ids = match(d.pattern, p.segs, area);
     // the site's admin layout sends every other role to /staff: here they get the closed page (the database refuses them too)
-    if (ids) return area === 'admin' && staff.role !== 'admin' ? closed(p.path, 'Admin') : d.build({ staff, segs: ids, query: p.query, path: p.path });
+    if (!ids) continue;
+    if (area === 'admin' && staff.role !== 'admin') return closed(p.path, 'Admin');
+    const desk = await d.build({ staff, segs: ids, query: p.query, path: p.path });
+    return desk && tidyDesk(desk);
   }
   return null;
 }

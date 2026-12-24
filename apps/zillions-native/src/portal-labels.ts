@@ -8,6 +8,13 @@ export const JOB_ISSUE: Record<string, string> = {
   out_of_stock: 'Blanks out of stock', no_shop: 'No shop can take it', no_blanks_source: 'No provider lists these blanks', capability: "Store's shop cannot do this method",
   misprint: 'Misprint', late: 'Late', damaged: 'Damaged', blanks_short: 'Blanks short or wrong', provider_problem: 'Provider problem', other: 'Problem'
 };
+/** The same status as the shop reads it. Finding the blanks is our work, so the shop is told that and not which provider failed. */
+export const SHOP_JOB_STATUS: Record<string, string> = { ...JOB_STATUS, unrouted: 'New', routed: 'New, blanks to come' };
+const SOURCING = ['out_of_stock', 'no_blanks_source', 'provider_problem'];
+export const isSourcing = (issue: string | null) => !!issue && SOURCING.includes(issue);
+export const shopIssue = (issue: string) => (isSourcing(issue) ? 'We are sourcing the blanks' : JOB_ISSUE[issue] ?? issue);
+/** The artwork is approved and the blanks are in the shop's hands. */
+export const canPrint = (j: { status: string; ready_to_print: boolean }) => j.ready_to_print && ['blanks_received', 'printing'].includes(j.status);
 export const METHOD: Record<string, string> = { screen_print: 'Screen printing', embroidery: 'Embroidery', dtf: 'DTF transfers', dtg: 'DTG' };
 export const SHOP_STATUS: Record<string, string> = { applied: 'Applied', approved: 'Approved, setting up', active: 'Active', paused: 'Paused', ended: 'Ended', declined: 'Declined' };
 export const PO_STATUS: Record<string, string> = { draft: 'Waiting for the artwork', sent: 'Sent', confirmed: 'Confirmed', shipped: 'Shipped', received: 'Received', problem: 'Problem', cancelled: 'Cancelled' };

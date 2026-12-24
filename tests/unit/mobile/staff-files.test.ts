@@ -96,7 +96,7 @@ describe('the shared staff files keep the site role checks', () => {
 describe('uploads from the app', () => {
   test('both are file actions, and nothing else was widened', async () => {
     const { FILE_ACTIONS } = await import('@/features/mobile/contract');
-    expect([...FILE_ACTIONS].sort()).toEqual(['company_document_add', 'investor_admin', 'payout_file_import', 'proof_upload']);
+    expect([...FILE_ACTIONS].sort()).toEqual(['company_document_add', 'customers_import', 'investor_admin', 'payout_file_import', 'proof_upload', 'skus_import']);
   });
   test('a company document is Admin only, needs a real document id and a file', async () => {
     const { ADMIN_CUSTOM } = await import('@/server/mobile/admin-custom');

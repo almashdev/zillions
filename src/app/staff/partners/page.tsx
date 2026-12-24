@@ -30,8 +30,8 @@ export default async function Partners() {
             {rows.length === 0 && <tr><td colSpan={6} className="p-6 text-center">No partners yet.</td></tr>}
             {rows.map((p) => (
               <tr key={p.id} className="border-t border-brand-grey-dark">
-                <th scope="row" className="p-3 text-left"><Link href={`/staff/partners/${p.id}`} className="underline font-semibold">{p.name}</Link> <Badge s={p.status}>{p.status}</Badge><span className="block font-normal">/r/{p.code}, {p.kind}</span></th>
-                <td className="p-3">{p.commission_pct}%</td><td className="p-3">{p.clicks}</td><td className="p-3">{p.orders}</td><td className="p-3">{cad(p.approved_cents)}{p.pending_cents > 0 ? ` (+${cad(p.pending_cents)} waiting)` : ""}</td><td className="p-3">{cad(p.paid_cents)}</td>
+                <th data-l="Partner" scope="row" className="p-3 text-left"><Link href={`/staff/partners/${p.id}`} className="underline font-semibold">{p.name}</Link> <Badge s={p.status}>{p.status}</Badge><span className="block font-normal">/r/{p.code}, {p.kind}</span></th>
+                <td data-l="Share" className="p-3">{p.commission_pct}%</td><td data-l="Clicks" className="p-3">{p.clicks}</td><td data-l="Orders" className="p-3">{p.orders}</td><td data-l="To pay" className="p-3">{cad(p.approved_cents)}{p.pending_cents > 0 ? ` (+${cad(p.pending_cents)} waiting)` : ""}</td><td data-l="Paid" className="p-3">{cad(p.paid_cents)}</td>
               </tr>
             ))}
           </tbody>

@@ -15,10 +15,11 @@ const money = (c: number) => new Intl.NumberFormat("en-CA", { style: "currency",
 
 /** The staff form of a quote: lines with a description, a print method, the pieces, the price per piece and a setup
  *  fee; a discount; how long it stays open; a note the customer reads. The running total shows before saving. */
-export function QuoteForm({ id, lead, initial, defaults, askWho = false }: { id?: string; lead?: string; askWho?: boolean; defaults: { valid_days: number };
+export function QuoteForm({ id, lead, initial, defaults, askWho = false, who, first }: { id?: string; lead?: string; askWho?: boolean; who?: { name: string; email: string; phone: string };
+  /** what the lead asked for, as the first line: the price is left to the person */ first?: { description: string; print_method: string; quantity: string } | null; defaults: { valid_days: number };
   initial?: { lines: Array<{ description: string; print_method: string; quantity: number; unit_cents: number; setup_cents: number }>; discount_cents: number; valid_days: number; note: string | null; speed_tier: string } }) {
   const [state, run, pending] = useActionState(saveQuote, START);
-  const [lines, setLines] = useState<Line[]>(initial?.lines.length ? initial.lines.map((l) => ({ description: l.description, print_method: l.print_method, quantity: String(l.quantity), unit: (l.unit_cents / 100).toFixed(2), setup: l.setup_cents ? (l.setup_cents / 100).toFixed(2) : "" })) : [{ ...BLANK }]);
+  const [lines, setLines] = useState<Line[]>(initial?.lines.length ? initial.lines.map((l) => ({ description: l.description, print_method: l.print_method, quantity: String(l.quantity), unit: (l.unit_cents / 100).toFixed(2), setup: l.setup_cents ? (l.setup_cents / 100).toFixed(2) : "" })) : [{ ...BLANK, ...first }]);
   const [discount, setDiscount] = useState(initial?.discount_cents ? (initial.discount_cents / 100).toFixed(2) : "");
   const edit = (i: number, k: keyof Line, v: string) => setLines((ls) => ls.map((l, j) => (j === i ? { ...l, [k]: v } : l)));
   const payload = lines.map((l) => ({ description: l.description, print_method: l.print_method, quantity: l.quantity.trim(), unit_cents: String(toCents(l.unit || "0") || 0), setup_cents: String(toCents(l.setup || "0") || 0) }));
@@ -32,9 +33,9 @@ export function QuoteForm({ id, lead, initial, defaults, askWho = false }: { id?
       {askWho && (
         <fieldset className="grid grid-cols-1 sm:grid-cols-3 gap-4 max-w-3xl">
           <legend className="font-subheading text-xs uppercase tracking-widest mb-2">Who the quote is for</legend>
-          <label className="font-body text-sm">Name<input className={input} name="customer_name" autoComplete="off" maxLength={120} /></label>
-          <label className="font-body text-sm">Email<input id="rl-quoteform" className={input} name="customer_email" type="email" autoComplete="off" maxLength={200} /></label><AppleRelayNote inputId="rl-quoteform" className="font-body text-xs text-brand-grey-dark" />
-          <label className="font-body text-sm">Mobile (optional)<input className={input} name="customer_phone" type="tel" autoComplete="off" maxLength={40} /></label>
+          <label className="font-body text-sm">Name<input className={input} name="customer_name" defaultValue={who?.name} autoComplete="off" maxLength={120} /></label>
+          <label className="font-body text-sm">Email<input id="rl-quoteform" className={input} name="customer_email" defaultValue={who?.email} type="email" autoComplete="off" maxLength={200} /></label><AppleRelayNote inputId="rl-quoteform" className="font-body text-xs text-brand-grey-dark" />
+          <label className="font-body text-sm">Mobile (optional)<input className={input} name="customer_phone" defaultValue={who?.phone} type="tel" autoComplete="off" maxLength={40} /></label>
         </fieldset>
       )}
       <ol className="flex flex-col gap-4">

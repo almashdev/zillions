@@ -58,18 +58,31 @@ export const LOCATIONS: { value: PrintLocation; label: string }[] = [
   { value: "right_sleeve", label: "Right Sleeve" },
 ];
 
-export interface EstimateItem { productType: string; quantity: number; method: PrintMethod; locations: PrintLocation[]; colorCount: number; stitchCount: number; printSize: PrintSize; speedTier: SpeedTier }
+export interface EstimateItem { productType: string; quantity: number; method: PrintMethod; locations: PrintLocation[]; colorCount: number; stitchCount: number; threadColors?: number; printSize: PrintSize; speedTier: SpeedTier }
 /** The price range of one quote item in CAD dollars (the same figure the quote page shows), or null when it cannot be priced. */
 export function itemEstimate(item: EstimateItem): { low: number; high: number } | null {
   try {
     const base = { locations: item.locations, printSize: item.printSize, quantity: item.quantity };
     let config: DecorationConfig;
     if (item.method === "screen_print") config = { ...base, method: "screen_print", colorCount: item.colorCount };
-    else if (item.method === "embroidery") config = { ...base, method: "embroidery", stitchCount: item.stitchCount };
+    else if (item.method === "embroidery") config = { ...base, method: "embroidery", stitchCount: item.stitchCount, threadColors: item.threadColors };
     else if (item.method === "dtf") config = { ...base, method: "dtf" };
     else config = { ...base, method: "dtg" };
     return calculatePriceRange(item.productType as ProductType, config, item.speedTier);
   } catch {
     return null;
   }
+}
+
+/** What a link into the quote form carries (?product=&method=&qty=&style=&colours=): the first item opens filled in. Unknown values are left out. */
+export function prefillFromParams(get: (k: string) => string | null): (Partial<Prefill> & { productType?: string }) | null {
+  const out: Partial<Prefill> = {};
+  const product = get("product"), method = get("method"), qty = Number(get("qty")), colours = Number(get("colours")), style = (get("style") ?? "").replace(/[<>]/g, "").trim().slice(0, 60);
+  if (product && PRODUCT_TYPES.some((p) => p.value === product)) out.productType = product;
+  if (method === "screen_print" || method === "embroidery" || method === "dtf" || method === "dtg") out.method = method;
+  else if (out.productType?.startsWith("hat-")) out.method = "embroidery";
+  if (Number.isInteger(qty) && qty >= 1 && qty <= 10_000) out.quantity = qty;
+  if (Number.isInteger(colours) && colours >= 1 && colours <= 6) out.colorCount = colours;
+  if (style) out.productStyle = style;
+  return Object.keys(out).length ? out : null;
 }

@@ -2,6 +2,7 @@
 // Pure TypeScript: no React Native import, so it runs under node --test. Every call is public: a link token or a cart is
 // the key. A token goes in the query on reads and in the body on writes, never in the path.
 import type { Answer } from './api.ts';
+import type { SiteItem } from './cart.ts';
 
 export type Money = number;   // integer cents
 export interface Swatch { color: string; hex: string }
@@ -23,11 +24,11 @@ export interface LineSpec {
 }
 export interface Priced {
   quantity: number; garment_unit_cents: Money; decoration_unit_cents: Money; unit_cents: Money; setup_cents: Money; line_total_cents: Money; speed_multiplier: number;
-  nudge: { next_qty: number; more: number; saves_per_piece_cents: Money } | null;
+  nudge: { next_qty: number; more: number; saves_per_piece_cents: Money; less_in_total_cents?: Money } | null;
   shipping: { free: boolean; until_free_cents: Money; progress_pct: number; threshold_cents: Money }; delivery_days: [number, number];
 }
 export interface CartLinePriced { product_name: string; color: string; sizes: Record<string, number>; quantity: number; print_method: string; locations: string[]; specs: Record<string, unknown>; unit_cents: Money; setup_cents: Money; line_total_cents: Money }
-export interface CartSummary { subtotal_cents: Money; shipping_cents: Money; shipping: { free: boolean; until_free_cents: Money; progress_pct: number } | null; lines: CartLinePriced[] }
+export interface CartSummary { subtotal_cents: Money; shipping_cents: Money; shipping: { free: boolean; until_free_cents: Money; progress_pct: number } | null; lines: CartLinePriced[]; offered?: string[][] }
 export interface Province { code: string; name: string }
 export type PayMode = 'card' | 'etransfer' | 'test' | 'paid' | 'closed';
 export interface CheckoutInfo { provinces: Province[]; provider: string; test_pay: boolean }
@@ -37,14 +38,21 @@ export interface OrderView {
   number: string; status: string; speed_tier: string; customer_name: string; shipping_address: { line1: string; line2?: string | null; city: string; province: string; postal_code: string };
   subtotal_cents: Money; discount_cents: Money; promo_code: string | null; shipping_cents: Money; tax_cents: Money; total_cents: Money; paid_cents: Money; refunded_cents: Money;
   expected_from: string | null; expected_to: string | null; tracking: string | null; created_at: string;
-  items: Array<{ id: string; product_name: string; color: string; sizes: Record<string, number>; quantity: number; print_method: string; locations: string[]; line_total_cents: Money }>;
+  items: Array<{ id: string; product_name: string; color: string; sizes: Record<string, number>; quantity: number; print_method: string; locations: string[]; line_total_cents: Money; has_design: boolean; from_catalogue: boolean }>;
 }
 export interface ProofRow { id: string; version: number; status: string; note: string | null; changes_note: string | null; sent_at: string | null; decided_at: string | null; document_id: string; filename: string | null; signed_document_id: string | null; signed_at: string | null }
-export interface OrderPage { order: OrderView; mode: PayMode; etransfer: { steps: string[] | null; contact: string | null; reference: string } | null; proofs: ProofRow[]; paid: boolean }
+export interface OrderStep { key: string; title: string; text: string; state: 'done' | 'now' | 'later' }
+export interface OrderPage { order: OrderView; mode: PayMode; etransfer: { steps: string[] | null; contact: string | null; reference: string; email: string | null; amount_cents: Money; sent: boolean; can_cancel: boolean; part_paid?: boolean } | null; proofs: ProofRow[]; paid: boolean;
+  lead: string; timeline: OrderStep[]; artwork_open: boolean; can_review: boolean; tracking_url: string | null }
+export interface SizeListView { title: string; color: string; sizes: string[]; open: boolean; closes_on: string | null; people: number; mine: { name: string; size: string; quantity: number } | null }
+export interface SizeListManage { token: string; title: string; color: string; sizes: string[]; status: string; open: boolean; closes_on: string | null; target: number | null; cart_line: (SiteItem & { id: string }) | null; quote_token: string | null; quote_number: string | null;
+  used_at: string | null; used_sizes: Record<string, number> | null; counts: Record<string, number>; pieces: number; answers: Array<{ id: string; name: string; size: string; quantity: number; at: string }> }
+export interface SharedCartView { owner_name: string; note: string | null; status: 'open' | 'approved' | 'changes'; decided_by: string | null; decided_note: string | null; created_at: string; items: SiteItem[]; subtotal_cents: Money; shipping_cents: Money; problem: string | null }
+export interface QuoteListRow { line_no: number; manage_token: string; pieces: number; target: number; used_sizes: Record<string, number> | null }
 export interface CardSession { intent_id: string; client_secret: string; currency: string; env: 'prod' | 'demo'; amount_cents: Money; country_code: string }
 export interface QuoteForm { product_types: Array<{ value: string; label: string }>; locations: Array<{ value: string; label: string }>; prefill: Array<{ productType: string; productStyle: string; quantity: number; method: PrintMethod; colorCount?: number; stitchCount?: number; threadColors?: number; locations: string[] }> | null }
-export interface EstimateItem { productType: string; quantity: number; method: PrintMethod; locations: string[]; colorCount: number; stitchCount: number; speedTier: SpeedTier }
-export interface Role { id: string; title: string; summary: string | null; location: string | null; type: string | null; applyUrl: string; applicantCountries: string[] }
+export interface EstimateItem { productType: string; quantity: number; method: PrintMethod; locations: string[]; colorCount: number; stitchCount: number; threadColors: number; speedTier: SpeedTier }
+export interface Role { id: string; title: string; summary: string | null; location: string | null; type: string | null; applyUrl: string; applicantCountries: string[]; business?: string }
 export interface PublicQuote {
   number: string; token: string; customer_name: string; lines: Array<{ description: string; print_method: string; quantity: number; unit_cents: Money; setup_cents: Money; line_total_cents: Money }>;
   subtotal_cents: Money; discount_cents: Money; note: string | null; status: 'sent' | 'approved' | 'declined' | 'expired' | 'withdrawn'; expires_at: string | null; order_token: string | null; order_paid: boolean | null;
@@ -105,25 +113,32 @@ export function createShopApi(base: string, build: number, f: Fetch = fetch as u
     },
     cart: (items: LineSpec[]) => call<CartSummary>('POST', '/shop/cart', { items }),
     checkoutInfo: () => call<CheckoutInfo>('GET', '/shop/checkout'),
-    totals: (items: LineSpec[], province: string, promoCode: string) => call<{ totals: Totals; promo: { ok: boolean; message?: string } | null }>('POST', '/shop/totals', { items, province, promoCode }),
+    totals: (items: LineSpec[], province: string, promoCode: string, email = '') => call<{ totals: Totals; promo: { ok: boolean; message?: string } | null }>('POST', '/shop/totals', { items, province, promoCode, email }),
     checkout: (items: LineSpec[], b: Buyer) => call<{ number: string; token: string; mode: PayMode }>('POST', '/shop/checkout', { items, ...b }),
     order: (t: string) => call<OrderPage>('GET', `/shop/order${q(t)}`),
     card: (t: string) => call<CardSession>('POST', '/shop/order/card', { t }),
     settle: (t: string) => call<{ paid: boolean }>('POST', '/shop/order/settle', { t }),
     testPay: (t: string, outcome: 'pay' | 'fail') => call<{ paid: boolean }>('POST', '/shop/order/test-pay', { t, outcome }),
     freshProof: (t: string) => call<{ sign_token: string }>('POST', '/shop/order/proof', { t }),
+    orderDo: (t: string, what: 'sent' | 'cancel' | 'artwork' | 'again', b: { item?: string; url?: string; name?: string } = {}) => call<{ message: string; items: SiteItem[] | null; left_out: number }>('POST', '/shop/order/do', { t, do: what, ...b }),
+    sizesMake: (b: { quote: string; line: number } | { title: string; color: string; sizes: string[]; cart_line: unknown }) => call<{ token: string; manage_token: string }>('POST', '/shop/sizes', { do: 'make', ...b }),
+    sizesMine: (token: string, key: string, answer?: { name: string; size: string; quantity: number }) => call<{ list: SizeListView; key?: string }>('POST', '/shop/sizes', { do: answer ? 'answer' : 'view', token, key, ...answer }),
+    sizesManage: (token: string, what: 'manage' | 'close' | 'open' | 'last_day' | 'remove' | 'add' | 'use', b: Record<string, unknown> = {}) => call<{ list: SizeListManage }>('POST', '/shop/sizes', { do: what, token, ...b }),
+    cartLink: (items: unknown[], b: { name: string; email: string; note: string }) => call<{ token: string; url: string }>('POST', '/shop/cart-link', { items, ...b }),
+    sharedCart: (t: string) => call<SharedCartView>('GET', `/shop/cart-link${q(t)}`),
+    sharedCartDecide: (t: string, b: { approve: boolean; name: string; note: string }) => call<{ status: string }>('POST', '/shop/cart-link/decide', { t, ...b }),
     quoteForm: (bundle?: string) => call<QuoteForm>('GET', `/shop/quote-form${bundle ? `?bundle=${encodeURIComponent(bundle)}` : ''}`),
     estimate: (items: EstimateItem[]) => call<{ rows: Array<{ low_cents: Money; high_cents: Money } | null> }>('POST', '/shop/estimate', { items }),
     contact: () => call<{ email: string | null; phone: string | null }>('GET', '/shop/contact'),
     lead: (b: { kind: 'contact' | 'quote'; name: string; email: string; phone: string; message: string; detail?: unknown }) => call<{ ok: boolean; estimate?: { low_cents: Money; high_cents: Money } | null }>('POST', '/shop/lead', b),
-    careers: () => call<{ roles: Role[]; all_roles_url: string; reachable: boolean }>('GET', '/careers'),
+    careers: (all = false) => call<{ roles: Role[]; all_roles_url: string; reachable: boolean }>('GET', all ? '/careers?all=1' : '/careers'),
     careersApply: (b: { role: string; name: string; email: string; phone: string; country: string; experience: string; about: string }) => call<{ applied: boolean }>('POST', '/careers/apply', b, true),
     attestChallenge: (purpose: 'register' | 'form') => call<{ challenge: string }>('GET', `/attest/challenge?purpose=${purpose}`),
     attestRegister: (b: { keyId: string; attestation: string; challenge: string }) => call<{ registered: boolean }>('POST', '/attest/register', b),
     unsubscribe: (t: string) => call<{ done: boolean }>('POST', '/unsubscribe', { t }),
     notifyView: (t: string) => call<NotifyView>('GET', `/notify-link${q(t)}`),
     notifySave: (t: string, b: { topics: Record<string, { email: boolean; push: boolean; text: boolean }>; cadence: string; quiet_on: boolean; quiet_from: string; quiet_until: string }) => call<NotifyView>('POST', '/notify-link', { t, ...b }),
-    quote: (t: string) => call<{ quote: PublicQuote; provinces: Province[] }>('GET', `/quote-link${q(t)}`),
+    quote: (t: string) => call<{ quote: PublicQuote; provinces: Province[]; lists: QuoteListRow[]; etransfer: boolean }>('GET', `/quote-link${q(t)}`),
     quoteTotals: (t: string, province: string) => call<{ totals: Totals }>('POST', '/quote-link/totals', { t, province }),
     quoteApprove: (t: string, b: { name: string; phone: string; address: Buyer['address'] }) => call<{ number: string; order_token: string | null; mode: PayMode }>('POST', '/quote-link/approve', { t, ...b }),
     quoteDecline: (t: string, reason: string) => call<{ declined: boolean }>('POST', '/quote-link/decline', { t, reason }),

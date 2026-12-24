@@ -10,7 +10,8 @@ export async function POST(req: Request) {
   const ua = req.headers.get('user-agent');
   const b = await body(req, 4000);
   if (!b || isBot(ua) || !(await allowed('track', 120))) return new Response(null, { status: 204 });
-  const path = pageField(b.path, 500) ?? '';
+  // the long random part of a private link (an order, a cart, a size list) is never kept
+  const path = (pageField(b.path, 500) ?? '').replace(/\/[0-9a-f]{20,}(?=\/|$)/gi, '/private');
   if (!/^\/[^ ]*$/.test(path) || /^\/(staff|admin|api|internal|sso)(\/|$)/.test(path)) return new Response(null, { status: 204 });
   const utm: Record<string, string> = {};
   for (const k of ['source', 'medium', 'campaign']) { const v = str((b.utm as Record<string, unknown> | undefined)?.[k], 80); if (v) utm[k] = v; }

@@ -6,6 +6,7 @@ import { door, type Staff } from '../session';
 import { quotePayload } from '../quote-payload';
 import { ADMIN_CUSTOM } from './admin-custom';
 import { DESK_CUSTOM } from './desk-custom';
+import { catalogueImport, customersImport } from '../csv-imports';
 
 // Staff actions that are not one door call on the site: the same server code the site's own forms run, reached from the
 // app. A handler answers the words to show, and where to go next (path) or what to open (url, the shared phone line).
@@ -18,6 +19,9 @@ const toCents = (v: string) => Math.round(Number(String(v ?? '').replace(/[$,\s]
 export const CUSTOM: Record<string, Custom> = {
   ...ADMIN_CUSTOM,
   ...DESK_CUSTOM,
+  // the Admin's CSV files: customers and a provider's catalogue (the same code as the site's two forms; the door checks the Admin)
+  async customers_import(staff, f, file) { return { message: await customersImport(staff, { bytes: file?.bytes, rows: f.rows }) }; },
+  async skus_import(staff, f, file) { return { message: await catalogueImport(staff, { provider_id: String(f.provider_id ?? ''), replace: f.replace === 'on', bytes: file?.bytes, rows: f.rows }) }; },
   // QuoteForm: lines typed in dollars become the cents the door reads (src/features/quotes/QuoteForm.tsx, src/server/quote-payload.ts)
   async quote_save(staff, f) {
     let rows: Array<Record<string, string>> = [];

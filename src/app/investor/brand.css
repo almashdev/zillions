@@ -1,0 +1,2 @@
+/* the kit investor pages in our red (their default is blue) */
+.lr, .iv { --accent: #cc0000; }

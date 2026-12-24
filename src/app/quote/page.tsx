@@ -10,7 +10,7 @@ import type { PrintMethod, PrintLocation, SpeedTier } from "@/types/database";
 import type { PrintSize } from "@/lib/pricing/types";
 import { pill } from "@almash/kit/ui/pill";
 import { sendLead, Problems, type LeadResult } from "@/features/forms/lead";
-import { BUNDLE_PREFILLS, itemEstimate, LOCATIONS, PRODUCT_TYPES } from "@/lib/quote-form";
+import { BUNDLE_PREFILLS, itemEstimate, LOCATIONS, prefillFromParams, PRODUCT_TYPES } from "@/lib/quote-form";
 import { CheckCircle, Plus, Trash2 } from "lucide-react";
 
 interface QuoteItem {
@@ -221,14 +221,20 @@ export default function QuotePage() {
   // the first item has a fixed id, so an untouched form is known to be untouched after a refresh
   const [items, setItems, forgetItems] = useKept<QuoteItem[]>("quote-items", [{ ...makeItem(), id: "first" }]);
   const [contact, setContact, forgetContact] = useKept("quote-contact", { name: "", email: "", phone: "", notes: "" });
+  const [bundle, setBundle] = useState<string | null>(null);
 
   // Pre-fill from bundle param
   useEffect(() => {
     const bundleId = searchParams.get("bundle");
-    if (bundleId && BUNDLE_PREFILLS[bundleId]) {
-      const prefilled = BUNDLE_PREFILLS[bundleId].map((patch) => ({ ...makeItem(), ...patch }));
+    if (bundleId && Object.hasOwn(BUNDLE_PREFILLS, bundleId)) {
+      setBundle(bundleId);
+      const prefilled = BUNDLE_PREFILLS[bundleId]!.map((patch) => ({ ...makeItem(), ...patch }));
       setItems(prefilled);
+      return;
     }
+    // a link from a price, brand or service page opens the form on the garment, method and quantity it was about
+    const patch = prefillFromParams((k) => searchParams.get(k));
+    if (patch) setItems([{ ...makeItem(), ...patch }]);
   }, [searchParams, setItems]);
 
   const updateItem = useCallback((id: string, updated: QuoteItem) => {
@@ -269,10 +275,10 @@ export default function QuotePage() {
 
       const r = await sendLead({
         kind: "quote", name: contact.name, email: contact.email, phone: contact.phone,
-        message: [...itemSummaries, contact.notes].filter(Boolean).join("\n"),
+        message: [...(bundle ? [`Bundle asked for: ${bundle} (its price is on /bundles)`] : []), ...itemSummaries, contact.notes].filter(Boolean).join("\n"),
         detail: {
           product_type: items[0]?.productType, quantity: items[0]?.quantity, method: items[0]?.method,
-          items: items.map((it) => ({ product_type: it.productType, quantity: it.quantity, method: it.method, color_count: it.colorCount, stitch_count: it.stitchCount, locations: it.locations, speed_tier: it.speedTier })),
+          items: items.map((it) => ({ product_type: it.productType, quantity: it.quantity, method: it.method, color_count: it.colorCount, stitch_count: it.stitchCount, thread_colors: it.threadColors, locations: it.locations, speed_tier: it.speedTier })),
         },
       });
       setResult(r);
@@ -368,6 +374,7 @@ export default function QuotePage() {
                   : "-"}
               </p>
               <p className="font-body text-xs text-brand-black/60 mt-0.5">±15% of final quote</p>
+              {bundle && <p className="font-body text-xs text-brand-black/70 mt-0.5" data-testid="bundle-note">This estimate is for the same items bought one by one. Your request names the bundle, and we quote it at the price on the bundles page.</p>}
             </div>
             <Problems result={result} />
             <button data-bm="primary" type="submit" disabled={submitting} title={submitting ? 'One moment: this is still working.' : undefined}

@@ -36,4 +36,15 @@ describe('page reader (REQ-094)', () => {
     const r = htmlToBlocks('<main><p hidden>no</p><span class="sr-only">skip</span><p aria-hidden="true">x</p><p>yes</p></main>', O);
     expect(r.blocks).toEqual([{ t: 'p', runs: [{ text: 'yes' }] }]);
   });
+  it('reads a card that is one link as a title, its words and its address, never glued words', () => {
+    const r = htmlToBlocks('<main><div><a href="/catalog?type=t-shirt"><span>T-Shirts</span><span>from $8</span></a><a href="/catalog?type=hoodie"><span>Hoodies</span><span>from $22</span></a><a href="/catalog">All</a></div><a href="/services/dtf"><svg></svg><h3>DTF</h3><p>No minimums.</p></a></main>', O);
+    expect(r.blocks).toEqual([
+      { t: 'link', title: 'T-Shirts', detail: 'from $8', href: '/catalog?type=t-shirt' }, { t: 'link', title: 'Hoodies', detail: 'from $22', href: '/catalog?type=hoodie' },
+      { t: 'link', title: 'All', href: '/catalog' }, { t: 'link', title: 'DTF', detail: 'No minimums.', href: '/services/dtf' }
+    ]);
+  });
+  it('keeps the link of a heading, marks a kicker and drops images with no words', () => {
+    const r = htmlToBlocks('<main><p class="label-red mb-3">Our Story</p><h2><a href="/blog/a">Ink</a></h2><img src="/bg.png" alt=""><p>Read <a href="/faq">the <em>answers</em></a> first.</p></main>', O);
+    expect(r.blocks).toEqual([{ t: 'kick', text: 'Our Story' }, { t: 'link', title: 'Ink', href: '/blog/a' }, { t: 'p', runs: [{ text: 'Read ' }, { text: 'the answers', href: '/faq' }, { text: ' first.' }] }]);
+  });
 });

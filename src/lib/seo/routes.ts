@@ -8,6 +8,14 @@ import { retiredTo } from "./places";
 export const resolveFor = (family: string, parts: string[]): Resolved | null => resolveFull(`/${family}/${parts.join("/")}`);
 /** A place that is no longer served (REQ-084) sends the same page to its nearest served parent with a permanent redirect; nothing else changes. */
 export const retiredPath = (family: string, parts: string[]): string | null => {
+  // a comparison asked for the other way round has one address: straight to it, with the place already moved if it was
+  if (family === "compare") {
+    const [a, b, more] = (parts[0] ?? "").split("-vs-"); const flip = a && b && !more ? [`${b}-vs-${a}`, ...parts.slice(1)] : null;
+    if (flip && !resolveFor(family, parts)) { const moved = resolveFor(family, flip); const place = moved ? null : placeMoved(family, flip); if (moved || place) return moved ? moved.page.path : place; }
+  }
+  return placeMoved(family, parts);
+};
+const placeMoved = (family: string, parts: string[]): string | null => {
   const last = parts[parts.length - 1]; if (!last) return null;
   const hasIn = family === "in" ? parts.length === 1 : parts.length >= 3 && parts[parts.length - 2] === "in"; if (!hasIn) return null;
   const to = retiredTo(last); return to ? `/${family}/${[...parts.slice(0, -1), to].join("/")}` : null;

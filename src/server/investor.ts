@@ -20,7 +20,7 @@ export function investorDeps(): InvestorDeps {
   deps ??= {
     slug: env.slug, base: '/investor', secure: env.origin.startsWith('https://'),
     fileSecret: (process.env.FILE_LINK_SECRET ?? '').trim() || (env.sessionSecret ?? ''),
-    brand: { name: BRAND.name, origin: env.origin, accent: BRAND.black, accentText: '#ffffff', logoUrl: `${env.origin}/Logo.png`, footer: 'Zillions, a brand of Almash Corp, Toronto, Ontario, Canada.', contactEmail: 'investors@zillions.ink' },
+    brand: { name: BRAND.name, origin: env.origin, accent: BRAND.black, accentText: '#ffffff', logoUrl: `${env.origin}/Logo.png`, footer: 'Zillions, a brand of Almash Corp, Ontario, Canada.', contactEmail: 'investors@zillions.ink' },
     call: <T,>(name: string, p: Record<string, unknown>) => callNamed<T>('investor', { p_name: name, p })
   };
   return deps;

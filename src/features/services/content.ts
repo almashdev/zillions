@@ -1,0 +1,33 @@
+// What each decoration method page says beyond the numbers. Every figure on the page comes from the price tables.
+import type { PrintMethod } from "@/types/database";
+export interface ServiceCopy { method: PrintMethod; slug: string; guide: string; h1: string; lead: string; product: string; garment: string; best: string[]; avoid: string[]; steps: Array<[string, string]>; products: string[]; placements: string[]; faqs: Array<{ question: string; answer: string }> }
+export const SERVICES: Record<string, ServiceCopy> = {
+  "screen-printing": { method: "screen_print", slug: "screen-printing", guide: "screen-printing", h1: "Custom screen printing", product: "t-shirt", garment: "tee",
+    lead: "Ink pushed through a mesh screen, one screen for each colour. Bold, solid prints that get cheaper with every piece you add.",
+    best: ["Team, event and staff shirts in larger runs", "Logos with one or two flat colours", "Cotton and cotton-rich blends", "Hoodies and totes that get washed a lot"],
+    avoid: ["Photos and gradients: choose DTF or DTG", "A handful of pieces: the screen charge dominates", "100 percent polyester: choose DTF"],
+    steps: [["Artwork split by colour", "Each ink colour in your design gets its own screen."], ["You approve the proof", "You see the size, the place and the colours before anything is printed."], ["Ink, one colour at a time", "The garment passes under each screen in turn."], ["Heat cures the ink", "Curing bonds the ink to the fabric so it lasts through the wash."]],
+    products: ["t-shirts", "hoodies", "crewnecks", "long-sleeve-shirts", "tote-bags"], placements: ["center-chest", "full-front", "left-chest", "back", "sleeve"],
+    faqs: [{ question: "Why is there a setup charge?", answer: "Every ink colour in every place needs its own screen. The charge is paid once per order and is shared across all the pieces, so it matters less as the order grows." }, { question: "How many colours can I use?", answer: "Up to 6 ink colours in each place. A design with more colours, a photo or a gradient prints better with DTF or DTG." }] },
+  embroidery: { method: "embroidery", slug: "embroidery", guide: "embroidery", h1: "Custom embroidery", product: "hat-snapback", garment: "cap",
+    lead: "Your logo stitched into the fabric with thread. The usual choice for hats, polos and jackets, because it looks sharp and does not crack or peel.",
+    best: ["Hats, polos and jackets", "Company logos and uniforms", "Small marks on the left chest", "Heavier garments that hold dense stitching"],
+    avoid: ["Photos, gradients and very fine lines", "Lettering under a quarter inch tall", "Thin or very stretchy fabric, which can pucker"],
+    steps: [["Artwork becomes a stitch file", "This is digitizing. You pay for it once per design."], ["You approve the proof", "You see the size, the thread colours and the place on the garment."], ["The machine stitches", "Every piece is held flat in a hoop and stitched from the same file."], ["Backing is trimmed", "Loose threads and backing are cleaned up before packing."]],
+    products: ["snapback-hats", "dad-hats", "polos", "jackets", "hoodies", "tote-bags"], placements: ["left-chest", "hat-front", "hat-side", "hat-back", "sleeve"],
+    faqs: [{ question: "What is a digitizing fee?", answer: "Digitizing turns your artwork into the file that drives the stitching machine. It is charged once for each design and place, not for each piece." }, { question: "How many stitches is my logo?", answer: "A small logo is priced at about 5,000 stitches and a medium one at about 8,000. Solid, filled shapes use more. We confirm the count on the proof." }] },
+  dtf: { method: "dtf", slug: "dtf", guide: "dtf", h1: "Custom DTF printing", product: "hoodie", garment: "hoodie",
+    lead: "Direct to film: your design is printed on a film and heat-pressed onto the garment. Any artwork, almost any fabric and no setup fee.",
+    best: ["Full-colour logos, gradients and small text", "Small orders, even one piece", "Polyester, blends and performance wear", "Orders that mix garments with one design"],
+    avoid: ["Very large solid blocks: the film can feel heavy", "Big runs of a one colour design: screen printing costs less", "A print you cannot feel: choose DTG on cotton"],
+    steps: [["Your design is printed on film", "Every colour goes down in one pass, with white behind it."], ["Adhesive powder is melted on", "This is what bonds the print to the fabric."], ["You approve the proof", "You see the size and the place before we press anything."], ["Heat press", "The film is pressed onto the garment and peeled away."]],
+    products: ["t-shirts", "hoodies", "crewnecks", "long-sleeve-shirts", "polos", "jackets", "tote-bags"], placements: ["center-chest", "full-front", "left-chest", "back", "sleeve"],
+    faqs: [{ question: "Does the number of colours change the price?", answer: "Yes, a little. The price tables start at one colour and rise in three steps to full colour. There is never a setup fee." }, { question: "Is DTF good on dark garments?", answer: "Yes. The film carries its own white layer, so colours stay bright on black, navy and red. The price is the same as on a white garment." }] },
+  dtg: { method: "dtg", slug: "dtg", guide: "dtg", h1: "Custom DTG printing", product: "t-shirt", garment: "tee",
+    lead: "Direct to garment: water-based ink printed straight into the cotton. The softest print and the finest detail, from a single piece.",
+    best: ["Photos, paintings and fine detail", "One-off pieces and short runs", "100 percent cotton T-shirts and sweatshirts", "Prints you can hardly feel"],
+    avoid: ["Polyester: the ink does not hold", "Hats, polos and jackets", "Larger runs, where DTF or screen printing costs less"],
+    steps: [["Your file is checked", "We look at the size and sharpness before the proof."], ["You approve the proof", "You see the design on the garment you picked."], ["The garment is treated", "A light spray helps the ink stay bright, above all on dark cotton."], ["Printed and cured", "The printer lays the ink into the fabric and heat sets it."]],
+    products: ["t-shirts", "hoodies", "crewnecks", "long-sleeve-shirts", "tote-bags"], placements: ["center-chest", "full-front", "back"],
+    faqs: [{ question: "Why do dark garments cost more?", answer: "Dark cotton needs a white layer under the colours, so it takes more ink and more time. The price table shows light and coloured garments side by side." }, { question: "DTG or DTF?", answer: "DTG is softer and suits cotton. DTF costs less for the same design and works on polyester too. Pick DTG when the feel matters most." }] }
+};

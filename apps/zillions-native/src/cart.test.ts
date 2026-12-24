@@ -44,3 +44,21 @@ test('the server gets only the fields it reads, not the prices the phone showed'
   assert.equal('line_total_cents' in l!, false);
   assert.equal(l!.productId, 'p1');
 });
+
+test('an order takes only its own lines out of the cart, once', async () => {
+  const s = mem(); const cart = createCart(s);
+  cart.add(line()); cart.placed('tok1'); cart.add(line({ color: 'Navy' }));
+  cart.done('an-older-order'); assert.equal(cart.get().length, 2);
+  const again = createCart(s); await again.load(); again.done('tok1');   // the app was closed while the buyer paid
+  assert.deepEqual(again.get().map((i) => i.color), ['Navy']);
+  again.done('tok1'); assert.equal(again.get().length, 1);
+});
+
+test('new sizes change the pieces and the shown price; no pieces changes nothing', () => {
+  const cart = createCart(mem()); cart.add(line({ unit_cents: 1000, setup_cents: 500 }));
+  const id = cart.get()[0]!.id;
+  cart.setSizes(id, { S: 1, M: 2, L: 0 });
+  assert.deepEqual(cart.get()[0]!.sizeBreakdown, { S: 1, M: 2 });
+  assert.equal(cart.get()[0]!.quantity, 3); assert.equal(cart.get()[0]!.line_total_cents, 3500);
+  cart.setSizes(id, { S: 0 }); assert.equal(cart.get()[0]!.quantity, 3);
+});

@@ -21,7 +21,7 @@ export async function generateMetadata({ params }: Props): Promise<Metadata> {
   await siteData();
   const s = shippingFacts();
   return dynamicMeta({ path: `/shipping/${place.slug}`, index: indexable(place), title: `Custom Merch Shipping to ${place.name}`.slice(0, 49),
-    description: `Zillions ships custom merch to ${place.name}, ${place.province_name}: ${money(s.flat)} flat, free from ${money(s.freeFrom)}. See production times and the ${place.tax_rate_bps / 100}% sales tax.`.slice(0, 160) });
+    description: `Zillions ships custom merch to ${place.name}, ${place.province_name}: ${money(s.flat)} flat, free from ${money(s.freeFrom)}. See delivery times and the ${place.tax_rate_bps / 100}% sales tax.`.slice(0, 160) });
 }
 
 export default async function ShippingPlace({ params }: Props) {
@@ -40,13 +40,13 @@ export default async function ShippingPlace({ params }: Props) {
         <VizBoard sections={[
           { id: "ship", heading: `Shipping to ${place.name}`, icon: "truck",
             paras: [`Shipping to ${place.name}, ${place.province_name}: ${money(s.flat)} flat per order, free on orders of ${money(s.freeFrom)} or more.`, `Sales tax: ${place.tax_rate_bps / 100}%.`,
-              ...speedDays().map((d) => `${d.label} production: ${d.days[0]} to ${d.days[1]} business days${place.carrier ? `, then ${place.carrier.days_min} to ${place.carrier.days_max} business days with ${place.carrier.carrier}` : ""}.`),
+              ...speedDays().map((d) => `${d.label}: ${d.days[0]} to ${d.days[1]} business days from the order to your door.`),
               ...(place.orders_12m >= 3 ? [`${place.orders_12m} orders shipped to ${place.name} in the last 12 months.`] : [])],
             stats: [
               { value: money(s.flat), unit: "flat", label: `Free from ${money(s.freeFrom)}`, key: true, icon: "truck" },
               { value: `${place.tax_rate_bps / 100}%`, label: `Sales tax in ${place.province_name}`, key: true, icon: "receipt" },
-              ...(place.carrier ? [{ value: `${place.carrier.days_min} to ${place.carrier.days_max}`, unit: "days", label: `Delivery with ${place.carrier.carrier}`, key: true, icon: "plane" }] : []),
-              ...speedDays().map((d) => ({ value: `${d.days[0]} to ${d.days[1]}`, unit: "days", label: `${d.label} production`, icon: "clock" })),
+              ...(place.carrier ? [{ value: `${place.carrier.days_min} to ${place.carrier.days_max}`, unit: "days", label: `Of that, in transit with ${place.carrier.carrier}`, key: true, icon: "plane" }] : []),
+              ...speedDays().map((d) => ({ value: `${d.days[0]} to ${d.days[1]}`, unit: "days", label: `${d.label} delivery`, icon: "clock" })),
               ...(place.orders_12m >= 3 ? [{ value: String(place.orders_12m), label: "Orders shipped here in 12 months", icon: "box" }] : [])
             ] },
           ...(ok ? [linkSection("custom", `Custom merch shipped to ${place.name}`, PRODUCT_TYPES.map((p) => ({ href: `/custom/${p.slug}/${place.slug}`, label: `Custom ${p.plural} in ${place.name}` })))] : [])

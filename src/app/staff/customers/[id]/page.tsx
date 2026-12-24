@@ -1,0 +1,46 @@
+import Link from "next/link";
+import { notFound } from "next/navigation";
+import { Act } from "@/features/staff/Act";
+import { Badge, PageHead } from "@/features/staff/kit";
+import { Live } from "@/features/staff/Live";
+import { needStaff, read, when } from "@/features/staff/need";
+import { KIND, phoneWords } from "@/features/staff/leads";
+import { customerTotals, type CustomerPage } from "@/features/customers/page-data";
+import { cad, STATUS_LABEL } from "@/features/orders/OrderSummary";
+import { CLAIM_KIND, CLAIM_STATUS } from "@/features/shop/claims";
+
+export const metadata = { title: "Customer" };
+const box = "bg-white border border-brand-grey-dark p-5 min-w-0";
+const line = "border-t border-brand-grey-dark py-2 flex flex-wrap items-center justify-between gap-x-4 gap-y-1";
+
+// One customer: what they ordered, asked for and said, in one place, with the next thing to do beside it.
+export default async function StaffCustomer({ params }: { params: Promise<{ id: string }> }) {
+  const { id } = await params;
+  const staff = await needStaff();
+  const c = /^[0-9a-f-]{36}$/.test(id) ? await read<CustomerPage>(staff, "staff_read", "customer", { id }) : null;
+  if (!c) notFound();
+  const t = customerTotals(c), mayQuote = ["admin", "sales", "support"].includes(staff.role);
+  const list = (title: string, empty: string, rows: React.ReactNode[]) => <section className={box}><h2 className="text-xl mb-2">{title}</h2>{rows.length === 0 ? <p className="font-body text-sm">{empty}</p> : <ul className="font-body text-sm">{rows}</ul>}</section>;
+  return (
+    <>
+      <Live topics={["orders", "leads", "quotes", "claims"]} />
+      <p className="font-body text-sm mb-3"><Link href="/staff/customers" className="underline">All customers</Link></p>
+      <PageHead title={c.name ?? c.email} purpose={[c.email, phoneWords(c.phone), `customer since ${when(c.created_at)}`].filter(Boolean).join(", ")} />
+      <p className="font-body mb-4" data-testid="customer-totals"><strong>{t.paidOrders}</strong> paid {t.paidOrders === 1 ? "order" : "orders"}, <strong>{cad(t.paidCents)}</strong> after refunds{t.openClaims > 0 ? <>, <strong className="text-brand-red">{t.openClaims} open {t.openClaims === 1 ? "problem" : "problems"}</strong></> : null}.</p>
+      {mayQuote && <p className="mb-6"><Link data-bm="sm" href={`/staff/quotes/new?customer=${c.id}`} className="inline-flex items-center h-11 px-4 bg-brand-red text-white font-subheading font-semibold uppercase tracking-widest text-xs">New quote</Link></p>}
+      <div className="grid grid-cols-1 lg:grid-cols-3 gap-6 items-start">
+        <div className="lg:col-span-2 flex flex-col gap-6 min-w-0">
+          {list("Orders", "No order yet.", c.orders.map((o) => <li key={o.id} className={line}><span className="min-w-0"><Link href={`/staff/orders/${o.id}`} className="underline font-semibold">{o.number}</Link> <Badge s={o.status}>{STATUS_LABEL[o.status]}</Badge><span className="block break-words">{o.items}</span></span><span className="text-right">{cad(o.total_cents)}<span className="block text-brand-black/70">{when(o.created_at)}</span></span></li>))}
+          {c.claims.length > 0 && list("Problems", "", c.claims.map((k) => <li key={k.id} className={line}><Link href={`/staff/claims/${k.id}`} className="underline font-semibold">{k.number}</Link><span>{CLAIM_KIND[k.kind] ?? k.kind}, {CLAIM_STATUS[k.status] ?? k.status}</span></li>))}
+          {c.reviews.length > 0 && list("Reviews", "", c.reviews.map((r, i) => <li key={i} className={line}><span className="min-w-0 break-words"><strong>{r.rating} of 5</strong>{r.comment ? `: ${r.comment}` : ""}</span><span className="text-brand-black/70">{when(r.created_at)}</span></li>))}
+        </div>
+        <aside className="flex flex-col gap-6 min-w-0">
+          <section className={box}><h2 className="text-xl mb-2">Notes</h2>
+            <Act action="customer_note" label="Save" tone="plain" fields={{ id: c.id }} done="Saved."><label className="font-body text-sm basis-full">Only staff see this<br /><textarea name="notes" defaultValue={c.notes ?? ""} maxLength={2000} className="w-full h-24 px-3 py-2 border border-brand-grey-dark bg-white" /></label></Act></section>
+          {list("Quotes", "No quote yet.", c.quotes.map((q) => <li key={q.id} className={line}><span><Link href={`/staff/quotes/${q.id}`} className="underline font-semibold">{q.number}</Link> <Badge s={q.status} /></span><span>{cad(q.total_cents)}</span></li>))}
+          {list("Requests", "No request yet.", c.leads.map((l) => <li key={l.id} className={line}><span className="min-w-0"><Link href={`/staff/leads/${l.id}`} className="underline font-semibold">{KIND[l.kind] ?? l.kind}</Link> <Badge s={l.status} />{l.message && <span className="block break-words">{l.message}</span>}</span><span className="text-brand-black/70">{when(l.created_at)}</span></li>))}
+        </aside>
+      </div>
+    </>
+  );
+}

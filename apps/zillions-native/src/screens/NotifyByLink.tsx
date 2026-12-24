@@ -1,11 +1,12 @@
 import { useEffect, useState } from 'react';
-import { Switch, Text, View } from 'react-native';
+import { Text, View } from 'react-native';
 import { hhmm } from '../api';
 import type { NotifyView } from '../shop-api';
 import { shop, useLoad } from '../shop-session';
-import { Loaded, useSend } from '../shop-ui';
-import { Button, Card, Field, H1, Note, P, Screen, success, useTheme } from '../ui';
-import { space } from '../theme';
+import { Choices, Loaded, useSend } from '../shop-ui';
+import { Toggle } from '../portal-ui';
+import { Button, Card, Field, H1, Note, P, Screen, success, Switch, useTheme } from '../ui';
+import { font, space, type } from '../theme';
 
 const CH: Record<string, string> = { email: 'Email', push: 'Phone alert', text: 'Text' };
 const CADENCE = [['instant', 'At once'], ['daily', 'One email a day'], ['weekly', 'One email a week (Monday)']] as const;
@@ -33,30 +34,21 @@ export function NotifyByLink({ token }: { token: string }) {
             <P>{WHO[p.audience] ?? 'Your choices'}</P>
             {p.topics.map((t) => (
               <View key={t.topic} style={{ gap: space.xs }}>
-                <Text style={{ fontSize: 16, fontWeight: '600', color: c.text }}>{t.label}</Text>
-                <Text style={{ fontSize: 13, color: c.text2 }}>{t.hint}{t.locked ? ' Always on: we must be able to reach you about this.' : ''}</Text>
-                <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: space.l }}>
+                <P bold>{t.label}</P>
+                <P quiet>{t.hint}{t.locked ? ' Always on: we must be able to reach you about this.' : ''}</P>
+                <View style={{ flexDirection: 'row', flexWrap: 'wrap', columnGap: space.l }}>
                   {t.channels.map((ch) => (
-                    <View key={ch} style={{ flexDirection: 'row', alignItems: 'center', gap: space.xs }}>
+                    <View key={ch} style={{ flexDirection: 'row', alignItems: 'center', gap: space.s, minHeight: 44 }}>
                       <Switch value={t.locked || t.on[ch] !== false} disabled={t.locked} onValueChange={() => flip(t.topic, ch)} accessibilityLabel={`${t.label} by ${(CH[ch] ?? ch).toLowerCase()}`} />
-                      <Text style={{ color: c.text2 }}>{CH[ch] ?? ch}</Text>
+                      <Text style={{ color: c.text, fontFamily: font.body, fontSize: type.body }}>{CH[ch] ?? ch}</Text>
                     </View>
                   ))}
                 </View>
               </View>
             ))}
-            <P>How often</P>
-            {CADENCE.map(([v, l]) => (
-              <View key={v} style={{ flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', gap: space.m }}>
-                <Text style={{ flex: 1, fontSize: 16, color: c.text }}>{l}</Text>
-                <Switch value={p.profile.cadence === v} onValueChange={() => setP({ ...p, profile: { ...p.profile, cadence: v } })} accessibilityLabel={l} />
-              </View>
-            ))}
+            <Choices label="How often" options={CADENCE.map(([value, label]) => ({ value, label }))} value={p.profile.cadence} onChange={(v) => setP({ ...p, profile: { ...p.profile, cadence: v } })} />
             <P quiet>A digest holds the emails you may switch off. Receipts, security notices and anything urgent still come at once.</P>
-            <View style={{ flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', gap: space.m }}>
-              <Text style={{ flex: 1, fontSize: 16, color: c.text }}>Quiet hours (Toronto time): no texts or phone alerts</Text>
-              <Switch value={p.profile.quiet_on} onValueChange={(v) => setP({ ...p, profile: { ...p.profile, quiet_on: v } })} accessibilityLabel="Quiet hours" />
-            </View>
+            <Toggle label="Quiet hours (Toronto time): no texts or phone alerts" value={p.profile.quiet_on} onChange={(v) => setP({ ...p, profile: { ...p.profile, quiet_on: v } })} />
             <Field label="From (HH:MM)" value={qf} onChangeText={setQf} maxLength={5} keyboardType="numbers-and-punctuation" />
             <Field label="Until (HH:MM)" value={qu} onChangeText={setQu} maxLength={5} keyboardType="numbers-and-punctuation" />
             <P quiet>What waits is sent when quiet hours end. A security notice is never held.</P>

@@ -5,6 +5,11 @@ import { call } from '../db';
 import { env } from '../env';
 import { airwallexOnly, orderIntent } from '../airwallex';
 import { CartProblem, checkoutProvider, priceCart, quoteCart, readBuyer, readCartLine, startCheckout } from '../checkout';
+import { decideCart, pricedItems, shareCart, sharedCart } from '../carts';
+import { orderDo } from '../order-help';
+import { sizesDo, type QuoteList } from '../sizes';
+import { orderLine, orderSteps, type Progress } from '@/lib/order-steps';
+import { trackingLink } from '@/lib/tracking';
 import { purchaseOrder } from '../fulfilment';
 import { makeLead } from '../leads';
 import { openRoles } from '../careers';
@@ -27,7 +32,7 @@ import { CATALOG_PAGE_SIZE, METHODS, PRODUCT_TYPES } from '@/lib/catalog-filters
 import { CLIPART, FONTS } from '@/lib/editor/assets';
 import { BUNDLE_PREFILLS, itemEstimate, LOCATIONS, PRODUCT_TYPES as QUOTE_TYPES } from '@/lib/quote-form';
 import { calculateLineItemPrice, calculateShipping, getExpectedDeliveryRange, getQtyNudge, getShippingStatus } from '@/lib/pricing/engine';
-import { decorationConfig, fromPriceCents, priceLine, withMarkup } from '@/lib/pricing/line';
+import { decorationConfig, fromPriceCents, priceLine } from '@/lib/pricing/line';
 import { PO_STATUS } from '@/features/shop/labels';
 import { isPoStep, PRODUCT_REF, payMode, readCatalogQuery, readToken, type TokenKind } from '@/features/mobile/commerce-contract';
 import { notifyFields, readNotify, type MobileAnswer } from '@/features/mobile/contract';
@@ -75,18 +80,18 @@ async function priceDesign(raw: Record<string, unknown>) {
   const { product } = loaded;
   if (!product.available_methods.includes(line.printMethod)) throw new CartProblem(`${product.name} is not offered with that print method.`);
   if (line.color && !product.variants.some((v) => v.color === line.color)) throw new CartProblem(`${product.name} is not available in ${line.color}.`);
-  const quantity = Math.max(1, Object.values(line.sizes).reduce((a, n) => a + n, 0));
+  const quantity = Object.values(line.sizes).reduce((a, n) => a + n, 0);
   const cfg = decorationConfig(product, line, quantity);
-  const b = withMarkup(calculateLineItemPrice(product.product_type, cfg, line.speedTier), 0);
+  const b = calculateLineItemPrice(product.product_type, cfg, line.speedTier);
   const p = priceLine(product, line);
-  const nudge = getQtyNudge(quantity, product.product_type, { ...cfg, quantity } as unknown as Parameters<typeof getQtyNudge>[2], line.speedTier);
+  const nudge = getQtyNudge(quantity, product.product_type, cfg, line.speedTier);
   const ship = getShippingStatus(b.subtotal);
   const [minDays, maxDays] = getExpectedDeliveryRange(line.speedTier);
   const free = (await siteData()).settings.shipping.free_threshold_cents;
   return {
     quantity: p.quantity, garment_unit_cents: p.garmentUnitCents, decoration_unit_cents: p.decorationUnitCents, unit_cents: p.unitCents, setup_cents: p.setupCents, line_total_cents: p.lineTotalCents,
     speed_multiplier: b.speedMultiplier,
-    nudge: nudge.nextTierQty && nudge.savingsPerUnit > 0 ? { next_qty: nudge.nextTierQty, more: nudge.nextTierQty - quantity, saves_per_piece_cents: dollarsToCents(nudge.savingsPerUnit) } : null,
+    nudge: nudge.nextTierQty && nudge.savingsPerUnit > 0 ? { next_qty: nudge.nextTierQty, more: nudge.nextTierQty - quantity, saves_per_piece_cents: dollarsToCents(nudge.savingsPerUnit), less_in_total_cents: dollarsToCents(nudge.lessInTotal) } : null,
     shipping: { free: ship.isFreeShipping, until_free_cents: dollarsToCents(ship.amountUntilFree), progress_pct: ship.progressPct, threshold_cents: free },
     delivery_days: [minDays, maxDays]
   };
@@ -95,7 +100,7 @@ async function priceDesign(raw: Record<string, unknown>) {
 const publicOrder = (o: Order) => ({ number: o.number, status: o.status, speed_tier: o.speed_tier, customer_name: o.customer_name, shipping_address: o.shipping_address, subtotal_cents: o.subtotal_cents,
   discount_cents: o.discount_cents, promo_code: o.promo_code, shipping_cents: o.shipping_cents, tax_cents: o.tax_cents, total_cents: o.total_cents, paid_cents: o.paid_cents, refunded_cents: o.refunded_cents,
   expected_from: o.expected_from, expected_to: o.expected_to, tracking: o.tracking, created_at: o.created_at,
-  items: o.items.map((i) => ({ id: i.id, product_name: i.product_name, color: i.color, sizes: i.sizes, quantity: i.quantity, print_method: i.print_method, locations: i.locations, line_total_cents: i.line_total_cents })) });
+  items: o.items.map((i) => ({ id: i.id, product_name: i.product_name, color: i.color, sizes: i.sizes, quantity: i.quantity, print_method: i.print_method, locations: i.locations, line_total_cents: i.line_total_cents, has_design: i.has_design, from_catalogue: !!i.product_id })) });
 
 async function orderOf(token: unknown): Promise<Order | null> {
   const t = tokenOf('order', token);
@@ -137,7 +142,7 @@ export const COMMERCE_HANDLERS: Record<string, Handler> = {
       const sub = cart.subtotalCents / 100;
       const ship = getShippingStatus(sub);
       return ok({ subtotal_cents: cart.subtotalCents, shipping_cents: dollarsToCents(calculateShipping(sub)), shipping: { free: ship.isFreeShipping, until_free_cents: dollarsToCents(ship.amountUntilFree), progress_pct: ship.progressPct },
-        lines: cart.items.map((i) => ({ product_name: i.product_name, color: i.color, sizes: i.sizes, quantity: i.quantity, print_method: i.print_method, locations: i.locations, specs: i.specs, unit_cents: i.unit_cents, setup_cents: i.setup_cents, line_total_cents: i.line_total_cents })) });
+        lines: cart.items.map((i) => ({ product_name: i.product_name, color: i.color, sizes: i.sizes, quantity: i.quantity, print_method: i.print_method, locations: i.locations, specs: i.specs, unit_cents: i.unit_cents, setup_cents: i.setup_cents, line_total_cents: i.line_total_cents })), offered: cart.offered });
     } catch (e) { if (e instanceof CartProblem) return fail('bad_request', e.message); throw e; }
   },
   'GET /shop/checkout': async () => {
@@ -148,7 +153,7 @@ export const COMMERCE_HANDLERS: Record<string, Handler> = {
   'POST /shop/totals': async ({ req }) => {
     const b = await readJson(req, 400_000);
     try {
-      const q = await quoteCart(b.items, text(b.province, 2).toUpperCase() || 'ON', text(b.promoCode, 20));
+      const q = await quoteCart(b.items, text(b.province, 2).toUpperCase() || 'ON', text(b.promoCode, 20), 0, text(b.email, 200));
       return ok({ totals: q.totals, promo: q.promo });
     } catch (e) { if (e instanceof CartProblem) return fail('bad_request', e.message); throw e; }
   },
@@ -168,11 +173,39 @@ export const COMMERCE_HANDLERS: Record<string, Handler> = {
     const t = order.token!;
     const provider = checkoutProvider();
     const mode = payMode(order, provider);
-    const inv = order.status === 'new' && provider !== 'fake' ? await call<Invoice | null>('order_invoice_by_token', t).catch(() => null) : null;
+    const inv = order.status === 'new' && provider !== 'fake' ? await call<Invoice | null>('order_pay_facts', t).catch(() => null) : null;
     const open = inv && inv.balance_cents > 0 ? inv : null;
     const steps = open ? eTransferSteps({ email: open.etransfer_email ?? '', reference: open.number, amountCents: open.balance_cents }) : null;
-    const proofs = await call<unknown[]>('order_proofs_public', t).catch(() => []);
-    return ok({ order: publicOrder(order), mode, etransfer: open ? { steps: steps?.steps ?? null, contact: open.contact ?? null, reference: open.number } : null, proofs, paid: mode === 'paid' });
+    const [proofs, p] = await Promise.all([call<unknown[]>('order_proofs_public', t).catch(() => []), call<Progress>('order_progress', t)]);
+    return ok({ order: publicOrder(order), mode, etransfer: open ? { steps: steps?.steps ?? null, contact: open.contact ?? null, reference: open.number, email: open.etransfer_email, amount_cents: open.balance_cents, sent: !!p.etransfer_sent_at, can_cancel: !p.from_quote && !p.etransfer_sent_at && open.paid_cents <= 0, part_paid: open.paid_cents > 0 } : null, proofs, paid: mode === 'paid',
+      lead: orderLine(p, mode === 'etransfer'), timeline: ['cancelled', 'refunded'].includes(order.status) ? [] : orderSteps(p, order), artwork_open: p.artwork_open, can_review: order.status === 'delivered' && !p.reviewed, tracking_url: trackingLink(order.tracking)?.url ?? null });
+  },
+  'POST /shop/order/do': async ({ req }) => {
+    const b = await readJson(req);
+    const r = await orderDo(text(b.do, 20), { ...b, token: b.t });
+    return r.ok ? ok({ message: r.message ?? '', items: r.items ?? null, left_out: r.left_out ?? 0 }) : fail('refused', r.message ?? 'That did not go through. Try again.', 422);
+  },
+  'POST /shop/sizes': async ({ req }) => {
+    const b = await readJson(req, 30_000);
+    try { const r = await sizesDo(text(b.do, 20), b); return r.ok ? ok(r) : fail('refused', r.message ?? 'That did not go through. Try again.', 422); }
+    catch (e) { if (e instanceof CartProblem) return fail('bad_request', e.message); throw e; }
+  },
+  'POST /shop/cart-link': async ({ req, me }) => {
+    try { const r = await shareCart(await readJson(req, 400_000), { customerId: me?.id }); return ok({ token: r.token, url: `${env.origin}/cart/shared/${r.token}` }); }
+    catch (e) { if (e instanceof CartProblem) return fail('bad_request', e.message); throw e; }
+  },
+  'GET /shop/cart-link': async ({ url }) => {
+    const c = await sharedCart(tokenOf('cart', url.searchParams.get('t')) ?? '');
+    // the app is the Zillions shop: a cart of a print shop's store opens on that store's own site
+    if (!c || c.tenant_id !== (await currentTenant())?.id) return gone('This cart');
+    const head = { owner_name: c.owner_name, note: c.note, status: c.status, decided_by: c.decided_by, decided_note: c.decided_note, created_at: c.created_at };
+    try { const q = await quoteCart(c.items, 'ON'); return ok({ ...head, items: pricedItems(c.items, q.cart), subtotal_cents: q.totals.subtotal_cents, shipping_cents: q.totals.shipping_cents, problem: null }); }
+    catch (e) { if (e instanceof CartProblem) return ok({ ...head, items: [], subtotal_cents: 0, shipping_cents: 0, problem: e.message }); throw e; }
+  },
+  'POST /shop/cart-link/decide': async ({ req }) => {
+    const b = await readJson(req);
+    const c = await decideCart({ ...b, token: b.t });
+    return ok({ status: c.status });
   },
   'POST /shop/order/card': async ({ req }) => {
     const b = await readJson(req);
@@ -182,10 +215,12 @@ export const COMMERCE_HANDLERS: Record<string, Handler> = {
     const a = checkoutProvider() === 'airwallex' ? airwallexOnly() : null;
     if (!a) return fail('refused', 'Card payments are paused. Pay by Interac e-Transfer.', 409);
     const i = await orderIntent(a, order).catch(() => null);
+    // paid already, or on its way: never ask for the money again
+    if (i?.status === 'succeeded' || i?.status === 'processing') return fail('in_hand', 'Your card payment is being checked. This page updates when it is done.', 409);
     const t = i?.clientSecret ? readDropInToken(i.clientSecret) : null;
     if (!i || !t) return fail('refused', 'The card form could not open. Pay by Interac e-Transfer.', 502);
     // exactly what the provider's native sheet needs: the payment, its client secret, the money. Nothing else.
-    return ok({ intent_id: t.intent, client_secret: t.secret, currency: t.currency.toUpperCase(), env: t.env, amount_cents: order.total_cents, country_code: 'CA' });
+    return ok({ intent_id: t.intent, client_secret: t.secret, currency: t.currency.toUpperCase(), env: t.env, amount_cents: i.amountCents, country_code: 'CA' });
   },
   'POST /shop/order/settle': async ({ req }) => {
     const b = await readJson(req);
@@ -219,7 +254,7 @@ export const COMMERCE_HANDLERS: Record<string, Handler> = {
     return ok({ rows: items.map((x) => {
       const r = (x && typeof x === 'object' ? x : {}) as Record<string, unknown>;
       const est = itemEstimate({ productType: text(r.productType, 40), quantity: Math.min(1_000_000, Math.max(1, Math.floor(num(r.quantity, 1)))), method: r.method as 'dtg', locations: Array.isArray(r.locations) ? (r.locations.slice(0, 8) as []) : [],
-        colorCount: num(r.colorCount, 1), stitchCount: num(r.stitchCount, 8000), printSize: 'large', speedTier: (['economy', 'standard', 'rush'].includes(String(r.speedTier)) ? r.speedTier : 'economy') as 'economy' });
+        colorCount: num(r.colorCount, 1), stitchCount: num(r.stitchCount, 8000), threadColors: num(r.threadColors, 1), printSize: 'large', speedTier: (['economy', 'standard', 'rush'].includes(String(r.speedTier)) ? r.speedTier : 'economy') as 'economy' });
       return est ? { low_cents: dollarsToCents(est.low), high_cents: dollarsToCents(est.high) } : null;
     }) });
   },
@@ -232,8 +267,8 @@ export const COMMERCE_HANDLERS: Record<string, Handler> = {
     const m = Array.isArray(r.body.missing) ? (r.body.missing as string[]) : [];
     return fail('bad_request', m.length ? missingText(m) : String(r.body.message ?? 'We could not send this. Try again in a minute.'), 422);
   },
-  'GET /careers': async () => {
-    const { roles, allRolesUrl, reachable } = await openRoles();
+  'GET /careers': async ({ url }) => {
+    const { roles, allRolesUrl, reachable } = await openRoles(url.searchParams.get('all') === '1');
     return ok({ roles, all_roles_url: allRolesUrl, reachable });
   },
   'POST /careers/apply': ({ req }) => careersApply(req),
@@ -260,8 +295,8 @@ export const COMMERCE_HANDLERS: Record<string, Handler> = {
     const t = tokenOf('quote', url.searchParams.get('t'));
     const q = t ? await call<unknown>('quote_by_token', t).catch(() => null) : null;
     if (!q) return gone('This quote');
-    const { tax } = await siteData();
-    return ok({ quote: q, provinces: tax.filter((x) => x.ships).map((x) => ({ code: x.province, name: x.name })) });
+    const [{ tax }, lists] = await Promise.all([siteData(), call<QuoteList[]>('size_lists_of_quote', t!)]);
+    return ok({ quote: q, lists, etransfer: checkoutProvider() === 'off', provinces: tax.filter((x) => x.ships).map((x) => ({ code: x.province, name: x.name })) });
   },
   'POST /quote-link/totals': async ({ req }) => {
     const b = await readJson(req);

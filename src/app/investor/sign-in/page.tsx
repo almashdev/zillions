@@ -1,5 +1,6 @@
 import '@almash/kit/learn/learn.css';
 import '@almash/kit/investor/investor.css';
+import '@/app/investor/brand.css';
 import { redirect } from 'next/navigation';
 import { InvestorSignIn } from '@almash/kit/investor/ui';
 import { BUSINESS, currentInvestor } from '@/server/investor';

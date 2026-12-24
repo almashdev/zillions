@@ -22,8 +22,8 @@ export default async function Visitors() {
           <thead><tr className="text-left bg-brand-grey"><th scope="col" className="p-3">Visitor</th><th scope="col" className="p-3">Looking at</th><th scope="col" className="p-3 text-right">Pages</th><th scope="col" className="p-3 text-right">Intent</th><th scope="col" className="p-3">Place</th><th scope="col" className="p-3">Came from</th><th scope="col" className="p-3">Last seen</th></tr></thead>
           <tbody>
             {rows.length === 0 && <tr><td colSpan={7} className="p-6 text-center">Nobody is on the site right now.</td></tr>}
-            {rows.map((v) => <tr key={v.visitor} className="border-t border-brand-grey-dark"><th scope="row" className="p-3 text-left font-mono">{v.visitor}</th><td className="p-3">{v.last_path}</td><td className="p-3 text-right">{v.pages}</td>
-              <td className={`p-3 text-right font-semibold ${v.score >= 15 ? "text-brand-red" : ""}`}>{v.score}</td><td className="p-3">{v.place ?? ""}</td><td className="p-3">{v.source ?? "Direct"}</td><td className="p-3">{when(v.last_at)}</td></tr>)}
+            {rows.map((v) => <tr key={v.visitor} className="border-t border-brand-grey-dark"><th data-l="Visitor" scope="row" className="p-3 text-left font-mono">{v.visitor}</th><td data-l="Looking at" className="p-3">{v.last_path}</td><td data-l="Pages" className="p-3 text-right">{v.pages}</td>
+              <td data-l="Intent" className={`p-3 text-right font-semibold ${v.score >= 15 ? "text-brand-red" : ""}`}>{v.score}</td><td data-l="Place" className="p-3">{v.place ?? ""}</td><td data-l="Came from" className="p-3">{v.source ?? "Direct"}</td><td data-l="Last seen" className="p-3">{when(v.last_at)}</td></tr>)}
           </tbody>
         </table>
       </div>

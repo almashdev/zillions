@@ -11,8 +11,8 @@ begin
     'shipping_address', '{"line1":"1 Bill St","city":"Ottawa","province":"ON","postal_code":"K1A 0B1"}'::jsonb));
   oid := (o ->> 'id')::uuid;
 
-  -- the invoice: none before payment, then the lines, the tax by name and a payment block that says it is paid
-  perform test.ok('an unpaid order has no invoice by its token', app.order_invoice_by_token(o ->> 'token') is null);
+  -- the invoice: what is owing before payment, then the lines, the tax by name and a payment block that says it is paid
+  perform test.eq('an unpaid order''s invoice shows the balance owing', (app.order_invoice_by_token(o ->> 'token') ->> 'balance_cents')::bigint, (o ->> 'total_cents')::bigint);
   perform app.stripe_event_apply(jsonb_build_object('id', 'evt_inv_1', 'type', 'checkout.session.completed', 'reference', oid, 'amount_cents', (o ->> 'total_cents')::bigint));
   inv := app.order_invoice_by_token((select token from zil.orders where id = oid));
   perform test.eq('the invoice totals the order', (inv ->> 'total_cents')::bigint, (o ->> 'total_cents')::bigint);

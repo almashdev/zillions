@@ -18,7 +18,7 @@ export default async function Blog() {
       <div className="max-w-4xl mx-auto px-4 sm:px-6 lg:px-8 py-10">
         <Crumbs trail={trail} />
         <h1 className="font-display text-5xl tracking-widest mb-4">Custom merch guides and news</h1>
-        <p className="font-body text-lg text-brand-black/80 mb-8">Notes from the Zillions production floor on decoration methods, artwork and ordering merch.</p>
+        <p className="font-body text-lg text-brand-black/80 mb-8">Notes from the Zillions team on decoration methods, artwork and ordering merch.</p>
         {posts.length === 0 ? (
           <p className="font-body border-l-4 border-brand-black bg-brand-grey px-4 py-3">New guides are on the way. Until then, start with <Link className="underline" href="/services">how the decoration methods compare</Link> or the <Link className="underline" href="/cost">price guides</Link>.</p>
         ) : (

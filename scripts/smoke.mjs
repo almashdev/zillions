@@ -160,7 +160,7 @@ try {
   const t1 = await tick('email_render'); const t2 = await tick('outbox');
   check('the tick renders and sends the queued emails', t1.ok && t2.ok, JSON.stringify([t1, t2]).slice(0, 300));
   const dash = (await (await get('/staff')).text()).replace(/<!-- -->/g, '');
-  check('the receipt left the outbox (nothing waiting)', /Email queue: 0 waiting, 0 failed/.test(dash), /Email queue:[^<]*/.exec(dash)?.[0]);
+  check('the receipt left the outbox (nothing waiting)', /Emails: 0 waiting, 0 failed/.test(dash), /Emails:[^<]*/.exec(dash)?.[0]);
 
   // ---- staff work: the lead, the alert after the set minutes, the order moves along the flow
   const leads = await (await get('/staff/leads')).text();
@@ -333,7 +333,7 @@ try {
     // ---- rewards: the Admin page and a customer's page
     check('the Rewards admin page opens', (await (await get('/admin/rewards')).text()).includes('Ways to earn'));
     // ---- the release 48 port: every new working page opens for an admin
-    for (const [path, text] of [['/staff/notifications', 'Save my choices'], ['/staff/listings', 'Write a draft'], ['/staff/social', 'Content calendar'], ['/staff/evidence', 'Evidence'],
+    for (const [path, text] of [['/staff/notifications', 'Save my choices'], ['/staff/listings', 'Write the set'], ['/staff/social', 'Content calendar'], ['/staff/evidence', 'Evidence'],
       ['/staff/disputes', 'Card disputes'], ['/staff/data-checks', 'Data checks'], ['/staff/work-chats', 'Work chats'], ['/staff/agreement', 'Staff agreement'], ['/admin/staff-access', 'Staff access'], ['/admin/terms', 'Publish an update']]) {
       const r = await get(path);
       check(`${path} opens for an admin`, r.status === 200 && (await r.text()).includes(text), String(r.status));
