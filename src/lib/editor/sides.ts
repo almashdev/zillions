@@ -2,8 +2,8 @@
 import type { CartSide } from "@/lib/cart/cartStore";
 import type { PrintLocation, ProductPrintArea } from "@/types/database";
 
-const ORDER: PrintLocation[] = ["front", "back", "left_chest", "right_chest", "left_sleeve", "right_sleeve", "hood", "under_brim"];
-/** The places of a product, front first. */
+const ORDER: PrintLocation[] = ["front", "left_chest", "right_chest", "back", "left_sleeve", "right_sleeve", "hood", "under_brim"];
+/** The places of a product, front first: a polo or a jacket with no full front opens on the chest, not on the back. */
 export const orderPlaces = (areas: ProductPrintArea[]): ProductPrintArea[] => [...areas].sort((a, b) => ORDER.indexOf(a.location) - ORDER.indexOf(b.location));
 /** The places that carry artwork, in that order: these are printed and priced, no other. */
 export const placesWithArt = (areas: ProductPrintArea[], art: Array<{ place: PrintLocation }>): PrintLocation[] => orderPlaces(areas).map((a) => a.location).filter((l) => art.some((x) => x.place === l));

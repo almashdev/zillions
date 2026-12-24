@@ -37,9 +37,9 @@ export function carrySizes(prev: Record<string, number>, variant?: Pick<Variant,
   (variant?.sizes ?? []).forEach((s) => { out[s] = prev[s] ?? 0; });
   return out;
 }
-const SIDE_ORDER = ['front', 'back', 'left_chest', 'right_chest', 'left_sleeve', 'right_sleeve', 'hood', 'under_brim'];
+const SIDE_ORDER = ['front', 'left_chest', 'right_chest', 'back', 'left_sleeve', 'right_sleeve', 'hood', 'under_brim'];
 const rank = (l: string) => { const i = SIDE_ORDER.indexOf(l); return i < 0 ? SIDE_ORDER.length : i; };
-/** The sides of a product, front first. */
+/** The sides of a product, front first: with no full front, the chest, not the back. */
 export const orderSides = <T extends { location: string }>(areas: T[]): T[] => [...areas].sort((x, y) => rank(x.location) - rank(y.location));
 /** The sides that carry artwork, in the same order: these are printed and priced, no other. */
 export const sidesWithArt = (areas: Array<{ location: string }>, layers: Array<{ side: string }>): string[] => orderSides(areas).map((a) => a.location).filter((l) => layers.some((x) => x.side === l));

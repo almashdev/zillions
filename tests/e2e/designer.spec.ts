@@ -51,6 +51,9 @@ test('text on the front and a picture on the back are priced, kept on their side
   await expect(stage(page).locator('svg')).toHaveAttribute('data-colour', /#1B2A4A/i);
   await side.getByRole('button', { name: 'Front' }).click();
   await expect.poll(() => painted(page)).toBeGreaterThan(200);
+  // the words were black on white: on navy they turn white
+  const brightest = () => stage(page).evaluate((el) => { const c = el.querySelector('canvas')!; const d = c.getContext('2d')!.getImageData(0, 0, c.width, c.height).data; let m = 0; for (let i = 0; i < d.length; i += 4) if (d[i + 3] === 255) m = Math.max(m, d[i + 1]!); return m; });
+  await expect.poll(brightest).toBeGreaterThan(240);
   await cart.click();
   await expect(page.getByText(/added to cart/i)).toBeVisible();
 

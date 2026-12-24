@@ -12,7 +12,7 @@ import "./fonts/fonts.css";
 // what the customer put on it. Every object knows the place it is printed on and stays on that place: another side hides it,
 // never removes it. All positions are the middle of an object, in the 500 units of the garment drawing, and say so (originX and
 // originY), so the default of the library can change without moving anyone's design.
-export interface ArtInfo { place: PrintLocation; kind: "image" | "file" | "text" | "clip"; url?: string; name?: string; line?: boolean }
+export interface ArtInfo { place: PrintLocation; kind: "image" | "file" | "text" | "clip"; url?: string; name?: string; line?: boolean; /** Painted in the ink that shows on the garment, until someone picks a colour. */ auto?: boolean }
 type Art = FabricObject & { art: ArtInfo };
 /** `picture` is what the browser draws: the address of an SVG or a photo on this page, not the stored file. */
 export type OnCanvas = ArtInfo & { picture?: string };
@@ -37,9 +37,9 @@ async function send(blob: Blob, name: string, kind: "design" | "render"): Promis
 }
 const toBlob = (el: HTMLCanvasElement) => new Promise<Blob>((ok, no) => el.toBlob((b) => (b ? ok(b) : no(new Error("The picture of your design could not be made."))), "image/png"));
 
-export function useDesigner(type: string, first: PrintLocation) {
+export function useDesigner(type: string, first: PrintLocation, ink: string) {
   const holder = useRef<HTMLDivElement>(null), canvas = useRef<Canvas | null>(null);
-  const history = useRef<string[]>([]), quiet = useRef(false), placeRef = useRef(first);
+  const history = useRef<string[]>([]), quiet = useRef(false), placeRef = useRef(first), inkRef = useRef(ink);
   const [place, setPlaceState] = useState<PrintLocation>(first);
   const [art, setArt] = useState<OnCanvas[]>([]);
   const [picked, setPicked] = useState<Picked | null>(null);
@@ -67,6 +67,12 @@ export function useDesigner(type: string, first: PrintLocation) {
     for (const o of objects()) { const on = sideOf(type, o.art.place) === sideOf(type, p); o.set({ visible: on, evented: on, selectable: on }); }
     c.requestRenderAll();
   }, [type]);
+  /** Black on a white shirt becomes white when the shirt turns black, unless the colour was picked by hand. */
+  const reink = useCallback(() => {
+    for (const o of objects()) if (o.art.auto) o.set(o.art.line ? { stroke: inkRef.current } : { fill: inkRef.current });
+    canvas.current?.requestRenderAll(); readPicked();
+  }, [readPicked]);
+  useEffect(() => { inkRef.current = ink; reink(); }, [ink, reink]);
   const setPlace = useCallback((p: PrintLocation) => {
     placeRef.current = p; setPlaceState(p); canvas.current?.discardActiveObject(); setPicked(null); showSide(p);
   }, [showSide]);
@@ -111,14 +117,15 @@ export function useDesigner(type: string, first: PrintLocation) {
     c.add(o); c.setActiveObject(o); c.requestRenderAll(); readPicked(); changed();
   }, [boxOf, changed, readPicked]);
 
-  const addText = useCallback(async (text: string, font: string, colour: string) => {
+  const addText = useCallback(async (text: string, font: string, colour: string | null) => {
     const { IText } = await import("fabric");
     await document.fonts.load(`36px ${fontStack(font)}`).catch(() => []);
-    await put(new IText(text, { fontSize: 36, fontFamily: fontStack(font), fontWeight: "bold", fill: colour, textAlign: "center" }), { kind: "text" }, 0.9, 1);
+    await put(new IText(text, { fontSize: 36, fontFamily: fontStack(font), fontWeight: "bold", fill: colour ?? inkRef.current, textAlign: "center" }), { kind: "text", auto: !colour }, 0.9, 1);
   }, [put]);
-  const addClip = useCallback(async (clip: Clip, colour: string) => {
+  const addClip = useCallback(async (clip: Clip, picked: string | null) => {
+    const colour = picked ?? inkRef.current;
     const { Path } = await import("fabric");
-    await put(new Path(clip.path, (clip.line ? { fill: "", stroke: colour, strokeWidth: 2, strokeLineCap: "round", strokeLineJoin: "round" } : { fill: colour, strokeWidth: 0 }) as Partial<PathProps>), { kind: "clip", ...(clip.line ? { line: true } : {}) }, 0.6);
+    await put(new Path(clip.path, (clip.line ? { fill: "", stroke: colour, strokeWidth: 2, strokeLineCap: "round", strokeLineJoin: "round" } : { fill: colour, strokeWidth: 0 }) as Partial<PathProps>), { kind: "clip", auto: !picked, ...(clip.line ? { line: true } : {}) }, 0.6);
   }, [put]);
   /** An uploaded file: its picture when a browser can draw it, else a card with its name. Either way the original is what is kept. */
   const addUpload = useCallback(async (file: File, url: string) => {
@@ -133,6 +140,7 @@ export function useDesigner(type: string, first: PrintLocation) {
     const o = active(); if (!o?.art) return;
     if (p.font) await document.fonts.load(`36px ${fontStack(p.font)}`).catch(() => []);
     o.set({ ...(p.text === undefined ? {} : { text: p.text }), ...(p.font ? { fontFamily: fontStack(p.font) } : {}), ...(p.colour ? (o.art.line ? { stroke: p.colour } : { fill: p.colour }) : {}) });
+    if (p.colour) o.art = { ...o.art, auto: false };
     o.setCoords(); canvas.current?.requestRenderAll(); readPicked(); changed();
   }, [changed, readPicked]);
   const remove = useCallback((url?: string) => {
@@ -154,8 +162,8 @@ export function useDesigner(type: string, first: PrintLocation) {
     quiet.current = true;
     history.current = history.current.slice(0, -1);
     try { await c.loadFromJSON(history.current.at(-1)!); } finally { quiet.current = false; }
-    setPicked(null); showSide(placeRef.current); changed(false);
-  }, [changed, showSide]);
+    reink(); setPicked(null); showSide(placeRef.current); changed(false);
+  }, [changed, reink, showSide]);
 
   // Delete, Backspace and Ctrl or Command Z work like in any drawing program, never while someone types
   useEffect(() => {

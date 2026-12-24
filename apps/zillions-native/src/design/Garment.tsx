@@ -15,7 +15,7 @@ export const Garment = memo(function Garment({ type, hex, side = 'front', label,
   const id = `g${useId().replace(/\W/g, '')}`;
   const shapes = draw(type, side, hex), b = box && sideOf(type, box) === side ? printBox(type, box) : null;
   return (
-    <Svg width="100%" height="100%" viewBox={`0 0 ${CANVAS} ${CANVAS}`} {...(label ? { accessible: true, accessibilityRole: 'image' as const, accessibilityLabel: label } : { accessible: false })}>
+    <Svg width="100%" height="100%" viewBox={`0 0 ${CANVAS} ${CANVAS}`} {...(label ? { accessible: true, accessibilityRole: 'image' as const, accessibilityLabel: label } : {})}>
       <Defs>
         {shapes.map(({ gradient: g }, i) => {
           if (!g) return null;

@@ -17,6 +17,7 @@ export interface Layer {
   scale: number; rot: number;    // 1 is the starting size; degrees
   uri?: string; ratio?: number;  // image: where it is and width / height
   text?: string; font?: string; color?: string; path?: string; line?: boolean;   // clip art made of strokes
+  auto?: boolean;                // painted in the ink that shows on the garment, until a colour is picked
 }
 const TEXT_PX = 36 / 500;        // the site's 36 px text on a 500 px canvas
 
