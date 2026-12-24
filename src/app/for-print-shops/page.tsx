@@ -82,8 +82,8 @@ export default function ForPrintShopsPage() {
             On Our Platform
           </h1>
           <p className="font-body text-white/60 max-w-xl mx-auto leading-relaxed">
-            Join the Zillions network: print jobs with the blanks sent to you, and
-            your own storefront with your own markup.
+            Join the Zillions network for paid jobs with the blanks delivered,
+            and a storefront of your own at your own prices.
           </p>
         </div>
       </section>

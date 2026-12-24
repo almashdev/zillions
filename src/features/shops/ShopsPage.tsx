@@ -30,11 +30,11 @@ function Shell({ children }: { children: React.ReactNode }) {
     <>
       <header className="bg-brand-black"><div className="max-w-5xl mx-auto px-4 sm:px-6 py-4"><Link href="/shops" aria-label="Print shops"><Image src={ZILLIONS_LOGO} alt="Zillions" width={160} height={40} className="h-9 w-auto object-contain" /></Link></div></header>
       <main>{children}</main>
-      <footer className="border-t border-brand-grey-dark mt-16"><ul className="max-w-5xl mx-auto px-4 sm:px-6 py-6 flex flex-wrap gap-x-6 gap-y-2 font-body text-sm"><li><Link href="/for-print-shops" className="hover:text-brand-red">Apply as a print shop</Link></li><li><Link href="/privacy" className="hover:text-brand-red">Privacy policy</Link></li><li><Link href="/terms" className="hover:text-brand-red">Terms of use</Link></li></ul></footer>
+      <footer className="border-t border-brand-grey-dark mt-16"><ul className="max-w-5xl mx-auto px-4 sm:px-6 py-6 flex flex-wrap gap-x-6 gap-y-2 font-body text-sm"><li><Link href="/for-print-shops" className="inline-flex min-h-11 items-center hover:text-brand-red">Apply as a print shop</Link></li><li><Link href="/privacy" className="inline-flex min-h-11 items-center hover:text-brand-red">Privacy policy</Link></li><li><Link href="/terms" className="inline-flex min-h-11 items-center hover:text-brand-red">Terms of use</Link></li></ul></footer>
     </>
   );
 }
-const chip = "inline-flex px-4 py-2 border border-brand-grey-dark font-body text-sm hover:border-brand-red";
+const chip = "inline-flex items-center px-4 min-h-11 border border-brand-grey-dark font-body text-sm hover:border-brand-red";
 
 export function ShopsPage({ parts }: { parts: string[] }) {
   const { page: d } = load(parts);

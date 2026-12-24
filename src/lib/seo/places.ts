@@ -5,6 +5,7 @@ import { readFileSync } from "node:fs";
 import { join } from "node:path";
 import { gunzipSync } from "node:zlib";
 import { places as ontario } from "@almash/kit/places";
+import { shipsToCountry } from "@/lib/ship-countries";
 
 export type PlaceKind = "country" | "region" | "city" | "neighbourhood";
 export interface Place {
@@ -12,8 +13,6 @@ export interface Place {
   regionCode: string; regionName: string; lat: number | null; lng: number | null; parent: string | null;
 }
 
-/** Countries Zillions ships to today (owner, Dec 5: the States too). Every other place says shipping is coming soon. */
-export const SHIPS_TO = new Set(["CA", "US"]);
 /** The largest US cities, indexed next to the 50 states and DC (name|state code). */
 const US_MAJOR = "New York City|NY,Los Angeles|CA,Chicago|IL,Houston|TX,Phoenix|AZ,Philadelphia|PA,San Antonio|TX,San Diego|CA,Dallas|TX,Jacksonville|FL,Austin|TX,Fort Worth|TX,San Jose|CA,Columbus|OH,Charlotte|NC,Indianapolis|IN,San Francisco|CA,Seattle|WA,Denver|CO,Washington D.C.|DC,Nashville|TN,Oklahoma City|OK,El Paso|TX,Boston|MA,Portland|OR,Las Vegas|NV,Detroit|MI,Memphis|TN,Louisville|KY,Baltimore|MD,Milwaukee|WI,Albuquerque|NM,Tucson|AZ,Fresno|CA,Sacramento|CA,Mesa|AZ,Kansas City|MO,Atlanta|GA,Omaha|NE,Colorado Springs|CO,Raleigh|NC,Miami|FL,Virginia Beach|VA,Oakland|CA,Minneapolis|MN,Tulsa|OK,Tampa|FL,Arlington|TX,New Orleans|LA,Wichita|KS,Cleveland|OH,Bakersfield|CA,Aurora|CO,Anaheim|CA,Honolulu|HI,Santa Ana|CA,Riverside|CA,Corpus Christi|TX,Henderson|NV,Stockton|CA,Saint Paul|MN,Cincinnati|OH,St. Louis|MO,Pittsburgh|PA,Greensboro|NC,Lincoln|NE,Anchorage|AK,Plano|TX,Orlando|FL,Irvine|CA,Newark|NJ,Durham|NC,Chula Vista|CA,Toledo|OH,Fort Wayne|IN,St. Petersburg|FL,Laredo|TX,Jersey City|NJ,Chandler|AZ,Madison|WI,Lubbock|TX,Scottsdale|AZ,Reno|NV,Buffalo|NY,Gilbert|AZ,Glendale|AZ,Winston-Salem|NC,Chesapeake|VA,Norfolk|VA,Fremont|CA,Garland|TX,Irving|TX,Hialeah|FL,Richmond|VA,Boise|ID,Spokane|WA,Baton Rouge|LA,Tacoma|WA,San Bernardino|CA,Rochester|NY,Salt Lake City|UT,Birmingham|AL,Providence|RI,Charleston|SC,Hartford|CT,Burlington|VT,Des Moines|IA,Little Rock|AR,Jackson|MS,Charleston|WV,Wilmington|DE,Manchester|NH,Portland|ME,Fargo|ND,Sioux Falls|SD,Billings|MT,Cheyenne|WY".split(",");
 
@@ -77,7 +76,9 @@ export function placeIndex(): PlaceIndex {
       if (p.lat === null || p.lng === null) return [];
       const [cy, cx] = [Math.floor(p.lat * 2), Math.floor(p.lng * 2)]; const found: Array<[number, Place]> = [];
       for (let dy = -1; dy <= 1; dy++) for (let dx = -1; dx <= 1; dx++) for (const q of grid.get(`${cy + dy},${cx + dx}`) ?? []) if (q !== p) found.push([(q.lat! - p.lat) ** 2 + ((q.lng! - p.lng) * Math.cos(p.lat * Math.PI / 180)) ** 2, q]);
-      return found.filter(([, q]) => idx.served.has(q.slug)).sort((a, b) => a[0] - b[0] || a[1].id - b[1].id).slice(0, n).map(([, q]) => q);
+      // a city and a neighbourhood can carry one name: each name is listed once, and never the place itself
+      const names = new Set([p.name]);
+      return found.filter(([, q]) => idx.served.has(q.slug)).sort((a, b) => a[0] - b[0] || a[1].id - b[1].id).filter(([, q]) => !names.has(q.name) && !!names.add(q.name)).slice(0, n).map(([, q]) => q);
     },
     around(p, n = 12) {
       if (p.lat === null || p.lng === null) return [];
@@ -107,4 +108,9 @@ export function retiredTo(slug: string): string | null {
 }
 /** The label of a place in running text: "Toronto, Ontario", "Ontario, Canada", "Canada". */
 export const placeLabel = (p: Place) => (p.kind === "country" ? p.name : p.kind === "region" ? `${p.name}, ${p.country}` : `${p.name}, ${p.regionName || p.country}`);
-export const shipsTo = (p: Place) => SHIPS_TO.has(p.cc);
+/** True when the checkout ships to the country of a place (the shipping setting). Every other place says so and is not indexed. */
+/** The checkout takes this address today (the shipping.countries setting). */
+export const shipsTo = (p: Place) => shipsToCountry(p.cc);
+/** The countries Zillions sells to (owner, Dec 5): their pages are indexed. Where the checkout does not take the address yet, the page says so and asks for a quote request. */
+export const SELLS_TO = new Set(["CA", "US"]);
+export const closedNote = (p: Place) => (SELLS_TO.has(p.cc) ? `Our online checkout takes Canadian addresses only today. For an order to ${p.name}, send a quote request and a person replies.` : `We do not ship to ${p.country} yet. Shipping there is coming soon.`);

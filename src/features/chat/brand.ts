@@ -30,14 +30,14 @@ export const estimateTool: ChatTool = {
 
 export const zillionsChat: BrandChat = {
   brand: 'Zillions',
-  about: 'the assistant in the live chat of zillions.ink, a custom merch production house in Toronto that screen prints, embroiders, and prints DTF and DTG on T-shirts, hoodies, hats, totes and more, and ships across Canada.',
+  about: 'the assistant in the live chat of zillions.ink, a custom merch company in Ontario, Canada that screen prints, embroiders, and prints DTF and DTG on T-shirts, hoodies, hats, totes and more, and ships across Canada.',
   facts() {
     const ship = shippingFacts();
     const speeds = speedDays().map((s) => `${s.label}: ${s.days[0]} to ${s.days[1]} business days`).join('; ');
     return [
       `Products: ${PRODUCT_TYPES.map((p) => p.plural).join(', ')}.`,
       `Methods: ${METHODS.map((m) => METHOD_LABEL[m]).join(', ')}.`,
-      `Shipping in Canada is ${money(ship.flat)} flat per order and free from ${money(ship.freeFrom)}. Production time by speed: ${speeds}.`,
+      `Shipping in Canada is ${money(ship.flat)} flat per order and free from ${money(ship.freeFrom)}. Expected delivery, counted from the day of the order: ${speeds}.`,
       'There is no minimum order. A digital proof is sent before anything is printed, and the order is printed after the customer approves it.',
       'Cancelling is free until the proof is approved. A misprint or damage on our side is reprinted or refunded when reported within 14 days with a photo.',
       'Payment is in Canadian dollars. Prices come from the estimate tool; a person confirms a quote within one business day.',
