@@ -7,16 +7,18 @@ export interface Progress { status: string; updated_at: string; placed_at: strin
 export interface Step { key: string; title: string; text: string; state: 'done' | 'now' | 'later' }
 
 export function orderSteps(p: Progress, o: { expected_from: string | null; expected_to: string | null; tracking: string | null }): Step[] {
-  const paid = !!p.paid_at, made = !!p.production_at || !!p.shipped_at || !!p.delivered_at, shipped = !!p.shipped_at || !!p.delivered_at;
+  // the status is what counts; a time that was never recorded only leaves its date out
+  const at0 = ['new', 'paid', 'in_production', 'shipped', 'delivered'].indexOf(p.status);
+  const paid = at0 >= 1, made = at0 >= 2, shipped = at0 >= 3, delivered = at0 >= 4;
   const proof = p.proof, approved = proof?.status === 'approved';
   const all: Array<{ key: string; title: string; done: boolean; text: string }> = [
     { key: 'placed', title: 'Order placed', done: true, text: dayClock(p.placed_at) },
-    { key: 'paid', title: 'Payment', done: paid, text: p.paid_at ? `Received ${dayClock(p.paid_at)}` : p.etransfer_sent_at ? `You told us it was sent (${dayClock(p.etransfer_sent_at)}). We are looking for it.` : 'We start as soon as your payment arrives.' },
+    { key: 'paid', title: 'Payment', done: paid, text: p.paid_at ? `Received ${dayClock(p.paid_at)}` : paid ? 'Received' : p.etransfer_sent_at ? `You told us it was sent (${dayClock(p.etransfer_sent_at)}). We are looking for it.` : 'We start as soon as your payment arrives.' },
     { key: 'proof', title: 'Artwork proof', done: approved || made, text: approved ? `You approved proof ${proof.version}${proof.decided_at ? ` ${dayClock(proof.decided_at)}` : ''}` : made ? 'Done' : proof?.status === 'sent' ? `Proof ${proof.version} is ready. Look at it below and approve it.`
       : proof?.status === 'changes' ? 'You asked for changes. We are making a new proof.' : 'We email you a proof to approve before we print.' },
-    { key: 'made', title: 'In production', done: shipped, text: p.production_at ? `Started ${dayClock(p.production_at)}` : shipped ? 'Done' : 'We print once you approve the proof.' },
+    { key: 'made', title: 'In production', done: shipped, text: p.production_at ? `Started ${dayClock(p.production_at)}` : shipped ? 'Done' : made ? 'We are making it now.' : 'We print once you approve the proof.' },
     { key: 'shipped', title: 'Shipped', done: shipped, text: p.shipped_at ? dayClock(p.shipped_at) : shipped ? 'Done' : 'We email you the tracking number.' },
-    { key: 'delivered', title: 'Delivered', done: !!p.delivered_at, text: p.delivered_at ? dayClock(p.delivered_at) : paid && o.expected_to ? `Expected ${longDay(o.expected_from ?? o.expected_to)} to ${longDay(o.expected_to)}` : 'The dates are set once the order is paid.' }
+    { key: 'delivered', title: 'Delivered', done: delivered, text: p.delivered_at ? dayClock(p.delivered_at) : delivered ? 'Done' : paid && o.expected_to ? `Expected ${longDay(o.expected_from ?? o.expected_to)} to ${longDay(o.expected_to)}` : 'The dates are set once the order is paid.' }
   ];
   const at = all.findIndex((s) => !s.done);
   return all.map((s, i) => ({ key: s.key, title: s.title, text: s.text, state: s.done ? 'done' : i === at ? 'now' : 'later' }));

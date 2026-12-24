@@ -80,7 +80,7 @@ export default function CartPage() {
                       {item.color} •{" "}
                       {item.printMethod.replace("_", " ").toUpperCase()} •{" "}
                       {item.locations.map((l) => l.replaceAll("_", " ")).join(", ")}
-                      {item.specs.color_count && ` • ${item.specs.color_count} colors`}
+                      {item.specs.color_count && ` • ${item.specs.color_count} ${item.specs.color_count === 1 ? "colour" : "colours"}`}
                       {item.specs.stitch_count && ` • ${(item.specs.stitch_count / 1000).toFixed(0)}k stitches`}
                     </p>
                     {/* Size breakdown */}

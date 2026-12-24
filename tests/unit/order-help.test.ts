@@ -15,6 +15,7 @@ describe("the order timeline", () => {
     expect(state(p({ status: "paid", paid_at: T }))).toEqual(["done", "done", "now", "later", "later", "later"]);
     expect(state(p({ status: "in_production", paid_at: T, proof: { version: 1, status: "approved", sent_at: T, decided_at: T }, production_at: T }))).toEqual(["done", "done", "done", "now", "later", "later"]);
     expect(state(p({ status: "delivered", paid_at: T, production_at: T, shipped_at: T, delivered_at: T }))).toEqual(Array(6).fill("done"));
+    expect(state(p({ status: "delivered" }))).toEqual(Array(6).fill("done"));   // an order moved on with no times recorded
   });
   test("no delivery date is shown before the order is paid", () => {
     expect(orderSteps(p(), none).at(-1)!.text).not.toMatch(/December/);

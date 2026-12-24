@@ -13,7 +13,7 @@ import { accountDeletion } from "@/server/account-actions";
 export function generateMetadata(): Promise<Metadata> { return forStore(privateMeta("Your updates")); }
 
 /** What the link of an update opens, in words. */
-const openWords = (link: string) => link.startsWith("/q/") ? "Open the quote" : link.startsWith("/cart/") ? "Open the cart" : link.startsWith("/account/rewards") ? "Open your rewards" : /^\/(order|review)\/|^\/account\/orders\/./.test(link) ? "Open the order" : "Open";
+const openWords = (link: string) => link.startsWith("/q/") ? "Open the quote" : link.startsWith("/cart/") ? "Open the cart" : link.startsWith("/account/rewards") ? "Open your rewards" : /^\/(order|review)\/|^\/account\/orders\/./.test(link) ? "Open the order" : link.startsWith("/account/orders") ? "Open your orders" : "Open";
 
 interface Notices { unread: number; deletion_requested_at: string | null; rows: Array<{ id: string; title: string; body: string; link: string; urgent: boolean; at: string; read: boolean }> }
 // Every update we emailed the customer, newest first: the same news, kept in the account. Opening the page marks them read.
