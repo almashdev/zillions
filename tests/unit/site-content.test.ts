@@ -12,7 +12,7 @@ import { LOCATIONS } from "@/lib/seo/methods";
 import { placeIndex } from "@/lib/seo/places";
 import { PRODUCT_TYPES } from "@/lib/site-seo";
 import { retiredPath } from "@/lib/seo/routes";
-import { viewOf } from "@/features/seo/Art";
+import { printBox, sideOf } from "@/lib/garments";
 
 const ROOT = join(__dirname, "../..");
 const files = (dir: string): string[] => readdirSync(join(ROOT, dir), { withFileTypes: true }).flatMap((e) => (e.isDirectory() ? files(`${dir}/${e.name}`) : /\.tsx?$/.test(e.name) && !/\.test\./.test(e.name) ? [`${dir}/${e.name}`] : []));
@@ -98,9 +98,9 @@ describe("quote links and places", () => {
     for (const p of idx.core.slice(0, 200)) { const names = idx.nearby(p).map((n) => n.name); expect(new Set(names).size, p.slug).toBe(names.length); expect(names).not.toContain(p.name); }
   });
   test("every placement has a drawing on the right side of the garment, and no method is left without a place", () => {
-    expect(viewOf("back")).toBe("back"); expect(viewOf("hat-side")).toBe("side"); expect(viewOf("left-chest")).toBe("front");
+    expect(sideOf("t-shirt", "back")).toBe("back"); expect(sideOf("hat-dad", "hat-side")).toBe("left"); expect(sideOf("t-shirt", "left-chest")).toBe("front");
     for (const m of ["screen-printing", "embroidery", "dtf", "dtg", "vinyl", "heat-press", "sublimation", "patches"]) expect(LOCATIONS.some((l) => l.suits.includes(m)), m).toBe(true);
-    const art = read("src/features/seo/Art.tsx"); for (const l of LOCATIONS) expect(art.includes(`"${l.slug}"`) || new RegExp(`\\b${l.slug}: \\{`).test(art), l.slug).toBe(true);
+    for (const l of LOCATIONS) expect(PRODUCT_TYPES.some((p) => printBox(p.type, l.slug)), l.slug).toBe(true);
   });
 });
 
