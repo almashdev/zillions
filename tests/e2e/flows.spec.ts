@@ -9,14 +9,17 @@ test('the price on the home page is the price in the designer', async ({ page })
   await decided(page);
   await page.goto('/');
   await checkPage(page, 'home');
-  const live = page.getByTestId('live-price');
-  await live.getByRole('button', { name: 'Hoodie', exact: true }).click();
-  await live.getByRole('button', { name: '100', exact: true }).click();
-  const total = await live.getByTestId('live-total').innerText();
-  expect(total).toMatch(/^\$\d/);
-  await live.getByTestId('live-design').click();
-  await expect(page).toHaveURL(/\/product\/.*qty=100/);
-  await expect(page.getByRole('button', { name: `Add to Cart (${total})` }).first()).toBeVisible();
+  for (const product of ['T-shirt', 'Hoodie', 'Crewneck', 'Hat', 'Tote bag']) {
+    if (!page.url().endsWith('/')) await page.goto('/');
+    const live = page.getByTestId('live-price');
+    await live.getByRole('button', { name: product, exact: true }).click();
+    await live.getByRole('button', { name: '100', exact: true }).click();
+    const total = await live.getByTestId('live-total').innerText();
+    expect(total).toMatch(/^\$\d/);
+    await live.getByTestId('live-design').click();
+    await expect(page).toHaveURL(/\/product\/.*qty=100/);
+    await expect(page.getByRole('button', { name: `Add to Cart (${total})` }).first(), product).toBeVisible();
+  }
 });
 
 test('a visitor wins a game and gets the code, once a day', async ({ page }) => {

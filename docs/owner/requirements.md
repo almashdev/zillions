@@ -310,7 +310,7 @@ Each item: ID (REQ-###), Status, Proof, Test, Asked, Owner (his words, or record
 
 ### Better home hero, games and animations (platform REQ-069)
 - Status: in progress
-- Proof: src/app/page.tsx and globals.css (hero artwork, ticker; the hotlinked Pexels photo removed), packages/kit/src/fx
+- Proof: src/app/page.tsx, src/features/home/LivePrice.tsx (choose a product, a colour and a quantity: the picture and the price change, and the designer opens at that price), packages/kit/src/fx; the game waits for the cookie choice, whose bar covered its buttons (src/features/games/GamePopup.tsx)
 - Test: this repo's suite (unit, e2e, Lighthouse where it runs) and the phone and desktop screenshots in the project thread
 - Asked: Dec 5 14:27
 - Owner: "The hero's on each Almash brand can be more interesting and better laid out and the games can be better built and so can the animations"
@@ -398,8 +398,8 @@ REQ-028 addendum, Dec 5 15:49 and 15:49 Toronto. Owner: "How is it that few when
 
 ### REQ-035 Zillions finished: website, portals and app, tested on every screen
 - Status: in progress
-- Proof: release 1 (migrations 0094 to 0103): how to pay by e-Transfer shows and can be recorded, order timeline, size lists, shared carts, staff desks, price tools, app screens. docs/security/audit-2026-12.md
-- Test: db/tests/50 to 52, 93, 94, 97, 98, 99_product_search; tests/e2e; scripts/e2e.sh runs the overflow, overlap and width checks
+- Proof: release 1 (migrations 0094 to 0103): how to pay by e-Transfer shows and can be recorded, order timeline, size lists, shared carts, staff desks, price tools, app screens. docs/security/audit-2026-12.md. Migration 0104: updates without gaps, supplier photos from our own address. All 110 emails looked at on a phone and corrected; guides fold and have a search; game, chat, supplier order and investor signing walked to the end
+- Test: db/tests/50 to 52, 93, 94, 97, 98, 99_product_search; tests/unit/emails.test.ts (no email with a gap); tests/e2e, flows.spec.ts for home to designer, game, chat, guide search; scripts/e2e.sh runs the overflow, overlap and width checks
 - Asked: Dec 24 2026 (owner)
 - Owner: "Brainstorm as many things that would make any of the builds better, and do very thorough testing on every single build, and then implement it. And do all of the ideas that I've previously noted, implement them all right now." / "It should be the best version of itself, not just an MVP, and they should all be 100% tested, pen tested as well, and very thoroughly audited in terms of every single button, click, everything working, no text overlapping, just looking like they're 100% complete, and everything functioning."
 - Rule: every screen of the site, the portals and the app is looked at on a phone and a computer, every main flow is walked to its end, and every button works. Nothing is done until it is seen working on the live site and app.

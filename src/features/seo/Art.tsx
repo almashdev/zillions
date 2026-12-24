@@ -3,7 +3,7 @@
 import { PRODUCT_TYPES } from "@/lib/site-seo";
 import { locationBySlug } from "@/lib/seo/methods";
 import { printBox, sideOf, usualPlace } from "@/lib/garments";
-import { GarmentPicture } from "@/features/garment/GarmentPicture";
+import { GarmentFile } from "@/features/garment/GarmentPicture";
 
 export interface ArtProps { product: string; placement?: string; method?: string }
 
@@ -16,12 +16,12 @@ export function Art({ product, placement: place, method, className, small }: Art
   const stitched = method === "embroidery";
   return (
     <div className={className}>
-      <GarmentPicture type={product} colour="#FFFFFF" side={side} label={small ? undefined : label} className="block h-auto w-full">
+      <GarmentFile type={product} colour="#FFFFFF" side={side} label={small ? undefined : label}>
         {b ? <g transform={b.turn ? `rotate(${b.turn} ${b.x + b.w / 2} ${b.y + b.h / 2})` : undefined}>
           <rect x={b.x} y={b.y} width={b.w} height={b.h} rx="4" fill="#cc0000" fillOpacity={stitched ? 0.2 : 0.85} stroke="#cc0000" strokeWidth="4" strokeDasharray={stitched ? "8 5" : undefined} />
           {stitched ? Array.from({ length: Math.floor(b.w / 9) }, (_, i) => <line key={i} x1={b.x + 4 + i * 9} x2={b.x + 9 + i * 9} y1={b.y + b.h - 5} y2={b.y + 5} stroke="#cc0000" strokeWidth="3" />) : null}
         </g> : null}
-      </GarmentPicture>
+      </GarmentFile>
     </div>
   );
 }

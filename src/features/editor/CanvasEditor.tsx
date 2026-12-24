@@ -9,7 +9,7 @@ import {
   getShippingStatus,
   getExpectedDeliveryRange,
 } from "@/lib/pricing/engine";
-import { decorationConfig, DESIGN_START, withMarkup } from "@/lib/pricing/line";
+import { decorationConfig, DESIGN_START, startSize, withMarkup } from "@/lib/pricing/line";
 import { useTenant } from "@/features/providers/TenantProvider";
 import { inkOn, orderPlaces, placesWithArt } from "@/lib/editor/sides";
 import { printBox, sideOf } from "@/lib/garments";
@@ -68,7 +68,7 @@ export function CanvasEditor({ product, printAreas, tenantPricing, start }: Canv
   const [colorCount, setColorCount] = useState<number>(DESIGN_START.colorCount);
   const [stitchCount, setStitchCount] = useState<number>(DESIGN_START.stitchCount);
   const [threadColors, setThreadColors] = useState<number>(DESIGN_START.threadColors);
-  const [printSize, setPrintSize] = useState<PrintSize>(DESIGN_START.printSize);
+  const [printSize, setPrintSize] = useState<PrintSize>(startSize(printMethod));
 
   // Auto-adjust stitch count when print size changes in embroidery mode
   const STITCH_BY_SIZE: Partial<Record<PrintSize, number>> = {

@@ -19,6 +19,8 @@ export interface PricedLine { quantity: number; garmentUnitCents: number; decora
 
 /** What the designer opens with. The home page's live price is for the same choices, so the two figures are one. */
 export const DESIGN_START = { printSize: "large", colorCount: 1, stitchCount: 8000, threadColors: 2, speedTier: "economy" } as const satisfies Partial<LineInput>;
+/** The opening size: stitching opens at the medium logo its 8,000 stitches are for, a print at the large one. */
+export const startSize = (method: string) => (method === "embroidery" ? "medium" : DESIGN_START.printSize);
 
 const cents = (dollars: number) => Math.round(dollars * 100);
 

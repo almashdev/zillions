@@ -1,5 +1,5 @@
-import { CANVAS, printBox, sideOf } from "@/lib/garments";
-import { GarmentPicture } from "./GarmentPicture";
+import { printBox, sideOf } from "@/lib/garments";
+import { GarmentFile, GarmentPicture } from "./GarmentPicture";
 
 // A garment with a stand-in for the customer's logo in the place it is printed.
 interface Props { type: string; colour: string; place?: string; ink?: string; stitched?: boolean; blank?: boolean; className?: string; label?: string;
@@ -26,11 +26,5 @@ function Logo({ type, place, ink, stitched }: { type: string; place: string; ink
 export function PrintedGarment({ type, colour, place = "front", ink = "#FFFFFF", stitched = false, blank = false, live = false, eager = false, className = "", label }: Props) {
   const side = blank ? "front" : sideOf(type, place), logo = blank ? null : <Logo type={type} place={place} ink={ink} stitched={stitched} />;
   if (live) return <GarmentPicture type={type} colour={colour} side={side} className={`block h-full w-full ${className}`} label={label}>{logo}</GarmentPicture>;
-  return (
-    <span className={`relative block aspect-square w-full ${className}`} {...(label ? { role: "img", "aria-label": label } : { "aria-hidden": true })}>
-      {/* eslint-disable-next-line @next/next/no-img-element -- our own drawing, already the right size */}
-      <img src={`/garment/${type}.${side}.${colour.slice(1).toLowerCase()}.svg`} alt="" width={CANVAS} height={CANVAS} loading={eager ? "eager" : "lazy"} fetchPriority={eager ? "high" : undefined} decoding="async" className="absolute inset-0 h-full w-full" />
-      <svg viewBox={`0 0 ${CANVAS} ${CANVAS}`} className="absolute inset-0 h-full w-full" focusable="false">{logo}</svg>
-    </span>
-  );
+  return <GarmentFile type={type} colour={colour} side={side} eager={eager} className={className} label={label}>{logo}</GarmentFile>;
 }

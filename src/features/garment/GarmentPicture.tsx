@@ -41,3 +41,15 @@ export function GarmentPicture({ type, colour, side = "front", artwork, label, c
     </svg>
   );
 }
+
+/** The same picture as a file (/garment), for a page with many: the browser loads each drawing once, when it comes near the
+ *  screen, and the page itself stays small. More to draw goes on top, in canvas units. */
+export function GarmentFile({ type, colour, side = "front", label, className = "", eager = false, children }: Omit<Props, "artwork"> & { eager?: boolean }) {
+  return (
+    <span className={`relative block aspect-square w-full ${className}`} data-garment={type} data-side={side} data-colour={colour} {...(label ? { role: "img", "aria-label": label } : { "aria-hidden": true })}>
+      {/* eslint-disable-next-line @next/next/no-img-element -- our own drawing, already the right size */}
+      <img src={`/garment/${type}.${side}.${colour.slice(1).toLowerCase()}.svg`} alt="" width={CANVAS} height={CANVAS} loading={eager ? "eager" : "lazy"} fetchPriority={eager ? "high" : undefined} decoding="async" className="absolute inset-0 h-full w-full" />
+      {children ? <svg viewBox={`0 0 ${CANVAS} ${CANVAS}`} className="absolute inset-0 h-full w-full" focusable="false">{children}</svg> : null}
+    </span>
+  );
+}

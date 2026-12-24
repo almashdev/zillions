@@ -1,6 +1,6 @@
 import Link from "next/link";
 import { CurrencyPrice } from "@/features/ui/CurrencyPrice";
-import { GarmentPicture } from "@/features/garment/GarmentPicture";
+import { GarmentFile } from "@/features/garment/GarmentPicture";
 import type { Product } from "@/types/database";
 
 interface ProductCardProps {
@@ -15,8 +15,8 @@ export function ProductCard({ product }: ProductCardProps) {
     >
       {/* Image */}
       <div className="relative aspect-square bg-brand-grey overflow-hidden">
-        <div className="h-full w-full p-2 pb-7 transition-transform duration-300 group-hover:scale-105">
-          <GarmentPicture type={product.product_type} colour={product.variants[0]?.color_hex ?? "#F2F2F2"} />
+        <div className="h-full w-full px-5 pt-2 pb-8 transition-transform duration-300 group-hover:scale-105">
+          <GarmentFile type={product.product_type} colour={product.variants[0]?.color_hex ?? "#F2F2F2"} />
         </div>
 
         {/* Color dots */}

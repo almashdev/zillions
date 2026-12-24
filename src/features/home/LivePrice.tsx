@@ -8,7 +8,7 @@ import { PrintedGarment } from "@/features/garment/PrintedGarment";
 import { useCurrency } from "@/lib/currency/context";
 import { inkOn } from "@/lib/ink";
 import { getExpectedDeliveryRange } from "@/lib/pricing/engine";
-import { DESIGN_START, priceLine } from "@/lib/pricing/line";
+import { DESIGN_START, priceLine, startSize } from "@/lib/pricing/line";
 import { METHOD_LABEL, PRODUCT_TYPES } from "@/lib/site-seo";
 import type { PrintMethod, ProductType } from "@/types/database";
 
@@ -31,7 +31,7 @@ export function LivePrice({ products, children }: { products: HomeProduct[]; chi
   const p = list.find((x) => x.type === type) ?? list[0];
   const method = p ? usual(p) : "screen_print";
   const at = useMemo(() => (q: number) => {
-    const l = priceLine({ product_type: p?.type ?? "t-shirt", variants: (p?.colours ?? []).map((c) => ({ ...c, sizes: [], images: [] })) }, { ...DESIGN_START, color: colour, sizes: { M: q }, printMethod: method, locations: ["front"] }, markup);
+    const l = priceLine({ product_type: p?.type ?? "t-shirt", variants: (p?.colours ?? []).map((c) => ({ ...c, sizes: [], images: [] })) }, { ...DESIGN_START, printSize: startSize(method), color: colour, sizes: { M: q }, printMethod: method, locations: ["front"] }, markup);
     return { each: l.lineTotalCents / q / 100, total: l.lineTotalCents / 100 };
   }, [p, colour, method, markup]);
   if (!p) return <div className="max-w-3xl">{children}</div>;

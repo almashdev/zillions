@@ -108,5 +108,5 @@ test('the catalogue shows the garment of every product in its colour', async ({ 
   await page.goto('/catalog');
   const cards = page.locator('main a[href^="/product/"]'), n = await cards.count();
   expect(n).toBeGreaterThan(5);
-  await expect(page.locator('main a[href^="/product/"] svg[data-garment]')).toHaveCount(n);
+  await expect(page.locator('main a[href^="/product/"] [data-garment]')).toHaveCount(n);
 });
