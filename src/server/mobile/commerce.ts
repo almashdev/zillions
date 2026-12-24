@@ -38,6 +38,8 @@ import { isPoStep, PRODUCT_REF, payMode, readCatalogQuery, readToken, type Token
 import { notifyFields, readNotify, type MobileAnswer } from '@/features/mobile/contract';
 import type { Handler } from './portals';
 import type { Invoice } from '@/lib/invoice';
+import { CANVAS, printBox } from '@/lib/garments';
+import { linePicture } from '@/lib/editor/sides';
 import type { Order, Product, ProductPrintArea } from '@/types/database';
 
 // The shop half of the native app's API (contract: src/features/mobile/commerce-contract.ts). Every handler calls the
@@ -66,6 +68,8 @@ const START = { ok: true, message: '' };
 const dollarsToCents = (d: number) => Math.round(d * 100);
 const missingText = (m: string[]) => `Before you send, please add: ${m.join(', ')}.`;
 
+/** The print box of our garment drawing as shares of the picture: the app lays artwork out on the same drawing as the site. */
+const onDrawing = (a: ProductPrintArea): ProductPrintArea => { const b = printBox(a.product_type, a.location), pct = (n: number) => (n / CANVAS) * 100; return b ? { ...a, canvas_x_pct: pct(b.x), canvas_y_pct: pct(b.y), canvas_width_pct: pct(b.w), canvas_height_pct: pct(b.h) } : a; };
 const card = (p: Product) => ({ id: p.id, slug: p.slug, name: p.name, brand: p.brand, product_type: p.product_type, base_price_cents: dollarsToCents(p.base_price), methods: p.available_methods,
   colors: p.variants.map((v) => ({ color: v.color, hex: v.color_hex })), image: abs(p.variants[0]?.images?.[0]) });
 
@@ -100,7 +104,7 @@ async function priceDesign(raw: Record<string, unknown>) {
 const publicOrder = (o: Order) => ({ number: o.number, status: o.status, speed_tier: o.speed_tier, customer_name: o.customer_name, shipping_address: o.shipping_address, subtotal_cents: o.subtotal_cents,
   discount_cents: o.discount_cents, promo_code: o.promo_code, shipping_cents: o.shipping_cents, tax_cents: o.tax_cents, total_cents: o.total_cents, paid_cents: o.paid_cents, refunded_cents: o.refunded_cents,
   expected_from: o.expected_from, expected_to: o.expected_to, tracking: o.tracking, created_at: o.created_at,
-  items: o.items.map((i) => ({ id: i.id, product_name: i.product_name, color: i.color, sizes: i.sizes, quantity: i.quantity, print_method: i.print_method, locations: i.locations, line_total_cents: i.line_total_cents, has_design: i.has_design, from_catalogue: !!i.product_id })) });
+  items: o.items.map((i) => ({ id: i.id, product_name: i.product_name, color: i.color, sizes: i.sizes, quantity: i.quantity, print_method: i.print_method, locations: i.locations, line_total_cents: i.line_total_cents, has_design: i.has_design, from_catalogue: !!i.product_id, ...linePicture(i.specs) })) });
 
 async function orderOf(token: unknown): Promise<Order | null> {
   const t = tokenOf('order', token);
@@ -123,7 +127,7 @@ export const COMMERCE_HANDLERS: Record<string, Handler> = {
     await siteData();
     const p = r.product;
     return ok({ product: { ...card(p), description: p.description, variants: p.variants.map((v) => ({ color: v.color, hex: v.color_hex, sizes: v.sizes, images: v.images.map((u) => abs(u)) })) },
-      print_areas: r.print_areas, clipart: CLIPART, fonts: FONTS, from_cents: fromPriceCents(p), share_url: `${env.origin}/product/${p.slug}` });
+      print_areas: r.print_areas.map(onDrawing), clipart: CLIPART, fonts: FONTS, from_cents: fromPriceCents(p), share_url: `${env.origin}/product/${p.slug}` });
   },
   'GET /shop/upsell': async ({ url }) => ok({ rows: (await upsellFor(url.searchParams.get('exclude'))).map(card) }),
   'POST /shop/price': async ({ req }) => {

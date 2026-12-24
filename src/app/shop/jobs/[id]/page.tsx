@@ -8,6 +8,7 @@ import { QcCard } from "@/features/shop/QcCard";
 import { shopJob } from "@/server/fulfilment";
 import { currentCustomer } from "@/server/session";
 import { dayClock, longDay } from "@/lib/clock";
+import { lineFiles } from "@/lib/editor/sides";
 
 export const metadata = { title: "Job" };
 export const dynamic = "force-dynamic";
@@ -40,8 +41,7 @@ export default async function ShopJobPage({ params }: { params: Promise<{ id: st
             {j.ready_to_print ? (
               <p className="font-body text-sm mt-4 flex flex-wrap gap-4">
                 {j.proof && <a className="underline font-semibold" href={`/shop/jobs/${j.id}/file/proof`} target="_blank" rel="noopener">Approved proof {j.proof.version}</a>}
-                {j.design_key && <a className="underline" href={`/shop/jobs/${j.id}/file/design`}>Artwork file</a>}
-                {j.render_key && <a className="underline" href={`/shop/jobs/${j.id}/file/render`} target="_blank" rel="noopener">Mock-up</a>}
+                {lineFiles(j.specs, j.design_key, j.render_key).map((f) => <a key={f.which} className="underline" href={`/shop/jobs/${j.id}/file/${f.which}`} target="_blank" rel="noopener">{f.label}</a>)}
               </p>
             ) : <p className="font-body text-sm mt-4">The artwork files appear here once the customer approves the proof. Do not print before then.</p>}
           </Card>

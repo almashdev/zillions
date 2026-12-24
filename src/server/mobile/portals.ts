@@ -13,7 +13,8 @@ import printShopGuide from '../../../docs/guides/content/print-shop.json';
 import { call, dbMessage } from '../db';
 import { env } from '../env';
 import { freshProofLink, askChanges, proofForSign, sign, signFacts } from '../proofs';
-import { qcPhotoFile, shopJob, shopJobFile, shopPayoutRefresh, shopPayoutSetup, startShopAgreement, type ShopHome } from '../fulfilment';
+import { lineFiles } from '@/lib/editor/sides';
+import { qcPhotoFile, shopHome, shopJob, shopJobFile, shopPayoutRefresh, shopPayoutSetup, startShopAgreement, type ShopHome } from '../fulfilment';
 import { investorFeedItems, investorDeps, BUSINESS } from '../investor';
 import { investorPortal, investorStatementPdf } from '../investors';
 import { submitClaim } from '../claims';
@@ -60,7 +61,7 @@ function guideBlocks(g: typeof customerGuide) {
 }
 
 // ---------------------------------------------------------------- the shop member (a customer whose email is on a shop's member list)
-async function shopOf(me: Customer): Promise<ShopHome | null> { return call<ShopHome | null>('shop_home', me.id); }
+const shopOf = (me: Customer): Promise<ShopHome | null> => shopHome(me.id);
 const NOT_SHOP = () => fail('refused', 'This email is not a member of an approved print shop.', 403);
 
 function ownerOnly(h: Handler): Handler {
@@ -165,7 +166,7 @@ export const PORTAL_HANDLERS: Record<string, Handler> = {
   'GET /shop/home': async ({ me }) => ok({ email: me!.email, home: await shopOf(me!) }),
   'GET /shop/jobs/:id': async ({ me, id }) => {
     const j = await shopJob(me!.id, id ?? '');
-    return j ? ok(j) : fail('not_found', 'This job is not on your list.', 404);
+    return j ? ok({ ...j, files: lineFiles(j.specs, j.design_key, j.render_key).map(({ which, label }) => ({ which, label })) }) : fail('not_found', 'This job is not on your list.', 404);
   },
   'POST /shop/jobs/:id/act': async ({ req, me, id }) => {
     const b = obj(await readBody(req));

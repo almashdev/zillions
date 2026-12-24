@@ -1,6 +1,6 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { areaBox, carrySizes, effectiveSize, initialBreakdown, inkOn, lineOf, orderSides, printSizesFor, sidesWithArt, viewOf } from './design.ts';
+import { areaBox, carrySizes, effectiveSize, initialBreakdown, inkOn, lineOf, orderSides, printSizesFor, sidesWithArt } from './design.ts';
 
 const small = { max_width_inches: 4, max_height_inches: 4 };
 const big = { max_width_inches: 14, max_height_inches: 16 };
@@ -28,7 +28,6 @@ test('the sides that carry artwork are the ones printed and priced, front first'
   assert.deepEqual(sidesWithArt(areas, [{ side: 'back' }]), ['back']);
   assert.deepEqual(sidesWithArt(areas, [{ side: 'left_sleeve' }, { side: 'back' }, { side: 'back' }]), ['back', 'left_sleeve']);
   assert.equal(inkOn('#0A0A0A'), '#FFFFFF'); assert.equal(inkOn('#FFFFFF'), '#000000'); assert.equal(inkOn(undefined), '#000000');
-  assert.equal(viewOf('left_chest'), 'front'); assert.equal(viewOf('back'), 'back');
 });
 
 test('the line keeps only the specs of its print method and drops empty sizes', () => {

@@ -43,8 +43,6 @@ const rank = (l: string) => { const i = SIDE_ORDER.indexOf(l); return i < 0 ? SI
 export const orderSides = <T extends { location: string }>(areas: T[]): T[] => [...areas].sort((x, y) => rank(x.location) - rank(y.location));
 /** The sides that carry artwork, in the same order: these are printed and priced, no other. */
 export const sidesWithArt = (areas: Array<{ location: string }>, layers: Array<{ side: string }>): string[] => orderSides(areas).map((a) => a.location).filter((l) => layers.some((x) => x.side === l));
-/** What one looks at to see a side: the chest is on the front. */
-export const viewOf = (location: string): string => (location === 'left_chest' || location === 'right_chest' ? 'front' : location);
 /** The line the server prices and the cart keeps. */
 export function lineOf(o: { productId: string; color: string; sizeBreakdown: Record<string, number>; printMethod: PrintMethod; locations: string[]; colorCount: number; stitchCount: number; threadColors: number; printSize: PrintSize; speedTier: SpeedTier; designFileUrl?: string | null; canvasRenderUrl?: string | null }) {
   const positive = Object.fromEntries(Object.entries(o.sizeBreakdown).filter(([, n]) => n > 0));

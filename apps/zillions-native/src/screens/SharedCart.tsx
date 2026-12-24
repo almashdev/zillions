@@ -1,6 +1,7 @@
 import { useState } from 'react';
 import { fromSite } from '../cart';
 import { cad, cart, day, shop, useLoad } from '../shop-session';
+import { DesignPictures } from '../design/Garment';
 import { useGo } from '../nav';
 import { Line, Loaded, useSend } from '../shop-ui';
 import { Button, Card, Field, H1, H2, Note, P, Screen } from '../ui';
@@ -24,7 +25,7 @@ export function SharedCart({ token }: { token: string }) {
           {d.problem ? <Note kind="bad">{d.problem}</Note> : (
             <>
               <Card>
-                {d.items.map((i, n) => <Card key={n}><Line strong label={`${i.quantity} x ${i.productName}`} value={cad(Math.round(i.lineTotal * 100))} /><P quiet>{i.color}. {Object.entries(i.sizeBreakdown).map(([s, q]) => `${s} x ${q}`).join(', ')}</P></Card>)}
+                {d.items.map((i, n) => <Card key={n}><DesignPictures name={i.productName} type={i.productType} hex={i.colorHex} sides={i.sides} render={i.canvasRenderUrl} /><Line strong label={`${i.quantity} x ${i.productName}`} value={cad(Math.round(i.lineTotal * 100))} /><P quiet>{i.color}. {Object.entries(i.sizeBreakdown).map(([s, q]) => `${s} x ${q}`).join(', ')}</P></Card>)}
                 <Line label="Subtotal" value={cad(d.subtotal_cents)} />
                 <Line label="Shipping" value={d.shipping_cents ? cad(d.shipping_cents) : 'Free'} />
                 <Line strong label="Total before tax" value={cad(d.subtotal_cents + d.shipping_cents)} />

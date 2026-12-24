@@ -3,6 +3,7 @@ import { Share, View } from 'react-native';
 import { money, statusWords } from '../api';
 import type { Claim, OrderExtras, OrderFull, Proof } from '../portal-api';
 import { openFile, portal, takePhoto } from '../portal-session';
+import { DesignPictures } from '../design/Garment';
 import { useGo } from '../nav';
 import { CLAIM_KIND, CLAIM_STATUS, ORDER_STEPS, PROOF_STATE } from '../portal-labels';
 import { Loaded, longDay, Msg, Pick, Pull, useAct, useLoad } from '../portal-ui';
@@ -50,6 +51,7 @@ function Summary({ o }: { o: OrderFull }) {
       <Card>
         {o.items.map((i) => (
           <View key={i.id} style={{ gap: 2 }}>
+            <DesignPictures name={i.product_name} type={i.product_type} hex={i.hex} sides={i.sides} />
             <Line strong label={`${i.quantity} × ${i.product_name}`} value={money(i.line_total_cents)} />
             <P quiet>{i.color}, {i.print_method.replace('_', ' ')}, {i.locations.map((l) => l.replace('_', ' ')).join(', ')}{'\n'}{Object.entries(i.sizes).map(([s, n]) => `${s} x ${n}`).join(', ')}</P>
           </View>

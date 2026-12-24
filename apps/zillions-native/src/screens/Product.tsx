@@ -1,13 +1,15 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { Image, ScrollView, Share, Text, View } from 'react-native';
 import { captureRef } from 'react-native-view-shot';
-import Svg, { Path } from 'react-native-svg';
-import { carrySizes, effectiveSize, initialBreakdown, inkOn, lineOf, METHOD_LABELS, printSizesFor, SPEEDS, STITCH_BY_SIZE, orderSides, sidesWithArt, STITCH_OPTIONS, viewOf } from '../design';
+import Svg from 'react-native-svg';
+import { carrySizes, effectiveSize, initialBreakdown, inkOn, lineOf, METHOD_LABELS, printSizesFor, SPEEDS, STITCH_BY_SIZE, orderSides, sidesWithArt, STITCH_OPTIONS } from '../design';
 import { chooseFile, choosePhoto, previewable, ratioOf, takePhoto, type Picked } from '../design/artwork';
-import { DesignCanvas, type Layer } from '../design/Canvas';
+import { Clip, DesignCanvas, fits, type Layer } from '../design/Canvas';
+import { Garment, GROUND } from '../design/Garment';
+import { printBox, sideOf, usualPlace } from '../design/garments';
 import { family, useDesignFonts } from '../design/fonts';
 import type { PrintMethod, PrintSize, Priced, ProductCard, ProductFull, SpeedTier } from '../shop-api';
-import { cad, cart, shop, siteFile, useLoad } from '../shop-session';
+import { cad, cart, shop, useLoad } from '../shop-session';
 import { useGo } from '../nav';
 import { useLayout } from '@almash/kit/native-app/Layout';
 import { Bar, Choices, Line, Loaded, Stepper, Swatch } from '../shop-ui';
@@ -43,6 +45,17 @@ export function Product({ id }: { id: string }) {
   );
 }
 
+/** Another product with this side's artwork on it, in the same colour where it comes in that. */
+function Upsold({ p, color, art }: { p: ProductCard; color: string; art?: string }) {
+  const place = usualPlace(p.product_type), b = printBox(p.product_type, place)!, pct = (n: number) => `${n / 5}%` as const;
+  return (
+    <View style={{ width: '100%', aspectRatio: 1, backgroundColor: GROUND }}>
+      <Garment type={p.product_type} hex={(p.colors.find((x) => x.color === color) ?? p.colors[0])?.hex ?? '#F2F2F2'} side={sideOf(p.product_type, place)} />
+      {art ? <Image source={{ uri: art }} accessibilityLabel={`Your design on ${p.name}`} style={{ position: 'absolute', left: pct(b.x), top: pct(b.y), width: pct(b.w), height: pct(b.h) }} resizeMode="contain" /> : null}
+    </View>
+  );
+}
+
 function Designer({ full, fontsReady }: { full: ProductFull; fontsReady: boolean }) {
   const { c } = useTheme(); const go = useGo();
   const { product } = full; const { cls } = useLayout();
@@ -61,7 +74,7 @@ function Designer({ full, fontsReady }: { full: ProductFull; fontsReady: boolean
   const textColor = text.color ?? inkOn(variant?.hex), clipColor = clipPick ?? inkOn(variant?.hex);
   const [fileMsg, setFileMsg] = useState<string | null>(null);
   const [exporting, setExporting] = useState(false); const [adding, setAdding] = useState(false); const [added, setAdded] = useState(false);
-  const sheet = useRef<View>(null);
+  const sheets = useRef<Record<string, View | null>>({});   // the hidden drawing of each printed side, for its picture
   const qty = sizesTotal(f.sizes);
   const art = [...layers, ...Object.keys(files).map((x) => ({ side: x }))];
   const printed = sidesWithArt(areas, art);
@@ -69,6 +82,7 @@ function Designer({ full, fontsReady }: { full: ProductFull; fontsReady: boolean
   const locations = hasContent ? printed : [side];   // before there is artwork, the price is for the side in view
   const notHere = areas.filter((a) => printed.includes(a.location) && !a.available_methods.includes(f.method)).map((a) => a.label);
   const sideName = (l: string) => areas.find((a) => a.location === l)?.label ?? l;
+  const viewOf = (l: string) => sideOf(product.product_type, l), hex = variant?.hex ?? '#F2F2F2';   // the chest and the sleeves are on the front
   const view = layers.filter((l) => viewOf(l.side) === viewOf(side));
   const views = [...new Set(printed.map(viewOf))];
   const select = (l: string | null) => { setSel(l); const on = layers.find((x) => x.id === l); if (on) setSide(on.side); };
@@ -84,8 +98,8 @@ function Designer({ full, fontsReady }: { full: ProductFull; fontsReady: boolean
   useEffect(() => { if (sizeFor !== f.printSize) setF((x) => ({ ...x, printSize: sizeFor })); }, [sizeFor, f.printSize]);
 
   const change = useCallback((lid_: string, patch: Partial<Layer>) => setLayers((ls) => ls.map((l) => (l.id === lid_ ? { ...l, ...patch } : l))), []);
-  const box = area ? { x: (area.canvas_x_pct + area.canvas_width_pct / 2) / 100, y: (area.canvas_y_pct + area.canvas_height_pct / 2) / 100 } : { x: 0.5, y: 0.5 };
-  const add = (l: Omit<Layer, 'id' | 'side' | 'x' | 'y' | 'scale' | 'rot'>) => { const n: Layer = { id: lid(), side, x: box.x, y: box.y, scale: 1, rot: 0, ...l }; setLayers((ls) => [...ls, n]); setSel(n.id); return n.id; };
+  const start = () => fits(product.product_type, side);
+  const add = (l: Omit<Layer, 'id' | 'side' | 'x' | 'y' | 'scale' | 'rot'> & { scale?: number }) => { const n: Layer = { id: lid(), side, ...start(), scale: 1, ...l }; setLayers((ls) => [...ls, n]); setSel(n.id); return n.id; };
 
   async function upload(p: Picked | null) {
     if (!p) return;
@@ -94,7 +108,8 @@ function Designer({ full, fontsReady }: { full: ProductFull; fontsReady: boolean
     setUploading(false);
     if (!r.ok) { setFileMsg(r.error); return; }
     if (design?.layer) setLayers((ls) => ls.filter((l) => l.id !== design.layer));
-    const layer = previewable(p.type) || r.data.previewable ? add({ kind: 'image', uri: p.uri, ratio: await ratioOf(p.uri) }) : null;
+    // a file a phone cannot draw (AI, EPS, PDF, PSD) stands on the garment as a card with its name; the file itself is kept as it was sent
+    const layer = previewable(p.type) || r.data.previewable ? add({ kind: 'image', uri: p.uri, ratio: await ratioOf(p.uri) }) : add({ kind: 'image', text: p.name });
     setFiles((x) => ({ ...x, [side]: { name: p.name, url: r.data.url, layer } }));
     success();
   }
@@ -105,19 +120,22 @@ function Designer({ full, fontsReady }: { full: ProductFull; fontsReady: boolean
     if (qty < 1) { setMsg({ kind: 'bad', text: 'Enter a quantity for every item.' }); return; }
     if (!price) { setMsg({ kind: 'bad', text: 'One moment: the price is loading.' }); return; }
     setAdding(true); setMsg(null);
-    // the render is the picture of the design on the product, kept on the server; the cart keeps only its address
-    let render: string | null = null;
+    // one picture of each printed side, the art on the garment, kept on the server; the cart keeps only the addresses
+    const renders: Record<string, string> = {};
     try {
       setSel(null); setExporting(true);
-      await new Promise((r) => setTimeout(r, 300));   // every printed side draws once, side by side, for the picture
-      const uri = await captureRef(sheet, { format: 'png', quality: 1, result: 'tmpfile' });
-      const up = await shop.upload({ uri, name: 'render.png', type: 'image/png' }, 'render');
-      if (up.ok) render = up.data.url;
-    } catch { render = null; }
+      await new Promise((r) => setTimeout(r, 300));   // every printed side draws once, out of view, for its picture
+      for (const v of views) {
+        const uri = await captureRef(sheets.current[v]!, { format: 'png', quality: 1, result: 'tmpfile' });
+        const up = await shop.upload({ uri, name: 'render.png', type: 'image/png' }, 'render');
+        if (up.ok) renders[v] = up.data.url;
+      }
+    } catch { /* told below */ }
     setExporting(false);
-    // the picture is what the printer works from: without it the text and the placement would be lost
-    if (!render) { setAdding(false); setMsg({ kind: 'bad', text: 'Your design could not be saved. Check your connection and try again.' }); return; }
-    cart.add({ ...spec, designFileUrl: printed.map((l) => files[l]?.url).find(Boolean) ?? null, canvasRenderUrl: render, productName: product.name, productType: product.product_type, image: variant?.images[0] ?? product.image,
+    // the pictures are what the printer works from: without them the text and the placement would be lost
+    if (views.some((v) => !renders[v])) { setAdding(false); setMsg({ kind: 'bad', text: 'Your design could not be saved. Check your connection and try again.' }); return; }
+    const sides = printed.map((location) => ({ location, files: files[location] ? [files[location].url] : [], render: renders[viewOf(location)]! }));
+    cart.add({ ...spec, sides, hex, designFileUrl: sides.find((x) => x.files.length)?.files[0] ?? null, canvasRenderUrl: sides[0]!.render, productName: product.name, productType: product.product_type, image: variant?.images[0] ?? product.image,
       unit_cents: price.unit_cents, setup_cents: price.setup_cents, line_total_cents: price.line_total_cents });
     setAdding(false); setAdded(true); success();
     setMsg({ kind: 'ok', text: `${product.name} added to cart!` });
@@ -125,13 +143,12 @@ function Designer({ full, fontsReady }: { full: ProductFull; fontsReady: boolean
 
   const selected = layers.find((l) => l.id === sel) ?? null;
   const [minD, maxD] = price?.delivery_days ?? [0, 0];
-  const picture = siteFile(variant?.images[0]);
   const top = (
     <>
       <H1>Custom {product.name}</H1>
       <P quiet>{product.description}</P>
       <Choices label="Side" options={areas.map((a) => ({ value: a.location, label: printed.includes(a.location) ? `${a.label} \u2713` : a.label }))} value={side} onChange={(l) => { setSide(l); setSel(null); }} />
-      <DesignCanvas image={picture} tint={variant?.hex} area={area} areas={areas} layers={view} selected={sel} exporting={false} onSelect={select} onChange={change} />
+      <DesignCanvas type={product.product_type} hex={hex} area={area} areas={areas} layers={view} selected={sel} exporting={false} onSelect={select} onChange={change} />
       <P quiet>{hasContent ? `Printed on: ${printed.map(sideName).join(', ')}. ` : ''}Drag to move. Pinch with two fingers to resize.</P>
     </>
   );
@@ -159,7 +176,7 @@ function Designer({ full, fontsReady }: { full: ProductFull; fontsReady: boolean
           <H2>Text</H2>
           <Button kind="quiet" title={`Font: ${text.font}`} onPress={() => setFonts(true)} />
           <Palette label="Text color" value={textColor} onPick={(h) => { setText((t) => ({ ...t, color: h })); if (selected?.kind === 'text') change(selected.id, { color: h }); }} />
-          <Button title="Add text" onPress={() => { add({ kind: 'text', text: 'Your Text Here', font: text.font, color: textColor }); }} />
+          <Button title="Add text" onPress={() => { add({ kind: 'text', text: 'Your Text Here', font: text.font, color: textColor, scale: fits(product.product_type, side, 'Your Text Here').scale }); }} />
           {!fontsReady ? <P quiet>Loading fonts.</P> : null}
         </Card>
 
@@ -168,8 +185,8 @@ function Designer({ full, fontsReady }: { full: ProductFull; fontsReady: boolean
           <Palette label="Clipart color" value={clipColor} onPick={(h) => { setClipColor(h); if (selected?.kind === 'clip') change(selected.id, { color: h }); }} />
           <View style={{ flexDirection: 'row', flexWrap: 'wrap' }}>
             {full.clipart.map((cl) => (
-              <Pressy key={cl.id} label={`Add ${cl.label}`} onPress={() => { add({ kind: 'clip', path: cl.path, color: clipColor }); }}>
-                <View style={{ width: 52, height: 52, alignItems: 'center', justifyContent: 'center' }}><Svg width={28} height={28} viewBox="0 0 24 24"><Path d={cl.path} fill={c.text} /></Svg></View>
+              <Pressy key={cl.id} label={`Add ${cl.label}`} onPress={() => { add({ kind: 'clip', path: cl.path, line: cl.line, color: clipColor }); }}>
+                <View style={{ width: 52, height: 52, alignItems: 'center', justifyContent: 'center' }}><Svg width={28} height={28} viewBox="-1 -1 26 26"><Clip path={cl.path} line={cl.line} color={c.text} /></Svg></View>
               </Pressy>
             ))}
           </View>
@@ -258,9 +275,7 @@ function Designer({ full, fontsReady }: { full: ProductFull; fontsReady: boolean
                   <Enter index={i}>
                     <Pressy onPress={() => go(`/product/${p.slug}`)} label={`${p.name}, from ${cad(p.base_price_cents)}`}>
                       <View style={{ backgroundColor: c.card, borderColor: c.line, borderWidth: 1, borderRadius: radius.outer, padding: space.m, gap: space.xs, alignItems: 'center' }}>
-                        <View style={{ width: '100%', aspectRatio: 1, backgroundColor: c.surface, alignItems: 'center', justifyContent: 'center' }}>
-                          {design.layer && layers.find((l) => l.id === design.layer)?.uri ? <Image source={{ uri: layers.find((l) => l.id === design.layer)!.uri }} accessibilityLabel={`Your design on ${p.name}`} style={{ width: '55%', height: '55%' }} resizeMode="contain" /> : <Text style={{ color: c.text2 }}>{p.product_type.replace('-', ' ')}</Text>}
-                        </View>
+                        <Upsold p={p} color={f.color} art={layers.find((l) => l.id === design.layer)?.uri} />
                         <Text style={{ color: c.text, fontFamily: font.bodyBold, fontSize: type.small, textAlign: 'center' }}>{p.name}</Text>
                         <Text style={{ color: c.text2, fontFamily: font.body, fontSize: type.small }}>from {cad(p.base_price_cents)}</Text>
                       </View>
@@ -278,10 +293,8 @@ function Designer({ full, fontsReady }: { full: ProductFull; fontsReady: boolean
       {cls === 'compact' ? <Screen>{top}{tools}{choices}</Screen>
         : <View style={{ flex: 1, flexDirection: 'row' }}><View style={{ flex: 1 }}><Screen>{top}{tools}</Screen></View><View style={{ flex: 1 }}><Screen>{choices}</Screen></View></View>}
       {exporting ? (
-        <View pointerEvents="none" accessibilityElementsHidden importantForAccessibility="no-hide-descendants" style={{ position: 'absolute', left: -10000, top: 0 }}>
-          <View ref={sheet} collapsable={false} style={{ flexDirection: 'row', backgroundColor: '#FFFFFF' }}>
-            {views.map((v) => <View key={v} style={{ width: 360 }}><DesignCanvas image={picture} tint={variant?.hex} area={areas.find((a) => a.location === v)} areas={areas} layers={layers.filter((l) => viewOf(l.side) === v)} selected={null} exporting onSelect={() => {}} onChange={() => {}} /><Text style={{ textAlign: 'center', color: '#0A0A0A', fontFamily: font.sub, fontSize: 16, paddingVertical: 6 }}>{sideName(v)}</Text></View>)}
-          </View>
+        <View pointerEvents="none" accessibilityElementsHidden importantForAccessibility="no-hide-descendants" style={{ position: 'absolute', left: -10000, top: 0, width: 400 }}>
+          {views.map((v) => <DesignCanvas key={v} ref={(n) => { sheets.current[v] = n; }} type={product.product_type} hex={hex} area={areas.find((a) => viewOf(a.location) === v)} areas={areas} layers={layers.filter((l) => viewOf(l.side) === v)} selected={null} exporting onSelect={() => {}} onChange={() => {}} />)}
         </View>
       ) : null}
       <Sheet open={fonts} onClose={() => setFonts(false)} title="Choose a font">
