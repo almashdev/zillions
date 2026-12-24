@@ -1,10 +1,10 @@
 import 'server-only';
 import { ACTION_WORDS, SOCIAL_EMPTY, SOCIAL_INTRO, STATE_WORDS, channelName, dayName, formatName, monthName, planSummary, postActions, type SocialPlan, type SocialPost } from '@almash/kit/social/model';
-import { PAYOUT_STATUS } from '@/features/shop/labels';
+import { JOB_ISSUE, PAYOUT_STATUS } from '@/features/shop/labels';
 import { STATUS_LABEL } from '@/features/orders/OrderSummary';
 import type { DAct, DBlock } from '@/features/mobile/desk';
 import type { Builder } from './kit';
-import { act, cad, closed, input, join, read, row, text, tone, when, words } from './kit';
+import { act, cad, closed, input, join, read, row, text, tone, when, whenEnd, words } from './kit';
 
 // Staff pages that are lists with a few actions: orders, invoices, payouts, stores, blanks, social, listings, evidence,
 // data checks, reports, visitors. Each cites the site page it follows (src/app/staff/<name>/page.tsx).
@@ -13,12 +13,22 @@ const STATUS_TONE = (s: string) => tone(s);
 // ---- orders
 interface OrderRow { id: string; number: string; status: string; customer_name: string; total_cents: number; created_at: string; paid_at: string | null; speed_tier: string; pieces: number; expected_to: string | null }
 const ORDER_FILTERS = ['', 'paid', 'in_production', 'shipped', 'delivered', 'new', 'cancelled', 'refunded'];
+const STEPS = [['proof', 'Proof to send'], ['customer', 'With the customer'], ['ready', 'Ready to print'], ['in_production', 'In production'], ['shipped', 'Shipped']] as const;
+interface BoardRow { id: string; number: string; customer_name: string; step: string; speed_tier: string; expected_to: string | null; pieces: number; issue: string | null; late: boolean; changes: boolean }
 export const orders: Builder = async ({ staff, path, query }) => {
+  const board = query.get('view') === 'board', mayMove = staff.role === 'admin' || staff.role === 'production';
   const status = ORDER_FILTERS.includes(query.get('status') ?? '') ? (query.get('status') ?? '') : '';
+  const chips = [{ label: 'By step', path: '/staff/orders?view=board', on: board }, ...ORDER_FILTERS.map((f) => ({ label: f ? STATUS_LABEL[f]! : 'All paid', path: f ? `/staff/orders?status=${f}` : '/staff/orders', on: !board && f === status }))];
+  if (board) {
+    const { rows } = (await read<{ rows: BoardRow[] }>(staff, 'staff_read', 'orders_board'))!;
+    return { path, title: 'Orders', purpose: 'Each order at the step it waits on. Late and rush orders come first.', live: ['orders', 'fulfilment'], up: '/staff', chips, blocks: STEPS.map(([k, t]): DBlock => { const list = rows.filter((o) => o.step === k); return { t: 'list', title: `${t} (${list.length})`, empty: 'Nothing here.', rows: list.map((o) => row(o.id, `${o.number}${o.speed_tier === 'rush' ? ' (Rush)' : ''}`, {
+      detail: join(o.customer_name, `${o.pieces} ${o.pieces === 1 ? 'piece' : 'pieces'}`, o.expected_to && k !== 'shipped' ? `due ${o.expected_to}` : null, o.changes ? 'the customer asked for changes' : null, o.issue ? (JOB_ISSUE[o.issue] ?? words(o.issue)) : null), badge: o.late ? { text: 'Late', tone: 'bad' } : undefined, path: `/staff/orders/${o.id}`,
+      acts: mayMove && k === 'ready' ? [act('order_status', 'Into production', { fields: { id: o.id, status: 'in_production' }, done: 'Order is now in production.', quiet: true })] : mayMove && k === 'shipped' ? [act('order_status', 'Delivered', { fields: { id: o.id, status: 'delivered' }, done: 'Order is now delivered.', quiet: true })] : undefined })) }; }) };
+  }
   const r = (await read<{ rows: OrderRow[] }>(staff, 'staff_read', 'orders', { status }))!;
   return {
-    path, title: 'Orders', purpose: 'Every order, newest first. Production moves an order along; payments and refunds come from the payment provider.', live: ['orders'], up: '/staff',
-    chips: ORDER_FILTERS.map((f) => ({ label: f ? STATUS_LABEL[f]! : 'All paid', path: f ? `/staff/orders?status=${f}` : '/staff/orders', on: f === status })),
+    path, title: 'Orders', purpose: 'Newest first.', live: ['orders'], up: '/staff',
+    chips,
     blocks: [{ t: 'list', search: true, empty: 'No orders here yet.', rows: r.rows.map((o) => row(o.id, `${o.number}${o.speed_tier === 'rush' ? ' (Rush)' : ''}`, {
       detail: `${o.customer_name}, ${o.pieces} pieces, placed ${when(o.created_at)}`, trailing: cad(o.total_cents), badge: { text: STATUS_LABEL[o.status] ?? o.status, tone: STATUS_TONE(o.status) }, path: `/staff/orders/${o.id}` })) }]
   };
@@ -38,7 +48,7 @@ export const invoices: Builder = async ({ staff, path, query }) => {
     blocks: [
       { t: 'tiles', items: [{ k: 'Owing', v: String(d.owing_count), sub: cad(d.owing_cents), path: '/staff/invoices?show=owing', warn: d.owing_count > 0 }, { k: 'Showing', v: String(d.rows.length), sub: 'up to 200' }] },
       { t: 'list', search: true, empty: 'No invoices here yet.', rows: d.rows.map((r) => row(r.id, r.number, {
-        detail: `${r.name}, ${r.email}. ${when(r.date)}. Total ${cad(r.total_cents)}, paid ${cad(r.paid_cents)}, owing ${cad(r.balance_cents)}`, trailing: cad(r.balance_cents), badge: { text: words(r.status), tone: r.balance_cents > 0 ? 'bad' : tone(r.status) }, path: `/staff/orders/${r.id}` })) },
+        detail: `${r.name}, ${r.email}. ${whenEnd(r.date)} Total ${cad(r.total_cents)}, paid ${cad(r.paid_cents)}, owing ${cad(r.balance_cents)}`, trailing: cad(r.balance_cents), badge: { text: words(r.status), tone: r.balance_cents > 0 ? 'bad' : tone(r.status) }, path: `/staff/orders/${r.id}` })) },
       { t: 'links', items: d.rows.slice(0, 20).map((r) => ({ label: `Invoice PDF ${r.number}`, file: `order_invoice`, query: { id: r.id } })) }
     ]
   };
@@ -86,7 +96,7 @@ export const blanks: Builder = async ({ staff, path }) => {
   const rows = (await read<Provider[]>(staff, 'staff_read', 'providers'))!;
   const admin = staff.role === 'admin';
   const blocks: DBlock[] = rows.length === 0 ? [text('No provider yet. Add the first one below.')] : rows.map((p): DBlock => ({ t: 'card', title: `${p.name}${p.active ? '' : ' (off)'}`, blocks: [
-    text(`${p.skus} items, ${p.in_stock} in stock or confirmed per order. Orders go to ${p.order_email}. Ships in about ${p.lead_days} days.${p.stock_at ? ` Stock from ${when(p.stock_at)}.` : ''}${p.api_kind ? ` Feed: ${p.api_kind}.` : ''}`),
+    text(`${p.skus} items, ${p.in_stock} in stock or confirmed per order. Orders go to ${p.order_email}. Ships in about ${p.lead_days} days.${p.stock_at ? ` Stock from ${whenEnd(p.stock_at)}` : ''}${p.api_kind ? ` Feed: ${p.api_kind}.` : ''}`),
     ...(admin ? [{ t: 'buttons' as const, acts: [
       act('provider_save', 'Save', { fields: { id: p.id }, quiet: true, done: 'Saved.', inputs: [input('order_email', 'Order email', { kind: 'email', value: p.order_email }), input('lead_days', 'Days to ship', { kind: 'number', value: String(p.lead_days) }),
         { name: 'active', label: 'In use', kind: 'select', value: String(p.active), options: [{ value: 'true', label: 'Yes' }, { value: 'false', label: 'No' }] }] })] }] : [])] }));
@@ -119,22 +129,25 @@ export const social: Builder = async ({ staff, path, query }) => {
 };
 
 // ---- listings
-interface Listing { id: string; code: string; kind: string; channel: string; area: string; title: string; body: string; status: string; posted_url: string | null; created_at: string; posted_at: string | null; by: string | null; leads: number; won: number }
+interface Listing { id: string; code: string; kind: string; channel: string; area: string; service: string | null; title: string; body: string; status: string; posted_url: string | null; created_at: string; posted_at: string | null; by: string | null; leads: number; won: number }
 const LKIND: Record<string, string> = { print_shop: 'Print shops wanted', customer: 'For customers' };
-export const listings: Builder = async ({ staff, path }) => {
+const SERVICE: Record<string, string> = { screen_print: 'Screen printing', embroidery: 'Embroidery', dtf: 'DTF', dtg: 'DTG' };
+export const listings: Builder = async ({ staff, path, query }) => {
+  const ask = query.get('show'), show = ask === 'posted' || ask === 'ended' ? ask : '';
   const v = await read<{ rows: Listing[]; shops: Array<{ province: string; active: number }> }>(staff, 'staff_read', 'listings');
   if (!v) return closed(path, 'Listings');
-  const draft: DAct = act('listing_act', 'Write a draft', { fields: { what: 'draft' }, done: 'Draft written. Check it below.', inputs: [
+  const draft: DAct = act('listing_act', 'Write the set', { fields: { what: 'set' }, done: 'Written. Check them below.', inputs: [
     { name: 'kind', label: 'For', kind: 'select', required: true, value: 'print_shop', options: [{ value: 'print_shop', label: 'Print shops wanted' }, { value: 'customer', label: 'Customers' }] },
     { name: 'channel', label: 'Where it goes', kind: 'select', required: true, value: 'kijiji', options: [['kijiji', 'Kijiji'], ['facebook', 'Facebook Marketplace'], ['linkedin', 'LinkedIn'], ['indeed', 'Indeed'], ['nextdoor', 'Nextdoor'], ['other', 'Other']].map(([value, label]) => ({ value: value!, label: label! })) },
     input('area', 'City or area', { required: true, max: 80 })] });
   return {
-    path, title: 'Listings', purpose: 'Write a listing for an area, post it on the marketplace yourself, then mark it posted. The link in the text counts the leads it brings.', up: '/staff',
+    path, title: 'Listings', purpose: 'Choose an area, get one listing for each print service, copy it to the marketplace, then mark it posted. Each link counts its leads.', up: '/staff',
+    chips: [['', 'To post'], ['posted', 'Posted'], ['ended', 'Ended']].map(([k, label]) => ({ label: label!, path: k ? `/staff/listings?show=${k}` : '/staff/listings', on: k === show })),
     blocks: [
       text(`Active print shops: ${v.shops.length ? v.shops.map((s) => `${s.province} ${s.active}`).join(', ') : 'none yet'}. Recruit where there are few.`, true),
       { t: 'buttons', acts: [draft] },
-      { t: 'list', search: true, empty: 'No listing yet. Write the first draft above.', rows: v.rows.map((l) => row(l.id, l.title, {
-        detail: `${LKIND[l.kind]}, ${l.channel}, ${l.area}. ${when(l.posted_at ?? l.created_at)}${l.by ? `, ${l.by}` : ''}. ${l.leads} ${l.leads === 1 ? 'lead' : 'leads'}, ${l.won} won.${l.status === 'draft' ? '' : ` ${l.body}`}`,
+      { t: 'list', search: true, empty: show ? 'None here yet.' : 'Nothing to post. Write a set above.', rows: v.rows.filter((l) => l.status === (show || 'draft')).map((l) => row(l.id, l.title, {
+        detail: `${l.service ? `${SERVICE[l.service]}, ` : ''}${LKIND[l.kind]}, ${l.channel}, ${l.area}. ${when(l.posted_at ?? l.created_at)}${l.by ? `, ${l.by}` : ''}. ${l.leads} ${l.leads === 1 ? 'lead' : 'leads'}, ${l.won} won. ${l.body}`,
         badge: { text: l.status === 'posted' ? 'Posted' : l.status === 'ended' ? 'Ended' : 'Draft', tone: l.status === 'posted' ? 'ok' : 'warn' },
         acts: [
           ...(l.status === 'draft' ? [act('listing_act', 'Edit and save', { fields: { what: 'save', id: l.id }, done: 'Saved.', inputs: [input('title', 'Title', { required: true, value: l.title, max: 120 }), input('body', 'Text', { kind: 'long', required: true, value: l.body })] })] : []),
@@ -181,7 +194,7 @@ export const dataChecks: Builder = async ({ staff, path }) => {
   const v = await read<{ shops: CheckRow[]; orders: CheckRow[]; customers?: CheckRow[] }>(staff, 'staff_read', 'data_checks');
   if (!v) return closed(path, 'Data checks');
   const rows = (list: CheckRow[], subject: Subject, href: (r: CheckRow) => string | undefined) => list.map((r) => row(r.id, r.number ?? r.name ?? '', {
-    detail: [...r.issues.map((i) => `${i.severity === 'blocking' ? 'Must fix' : 'Check'}: ${i.message} ${i.fix}`.trim()), r.reminded_at ? `Last reminder ${when(r.reminded_at)}.` : ''].filter(Boolean).join(' '),
+    detail: [...r.issues.map((i) => `${i.severity === 'blocking' ? 'Must fix' : 'Check'}: ${i.message} ${i.fix}`.trim()), r.reminded_at ? `Last reminder ${whenEnd(r.reminded_at)}` : ''].filter(Boolean).join(' '),
     path: href(r), badge: r.issues.some((i) => i.severity === 'blocking') ? { text: 'Must fix', tone: 'bad' } : { text: 'Check', tone: 'warn' },
     acts: [...r.issues.flatMap((i) => answerActs(i, r.id)), remindAct(subject, r.id)] }));
   return {
