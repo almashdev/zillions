@@ -2,6 +2,7 @@ import 'server-only';
 import { CLAIM_FAULT, CLAIM_KIND, CLAIM_STATUS } from '@/features/shop/claims';
 import { JOB_ISSUE, JOB_STATUS, PAYOUT_STATUS, PO_STATUS } from '@/features/shop/labels';
 import { STATUS_LABEL } from '@/features/orders/OrderSummary';
+import { extraWords, PAY_WORDS } from '@/features/orders/payment-words';
 import type { Qc } from '@/server/fulfilment';
 import type { Order } from '@/types/database';
 import type { DAct, DBlock } from '@/features/mobile/desk';
@@ -18,7 +19,7 @@ interface Proof { id: string; version: number; status: string; note: string | nu
 type Detail = Order & { data_checks?: Issue[]; customer_id: string;
   customer_phone: string | null; next: string[]; events: Array<{ at: string; kind: string; to: string | null; note: string | null; by: string | null }>;
   proofs: Proof[]; proof_required: boolean; documents: Array<{ id: string; kind: string; filename: string | null; created_at: string }>;
-  payments: Array<{ kind: string; amount_cents: number; method: string; at: string }>; refund_suggestion: { stage: string; pct: number; cents: number } | null; designs: Array<{ item_id: string; product_name: string; design_key: string | null; render_key: string | null }>;
+  payments: Array<{ kind: string; amount_cents: number; method: string; at: string }>; etransfer_cents: number; extra_payments: Array<{ ref: string; amount_cents: number; returned_cents: number; reason: string; at: string }>; refund_suggestion: { stage: string; pct: number; cents: number } | null; designs: Array<{ item_id: string; product_name: string; design_key: string | null; render_key: string | null }>;
 };
 const PROOF: Record<string, string> = { draft: 'Not sent', sent: 'Waiting for the customer', approved: 'Approved', changes: 'Changes asked', replaced: 'Replaced' };
 interface Job { id: string; number: string; status: string; issue: string | null; item: string; shop_name: string | null; provider_name: string | null; ship_due: string | null; tracking: string | null; carrier: string | null; late: boolean }
@@ -27,7 +28,7 @@ export const order: Builder = async ({ staff, path, segs }) => {
   if (!UUID.test(id)) return null;
   const [o, jobs] = await Promise.all([read<Detail>(staff, 'staff_read', 'order', { id }), read<Job[]>(staff, 'staff_read', 'order_fulfilment', { id })]);
   if (!o) return null;
-  const mayMove = staff.role === 'admin' || staff.role === 'production';
+  const mayMove = staff.role === 'admin' || staff.role === 'production', mayPay = staff.role === 'admin' || staff.role === 'finance';
   const mayProof = staff.role !== 'finance' && ['new', 'paid', 'in_production'].includes(o.status);
   const texts = (await read<Array<{ id: string; body: string; signer: string; status: string; created_at: string }>>(staff, 'staff_read', 'texts', { kind: 'order', id })) ?? [];
   const waitingProof = o.proof_required && o.next.includes('in_production') && !o.proofs.some((p) => p.status === 'approved');
@@ -54,7 +55,12 @@ export const order: Builder = async ({ staff, path, segs }) => {
       text(`Total ${cad(o.total_cents)}. Paid ${cad(o.paid_cents)}${o.refunded_cents > 0 ? `. Refunded ${cad(o.refunded_cents)}` : ''}.${o.status === 'new' ? ' Waiting for payment.' : ''}`),
       ...(o.refund_suggestion && o.paid_cents > o.refunded_cents && !['cancelled', 'refunded'].includes(o.status) ? [text(`If the customer cancels now (${o.refund_suggestion.stage.replace('_', ' ')}), the refund settings suggest giving back ${o.refund_suggestion.pct}%: ${cad(o.refund_suggestion.cents)}. A printing fault is a problem report instead (a reprint or a full refund).`, true)] : []),
       ...(o.payments.length === 0 ? [text('No payment yet.', true)] : [{ t: 'table' as const, head: ['When', 'What', 'Amount'], rows: o.payments.map((p) => [when(p.at), `${p.kind === 'refund' ? 'Refund' : 'Payment'}, ${p.method}`, `${p.kind === 'refund' ? '-' : ''}${cad(p.amount_cents)}`]) }]),
-      text('Payments and refunds are recorded by the payment provider.', true)] },
+      ...o.extra_payments.map((x) => text(extraWords(x))),
+      ...(mayPay && o.status === 'new' ? [{ t: 'buttons' as const, acts: [act('order_payment', 'Record an e-Transfer', { fields: { id: o.id, do: 'payment' }, done: 'Payment recorded.',
+        inputs: [input('amount', `Amount received ($), ${cad(o.total_cents - o.paid_cents)} is owed`, { required: true }), input('reference', 'e-Transfer reference', { required: true })] })] }] : []),
+      ...(mayPay && o.etransfer_cents > 0 && o.status !== 'new' ? [{ t: 'buttons' as const, acts: [act('order_payment', 'Record a refund sent', { fields: { id: o.id, do: 'refund' }, quiet: true, done: 'Refund recorded.',
+        inputs: [input('amount', `Amount sent back ($), at most ${cad(o.etransfer_cents)}`, { required: true }), input('reference', 'e-Transfer reference', { required: true })] })] }] : []),
+      text(PAY_WORDS, true)] },
     { t: 'card', title: 'Shipping', blocks: [text([a.line1, a.line2, a.city, a.province, a.postal_code].filter(Boolean).join(', ')), ...(o.tracking ? [text(`Tracking: ${o.tracking}`)] : []),
       ...(o.documents.length ? [{ t: 'links' as const, items: o.documents.map((d) => ({ label: `${d.filename ?? d.kind} ${when(d.created_at)}`, file: 'order_document', query: { order_id: o.id, id: d.id } })) }] : [])] },
     { t: 'card', title: 'Move the order', blocks: !mayMove ? [text('Production and Admin move orders along. You can add notes.', true)] : o.next.length === 0 ? [text('This order is at the end of its flow.', true)] : [{ t: 'buttons', acts: moves }] },

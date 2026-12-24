@@ -62,9 +62,9 @@ export const TEMPLATES: Record<string, Template> = {
   },
   customer_continue_order: {
     trigger: 'A checkout was started and left unpaid for an hour', category: 'transactional',
-    build: (v, c) => ({ subject: `Your Zillions order ${s(v.order_number)} is waiting`, preheader: 'Your cart is saved. Finish paying when you are ready.',
-      blocks: [h('Finish your order'), p(hi(v)), p(`You started order ${s(v.order_number)} and it is saved. Your items are still in your cart on the device you used.`),
-        { kind: 'table', rows: orderRows(v) }, button('Return to checkout', `${c.origin}/cart`), note('Need a hand or a custom quote? Reply to this email.')] })
+    build: (v, c) => ({ subject: `Your Zillions order ${s(v.order_number)} is waiting`, preheader: 'Your order is saved. Finish paying when you are ready.',
+      blocks: [h('Finish your order'), p(hi(v)), p(`You started order ${s(v.order_number)} and it is saved. Your order page shows the total and how to pay. If you sent an e-Transfer already, there is nothing to do: we record it when it arrives.`),
+        { kind: 'table', rows: orderRows(v) }, button('Pay for your order', orderLink(v, c)), note('Need a hand or a custom quote? Reply to this email.')] })
   },
   customer_request_received: {
     trigger: 'A quote request, contact message, print shop application or partner application is sent', category: 'transactional',
@@ -81,9 +81,9 @@ export const TEMPLATES: Record<string, Template> = {
   },
   customer_payment_failed: {
     trigger: 'A payment fails', category: 'transactional',
-    build: (v, c) => ({ subject: `Payment for order ${s(v.order_number)} did not go through`, preheader: 'No money was taken. You can try again with the same cart.',
+    build: (v, c) => ({ subject: `Payment for order ${s(v.order_number)} did not go through`, preheader: 'No money was taken. You can try again from your order page.',
       blocks: [h('Payment did not go through'), p(hi(v)), p(`Your payment for order ${s(v.order_number)} was not completed, so no money was taken.`),
-        p('Your cart is saved. You can try again with the same card or another one.'), button('Try again', `${c.origin}/cart`), note('If it keeps happening, reply to this email and we will help.')] })
+        p('Your order is saved. You can try again with the same card or another one.'), button('Try again', orderLink(v, c)), note('If it keeps happening, reply to this email and we will help.')] })
   },
   customer_order_confirmed: {
     trigger: 'An order is paid', category: 'transactional',
@@ -120,14 +120,14 @@ export const TEMPLATES: Record<string, Template> = {
   },
   customer_order_cancelled: {
     trigger: 'Staff cancel an order', category: 'transactional',
-    build: (v, c) => ({ subject: `Order ${s(v.order_number)} was cancelled`, preheader: 'Any payment is refunded to your card.',
-      blocks: [h('Your order was cancelled'), p(hi(v)), p(`Order ${s(v.order_number)} was cancelled. Any payment for it is refunded to the card you used, and you get a separate email when the refund is sent.`),
+    build: (v, c) => ({ subject: `Order ${s(v.order_number)} was cancelled`, preheader: 'What happens with a payment you made.',
+      blocks: [h('Your order was cancelled'), p(hi(v)), p(`Order ${s(v.order_number)} was cancelled. If you paid for it, the refund goes back the way you paid, and you get a separate email when it is sent.`),
         button('See your order', orderLink(v, c)), note('Did not expect this? Reply to this email and a person on the team will help.')] })
   },
   customer_order_refunded: {
     trigger: 'The payment provider records a full refund of an order', category: 'transactional',
-    build: (v, c) => ({ subject: `Refund for order ${s(v.order_number)}`, preheader: 'Your refund is on its way to your card.',
-      blocks: [h('Your refund is on its way'), p(hi(v)), p(`We refunded ${s(v.refunded, s(v.total))} for order ${s(v.order_number)} to the card you used. Banks usually show it within 5 to 10 business days.`),
+    build: (v, c) => ({ subject: `Refund for order ${s(v.order_number)}`, preheader: 'Your refund is on its way.',
+      blocks: [h('Your refund is on its way'), p(hi(v)), p(`We refunded ${s(v.refunded, s(v.total))} for order ${s(v.order_number)} the way you paid. Banks usually show a card refund within 5 to 10 business days.`),
         button('See your order', orderLink(v, c))] })
   },
   customer_game_code: {
@@ -413,9 +413,9 @@ export const TEMPLATES: Record<string, Template> = {
   },
   customer_claim_refund: {
     trigger: 'Staff approve a refund for a customer report', category: 'transactional',
-    build: (v, c) => ({ subject: `A refund for order ${s(v.order_number)}`, preheader: `${s(v.refund)} back to your card.`,
-      blocks: [h('Your refund'), p(hi(v)), p(`${s(v.resolution, 'We are refunding part of your order.')} ${s(v.refund)} goes back to the card you paid with.`),
-        note('Refunds show on your statement within 5 to 10 business days, depending on your bank.'), button('See your order', `${c.origin}/account/orders/${s(v.order_number)}`)] })
+    build: (v, c) => ({ subject: `A refund for order ${s(v.order_number)}`, preheader: `${s(v.refund)} back to you.`,
+      blocks: [h('Your refund'), p(hi(v)), p(`${s(v.resolution, 'We are refunding part of your order.')} ${s(v.refund)} goes back the way you paid.`),
+        note('A card refund shows on your statement within 5 to 10 business days, depending on your bank.'), button('See your order', `${c.origin}/account/orders/${s(v.order_number)}`)] })
   },
   customer_claim_declined: {
     trigger: 'Staff close a customer report without a reprint or refund', category: 'transactional',

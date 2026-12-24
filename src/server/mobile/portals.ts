@@ -82,7 +82,7 @@ export const PORTAL_HANDLERS: Record<string, Handler> = {
     const shipped = o.status === 'shipped' || o.status === 'delivered';
     const [proofs, claims] = await Promise.all([o.token ? call<unknown[]>('order_proofs_public', o.token) : [], shipped ? call<Array<{ status: string }>>('customer_claims', me!.id, o.number) : []]);
     const sizes = [...new Set(o.items.flatMap((i) => Object.keys(i.sizes ?? {}).filter((k) => Number(i.sizes![k]) > 0).map((k) => k.toUpperCase())))];
-    return ok({ proofs, claims, shipped, can_report: shipped && !claims.some((c) => c.status === 'open'), sizes: sizes.length ? sizes : ['OS'], invoice: !!o.token && o.status !== 'cancelled' });
+    return ok({ proofs, claims, shipped, can_report: shipped && !claims.some((c) => c.status === 'open'), sizes: sizes.length ? sizes : ['OS'], invoice: !!o.token && o.status !== 'cancelled' && o.status !== 'new' });
   },
   'GET /orders/:id/invoice': async ({ me, id }) => {
     const o = await order(me!, id);

@@ -3,14 +3,14 @@
 import { useEffect, useRef, useState, useCallback } from "react";
 import type { Canvas as FabricCanvas } from "fabric";
 import type { Product, ProductPrintArea, PrintMethod, PrintLocation, SpeedTier } from "@/types/database";
-import type { TenantPricingRow, PrintSize, DecorationConfig } from "@/lib/pricing/types";
+import type { TenantPricingRow, PrintSize } from "@/lib/pricing/types";
 import {
   calculateLineItemPrice,
   getQtyNudge,
   getShippingStatus,
   getExpectedDeliveryRange,
 } from "@/lib/pricing/engine";
-import { withMarkup } from "@/lib/pricing/line";
+import { decorationConfig, withMarkup } from "@/lib/pricing/line";
 import { useTenant } from "@/features/providers/TenantProvider";
 import { getPrintAreaBounds, drawPrintAreaBoundary, loadDesignOntoCanvas, exportCanvasPNG } from "@/lib/editor/canvasUtils";
 import { SideSelector } from "./SideSelector";
@@ -80,7 +80,9 @@ export function CanvasEditor({ product, printAreas, tenantPricing }: CanvasEdito
     large: 12000,
   };
   // Derived total quantity, drives pricing and bulk tier
-  const quantity = Math.max(1, Object.values(sizeBreakdown).reduce((sum, n) => sum + (n || 0), 0));
+  const pieces = Object.values(sizeBreakdown).reduce((sum, n) => sum + (n || 0), 0);
+  // with no size chosen yet the panel shows the price of one piece, and the button says what is missing
+  const quantity = Math.max(1, pieces);
   const [speedTier, setSpeedTier] = useState<SpeedTier>("economy");
   const [isAddingToCart, setIsAddingToCart] = useState(false);
   const [hasCanvasContent, setHasCanvasContent] = useState(false);
@@ -90,48 +92,26 @@ export function CanvasEditor({ product, printAreas, tenantPricing }: CanvasEdito
 
   const activePrintArea = printAreas.find((a) => a.location === activeSide);
 
-  // Build decoration config for pricing engine
-  const decorationConfig: DecorationConfig = (() => {
-    const base = {
-      locations: selectedLocations,
-      printSize,
-      quantity,
-    };
-    if (printMethod === "screen_print") {
-      return { ...base, method: "screen_print", colorCount };
-    }
-    if (printMethod === "embroidery") {
-      return { ...base, method: "embroidery", stitchCount, threadColors };
-    }
-    if (printMethod === "dtf") {
-      return { ...base, method: "dtf", colorCount };
-    }
-    // Auto-detect light vs colored shirt from the selected variant's hex color.
-    // Compute relative luminance; treat > 0.4 as "light" (white, cream, pastels).
-    const hex = (product.variants.find((v) => v.color === selectedColor)?.color_hex ?? "#ffffff").replace("#", "");
-    const r = parseInt(hex.slice(0, 2), 16) / 255;
-    const g = parseInt(hex.slice(2, 4), 16) / 255;
-    const b = parseInt(hex.slice(4, 6), 16) / 255;
-    const luminance = 0.2126 * r + 0.7152 * g + 0.0722 * b;
-    const dtgShirtType = luminance > 0.4 ? ("light" as const) : ("colored" as const);
-    return { ...base, method: "dtg", dtgShirtType };
-  })();
+  // The same function the server prices the cart with (src/lib/pricing/line.ts)
+  const config = decorationConfig(product, { color: selectedColor, sizes: sizeBreakdown, printMethod, locations: selectedLocations, printSize, speedTier,
+    colorCount: printMethod === "screen_print" ? colorCount : undefined, stitchCount, threadColors }, quantity);
 
   // a print shop store sells at the Zillions price plus its markup; the server charges the same (src/lib/pricing/line.ts)
   const { markup_pct: markupPct } = useTenant();
   const priceBreakdown = withMarkup(calculateLineItemPrice(
     product.product_type,
-    decorationConfig,
+    config,
     speedTier,
     tenantPricing ?? undefined
-  ), markupPct);
+  ), markupPct, quantity);
 
   const qtyNudge = getQtyNudge(
     quantity,
     product.product_type,
-    { ...decorationConfig, quantity } as unknown as Parameters<typeof getQtyNudge>[2],
+    config,
     speedTier,
-    tenantPricing ?? undefined
+    tenantPricing ?? undefined,
+    (b, q) => withMarkup(b, markupPct, q)
   );
 
   const shippingStatus = getShippingStatus(priceBreakdown.subtotal);
@@ -231,6 +211,10 @@ export function CanvasEditor({ product, printAreas, tenantPricing }: CanvasEdito
       pill.error("Please select at least one print location.");
       return;
     }
+    if (pieces === 0) {
+      pill.error("Please enter how many you need of at least one size.");
+      return;
+    }
 
     setIsAddingToCart(true);
     try {
@@ -283,7 +267,7 @@ export function CanvasEditor({ product, printAreas, tenantPricing }: CanvasEdito
     }
   }, [
     designFileUrl, hasCanvasContent, selectedLocations, product, selectedColor, sizeBreakdown,
-    quantity, printMethod, colorCount, stitchCount, threadColors, printSize, priceBreakdown,
+    quantity, pieces, printMethod, colorCount, stitchCount, threadColors, printSize, priceBreakdown,
     speedTier, addItem,
   ]);
 
@@ -466,7 +450,7 @@ export function CanvasEditor({ product, printAreas, tenantPricing }: CanvasEdito
             <div className="flex items-start gap-2 p-2.5 bg-brand-grey border border-brand-grey-dark">
               <svg className="w-4 h-4 text-green-600 flex-shrink-0 mt-0.5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M13 17h8m0 0V9m0 8l-8-8-4 4-6-6" /></svg>
               <p className="font-body text-xs text-brand-black/70 leading-relaxed">
-                Add <span className="font-semibold text-brand-black">{qtyNudge.nextTierQty - quantity} more</span> to reach <span className="font-semibold text-brand-black">{qtyNudge.nextTierQty} units</span> and save <span className="font-semibold text-green-700">{formatPrice(qtyNudge.savingsPerUnit)}/pc</span>
+                Add <span className="font-semibold text-brand-black">{qtyNudge.nextTierQty - quantity} more</span> to reach <span className="font-semibold text-brand-black">{qtyNudge.nextTierQty} units</span> and save <span className="font-semibold text-green-700">{formatPrice(qtyNudge.savingsPerUnit)}/pc</span>.{qtyNudge.lessInTotal > 0 && <span data-testid="less-in-total"> {qtyNudge.nextTierQty} cost {formatPrice(qtyNudge.lessInTotal)} less in total than {quantity}.</span>}
               </p>
             </div>
           )}
@@ -492,7 +476,7 @@ export function CanvasEditor({ product, printAreas, tenantPricing }: CanvasEdito
             <ShoppingCart className="w-5 h-5" />
             {isAddingToCart
               ? "Adding..."
-              : `Add to Cart (${formatPrice(priceBreakdown.lineTotal)})`}
+              : pieces === 0 ? "Enter your sizes" : `Add to Cart (${formatPrice(priceBreakdown.lineTotal)})`}
           </button>
 
           {!designFileUrl && !hasCanvasContent && (

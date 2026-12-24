@@ -16,7 +16,7 @@ const EMPTY = { name: "", email: "", phone: "", line1: "", line2: "", city: "", 
 /** Contact and shipping details, then the hosted payment page. Every price here comes from the server: the cart is
  *  priced again by the pricing engine, shipping and tax are added for the chosen province. What is typed is kept in the
  *  browser, so a refusal or a reload loses nothing. */
-export function CheckoutForm({ provinces }: { provinces: Array<{ code: string; name: string }> }) {
+export function CheckoutForm({ provinces, cards }: { provinces: Array<{ code: string; name: string }>; cards: boolean }) {
   const items = useCartStore((s) => s.items);
   const [f, setF] = useState(EMPTY);
   const [totals, setTotals] = useState<Totals | null>(null);
@@ -31,10 +31,12 @@ export function CheckoutForm({ provinces }: { provinces: Array<{ code: string; n
   }, []);
   useEffect(() => { if (ready) try { sessionStorage.setItem(DRAFT_KEY, JSON.stringify(f)); } catch { /* storage is full or off */ } }, [f, ready]);
 
+  // a rewards or friend code is checked with the email it was made for
+  const codeEmail = f.promoCode.trim() ? f.email.trim() : "";
   useEffect(() => {
     if (!ready || items.length === 0) return;
     const t = setTimeout(() => {
-      fetch("/api/checkout/quote", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ items, province: f.province, promoCode: f.promoCode }) })
+      fetch("/api/checkout/quote", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ items, province: f.province, promoCode: f.promoCode, email: codeEmail }) })
         .then((r) => r.json())
         .then((d: { ok: boolean; totals?: Totals; promo?: { ok: boolean; message?: string } | null; message?: string }) => {
           if (d.ok && d.totals) { setTotals(d.totals); setPromoNote(d.promo ? (d.promo.ok ? "Code applied." : d.promo.message ?? null) : null); }
@@ -43,7 +45,7 @@ export function CheckoutForm({ provinces }: { provinces: Array<{ code: string; n
         .catch(() => {});
     }, 300);
     return () => clearTimeout(t);
-  }, [items, f.province, f.promoCode, ready]);
+  }, [items, f.province, f.promoCode, codeEmail, ready]);
 
   const set = (k: keyof typeof EMPTY) => (e: React.ChangeEvent<HTMLInputElement | HTMLSelectElement | HTMLTextAreaElement>) => setF({ ...f, [k]: e.target.value });
 
@@ -111,7 +113,7 @@ export function CheckoutForm({ provinces }: { provinces: Array<{ code: string; n
         <button data-bm="primary" type="submit" disabled={busy || !totals} title={busy ? 'One moment: this is still working.' : !totals ? 'One moment: the totals are loading.' : undefined} className="h-12 bg-brand-red text-white font-subheading font-semibold uppercase tracking-widest text-sm hover:bg-brand-red-dark disabled:opacity-60">
           {busy ? "Opening the payment page" : "Continue to payment"}
         </button>
-        <p className="font-body text-xs text-brand-black/70">You pay on a secure page run by our payment provider. We never see your card number.</p>
+        <p className="font-body text-xs text-brand-black/70">{cards ? "You pay on a secure page run by our payment provider. We never see your card number." : "You pay by Interac e-Transfer. The next page shows where to send it."}</p>
       </aside>
     </form>
   );

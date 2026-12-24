@@ -81,12 +81,12 @@ export async function priceCart(rawItems: unknown, markupPct = 0): Promise<Price
 export interface Totals { subtotal_cents: number; discount_cents: number; shipping_cents: number; tax_cents: number; tax_rate_bps: number; total_cents: number; province: string }
 
 /** The totals the checkout page shows before paying: the same functions the order uses. */
-export async function quoteCart(rawItems: unknown, province: string, promoCode?: string | null, markupPct = 0): Promise<{ cart: PricedCart; totals: Totals; promo: { ok: boolean; message?: string; code?: string } | null }> {
+export async function quoteCart(rawItems: unknown, province: string, promoCode?: string | null, markupPct = 0, email?: string | null): Promise<{ cart: PricedCart; totals: Totals; promo: { ok: boolean; message?: string; code?: string } | null }> {
   const cart = await priceCart(rawItems, markupPct);
   let discount = 0;
   let promo: { ok: boolean; message?: string; code?: string } | null = null;
   if (promoCode && promoCode.trim()) {
-    const r = await call<{ ok: boolean; message?: string; code?: string; discount_cents?: number }>('promo_check', promoCode.trim().slice(0, 20), cart.subtotalCents);
+    const r = await call<{ ok: boolean; message?: string; code?: string; discount_cents?: number }>('promo_check', promoCode.trim().slice(0, 20), cart.subtotalCents, email?.trim() || null);
     promo = { ok: r.ok, message: r.message, code: r.code };
     if (r.ok) discount = r.discount_cents ?? 0;
   }

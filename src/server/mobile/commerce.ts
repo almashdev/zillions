@@ -27,7 +27,7 @@ import { CATALOG_PAGE_SIZE, METHODS, PRODUCT_TYPES } from '@/lib/catalog-filters
 import { CLIPART, FONTS } from '@/lib/editor/assets';
 import { BUNDLE_PREFILLS, itemEstimate, LOCATIONS, PRODUCT_TYPES as QUOTE_TYPES } from '@/lib/quote-form';
 import { calculateLineItemPrice, calculateShipping, getExpectedDeliveryRange, getQtyNudge, getShippingStatus } from '@/lib/pricing/engine';
-import { decorationConfig, fromPriceCents, priceLine, withMarkup } from '@/lib/pricing/line';
+import { decorationConfig, fromPriceCents, priceLine } from '@/lib/pricing/line';
 import { PO_STATUS } from '@/features/shop/labels';
 import { isPoStep, PRODUCT_REF, payMode, readCatalogQuery, readToken, type TokenKind } from '@/features/mobile/commerce-contract';
 import { notifyFields, readNotify, type MobileAnswer } from '@/features/mobile/contract';
@@ -75,18 +75,18 @@ async function priceDesign(raw: Record<string, unknown>) {
   const { product } = loaded;
   if (!product.available_methods.includes(line.printMethod)) throw new CartProblem(`${product.name} is not offered with that print method.`);
   if (line.color && !product.variants.some((v) => v.color === line.color)) throw new CartProblem(`${product.name} is not available in ${line.color}.`);
-  const quantity = Math.max(1, Object.values(line.sizes).reduce((a, n) => a + n, 0));
+  const quantity = Object.values(line.sizes).reduce((a, n) => a + n, 0);
   const cfg = decorationConfig(product, line, quantity);
-  const b = withMarkup(calculateLineItemPrice(product.product_type, cfg, line.speedTier), 0);
+  const b = calculateLineItemPrice(product.product_type, cfg, line.speedTier);
   const p = priceLine(product, line);
-  const nudge = getQtyNudge(quantity, product.product_type, { ...cfg, quantity } as unknown as Parameters<typeof getQtyNudge>[2], line.speedTier);
+  const nudge = getQtyNudge(quantity, product.product_type, cfg, line.speedTier);
   const ship = getShippingStatus(b.subtotal);
   const [minDays, maxDays] = getExpectedDeliveryRange(line.speedTier);
   const free = (await siteData()).settings.shipping.free_threshold_cents;
   return {
     quantity: p.quantity, garment_unit_cents: p.garmentUnitCents, decoration_unit_cents: p.decorationUnitCents, unit_cents: p.unitCents, setup_cents: p.setupCents, line_total_cents: p.lineTotalCents,
     speed_multiplier: b.speedMultiplier,
-    nudge: nudge.nextTierQty && nudge.savingsPerUnit > 0 ? { next_qty: nudge.nextTierQty, more: nudge.nextTierQty - quantity, saves_per_piece_cents: dollarsToCents(nudge.savingsPerUnit) } : null,
+    nudge: nudge.nextTierQty && nudge.savingsPerUnit > 0 ? { next_qty: nudge.nextTierQty, more: nudge.nextTierQty - quantity, saves_per_piece_cents: dollarsToCents(nudge.savingsPerUnit), less_in_total_cents: dollarsToCents(nudge.lessInTotal) } : null,
     shipping: { free: ship.isFreeShipping, until_free_cents: dollarsToCents(ship.amountUntilFree), progress_pct: ship.progressPct, threshold_cents: free },
     delivery_days: [minDays, maxDays]
   };
@@ -148,7 +148,7 @@ export const COMMERCE_HANDLERS: Record<string, Handler> = {
   'POST /shop/totals': async ({ req }) => {
     const b = await readJson(req, 400_000);
     try {
-      const q = await quoteCart(b.items, text(b.province, 2).toUpperCase() || 'ON', text(b.promoCode, 20));
+      const q = await quoteCart(b.items, text(b.province, 2).toUpperCase() || 'ON', text(b.promoCode, 20), 0, text(b.email, 200));
       return ok({ totals: q.totals, promo: q.promo });
     } catch (e) { if (e instanceof CartProblem) return fail('bad_request', e.message); throw e; }
   },
@@ -168,7 +168,7 @@ export const COMMERCE_HANDLERS: Record<string, Handler> = {
     const t = order.token!;
     const provider = checkoutProvider();
     const mode = payMode(order, provider);
-    const inv = order.status === 'new' && provider !== 'fake' ? await call<Invoice | null>('order_invoice_by_token', t).catch(() => null) : null;
+    const inv = order.status === 'new' && provider !== 'fake' ? await call<Invoice | null>('order_pay_facts', t).catch(() => null) : null;
     const open = inv && inv.balance_cents > 0 ? inv : null;
     const steps = open ? eTransferSteps({ email: open.etransfer_email ?? '', reference: open.number, amountCents: open.balance_cents }) : null;
     const proofs = await call<unknown[]>('order_proofs_public', t).catch(() => []);
@@ -185,7 +185,7 @@ export const COMMERCE_HANDLERS: Record<string, Handler> = {
     const t = i?.clientSecret ? readDropInToken(i.clientSecret) : null;
     if (!i || !t) return fail('refused', 'The card form could not open. Pay by Interac e-Transfer.', 502);
     // exactly what the provider's native sheet needs: the payment, its client secret, the money. Nothing else.
-    return ok({ intent_id: t.intent, client_secret: t.secret, currency: t.currency.toUpperCase(), env: t.env, amount_cents: order.total_cents, country_code: 'CA' });
+    return ok({ intent_id: t.intent, client_secret: t.secret, currency: t.currency.toUpperCase(), env: t.env, amount_cents: i.amountCents, country_code: 'CA' });
   },
   'POST /shop/order/settle': async ({ req }) => {
     const b = await readJson(req);
@@ -219,7 +219,7 @@ export const COMMERCE_HANDLERS: Record<string, Handler> = {
     return ok({ rows: items.map((x) => {
       const r = (x && typeof x === 'object' ? x : {}) as Record<string, unknown>;
       const est = itemEstimate({ productType: text(r.productType, 40), quantity: Math.min(1_000_000, Math.max(1, Math.floor(num(r.quantity, 1)))), method: r.method as 'dtg', locations: Array.isArray(r.locations) ? (r.locations.slice(0, 8) as []) : [],
-        colorCount: num(r.colorCount, 1), stitchCount: num(r.stitchCount, 8000), printSize: 'large', speedTier: (['economy', 'standard', 'rush'].includes(String(r.speedTier)) ? r.speedTier : 'economy') as 'economy' });
+        colorCount: num(r.colorCount, 1), stitchCount: num(r.stitchCount, 8000), threadColors: num(r.threadColors, 1), printSize: 'large', speedTier: (['economy', 'standard', 'rush'].includes(String(r.speedTier)) ? r.speedTier : 'economy') as 'economy' });
       return est ? { low_cents: dollarsToCents(est.low), high_cents: dollarsToCents(est.high) } : null;
     }) });
   },

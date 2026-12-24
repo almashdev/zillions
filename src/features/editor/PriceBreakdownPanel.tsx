@@ -16,6 +16,9 @@ interface PriceBreakdownPanelProps {
   maxDays: number;
 }
 
+/** The price per piece shown already holds the speed: say so, instead of a factor to multiply again. */
+const speedNote = (m: number) => (m > 1 ? `incl. +${Math.round((m - 1) * 100)}% rush` : `incl. -${Math.round((1 - m) * 100)}% economy`);
+
 export function PriceBreakdownPanel({
   breakdown,
   quantity,
@@ -24,6 +27,8 @@ export function PriceBreakdownPanel({
   maxDays,
 }: PriceBreakdownPanelProps) {
   const { formatPrice } = useCurrency();
+  // a small rush order pays at least the rush minimum: the part the price per piece does not show
+  const rushMinimum = breakdown.lineTotal - breakdown.unitPrice * quantity - breakdown.setupFees;
   return (
     <div className="border border-brand-grey-dark p-4 bg-brand-grey">
       {/* Line items */}
@@ -42,7 +47,7 @@ export function PriceBreakdownPanel({
             Decoration ({quantity} × {formatPrice(breakdown.decorationPricePerPiece)})
             {breakdown.speedMultiplier !== 1 && (
               <span className="ml-1 text-brand-black/60">
-                ×{breakdown.speedMultiplier}
+                {speedNote(breakdown.speedMultiplier)}
               </span>
             )}
           </span>
@@ -55,6 +60,13 @@ export function PriceBreakdownPanel({
           <div className="flex justify-between font-body text-sm">
             <span className="text-brand-black/60">Setup fees</span>
             <span className="font-semibold">{formatPrice(breakdown.setupFees)}</span>
+          </div>
+        )}
+
+        {rushMinimum >= 0.01 && (
+          <div className="flex justify-between font-body text-sm" data-testid="rush-minimum">
+            <span className="text-brand-black/60">Rush minimum</span>
+            <span className="font-semibold">{formatPrice(rushMinimum)}</span>
           </div>
         )}
 

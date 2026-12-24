@@ -194,18 +194,18 @@ function Designer({ full, fontsReady }: { full: ProductFull; fontsReady: boolean
 
         <Choices label="Print Method" options={product.methods.map((m) => ({ value: m as PrintMethod, label: METHOD_LABELS[m as PrintMethod].label, hint: METHOD_LABELS[m as PrintMethod].desc }))} value={f.method} onChange={(m) => set({ method: m })} />
         <Toggles label="Print Locations" hint="(each adds cost)" options={areas.map((a) => ({ value: a.location, label: a.label }))} value={f.locations} onToggle={(l) => set({ locations: toggleLocation(f.locations, l) })} />
-        {f.method === 'screen_print' ? (<><Choices label={`Ink Colors: ${f.colorCount}`} options={[1, 2, 3, 4, 5, 6].map((n) => ({ value: n, label: String(n) }))} value={f.colorCount} onChange={(n) => set({ colorCount: n })} /><P quiet>More colors = higher price. Setup fee: $50/color/location.</P></>) : null}
+        {f.method === 'screen_print' ? (<><Choices label={`Ink Colors: ${f.colorCount}`} options={[1, 2, 3, 4, 5, 6].map((n) => ({ value: n, label: String(n) }))} value={f.colorCount} onChange={(n) => set({ colorCount: n })} /><P quiet>More colors = higher price. The setup fee is per color and location, and is in the price below.</P></>) : null}
         {f.method === 'embroidery' ? (
           <>
             <Choices label={`Stitch Count: ${f.stitchCount.toLocaleString('en-CA')} stitches`} options={STITCH_OPTIONS.map((s) => ({ value: s, label: `${s / 1000}k` }))} value={f.stitchCount} onChange={(n) => set({ stitchCount: n })} />
-            <P quiet>Digitizing fee: $90 (up to 8k stitches) + $7/1k above.</P>
+            <P quiet>The digitizing fee depends on the stitches, and is in the price below.</P>
             <Choices label={`Thread Colors: ${f.threadColors}`} options={[1, 2, 3, 4, 5, 6, 7, 8].map((n) => ({ value: n, label: String(n) }))} value={f.threadColors} onChange={(n) => set({ threadColors: n })} />
             <P quiet>Number of thread colors in your design</P>
           </>
         ) : null}
         <Choices label="Print Size" options={printSizesFor(area).map((s) => ({ value: s.value, label: s.label, hint: s.desc }))} value={sizeFor} onChange={(s) => set({ printSize: s })} />
 
-        {price?.nudge ? <Card><P>Add {price.nudge.more} more to reach {price.nudge.next_qty} units and save {cad(price.nudge.saves_per_piece_cents)}/pc</P></Card> : null}
+        {price?.nudge ? <Card><P>Add {price.nudge.more} more to reach {price.nudge.next_qty} units and save {cad(price.nudge.saves_per_piece_cents)}/pc.{price.nudge.less_in_total_cents ? ` ${price.nudge.next_qty} cost ${cad(price.nudge.less_in_total_cents)} less in total than ${price.quantity}.` : ''}</P></Card> : null}
 
         <Choices label="Production Speed" options={SPEEDS.map((s) => ({ value: s.value, label: s.label, hint: s.modifier }))} value={f.speed} onChange={(s) => set({ speed: s })} />
 
@@ -213,7 +213,7 @@ function Designer({ full, fontsReady }: { full: ProductFull; fontsReady: boolean
           {price ? (
             <>
               <Line label={`Garment (${price.quantity} x ${cad(price.garment_unit_cents)})`} value={cad(price.garment_unit_cents * price.quantity)} />
-              <Line label={`Decoration (${price.quantity} x ${cad(price.decoration_unit_cents)})${price.speed_multiplier !== 1 ? ` x${price.speed_multiplier}` : ''}`} value={cad(price.decoration_unit_cents * price.quantity)} />
+              <Line label={`Decoration (${price.quantity} x ${cad(price.decoration_unit_cents)})${price.speed_multiplier > 1 ? `, incl. +${Math.round((price.speed_multiplier - 1) * 100)}% rush` : price.speed_multiplier < 1 ? `, incl. -${Math.round((1 - price.speed_multiplier) * 100)}% economy` : ''}`} value={cad(price.decoration_unit_cents * price.quantity)} />
               {price.setup_cents > 0 ? <Line label="Setup fees" value={cad(price.setup_cents)} /> : null}
               <Line strong label="Subtotal" value={cad(price.line_total_cents)} />
               <P quiet>{cad(price.unit_cents)}/pc (incl. decoration). Est. delivery: {minD} to {maxD} business days</P>

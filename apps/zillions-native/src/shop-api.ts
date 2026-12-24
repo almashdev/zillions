@@ -23,7 +23,7 @@ export interface LineSpec {
 }
 export interface Priced {
   quantity: number; garment_unit_cents: Money; decoration_unit_cents: Money; unit_cents: Money; setup_cents: Money; line_total_cents: Money; speed_multiplier: number;
-  nudge: { next_qty: number; more: number; saves_per_piece_cents: Money } | null;
+  nudge: { next_qty: number; more: number; saves_per_piece_cents: Money; less_in_total_cents?: Money } | null;
   shipping: { free: boolean; until_free_cents: Money; progress_pct: number; threshold_cents: Money }; delivery_days: [number, number];
 }
 export interface CartLinePriced { product_name: string; color: string; sizes: Record<string, number>; quantity: number; print_method: string; locations: string[]; specs: Record<string, unknown>; unit_cents: Money; setup_cents: Money; line_total_cents: Money }
@@ -43,7 +43,7 @@ export interface ProofRow { id: string; version: number; status: string; note: s
 export interface OrderPage { order: OrderView; mode: PayMode; etransfer: { steps: string[] | null; contact: string | null; reference: string } | null; proofs: ProofRow[]; paid: boolean }
 export interface CardSession { intent_id: string; client_secret: string; currency: string; env: 'prod' | 'demo'; amount_cents: Money; country_code: string }
 export interface QuoteForm { product_types: Array<{ value: string; label: string }>; locations: Array<{ value: string; label: string }>; prefill: Array<{ productType: string; productStyle: string; quantity: number; method: PrintMethod; colorCount?: number; stitchCount?: number; threadColors?: number; locations: string[] }> | null }
-export interface EstimateItem { productType: string; quantity: number; method: PrintMethod; locations: string[]; colorCount: number; stitchCount: number; speedTier: SpeedTier }
+export interface EstimateItem { productType: string; quantity: number; method: PrintMethod; locations: string[]; colorCount: number; stitchCount: number; threadColors: number; speedTier: SpeedTier }
 export interface Role { id: string; title: string; summary: string | null; location: string | null; type: string | null; applyUrl: string; applicantCountries: string[] }
 export interface PublicQuote {
   number: string; token: string; customer_name: string; lines: Array<{ description: string; print_method: string; quantity: number; unit_cents: Money; setup_cents: Money; line_total_cents: Money }>;
@@ -105,7 +105,7 @@ export function createShopApi(base: string, build: number, f: Fetch = fetch as u
     },
     cart: (items: LineSpec[]) => call<CartSummary>('POST', '/shop/cart', { items }),
     checkoutInfo: () => call<CheckoutInfo>('GET', '/shop/checkout'),
-    totals: (items: LineSpec[], province: string, promoCode: string) => call<{ totals: Totals; promo: { ok: boolean; message?: string } | null }>('POST', '/shop/totals', { items, province, promoCode }),
+    totals: (items: LineSpec[], province: string, promoCode: string, email = '') => call<{ totals: Totals; promo: { ok: boolean; message?: string } | null }>('POST', '/shop/totals', { items, province, promoCode, email }),
     checkout: (items: LineSpec[], b: Buyer) => call<{ number: string; token: string; mode: PayMode }>('POST', '/shop/checkout', { items, ...b }),
     order: (t: string) => call<OrderPage>('GET', `/shop/order${q(t)}`),
     card: (t: string) => call<CardSession>('POST', '/shop/order/card', { t }),

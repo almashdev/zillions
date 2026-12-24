@@ -47,7 +47,7 @@ function FilmLayersIcon({ className }: { className?: string }) {
 const SERVICES = [
   {
     title: "Screen Printing",
-    desc: "Vibrant, durable prints for large runs. Per-color pricing with setup fees that vanish at volume.",
+    desc: "Vibrant, durable prints for large runs. Per-color pricing, with a one-time setup fee that spreads over the run.",
     Icon: SqueegeeIcon,
     href: "/services/screen-printing",
   },

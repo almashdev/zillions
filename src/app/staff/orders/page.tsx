@@ -16,7 +16,7 @@ export default async function StaffOrders({ searchParams }: { searchParams: Prom
   return (
     <>
       <Live topics={["orders"]} />
-      <PageHead title="Orders" purpose="Every order, newest first. Production moves an order along; payments and refunds come from the payment provider." />
+      <PageHead title="Orders" purpose="Every order, newest first. Production moves an order along; card payments show by themselves and Finance records an e-Transfer." />
       <nav aria-label="Order status" className="flex flex-wrap gap-2 mb-4 font-subheading text-xs uppercase tracking-widest">
         {FILTERS.map((f) => <Link key={f} href={f ? `/staff/orders?status=${f}` : "/staff/orders"} aria-current={f === status ? "page" : undefined} className={`px-3 py-2 border ${f === status ? "bg-brand-black text-white border-brand-black" : "bg-white border-brand-grey-dark hover:border-brand-red"}`}>{f ? STATUS_LABEL[f] : "All paid"}</Link>)}
       </nav>

@@ -23,7 +23,6 @@ import {
   RUSH_MINIMUM_SURCHARGE,
   FREE_SHIPPING_THRESHOLD,
   FLAT_SHIPPING_RATE,
-  QTY_TIER_BOUNDARIES,
 } from "./matrices";
 
 import type {
@@ -115,7 +114,7 @@ export function calculateScreenPrint(
 
   const decorationPerPiece = round2(ratePerPiecePerLocation * locationCount);
 
-  // Setup fee: $50/color/location (customer-facing)
+  // Setup fee per ink colour and location (SCREEN_PRINT_SETUP_PER_COLOR), charged once
   const setupFeePerLocation = tenantPricing
     ? (tenantPricing.find(
         (r) => r.method === "screen_print" && r.colorCount === colorCount
@@ -443,45 +442,35 @@ export function getShippingStatus(subtotal: number): {
 
 // ─── QTY NUDGE ────────────────────────────────────────────────────────────
 
-/**
- * Tell the customer how many more units they need to reach the next price tier
- * and how much they'd save per unit.
- */
 /** Omit that keeps each member of a union (plain Omit collapses DecorationConfig to its shared fields). */
 type DistributiveOmit<T, K extends PropertyKey> = T extends unknown ? Omit<T, K> : never;
 
+/** The quantities where the price per piece changes, from the price table of this print method (each method has its own). */
+export function qtyBreaks(config: Pick<DecorationConfig, "method"> & { dtgShirtType?: "light" | "colored" }): number[] {
+  const rows: ReadonlyArray<{ minQty: number }> = config.method === "screen_print" ? SCREEN_PRINT_RATES : config.method === "embroidery" ? EMBROIDERY_RATES
+    : config.method === "dtf" ? DTF_RATES_BY_SIZE : DTG_RATES_BY_SIZE[config.dtgShirtType ?? "light"];
+  return rows.map((r) => r.minQty).sort((a, b) => a - b);
+}
+
+/** The next quantity with a lower price per piece, what it saves, and whether the larger order costs less in total (just
+ *  under a break it can: the buyer is told). `sell` turns a price into the store's price (a print shop store's markup). */
 export function getQtyNudge(
   currentQty: number,
   productType: ProductType,
   config: DistributiveOmit<DecorationConfig, "quantity">,
   speedTier: SpeedTier,
-  tenantPricing?: TenantPricingRow[]
+  tenantPricing?: TenantPricingRow[],
+  sell: (b: PriceBreakdown, quantity: number) => PriceBreakdown = (b) => b
 ): QtyNudge {
-  const nextTierQty =
-    (QTY_TIER_BOUNDARIES as ReadonlyArray<number>).find((b) => b > currentQty) ?? null;
-
-  if (!nextTierQty) {
-    return { currentQty, nextTierQty: null, savingsPerUnit: 0, totalSavings: 0 };
+  const at = (quantity: number) => sell(calculateLineItemPrice(productType, { ...config, quantity } as DecorationConfig, speedTier, tenantPricing), quantity);
+  const now = at(currentQty);
+  for (const nextTierQty of qtyBreaks(config).filter((b) => b > currentQty)) {
+    const next = at(nextTierQty);
+    const savingsPerUnit = round2(now.unitPrice - next.unitPrice);
+    if (savingsPerUnit <= 0) continue;
+    return { currentQty, nextTierQty, savingsPerUnit, totalSavings: round2(savingsPerUnit * nextTierQty), nextTierTotal: next.lineTotal, lessInTotal: Math.max(0, round2(now.lineTotal - next.lineTotal)) };
   }
-
-  const currentBreakdown = calculateLineItemPrice(
-    productType,
-    { ...config, quantity: currentQty } as DecorationConfig,
-    speedTier,
-    tenantPricing
-  );
-
-  const nextBreakdown = calculateLineItemPrice(
-    productType,
-    { ...config, quantity: nextTierQty } as DecorationConfig,
-    speedTier,
-    tenantPricing
-  );
-
-  const savingsPerUnit = round2(currentBreakdown.unitPrice - nextBreakdown.unitPrice);
-  const totalSavings = round2(savingsPerUnit * nextTierQty);
-
-  return { currentQty, nextTierQty, savingsPerUnit, totalSavings };
+  return { currentQty, nextTierQty: null, savingsPerUnit: 0, totalSavings: 0, nextTierTotal: 0, lessInTotal: 0 };
 }
 
 // ─── PRICE RANGE (quote page) ─────────────────────────────────────────────

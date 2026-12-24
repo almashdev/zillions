@@ -1,5 +1,7 @@
 "use client";
 
+import { useCurrency } from "@/lib/currency/context";
+import { SCREEN_PRINT_SETUP_PER_COLOR } from "@/lib/pricing/matrices";
 import { cn } from "@/lib/utils";
 
 interface ColorCountSelectorProps {
@@ -8,6 +10,7 @@ interface ColorCountSelectorProps {
 }
 
 export function ColorCountSelector({ value, onChange }: ColorCountSelectorProps) {
+  const { formatPrice } = useCurrency();
   return (
     <div>
       <p className="font-subheading text-xs font-semibold uppercase tracking-widest text-brand-black/60 mb-2">
@@ -30,7 +33,7 @@ export function ColorCountSelector({ value, onChange }: ColorCountSelectorProps)
         ))}
       </div>
       <p className="mt-1.5 font-body text-xs text-brand-black/60">
-        More colors = higher price. Setup fee: $50/color/location.
+        More colors = higher price. Setup fee: {formatPrice(SCREEN_PRINT_SETUP_PER_COLOR)}/color/location.
       </p>
     </div>
   );

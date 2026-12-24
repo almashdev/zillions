@@ -58,14 +58,14 @@ export const LOCATIONS: { value: PrintLocation; label: string }[] = [
   { value: "right_sleeve", label: "Right Sleeve" },
 ];
 
-export interface EstimateItem { productType: string; quantity: number; method: PrintMethod; locations: PrintLocation[]; colorCount: number; stitchCount: number; printSize: PrintSize; speedTier: SpeedTier }
+export interface EstimateItem { productType: string; quantity: number; method: PrintMethod; locations: PrintLocation[]; colorCount: number; stitchCount: number; threadColors?: number; printSize: PrintSize; speedTier: SpeedTier }
 /** The price range of one quote item in CAD dollars (the same figure the quote page shows), or null when it cannot be priced. */
 export function itemEstimate(item: EstimateItem): { low: number; high: number } | null {
   try {
     const base = { locations: item.locations, printSize: item.printSize, quantity: item.quantity };
     let config: DecorationConfig;
     if (item.method === "screen_print") config = { ...base, method: "screen_print", colorCount: item.colorCount };
-    else if (item.method === "embroidery") config = { ...base, method: "embroidery", stitchCount: item.stitchCount };
+    else if (item.method === "embroidery") config = { ...base, method: "embroidery", stitchCount: item.stitchCount, threadColors: item.threadColors };
     else if (item.method === "dtf") config = { ...base, method: "dtf" };
     else config = { ...base, method: "dtg" };
     return calculatePriceRange(item.productType as ProductType, config, item.speedTier);
