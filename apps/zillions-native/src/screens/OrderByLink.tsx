@@ -5,7 +5,7 @@ import type { OrderPage } from '../shop-api';
 import { cad, cart, day, shop, siteFile, useLoad } from '../shop-session';
 import { openFile } from '../portal-session';
 import { useGo } from '../nav';
-import { Line, Loaded } from '../shop-ui';
+import { Line, Loaded, Steps } from '../shop-ui';
 import { Button, Card, H1, H2, Kicker, Note, P, Row, Screen, success, useTheme } from '../ui';
 import { font, space, type } from '../theme';
 
@@ -87,9 +87,7 @@ export function OrderByLink({ token }: { token: string }) {
             <Pay t={token} p={p} reload={reload} fallback={() => setOff(true)} />
             {(p.mode === 'etransfer' || off) && p.etransfer ? <ETransfer e={p.etransfer} /> : null}
             {at >= 0 ? (
-              <View accessibilityLabel="Order progress" style={{ flexDirection: 'row', gap: space.s }}>
-                {STEPS.map((s, i) => <View key={s} accessibilityState={{ selected: i === at }} style={{ flex: 1, borderTopWidth: 4, borderTopColor: i <= at ? c.accent : c.line, paddingTop: space.xs }}><Text style={{ fontSize: type.tiny, fontFamily: font.sub, color: i <= at ? c.text : c.text2 }}>{STATUS_LABEL[s]}</Text></View>)}
-              </View>
+              <Steps steps={STEPS.map((x) => STATUS_LABEL[x]!)} at={at} />
             ) : null}
             <Card>
               {o.items.map((i) => (

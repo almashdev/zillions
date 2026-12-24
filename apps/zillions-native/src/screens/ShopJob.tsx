@@ -3,10 +3,9 @@ import { View } from 'react-native';
 import { money } from '../api';
 import type { ShopJob as Job } from '../portal-api';
 import { openFile, portal, takePhoto } from '../portal-session';
-import { useGo } from '../nav';
 import { JOB_ISSUE, JOB_STATUS, METHOD, PO_STATUS, SHOP_NEXT } from '../portal-labels';
 import { AuthImage, Loaded, longDay, Msg, Pick, Pull, Toggle, useAct, useLoad } from '../portal-ui';
-import { Badge, Button, Card, Field, H1, H2, Note, P } from '../ui';
+import { Badge, Button, Card, Field, H1, H2, Kicker, Note, P } from '../ui';
 import { space } from '../theme';
 
 const ISSUES: Array<[string, string]> = ['misprint', 'late', 'damaged', 'blanks_short', 'other'].map((k) => [k, JOB_ISSUE[k]!]);
@@ -16,7 +15,7 @@ const cap = (s: string) => s.charAt(0).toUpperCase() + s.slice(1);
 // One job for the shop: what to print, the blanks on the way, the approved artwork once the customer signed it, the quality
 // check with camera photos, where to ship it, and the next step (site: /shop/jobs/[id]).
 export function ShopJob({ id }: { id: string }) {
-  const go = useGo(); const step = useAct(); const issue = useAct(); const file = useAct();
+  const step = useAct(); const issue = useAct(); const file = useAct();
   const fn = useCallback(() => portal.shopJob(id), [id]);
   const { data: j, err, load } = useLoad(fn);
   const [carrier, setCarrier] = useState(''); const [tracking, setTracking] = useState(''); const [checks, setChecks] = useState<string[]>([]);
@@ -30,14 +29,13 @@ export function ShopJob({ id }: { id: string }) {
       <Pull onRefresh={load}>
         {j ? (
           <>
-            <Button kind="quiet" title="All jobs" onPress={() => go('/shop')} />
-            <P quiet>{JOB_STATUS[j.status] ?? j.status}{j.ready_to_print && !done ? ', ready to print' : ''}</P>
+            <Kicker>{JOB_STATUS[j.status] ?? j.status}{j.ready_to_print && !done ? ', ready to print' : ''}</Kicker>
             <H1>{j.reprint ? 'Reprint' : 'Job'} {j.number}</H1>
             <P>{j.item}</P>
             {j.issue ? <Card><Note kind="warn">{JOB_ISSUE[j.issue] ?? 'Problem'}</Note><P>{j.issue_note} Our production team is on it.</P></Card> : null}
             <Card>
               <H2>What to print</H2>
-              <P>Product: {j.product_name}, {j.color}{'\n'}Method: {METHOD[j.print_method] ?? j.print_method}{'\n'}Locations: {j.locations.map((l) => l.replace(/_/g, ' ')).join(', ')}{'\n'}Sizes: {j.sizes.map((z) => `${z.size} ${z.qty}`).join(', ')}{'\n'}Pieces: {j.quantity}{'\n'}Print by: {j.print_due ?? ''}{'\n'}Ship by: {j.ship_due ?? ''}</P>
+              <P>Product: {j.product_name}, {j.color}{'\n'}Method: {METHOD[j.print_method] ?? j.print_method}{'\n'}Locations: {j.locations.map((l) => l.replace(/_/g, ' ')).join(', ')}{'\n'}Sizes: {j.sizes.map((z) => `${z.size} ${z.qty}`).join(', ')}{'\n'}Pieces: {j.quantity}{'\n'}Print by: {longDay(j.print_due)}{'\n'}Ship by: {longDay(j.ship_due)}</P>
               {j.ready_to_print ? (
                 <>
                   {j.proof ? <Button kind="quiet" title={`Approved proof ${j.proof.version}`} onPress={() => download('proof', `proof-${j.number}`)} /> : null}
@@ -51,7 +49,8 @@ export function ShopJob({ id }: { id: string }) {
               <H2>Blanks</H2>
               {j.blanks ? (
                 <>
-                  <P>Purchase order {j.blanks.po_number}: <Badge>{PO_STATUS[j.blanks.status] ?? j.blanks.status}</Badge>{j.blanks.expected_on ? ` Arriving ${j.blanks.expected_on}.` : ''}{j.blanks.tracking ? ` Tracking ${j.blanks.carrier ?? ''} ${j.blanks.tracking}.` : ''}</P>
+                  <P bold>Purchase order {j.blanks.po_number}</P><Badge>{PO_STATUS[j.blanks.status] ?? j.blanks.status}</Badge>
+                  <P>{j.blanks.expected_on ? `Arriving ${longDay(j.blanks.expected_on)}.` : 'No arrival date yet.'}{j.blanks.tracking ? ` Tracking ${j.blanks.carrier ?? ''} ${j.blanks.tracking}.` : ''}</P>
                   {j.blanks.lines.map((l, i) => <P key={i} quiet>{l.qty} x {l.style} {l.color}, size {l.size}</P>)}
                   <P quiet>Count them on arrival. Short, wrong or damaged? Report it below the same day.</P>
                 </>

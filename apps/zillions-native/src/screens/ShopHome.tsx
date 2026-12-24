@@ -5,8 +5,8 @@ import type { ShopHome as Home, ShopJob } from '../portal-api';
 import { portal } from '../portal-session';
 import { useGo } from '../nav';
 import { JOB_ISSUE, JOB_STATUS, SHOP_STATUS } from '../portal-labels';
-import { Loaded, PullList, useLoad } from '../portal-ui';
-import { Badge, Button, Card, H1, P, Row, Screen } from '../ui';
+import { Loaded, longDay, PullList, useLoad } from '../portal-ui';
+import { Badge, Button, Card, H1, H2, P, Row, Screen } from '../ui';
 import { space } from '../theme';
 
 /** A signed-in person who is not on any active shop's member list (site: NotMember). */
@@ -57,8 +57,8 @@ export function ShopHome() {
             <P quiet>{SHOP_STATUS[s.status] ?? s.status}. New jobs arrive here with the blanks shipped to you. Mark each step so the customer and our team see where it is.</P>
             {setup.some(([d]) => !d) ? (
               <Card>
-                <P>Set up your shop</P>
-                {setup.map(([d, t, href]) => <Row key={href} title={`${d ? 'Done: ' : ''}${t}`} onPress={() => go(href)} />)}
+                <H2>Set up your shop</H2>
+                {setup.map(([d, t, href]) => <Row key={href} title={t} badge={<Badge kind={d ? 'ok' : 'warn'}>{d ? 'Done' : 'To do'}</Badge>} onPress={() => go(href)} />)}
                 {s.status === 'approved' ? <P quiet>Your shop goes live as soon as the agreement is signed and your rates and address are in.</P> : null}
               </Card>
             ) : null}
@@ -70,14 +70,14 @@ export function ShopHome() {
           </View>
         ) : null}
         render={(j) => (
-          <Card onPress={() => go(`/shop/jobs/${j.id}`)}>
+          <Card label={`Job ${j.number}, ${JOB_STATUS[j.status] ?? j.status}`} onPress={() => go(`/shop/jobs/${j.id}`)}>
             <View style={{ flexDirection: 'row', flexWrap: 'wrap', alignItems: 'center', gap: space.s }}>
-              <P>Job {j.number}</P><Badge kind={DONE.includes(j.status) ? 'ok' : 'accent'}>{JOB_STATUS[j.status] ?? j.status}</Badge>
+              <P bold>Job {j.number}</P><Badge kind={DONE.includes(j.status) ? 'ok' : 'accent'}>{JOB_STATUS[j.status] ?? j.status}</Badge>
               {j.issue ? <Badge kind="bad">{JOB_ISSUE[j.issue] ?? j.issue}</Badge> : null}
               {j.ready_to_print && !DONE.includes(j.status) ? <Badge kind="ok">Ready to print</Badge> : null}
             </View>
             <P quiet>{j.item}</P>
-            <P quiet>{j.ship_due ? `Ship by ${j.ship_due}. ` : ''}You are paid {money(j.payout_cents)}.</P>
+            <P quiet>{j.ship_due ? `Ship by ${longDay(j.ship_due)}. ` : ''}You are paid {money(j.payout_cents)}.</P>
           </Card>
         )} />
     </Loaded>

@@ -84,6 +84,16 @@ export function Line({ label, value, strong }: { label: string; value: string; s
   );
 }
 
+/** How far an order is: a red line over each step it has reached. */
+export function Steps({ steps, at }: { steps: string[]; at: number }) {
+  const { c } = useTheme();
+  return (
+    <View accessible accessibilityLabel={`Order progress: ${steps[at]}`} style={{ flexDirection: 'row', gap: space.s }}>
+      {steps.map((s, i) => <View key={s} style={{ flex: 1, borderTopWidth: 4, borderTopColor: i <= at ? c.accent : c.line, paddingTop: space.xs }}><Text style={{ fontSize: type.small, fontFamily: font.sub, color: i <= at ? c.text : c.text2 }}>{s}</Text></View>)}
+    </View>
+  );
+}
+
 /** A progress bar to free shipping. */
 export function Bar({ pct }: { pct: number }) {
   const { c } = useTheme();

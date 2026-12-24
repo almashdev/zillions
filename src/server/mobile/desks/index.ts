@@ -1,5 +1,5 @@
 import 'server-only';
-import type { Desk } from '@/features/mobile/desk';
+import { tidyDesk, type Desk } from '@/features/mobile/desk';
 import type { readStaffPath } from '@/features/mobile/contract';
 import type { Staff } from '../../session';
 import { closed, type Builder } from './kit';
@@ -59,7 +59,10 @@ export async function buildDesk(staff: Staff, p: NonNullable<ReturnType<typeof r
   for (const d of DESKS) {
     const ids = match(d.pattern, p.segs, area);
     // the site's admin layout sends every other role to /staff: here they get the closed page (the database refuses them too)
-    if (ids) return area === 'admin' && staff.role !== 'admin' ? closed(p.path, 'Admin') : d.build({ staff, segs: ids, query: p.query, path: p.path });
+    if (!ids) continue;
+    if (area === 'admin' && staff.role !== 'admin') return closed(p.path, 'Admin');
+    const desk = await d.build({ staff, segs: ids, query: p.query, path: p.path });
+    return desk && tidyDesk(desk);
   }
   return null;
 }

@@ -1,6 +1,6 @@
 import { useState } from 'react';
 import { Alert, Linking, View } from 'react-native';
-import { actFields, fileOf, missing, type DAct } from '../desk';
+import { actFields, fileOf, missing, openLabel, type DAct } from '../desk';
 import { useGo } from '../nav';
 import { Button, Note, Sheet, success } from '../ui';
 import { staffApi, startStaffSignIn } from '../staff-session';
@@ -29,10 +29,10 @@ export function ActButton({ act, path, onDone }: { act: DAct; path: string; onDo
   const press = () => (act.inputs?.length ? setOpen(true) : sure());
   const again = stepUp ? <Button kind="quiet" title="Sign in again" onPress={startStaffSignIn} /> : null;
   return (
-    <View style={{ gap: 4 }}>
-      <Button title={act.label} kind={act.quiet ? 'quiet' : 'primary'} busy={busy && !open} onPress={press} />
+    <View style={{ gap: 4, flexGrow: 1, flexBasis: act.label.length > 24 ? '100%' : 140 }}>
+      <Button title={openLabel(act)} kind={act.quiet ? 'quiet' : 'primary'} busy={busy && !open} onPress={press} />
       {err && !open ? <><Note kind="bad">{err}</Note>{again}</> : null}
-      <Sheet open={open} onClose={() => { setOpen(false); setErr(null); }} title={act.label}>
+      <Sheet open={open} onClose={() => { setOpen(false); setErr(null); }} title={openLabel(act)}>
         {(act.inputs ?? []).map((f) => <FieldInput key={f.name} f={f} value={vals[f.name] ?? f.value ?? (f.kind === 'check' ? 'false' : '')} onChange={(v) => setVals((s) => ({ ...s, [f.name]: v }))} />)}
         {need.length ? <Note kind="warn">{`Still needed: ${need.join(', ')}.`}</Note> : null}
         {err ? <Note kind="bad">{err}</Note> : null}

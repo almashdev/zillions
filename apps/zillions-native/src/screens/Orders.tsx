@@ -26,7 +26,7 @@ export function Orders({ open }: { open: (number: string) => void }) {
       header={<>
         {me?.terms ? (
           <Card>
-            <P>We have updated our terms</P><P quiet>{me.terms.summary}</P>
+            <P bold>We have updated our terms</P><P quiet>{me.terms.summary}</P>
             <Button kind="quiet" title="Read the terms" onPress={() => go(me.terms!.url)} />
             <Button title="I agree" onPress={async () => { const r = await api.termsAck(me.terms!); if (r.ok) { success(); load(); } else setErr(r.error); }} />
           </Card>
@@ -40,8 +40,8 @@ export function Orders({ open }: { open: (number: string) => void }) {
         {rows && rows.length === 0 ? <Button title="Start designing" onPress={() => go('/catalog')} /> : null}
       </>}
       render={(o) => (
-        <Card onPress={() => open(o.number)}>
-          <P>Order {o.number}</P>
+        <Card label={`Order ${o.number}, ${statusWords(o.status)}`} onPress={() => open(o.number)}>
+          <P bold>Order {o.number}</P>
           <P quiet>{statusWords(o.status)} · {money(o.total_cents, o.currency)}</P>
           <P quiet>{o.items.map((x) => `${x.quantity} × ${x.product_name}`).join(', ')}</P>
         </Card>

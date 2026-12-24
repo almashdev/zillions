@@ -1,6 +1,6 @@
 import { useState } from 'react';
 import { View, Text } from 'react-native';
-import { deskAddress, matches, type DAct, type DBlock, type DLink, type DRow, type Tone } from '../desk';
+import { deskAddress, matches, startCase, tableRow, type DAct, type DBlock, type DLink, type DRow, type Tone } from '../desk';
 import { Badge, Button, Card, Chips, Empty, Field, H2, Note, P, Row, useTheme } from '../ui';
 import { font, HIT, space, type } from '../theme';
 import { useGo } from '../nav';
@@ -8,15 +8,16 @@ import { ActButton } from './ActButton';
 import { openStaffFile } from '../staff-session';
 
 // Draws the blocks a staff page is made of, with the kit's rows, cards, buttons and sheet only.
-type Ctx = { path: string; done: (message: string) => void; search: string };
+type Ctx = { path: string; done: (message: string) => void; search: string; /** the page has its own search field */ hasSearch: boolean; inCard?: boolean };
+const acts = { flexDirection: 'row', flexWrap: 'wrap', alignItems: 'flex-start', gap: space.s } as const;
 const kind = (t: Tone | undefined): 'ok' | 'warn' | 'bad' | 'accent' => t ?? 'accent';
 
 function RowView({ r, ctx }: { r: DRow; ctx: Ctx }) {
   const go = useGo();
   return (
     <View>
-      <Row title={r.title} detail={r.detail} trailing={r.trailing} badge={r.badge ? <Badge kind={kind(r.badge.tone)}>{r.badge.text}</Badge> : undefined} onPress={r.path ? () => go(r.path!) : undefined} />
-      {r.acts?.length ? <View style={{ gap: space.s, paddingVertical: space.s }}>{r.acts.map((a) => <ActButton key={a.action + a.label} act={a} path={ctx.path} onDone={ctx.done} />)}</View> : null}
+      <Row title={startCase(r.title)} detail={r.detail} trailing={r.trailing} badge={r.badge ? <Badge kind={kind(r.badge.tone)}>{r.badge.text}</Badge> : undefined} onPress={r.path ? () => go(r.path!) : undefined} />
+      {r.acts?.length ? <View style={[acts, { paddingVertical: space.s }]}>{r.acts.map((a) => <ActButton key={a.action + a.label} act={a} path={ctx.path} onDone={ctx.done} />)}</View> : null}
     </View>
   );
 }
@@ -41,30 +42,30 @@ export function BlockView({ b, ctx }: { b: DBlock; ctx: Ctx }) {
         </View>
       );
     case 'card':
-      return <Card><View style={{ gap: space.m }}><H2>{b.title}</H2>{b.blocks.map((x, i) => <BlockView key={i} b={x} ctx={ctx} />)}</View></Card>;
+      return <Card><View style={{ gap: space.m }}><H2>{b.title}</H2>{b.blocks.map((x, i) => <BlockView key={i} b={x} ctx={{ ...ctx, inCard: true }} />)}</View></Card>;
     case 'text':
       return b.tone ? <Note kind={b.tone === 'accent' ? 'ok' : b.tone}>{b.text}</Note> : <P quiet={b.quiet}>{b.text}</P>;
     case 'kv':
-      return <View>{b.rows.map(([k, v]) => <Row key={`${k}${v}`} title={k ?? ''} detail={v} />)}</View>;
+      return <View>{b.rows.map(([k, v]) => { const side = (v ?? '').length <= 24 && !v?.includes('\n') && (k ?? '').length <= 30; return <Row key={`${k}${v}`} title={startCase(k ?? '')} detail={side ? undefined : v} trailing={side ? v : undefined} />; })}</View>;
     case 'list': {
       const rows = (b.search ? ctx.search : q) ? b.rows.filter((r) => matches(r, ctx.search || q)) : b.rows;
       return (
         <View style={{ gap: space.s }}>
           {b.title ? <H2>{b.title}</H2> : null}
-          {b.filters?.length ? <Chips label="Show" options={b.filters.map((f) => ({ value: f.path, label: f.label }))} value={b.filters.find((f) => f.on)?.path} onChange={go} /> : null}
-          {b.rows.length > 8 && !b.search ? <Field label="Search" value={q} onChangeText={setQ} autoCapitalize="none" /> : null}
+          {b.filters?.length ? <Chips label="Show" options={b.filters.map((f) => ({ value: f.path, label: startCase(f.label) }))} value={b.filters.find((f) => f.on)?.path} onChange={go} /> : null}
+          {b.rows.length > 8 && !b.search && !ctx.hasSearch ? <Field label="Search" value={q} onChangeText={setQ} autoCapitalize="none" /> : null}
           {rows.length === 0 ? <Empty title={b.rows.length ? 'No match' : b.empty} /> : rows.map((r) => <RowView key={r.id} r={r} ctx={ctx} />)}
         </View>
       );
     }
     case 'form':
-      return <Card><View style={{ gap: space.m }}>{b.title ? <H2>{b.title}</H2> : null}<InlineForm act={b.act} ctx={ctx} /></View></Card>;
+      return ctx.inCard && !b.title ? <InlineForm act={b.act} ctx={ctx} /> : <Card><View style={{ gap: space.m }}>{b.title ? <H2>{b.title}</H2> : null}<InlineForm act={b.act} ctx={ctx} /></View></Card>;
     case 'buttons':
-      return <View style={{ gap: space.s }}>{b.acts.map((a) => <ActButton key={a.action + a.label} act={a} path={ctx.path} onDone={ctx.done} />)}</View>;
+      return <View style={acts}>{b.acts.map((a) => <ActButton key={a.action + a.label} act={a} path={ctx.path} onDone={ctx.done} />)}</View>;
     case 'links':
-      return <View style={{ gap: space.s }}>{b.items.map((l) => <LinkButton key={l.label + (l.file ?? '') + JSON.stringify(l.query ?? {})} l={l} />)}</View>;
+      return <View style={acts}>{b.items.map((l) => <LinkButton key={l.label + (l.file ?? '') + JSON.stringify(l.query ?? {})} l={l} />)}</View>;
     case 'table':
-      return <View>{b.rows.map((r, i) => <Row key={i} title={r[0] ?? ''} detail={r.slice(1).join('  ·  ')} />)}</View>;
+      return <View>{b.rows.map((r, i) => <Row key={i} {...tableRow(b.head, r)} />)}</View>;
     case 'thread':
       return (
         <View style={{ gap: space.s }}>
@@ -96,7 +97,7 @@ function LinkButton({ l }: { l: DLink }) {
     setErr(await openStaffFile(l));
     setBusy(false);
   };
-  return <View style={{ gap: 4 }}><Button kind="quiet" title={l.label} busy={busy} onPress={press} />{err ? <Note kind="bad">{err}</Note> : null}</View>;
+  return <View style={{ gap: 4, flexGrow: 1, flexBasis: l.label.length > 24 ? '100%' : 140 }}><Button kind="quiet" title={l.label} busy={busy} onPress={press} />{err ? <Note kind="bad">{err}</Note> : null}</View>;
 }
 
 /** A form in the page: one button opens the action's sheet with its fields (one code path for every form). */

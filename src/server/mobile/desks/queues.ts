@@ -20,7 +20,7 @@ export const orders: Builder = async ({ staff, path, query }) => {
     path, title: 'Orders', purpose: 'Every order, newest first. Production moves an order along; payments and refunds come from the payment provider.', live: ['orders'], up: '/staff',
     chips: ORDER_FILTERS.map((f) => ({ label: f ? STATUS_LABEL[f]! : 'All paid', path: f ? `/staff/orders?status=${f}` : '/staff/orders', on: f === status })),
     blocks: [{ t: 'list', search: true, empty: 'No orders here yet.', rows: r.rows.map((o) => row(o.id, `${o.number}${o.speed_tier === 'rush' ? ' (Rush)' : ''}`, {
-      detail: `${o.customer_name}, ${o.pieces} pieces, placed ${when(o.created_at)}`, trailing: cad(o.total_cents), badge: { text: STATUS_LABEL[o.status] ?? o.status, tone: STATUS_TONE(o.status) }, path: `/staff/orders/${o.id}` })) }]
+      detail: `${o.customer_name}, ${o.pieces ?? 0} pieces, placed ${when(o.created_at)}`, trailing: cad(o.total_cents), badge: { text: STATUS_LABEL[o.status] ?? o.status, tone: STATUS_TONE(o.status) }, path: `/staff/orders/${o.id}` })) }]
   };
 };
 
@@ -89,7 +89,8 @@ export const blanks: Builder = async ({ staff, path }) => {
     text(`${p.skus} items, ${p.in_stock} in stock or confirmed per order. Orders go to ${p.order_email}. Ships in about ${p.lead_days} days.${p.stock_at ? ` Stock from ${when(p.stock_at)}.` : ''}${p.api_kind ? ` Feed: ${p.api_kind}.` : ''}`),
     ...(admin ? [{ t: 'buttons' as const, acts: [
       act('provider_save', 'Save', { fields: { id: p.id }, quiet: true, done: 'Saved.', inputs: [input('order_email', 'Order email', { kind: 'email', value: p.order_email }), input('lead_days', 'Days to ship', { kind: 'number', value: String(p.lead_days) }),
-        { name: 'active', label: 'In use', kind: 'select', value: String(p.active), options: [{ value: 'true', label: 'Yes' }, { value: 'false', label: 'No' }] }] })] }] : [])] }));
+        { name: 'active', label: 'In use', kind: 'select', value: String(p.active), options: [{ value: 'true', label: 'Yes' }, { value: 'false', label: 'No' }] }] }),
+      act('skus_import', 'Import the catalogue file', { fields: { provider_id: p.id }, inputs: [input('file', `Catalogue file for ${p.name} (CSV)`, { kind: 'file', hint: 'csv', required: true }), input('replace', 'Turn off items not in the file', { kind: 'check' })] })] }] : [])] }));
   if (admin) blocks.push({ t: 'card', title: 'Add a provider', blocks: [{ t: 'form', act: act('provider_save', 'Add the provider', { done: 'Added.', inputs: [input('name', 'Name', { required: true }), input('code', 'Short code', { required: true, hint: 'lower case letters, digits, dashes' }), input('order_email', 'Order email', { kind: 'email', required: true }), input('lead_days', 'Days to ship', { kind: 'number', value: '3' })] }) }] });
   return { path, title: 'Blanks providers', purpose: "Each provider's catalogue: style, colour, size, cost and stock. Import their CSV after each price or stock update; a stock column left blank means they confirm each order.", up: '/staff', blocks };
 };

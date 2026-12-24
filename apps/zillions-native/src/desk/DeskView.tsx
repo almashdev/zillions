@@ -2,7 +2,7 @@ import { useCallback, useEffect, useRef, useState } from 'react';
 import { AppState, View } from 'react-native';
 import { useLayout } from '@almash/kit/native-app/Layout';
 import { PullActionsList } from '@almash/kit/native-app/PullActions';
-import type { Desk } from '../desk';
+import { startCase, type Desk } from '../desk';
 import { Button, Chips, Empty, Enter, Field, H1, Kicker, Note, P, Screen, Skeleton, useLatest, useTheme } from '../ui';
 import { space } from '../theme';
 import { useGo, useOnShow, useShown } from '../nav';
@@ -59,8 +59,8 @@ export function DeskView({ path }: { path: string }) {
     if (err) return <Screen><H1>Not loaded</H1><Note kind="bad">{err.text}</Note><Button title="Try again" onPress={load} /></Screen>;
     return <Screen><Skeleton rows={5} /></Screen>;
   }
-  const hasSearch = desk.blocks.some((b) => b.t === 'list' && b.search);
-  const ctx = { path, done: (m: string) => { setNote(m); void load(); }, search };
+  const hasSearch = desk.blocks.some((b) => b.t === 'list' && b.search && b.rows.length > 5) && !desk.blocks.some((b) => b.t === 'search');
+  const ctx = { path, done: (m: string) => { setNote(m); void load(); }, search, hasSearch };
   return (
     <PullActionsList
       data={desk.blocks}
@@ -78,7 +78,7 @@ export function DeskView({ path }: { path: string }) {
           {desk.kicker ? <Kicker>{desk.kicker}</Kicker> : null}
           <H1>{desk.title}</H1>
           {desk.purpose ? <P quiet>{desk.purpose}</P> : null}
-          {desk.chips?.length ? <Chips label="Pages" options={desk.chips.map((x) => ({ value: x.path, label: x.label }))} value={desk.chips.find((x) => x.on)?.path} onChange={go} /> : null}
+          {desk.chips?.length ? <Chips label="Pages" options={desk.chips.map((x) => ({ value: x.path, label: startCase(x.label) }))} value={desk.chips.find((x) => x.on)?.path} onChange={go} /> : null}
           {hasSearch || showSearch || search ? <Field label="Search" value={search} onChangeText={setSearch} autoCapitalize="none" /> : null}
           {note ? <Note kind="ok">{note}</Note> : null}
           {err && !err.offline ? <Note kind="bad">{err.text}</Note> : null}
