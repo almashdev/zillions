@@ -30,7 +30,7 @@ export function matchPath(defs: readonly RouteDef[], address: string, origin = '
 }
 
 /** Private areas never open in the reader. */
-export const PRIVATE = ['/account', '/staff', '/admin', '/shop', '/investor', '/api', '/internal', '/sso', '/order', '/po', '/sign', '/q', '/partner', '/review', '/notifications', '/checkout', '/cart', '/unsubscribe', '/staff-restore'];
+export const PRIVATE = ['/account', '/staff', '/admin', '/shop', '/investor', '/api', '/internal', '/sso', '/order', '/po', '/sign', '/q', '/sizes', '/partner', '/review', '/notifications', '/checkout', '/cart', '/unsubscribe', '/staff-restore'];
 export const isPrivate = (path: string) => PRIVATE.some((x) => path === x || path.startsWith(`${x}/`));
 
 /** The screen for an address: a listed route, else the reader for a public page, else null (open nothing). */
@@ -42,4 +42,10 @@ export function resolve(defs: readonly RouteDef[], address: string, origin?: str
   if (url.origin !== (origin ?? 'https://zillions.ink') && !address.startsWith('/')) return null;
   if (isPrivate(url.pathname)) return null;
   return { screen: 'Page', params: { path: url.pathname }, rest: [] };
+}
+
+/** Pages of a signed-in customer or print shop member. A signing link carries its own key, so it needs no sign-in. */
+export function needsCustomer(path: string): boolean {
+  const p = path.split('?')[0]!;
+  return (/^\/account(\/|$)/.test(p) && p !== '/account/login') || (/^\/shop(\/|$)/.test(p) && !/^\/shop\/agreement\/./.test(p));
 }

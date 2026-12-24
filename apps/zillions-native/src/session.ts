@@ -1,8 +1,9 @@
 import * as SecureStore from 'expo-secure-store';
 import * as LocalAuthentication from 'expo-local-authentication';
-import Constants from 'expo-constants';
 import { Platform } from 'react-native';
 import { createApi } from './api';
+import { setSignedIn } from './auth-state';
+import { API, BUILD, net, SITE } from './net-session';
 
 // The token lives in the Keychain or Keystore only (never AsyncStorage), readable only while the phone is unlocked.
 const KEY = 'zillions.token';
@@ -12,9 +13,14 @@ let cached: string | null | undefined;
 export async function getToken(): Promise<string | null> { if (cached === undefined) cached = await SecureStore.getItemAsync(KEY, opts); return cached; }
 export async function setToken(t: string | null): Promise<void> { cached = t; if (t) await SecureStore.setItemAsync(KEY, t, opts); else await SecureStore.deleteItemAsync(KEY, opts); }
 
-const extra = (Constants.expoConfig?.extra ?? {}) as { apiBase?: string; site?: string; build?: number };
-export const SITE = extra.site ?? 'https://zillions.ink';
-export const api = createApi(extra.apiBase ?? `${SITE}/api/m/v1`, extra.build ?? 1, getToken);
+export { SITE };
+/** Requests with the customer's token: a refused token (signed out elsewhere, 30 days passed) is dropped, so the app shows the sign-in. */
+export const customerFetch: typeof net.fetch = async (url, init) => {
+  const r = await net.fetch(url, init);
+  if (r.status === 401 && cached && init.headers.authorization === `Bearer ${cached}`) { await setToken(null); setSignedIn(false); }
+  return r;
+};
+export const api = createApi(API, BUILD, getToken, customerFetch);
 export const platform: 'ios' | 'android' = Platform.OS === 'android' ? 'android' : 'ios';
 /** A site path or address as a full address on zillions.ink (other sites are never opened from a notice). */
 export const siteUrl = (u: string) => (u.startsWith('/') ? `${SITE}${u}` : u.startsWith(`${SITE}/`) ? u : SITE);
@@ -29,10 +35,22 @@ export async function setBiometric(on: boolean): Promise<boolean> {
     if (!r.success) return false;
   }
   await SecureStore.setItemAsync(LOCK, on ? '1' : '0');
+  unlockedAt = on ? Date.now() : 0;
   return true;
 }
+/** Ask for the face, finger or passcode when the lock is on. One answer covers the next minute, so two parts of the app never ask twice. */
+let unlockedAt = 0;
+let asking: Promise<boolean> | null = null;
 export async function unlock(): Promise<boolean> {
-  if (!(await biometricOn())) return true;
-  const r = await LocalAuthentication.authenticateAsync({ promptMessage: 'Unlock Zillions', fallbackLabel: 'Use passcode' });
-  return r.success;
+  if (!(await biometricOn()) || Date.now() - unlockedAt < 60_000) return true;
+  asking ??= LocalAuthentication.authenticateAsync({ promptMessage: 'Unlock Zillions', fallbackLabel: 'Use passcode' }).then((r) => { if (r.success) unlockedAt = Date.now(); return r.success; }).finally(() => { asking = null; });
+  return asking;
 }
+/** The app was away long enough to ask again. */
+export const lockAgain = () => { unlockedAt = 0; };
+/** Sign out here: the token and every kept page go. */
+export async function forgetCustomer(): Promise<void> { await setToken(null); await net.clear(); setSignedIn(false); }
+/** A sign-in link pasted by hand goes the same way as one that opened the app (App.tsx listens). */
+let onLink: ((url: string) => Promise<void>) | null = null;
+export const onSignInLink = (f: ((url: string) => Promise<void>) | null) => { onLink = f; };
+export const openSignInLink = async (url: string): Promise<void> => { await onLink?.(url); };

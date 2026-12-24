@@ -15,7 +15,7 @@ export default async function Audit({ searchParams }: { searchParams: Promise<{ 
         <table className="w-full font-body text-sm">
           <caption className="sr-only">Sensitive changes, newest first</caption>
           <thead><tr className="text-left bg-brand-grey"><th scope="col" className="p-3">When</th><th scope="col" className="p-3">Who</th><th scope="col" className="p-3">What</th><th scope="col" className="p-3">On</th></tr></thead>
-          <tbody>{rows.map((r, i) => <tr key={i} className="border-t border-brand-grey-dark"><td className="p-3">{when(r.at)}</td><td className="p-3">{r.actor}</td><td className="p-3">{r.action}</td><td className="p-3">{r.subject}</td></tr>)}</tbody>
+          <tbody>{rows.map((r, i) => <tr key={i} className="border-t border-brand-grey-dark"><td data-l="When" className="p-3">{when(r.at)}</td><td data-l="Who" className="p-3">{r.actor}</td><td data-l="What" className="p-3">{r.action}</td><td data-l="On" className="p-3">{r.subject}</td></tr>)}</tbody>
         </table>
       </div>
     </>

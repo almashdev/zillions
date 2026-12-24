@@ -285,10 +285,6 @@ export let SPEED_BUSINESS_DAYS: Readonly<Record<string, [number, number]>> = {
 export let FREE_SHIPPING_THRESHOLD = 500.0;
 export let FLAT_SHIPPING_RATE = 25.0;
 
-// ─── QTY TIER BOUNDARIES ─────────────────────────────────────────────────
-
-export let QTY_TIER_BOUNDARIES = [24, 50, 100, 250, 500];
-
 // ─── Settings ───────────────────────────────────────────────────────────────
 // The values above are the defaults. The `pricing` setting (db/migrations/0006_settings.sql) holds the same shape and an
 // Admin may change it; the server and the editor call applyPricing() with it before any price is computed.
@@ -309,7 +305,6 @@ export type PricingSettings = Partial<{
   SPEED_BUSINESS_DAYS: typeof SPEED_BUSINESS_DAYS;
   FREE_SHIPPING_THRESHOLD: typeof FREE_SHIPPING_THRESHOLD;
   FLAT_SHIPPING_RATE: typeof FLAT_SHIPPING_RATE;
-  QTY_TIER_BOUNDARIES: typeof QTY_TIER_BOUNDARIES;
 }>;
 
 export function applyPricing(p: PricingSettings | null | undefined): void {
@@ -330,5 +325,4 @@ export function applyPricing(p: PricingSettings | null | undefined): void {
   if (p.SPEED_BUSINESS_DAYS !== undefined) SPEED_BUSINESS_DAYS = p.SPEED_BUSINESS_DAYS;
   if (p.FREE_SHIPPING_THRESHOLD !== undefined) FREE_SHIPPING_THRESHOLD = p.FREE_SHIPPING_THRESHOLD;
   if (p.FLAT_SHIPPING_RATE !== undefined) FLAT_SHIPPING_RATE = p.FLAT_SHIPPING_RATE;
-  if (p.QTY_TIER_BOUNDARIES !== undefined) QTY_TIER_BOUNDARIES = p.QTY_TIER_BOUNDARIES;
 }

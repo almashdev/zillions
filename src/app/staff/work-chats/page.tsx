@@ -1,7 +1,7 @@
 import Link from "next/link";
 import { Act } from "@/features/staff/Act";
 import { PageHead } from "@/features/staff/kit";
-import { needStaff, when } from "@/features/staff/need";
+import { needStaff, whenEnd } from "@/features/staff/need";
 import { call } from "@/server/db";
 
 export const metadata = { title: "Work chats" };
@@ -23,8 +23,8 @@ export default async function WorkChats() {
             <li key={g.key} className="bg-white border border-brand-grey-dark p-4 font-body min-w-0">
               <h2 className="font-subheading font-semibold uppercase tracking-wide mb-2">{g.name}</h2>
               {g.link ? <p className="mb-3"><a href={g.link} target="_blank" rel="noopener noreferrer" className="underline underline-offset-2 hover:text-brand-red inline-flex items-center min-h-11">Open the group invite</a></p> : <p className="mb-3 text-brand-black/70">The link shows after the agreement is signed.</p>}
-              {g.joined_at ? <p className="text-sm mb-2">Joined {when(g.joined_at)}.</p> : g.link && <Act action="chat_confirm" label="I joined" tone="plain" fields={{ key: g.key, what: "joined" }} done="Noted." />}
-              {g.joined_at && (g.tagged_at ? <p className="text-sm">Tag set {when(g.tagged_at)}.</p> : <Act action="chat_confirm" label="My tag is set" fields={{ key: g.key, what: "tagged" }} done="Thank you." />)}
+              {g.joined_at ? <p className="text-sm mb-2">Joined {whenEnd(g.joined_at)}</p> : g.link && <Act action="chat_confirm" label="I joined" tone="plain" fields={{ key: g.key, what: "joined" }} done="Noted." />}
+              {g.joined_at && (g.tagged_at ? <p className="text-sm">Tag set {whenEnd(g.tagged_at)}</p> : <Act action="chat_confirm" label="My tag is set" fields={{ key: g.key, what: "tagged" }} done="Thank you." />)}
             </li>
           ))}
         </ul>

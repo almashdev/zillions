@@ -37,8 +37,8 @@ One line each, the exact button. Nothing below blocks the build; each one switch
 
 ## Added with R2b (apps)
 
-19. App Store Connect: **New App** "Zillions", bundle id `ink.zillions.app`; Play Console: **Create app** "Zillions: custom merch", package `ink.zillions.app`. Then add the keys as GitHub secrets: the list is in `docs/apps/publish.md` sections 1, 2 and 4 (laptop needed).
-20. Firebase: create the project Zillions, add both apps, upload the APNs key, and put the service account JSON in the server env file as `FCM_SERVICE_ACCOUNT` (`docs/apps/publish.md` section 3). Until then phone alerts wait in their queue.
+19. App Store Connect: **New App** "Zillions", bundle id `ink.zillions.app`; Play Console: **Create app** "Zillions: custom merch", package `ink.zillions.app`. Then add the keys as GitHub secrets: the list is in `docs/apps/native-publish.md` (laptop needed).
+20. Firebase: create the project Zillions, add both apps, upload the APNs key, and put the service account JSON in the server env file as `FCM_SERVICE_ACCOUNT` (`docs/apps/native-publish.md`). Until then phone alerts wait in their queue.
 21. Server env file: `APP_APPLE_TEAM_ID` (Apple Team ID) and `APP_ANDROID_CERT_SHA256` (Play signing fingerprints) turn on links that open the app.
 22. Urgent texts to customers: nothing to click. On by default (Admin > Settings > notify); they leave through the hub once the shared line is connected there.
 

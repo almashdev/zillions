@@ -8,18 +8,18 @@ sort: 2
 > kind: start
 > blurb: What only an Admin does.
 
-An Admin has every staff page plus **Settings**, **Academy setup**, **Investor deck**, **Search**, **Server** and **Audit log**. Read the staff guide first: Admins work orders, leads and quotes too.
+An Admin has every staff page plus the Admin pages under **More**: Settings, Staff access, Payouts to banks, Rewards, Terms, Company documents, Search, Server, Self-healing, the Audit log and more. Read the staff guide first: Admins work orders, leads and quotes too.
 
 ## Settings and audit log {#settings}
 ### Change a setting
 
-1. Open **Settings**. Each group (shipping, pricing, bundles, game, email, lead, order, site, currency, careers) is a box of values.
-2. Edit the value and press **Save** under that group. Money is in cents: 2500 is $25.00.
-3. The site uses the new value within a minute. If the text is not valid, the message beside Save says so and nothing changes.
+1. Open **Settings**. Find a group with **Find a setting**, or in its area (prices and money, orders and print shops, customers and leads, site and search, staff and server), and tap it.
+2. Change the fields and press **Save** in that group. Money is in dollars, shares are in percent, a tick is on.
+3. The site uses the new value within a minute. If a value cannot be read, the message beside Save names it and nothing changes. Only a table, like the decoration prices, is text to edit.
 
-Examples: free shipping from $600 is `"free_threshold_cents": 60000` in **shipping**; switch the discount game off with `"enabled": false` in **game**.
+Examples: free shipping from $600 is "Free threshold" 600 in the shipping group; the discount game is switched off with "Enabled" in its group.
 
-Customer updates are in the notify group: `"text_urgent"` texts urgent notices as well as emailing them (proof waiting, payment failed, quote ending, new sign-in), `"texts_per_day"` caps automatic texts per person, `"signer"` is how an automatic text is signed (never the business name), `"keep_days"` is how long updates stay in the account.
+Customer updates: "Text urgent" texts urgent notices as well as emailing them (proof waiting, payment failed, quote ending, new sign-in), "Texts per day" caps automatic texts per person, "Signer" is how an automatic text is signed (never the business name), "Keep days" is how long updates stay in the account.
 
 ### Emails to you
 
@@ -132,7 +132,7 @@ The invoice setting holds the legal name, address, GST/HST number, the e-Transfe
 
 ### Stores and fees
 
-**Stores** lists every print shop store. Set a store's platform fee with **Set fee**, switch a store off with **Switch off**, and use **Mark domain verified** only when you have checked the domain yourself. An own domain is served only while its monthly plan is paid (price and grace days are in **Settings**, white label: `domain_price_cents`, `domain_grace_days`). **Include own domain free** serves a shop's domain with no plan (for a deal you made); **Stop including the domain** takes that back. A domain ends by itself when a failed payment passes its grace or a stopped month runs out, and the shop is emailed.
+**Stores** lists every print shop store. Set a store's platform fee with **Set fee**, switch a store off with **Switch off**, and use **Mark domain verified** only when you have checked the domain yourself. An own domain is served only while its monthly plan is paid (price and grace days are in **Settings**, white-label stores). **Include own domain free** serves a shop's domain with no plan (for a deal you made); **Stop including the domain** takes that back. A domain ends by itself when a failed payment passes its grace or a stopped month runs out, and the shop is emailed.
 
 ### Fulfilment settings
 
@@ -153,7 +153,7 @@ In **Settings**, the `fulfilment` group holds the routing and payout rules (purc
 
 | What you see | What to do |
 | --- | --- |
-| A setting will not save | The message beside **Save** says what is wrong; money is in cents |
+| A setting will not save | The message beside **Save** names the field; money is in dollars |
 | **Server** shows a failed or old report | Check the backup and the restore test; the team is emailed once and again on recovery |
 | Google no longer reads the site | Press **Connect Google Search Console** again and leave the Search Console box ticked |
 | The hub is down and nobody can sign in | Use the emergency sign-in above, then turn it off when the hub is back |

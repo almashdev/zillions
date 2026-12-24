@@ -2,12 +2,12 @@ import Link from "next/link";
 import { notFound, redirect } from "next/navigation";
 import { Badge, Card, Kv } from "@/features/staff/kit";
 import { cad } from "@/features/orders/OrderSummary";
-import { JOB_ISSUE, JOB_STATUS, METHOD, PO_STATUS, SHOP_NEXT } from "@/features/shop/labels";
+import { JOB_ISSUE, SHOP_JOB_STATUS, METHOD, PO_STATUS, SHOP_NEXT, canPrint, isSourcing, shopIssue } from "@/features/shop/labels";
 import { ShopAct } from "@/features/shop/ShopAct";
 import { QcCard } from "@/features/shop/QcCard";
 import { shopJob } from "@/server/fulfilment";
 import { currentCustomer } from "@/server/session";
-import { dayClock } from "@/lib/clock";
+import { dayClock, longDay } from "@/lib/clock";
 
 export const metadata = { title: "Job" };
 export const dynamic = "force-dynamic";
@@ -28,15 +28,15 @@ export default async function ShopJobPage({ params }: { params: Promise<{ id: st
   return (
     <>
       <p className="font-body text-sm mb-3"><Link href="/shop" className="underline">All jobs</Link></p>
-      <p className="label-red mb-1">{JOB_STATUS[j.status] ?? j.status}{j.ready_to_print && !done ? ", ready to print" : ""}</p>
+      <p className="label-red mb-1">{SHOP_JOB_STATUS[j.status] ?? j.status}{canPrint(j) ? ", ready to print" : ""}</p>
       <h1 className="font-display text-4xl tracking-widest mb-2">{j.reprint ? "Reprint" : "Job"} {j.number}</h1>
       <p className="font-body mb-6">{j.item}</p>
-      {j.issue && <Card title={JOB_ISSUE[j.issue] ?? "Problem"} tone="warn"><p className="font-body text-sm">{j.issue_note} Our production team is on it.</p></Card>}
+      {j.issue && !isSourcing(j.issue) && <Card title={shopIssue(j.issue)} tone="warn"><p className="font-body text-sm">{j.issue_note} Our production team is on it.</p></Card>}
       <div className="grid grid-cols-1 lg:grid-cols-3 gap-6 mt-4">
         <div className="lg:col-span-2 flex flex-col gap-6">
           <Card title="What to print">
             <Kv rows={[["Product", `${j.product_name}, ${j.color}`], ["Method", METHOD[j.print_method] ?? j.print_method], ["Locations", j.locations.map((l) => l.replace(/_/g, " ")).join(", ")],
-              ["Sizes", j.sizes.map((z) => `${z.size} ${z.qty}`).join(", ")], ["Pieces", String(j.quantity)], ["Print by", j.print_due ?? ""], ["Ship by", j.ship_due ?? ""]]} />
+              ["Sizes", j.sizes.map((z) => `${z.size} ${z.qty}`).join(", ")], ["Pieces", String(j.quantity)], ["Print by", j.print_due ? longDay(j.print_due) : ""], ["Ship by", j.ship_due ? longDay(j.ship_due) : ""]]} />
             {j.ready_to_print ? (
               <p className="font-body text-sm mt-4 flex flex-wrap gap-4">
                 {j.proof && <a className="underline font-semibold" href={`/shop/jobs/${j.id}/file/proof`} target="_blank" rel="noopener">Approved proof {j.proof.version}</a>}
@@ -47,14 +47,14 @@ export default async function ShopJobPage({ params }: { params: Promise<{ id: st
           </Card>
           <Card title="Blanks">
             {j.blanks ? <>
-              <p className="font-body text-sm mb-2">Purchase order {j.blanks.po_number}: <Badge s={j.blanks.status}>{PO_STATUS[j.blanks.status] ?? j.blanks.status}</Badge>{j.blanks.expected_on ? ` Arriving ${j.blanks.expected_on}.` : ""}{j.blanks.tracking ? ` Tracking ${j.blanks.carrier ?? ""} ${j.blanks.tracking}.` : ""}</p>
+              <p className="font-body text-sm mb-2">Purchase order {j.blanks.po_number}: <Badge s={j.blanks.status}>{PO_STATUS[j.blanks.status] ?? j.blanks.status}</Badge>{j.blanks.expected_on ? ` Arriving ${longDay(j.blanks.expected_on)}.` : ""}{j.blanks.tracking ? ` Tracking ${j.blanks.carrier ?? ""} ${j.blanks.tracking}.` : ""}</p>
               <ul className="font-body text-sm">{j.blanks.lines.map((l, i) => <li key={i}>{l.qty} x {l.style} {l.color}, size {l.size}</li>)}</ul>
               <p className="font-body text-sm mt-2">Count them on arrival. Short, wrong or damaged? Report it below the same day.</p>
             </> : <p className="font-body text-sm">We are sourcing the blanks. You get an email when they ship.</p>}
           </Card>
           {j.qc && j.status !== "cancelled" && <QcCard jobId={j.id} qc={j.qc} upload={!["delivered", "cancelled"].includes(j.status)} photoHref={(p) => `/shop/jobs/${j.id}/qc/${p}`} />}
           {t && <Card title="Ship to"><p className="font-body text-sm">{[t.name, t.line1, t.line2, t.city, t.province, t.postal_code].filter(Boolean).join(", ")}</p><p className="font-body text-sm mt-2">Plain packaging: no flyers, prices or other branding in the box.</p></Card>}
-          <Card title="History"><ol className="font-body text-sm flex flex-col gap-1">{(j.events ?? []).map((e, i) => <li key={i}><span className="text-brand-black/70">{dayClock(e.at)}</span> {e.kind.replace(/[_:]/g, " ")}{e.note ? `: ${e.note}` : ""}</li>)}</ol></Card>
+          <Card title="History"><ol className="font-body text-sm flex flex-col gap-1">{(j.events ?? []).filter((e) => !(e.kind.startsWith("issue:") && isSourcing(e.kind.slice(6)))).map((e, i) => <li key={i}><span className="text-brand-black/70">{dayClock(e.at)}</span> {e.kind.replace(/[_:]/g, " ")}{e.note ? `: ${e.note}` : ""}</li>)}</ol></Card>
         </div>
         <aside className="flex flex-col gap-6">
           <Card title="You are paid">

@@ -16,7 +16,7 @@ export default async function Terms() {
   return (
     <ContentPage path="/terms" title="Terms of sale and use" lead="Last updated November 15, 2026. These terms apply to every order placed with Zillions, on this site, by quote or by email.">
       <h2>1. Who we are</h2>
-      <p>Zillions is a custom merch production house run by Almash Corp, Toronto, Ontario, Canada. &ldquo;We&rdquo; means Zillions; &ldquo;you&rdquo; means the person or organization placing the order.</p>
+      <p>Zillions is a custom merch company run by Almash Corp, Ontario, Canada. &ldquo;We&rdquo; means Zillions; &ldquo;you&rdquo; means the person or organization placing the order.</p>
       <h2>2. Prices and quotes</h2>
       <p>Prices are in Canadian dollars and include the garment, the decoration and any setup shown. Sales tax is added at checkout from the province you ship to. A quote is valid until the expiry date it shows; after that it is checked again before you can approve it.</p>
       <h2>3. Your artwork</h2>
@@ -24,7 +24,7 @@ export default async function Terms() {
       <h2>4. Proofs</h2>
       <p>Every order gets a digital proof. Please check spelling, colours, size and placement: production follows the proof you approve. Colours on screen can differ slightly from ink and thread on fabric; we match them as closely as the method allows.</p>
       <h2>5. Payment</h2>
-      <p>Orders are paid by card through our secure payment page before production starts. We never see or store your full card number.</p>
+      <p>Orders are paid by Interac e-Transfer or by card before production starts. A card payment runs in our payment provider&apos;s secure form: we never see or store your full card number.</p>
       <h2>6. Changes and cancellations</h2>
       <p>You can change or cancel an order without charge until you approve its proof, and a payment already made is refunded in full. Once the proof is approved, the goods are made to your design and the order can no longer be cancelled or returned, except as set out in section 8.</p>
       <h2>7. Production and shipping</h2>

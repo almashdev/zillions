@@ -126,11 +126,11 @@ describe('Admin desks', () => {
     expect(owner!.acts ?? []).toEqual([]);
   });
 
-  test('settings send each group as JSON text under its own key', async () => {
+  test('settings show each group as fields and send the stored group with them', async () => {
     const d = (await ask(admin, '/admin/settings'))!;
     const a = acts(d.blocks).find((x) => x.action === 'setting_set')!;
-    expect(a.fields).toEqual({ key: 'pricing' });
-    expect(JSON.parse(a.inputs![0]!.value!)).toEqual({ markup: 2 });
+    expect(a.fields).toEqual({ key: 'pricing', base: '{"markup":2}' });
+    expect(a.inputs).toEqual([expect.objectContaining({ name: 'v0', label: 'Markup', kind: 'number', value: '2' })]);
     expect(acts(d.blocks).filter((x) => x.action === 'email_rule_set')).toHaveLength(1);   // a locked rule has no choice
   });
 
@@ -142,7 +142,7 @@ describe('Admin desks', () => {
   test('the Admin index lists the site menu for Admin', async () => {
     const d = (await ask(admin, '/admin'))!;
     const l = d.blocks[0]!;
-    expect(l.t === 'list' && l.rows.map((r) => r.path)).toEqual(['/admin/settings', '/admin/academy', '/admin/deck', '/admin/investors', '/admin/company-documents', '/admin/rewards', '/admin/payouts', '/admin/staff-access', '/admin/terms', '/admin/seo', '/admin/ops', '/admin/self-healing', '/admin/agents', '/admin/reply-channels', '/admin/lens', '/admin/audit']);
+    expect(l.t === 'list' && l.rows.map((r) => r.path)).toEqual(['/admin/settings', '/admin/staff-access', '/admin/payouts', '/admin/rewards', '/admin/terms', '/admin/company-documents', '/admin/investors', '/admin/deck', '/admin/academy', '/admin/seo', '/admin/lens', '/admin/reply-channels', '/admin/ops', '/admin/self-healing', '/admin/agents', '/admin/audit']);
   });
 });
 

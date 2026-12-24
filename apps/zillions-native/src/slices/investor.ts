@@ -1,6 +1,4 @@
-import { createElement } from 'react';
 import type { Slice } from './types';
-import { Routed } from '../Routed';
 import { InvestorHome } from '../screens/InvestorHome';
 import { InvestorSignIn } from '../screens/InvestorSignIn';
 import { InvestorLink } from '../screens/InvestorLink';
@@ -24,9 +22,9 @@ export const investorSlice: Slice = {
   portals: [{
     id: 'investor-portal', label: 'Investor', role: 'investor',
     tabs: [
-      { id: 'home', label: 'Dashboard', render: () => createElement(Routed, { address: '/investor' }) },
-      { id: 'docs', label: 'Documents', render: () => createElement(Routed, { address: '/investor/documents' }) },
-      { id: 'updates', label: 'Updates', render: () => createElement(Routed, { address: '/investor/updates' }) }
+      { id: 'home', label: 'Dashboard', address: '/investor' },
+      { id: 'docs', label: 'Documents', address: '/investor/documents' },
+      { id: 'updates', label: 'Updates', address: '/investor/updates' }
     ]
   }]
 };

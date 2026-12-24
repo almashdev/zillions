@@ -1,6 +1,38 @@
-// The staff portal menu, by role: one list for the header and the staff search.
-export function staffNav(role: string) {
-  const staff = { role };
-  return [["/staff", "Today"], ["/staff/orders", "Orders"], ["/staff/fulfilment", "Fulfilment"], ["/staff/claims", "Problems"], ["/staff/print-shops", "Print shops"], ["/staff/stores", "Stores"], ["/staff/leads", "Leads"], ["/staff/quotes", "Quotes"], ["/staff/customers", "Customers"], ["/staff/visitors", "Visitors"], ["/staff/alerts", "Alerts"], ...(role === "admin" || role === "sales" || role === "support" ? [["/staff/chat", "Live chat"]] : []), ["/staff/reviews", "Reviews"], ...(role === "admin" || role === "finance" || role === "sales" || role === "support" ? [["/staff/invoices", "Invoices"]] : []), ["/staff/reports", "Reports"], ...(staff.role === "admin" || staff.role === "finance" ? [["/staff/payouts", "Payouts"], ["/staff/money", "Money"], ["/staff/accounting", "Accounting"], ["/staff/investors", "Investors"]] : []), ...(staff.role === "admin" || staff.role === "finance" || staff.role === "sales" ? [["/staff/partners", "Partners"]] : []), ...(staff.role === "admin" || staff.role === "production" ? [["/staff/blanks", "Blanks"]] : []), ...(staff.role === "admin" || staff.role === "sales" ? [["/staff/listings", "Listings"], ["/staff/social", "Content"]] : []), ...(staff.role === "admin" || staff.role === "finance" || staff.role === "support" ? [["/staff/evidence", "Evidence"], ["/staff/disputes", "Disputes"]] : []),
-    ["/staff/data-checks", "Data checks"], ["/staff/bug-reports", "Bug reports"], ["/staff/guides", "Guides"], ["/staff/academy", "Academy"], ["/staff/work-chats", "Work chats"], ...(staff.role === "admin" ? [] : [["/staff/agents", "Agents"]]), ["/staff/notifications", "Notifications"], ...(staff.role === "admin" ? [["/admin/settings", "Settings"], ["/admin/academy", "Academy setup"], ["/admin/deck", "Investor deck"], ["/admin/investors", "Investor documents"], ["/admin/company-documents", "Company documents"], ["/admin/rewards", "Rewards"], ["/admin/payouts", "Payouts to banks"], ["/admin/staff-access", "Staff access"], ["/admin/terms", "Terms"], ["/admin/seo", "Search"], ["/admin/ops", "Server"], ["/admin/self-healing", "Self-healing"], ["/admin/agents", "Agents"], ["/admin/reply-channels", "Reply channels"], ["/admin/lens", "Lens"], ["/admin/audit", "Audit log"]] : [])] as const;
+// The staff portal menu, by role: one list for the header, the staff search and the app's Menu tab. Each role has a short main
+// menu (at most seven) in the order of its day; everything else it may open sits under More, in five groups.
+type Role = "admin" | "sales" | "support" | "production" | "finance";
+const ALL: Role[] = ["admin", "sales", "support", "production", "finance"];
+const GROUPS = ["Customers", "Production", "Money", "Grow", "Help and you", "Admin"] as const;
+type Page = readonly [href: string, label: string, group: (typeof GROUPS)[number], roles?: Role[]];
+const PAGES: Page[] = [
+  ["/staff", "Today", "Help and you"], ["/staff/orders", "Orders", "Customers"], ["/staff/leads", "Leads", "Customers"], ["/staff/quotes", "Quotes", "Customers"], ["/staff/customers", "Customers", "Customers"],
+  ["/staff/chat", "Live chat", "Customers", ["admin", "sales", "support"]], ["/staff/replies", "Saved replies", "Customers", ["admin", "sales", "support", "production"]], ["/staff/reviews", "Reviews", "Customers"],
+  ["/staff/fulfilment", "Fulfilment", "Production"], ["/staff/claims", "Problems", "Production"], ["/staff/print-shops", "Print shops", "Production"], ["/staff/blanks", "Blanks", "Production", ["admin", "production"]], ["/staff/stores", "Stores", "Production"], ["/staff/data-checks", "Data checks", "Production"],
+  ["/staff/invoices", "Invoices", "Money", ["admin", "finance", "sales", "support"]], ["/staff/payouts", "Payouts", "Money", ["admin", "finance"]], ["/staff/money", "Money", "Money", ["admin", "finance"]], ["/staff/accounting", "Accounting", "Money", ["admin", "finance"]],
+  ["/staff/disputes", "Disputes", "Money", ["admin", "finance", "support"]], ["/staff/evidence", "Evidence", "Money", ["admin", "finance", "support"]], ["/staff/investors", "Investors", "Money", ["admin", "finance"]],
+  ["/staff/visitors", "Visitors", "Grow"], ["/staff/listings", "Listings", "Grow", ["admin", "sales"]], ["/staff/social", "Content", "Grow", ["admin", "sales"]], ["/staff/partners", "Partners", "Grow", ["admin", "finance", "sales"]], ["/staff/reports", "Reports", "Grow"],
+  ["/staff/alerts", "Alerts", "Help and you"], ["/staff/guides", "Guides", "Help and you"], ["/staff/academy", "Academy", "Help and you"], ["/staff/work-chats", "Work chats", "Help and you"], ["/staff/agents", "Agents", "Help and you", ["sales", "support", "production", "finance"]], ["/staff/notifications", "Notifications", "Help and you"], ["/staff/bug-reports", "Bug reports", "Help and you"],
+  ...([["/admin/settings", "Settings"], ["/admin/staff-access", "Staff access"], ["/admin/payouts", "Payouts to banks"], ["/admin/rewards", "Rewards"], ["/admin/terms", "Terms"], ["/admin/company-documents", "Company documents"], ["/admin/investors", "Investor documents"], ["/admin/deck", "Investor deck"],
+    ["/admin/academy", "Academy setup"], ["/admin/seo", "Search"], ["/admin/lens", "Lens"], ["/admin/reply-channels", "Reply channels"], ["/admin/ops", "Server"], ["/admin/self-healing", "Self-healing"], ["/admin/agents", "Agents"], ["/admin/audit", "Audit log"]] as const).map(([h, l]): Page => [h, l, "Admin", ["admin"]])
+];
+const MAIN: Record<Role, string[]> = {
+  admin: ["/staff", "/staff/orders", "/staff/leads", "/staff/quotes", "/staff/fulfilment", "/staff/claims", "/staff/money"],
+  sales: ["/staff", "/staff/leads", "/staff/quotes", "/staff/customers", "/staff/orders", "/staff/chat", "/staff/listings"],
+  support: ["/staff", "/staff/orders", "/staff/claims", "/staff/chat", "/staff/leads", "/staff/customers", "/staff/reviews"],
+  production: ["/staff", "/staff/orders", "/staff/fulfilment", "/staff/claims", "/staff/print-shops", "/staff/blanks"],
+  finance: ["/staff", "/staff/invoices", "/staff/payouts", "/staff/money", "/staff/accounting", "/staff/disputes", "/staff/orders"]
+};
+export type NavItem = readonly [href: string, label: string];
+const may = (role: string) => PAGES.filter((p) => (p[3] ?? ALL).includes(role as Role));
+
+/** The header menu of a role: its main items, then the rest by group. */
+export function staffMenu(role: string): { main: NavItem[]; groups: Array<{ label: string; items: NavItem[] }> } {
+  const pages = may(role), order = MAIN[role as Role] ?? MAIN.support;
+  const main = order.flatMap((h): NavItem[] => { const p = pages.find((x) => x[0] === h); return p ? [[p[0], p[1]]] : []; });
+  return { main, groups: GROUPS.map((label) => ({ label, items: pages.filter((p) => p[2] === label && !order.includes(p[0])).map((p): NavItem => [p[0], p[1]]) })).filter((g) => g.items.length) };
+}
+/** Every page of a role, main items first (the search and the app). */
+export function staffNav(role: string): NavItem[] {
+  const m = staffMenu(role);
+  return [...m.main, ...m.groups.flatMap((g) => g.items)];
 }

@@ -1,5 +1,5 @@
 import { PageHead } from "@/features/staff/kit";
-import { needStaff, when } from "@/features/staff/need";
+import { needStaff, whenEnd } from "@/features/staff/need";
 import { SelfForm } from "@/features/r48/SelfForm";
 import { signStaffAgreement } from "@/server/r48-actions";
 import { call } from "@/server/db";
@@ -19,7 +19,7 @@ export default async function StaffAgreement() {
         {a.body.split(/\n\n+/).map((para, i) => i === 0 ? <h2 key={i} className="font-subheading font-semibold uppercase tracking-wide mb-4">{para}</h2> : <p key={i} className="mb-4">{para}</p>)}
         <p className="text-sm text-brand-black/70">Version {a.version}{a.contractor ? ", contractor" : ""}.</p>
       </article>
-      {a.signed_at ? <p role="status" className="font-body">Signed by {a.signed_name} on {when(a.signed_at)}. A copy is in your email.</p> : (
+      {a.signed_at ? <p role="status" className="font-body">Signed by {a.signed_name} on {whenEnd(a.signed_at)} A copy is in your email.</p> : (
         <div className="max-w-3xl">
           <SelfForm run={signStaffAgreement} label="I agree">
             <label>Your full name, as on your account ({a.name})<br /><input name="name" required autoComplete="name" className="h-11 px-3 border border-brand-grey-dark bg-white w-full sm:w-96" /></label>

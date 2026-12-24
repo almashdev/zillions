@@ -2,7 +2,7 @@ import { useState } from 'react';
 import { shop, useLoad } from '../shop-session';
 import { useGo } from '../nav';
 import { Choices, Loaded, useSend } from '../shop-ui';
-import { Button, Card, Field, H1, Note, P, Screen } from '../ui';
+import { Button, Card, Field, H1, Kicker, Note, P, Screen } from '../ui';
 
 // The site's /review/[token]: reached from the "delivered" email. The link holds the order's own token. Only a delivered
 // order can be reviewed, once.
@@ -16,7 +16,7 @@ export function Review({ token }: { token: string }) {
     <Loaded busy={busy} err={err} hasData={!!data} retry={reload}>
       {data ? (
         <Screen>
-          <P quiet>Order {data.number}</P>
+          <Kicker>Order {data.number}</Kicker>
           <H1>How did we do?</H1>
           {given ? <P>Thank you. You gave order {data.number} {given} of 5 stars. Our team has your review.</P>
             : !data.delivered ? <P>You can review this order once it is delivered. We email you then.</P>

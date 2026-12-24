@@ -78,7 +78,7 @@ Every order is checked and photographed by the print shop before it ships. If so
 2. Choose what went wrong, enter the pieces affected by size (or leave them empty for the whole order), say what happened and add up to 6 photos. A photo is needed for a print problem, damage or a wrong item.
 3. Press **Send report**. You get an email at once and a reply within one business day.
 
-We answer in one of three ways: a reprint of the pieces at no cost to you (with tracking when it ships), a refund to your card, or an explanation when the order matches the proof you approved. Reports are open for 30 days after delivery, one at a time per order. Keep the pieces until we reply.
+We answer in one of three ways: a reprint of the pieces at no cost to you (with tracking when it ships), a refund the way you paid, or an explanation when the order matches the proof you approved. Reports are open for 30 days after delivery, one at a time per order. Keep the pieces until we reply.
 
 ## If something goes wrong {#trouble}
 > kind: reference

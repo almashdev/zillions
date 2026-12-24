@@ -4,9 +4,11 @@ import { notFound } from "next/navigation";
 import { Act } from "@/features/staff/Act";
 import { Live } from "@/features/staff/Live";
 import { Badge } from "@/features/staff/kit";
-import { needStaff, read, when } from "@/features/staff/need";
+import { needStaff, read, when, whenEnd } from "@/features/staff/need";
 import { OrderSummary, STATUS_LABEL, cad } from "@/features/orders/OrderSummary";
+import { extraWords, PAY_WORDS } from "@/features/orders/payment-words";
 import { ProofUpload } from "@/features/proofs/ProofUpload";
+import { phoneWords, type Replies } from "@/features/staff/leads";
 import type { Order } from "@/types/database";
 import { JOB_ISSUE, JOB_STATUS } from "@/features/shop/labels";
 import { StaffDataChecks } from "@/features/staff/DataChecks";
@@ -17,7 +19,7 @@ interface Proof { id: string; version: number; status: string; note: string | nu
 type Detail = Order & {
   customer_phone: string | null; data_checks: unknown; customer_id: string; next: string[]; events: Array<{ at: string; kind: string; to: string | null; note: string | null; by: string | null }>;
   proofs: Proof[]; proof_required: boolean; documents: Array<{ id: string; kind: string; filename: string | null; created_at: string }>;
-  payments: Array<{ kind: string; amount_cents: number; method: string; at: string }>; refund_suggestion: { stage: string; pct: number; cents: number } | null; designs: Array<{ item_id: string; product_name: string; design_key: string | null; render_key: string | null }>;
+  payments: Array<{ kind: string; amount_cents: number; method: string; at: string }>; etransfer_cents: number; extra_payments: Array<{ ref: string; amount_cents: number; returned_cents: number; reason: string; at: string }>; refund_suggestion: { stage: string; pct: number; cents: number } | null; designs: Array<{ item_id: string; product_name: string; design_key: string | null; render_key: string | null }>;
 };
 const input = "h-11 px-3 border border-brand-grey-dark font-body text-sm bg-white";
 const box = "bg-white border border-brand-grey-dark p-5 scroll-mt-24";
@@ -25,15 +27,20 @@ const PROOF: Record<string, string> = { draft: "Not sent", sent: "Waiting for th
 interface Job { id: string; number: string; status: string; issue: string | null; item: string; shop_name: string | null; provider_name: string | null; ship_due: string | null; tracking: string | null; carrier: string | null; late: boolean }
 const SECTIONS = [["items", "Items and artwork"], ["proofs", "Proofs"], ["fulfilment", "Print shops"], ["payment", "Payment"], ["shipping", "Shipping"], ["messages", "Messages"]] as const;
 
+const PayFields = ({ amount }: { amount: string }) => (<>
+  <label className="font-body text-sm">{amount}<br /><input name="amount" inputMode="decimal" autoComplete="off" required maxLength={12} className={`${input} w-40`} /></label>
+  <label className="font-body text-sm">e-Transfer reference<br /><input name="reference" autoComplete="off" required minLength={3} maxLength={60} className={`${input} w-56 max-w-full`} /></label></>);
+
 // The order page in sections (ported from the reference booking page): items and artwork, proofs, payment, shipping, messages.
 // Every staff role reads it; Production and Admin move the order; Production, Sales, Support and Admin send proofs.
 export default async function StaffOrder({ params }: { params: Promise<{ id: string }> }) {
   const { id } = await params;
   const staff = await needStaff();
   const ok = /^[0-9a-f-]{36}$/.test(id);
-  const [o, jobs] = ok ? await Promise.all([read<Detail>(staff, "staff_read", "order", { id }), read<Job[]>(staff, "staff_read", "order_fulfilment", { id })]) : [null, null];
+  const [o, jobs, replies] = ok ? await Promise.all([read<Detail>(staff, "staff_read", "order", { id }), read<Job[]>(staff, "staff_read", "order_fulfilment", { id }), read<Replies>(staff, "staff_read", "replies")]) : [null, null, null];
   if (!o) notFound();
   const mayMove = staff.role === "admin" || staff.role === "production";
+  const mayPay = staff.role === "admin" || staff.role === "finance";
   const mayProof = staff.role !== "finance" && ["new", "paid", "in_production"].includes(o.status);
   const file = (doc: string) => `/staff/orders/${o.id}/files/${doc}`;
   const waitingProof = o.proof_required && o.next.includes("in_production") && !o.proofs.some((p) => p.status === "approved");
@@ -43,7 +50,7 @@ export default async function StaffOrder({ params }: { params: Promise<{ id: str
       <p className="font-body text-sm mb-3"><Link href="/staff/orders" className="underline">All orders</Link></p>
       <p className="label-red mb-1">{STATUS_LABEL[o.status]}</p>
       <h1 className="font-display text-4xl tracking-widest mb-2">Order {o.number}</h1>
-      <p className="font-body text-sm mb-4">{o.customer_name}, {o.customer_email}{o.customer_phone ? `, ${o.customer_phone}` : ""}. Placed {when(o.created_at)}.</p>
+      <p className="font-body text-sm mb-4"><Link href={`/staff/customers/${o.customer_id}`} className="underline">{o.customer_name}</Link>, {o.customer_email}{o.customer_phone ? `, ${phoneWords(o.customer_phone)}` : ""}. Placed {whenEnd(o.created_at)}</p>
       <StaffDataChecks issues={o.data_checks} who={`order ${o.number}`} ids={{ order: o.id, customer: o.customer_id }} remind={{ subject: "order", id: o.id }} />
       <nav aria-label="Sections of the order" className="flex flex-wrap gap-x-4 gap-y-2 font-body text-sm mb-6">{SECTIONS.map(([a, t]) => <a key={a} href={`#${a}`} className="underline">{t}</a>)}</nav>
       <div className="grid grid-cols-1 lg:grid-cols-3 gap-8">
@@ -95,10 +102,13 @@ export default async function StaffOrder({ params }: { params: Promise<{ id: str
             {o.payments.length === 0 ? <p className="font-body text-sm">No payment yet.</p> : (
               <table className="w-full font-body text-sm"><caption className="sr-only">Payments and refunds</caption>
                 <thead><tr className="text-left"><th scope="col" className="py-1">When</th><th scope="col">What</th><th scope="col" className="text-right">Amount</th></tr></thead>
-                <tbody>{o.payments.map((p, i) => <tr key={i} className="border-t border-brand-grey-dark"><td className="py-1">{when(p.at)}</td><td>{p.kind === "refund" ? "Refund" : "Payment"}, {p.method}</td><td className="text-right">{p.kind === "refund" ? "-" : ""}{cad(p.amount_cents)}</td></tr>)}</tbody>
+                <tbody>{o.payments.map((p, i) => <tr key={i} className="border-t border-brand-grey-dark"><td data-l="When" className="py-1">{when(p.at)}</td><td data-l="What">{p.kind === "refund" ? "Refund" : "Payment"}, {p.method}</td><td data-l="Amount" className="text-right">{p.kind === "refund" ? "-" : ""}{cad(p.amount_cents)}</td></tr>)}</tbody>
               </table>
             )}
-            <p className="font-body text-sm mt-3 text-brand-black/70">Payments and refunds are recorded by the payment provider.</p>
+            {o.extra_payments.map((x) => <p key={x.ref} className="font-body text-sm mt-3 text-brand-red" data-testid="extra-payment">{extraWords(x)}</p>)}
+            {mayPay && o.status === "new" && <div className="mt-4" data-testid="record-payment"><Act action="order_payment" guide="order-payment-record" label="Record an e-Transfer" fields={{ id: o.id, do: "payment" }} done="Payment recorded."><PayFields amount={`Amount received ($), ${cad(o.total_cents - o.paid_cents)} is owed`} /></Act></div>}
+            {mayPay && o.status !== "new" && o.etransfer_cents > 0 && <div className="mt-4" data-testid="record-refund"><Act action="order_payment" guide="order-refund-record" label="Record a refund sent" tone="plain" fields={{ id: o.id, do: "refund" }} done="Refund recorded."><PayFields amount={`Amount sent back ($), at most ${cad(o.etransfer_cents)}`} /></Act></div>}
+            <p className="font-body text-sm mt-3 text-brand-black/70">{PAY_WORDS}</p>
           </section>
           <section id="shipping" className={box} aria-labelledby="h-shipping">
             <h2 id="h-shipping" className="text-xl mb-3">Shipping</h2>
@@ -113,7 +123,7 @@ export default async function StaffOrder({ params }: { params: Promise<{ id: str
             {!mayMove ? <p className="font-body text-sm">Production and Admin move orders along. You can add notes.</p> : o.next.length === 0 ? <p className="font-body text-sm">This order is at the end of its flow.</p> : (
               <div className="flex flex-col gap-3">
                 {o.next.map((s) => (
-                  <Act key={s} action="order_status" guide="order-status-move" label={`Mark ${STATUS_LABEL[s]?.toLowerCase()}`} tone={s === "cancelled" ? "plain" : "red"} fields={{ id: o.id, status: s }} done={`Order is now ${STATUS_LABEL[s]?.toLowerCase()}.`}>
+                  <Act key={s} action="order_status" guide="order-status-move" label={`Mark ${STATUS_LABEL[s]?.toLowerCase()}`} tone={s === "cancelled" ? "plain" : "red"} ask={s === "cancelled" ? `Cancel order ${o.number}? This cannot be undone.` : undefined} fields={{ id: o.id, status: s }} done={`Order is now ${STATUS_LABEL[s]?.toLowerCase()}.`}>
                     {s === "shipped" && <label className="font-body text-sm">Tracking number<br /><input name="tracking" className={input} /></label>}
                   </Act>
                 ))}
@@ -121,7 +131,7 @@ export default async function StaffOrder({ params }: { params: Promise<{ id: str
             )}
           </section>
           <div id="messages" className="flex flex-col gap-6 scroll-mt-24">
-            <TextBox staff={staff} kind="order" id={o.id} hasPhone={!!o.customer_phone} />
+            <TextBox staff={staff} kind="order" id={o.id} hasPhone={!!o.customer_phone} name={o.customer_name} number={o.number} replies={replies} />
             <section className={box}>
               <h2 className="text-xl mb-3">Notes and history</h2>
               <Act action="order_note" guide="order-note-add" label="Add note" tone="plain" fields={{ id: o.id }} done="Note added."><label className="font-body text-sm basis-full">Note<br /><textarea name="note" data-guide="order-note" className={`${input} w-full h-20 py-2`} maxLength={2000} /></label></Act>

@@ -41,10 +41,10 @@ export default async function Investors() {
             <thead><tr className="text-left"><th scope="col" className="p-2">Investor</th><th scope="col" className="p-2">Investments</th><th scope="col" className="p-2 text-right">Invested now</th><th scope="col" className="p-2 text-right">Owing</th></tr></thead>
             <tbody>
               {d.investors.length === 0 && <tr><td colSpan={4} className="p-4 text-center">No investors yet.</td></tr>}
-              {d.investors.map((v) => <tr key={v.id} className="border-t border-brand-grey-dark"><th scope="row" className="p-2 text-left font-normal"><Link className="underline" href={`/staff/investors/${v.id}`}>{v.name}</Link> {v.status !== "active" && <Badge s="closed">closed</Badge>}</th>
-                <td className="p-2">{v.investments.map((i) => `${i.number} ${STATUS[i.status] ?? i.status}`).join(", ") || "None"}</td>
-                <td className="p-2 text-right">{cad(v.investments.filter((i) => i.status === "active").reduce((t, i) => t + i.invested_now_cents, 0))}</td>
-                <td className="p-2 text-right">{cad(v.investments.reduce((t, i) => t + i.owing_cents, 0))}</td></tr>)}
+              {d.investors.map((v) => <tr key={v.id} className="border-t border-brand-grey-dark"><th data-l="Investor" scope="row" className="p-2 text-left font-normal"><Link className="underline" href={`/staff/investors/${v.id}`}>{v.name}</Link> {v.status !== "active" && <Badge s="closed">closed</Badge>}</th>
+                <td data-l="Investments" className="p-2">{v.investments.map((i) => `${i.number} ${STATUS[i.status] ?? i.status}`).join(", ") || "None"}</td>
+                <td data-l="Invested now" className="p-2 text-right">{cad(v.investments.filter((i) => i.status === "active").reduce((t, i) => t + i.invested_now_cents, 0))}</td>
+                <td data-l="Owing" className="p-2 text-right">{cad(v.investments.reduce((t, i) => t + i.owing_cents, 0))}</td></tr>)}
             </tbody>
           </table>
         </div>

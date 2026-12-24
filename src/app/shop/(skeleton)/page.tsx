@@ -1,9 +1,10 @@
 import Link from "next/link";
 import { Badge, Card, PageHead, Tiles } from "@/features/staff/kit";
 import { cad } from "@/features/orders/OrderSummary";
-import { JOB_ISSUE, JOB_STATUS, SHOP_STATUS } from "@/features/shop/labels";
+import { SHOP_JOB_STATUS, SHOP_STATUS, canPrint, isSourcing, shopIssue } from "@/features/shop/labels";
 import { NotMember } from "@/features/shop/NotMember";
 import { currentShop } from "@/server/fulfilment";
+import { longDay } from "@/lib/clock";
 
 export const metadata = { title: "Jobs" };
 export const dynamic = "force-dynamic";
@@ -30,14 +31,14 @@ export default async function ShopHomePage({ searchParams }: { searchParams: Pro
           {s.status === "approved" && <p className="font-body text-sm mt-3">Your shop goes live as soon as the agreement is signed and your rates and address are in.</p>}
         </Card>
       )}
-      <Tiles items={[{ k: "Open jobs", v: open.length }, { k: "Pieces in hand", v: s.open_pieces, sub: `of ${s.capacity_per_day} a day` }, { k: "Scheduled to you", v: cad(owed), href: "/shop/payouts" }]} />
+      <div className="shop-tiles"><Tiles items={[{ k: "Open jobs", v: open.length }, { k: "Pieces in hand", v: s.open_pieces, sub: `of ${s.capacity_per_day} a day` }, { k: "Scheduled to you", v: cad(owed), href: "/shop/payouts" }]} /></div>
       <div className="flex flex-col gap-3 mt-6" data-testid="shop-jobs">
         {home.jobs.length === 0 && <p className="font-body">No jobs yet. They arrive here and by email.</p>}
         {home.jobs.map((j) => (
           <Link key={j.id} href={`/shop/jobs/${j.id}`} className="block bg-white border border-brand-grey-dark p-4 hover:border-brand-red">
-            <span className="flex flex-wrap items-center gap-3 font-body"><strong>Job {j.number}</strong><Badge s={j.status}>{JOB_STATUS[j.status] ?? j.status}</Badge>{j.issue && <span className="text-brand-red">{JOB_ISSUE[j.issue] ?? j.issue}</span>}{j.ready_to_print && !["shipped", "delivered", "cancelled"].includes(j.status) && <span className="font-semibold">Ready to print</span>}</span>
+            <span className="flex flex-wrap items-center gap-3 font-body"><strong>Job {j.number}</strong><Badge s={j.status}>{SHOP_JOB_STATUS[j.status] ?? j.status}</Badge>{j.issue && <span className={isSourcing(j.issue) ? "" : "text-brand-red"}>{shopIssue(j.issue)}</span>}{canPrint(j) && <span className="font-semibold">Ready to print</span>}</span>
             <span className="block font-body text-sm mt-1">{j.item}</span>
-            <span className="block font-body text-sm text-brand-black/70 mt-1">{j.ship_due ? `Ship by ${j.ship_due}. ` : ""}You are paid {cad(j.payout_cents)}.</span>
+            <span className="block font-body text-sm text-brand-black/70 mt-1">{j.ship_due ? `Ship by ${longDay(j.ship_due)}. ` : ""}You are paid {cad(j.payout_cents)}.</span>
           </Link>
         ))}
       </div>

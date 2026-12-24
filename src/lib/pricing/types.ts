@@ -71,6 +71,10 @@ export interface QtyNudge {
   nextTierQty: number | null;
   savingsPerUnit: number;
   totalSavings: number;
+  /** what the whole line costs at nextTierQty */
+  nextTierTotal: number;
+  /** how much less the larger order costs in total than this one; 0 when it costs more */
+  lessInTotal: number;
 }
 
 /** Custom pricing config for a decorator tenant. Overrides base rates. */

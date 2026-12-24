@@ -30,9 +30,9 @@ function payment(i: Invoice): string[] {
   if (i.status === 'cancelled') return [`This order was cancelled. Paid ${money(i.paid_cents)}, refunded ${money(i.refunded_cents)}.`];
   const out = [`Paid: ${money(i.paid_cents)}`];
   if (i.refunded_cents) out.push(`Refunded: ${money(i.refunded_cents)}`);
-  if (i.balance_cents <= 0) return [...out, 'Paid in full by card. Thank you.'];
-  out.push(`Balance owing: ${money(i.balance_cents)}`, `Pay by card from your order page: ${i.origin}/order/${i.token}`);
-  if (i.etransfer_email) out.push(`Or send an Interac e-Transfer to ${i.etransfer_email} with ${i.number} in the message.`);
+  if (i.balance_cents <= 0) return [...out, 'Paid in full. Thank you.'];
+  out.push(`Balance owing: ${money(i.balance_cents)}`, `See how to pay on your order page: ${i.origin}/order/${i.token}`);
+  if (i.etransfer_email) out.push(`You can send an Interac e-Transfer to ${i.etransfer_email} with ${i.number} in the message.`);
   return out;
 }
 

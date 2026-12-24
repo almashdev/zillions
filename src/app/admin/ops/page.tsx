@@ -1,6 +1,6 @@
 import { Live } from "@/features/staff/Live";
 import { Badge, Card, Kv, PageHead } from "@/features/staff/kit";
-import { needStaff, read, when } from "@/features/staff/need";
+import { needStaff, read, when, whenEnd } from "@/features/staff/need";
 import { cad } from "@/features/orders/OrderSummary";
 
 export const metadata = { title: "Server" };
@@ -23,19 +23,19 @@ export default async function AdminOps() {
       <Live topics={["alerts"]} />
       <PageHead title="Server" kicker="Admin" purpose="Backups, the restore test, disk space, timed jobs and daily usage. A missing or failed report emails the team." />
       <Card title="Problems now" tone={problems.length ? "warn" : undefined}>
-        {problems.length === 0 ? <p className="small muted">Nothing is wrong right now.</p> : <ul className="small">{problems.map((p) => <li key={p.message}>{p.message} Since {when(p.since)}.</li>)}</ul>}
+        {problems.length === 0 ? <p className="small muted">Nothing is wrong right now.</p> : <ul className="small">{problems.map((p) => <li key={p.message}>{p.message} Since {whenEnd(p.since)}</li>)}</ul>}
       </Card>
       <Card title="Reports from the server" aside={<span className="small muted">Database schema {String(d.schema).padStart(4, "0")}</span>}>
         {d.heartbeats.length === 0 ? <p className="small muted">No report yet. The server sends them once it is set up (docs/hosting).</p> : (
           <div className="adm-scroll" tabIndex={0}><table className="adm-table"><thead><tr><th>Report</th><th>State</th><th>Last</th><th>Detail</th></tr></thead>
-            <tbody>{d.heartbeats.map((h) => <tr key={h.name}><td>{NAME[h.name] ?? h.name}</td><td><Badge s={h.ok ? "ok" : "failed"} /></td><td>{when(h.at)}</td>
-              <td>{Object.entries(h.detail).map(([k, v]) => `${k.replace(/_/g, " ")}: ${String(v)}`).join(", ")}</td></tr>)}</tbody></table></div>
+            <tbody>{d.heartbeats.map((h) => <tr key={h.name}><td data-l="Report">{NAME[h.name] ?? h.name}</td><td data-l="State"><Badge s={h.ok ? "ok" : "failed"} /></td><td data-l="Last">{when(h.at)}</td>
+              <td data-l="Detail">{Object.entries(h.detail).map(([k, v]) => `${k.replace(/_/g, " ")}: ${String(v)}`).join(", ")}</td></tr>)}</tbody></table></div>
         )}
       </Card>
       <Card title="Usage by day">
         {d.usage.length === 0 ? <p className="small muted">The first day is recorded tonight.</p> : (
           <div className="adm-scroll" tabIndex={0}><table className="adm-table"><thead><tr><th>Day</th><th className="num">Orders</th><th className="num">Paid</th><th className="num">Leads</th><th className="num">Visitors</th><th className="num">Emails</th><th className="num">Texts</th><th className="num">Database</th></tr></thead>
-            <tbody>{d.usage.map((u) => <tr key={u.day}><td>{u.day}</td><td className="num">{u.orders}</td><td className="num">{cad(u.paid_cents)}</td><td className="num">{u.leads}</td><td className="num">{u.visitors}</td><td className="num">{u.emails_sent}</td><td className="num">{u.texts_sent}</td><td className="num">{mb(u.db_bytes)}</td></tr>)}</tbody></table></div>
+            <tbody>{d.usage.map((u) => <tr key={u.day}><td data-l="Day">{u.day}</td><td data-l="Orders" className="num">{u.orders}</td><td data-l="Paid" className="num">{cad(u.paid_cents)}</td><td data-l="Leads" className="num">{u.leads}</td><td data-l="Visitors" className="num">{u.visitors}</td><td data-l="Emails" className="num">{u.emails_sent}</td><td data-l="Texts" className="num">{u.texts_sent}</td><td data-l="Database" className="num">{mb(u.db_bytes)}</td></tr>)}</tbody></table></div>
         )}
       </Card>
       <Card title="Timed jobs: failures and the daily run">

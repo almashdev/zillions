@@ -7,8 +7,9 @@ import type { Order } from '@/types/database';
 
 // Card payments on Airwallex (REQ-064: one joint Almash account, kit 0.4.9). Airwallex is on only with
 // AIRWALLEX_CLIENT_ID and AIRWALLEX_API_KEY; with either missing cards are off and the order page shows the Interac
-// e-Transfer steps. One Airwallex payment per order and total (the idempotency key), kept on the order as its session id;
-// a paid payment settles the order through app.stripe_event_apply (amount checked against the order total, once per event id).
+// e-Transfer steps. One Airwallex payment per order and amount owed (the idempotency key), kept on the order as its session
+// id and in zil.card_forms until it is paid or closed; a paid payment settles the order through app.stripe_event_apply
+// (amount checked against what the order owes, once per event id; money that is not the order's goes to Finance).
 const g = globalThis as unknown as { __zilAwx?: CardSetup };
 
 function setup(): CardSetup {
@@ -23,12 +24,30 @@ function setup(): CardSetup {
 export const airwallexOnly = (): AirwallexAdapter | null => { try { const p = setup(); return p.provider === 'airwallex' ? (p.adapter as AirwallexAdapter) : null; } catch { return null; } };
 export const airwallexSecret = (): string | null => { try { return setup().webhookSecret; } catch { return null; } };
 
-type PayOrder = Pick<Order, 'id' | 'number' | 'total_cents'>;
-/** The order's Airwallex payment (made once per order and total; a repeat returns the same one while its form is fresh). */
-export async function orderIntent(a: AirwallexAdapter, o: PayOrder): Promise<Intent> {
-  const i = await a.createIntent({ amountCents: o.total_cents, customerId: '', capture: 'automatic', saveCard: false, description: `Zillions order ${o.number}`,
-    metadata: { order_id: o.id, order_number: o.number }, idempotencyKey: `order:${o.id}:${o.total_cents}` });
-  await call('order_set_session', o.id, i.id);
+type PayOrder = Pick<Order, 'id' | 'number'>;
+interface CardFacts { status: string; due_cents: number; intent_id: string | null }
+/** The order's Airwallex payment for what it still owes: the open one while its form is fresh, else a new one (one per
+ *  order and amount; a repeat gives the same). A payment that went through already settles the order here. Null: nothing
+ *  to pay. The one it replaces is closed by the next checkCardForms. */
+export async function orderIntent(a: AirwallexAdapter, o: PayOrder): Promise<Intent | null> {
+  let f = await call<CardFacts | null>('order_card', o.id);
+  if (!f || f.status !== 'new' || f.due_cents <= 0) return null;
+  const cur = f.intent_id ? await a.retrieveIntent(f.intent_id).catch(() => null) : null;
+  if (cur?.status === 'succeeded') {
+    await applyIntent(cur);
+    // money that did not settle the order (an old amount) went to Finance: the order still needs its own payment
+    const now = await call<CardFacts | null>('order_card', o.id);
+    if (!now || now.status !== 'new' || now.due_cents <= 0) return cur;
+    f = now;
+  } else if (cur?.status === 'processing' || (cur?.clientSecret && cur.amountCents === f.due_cents)) return cur;
+  const due = f.due_cents, spent = f.intent_id, key = `order:${o.id}:${due}`;
+  const make = (idempotencyKey: string) => a.createIntent({ amountCents: due, customerId: '', capture: 'automatic', saveCard: false, description: `Zillions order ${o.number}`,
+    metadata: { order_id: o.id, order_number: o.number }, idempotencyKey });
+  let i = await make(key);
+  // that amount had a payment before and it was closed or used: a new one follows it
+  if (i.status === 'canceled' || (i.status === 'succeeded' && i.id === spent)) i = await make(`${key}:after:${spent ?? Math.floor(Date.now() / 2_400_000)}`);
+  if (i.id !== spent) await call('order_set_session', o.id, i.id);
+  if (i.status === 'succeeded') await applyIntent(i);
   return i;
 }
 
@@ -40,16 +59,17 @@ export async function applyIntent(i: Intent, eventId?: string): Promise<Record<s
     return call('stripe_event_apply', { id: eventId ?? `airwallex:${i.id}:paid`, type: 'payment_intent.succeeded', payment_intent: i.id, session_id: i.id, reference: orderId, amount_cents: i.amountReceivedCents });
   }
   if (i.lastError) {
-    return call('stripe_event_apply', { id: eventId ?? `airwallex:${i.id}:failed:${Date.now()}`, type: 'payment_intent.payment_failed', payment_intent: i.id, reference: orderId, reason: i.lastError });
+    return call('stripe_event_apply', { id: eventId ?? `airwallex:${i.id}:failed:${i.chargeId ?? i.lastErrorCode}`, type: 'payment_intent.payment_failed', payment_intent: i.id, reference: orderId, reason: i.lastError });
   }
   return { ok: true, applied: false, reason: 'not_paid_yet' };
 }
 
-/** A refund event: the refunds of the payment are read again from Airwallex and the order's refunded total is set once per refund. */
+/** A refund event: the refunds of the payment are read again from Airwallex, and their total is applied once per refund and
+ *  total: a refund the bank sends back later lowers the total, and Finance is told. */
 export async function applyRefund(a: AirwallexAdapter, refundId: string, intentId: string): Promise<Record<string, unknown>> {
   const made = (await a.api.refunds({ payment_intent_id: intentId, page_size: 100 })).items.filter((x) => String(x.status).toUpperCase() !== 'FAILED');
   const total = Math.round(made.reduce((t, x) => t + Number(x.amount ?? 0), 0) * 100);
-  return call('stripe_event_apply', { id: `airwallex:refund:${refundId}`, type: 'charge.refunded', payment_intent: intentId, amount_cents: total });
+  return call('stripe_event_apply', { id: `airwallex:refund:${refundId}:${total}`, type: 'charge.refunded', payment_intent: intentId, amount_cents: total });
 }
 
 /** A dispute event: the dispute is read again from Airwallex and kept for the Disputes desk (evidence due date, amount, reason). */
@@ -60,15 +80,47 @@ export async function applyDispute(a: AirwallexAdapter, disputeId: string, inten
     reason: d.reason?.type ?? null, evidence_due_at: d.due_at ?? null });
 }
 
+interface FormDue { intent_id: string; status: string; due_cents: number; keep: boolean }
+/** Reads the open card forms again (the tick, every minute; or one order's, now): a payment whose webhook was lost settles
+ *  its order, and a form that must not take money any more (the order was paid by e-Transfer, was cancelled, or changed its
+ *  total) is closed at Airwallex. Closing loses a race with a customer who pays that second: then the payment is applied,
+ *  and the database gives it to Finance as an extra payment. */
+export async function checkCardForms(orderId: string | null = null): Promise<{ read: number; lastError: string | null }> {
+  const a = airwallexOnly();
+  const due = a ? await call<FormDue[]>('card_forms_due', orderId, 20) : [];
+  let lastError: string | null = null, failed = 0;
+  for (const f of due) {
+    try {
+      let i = await a!.retrieveIntent(f.intent_id);
+      if (i.lastError) lastError = i.lastError;
+      if (['requires_payment_method', 'requires_action', 'requires_capture'].includes(i.status) && (!f.keep || i.amountCents !== f.due_cents)) {
+        i = await a!.cancelIntent(f.intent_id, `closed:${f.intent_id}`).catch(() => a!.retrieveIntent(f.intent_id));
+      }
+      if (i.status === 'succeeded') await applyIntent(i);
+      if (i.status === 'succeeded' || i.status === 'canceled') await call('card_form_closed', f.intent_id);
+    } catch (e) {
+      // a payment of another Airwallex account (the test one, before going live) is not ours to read
+      if ((e as { status?: number }).status === 404) await call('card_form_closed', f.intent_id); else failed++;
+    }
+  }
+  if (failed && !orderId) throw new Error(`${failed} of ${due.length} card payments could not be read from Airwallex`);
+  return { read: due.length, lastError };
+}
+
+/** After a staff action that ends an order's card payment (paid by e-Transfer, cancelled), its form closes at once; the
+ *  tick does it when Airwallex does not answer now. */
+export async function afterStaffAction(name: string, p: Record<string, unknown>): Promise<void> {
+  if ((name === 'order_payment' || (name === 'order_status' && p.status === 'cancelled')) && typeof p.id === 'string') await checkCardForms(p.id).catch(() => {});
+}
+
 /** After the payment form says yes: read the payment again (the browser's word is never taken) and settle the order. */
 export async function settleOrderCard(token: string): Promise<{ ok: boolean; message?: string }> {
-  const a = airwallexOnly();
-  if (!a) return { ok: false, message: 'Card payments are paused. Pay by Interac e-Transfer.' };
-  const o = /^[0-9a-f]{48}$/.test(token) ? await call<Order | null>('order_by_token', token) : null;
+  if (!airwallexOnly()) return { ok: false, message: 'Card payments are paused. Pay by Interac e-Transfer.' };
+  const read = () => call<Order | null>('order_by_token', token);
+  const o = /^[0-9a-f]{48}$/.test(token) ? await read() : null;
   if (!o) return { ok: false, message: 'This order was not found.' };
-  if (o.status !== 'new') return { ok: true };
-  const i = await a.retrieveIntent((await orderIntent(a, o)).id);
-  if (i.status !== 'succeeded') return { ok: false, message: i.lastError ?? 'The payment is not confirmed yet. Try again in a moment.' };
-  const r = await applyIntent(i);
-  return r.ok === false || r.reason === 'amount_mismatch' ? { ok: false, message: 'The payment could not be matched to this order. Our team has been told and will contact you.' } : { ok: true };
+  const r = await checkCardForms(o.id);
+  const status = (await read())?.status;
+  if (status === 'cancelled') return { ok: false, message: 'This order was cancelled. If your card was charged, our team has been told and gives it back.' };
+  return status !== 'new' ? { ok: true } : { ok: false, message: r.lastError ?? 'The payment is not confirmed yet. This page updates when it is.' };
 }

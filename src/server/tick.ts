@@ -19,6 +19,7 @@ import { BULK_URL, syncSanmar } from '@/integrations/sanmar';
 import { submitNextPo } from '@/integrations/sanmar/po';
 import { fakeBulkXml, fakeConfig } from '@/integrations/sanmar/fake';
 import { checkStoreDomains, storeDomainPlans } from './stores';
+import { checkCardForms } from './airwallex';
 
 async function exchangeRate(): Promise<void> {
   const r = await fetch('https://open.er-api.com/v6/latest/CAD', { signal: AbortSignal.timeout(5000) });
@@ -87,6 +88,8 @@ export const JOBS: Job[] = [
   { name: 'email_render', every: 1, run: () => renderEmailJobs() },
   { name: 'outbox', every: 1, run: () => sendOutbox() },
   { name: 'leads_unassigned', every: 1, run: () => call('leads_unassigned_alert') },
+  // open card payments read again: a lost webhook never loses a paid order, and an ended order's form closes
+  { name: 'card_forms', every: 1, run: () => checkCardForms() },
   { name: 'orders_unpaid', every: 10, run: () => call('orders_unpaid_remind') },
   { name: 'chat_close', every: 5, run: () => call('job_chat_auto_close') },
   { name: 'notes', every: 60, run: () => runNotes() },

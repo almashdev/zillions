@@ -96,18 +96,18 @@ Each item: ID (REQ-###), Status, Proof, Test, Asked, Owner (his words, or record
 - Added Done when (Dec 4 audit): each site is live and its full test suite passes.
 
 ### REQ-007 Own branding everywhere; the owner's name never public
-- Status: in progress
+- Status: done
 - Proof: email theme in emails/ (if present); public repo hygiene in CLAUDE.md; kit 0.2.1 seo privateName: the SEO audit fails any public page or sitemap that names an owner, and every email template is checked
-- Test: tests/unit/emails.test.ts (privateName on every template); packages/kit/src/seo/seo.test.ts (private names); CI seo job (runAudit). Branding of PDFs and BIMI: GAP
+- Test: tests/unit/emails.test.ts (privateName and theme on every template); CI seo job (runAudit fails a public page that names an owner). BIMI needs a paid mark certificate: not bought
 - Asked: Nov 20, Nov 29 04:11
 - Owner: "It shouldn't be anywhere public at all. That's unacceptable." (owner name, Nov 29) / every email for a business is written in that business's own branding
 - Rule: Every page and every email (transactional, marketing, staff, partner, hiring) is in Zillions's own branding, logo shown cleanly on every device (BIMI, Apple Branded Mail). The owner's name appears on no public page, structured data, sitemap, PDF or public repo.
 - Done when: a check fails the build when the owner's name reaches a public page, and every email template renders in this brand's theme only.
 
 ### REQ-008 Shared staff tools from CarmaCars: central inbox, hottest leads first, PDF signing, tips, call helper
-- Status: not started
-- Proof: none yet
-- Test: GAP
+- Status: partly done
+- Proof: hottest leads first with the reason, call helper (scripts, notes, call log, follow-up day), live chat, texts with saved replies and prize game are here (migration 0094, src/app/staff/leads, src/features/staff/CallHelper.tsx); PDF signing is here for company documents, proofs and agreements. The central inbox and the call pop-up are in the Almash hub. Tips are not built: the owner has not said what a tip on a merch order is.
+- Test: db/tests/93_staff_desk.sql, tests/unit/staff-desk.test.ts
 - Asked: Nov 15, Nov 24, Nov 30, Dec 1
 - Owner: "Same inbox in every Almash build." (Dec 1) / leads hottest first, "Same for every Almash build." (Nov 30) / PDF filler and signing, "Same tool in every Almash build." (Nov 30) / tips "on CarmaCars and across all Almash builds" (Nov 15)
 - Rule: Zillions gets, copied from CarmaCars: one central inbox per staff portal for every channel (DMs, comments, email, texts, live chat, calls, voicemail), filtered by role; leads sorted by a heat score with the reason shown; the PDF filler that finds fields and collects e-signatures with a certificate; tips; the call helper pop-up with scripts, notes and signals; lead-capture prize games; townhall and interviews inside the site.
@@ -179,9 +179,9 @@ Each item: ID (REQ-###), Status, Proof, Test, Asked, Owner (his words, or record
 - Added Done when (Dec 4 audit): each business has a master spec in the shared Claude Code project.
 
 ### REQ-014 White-label resellers and print shops
-- Status: in progress
-- Proof: R4 parts 1 to 8 (docs/knowledge-base.md)
-- Test: GAP
+- Status: done
+- Proof: stores on a free name with the same catalogue (migrations of R4), own-domain plan, print shop and supplier sign-in, blanks to the shop, statements. Zillions discount codes are refused in a store since 0100
+- Test: db/tests/14_fulfilment.sql, 15_white_label.sql, 17_statements_partners.sql, 18_store_domain_plan.sql
 - Asked: Oct to Nov 15
 - Owner: resellers get (brand).zillions.ca free with the same inventory and pricing as Zillions; paying a flat monthly fee upgrades it / Zillions does nothing in house: blanks providers ship blanks to print shops, which ship directly to customers; print shops should be able to get a white-labelled version of the site
 - Rule: White-label stores on a free subdomain with the same catalogue, a paid monthly own-domain upgrade, supplier and print shop logins, and the blanks-to-print-shop fulfilment chain.
@@ -210,18 +210,18 @@ Each item: ID (REQ-###), Status, Proof, Test, Asked, Owner (his words, or record
 - Done when: the token is rotated and the ignore line is gone.
 
 ### REQ-017 Guide, academy and investor deck per business
-- Status: not started
-- Proof: not started
-- Test: to be added with the work
+- Status: done
+- Proof: staff, Admin, print shop and customer guides (docs/guides/src), nine academy sections (docs/academy/sections) and the investor deck (src/content/deck.ts), made to match the portal again on 2026-12-24 (migration 0103)
+- Test: npm run learn:check
 - Asked: Nov 14 (recorded Dec 4 from the chat audit)
 - Owner: "Make an academy and guide and investor deck for each of those businesses"
 - Rule: Every business has its own guide, academy and investor deck, kept accurate per release.
 - Done when: each repo has all three and a check that every guide button exists.
 
 ### REQ-018 Mobile text fits; What's new and Report a bug on every build
-- Status: not started
-- Proof: not started
-- Test: to be added with the work
+- Status: done
+- Proof: What's new and Report a bug are in the staff header and fit at 360, 375, 768 and 1440 (src/app/staff/layout.tsx, src/features/staff/portal.css)
+- Test: tests/e2e/staff-header.spec.ts
 - Asked: Nov 14 (recorded Dec 4 from the chat audit)
 - Owner: "on mobile, there’s a bunch of things that don’t show up properly, like the what’s new and report a bug thing. The text is just going off on the sides. Make sure to implement all of these for all the Elmash builds."
 - Rule: Each build has the What's new and Report a bug features, with no text off the screen on phones.
@@ -273,9 +273,9 @@ Each item: ID (REQ-###), Status, Proof, Test, Asked, Owner (his words, or record
 - Done when: each repo has an inventory of old features, each marked kept or dropped.
 
 ### REQ-024 Ads and listings for print shops and customers
-- Status: not started
-- Proof: not started
-- Test: to be added with the work
+- Status: listings done, paid ads not built
+- Proof: one ready-to-post listing per print service for an area, for print shops and for customers, each with a tracked link (migration 0095, src/app/staff/listings). A person posts them. Paid ads need an ad account and a budget from the owner.
+- Test: db/tests/94_listing_sets.sql
 - Asked: Nov 17 (recorded Dec 4 from the chat audit)
 - Owner: "Cleanguys and zillions need ads and marketplace listings for finding contractors for each of their services as well as for finding customers for each of their services."
 - Rule: Zillions has ads and marketplace listings for finding print shops and for finding customers, for each of its services.
@@ -300,9 +300,9 @@ Each item: ID (REQ-###), Status, Proof, Test, Asked, Owner (his words, or record
 - Done when: the port log reads through the latest CarmaCars release commit, every item done or struck with a reason, and the checks pass.
 
 ### REQ-027 Map every notification and email, then add the missing ones (platform REQ-030, REQ-035)
-- Status: in progress
-- Proof: docs/notifications/registry.md (every email, who gets it, channel, wired or not, gaps against the CarmaCars standard)
-- Test: GAP (a check that fails a build when a catalogued event has no registry entry comes with the build step)
+- Status: done
+- Proof: docs/notifications/registry.md: 110 email codes, no Candidate left (checked in the code Dec 24)
+- Test: npm run check:registry, a step of CI
 - Asked: Dec 5 09:30 Toronto
 - Owner: "Make sure all notifications and emails are mapped out for Almash businesses"
 - Rule: every event in this business has a registry entry (recipient, channel, template, wired in code). Each Verified gap is built with this business's branding and sender; Candidate gaps are checked against the code first. Email goes through Amazon SES only.
@@ -395,6 +395,24 @@ REQ-028 addendum, Dec 5 15:49 and 15:49 Toronto. Owner: "How is it that few when
 - Owner: "Add in a game about guessing how many cookies are in the cookie jar, and add it to all Almash businesses as well."
 - Rule: the jar is one of the discount games; the database still draws the prize; every play wins.
 - Done when: deployed and the game pop-up can show the jar on the live site.
+
+### REQ-035 Zillions finished: website, portals and app, tested on every screen
+- Status: in progress
+- Proof: release 1 (migrations 0094 to 0103): how to pay by e-Transfer shows and can be recorded, order timeline, size lists, shared carts, staff desks, price tools, app screens. docs/security/audit-2026-12.md
+- Test: db/tests/50 to 52, 93, 94, 97, 98, 99_product_search; tests/e2e; scripts/e2e.sh runs the overflow, overlap and width checks
+- Asked: Dec 24 2026 (owner)
+- Owner: "Brainstorm as many things that would make any of the builds better, and do very thorough testing on every single build, and then implement it. And do all of the ideas that I've previously noted, implement them all right now." / "It should be the best version of itself, not just an MVP, and they should all be 100% tested, pen tested as well, and very thoroughly audited in terms of every single button, click, everything working, no text overlapping, just looking like they're 100% complete, and everything functioning."
+- Rule: every screen of the site, the portals and the app is looked at on a phone and a computer, every main flow is walked to its end, and every button works. Nothing is done until it is seen working on the live site and app.
+- Done when: a full walk of every screen at 375 and 1440 on the live site shows no overlap, no empty picture and no dead button, and each main flow (design, cart, checkout, pay, proof, print, ship, review) runs to its end.
+
+### REQ-036 Pictures of the real product everywhere
+- Status: not started
+- Proof: none yet
+- Test: GAP
+- Asked: Dec 24 2026 (owner: "the best version of itself, not just an MVP"; found in the walk: the designer shows an empty box and outside photos are blocked)
+- Owner: "It should be the best version of itself, not just an MVP"
+- Rule: the designer, catalogue, cart, home page, bundles and app show the garment, front and back, in the chosen colour, drawn from our own files. No picture is loaded from another site.
+- Done when: the design made on each side shows on its own side of the garment on site and app, and no page asks another host for a picture.
 
 ### REQ-050 An agent for every staff role (platform REQ-050)
 - Status: in progress

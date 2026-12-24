@@ -7,7 +7,8 @@ import { useGo } from '../nav';
 import { CLAIM_KIND, CLAIM_STATUS, ORDER_STEPS, PROOF_STATE } from '../portal-labels';
 import { Loaded, longDay, Msg, Pick, Pull, useAct, useLoad } from '../portal-ui';
 import { SITE } from '../session';
-import { Badge, Button, Card, Field, H1, H2, Note, P } from '../ui';
+import { Line, Steps } from '../shop-ui';
+import { Button, Card, Field, H1, Kicker, H2, Note, P } from '../ui';
 import { space } from '../theme';
 
 // An order as the site's order page shows it: progress, items, totals, where it ships, the invoice, the artwork proofs
@@ -26,11 +27,12 @@ export function Order({ number }: { number: string }) {
   return (
     <Loaded ready={!!data} err={err} load={load}>
       <Pull onRefresh={load}>
-        <P quiet>{o ? statusWords(o.status) : ''}</P>
+        <Kicker>{o ? statusWords(o.status) : ''}</Kicker>
         <H1>Order {number}</H1>
-        {o && at >= 0 ? <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: space.s }}>{ORDER_STEPS.map(([k, t], i) => <Badge key={k} kind={i <= at ? 'ok' : 'warn'}>{t}</Badge>)}</View> : null}
+        {o && at >= 0 ? <Steps steps={ORDER_STEPS.map(([, t]) => t)} at={at} /> : null}
         {o ? <Summary o={o} /> : null}
         {file ? <Note kind="bad">{file}</Note> : null}
+        {o?.token ? <Button title={o.status === 'new' ? 'See how to pay' : 'Timeline, artwork and order again'} onPress={() => go(`/order/${o.token}`)} /> : null}
         {x?.invoice ? <Button kind="quiet" title="Download your invoice (PDF)" onPress={() => open(portal.invoice(number), `invoice-${number}.pdf`)} /> : null}
         {x && x.proofs.length > 0 ? <Proofs number={number} proofs={x.proofs} open={open} reload={load} /> : null}
         {x?.shipped ? <Problems number={number} x={x} reload={load} /> : null}
@@ -48,18 +50,18 @@ function Summary({ o }: { o: OrderFull }) {
       <Card>
         {o.items.map((i) => (
           <View key={i.id} style={{ gap: 2 }}>
-            <P>{i.quantity} × {i.product_name} · {money(i.line_total_cents)}</P>
+            <Line strong label={`${i.quantity} × ${i.product_name}`} value={money(i.line_total_cents)} />
             <P quiet>{i.color}, {i.print_method.replace('_', ' ')}, {i.locations.map((l) => l.replace('_', ' ')).join(', ')}{'\n'}{Object.entries(i.sizes).map(([s, n]) => `${s} x ${n}`).join(', ')}</P>
           </View>
         ))}
       </Card>
       <Card>
-        <P>Subtotal {money(o.subtotal_cents)}</P>
-        {o.discount_cents > 0 ? <P>Discount{o.promo_code ? ` (${o.promo_code})` : ''} -{money(o.discount_cents)}</P> : null}
-        <P>Shipping {o.shipping_cents === 0 ? 'Free' : money(o.shipping_cents)}</P>
-        <P>Tax {money(o.tax_cents)}</P>
-        <H2>Total (CAD) {money(o.total_cents)}</H2>
-        {o.refunded_cents > 0 ? <P>Refunded {money(o.refunded_cents)}</P> : null}
+        <Line label="Subtotal" value={money(o.subtotal_cents)} />
+        {o.discount_cents > 0 ? <Line label={`Discount${o.promo_code ? ` (${o.promo_code})` : ''}`} value={`-${money(o.discount_cents)}`} /> : null}
+        <Line label="Shipping" value={o.shipping_cents === 0 ? 'Free' : money(o.shipping_cents)} />
+        <Line label="Tax" value={money(o.tax_cents)} />
+        <Line strong label="Total (CAD)" value={money(o.total_cents)} />
+        {o.refunded_cents > 0 ? <Line label="Refunded" value={money(o.refunded_cents)} /> : null}
       </Card>
       <Card>
         <H2>Ships to</H2>

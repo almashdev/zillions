@@ -42,7 +42,7 @@ begin
   perform app.stripe_event_apply(jsonb_build_object('id', 'evt_ledger_1b', 'type', 'checkout.session.completed', 'reference', oid, 'amount_cents', (o ->> 'total_cents')::bigint));
   perform test.eq('the partner is credited exactly once', (select count(*) from zil.partner_commissions where order_id = oid), 1::bigint);
   select * into v_c from zil.partner_commissions where order_id = oid;
-  perform test.eq('commission is 8% of the order before tax and shipping', v_c.amount_cents, round((select subtotal_cents + setup_cents - discount_cents from zil.orders where id = oid) * 0.08)::bigint);
+  perform test.eq('commission is 8% of the order before tax and shipping', v_c.amount_cents, round((select subtotal_cents - discount_cents from zil.orders where id = oid) * 0.08)::bigint);
   perform app.order_partner_set(oid, 'teamgear');
   perform test.throws('the partner portal needs its key', 'select 1/0 where app.partner_portal(app.sha256_hex(''wrong'')) is null', 'division');
   perform test.eq('the partner sees the order by number', app.partner_portal(app.sha256_hex('portal-key-teamgear')) #>> '{commissions,0,order_number}', (select number from zil.orders where id = oid));

@@ -41,6 +41,7 @@ test('the Agents page opens for an Admin and for a staff role, and nobody else g
   await page.getByRole('button', { name: 'Save', exact: true }).click();
   await expect(page.getByText('Instructions saved.')).toBeVisible();
   await signInAs(page, 'sales');
+  await page.locator('button[aria-controls="staff-more"]').click(); // Menu on a phone, More on a wide screen
   await page.getByRole('navigation', { name: 'Staff' }).getByRole('link', { name: 'Agents' }).click();
   await expect(page.getByTestId('agent-sales')).toBeVisible();
   await expect(page.getByTestId('agent-support')).toHaveCount(0);
@@ -55,6 +56,7 @@ test('the agents address answers nobody without a key', async ({ request }) => {
 
 test('signing out ends the session', async ({ page }) => {
   await signInAs(page, 'support');
+  if (!(await page.getByRole('button', { name: 'Sign out' }).isVisible())) await page.getByRole('button', { name: 'Menu' }).click(); // on a phone it is in the menu
   await page.getByRole('button', { name: 'Sign out' }).click();
   await expect(page).toHaveURL(/\/$/);
   // the portal now asks for a sign-in again (a plain goto would follow it through the fake hub, which signs in at once)

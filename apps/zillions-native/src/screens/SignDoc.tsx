@@ -1,11 +1,11 @@
-import { useCallback, useEffect, useState } from 'react';
-import { Image, View } from 'react-native';
-import { imageSource, portal } from '../portal-session';
-import { useGo } from '../nav';
-import { Loaded, Msg, Pull, Toggle, useAct, useLoad } from '../portal-ui';
+import { useCallback, useState } from 'react';
+import { View } from 'react-native';
+import { openFile, portal } from '../portal-session';
+import { useGo, useSignedIn } from '../nav';
+import { AuthImage, Loaded, Msg, Pull, Toggle, useAct, useLoad } from '../portal-ui';
 import { SIGN_CLOSED } from '../portal-labels';
 import { Button, Card, Field, H1, H2, Note, P, useTheme } from '../ui';
-import { radius, space } from '../theme';
+import { space } from '../theme';
 
 // Signing by link, one screen for the three agreements the site signs by typing a name: the artwork proof
 // (/sign/[token]), the print shop partner agreement (/shop/agreement/[token]) and the investment agreement
@@ -21,9 +21,8 @@ export function SignDoc({ token }: { token: string }) {
   const { data: f, err, load } = useLoad(fn);
   const [name, setName] = useState(''); const [consent, setConsent] = useState(false); const [note, setNote] = useState('');
   const [mode, setMode] = useState<'sign' | 'changes'>('sign'); const [done, setDone] = useState<string | null>(null);
-  const [img, setImg] = useState<{ uri: string; headers: Record<string, string> } | null>(null);
-  useEffect(() => { if (f?.proof?.image) imageSource(portal.proofImage(token)).then(setImg); }, [f, token]);
-  const missing = !f ? [] : mode === 'sign' ? [...(name.trim() ? [] : ['your full name']), ...(consent ? [] : ['the tick in the box'])] : note.trim().length < 3 ? ['what to change'] : [];
+  const signedIn = useSignedIn(); const [file, setFile] = useState<string | null>(null);
+  const missing = !f ? [] : mode === 'sign' ? [...(name.trim() ? [] : ['your full name']), ...(consent ? [] : ['your agreement (the switch)'])] : note.trim().length < 3 ? ['what to change'] : [];
   async function send() {
     if (!f) return;
     if (missing.length) { act.setMsg({ kind: 'bad', text: `Add ${missing.join(' and ')} to continue.` }); return; }
@@ -38,7 +37,9 @@ export function SignDoc({ token }: { token: string }) {
         <H1>{f?.proof ? `Proof ${f.proof.version}` : (f?.title ?? '')}</H1>
         {f?.proof ? (
           <Card>
-            {img ? <View style={{ aspectRatio: 1, borderRadius: radius.inner, overflow: 'hidden', backgroundColor: c.surface }}><Image source={img} accessibilityLabel={`Artwork proof ${f.proof.version} for order ${f.proof.order_number}`} style={{ flex: 1 }} resizeMode="contain" /></View> : <P quiet>The proof is a PDF. Open your order to see it.</P>}
+            {f.proof.image ? <AuthImage file={portal.proofImage(token)} alt={`Artwork proof ${f.proof.version} for order ${f.proof.order_number}`} ratio={1} /> : null}
+            <Button kind="quiet" title={f.proof.image ? 'Save or share the proof' : 'Open the proof (PDF)'} onPress={async () => { setFile(await openFile(portal.proofImage(token), `proof-${f.proof!.version}`)); }} />
+            {file ? <Note kind="bad">{file}</Note> : null}
             {f.proof.note ? <P>{f.proof.note}</P> : null}
           </Card>
         ) : null}
@@ -64,7 +65,7 @@ export function SignDoc({ token }: { token: string }) {
             <Button title={mode === 'sign' ? (f?.kind === 'proof' ? 'Approve and sign' : 'Sign the agreement') : 'Send the changes'} busy={act.busy} onPress={send} />
           </Card>
         )}
-        {f?.proof ? <Button kind="quiet" title="Your order page" onPress={() => go(`/account/orders/${f.proof!.order_number}`)} /> : f?.kind === 'shop' ? <Button kind="quiet" title="Back to your jobs" onPress={() => go('/shop')} /> : null}
+        {f?.proof ? <Button kind="quiet" title="Your order page" onPress={() => go(signedIn ? `/account/orders/${f.proof!.order_number}` : `/order/${f.proof!.order_token}`)} /> : f?.kind === 'shop' ? <Button kind="quiet" title="Back to your jobs" onPress={() => go('/shop')} /> : null}
       </Pull>
     </Loaded>
   );

@@ -17,6 +17,8 @@
 /* (reference platform b7ac4b3f, owner: "you can fit more than 2 buttons side by side on the top dash") a phone shows three Today tiles a row; a lone last tile takes the row */
 @media (max-width: 39.99rem) { .zil-portal .adm-tiles { grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 0.5rem; } .zil-portal .adm-tiles > :last-child:nth-child(3n+1) { grid-column: 1 / -1; } .zil-portal .adm-tile { padding: 0.7rem 0.5rem; overflow-wrap: break-word; hyphens: none; } }
 @media (min-width: 1024px) { .zil-portal .adm-tiles { grid-template-columns: repeat(4, minmax(0, 1fr)); } }
+/* the shop home has three tiles with money in one: two a row on a phone, the last across */
+@media (max-width: 39.99rem) { .zil-portal .shop-tiles .adm-tiles { grid-template-columns: repeat(2, minmax(0, 1fr)); } .zil-portal .shop-tiles .adm-tiles > :last-child { grid-column: 1 / -1; } }
 .zil-portal .adm-tile { display: flex; flex-direction: column; gap: 0.15rem; background: var(--white); border: 1px solid var(--line); border-radius: var(--ui-r-tile); padding: 1.1rem 1.25rem; color: var(--text); text-decoration: none; }
 .zil-portal a.adm-tile:focus-visible { border-color: var(--accent); }
 @media (hover: hover) { .zil-portal a.adm-tile:hover { border-color: var(--accent); } }
@@ -58,3 +60,63 @@
   --akld-ink: #0a0a0a; --akld-line: #d4d4d4; --akld-muted: #525252; --akld-surface: #ffffff; --akld-accent: #cc0000; --akld-second: #1d4ed8; --akld-third: #15803d; --akld-radius: 4px;
   --akag-ink: #0a0a0a; --akag-line: #d4d4d4; --akag-muted: #525252; --akag-surface: #ffffff; --akag-edge: #737373; --akag-accent: #cc0000; --akag-on-accent: #ffffff; --akag-good: #166534; --akag-bad: #aa0000; --akag-radius: 4px;
 }
+
+/* Staff header: icons stay small, and the More panel holds its groups. */
+.zil-head svg { width: 18px; height: 18px; flex: none; }
+.zil-head button { min-height: 2.75rem; display: inline-flex; align-items: center; justify-content: center; gap: 0.4rem; white-space: nowrap; }
+@media (max-width: 40rem) { .zil-head button { letter-spacing: 0.04em; padding-inline: 0.6rem; } }
+.zil-more[hidden] { display: none; }
+.zil-more { max-height: calc(100dvh - 7rem); overflow-y: auto; overscroll-behavior: contain; }
+
+/* Filter chips and section links: a full finger wide. */
+.zil-portal nav a { display: inline-flex; align-items: center; min-height: 2.75rem; }
+.zil-portal details > summary { cursor: pointer; min-height: 2.75rem; display: flex; align-items: center; gap: 0.5rem; }
+.zil-portal details > summary::-webkit-details-marker { display: none; }
+.zil-portal details > summary::before { content: "+"; font-weight: 700; width: 1rem; text-align: center; color: var(--accent-text); }
+.zil-portal details[open] > summary::before { content: "\2212"; }
+.zil-portal .akag details > summary::before, .zil-portal .akag details[open] > summary::before { border: 0; transform: none; } /* the Agents page of the kit brings its own arrow: the portal keeps one sign */
+
+/* On a phone a list table is a list of rows: the name first, then each value with its label (data-l). No sideways scroll. */
+@media (max-width: 47.99rem) {
+  .zil-portal .adm-tile__k { letter-spacing: 0.03em; font-size: 0.7rem; }
+  .zil-portal table:has(tbody [data-l]) { display: block; }
+  .zil-portal table:has(tbody [data-l]) > caption { display: block; }
+  .zil-portal table:has(tbody [data-l]) > thead { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
+  .zil-portal table:has(tbody [data-l]) > tbody { display: block; }
+  .zil-portal tbody > tr:has(> [data-l]) { display: flex; flex-wrap: wrap; align-items: baseline; gap: 0.3rem 1rem; padding: 0.75rem; border-bottom: 1px solid var(--line); }
+  .zil-portal table:has(tbody [data-l]) > tbody > tr:not(:has(> [data-l])) { display: block; }
+  .zil-portal table:has(tbody [data-l]) > tbody > tr:not(:has(> [data-l])) > td { display: block; }
+  .zil-portal table tbody [data-l] { display: block; padding: 0; border: 0; text-align: left; min-width: 0; white-space: normal; }
+  .zil-portal tbody [data-l]::before { content: attr(data-l) " "; font-size: 0.8rem; font-weight: 400; color: var(--text-2); }
+  .zil-portal tbody [data-l]:first-child { flex: 1 1 100%; font-size: 1rem; }
+  .zil-portal tbody [data-l]:first-child::before { content: none; }
+  .zil-portal tbody [data-l]:empty { display: none; }
+  .zil-portal tbody [data-l]:has(form, select) { flex: 1 1 100%; }
+  .zil-portal tbody [data-l]:has(form, select)::before { display: none; }
+}
+
+/* Orders by step */
+.zil-board { display: grid; gap: 1rem; }
+@media (min-width: 64rem) { .zil-board { grid-template-columns: repeat(5, minmax(0, 1fr)); align-items: start; } }
+.zil-board__col { background: var(--grey-100); border: 1px solid var(--line); padding: 0.75rem; min-width: 0; }
+.zil-board__col h2 { font-size: 1.05rem; margin: 0 0 0.5rem; display: flex; justify-content: space-between; gap: 0.5rem; }
+.zil-board__card { display: block; background: var(--white); border: 1px solid var(--line); padding: 0.6rem 0.75rem; margin-top: 0.5rem; font-size: 0.875rem; color: var(--text); text-decoration: none; }
+.zil-board__card.is-late { border-left: 4px solid var(--accent); }
+@media (hover: hover) { .zil-board__card:hover { border-color: var(--accent); } }
+
+/* The bar for several rows at once, above the bottom edge while rows are ticked. */
+.zil-bulk { position: sticky; bottom: max(0.75rem, env(safe-area-inset-bottom, 0px)); z-index: 20; display: flex; flex-wrap: wrap; align-items: center; gap: 0.5rem 0.75rem; background: var(--black); color: var(--white); padding: 0.6rem 0.9rem; margin-top: 0.75rem; box-shadow: 0 8px 24px rgb(0 0 0 / 0.25); }
+.zil-pick { display: inline-flex; align-items: center; justify-content: center; width: 2.75rem; height: 2.75rem; margin: -0.6rem 0.25rem -0.6rem -0.6rem; vertical-align: middle; cursor: pointer; }
+.zil-pick input, .zil-bulk input[type="checkbox"] { width: 1.15rem; height: 1.15rem; accent-color: var(--accent); }
+
+/* The kit's live chat inbox: a phone column may be narrower than its longest line, and the badges keep their size. */
+.zil-portal .akch-list, .zil-portal .akch-list li, .zil-portal .akch-list li button { min-width: 0; }
+.zil-portal .akch-list li button { flex-flow: row wrap; align-items: center; gap: 0.25rem 0.5rem; }
+.zil-portal .akch-tabs [role="tab"] { border-radius: 0; }
+.zil-portal .akch-list li button small { flex: 1 1 100%; min-width: 0; }
+@media (max-width: 40rem) { .zil-portal .akch-inbox { grid-template-columns: minmax(0, 1fr); min-height: 0; } }
+
+.zil-portal .sp-post details > summary { align-items: flex-start; padding-block: 0.6rem; font-weight: 400; }
+.zil-portal input[type="file"] { max-width: 100%; min-height: 2.75rem; }
+.zil-portal .iv-field { min-width: 0; max-width: 100%; }
+.zil-portal .iv-field input { min-width: 0; width: 100%; }

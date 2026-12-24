@@ -18,10 +18,24 @@ export function menuFor(isPlatform: boolean): MenuItem[] {
     { label: 'Bundles', href: '/bundles' },
     { label: 'How it works', href: '/how-it-works' },
     { label: 'Resources', href: '/guides', allLabel: 'Guides', children: [
-      { label: 'Guides', href: '/guides' }, { label: 'Cost guide', href: '/cost' }, { label: 'Brands', href: '/brands' },
-      { label: 'Places', href: '/in' }, { label: 'Compare', href: '/compare' }, { label: 'Blog', href: '/blog' }, { label: 'FAQ', href: '/faq' }, { label: 'Contact', href: '/contact' },
+      { label: 'Price calculator', href: '/tools/price-calculator' }, { label: 'Method picker', href: '/tools/method-picker' }, { label: 'Size guide', href: '/tools/size-guide' }, { label: 'Artwork checklist', href: '/tools/artwork-checklist' },
+      { label: 'Price guides', href: '/cost' }, { label: 'Comparisons', href: '/compare' }, { label: 'Brands', href: '/brands' }, { label: 'Use cases', href: '/for' },
+      { label: 'Blog', href: '/blog' }, { label: 'FAQ', href: '/faq' }, { label: 'Contact', href: '/contact' },
     ] },
     { label: 'Get a quote', href: '/quote' },
+  ];
+}
+
+/** The footer: short groups, each address once. A store sees its shop and the ways to ask. */
+export function footerGroups(isPlatform: boolean): Array<{ title: string; links: Array<[label: string, href: string]> }> {
+  const shop = { title: 'Shop', links: [['T-Shirts', '/catalog?type=t-shirt'], ['Hoodies', '/catalog?type=hoodie'], ['Hats', '/catalog?type=hat-snapback'], ['Tote Bags', '/catalog?type=tote-bag'], ['All Products', '/catalog']] as Array<[string, string]> };
+  if (!isPlatform) return [shop, { title: 'Help', links: [['Get a Quote', '/quote'], ['Contact', '/contact']] }];
+  return [
+    { title: 'Shop', links: [...shop.links, ['Bundles', '/bundles']] },
+    { title: 'Methods', links: [['Screen Printing', '/services/screen-printing'], ['Embroidery', '/services/embroidery'], ['DTF Printing', '/services/dtf'], ['DTG Printing', '/services/dtg'], ['Comparisons', '/compare'], ['Glossary', '/decoration']] },
+    { title: 'Plan your order', links: [['Price Calculator', '/tools/price-calculator'], ['Method Picker', '/tools/method-picker'], ['Size Guide', '/tools/size-guide'], ['Artwork Checklist', '/tools/artwork-checklist'], ['Price Guides', '/cost'], ['Placement', '/placement']] },
+    { title: 'Explore', links: [['By Product', '/custom'], ['By Brand', '/brands'], ['By Use Case', '/for'], ['By Place', '/in'], ['All Guides', '/guides'], ['Blog', '/blog']] },
+    { title: 'Help', links: [['Get a Quote', '/quote'], ['Contact', '/contact'], ['FAQ', '/faq'], ['How It Works', '/how-it-works'], ['Shipping', '/shipping'], ['Cancellations', '/cancellations']] }
   ];
 }
 

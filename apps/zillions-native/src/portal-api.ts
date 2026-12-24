@@ -27,7 +27,7 @@ export interface RewardsFull {
 export interface Kits { kits: Array<{ code: string; name: string; description: string; points: number }>; requests: Array<{ name: string; status: string; at: string }>; address: { line1?: string; city?: string; province?: string; postal_code?: string } | null }
 export interface Referral { on: boolean; code: string; friend_cents: number; min_subtotal_cents: number; points: number; invited: number; earned_points: number; waiting: number }
 export type SignBlock = { t: string; text: string };
-export interface SignFacts { kind: 'proof' | 'shop' | 'investment'; title: string; blocks: SignBlock[]; status: string; content_sha256: string; signer_name: string; consent_text: string; proof: { version: number; note: string | null; order_number: string; image: boolean } | null }
+export interface SignFacts { kind: 'proof' | 'shop' | 'investment'; title: string; blocks: SignBlock[]; status: string; content_sha256: string; signer_name: string; consent_text: string; proof: { version: number; note: string | null; order_number: string; order_token: string; image: boolean } | null }
 
 export interface Qc { enabled: boolean; checked_at: string | null; shots: Array<{ code: string; label: string; before: string; photo_id: string | null; at: string | null }>; checks: Array<{ code: string; label: string }> }
 export interface ShopJob {

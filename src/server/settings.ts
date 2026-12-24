@@ -1,6 +1,7 @@
 import 'server-only';
 import { call, cached } from './db';
 import { applyPricing, type PricingSettings } from '@/lib/pricing/matrices';
+import { applyShipCountries } from '@/lib/ship-countries';
 
 export interface TaxRow { province: string; name: string; rate_bps: number; ships: boolean }
 export interface PublicSettings {
@@ -16,6 +17,7 @@ export interface SiteData { settings: PublicSettings; tax: TaxRow[] }
 export async function siteData(): Promise<SiteData> {
   const d = await cached('settings_public', 60_000, () => call<SiteData>('settings_public'));
   applyPricing({ ...d.settings.pricing, FREE_SHIPPING_THRESHOLD: d.settings.shipping.free_threshold_cents / 100, FLAT_SHIPPING_RATE: d.settings.shipping.flat_cents / 100 });
+  applyShipCountries(d.settings.shipping.countries);
   return d;
 }
 

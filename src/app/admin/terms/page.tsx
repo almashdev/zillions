@@ -25,7 +25,7 @@ export default async function Terms() {
         <table className="w-full font-body text-sm" data-testid="terms-versions">
           <caption className="sr-only">Published versions, newest first</caption>
           <thead><tr className="text-left bg-brand-grey"><th scope="col" className="p-3">For</th><th scope="col" className="p-3">Version</th><th scope="col" className="p-3">What changed</th><th scope="col" className="p-3">Published</th><th scope="col" className="p-3 text-right">Agreed</th></tr></thead>
-          <tbody>{rows.map((r) => <tr key={`${r.audience}${r.version}`} className="border-t border-brand-grey-dark align-top"><th scope="row" className="p-3 text-left">{WHO[r.audience]}</th><td className="p-3">{r.version}</td><td className="p-3">{r.summary}</td><td className="p-3">{when(r.published_at)}</td><td className="p-3 text-right">{r.version === 1 ? "" : r.accepted}</td></tr>)}</tbody>
+          <tbody>{rows.map((r) => <tr key={`${r.audience}${r.version}`} className="border-t border-brand-grey-dark align-top"><th data-l="For" scope="row" className="p-3 text-left">{WHO[r.audience]}</th><td data-l="Version" className="p-3">{r.version}</td><td data-l="What changed" className="p-3">{r.summary}</td><td data-l="Published" className="p-3">{when(r.published_at)}</td><td data-l="Agreed" className="p-3 text-right">{r.version === 1 ? "" : r.accepted}</td></tr>)}</tbody>
         </table>
       </div>
     </>

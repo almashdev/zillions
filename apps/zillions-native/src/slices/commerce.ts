@@ -12,17 +12,22 @@ import { PurchaseOrder } from '../screens/PurchaseOrder';
 import { Quote } from '../screens/Quote';
 import { QuoteView } from '../screens/QuoteView';
 import { Review } from '../screens/Review';
-import { SignProof } from '../screens/SignProof';
+import { SharedCart } from '../screens/SharedCart';
+import { MySize } from '../screens/MySize';
+import { SizeManage } from '../screens/SizeManage';
 import { TestPay } from '../screens/TestPay';
 import { Unsubscribe } from '../screens/Unsubscribe';
 
 // The shop: catalogue, the design tool, cart, checkout, quotes, contact, careers and every private link page (order,
-// quote, purchase order, proof, partner, review, notifications, unsubscribe). /custom*, /bundles open in the reader.
+// quote, purchase order, partner, review, notifications, unsubscribe). /custom*, /bundles open in the reader.
 // /checkout/test-pay comes before /checkout so the first match wins.
 export const commerceSlice: Slice = {
   routes: [
     { pattern: '/catalog', screen: 'Catalog' },
     { pattern: '/product/:id', screen: 'Product' },
+    { pattern: '/cart/shared/:token', screen: 'SharedCart' },
+    { pattern: '/sizes/manage/:token', screen: 'SizeManage' },
+    { pattern: '/sizes/:token', screen: 'MySize' },
     { pattern: '/cart', screen: 'Cart' },
     { pattern: '/checkout/test-pay', screen: 'TestPay' },
     { pattern: '/checkout', screen: 'Checkout' },
@@ -34,9 +39,8 @@ export const commerceSlice: Slice = {
     { pattern: '/order/:token', screen: 'OrderByLink' },
     { pattern: '/q/:token', screen: 'QuoteView' },
     { pattern: '/po/:token', screen: 'PurchaseOrder' },
-    { pattern: '/sign/:token', screen: 'SignProof' },
     { pattern: '/partner/:token', screen: 'Partner' },
     { pattern: '/review/:token', screen: 'Review' }
   ],
-  screens: { Catalog, Product, Cart, Checkout, TestPay, Quote, Contact, Careers, Unsubscribe, NotifyByLink, OrderByLink, QuoteView, PurchaseOrder, SignProof, Partner, Review }
+  screens: { Catalog, Product, Cart, Checkout, TestPay, Quote, Contact, Careers, Unsubscribe, NotifyByLink, OrderByLink, QuoteView, PurchaseOrder, Partner, Review, SharedCart, MySize, SizeManage }
 };

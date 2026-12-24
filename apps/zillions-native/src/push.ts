@@ -2,32 +2,58 @@ import * as Notifications from 'expo-notifications';
 import * as Device from 'expo-device';
 import messaging from '@react-native-firebase/messaging';
 import { api, platform } from './session';
+import { net } from './net-session';
 
 // Phone alerts: the site sends through Firebase Cloud Messaging on both platforms (@almash/kit/push; iPhone through
 // APNs with the key in Firebase), so the app registers its FCM token, not the raw APNs one. The topics and quiet hours
 // are the customer's notification choices on the server.
 Notifications.setNotificationHandler({ handleNotification: async () => ({ shouldShowBanner: true, shouldShowList: true, shouldPlaySound: false, shouldSetBadge: true }) });
 
+const CHANNEL = 'alerts';   // the Android channel the server names (kit push/fcm.ts); without it a phone shows alerts quietly under "Miscellaneous"
+const makeChannel = () => (platform === 'android' ? Notifications.setNotificationChannelAsync(CHANNEL, { name: 'Zillions updates', importance: Notifications.AndroidImportance.HIGH, lightColor: '#CC0000' }).catch(() => null) : Promise.resolve(null));
+const device = () => Device.modelName ?? 'Phone';
+
 async function fcmToken(): Promise<string> {
   if (platform === 'ios') await messaging().registerDeviceForRemoteMessages();
   return messaging().getToken();
 }
+/** Who the alerts are for: the customer's client or the staff client, each with its own token on the server. */
+type Who = { pushRegister: (token: string, platform: 'ios' | 'android', device: string) => Promise<{ ok: true } | { ok: false; error: string }>; pushRemove: (token: string | null) => Promise<unknown> };
 
-export async function turnOnAlerts(): Promise<{ ok: boolean; message: string }> {
+export async function turnOnAlerts(who: Who = api): Promise<{ ok: boolean; message: string }> {
   if (!Device.isDevice) return { ok: false, message: 'Alerts work on a phone, not a simulator.' };
+  await makeChannel();
   const cur = await Notifications.getPermissionsAsync();
   const p = cur.granted ? cur : await Notifications.requestPermissionsAsync();
   if (!p.granted) return { ok: false, message: 'Alerts are off for Zillions in your phone settings. Turn them on there, then try again.' };
-  const r = await api.pushRegister(await fcmToken(), platform, Device.modelName ?? 'Phone');
+  const t = await fcmToken().catch(() => null);
+  if (!t) return { ok: false, message: 'This phone could not get an alert address. Check your connection and try again.' };
+  const r = await who.pushRegister(t, platform, device());
   return r.ok ? { ok: true, message: 'Alerts are on for this phone.' } : { ok: false, message: r.error };
 }
 /** Re-register on every start and whenever Firebase rotates the token, so alerts never stop silently. */
 export async function refreshAlerts(): Promise<() => void> {
+  if (!Device.isDevice) return () => {};
+  await makeChannel();
   const p = await Notifications.getPermissionsAsync();
-  if (p.granted && Device.isDevice) await api.pushRegister(await fcmToken(), platform, Device.modelName ?? 'Phone');
-  return messaging().onTokenRefresh((t) => { void api.pushRegister(t, platform, Device.modelName ?? 'Phone'); });
+  if (p.granted) await api.pushRegister(await fcmToken(), platform, device());
+  return messaging().onTokenRefresh((t) => { void api.pushRegister(t, platform, device()); });
 }
-export async function turnOffAlerts(): Promise<void> {
+export async function turnOffAlerts(who: Who = api): Promise<{ ok: boolean; message: string }> {
   const t = Device.isDevice ? await fcmToken().catch(() => null) : null;
-  await api.pushRemove(t);
+  await who.pushRemove(t);
+  return net.get().online ? { ok: true, message: 'Alerts are off for this phone.' } : { ok: false, message: 'No connection. Check your signal and try again.' };
+}
+
+const urlOf = (data: unknown): string | null => { const u = (data as { url?: unknown } | undefined)?.url; return typeof u === 'string' && u ? u : null; };
+/** Tapped alerts open their page, whether the app was closed, behind another app or open. Android hands an alert that
+ *  arrives while the app is open to the app, so it is shown here; the iPhone shows its own. */
+export function openedAlerts(open: (url: string) => void): () => void {
+  if (!Device.isDevice) return () => {};
+  const m = messaging(); const go = (d: unknown) => { const u = urlOf(d); if (u) open(u); };
+  m.getInitialNotification().then((x) => go(x?.data)).catch(() => {});
+  const offs = [m.onNotificationOpenedApp((x) => go(x.data))];
+  const local = Notifications.addNotificationResponseReceivedListener((r) => go(r.notification.request.content.data));
+  if (platform === 'android') offs.push(m.onMessage(async (x) => { if (x.notification) await Notifications.scheduleNotificationAsync({ content: { title: x.notification.title ?? 'Zillions', body: x.notification.body ?? '', data: x.data ?? {} }, trigger: { channelId: CHANNEL } }).catch(() => {}); }));
+  return () => { offs.forEach((f) => f()); local.remove(); };
 }

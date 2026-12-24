@@ -8,14 +8,14 @@ export async function JsonLd({ path, trail, nodes = [] }: { path: string; trail:
   return <script type="application/ld+json" nonce={nonce} dangerouslySetInnerHTML={{ __html: jsonLdScript(graph([breadcrumbs(SITE, trail, path), ...nodes])) }} />;
 }
 
-export function Crumbs({ trail }: { trail: Trail }) {
+export function Crumbs({ trail, dark = false }: { trail: Trail; dark?: boolean }) {
   return (
-    <nav aria-label="Breadcrumb" className="font-subheading text-xs uppercase tracking-widest text-brand-black/60 mb-4">
+    <nav aria-label="Breadcrumb" className={`font-subheading text-xs uppercase tracking-widest mb-1 ${dark ? "text-white/70" : "text-brand-black/60"}`}>
       <ol className="flex flex-wrap gap-x-2">
         {trail.map(([name, path], i) => (
-          <li key={name} className="flex gap-x-2">
+          <li key={name} className="flex items-center gap-x-2 min-h-11">
             {i > 0 && <span aria-hidden="true">/</span>}
-            {path ? <a href={path} className="hover:text-brand-red underline-offset-2 hover:underline">{name}</a> : <span aria-current="page">{name}</span>}
+            {path ? <a href={path} className="inline-flex min-h-11 items-center underline-offset-2 hover:underline">{name}</a> : <span aria-current="page">{name}</span>}
           </li>
         ))}
       </ol>

@@ -41,7 +41,7 @@ describe("store prices: the Zillions price is the floor", () => {
     expect(priceLine(product, line, -10)).toEqual(priceLine(product, line));
   });
   test("the editor's figure equals the server's", () => {
-    const b = withMarkup(calculateLineItemPrice("t-shirt", { method: "screen_print", colorCount: 2, locations: ["front"], printSize: "medium", quantity: 24 }, "standard"), 30);
+    const b = withMarkup(calculateLineItemPrice("t-shirt", { method: "screen_print", colorCount: 2, locations: ["front"], printSize: "medium", quantity: 24 }, "standard"), 30, 24);
     expect(Math.round(b.lineTotal * 100)).toBe(priceLine(product, line, 30).lineTotalCents);
   });
 });

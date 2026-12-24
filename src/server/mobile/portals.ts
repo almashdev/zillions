@@ -82,7 +82,7 @@ export const PORTAL_HANDLERS: Record<string, Handler> = {
     const shipped = o.status === 'shipped' || o.status === 'delivered';
     const [proofs, claims] = await Promise.all([o.token ? call<unknown[]>('order_proofs_public', o.token) : [], shipped ? call<Array<{ status: string }>>('customer_claims', me!.id, o.number) : []]);
     const sizes = [...new Set(o.items.flatMap((i) => Object.keys(i.sizes ?? {}).filter((k) => Number(i.sizes![k]) > 0).map((k) => k.toUpperCase())))];
-    return ok({ proofs, claims, shipped, can_report: shipped && !claims.some((c) => c.status === 'open'), sizes: sizes.length ? sizes : ['OS'], invoice: !!o.token && o.status !== 'cancelled' });
+    return ok({ proofs, claims, shipped, can_report: shipped && !claims.some((c) => c.status === 'open'), sizes: sizes.length ? sizes : ['OS'], invoice: !!o.token && o.status !== 'cancelled' && o.status !== 'new' });
   },
   'GET /orders/:id/invoice': async ({ me, id }) => {
     const o = await order(me!, id);
@@ -141,7 +141,7 @@ export const PORTAL_HANDLERS: Record<string, Handler> = {
     const p = kind === 'proof' ? await proofForSign(token).catch(() => null) : null;
     if (kind === 'proof' && !p) return fail('not_found', 'This link is not valid.', 404);
     return ok({ kind, title: f.agreement.title, blocks: f.blocks.filter((b) => b.t !== 'title'), status: f.status, content_sha256: f.content_sha256, signer_name: f.signer_name, consent_text: CONSENT_TEXT,
-      proof: p ? { version: p.version, note: p.note, order_number: p.order_number, image: p.content_type === 'image/png' || p.content_type === 'image/jpeg' } : null });
+      proof: p ? { version: p.version, note: p.note, order_number: p.order_number, order_token: p.order_token, image: p.content_type === 'image/png' || p.content_type === 'image/jpeg' } : null });
   },
   'GET /sign/proof': async ({ url }) => serveStored(await proofForSign(url.searchParams.get('token') ?? '').catch(() => null)),
   'POST /sign': async ({ req }) => {

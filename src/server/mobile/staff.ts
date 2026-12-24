@@ -3,7 +3,8 @@ import { randomBytes } from 'node:crypto';
 import { applyCheck, moneyAllowed, standing, type CheckReply, type MoneyDecision, type StaffSession } from '@almash/kit/sso';
 import { call, clearCache, dbMessage } from '../db';
 import { allowed, door, hubPost, newToken, sha256, STAFF_ROLES, type Staff, type StaffRole } from '../session';
-import { ALLOWED, MONEY_ACTIONS, prepareFields } from '../staff-allowed';
+import { afterStaffAction } from '../airwallex';
+import { ALLOWED, MONEY_ACTIONS, doneWords, prepareFields } from '../staff-allowed';
 import { FILE_ACTIONS, MAX_ACT_FILE_BYTES, readAct, readActForm, readStaffFile, readStaffPath, readTrade } from '@/features/mobile/contract';
 import { workFor, type StaffMe } from '@/features/mobile/desk';
 import { staffNav } from '@/features/staff/nav';
@@ -115,9 +116,10 @@ export const staffHandlers = {
     }
     const fixed = prepareFields(action, { ...fields }, c.staff);
     if (!fixed.ok) return fail('bad_request', fixed.message, 400);
-    try { await door(c.staff, kind!, action, fixed.p); if (action === 'store_set') clearCache('tenant_map'); }
+    let r2: unknown;
+    try { r2 = await door(c.staff, kind!, action, fixed.p); if (action === 'store_set') clearCache('tenant_map'); await afterStaffAction(action, fixed.p); }
     catch (e) { return fail('refused', dbMessage(e), (e as { code?: string })?.code === '42501' ? 403 : 422); }
-    return ok({ message: 'Saved.' });
+    return ok({ message: doneWords(r2, 'Saved.') });
   },
   // A file a staff page links to: the same function the site's route calls (src/server/staff-files.ts), the same role checks.
   // The bytes come back as they are; a refusal comes back as the usual JSON answer.

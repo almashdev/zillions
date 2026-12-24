@@ -24,12 +24,12 @@ export default async function Disputes() {
             {v.rows.length === 0 && <tr><td colSpan={6} className="p-6 text-center">No card dispute. Good news.</td></tr>}
             {v.rows.map((d) => (
               <tr key={d.id} className="border-t border-brand-grey-dark align-top">
-                <th scope="row" className="p-3 text-left">{d.order_id ? <Link href={`/staff/orders/${d.order_id}`} className="underline">{d.order_number}</Link> : "Not matched to an order"}</th>
-                <td className="p-3 text-right">{cad(d.amount_cents)}</td>
-                <td className="p-3">{(d.reason ?? "").replace(/_/g, " ")}</td>
-                <td className="p-3"><Badge s={d.status.includes("needs_response") ? "error" : d.status === "won" ? "ok" : "queued"}>{LABEL[d.status] ?? d.status.replace(/_/g, " ")}</Badge></td>
-                <td className="p-3">{when(d.evidence_due_at)}</td>
-                <td className="p-3"><a href={`/staff/disputes/${encodeURIComponent(d.id)}/kit`} className="underline hover:text-brand-red inline-flex items-center min-h-11">Dispute kit (PDF)</a></td>
+                <th data-l="Order" scope="row" className="p-3 text-left">{d.order_id ? <Link href={`/staff/orders/${d.order_id}`} className="underline">{d.order_number}</Link> : "Not matched to an order"}</th>
+                <td data-l="Amount" className="p-3 text-right">{cad(d.amount_cents)}</td>
+                <td data-l="Reason" className="p-3">{(d.reason ?? "").replace(/_/g, " ")}</td>
+                <td data-l="Status" className="p-3"><Badge s={d.status.includes("needs_response") ? "error" : d.status === "won" ? "ok" : "queued"}>{LABEL[d.status] ?? d.status.replace(/_/g, " ")}</Badge></td>
+                <td data-l="Answer due" className="p-3">{when(d.evidence_due_at)}</td>
+                <td data-l="Kit" className="p-3"><a href={`/staff/disputes/${encodeURIComponent(d.id)}/kit`} className="underline hover:text-brand-red inline-flex items-center min-h-11">Dispute kit (PDF)</a></td>
               </tr>
             ))}
           </tbody>

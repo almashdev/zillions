@@ -4,13 +4,14 @@
 import { baseSlug } from "@almash/kit/world-places";
 import { makeCtx, placeBoard, type PlaceRef, type Source } from "@almash/kit/place-data";
 import type { VizSection } from "@almash/kit/seo-viz";
+import { sentences } from "@/lib/pages";
 import { money, shippingFacts, speedDays } from "@/lib/seo-pages";
 import type { Priced } from "@/lib/seo-pages";
 import type { Fit, Method } from "./methods";
-import { placeIndex, shipsTo, type Place } from "./places";
+import { closedNote, placeIndex, shipsTo, type Place } from "./places";
 import type { UseCase } from "./usecases";
 
-const ENGINE: Source = { name: "Zillions price engine, the same one the checkout uses", url: "/quote" };
+const ENGINE: Source = { name: "Zillions price list, the one the checkout charges", url: "/quote" };
 const GUIDE: Source = { name: "Zillions decoration guide", url: "/decoration" };
 
 /** I4: the price of one piece, all in, at each quantity. */
@@ -18,7 +19,7 @@ export function priceBreaks(rows: Priced[] | undefined): VizSection | null {
   if (!rows || rows.length < 2) return null;
   const lo = rows[rows.length - 1]!, hi = rows[0]!;
   return { id: "price-breaks", heading: "How the price drops with quantity", icon: "chart",
-    paras: [`One piece costs ${money(hi.perPieceAllIn)} at ${hi.quantity} pieces and ${money(lo.perPieceAllIn)} at ${lo.quantity}, with setup included. Zillions price engine.`],
+    paras: [`One piece costs ${money(hi.perPieceAllIn)} at ${hi.quantity} pieces and ${money(lo.perPieceAllIn)} at ${lo.quantity}, with setup included.`],
     chart: { caption: "Price per piece, all in, by quantity", bars: rows.map((r) => ({ label: `${r.quantity} pieces`, value: Math.round(r.perPieceAllIn * 100), text: money(r.perPieceAllIn) })), max: Math.round(hi.perPieceAllIn * 100) },
     stats: [{ value: money(lo.perPieceAllIn), label: `Per piece at ${lo.quantity}`, key: true }, { value: money(hi.perPieceAllIn), label: `Per piece at ${hi.quantity}` }] };
 }
@@ -45,9 +46,9 @@ export function turnaround(place: Place | undefined): VizSection | null {
   const days = speedDays(); const sh = shippingFacts();
   if (!days.length) return null;
   const std = days.find((d) => d.tier === "standard") ?? days[0]!;
-  const paras = [`Standard production and delivery takes ${std.days[0]} to ${std.days[1]} business days.${place && !shipsTo(place) ? ` Shipping to ${place.country} is coming soon.` : ""}`];
+  const paras = [`Counted in business days from the day you order. We print only after you approve the proof, so approve it as soon as it arrives.${place && !shipsTo(place) ? ` ${closedNote(place)}` : ""}`];
   return { id: "turnaround", heading: "How long it takes", icon: "truck", paras,
-    timeline: days.map((d) => ({ when: `${d.days[0]} to ${d.days[1]} days`, title: d.label, sub: d.tier === "rush" ? "Costs extra" : d.tier === "economy" ? "Lowest price" : "The usual choice" })),
+    timeline: days.map((d) => ({ when: `${d.days[0]} to ${d.days[1]} days`, title: d.label, sub: d.tier === "rush" ? "Costs more" : d.tier === "economy" ? "Lowest price" : "The usual choice" })),
     stats: [{ value: `${std.days[0]} to ${std.days[1]}`, unit: "business days", label: "Standard delivery", key: true }, { value: money(sh.flat), label: "Flat shipping" }, { value: money(sh.freeFrom), label: "Free shipping from" }] };
 }
 
@@ -68,9 +69,11 @@ export function kitRef(p: Place): PlaceRef {
 export const PLACE_IDS = ["people", "age", "income", "languages", "climate", "bylaws", "holidays", "observances", "nearby"] as const;
 
 export interface BoardInput { prices?: Priced[]; method?: Method; use?: UseCase; place?: Place }
-/** All the cards of a page, in page order, and the sources to print under them. */
-export function customerBoard(i: BoardInput): { sections: VizSection[]; sources: Source[] } {
-  const own = [priceBreaks(i.prices), methodFacts(i.method), fabricFit(i.method), planCard(i.use), turnaround(i.place)].filter((s): s is VizSection => !!s);
+/** All the cards of a page, in page order, and the sources to print under them. `said` is the page's own text: a card leaves
+ *  out a sentence the page already has. */
+export function customerBoard(i: BoardInput, said = ""): { sections: VizSection[]; sources: Source[] } {
+  const fresh = (s: VizSection): VizSection => ({ ...s, paras: s.paras?.map((p) => sentences(p).filter((x) => !said.includes(x)).join(" ")).filter(Boolean) });
+  const own = [priceBreaks(i.prices), methodFacts(i.method), fabricFit(i.method), planCard(i.use), turnaround(i.place)].filter((s): s is VizSection => !!s).map(fresh);
   // the kit finds a place's datasets by its kit slug; the nearby links keep Zillions' own slugs so they open our pages
   const near = i.place ? placeIndex().nearby(i.place, 8).map((q) => ({ slug: q.slug, name: q.name, lat: q.lat, lng: q.lng, kind: q.kind, parent: null })) : [];
   const loc = i.place ? placeBoard(makeCtx(kitRef(i.place), near), PLACE_IDS) : { sections: [] as VizSection[], sources: [] as Source[] };

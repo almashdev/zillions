@@ -1,0 +1,33 @@
+import 'server-only';
+import { call } from './db';
+import { str } from './http';
+
+// What a buyer can do on their own order page with its link: say the e-Transfer was sent, cancel an order nothing was paid
+// on, add the artwork of a line, and take the items into a new cart. The site's /api/order and the app both call this; the database
+// checks every step.
+export const ORDER_TOKEN = /^[0-9a-f]{48}$/;
+const ID = /^[0-9a-f-]{36}$/;
+
+export interface Again { number: string; left_out: number; items: Array<{ product_id: string; style: string | null; name: string; type: string; color: string; sizes: Record<string, number>; quantity: number; print_method: string; locations: string[];
+  specs: Record<string, unknown>; unit_cents: number; garment_unit_cents: number; decoration_unit_cents: number; setup_cents: number; line_total_cents: number; design_key: string | null; render_key: string | null }> }
+
+export async function orderDo(what: string, b: Record<string, unknown>): Promise<{ ok: boolean; message?: string; items?: unknown[]; left_out?: number }> {
+  const token = str(b.token, 64) ?? '';
+  if (!ORDER_TOKEN.test(token)) return { ok: false, message: 'This order could not be found. Open it again from your email.' };
+  if (what === 'sent') { await call('order_etransfer_sent', token); return { ok: true, message: 'Thank you. We will look for it and email your receipt when it arrives.' }; }
+  if (what === 'cancel') { await call('order_cancel_unpaid', token); return { ok: true, message: 'Your order is cancelled. Nothing was charged.' }; }
+  if (what === 'artwork') {
+    const item = str(b.item, 40) ?? '', url = str(b.url, 300) ?? '';
+    if (!ID.test(item) || !url.startsWith('/files/')) return { ok: false, message: 'Upload the file again.' };
+    await call('order_artwork_add', token, item, url.slice(7), str(b.name, 200) ?? '');
+    return { ok: true, message: 'We have your artwork.' };
+  }
+  if (what === 'again') {
+    const r = await call<Again | null>('order_again', token);
+    if (!r || r.items.length === 0) return { ok: false, message: 'These items cannot be put in the cart. Ask us for a quote and we will set it up.' };
+    return { ok: true, left_out: r.left_out, items: r.items.map((i) => ({ productId: i.product_id, sanmarStyle: i.style, productName: i.name, productType: i.type, color: i.color, sizeBreakdown: i.sizes, quantity: i.quantity,
+      printMethod: i.print_method, locations: i.locations, specs: { print_size: 'medium', ...i.specs }, garmentUnitPrice: i.garment_unit_cents / 100, decorationPricePerPiece: i.decoration_unit_cents / 100, setupFees: i.setup_cents / 100,
+      unitPrice: i.unit_cents / 100, lineTotal: i.line_total_cents / 100, speedTier: i.specs.speed_tier ?? 'standard', designFileUrl: i.design_key ? `/files/${i.design_key}` : null, canvasRenderUrl: i.render_key ? `/files/${i.render_key}` : null })) };
+  }
+  return { ok: false, message: 'That is not something this order can do.' };
+}

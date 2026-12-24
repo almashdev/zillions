@@ -7,7 +7,9 @@ import { TextBox } from "@/features/staff/TextBox";
 import { Badge } from "@/features/staff/kit";
 import { cad } from "@/features/orders/OrderSummary";
 import type { StaffQuote } from "@/server/quotes";
-import { KIND, type Lead } from "../page";
+import { CallHelper } from "@/features/staff/CallHelper";
+import { askedRows, KIND, phoneWords, type Lead, type Replies } from "@/features/staff/leads";
+import { HEAT_WORD } from "@/features/staff/today";
 import { CallButton } from "@/features/staff/CallButton";
 import { LeadEmailBox } from "@almash/kit/ui/lead-email-box";
 import "@almash/kit/ui/lead-email.css";
@@ -19,20 +21,22 @@ const input = "h-11 px-3 border border-brand-grey-dark font-body text-sm bg-whit
 export default async function StaffLead({ params }: { params: Promise<{ id: string }> }) {
   const { id } = await params;
   const staff = await needStaff();
-  const [l, team] = /^[0-9a-f-]{36}$/.test(id) ? await Promise.all([read<Lead>(staff, "staff_read", "lead", { id }), read<Array<{ id: string; name: string; active: boolean }>>(staff, "staff_read", "staff")]) : [null, null];
+  const [l, team, replies] = /^[0-9a-f-]{36}$/.test(id) ? await Promise.all([read<Lead>(staff, "staff_read", "lead", { id }), read<Array<{ id: string; name: string; active: boolean }>>(staff, "staff_read", "staff"), read<Replies>(staff, "staff_read", "replies")]) : [null, null, null];
   if (!l) notFound();
   const quotes = (await read<{ rows: StaffQuote[] }>(staff, "staff_read", "quotes", { lead: l.id }))?.rows ?? [];
   const openQuote = quotes.find((q) => q.status === "draft" || q.status === "sent");
   const mayQuote = ["admin", "sales", "support"].includes(staff.role);
-  const detail = Object.entries(l.detail).filter(([, v]) => v !== null && v !== "" && typeof v !== "object");
+  const detail = askedRows(l.detail), open = l.status === "new" || l.status === "contacted", mine = l.owner_id === staff.id;
+  const mayCall = !!l.phone && (staff.role !== "sales" || mine); // Sales call the leads they own; the database checks it again
   return (
     <>
       <Live topics={["leads"]} />
       <p className="font-body text-sm mb-3"><Link href="/staff/leads" className="underline">All leads</Link></p>
       <p className="label-red mb-1">{KIND[l.kind] ?? l.kind}, {l.status}</p>
       <h1 className="font-display text-4xl tracking-widest mb-2">{l.name ?? "Lead"}</h1>
-      <p className="font-body text-sm mb-6">{[l.email, l.phone].filter(Boolean).join(", ")}. Received {when(l.created_at)}. Owner: {l.owner_name ?? "nobody yet"}.</p>
-      <p className="font-body text-sm mb-4" data-testid="lead-source">Came from: <strong>{l.source_label ?? "Not recorded"}</strong>{l.source_detail?.campaign ? `, ${l.source_detail.campaign}` : ""}{l.source_detail?.term ? `, searched "${l.source_detail.term}"` : ""}{l.source_detail?.landing ? `. First page: ${l.source_detail.landing}` : ""}</p>
+      <p className="font-body text-sm mb-1 break-words">{[l.email, phoneWords(l.phone)].filter(Boolean).join(", ")}</p>
+      <p className="font-body text-sm mb-4 text-brand-black/80" data-testid="lead-source">Received {when(l.created_at)} from <strong>{l.source_label ?? "a source not recorded"}</strong>{l.source_detail?.campaign ? `, ${l.source_detail.campaign}` : ""}{l.source_detail?.term ? `, searched "${l.source_detail.term}"` : ""}{l.source_detail?.landing ? `, first page ${l.source_detail.landing}` : ""}</p>
+      {open && <p className="font-body bg-white border border-brand-grey-dark border-l-4 border-l-brand-red p-4 mb-6" data-testid="lead-heat"><strong>{HEAT_WORD[l.heat.level]}.</strong> {l.heat.why.length ? `${l.heat.why.join(". ")}.` : "Nothing waits on this lead today."} {l.next_on ? `Follow up on ${l.next_on}.` : ""} {l.owner_name ? `Owner: ${mine ? "you" : l.owner_name}.` : <span className="text-brand-red font-semibold">No owner yet.</span>}</p>}
       {l.repeat_of && l.status !== "merged" && (
         <div className="bg-white border border-brand-grey-dark border-l-4 border-l-brand-red p-4 mb-6 font-body" data-testid="lead-repeat">
           <p className="mb-2">This person already has an open lead: <Link href={`/staff/leads/${l.repeat_of}`} className="underline">{l.repeat_of_name ?? "open the first lead"}</Link>. Merge this request into it so one person follows up.</p>
@@ -41,24 +45,33 @@ export default async function StaffLead({ params }: { params: Promise<{ id: stri
       )}
       {l.status === "merged" && l.repeat_of && <p className="font-body mb-6" role="status">This request was merged into <Link href={`/staff/leads/${l.repeat_of}`} className="underline">{l.repeat_of_name ?? "another lead"}</Link>.</p>}
       {(l.repeats?.length ?? 0) > 0 && <p className="font-body text-sm mb-6">Repeat requests waiting to be merged: {l.repeats!.map((r, i) => <span key={r.id}>{i > 0 ? ", " : ""}<Link href={`/staff/leads/${r.id}`} className="underline">{when(r.at)}</Link></span>)}.</p>}
-      <div className="grid grid-cols-1 lg:grid-cols-3 gap-8">
-        <div className="lg:col-span-2 bg-white border border-brand-grey-dark p-5">
-          {l.message && <p className="font-body whitespace-pre-line mb-4">{l.message}</p>}
-          <dl className="font-body text-sm grid grid-cols-1 sm:grid-cols-2 gap-x-6 gap-y-1">{detail.map(([k, v]) => <div key={k} className="flex justify-between border-b border-brand-grey-dark py-1"><dt className="capitalize">{k.replace(/_/g, " ")}</dt><dd>{k.endsWith("_cents") ? `$${(Number(v) / 100).toFixed(2)}` : String(v)}</dd></div>)}</dl>
+      <div className="grid grid-cols-1 lg:grid-cols-3 gap-6 items-start">
+        <div className="lg:col-span-2 flex flex-col gap-6 min-w-0">
+          {(l.message || detail.length > 0) && <section className="bg-white border border-brand-grey-dark p-5">
+            <h2 className="text-xl mb-3">What they asked for</h2>
+            {l.message && <p className="font-body whitespace-pre-line mb-4 break-words">{l.message}</p>}
+            <dl className="font-body text-sm grid grid-cols-1 sm:grid-cols-2 gap-x-6 gap-y-1">{detail.map(([k, v]) => <div key={k} className="flex justify-between gap-4 border-b border-brand-grey-dark py-1"><dt>{k}</dt><dd className="text-right break-words min-w-0">{v}</dd></div>)}</dl>
+          </section>}
+          {l.phone && open && replies && <CallHelper id={l.id} kind={l.kind} scripts={replies.scripts} call={mayCall ? <CallButton id={l.id} /> : <p className="font-body text-sm">Take the lead to call.</p>} />}
+          <section className="bg-white border border-brand-grey-dark p-5">
+            <h2 className="text-xl mb-3">Notes</h2>
+            <Act action="lead_note" label="Add note" tone="plain" fields={{ id: l.id }} done="Note added."><label className="font-body text-sm basis-full">Note<br /><textarea name="note" required className={`${input} w-full h-20 py-2`} maxLength={2000} /></label></Act>
+            <ol className="mt-4 flex flex-col gap-2 font-body text-sm">{(l.notes ?? []).map((n, i) => <li key={i} className="border-t border-brand-grey-dark pt-2 break-words"><span className="text-brand-black/70">{when(n.at)}{n.by ? `, ${n.by}` : ""}</span><br />{n.note}</li>)}</ol>
+          </section>
         </div>
-        <aside className="flex flex-col gap-6">
-          <section className="bg-white border border-brand-grey-dark p-5 flex flex-col gap-3">
+        <aside className="flex flex-col gap-6 min-w-0">
+          {l.status !== "merged" && <section className="bg-white border border-brand-grey-dark p-5 flex flex-col gap-3">
             <h2 className="text-xl">Owner and status</h2>
             {/* once taken the button goes away, so the answer is the page itself (the Act's own message would vanish with it) */}
-            {l.owner_id === staff.id ? <p role="status" className="font-body text-sm text-green-800">The lead is yours.</p> : <Act action="lead_assign" label="Take this lead" fields={{ id: l.id, owner: "me" }} done="The lead is yours." />}
-            {l.phone && l.owner_id === staff.id && <CallButton id={l.id} />}
-            <Act action="lead_assign" label="Assign" tone="plain" fields={{ id: l.id }} done="Owner changed.">
+            {mine ? <p role="status" className="font-body text-sm text-green-800">The lead is yours.</p> : <Act action="lead_assign" label="Take this lead" fields={{ id: l.id, owner: "me" }} done="The lead is yours." />}
+            {/* Sales take a lead themselves; only the other roles hand one to someone (the database refuses it too) */}
+            {staff.role !== "sales" && <Act action="lead_assign" label="Assign" tone="plain" fields={{ id: l.id }} done="Owner changed.">
               <label className="font-body text-sm">Assign to<br /><select name="owner" className={input} defaultValue={l.owner_id ?? ""}><option value="">Nobody</option>{(team ?? []).filter((t) => t.active).map((t) => <option key={t.id} value={t.id}>{t.name}</option>)}</select></label>
-            </Act>
+            </Act>}
             <Act action="lead_status" label="Set status" tone="plain" fields={{ id: l.id }} done="Status changed.">
               <label className="font-body text-sm">Status<br /><select name="status" className={input} defaultValue={l.status}>{["new", "contacted", "won", "lost", "spam"].map((s) => <option key={s} value={s}>{s}</option>)}</select></label>
             </Act>
-          </section>
+          </section>}
           <section className="bg-white border border-brand-grey-dark p-5">
             <h2 className="text-xl mb-3">Quotes</h2>
             {quotes.length === 0 ? <p className="font-body text-sm mb-3">No quote yet.</p> : (
@@ -68,12 +81,7 @@ export default async function StaffLead({ params }: { params: Promise<{ id: stri
             {mayQuote && !l.email && <p className="font-body text-sm">Add an email address to send a quote.</p>}
           </section>
           {l.email && mayQuote && <section className="bg-white border border-brand-grey-dark p-5"><h2 className="text-xl mb-3">Email</h2><LeadEmailBox to={l.email} send={emailLead.bind(null, l.id)} signature={staff.name.split(" ")[0]} /></section>}
-          <TextBox staff={staff} kind="lead" id={l.id} hasPhone={!!l.phone} />
-          <section className="bg-white border border-brand-grey-dark p-5">
-            <h2 className="text-xl mb-3">Notes</h2>
-            <Act action="lead_note" label="Add note" tone="plain" fields={{ id: l.id }} done="Note added."><label className="font-body text-sm basis-full">Note<br /><textarea name="note" className={`${input} w-full h-20 py-2`} maxLength={2000} /></label></Act>
-            <ol className="mt-4 flex flex-col gap-2 font-body text-sm">{(l.notes ?? []).map((n, i) => <li key={i} className="border-t border-brand-grey-dark pt-2"><span className="text-brand-black/70">{when(n.at)}{n.by ? `, ${n.by}` : ""}</span><br />{n.note}</li>)}</ol>
-          </section>
+          <TextBox staff={staff} kind="lead" id={l.id} hasPhone={!!l.phone} name={l.name} replies={replies} />
         </aside>
       </div>
     </>
