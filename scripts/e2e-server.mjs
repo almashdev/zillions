@@ -35,7 +35,7 @@ writeFileSync('.next/e2e-control.json', JSON.stringify({ url: `http://127.0.0.1:
 const app = spawn('node', ['.next/standalone/server.js'], { stdio: 'inherit', env: { ...process.env, NODE_ENV: 'production', PORT: String(PORT), HOSTNAME: '127.0.0.1', APP_ENV: 'development',
   SITE_ORIGIN: BASE, ROOT_DOMAIN: '127.0.0.1', SESSION_SECRET: 'e2e-session-secret-0123456789abcdef', VISITOR_SALT: 'e2e-salt', TICK_SECRET: 'e2e-ti' + 'ck-sec' + 'ret-01' + '234567' + '89',
   HUB_INTERNAL_URL: hubServer.url, HUB_PUBLIC_URL: hubServer.url, INTERNAL_KEY_ID: 'hub-to-zillions-e2e', INTERNAL_KEY_SECRET: 'e2e-int' + 'ernal-s' + 'ecret-0' + '1234567' + '89', HUB_CALL_KEY_ID: 'zillions-to-hub-e2e', HUB_CALL_SECRET: 'e2e-hub-call-secret',
-  STRIPE_WEBHOOK_SECRET: 'whsec_e2e_test', PAYMENTS_FAKE: '1', EMAIL_FAKE: '1', TEXTS_FAKE: '1', INDEXNOW_FAKE: '1', GSC_FAKE: '1', LOCAL_FILES_DIR: process.env.LOCAL_FILES_DIR ?? '.data/e2e-files' } });
+  STRIPE_WEBHOOK_SECRET: 'whsec_e2e_test', PAYMENTS_FAKE: process.env.PAYMENTS_FAKE ?? '1', EMAIL_FAKE: '1', TEXTS_FAKE: '1', INDEXNOW_FAKE: '1', GSC_FAKE: '1', LOCAL_FILES_DIR: process.env.LOCAL_FILES_DIR ?? '.data/e2e-files' } });
 const stop = () => { app.kill('SIGTERM'); control.close(); void hubServer.close().then(() => process.exit(0)); };
 process.on('SIGTERM', stop); process.on('SIGINT', stop);
 app.on('exit', (code) => process.exit(code ?? 1));
