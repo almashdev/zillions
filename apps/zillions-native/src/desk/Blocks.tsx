@@ -1,8 +1,9 @@
 import { useState } from 'react';
 import { View, Text } from 'react-native';
 import { deskAddress, matches, startCase, tableRow, type DAct, type DBlock, type DLink, type DRow, type Tone } from '../desk';
-import { Badge, Button, Card, Chips, Empty, Field, H2, Note, P, Row, useTheme } from '../ui';
+import { Badge, Button, Card, Chips, Cols, Empty, Field, H2, Note, P, Row, useTheme } from '../ui';
 import { font, HIT, space, type } from '../theme';
+import { useFrame } from '../frame';
 import { useGo } from '../nav';
 import { ActButton } from './ActButton';
 import { openStaffFile } from '../staff-session';
@@ -23,7 +24,7 @@ function RowView({ r, ctx }: { r: DRow; ctx: Ctx }) {
 }
 
 export function BlockView({ b, ctx }: { b: DBlock; ctx: Ctx }) {
-  const go = useGo(); const { c } = useTheme(); const [q, setQ] = useState('');
+  const go = useGo(); const { c } = useTheme(); const { max } = useFrame(); const [q, setQ] = useState('');
   switch (b.t) {
     case 'search':
       return <SearchBox b={b} />;
@@ -44,9 +45,9 @@ export function BlockView({ b, ctx }: { b: DBlock; ctx: Ctx }) {
     case 'card':
       return <Card><View style={{ gap: space.m }}><H2>{b.title}</H2>{b.blocks.map((x, i) => <BlockView key={i} b={x} ctx={{ ...ctx, inCard: true }} />)}</View></Card>;
     case 'text':
-      return b.tone ? <Note kind={b.tone === 'accent' ? 'ok' : b.tone}>{b.text}</Note> : <P quiet={b.quiet}>{b.text}</P>;
+      return <View style={{ maxWidth: max }}>{b.tone ? <Note kind={b.tone === 'accent' ? 'ok' : b.tone}>{b.text}</Note> : <P quiet={b.quiet}>{b.text}</P>}</View>;
     case 'kv':
-      return <View>{b.rows.map(([k, v]) => { const side = (v ?? '').length <= 24 && !v?.includes('\n') && (k ?? '').length <= 30; return <Row key={`${k}${v}`} title={startCase(k ?? '')} detail={side ? undefined : v} trailing={side ? v : undefined} />; })}</View>;
+      return <View style={{ maxWidth: max }}>{b.rows.map(([k, v]) => { const side = (v ?? '').length <= 24 && !v?.includes('\n') && (k ?? '').length <= 30; return <Row key={`${k}${v}`} title={startCase(k ?? '')} detail={side ? undefined : v} trailing={side ? v : undefined} />; })}</View>;
     case 'list': {
       const rows = (b.search ? ctx.search : q) ? b.rows.filter((r) => matches(r, ctx.search || q)) : b.rows;
       return (
@@ -54,7 +55,7 @@ export function BlockView({ b, ctx }: { b: DBlock; ctx: Ctx }) {
           {b.title ? <H2>{b.title}</H2> : null}
           {b.filters?.length ? <Chips label="Show" options={b.filters.map((f) => ({ value: f.path, label: startCase(f.label) }))} value={b.filters.find((f) => f.on)?.path} onChange={go} /> : null}
           {b.rows.length > 8 && !b.search && !ctx.hasSearch ? <Field label="Search" value={q} onChangeText={setQ} autoCapitalize="none" /> : null}
-          {rows.length === 0 ? <Empty title={b.rows.length ? 'No match' : b.empty} /> : rows.map((r) => <RowView key={r.id} r={r} ctx={ctx} />)}
+          {rows.length === 0 ? <Empty title={b.rows.length ? 'No match' : b.empty} /> : <Cols one={ctx.inCard} items={rows} gap={0} id={(r) => r.id} render={(r) => <RowView r={r} ctx={ctx} />} />}
         </View>
       );
     }
@@ -65,7 +66,7 @@ export function BlockView({ b, ctx }: { b: DBlock; ctx: Ctx }) {
     case 'links':
       return <View style={acts}>{b.items.map((l) => <LinkButton key={l.label + (l.file ?? '') + JSON.stringify(l.query ?? {})} l={l} />)}</View>;
     case 'table':
-      return <View>{b.rows.map((r, i) => <Row key={i} {...tableRow(b.head, r)} />)}</View>;
+      return <Cols one={ctx.inCard} gap={0} items={b.rows} id={(_, i) => String(i)} render={(r) => <Row {...tableRow(b.head, r)} />} />;
     case 'thread':
       return (
         <View style={{ gap: space.s }}>
@@ -100,5 +101,6 @@ function LinkButton({ l }: { l: DLink }) {
   return <View style={{ gap: 4, flexGrow: 1, flexBasis: l.label.length > 24 ? '100%' : 140 }}><Button kind="quiet" title={l.label} busy={busy} onPress={press} />{err ? <Note kind="bad">{err}</Note> : null}</View>;
 }
 
-/** A form in the page: one button opens the action's sheet with its fields (one code path for every form). */
-function InlineForm({ act, ctx }: { act: DAct; ctx: Ctx }) { return <ActButton act={act} path={ctx.path} onDone={ctx.done} />; }
+/** A form in the page: one button opens the action's sheet with its fields (one code path for every form). In a row, because
+ *  the button's basis is a width: straight in a column it would be 140 points tall. */
+function InlineForm({ act, ctx }: { act: DAct; ctx: Ctx }) { return <View style={acts}><ActButton act={act} path={ctx.path} onDone={ctx.done} /></View>; }

@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
+import { useCallback, useEffect, useMemo, useLayoutEffect, useRef, useState, type ComponentRef } from 'react';
 import { Image, ScrollView, Share, Text, View } from 'react-native';
 import { captureRef } from 'react-native-view-shot';
 import Svg from 'react-native-svg';
@@ -11,7 +11,8 @@ import { family, useDesignFonts } from '../design/fonts';
 import type { PrintMethod, PrintSize, Priced, ProductCard, ProductFull, SpeedTier } from '../shop-api';
 import { cad, cart, shop, useLoad } from '../shop-session';
 import { useGo } from '../nav';
-import { useLayout } from '@almash/kit/native-app/Layout';
+import { useFrame } from '../frame';
+import { keepPlace } from '../frame-size';
 import { Bar, Choices, Line, Loaded, Stepper, Swatch } from '../shop-ui';
 import { Button, Card, Enter, Field, H1, H2, Note, P, Pressy, Row, Screen, Sheet, Skeleton, success, useTheme } from '../ui';
 import { font, radius, space, type } from '../theme';
@@ -58,7 +59,7 @@ function Upsold({ p, color, art }: { p: ProductCard; color: string; art?: string
 
 function Designer({ full, fontsReady }: { full: ProductFull; fontsReady: boolean }) {
   const { c } = useTheme(); const go = useGo();
-  const { product } = full; const { cls } = useLayout();
+  const { product } = full; const { pair, height } = useFrame();
   const areas = useMemo(() => orderSides(full.print_areas), [full.print_areas]);
   const first = product.variants[0];
   const [f, setF] = useState<Fields>({ color: first?.color ?? '', sizes: initialBreakdown(first), method: product.methods[0] as PrintMethod ?? 'screen_print', colorCount: 1, stitchCount: 8000, threadColors: 2, printSize: product.methods[0] === 'embroidery' ? 'medium' : 'large', speed: 'economy' }); // stitching opens at the 8,000 stitches our prices are for
@@ -74,7 +75,7 @@ function Designer({ full, fontsReady }: { full: ProductFull; fontsReady: boolean
   const textColor = text.color ?? inkOn(variant?.hex), clipColor = clipPick ?? inkOn(variant?.hex);
   const [fileMsg, setFileMsg] = useState<string | null>(null);
   const [exporting, setExporting] = useState(false); const [adding, setAdding] = useState(false); const [added, setAdded] = useState(false);
-  const sheets = useRef<Record<string, View | null>>({});   // the hidden drawing of each printed side, for its picture
+  const sheets = useRef<Record<string, ComponentRef<typeof View> | null>>({});   // the hidden drawing of each printed side, for its picture
   const qty = sizesTotal(f.sizes);
   const art = [...layers, ...Object.keys(files).map((x) => ({ side: x }))];
   const printed = sidesWithArt(areas, art);
@@ -143,6 +144,16 @@ function Designer({ full, fontsReady }: { full: ProductFull; fontsReady: boolean
     setMsg({ kind: 'ok', text: `${product.name} added to cart!` });
   }
 
+  // two columns with their own scroll where there is room, one after the other on a phone; a fold or a turn keeps the place
+  const one = useRef<ComponentRef<typeof ScrollView>>(null), two = useRef<ComponentRef<typeof ScrollView>>(null);
+  const at = useRef<{ pair: boolean; part: 0 | 1; y: number }>({ pair, part: 0, y: 0 }); const firstH = useRef(0);
+  useLayoutEffect(() => {
+    if (at.current.pair === pair) return;
+    const was = at.current; at.current = { ...was, pair };
+    const t = setTimeout(() => { const to = keepPlace(was, firstH.current); at.current = { pair, ...to }; (to.part ? two : one).current?.scrollTo({ y: to.y, animated: false }); }, 60);   // after the new columns are measured
+    return () => clearTimeout(t);
+  }, [pair]);
+
   const selected = layers.find((l) => l.id === sel) ?? null;
   const [minD, maxD] = price?.delivery_days ?? [0, 0];
   const top = (
@@ -150,7 +161,8 @@ function Designer({ full, fontsReady }: { full: ProductFull; fontsReady: boolean
       <H1>Custom {product.name}</H1>
       <P quiet>{product.description}</P>
       <Choices label="Side" options={areas.map((a) => ({ value: a.location, label: printed.includes(a.location) ? `${a.label} \u2713` : a.label }))} value={side} onChange={(l) => { setSide(l); setSel(null); }} />
-      <DesignCanvas type={product.product_type} hex={hex} area={area} areas={areas} layers={view} selected={sel} exporting={false} onSelect={select} onChange={change} />
+      {/* never taller than the window, so the whole garment is in view on a phone on its side */}
+      <View style={{ width: '100%', maxWidth: Math.max(280, height - 200), alignSelf: 'center' }}><DesignCanvas type={product.product_type} hex={hex} area={area} areas={areas} layers={view} selected={sel} exporting={false} onSelect={select} onChange={change} /></View>
       <P quiet>{hasContent ? `Printed on: ${printed.map(sideName).join(', ')}. ` : ''}Drag to move. Pinch with two fingers to resize.</P>
     </>
   );
@@ -292,8 +304,10 @@ function Designer({ full, fontsReady }: { full: ProductFull; fontsReady: boolean
   );
   return (
     <View style={{ flex: 1 }}>
-      {cls === 'compact' ? <Screen>{top}{tools}{choices}</Screen>
-        : <View style={{ flex: 1, flexDirection: 'row' }}><View style={{ flex: 1 }}><Screen>{top}{tools}</Screen></View><View style={{ flex: 1 }}><Screen>{choices}</Screen></View></View>}
+      <View style={{ flex: 1, flexDirection: 'row' }}>
+        <View style={{ flex: 1 }}><Screen list={one} onY={(y) => { at.current = { pair, part: 0, y }; }}><View onLayout={(e) => { if (!pair) firstH.current = e.nativeEvent.layout.height + space.m; }} style={{ gap: space.m }}>{top}{tools}</View>{pair ? null : choices}</Screen></View>
+        {pair ? <View style={{ flex: 1 }}><Screen list={two} onY={(y) => { at.current = { pair, part: 1, y }; }}>{choices}</Screen></View> : null}
+      </View>
       {exporting ? (
         <View pointerEvents="none" accessibilityElementsHidden importantForAccessibility="no-hide-descendants" style={{ position: 'absolute', left: -10000, top: 0, width: 400 }}>
           {views.map((v) => <DesignCanvas key={v} ref={(n) => { sheets.current[v] = n; }} type={product.product_type} hex={hex} area={areas.find((a) => viewOf(a.location) === v)} areas={areas} layers={layers.filter((l) => viewOf(l.side) === v)} selected={null} exporting onSelect={() => {}} onChange={() => {}} />)}

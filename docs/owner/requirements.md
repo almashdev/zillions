@@ -413,3 +413,12 @@ REQ-028 addendum, Dec 5 15:49 and 15:49 Toronto. Owner: "How is it that few when
 - Owner: "It should be the best version of itself, not just an MVP"
 - Rule: the designer, catalogue, cart, home page, bundles and app show the garment, front and back, in the chosen colour, drawn from our own files. No picture is loaded from another site.
 - Done when: the design made on each side shows on its own side of the garment on site and app, and no page asks another host for a picture.
+
+### REQ-037 The app is right on iPhone Duo, iPhone and iPad (platform REQ-120)
+- Status: in progress
+- Proof: app on Expo 58 and React Native 0.88; layouts by window and safe areas (apps/zillions-native/src/frame.ts, stay.tsx, ui.tsx). Every page of every role opened in the web preview at eight sizes, light, dark and larger text. Not yet seen in a Simulator: run the workflow apps-sim and look at its pictures
+- Test: apps/zillions-native/src/frame-size.test.ts; scripts/preview/look.mjs and fold.mjs in .github/workflows/apps-sim.yml; GAP: the Simulator walk has not run yet
+- Asked: Dec 24 2026 (owner)
+- Owner: "These apps shouldn't be spotted by me. Sorry, these bugs in the app. I mean, you should be spotting them out yourself. So please do a thorough audit to actually emulate and simulate all the app builds and website builds in iPhone Duo, iPad, regular iPhone, all of the modes, so that they're all thoroughly tested and working properly. Make sure that every single app is working for iPhone Duo, by the way, because a lot of people filter apps that are optimized for iPhone Duo and they download it simply because of it."
+- Rule: a screen takes its size from the window when it is drawn, never from the device's name. Folding, opening, turning or sharing the screen keeps the page, the scroll position and typed text. A pull to refresh starts only at the top of the page.
+- Done when: every screen of every role was opened in the Simulator on iPhone Duo (closed, open, turned, half open, beside another app), a regular iPhone and an iPad, in light and dark and with larger text, the pictures were looked at, and every fault is fixed or listed. The website has no sideways scroll at the same sizes.

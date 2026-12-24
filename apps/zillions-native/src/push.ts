@@ -1,6 +1,6 @@
 import * as Notifications from 'expo-notifications';
 import * as Device from 'expo-device';
-import messaging from '@react-native-firebase/messaging';
+import { getInitialNotification, getMessaging, getToken, onMessage, onNotificationOpenedApp, onTokenRefresh, registerDeviceForRemoteMessages } from '@react-native-firebase/messaging';
 import { api, platform } from './session';
 import { net } from './net-session';
 
@@ -14,8 +14,8 @@ const makeChannel = () => (platform === 'android' ? Notifications.setNotificatio
 const device = () => Device.modelName ?? 'Phone';
 
 async function fcmToken(): Promise<string> {
-  if (platform === 'ios') await messaging().registerDeviceForRemoteMessages();
-  return messaging().getToken();
+  if (platform === 'ios') await registerDeviceForRemoteMessages(getMessaging());
+  return getToken(getMessaging());
 }
 /** Who the alerts are for: the customer's client or the staff client, each with its own token on the server. */
 type Who = { pushRegister: (token: string, platform: 'ios' | 'android', device: string) => Promise<{ ok: true } | { ok: false; error: string }>; pushRemove: (token: string | null) => Promise<unknown> };
@@ -37,7 +37,7 @@ export async function refreshAlerts(): Promise<() => void> {
   await makeChannel();
   const p = await Notifications.getPermissionsAsync();
   if (p.granted) await api.pushRegister(await fcmToken(), platform, device());
-  return messaging().onTokenRefresh((t) => { void api.pushRegister(t, platform, device()); });
+  return onTokenRefresh(getMessaging(), (t: string) => { void api.pushRegister(t, platform, device()); });
 }
 export async function turnOffAlerts(who: Who = api): Promise<{ ok: boolean; message: string }> {
   const t = Device.isDevice ? await fcmToken().catch(() => null) : null;
@@ -50,10 +50,10 @@ const urlOf = (data: unknown): string | null => { const u = (data as { url?: unk
  *  arrives while the app is open to the app, so it is shown here; the iPhone shows its own. */
 export function openedAlerts(open: (url: string) => void): () => void {
   if (!Device.isDevice) return () => {};
-  const m = messaging(); const go = (d: unknown) => { const u = urlOf(d); if (u) open(u); };
-  m.getInitialNotification().then((x) => go(x?.data)).catch(() => {});
-  const offs = [m.onNotificationOpenedApp((x) => go(x.data))];
+  const m = getMessaging(); const go = (d: unknown) => { const u = urlOf(d); if (u) open(u); };
+  getInitialNotification(m).then((x) => go(x?.data)).catch(() => {});
+  const offs = [onNotificationOpenedApp(m, (x) => go(x.data))];
   const local = Notifications.addNotificationResponseReceivedListener((r) => go(r.notification.request.content.data));
-  if (platform === 'android') offs.push(m.onMessage(async (x) => { if (x.notification) await Notifications.scheduleNotificationAsync({ content: { title: x.notification.title ?? 'Zillions', body: x.notification.body ?? '', data: x.data ?? {} }, trigger: { channelId: CHANNEL } }).catch(() => {}); }));
+  if (platform === 'android') offs.push(onMessage(m, async (x) => { if (x.notification) await Notifications.scheduleNotificationAsync({ content: { title: x.notification.title ?? 'Zillions', body: x.notification.body ?? '', data: x.data ?? {} }, trigger: { channelId: CHANNEL } }).catch(() => {}); }));
   return () => { offs.forEach((f) => f()); local.remove(); };
 }

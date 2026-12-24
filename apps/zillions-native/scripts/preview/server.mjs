@@ -1,0 +1,57 @@
+#!/usr/bin/env node
+// The test server the app's web preview and the Simulator builds read their pages from. Made-up people only; no secret.
+//   node scripts/preview/server.mjs --site http://127.0.0.1:3102 --web /tmp/web --record /tmp/pages    in front of a local site, and keeps every answer
+//   node scripts/preview/server.mjs --replay /tmp/pages                                                 the kept answers, with no site (on the Mac)
+// GET /tour is the page the test server wants on the phone now (src/tour.ts); POST /tour sets it; GET /tour/seen says what the app shows.
+import { createHash } from 'node:crypto';
+import { existsSync, mkdirSync, readFileSync, statSync, writeFileSync } from 'node:fs';
+import { createServer } from 'node:http';
+import path from 'node:path';
+
+const arg = (k, d) => { const i = process.argv.indexOf(`--${k}`); return i > 0 ? process.argv[i + 1] : d; };
+const PORT = Number(arg('port', '4600')), SITE = arg('site'), WEB = arg('web'), RECORD = arg('record'), REPLAY = arg('replay');
+const HERE = `http://localhost:${PORT}`;
+const TYPE = { '.js': 'text/javascript', '.html': 'text/html; charset=utf-8', '.png': 'image/png', '.ttf': 'font/ttf', '.json': 'application/json', '.svg': 'image/svg+xml', '.ico': 'image/x-icon', '.css': 'text/css' };
+if (RECORD) mkdirSync(RECORD, { recursive: true });
+let tour = { n: 0 }, seen = { n: 0 };
+
+const short = (s) => createHash('sha256').update(s).digest('hex').slice(0, 24);
+const names = (req, url, body) => { const who = req.headers.authorization ?? '-'; const base = `${req.method} ${who} ${url}`; return [short(`${base} ${body}`), short(base)]; };
+const read = (req) => new Promise((r) => { const b = []; req.on('data', (d) => b.push(d)); req.on('end', () => r(Buffer.concat(b))); });
+const send = (res, a) => { res.writeHead(a.status, { 'content-type': a.type, 'cache-control': 'no-store' }); res.end(a.body); };
+const json = (res, x) => send(res, { status: 200, type: 'application/json', body: JSON.stringify(x) });
+
+async function fromSite(req, url, body) {
+  const headers = {};
+  for (const k of ['authorization', 'content-type', 'accept', 'x-zillions-build']) if (req.headers[k]) headers[k] = req.headers[k];
+  // each screen counts as its own phone, so a walk through every page is not slowed by the per-phone limits
+  headers['x-real-ip'] = `198.51.${Math.floor(Math.random() * 250)}.${1 + Math.floor(Math.random() * 250)}`;
+  const r = await fetch(SITE + url, { method: req.method, headers, body: body.length ? body : undefined, redirect: 'manual' });
+  const type = r.headers.get('content-type') ?? 'application/octet-stream';
+  let out = Buffer.from(await r.arrayBuffer());
+  if (/json|text/.test(type)) out = Buffer.from(out.toString('utf8').replaceAll(SITE, HERE).replaceAll(SITE.replace('127.0.0.1', 'localhost'), HERE));
+  return { status: r.status, type, body: out };
+}
+createServer(async (req, res) => {
+  const url = req.url ?? '/', file = url.split('?')[0];
+  try {
+    if (file === '/tour/seen') return req.method === 'POST' ? (seen = JSON.parse((await read(req)).toString() || '{}'), json(res, { ok: true })) : json(res, seen);
+    if (file === '/tour') return req.method === 'POST' ? (tour = JSON.parse((await read(req)).toString() || '{}'), json(res, { ok: true })) : json(res, tour);
+    const body = await read(req);
+    if (WEB && !file.startsWith('/api/')) {
+      const f = path.join(WEB, path.normalize(decodeURIComponent(file)));
+      if (f.startsWith(WEB) && existsSync(f) && statSync(f).isFile()) return send(res, { status: 200, type: TYPE[path.extname(f)] ?? 'application/octet-stream', body: readFileSync(f) });
+      if (/text\/html/.test(req.headers.accept ?? '')) return send(res, { status: 200, type: TYPE['.html'], body: readFileSync(path.join(WEB, 'index.html')) });
+    }
+    if (REPLAY) {
+      for (const n of names(req, url, body.toString('latin1'))) {
+        const f = path.join(REPLAY, n);
+        if (existsSync(f)) { const h = JSON.parse(readFileSync(`${f}.head`, 'utf8')); return send(res, { ...h, body: readFileSync(f) }); }
+      }
+      return send(res, { status: 404, type: 'application/json', body: JSON.stringify({ ok: false, code: 'not_found', error: 'This page was not kept.' }) });
+    }
+    const a = await fromSite(req, url, body);
+    if (RECORD && a.status < 500 && a.status !== 429) for (const n of names(req, url, body.toString('latin1'))) { writeFileSync(path.join(RECORD, n), a.body); writeFileSync(path.join(RECORD, `${n}.head`), JSON.stringify({ status: a.status, type: a.type })); }
+    send(res, a);
+  } catch (e) { send(res, { status: 502, type: 'text/plain', body: String(e) }); }
+}).listen(PORT, () => console.log(`test server on ${HERE}`));

@@ -1,0 +1,32 @@
+// The room a screen has, from the window and its safe areas (iPhone Duo keeps 84 points free on one side). Never from the
+// device's name or which way up it is: folding, turning and sharing the screen only change these numbers. Pure, tested.
+export const PAIR_AT = 720;     // from here two parts of a page stand side by side
+const TEXT_MAX = 640;           // the widest one column of a page gets: about 75 letters a line
+const PAIR_MAX = 1120;
+
+export interface FrameSize {
+  /** the width left after the safe areas */ room: number;
+  /** two columns fit */ pair: boolean;
+  /** the widest a page with two columns gets */ wide: number;
+  /** the widest a page with one column gets */ max: number;
+}
+export function frameOf(width: number, left: number, right: number): FrameSize {
+  const room = Math.max(0, width - left - right);
+  const pair = room >= PAIR_AT;
+  return { room, pair, wide: pair ? PAIR_MAX : TEXT_MAX, max: TEXT_MAX };
+}
+/** Columns of product tiles: two on a phone, then one more for each 220 points, five at most. */
+export const tileColumns = (room: number): number => Math.min(5, Math.max(2, Math.floor(room / 220)));
+/** A list cut into rows of `n`, so the number of columns can change without a new list (a new list starts at the top again). */
+export function inRows<T>(items: readonly T[], n: number): T[][] {
+  const out: T[][] = [];
+  for (let i = 0; i < items.length; i += n) out.push(items.slice(i, i + n));
+  return out;
+}
+/** Where to scroll when a page of two columns becomes one or back: `first` is the height of the first part in one column. */
+export function keepPlace(was: { pair: boolean; part: 0 | 1; y: number }, first: number): { part: 0 | 1; y: number } {
+  if (was.pair) return { part: 0, y: was.part === 1 ? first + was.y : was.y };
+  return was.y >= first ? { part: 1, y: was.y - first } : { part: 0, y: was.y };
+}
+/** Where a page `high` tall shows what it showed at `was.y` when it was `was.high` tall. */
+export const stayAt = (was: { y: number; high: number }, high: number): number => (was.high > 0 ? Math.round((was.y * high) / was.high) : was.y);

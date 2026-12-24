@@ -1,0 +1,165 @@
+name: apps-sim
+# The phone app on real Simulators and emulators, seen page by page: iPhone Duo (closed, open, turned and folded in the
+# middle of a page), an iPhone, an iPad, an Android phone, tablet and foldable (REQ-037). By hand only, no secrets, nothing
+# goes to a store. Made-up people and orders only: the database is a throwaway one, filled by the release's own tests.
+#   gh workflow run apps-sim.yml --ref main -f platform=all
+on:
+  workflow_dispatch:
+    inputs:
+      platform: { description: 'web walks the web preview only; ios and android add the devices', required: true, default: all, type: choice, options: [all, ios, android, web] }
+      looks: { description: 'light, dark and large (larger text), in this order; the first one gets every page', required: true, default: 'light,dark,large' }
+permissions:
+  contents: read
+concurrency: { group: apps-sim, cancel-in-progress: true }
+env:
+  NEXT_TELEMETRY_DISABLED: '1'
+  ZIL_TEST_SITE: http://localhost:4600
+jobs:
+  # the site, its database and the web preview: every page of every person, and the answers the phones read later
+  pages:
+    runs-on: ${{ vars.RUNNER || 'ubuntu-24.04' }}
+    timeout-minutes: 90
+    services:
+      postgres:
+        image: postgres:17
+        env: { POSTGRES_PASSWORD: postgres }
+        ports: ['5432:5432']
+        options: >-
+          --health-cmd "pg_isready -U postgres" --health-interval 5s --health-timeout 5s --health-retries 20
+    env:
+      ZIL_PGURL: postgresql://postgres:postgres@localhost:5432/postgres
+      PORT: '3102'
+      LOCAL_FILES_DIR: ${{ github.workspace }}/.walk/files
+    steps:
+      - uses: actions/checkout@v4
+        with: { persist-credentials: false }
+      - uses: actions/setup-node@v4
+        with: { node-version: 22, cache: npm, cache-dependency-path: '**/package-lock.json' }
+      - run: npm ci --no-audit --no-fund && npx next build && npx playwright install --with-deps chromium
+      - name: Made-up orders, jobs, quotes and people
+        run: mkdir -p "$LOCAL_FILES_DIR" && bash apps/zillions-native/scripts/preview/fill.sh
+      - name: Web preview of the app
+        working-directory: apps/zillions-native
+        # react-dom and react-native-web are for this preview alone, so they are not in the app's own packages
+        run: |
+          npm ci --no-audit --no-fund
+          npm install --no-save --no-audit --no-fund react-dom@19.3.0 react-native-web @expo/metro-runtime
+          npx expo export --platform web --output-dir "$GITHUB_WORKSPACE/.walk/web"
+      - name: Every page at every size
+        run: |
+          W="$GITHUB_WORKSPACE/.walk"; P=apps/zillions-native/scripts/preview
+          DATABASE_URL="postgresql://zil_app:walk-only@localhost:5432/zillions_walk" nohup node --experimental-strip-types --no-warnings scripts/e2e-server.mjs > "$W/site.log" 2>&1 &
+          for _ in $(seq 1 60); do curl -fsS http://127.0.0.1:3102/api/health >/dev/null 2>&1 && break; sleep 1; done
+          node --experimental-strip-types --no-warnings $P/people.mjs --db "${ZIL_PGURL%/*}/zillions_walk" --site http://127.0.0.1:3102 --out "$W/screens.json"
+          nohup node $P/server.mjs --site http://127.0.0.1:3102 --web "$W/web" --record "$W/kept" > "$W/server.log" 2>&1 &
+          sleep 2
+          bad=0
+          node $P/look.mjs --screens "$W/screens.json" --out "$W/look/light" || bad=1
+          node $P/look.mjs --screens "$W/screens.json" --out "$W/look/dark" --dark --size closed,open --who visitor,customer,shop,investor,admin || bad=1
+          node $P/look.mjs --screens "$W/screens.json" --out "$W/look/large" --grow 1.5 --size closed,open,phone --who visitor,customer,shop,investor,admin || bad=1
+          node $P/fold.mjs --screens "$W/screens.json" --out "$W/look/fold" || bad=1
+          exit $bad
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with: { name: web-preview, path: '.walk/look', include-hidden-files: true, retention-days: 7 }
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with: { name: kept, path: "${{ github.workspace }}/.walk/kept\n${{ github.workspace }}/.walk/screens.json", include-hidden-files: true, retention-days: 3 }
+
+  ios:
+    needs: pages
+    if: ${{ !cancelled() && contains(fromJSON('["all","ios"]'), inputs.platform) }}
+    runs-on: xcode-27
+    timeout-minutes: 180
+    defaults: { run: { working-directory: apps/zillions-native } }
+    steps:
+      - uses: actions/checkout@v4
+        with: { persist-credentials: false }
+      - uses: actions/setup-node@v4
+        with: { node-version: 22, cache: npm, cache-dependency-path: apps/zillions-native/package-lock.json }
+      - uses: actions/download-artifact@v4
+        with: { name: kept, path: '${{ runner.temp }}/walk' }
+      - name: Newest Xcode, and it knows iPhone Duo
+        run: |
+          x=$(ls -d /Applications/Xcode*.app | sort -V | tail -1); sudo xcode-select -s "$x"; xcodebuild -version
+          xcrun simctl list devicetypes | grep -q "SimDeviceType.iPhone-Duo" || { echo "::error::this runner has no iPhone Duo Simulator (Xcode 27.1 or newer)"; exit 1; }
+      - name: Build the app for the Simulator
+        run: |
+          npm ci --no-audit --no-fund
+          npx expo prebuild --platform ios --clean
+          ws=$(ls -d ios/*.xcworkspace | head -1)
+          xcodebuild -workspace "$ws" -scheme "$(basename "$ws" .xcworkspace)" -configuration Release -sdk iphonesimulator \
+            -destination 'generic/platform=iOS Simulator' -derivedDataPath build/sim CODE_SIGN_IDENTITY=- ARCHS=arm64 ONLY_ACTIVE_ARCH=NO -quiet
+      # folds and turns the Simulator from a script; read before it was pinned (MIT, no network), used only here where there is no secret
+      - name: duoctl
+        run: |
+          git clone -q https://github.com/skarol/duoctl.git "$RUNNER_TEMP/duoctl"
+          git -C "$RUNNER_TEMP/duoctl" checkout -q c6ff3e961a9858fb061907448e702d7d1617dc4a
+      - name: Walk every page
+        env: { LOOKS: '${{ inputs.looks }}' }
+        run: |
+          nohup node scripts/preview/server.mjs --replay "$RUNNER_TEMP/walk/kept" > build/server.log 2>&1 &
+          app=$(ls -d build/sim/Build/Products/Release-iphonesimulator/*.app | head -1)
+          rt=$(xcrun simctl list runtimes -j | node -e 'let s="";process.stdin.on("data",d=>s+=d).on("end",()=>{const r=JSON.parse(s).runtimes.filter(x=>x.isAvailable&&/iOS/.test(x.identifier)).sort((a,b)=>a.version.localeCompare(b.version,undefined,{numeric:true}));process.stdout.write(r.at(-1).identifier)})')
+          kind() { xcrun simctl list devicetypes -j | node -e 'let s="";process.stdin.on("data",d=>s+=d).on("end",()=>{const r=JSON.parse(s).devicetypes.filter(x=>new RegExp(process.argv[1]).test(x.name));process.stdout.write(r.at(-1).identifier)})' "$1"; }
+          bad=0
+          walk() {   # name, device type, extra arguments
+            id=$(xcrun simctl create "walk-$1" "$2" "$rt"); xcrun simctl boot "$id"; xcrun simctl bootstatus "$id" -b >/dev/null
+            # a Simulator's first start keeps the Mac busy for minutes, and the app looks stuck until it is over
+            for _ in $(seq 1 40); do [ "$(sysctl -n vm.loadavg | awk '{print int($2)}')" -lt 20 ] && break; sleep 15; done
+            xcrun simctl install "$id" "$app"
+            node scripts/preview/devices.mjs --screens "$RUNNER_TEMP/walk/screens.json" --out build/shots --ios "$id" --name "$1" --looks "$LOOKS" "${@:3}" || bad=1
+            xcrun simctl shutdown "$id"
+          }
+          walk duo com.apple.CoreSimulator.SimDeviceType.iPhone-Duo --duo "$RUNNER_TEMP/duoctl/bin/duoctl" --minutes 70
+          walk iphone "$(kind '^iPhone [0-9]+$')" --minutes 25
+          walk ipad "$(kind '^iPad Pro 1[13]')" --minutes 25
+          exit $bad
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with: { name: ios-pictures, path: apps/zillions-native/build/shots, retention-days: 7 }
+
+  android:
+    needs: pages
+    if: ${{ !cancelled() && contains(fromJSON('["all","android"]'), inputs.platform) }}
+    runs-on: ubuntu-24.04
+    timeout-minutes: 150
+    defaults: { run: { working-directory: apps/zillions-native } }
+    steps:
+      - uses: actions/checkout@v4
+        with: { persist-credentials: false }
+      - uses: actions/setup-node@v4
+        with: { node-version: 22, cache: npm, cache-dependency-path: apps/zillions-native/package-lock.json }
+      - uses: actions/setup-java@v4
+        with: { distribution: temurin, java-version: 17 }
+      - uses: actions/download-artifact@v4
+        with: { name: kept, path: '${{ runner.temp }}/walk' }
+      # Expo's release build is signed with the debug key, so it installs on an emulator and holds the app's code (a debug build asks a computer for it)
+      - name: Build the app for the emulator
+        run: |
+          npm ci --no-audit --no-fund
+          npx expo prebuild --platform android --clean
+          cd android && ./gradlew --no-daemon -q assembleRelease -PreactNativeArchitectures=x86_64
+      - name: Start an emulator
+        run: |
+          echo 'KERNEL=="kvm", GROUP="kvm", MODE="0666", OPTIONS+="static_node=kvm"' | sudo tee /etc/udev/rules.d/99-kvm.rules >/dev/null
+          sudo udevadm control --reload-rules && sudo udevadm trigger --name-match=kvm
+          B="$ANDROID_HOME/cmdline-tools/latest/bin"; I="system-images;android-35;google_apis;x86_64"
+          yes | "$B/sdkmanager" --install "$I" emulator platform-tools >/dev/null
+          echo no | "$B/avdmanager" create avd -n walk -k "$I" -d pixel_7
+          nohup "$ANDROID_HOME/emulator/emulator" -avd walk -no-window -no-audio -no-boot-anim -no-snapshot -gpu swiftshader_indirect > /tmp/emulator.log 2>&1 &
+          timeout 600 adb wait-for-device shell 'while [ "$(getprop sys.boot_completed)" != 1 ]; do sleep 2; done'
+          adb install -r android/app/build/outputs/apk/release/app-release.apk
+      - name: Walk every page
+        env: { LOOKS: '${{ inputs.looks }}' }
+        run: |
+          mkdir -p build; nohup node scripts/preview/server.mjs --replay "$RUNNER_TEMP/walk/kept" > build/server.log 2>&1 &
+          sleep 2; bad=0
+          walk() { node scripts/preview/devices.mjs --screens "$RUNNER_TEMP/walk/screens.json" --out build/shots --android --name "$1" --window "$2" --looks "$3" --minutes 30 || bad=1; }
+          walk phone 1080x2400@420 "$LOOKS"
+          walk fold 1840x2208@420 light
+          walk tablet 2560x1600@320 light
+          exit $bad
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with: { name: android-pictures, path: apps/zillions-native/build/shots, retention-days: 7 }

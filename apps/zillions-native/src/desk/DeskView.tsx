@@ -1,9 +1,10 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { AppState, View } from 'react-native';
-import { useLayout } from '@almash/kit/native-app/Layout';
+import { useFrame } from '../frame';
+import { stay } from '../stay';
 import { PullActionsList } from '@almash/kit/native-app/PullActions';
-import { startCase, type Desk } from '../desk';
-import { Button, Chips, Empty, Enter, Field, H1, Kicker, Note, P, Screen, Skeleton, useLatest, useTheme } from '../ui';
+import { besides, startCase, type Desk } from '../desk';
+import { Button, Chips, Cols, Empty, Enter, Field, H1, Kicker, Note, P, Screen, Skeleton, useLatest, useTheme } from '../ui';
 import { space } from '../theme';
 import { useGo, useOnShow, useShown } from '../nav';
 import { useBack } from '../net-session';
@@ -28,7 +29,7 @@ export function StaffSignIn() {
  *  and search, live updates by polling the same topics the site's Live component watches. */
 export function DeskView({ path }: { path: string }) {
   const { me, ready } = useStaffState();
-  const go = useGo(); const { c } = useTheme(); const { max } = useLayout(); const shown = useShown();
+  const go = useGo(); const { c } = useTheme(); const { wide } = useFrame(); const shown = useShown();
   const [desk, setDesk] = useState<Desk | null>(null); const [err, setErr] = useState<{ text: string; offline: boolean } | null>(null);
   const [note, setNote] = useState<string | null>(null); const [search, setSearch] = useState(''); const [showSearch, setShowSearch] = useState(false);
   const seen = useRef<Record<string, number> | null>(null);
@@ -63,7 +64,8 @@ export function DeskView({ path }: { path: string }) {
   const ctx = { path, done: (m: string) => { setNote(m); void load(); }, search, hasSearch };
   return (
     <PullActionsList
-      data={desk.blocks}
+      renderScrollComponent={stay}
+      data={besides(desk.blocks)}
       keyExtractor={(_, i) => String(i)}
       onRefresh={again}
       keyboardShouldPersistTaps="handled" automaticallyAdjustKeyboardInsets
@@ -71,7 +73,7 @@ export function DeskView({ path }: { path: string }) {
       actions={[{ id: 'refresh', label: 'Refresh' }, { id: 'menu', label: 'Today' }]}
       hasSearch={hasSearch}
       onSearch={() => setShowSearch(true)}
-      contentContainerStyle={{ padding: space.l, paddingBottom: space.xxl, gap: space.l, width: '100%', maxWidth: max, alignSelf: 'center' }}
+      contentContainerStyle={{ padding: space.l, paddingBottom: space.xxl, gap: space.l, width: '100%', maxWidth: wide, alignSelf: 'center' }}
       style={{ backgroundColor: c.bg }}
       header={
         <View style={{ gap: space.m }}>
@@ -85,7 +87,7 @@ export function DeskView({ path }: { path: string }) {
         </View>
       }
       ListEmptyComponent={<Empty title="Nothing here" />}
-      renderItem={({ item, index }) => <Enter index={index}><BlockView b={item} ctx={ctx} /></Enter>}
+      renderItem={({ item, index }) => <Enter index={index}>{item.length === 1 ? <BlockView b={item[0]!} ctx={ctx} /> : <Cols items={item} gap={space.l} id={(_, i) => String(i)} render={(b) => <BlockView b={b} ctx={ctx} />} />}</Enter>}
     />
   );
 }

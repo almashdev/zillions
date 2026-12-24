@@ -1,4 +1,4 @@
-import { forwardRef, useRef, useState } from 'react';
+import { forwardRef, useEffect, useRef, useState, type ComponentRef } from 'react';
 import { Image, PanResponder, Text, View, type GestureResponderEvent } from 'react-native';
 import Svg, { Path } from 'react-native-svg';
 import { areaBox } from '../design';
@@ -85,8 +85,9 @@ function LayerView({ l, size, box, selected, exporting, onSelect, onMove, onPinc
   );
 }
 
-export const DesignCanvas = forwardRef<View, { type: string; hex: string; area?: PrintArea; areas?: PrintArea[]; layers: Layer[]; selected: string | null; exporting: boolean; onSelect: (id: string | null) => void; onChange: (id: string, patch: Partial<Layer>) => void }>(
+export const DesignCanvas = forwardRef<ComponentRef<typeof View>, { type: string; hex: string; area?: PrintArea; areas?: PrintArea[]; layers: Layer[]; selected: string | null; exporting: boolean; onSelect: (id: string | null) => void; onChange: (id: string, patch: Partial<Layer>) => void }>(
   function DesignCanvas({ type, hex, area, areas, layers, selected, exporting, onSelect, onChange }, ref) {
+    const { c } = useTheme();
     const [size, setSize] = useState(320);
     const boxOf = (a?: PrintArea) => (a ? areaBox(a) : { left: 0.25, top: 0.25, width: 0.5, height: 0.5 });
     const box = boxOf(area);

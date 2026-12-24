@@ -1,8 +1,10 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { Text, View } from 'react-native';
 import { PullActionsList } from '@almash/kit/native-app/PullActions';
-import { useLayout } from '@almash/kit/native-app/Layout';
 import { Garment, GROUND } from '../design/Garment';
+import { useFrame } from '../frame';
+import { inRows, tileColumns } from '../frame-size';
+import { stay } from '../stay';
 import type { Catalog as C, ProductCard } from '../shop-api';
 import { cad, shop } from '../shop-session';
 import { useBack } from '../net-session';
@@ -13,10 +15,12 @@ import { font, space, type } from '../theme';
 const METHOD_SHORT: Record<string, string> = { screen_print: 'SP', embroidery: 'EMB', dtf: 'DTF', dtg: 'DTG' };
 const ACTIONS = [{ id: 'cart', label: 'Cart' }, { id: 'quote', label: 'Quote' }, { id: 'clear', label: 'Show all' }];
 
-function Tile({ p, i, width }: { p: ProductCard; i: number; width: `${number}%` }) {
+const WIDEST = 1200;
+
+function Tile({ p, i }: { p: ProductCard; i: number }) {
   const { c } = useTheme(); const go = useGo();
   return (
-    <View style={{ width, padding: space.xs }}>
+    <View style={{ flex: 1, padding: space.xs }}>
       <Enter index={i}>
         <Pressy onPress={() => go(`/product/${p.slug}`)} label={`${p.name}, from ${cad(p.base_price_cents)}`}>
           <View style={{ backgroundColor: c.card, borderColor: c.line, borderWidth: 1, overflow: 'hidden' }}>
@@ -25,7 +29,7 @@ function Tile({ p, i, width }: { p: ProductCard; i: number; width: `${number}%` 
               {p.colors.length > 1 ? (
                 <View style={{ position: 'absolute', left: space.s, bottom: space.s, flexDirection: 'row', gap: 4 }}>
                   {p.colors.slice(0, 5).map((s) => <View key={s.color} accessibilityLabel={s.color} style={{ width: 14, height: 14, borderRadius: 7, backgroundColor: s.hex, borderWidth: 1, borderColor: c.line }} />)}
-                  {p.colors.length > 5 ? <Text style={{ color: '#0A0A0A', fontSize: type.tiny, fontFamily: font.sub }}>+{p.colors.length - 5}</Text> : null}
+                  {p.colors.length > 5 ? <Text style={{ color: p.image ? '#0A0A0A' : c.text, fontSize: type.tiny, fontFamily: font.sub }}>+{p.colors.length - 5}</Text> : null}
                 </View>
               ) : null}
             </View>
@@ -44,8 +48,7 @@ function Tile({ p, i, width }: { p: ProductCard; i: number; width: `${number}%` 
 
 // The site's /catalog: category and decoration filters, search, 24 a page. Pull down to search, filter or open the cart.
 export function Catalog({ q_type, q_method, q_q }: { q_type?: string; q_method?: string; q_q?: string }) {
-  const go = useGo(); const { width, cls } = useLayout();
-  const cols = cls === 'expanded' ? 4 : cls === 'medium' || width >= 600 ? 3 : 2;
+  const go = useGo(); const { room } = useFrame(); const cols = tileColumns(Math.min(room, WIDEST));
   const [type, setType] = useState(q_type ?? ''); const [method, setMethod] = useState(q_method ?? ''); const [q, setQ] = useState(q_q ?? '');
   const [rows, setRows] = useState<ProductCard[]>([]); const [meta, setMeta] = useState<C | null>(null);
   const [page, setPage] = useState(1); const [state, setState] = useState<'load' | 'more' | 'done' | 'error'>('load'); const [err, setErr] = useState<{ text: string; code: string } | null>(null);
@@ -78,17 +81,17 @@ export function Catalog({ q_type, q_method, q_q }: { q_type?: string; q_method?:
   );
   return (
     <View style={{ flex: 1 }}>
-      <PullActionsList<ProductCard>
-        key={cols} data={rows} numColumns={cols} keyExtractor={(p) => p.id} contentContainerStyle={{ paddingHorizontal: space.s, paddingBottom: space.xxl, width: '100%', maxWidth: 1200, alignSelf: 'center' }} keyboardShouldPersistTaps="handled" keyboardDismissMode="on-drag"
+      <PullActionsList<ProductCard[]>
+        data={inRows(rows, cols)} keyExtractor={(r) => r[0]!.id} renderScrollComponent={stay} contentContainerStyle={{ paddingHorizontal: space.s, paddingBottom: space.xxl, width: '100%', maxWidth: WIDEST, alignSelf: 'center' }} keyboardShouldPersistTaps="handled" keyboardDismissMode="on-drag"
         header={header} actions={ACTIONS}
         onAction={(id) => { if (id === 'clear') { setType(''); setMethod(''); setQ(''); } else go(id === 'cart' ? '/cart' : '/quote'); }}
         onRefresh={again}
-        renderItem={({ item, index }) => <Tile p={item} i={index} width={`${100 / cols}%`} />}
+        renderItem={({ item, index }) => <View style={{ flexDirection: 'row' }}>{Array.from({ length: cols }, (_, k) => (item[k] ? <Tile key={k} p={item[k]} i={index * cols + k} /> : <View key={k} style={{ flex: 1 }} />))}</View>}
         onEndReached={() => { if (state === 'done' && more) void load(page + 1, false); }} onEndReachedThreshold={0.5}
         ListEmptyComponent={state === 'load' ? <View style={{ padding: space.l }}><Skeleton rows={6} /></View> : state === 'error' ? (
           <View style={{ padding: space.l, gap: space.m }}><Empty title={err?.code === 'offline' ? 'You are offline' : 'The catalogue did not load'} body={err?.code === 'offline' ? 'Check your signal and try again.' : err?.text} /><Button title="Try again" onPress={() => load(1, true)} /></View>
         ) : <View style={{ padding: space.l }}><Empty title="No products found" body="Try another word or category." /><Button kind="quiet" title="Show all products" onPress={() => { setType(''); setMethod(''); setQ(''); }} /></View>}
-        ListFooterComponent={state === 'more' ? <View style={{ padding: space.l }}><Skeleton rows={2} /></View> : null}
+        ListFooterComponent={state === 'more' ? <View style={{ padding: space.l }}><Skeleton rows={2} /></View> : undefined}
       />
     </View>
   );

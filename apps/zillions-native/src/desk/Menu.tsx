@@ -1,6 +1,6 @@
 import { useState } from 'react';
 import { View } from 'react-native';
-import { Button, Card, H1, H2, Note, P, Row, Screen, Skeleton } from '../ui';
+import { Button, Card, Cols, H1, H2, Note, P, Row, Screen, Skeleton } from '../ui';
 import { useGo } from '../nav';
 import { turnOffAlerts, turnOnAlerts } from '../push';
 import { staffApi, staffSignOut, useStaffState, startStaffSignIn } from '../staff-session';
@@ -12,10 +12,10 @@ export function Work() {
   if (!ready) return <Screen><Skeleton rows={4} /></Screen>;
   if (!me) return <StaffSignIn />;
   return (
-    <Screen>
+    <Screen wide>
       <H1>Work</H1>
       <P quiet>{`${me.name}, ${me.role}`}</P>
-      <Card>{me.work.map((w) => <Row key={w.path} title={w.label} onPress={() => go(w.path)} />)}</Card>
+      <Card><Cols gap={0} items={me.work} id={(w) => w.path} render={(w) => <Row title={w.label} onPress={() => go(w.path)} />} /></Card>
     </Screen>
   );
 }
@@ -27,10 +27,10 @@ export function Menu() {
   if (!ready) return <Screen><Skeleton rows={4} /></Screen>;
   if (!me) return <StaffSignIn />;
   return (
-    <Screen>
+    <Screen wide>
       <H1>Menu</H1>
       {me.hub_ok ? null : <P quiet>The sign-in service is not answering. Money steps wait until it is back.</P>}
-      <Card>{me.nav.map((n) => <Row key={n.path} title={n.label} onPress={() => go(n.path)} />)}</Card>
+      <Card><Cols gap={0} items={me.nav} id={(n) => n.path} render={(n) => <Row title={n.label} onPress={() => go(n.path)} />} /></Card>
       <Card>
         <H2>Phone alerts</H2>
         <P quiet>A message on this phone when something is waiting for you.</P>
