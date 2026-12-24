@@ -65,7 +65,7 @@ function Blocks({ blocks }: { blocks: Block[] }) {
 /** The top of the home page: black with the logo, the line and the two buttons, as on the site. */
 function Hero({ blocks }: { blocks: Block[] }) {
   const go = useGo(); const { width } = useWindowDimensions(); const { max } = useLayout();
-  const out = -space.l - Math.max(0, (width - max) / 2);   // edge to edge, also on a tablet
+  const out = -space.l - Math.max(0, (width - (max ?? width)) / 2);   // edge to edge, also on a tablet
   return (
     <View style={{ backgroundColor: brand.black, borderTopWidth: 4, borderTopColor: brand.red, marginHorizontal: out, marginTop: -space.l, paddingHorizontal: space.l, paddingVertical: space.xxl, gap: space.l, alignItems: 'center' }}>
       {blocks.map((b, i) => (b.t === 'kick' ? (
