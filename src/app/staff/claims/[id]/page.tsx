@@ -3,7 +3,7 @@ import { notFound } from "next/navigation";
 import { Act } from "@/features/staff/Act";
 import { Card, Kv } from "@/features/staff/kit";
 import { Live } from "@/features/staff/Live";
-import { needStaff, read, when } from "@/features/staff/need";
+import { needStaff, read, when, whenEnd } from "@/features/staff/need";
 import { cad } from "@/features/orders/OrderSummary";
 import { CLAIM_FAULT, CLAIM_KIND, CLAIM_STATUS } from "@/features/shop/claims";
 
@@ -31,7 +31,7 @@ export default async function ClaimPage({ params }: { params: Promise<{ id: stri
       <p className="font-body text-sm mb-3"><Link href="/staff/claims" className="underline">All problems</Link></p>
       <p className="label-red mb-1">{CLAIM_STATUS[c.status] ?? c.status}</p>
       <h1 className="font-display text-4xl tracking-widest mb-2">Report {c.number}</h1>
-      <p className="font-body text-sm mb-6">{CLAIM_KIND[c.kind] ?? c.kind} on order <Link className="underline" href={`/staff/orders/${c.order_id}`}>{c.order_number}</Link> for {c.customer_name}, sent {when(c.created_at)}.</p>
+      <p className="font-body text-sm mb-6">{CLAIM_KIND[c.kind] ?? c.kind} on order <Link className="underline" href={`/staff/orders/${c.order_id}`}>{c.order_number}</Link> for {c.customer_name}, sent {whenEnd(c.created_at)}</p>
       <div className="grid grid-cols-1 lg:grid-cols-3 gap-6">
         <div className="lg:col-span-2 flex flex-col gap-6">
           <Card title="What the customer says">
@@ -64,7 +64,7 @@ export default async function ClaimPage({ params }: { params: Promise<{ id: stri
               <p className="font-body text-sm mb-3">Up to {cad(c.left_to_refund_cents)}. Finance gets a To-do to send it; the report closes when the refund is recorded.</p>
               <Act action="claim_act" label="Approve refund" tone="plain" fields={{ id: c.id, do: "refund" }} done="Approved. Finance has the To-do.">
                 {faults}
-                <label className="font-body text-sm">Amount in cents<br /><input name="amount_cents" inputMode="numeric" pattern="[0-9]+" required className={input} /></label>
+                <label className="font-body text-sm">Amount ($)<br /><input name="amount" inputMode="decimal" placeholder={(c.left_to_refund_cents / 100).toFixed(2)} required className={input} /></label>
                 <label className="font-body text-sm basis-full">Note to the customer (optional)<br /><input name="note" className={`${input} w-full`} maxLength={2000} /></label>
               </Act>
             </Card>

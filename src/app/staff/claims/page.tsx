@@ -31,11 +31,11 @@ export default async function Claims({ searchParams }: { searchParams: Promise<{
             {r.rows.length === 0 && <tr><td colSpan={5} className="p-6 text-center">No problems here.</td></tr>}
             {r.rows.map((c) => (
               <tr key={c.id} className="border-t border-brand-grey-dark">
-                <th scope="row" className="p-3 text-left"><Link href={`/staff/claims/${c.id}`} className="underline font-semibold">{c.number}</Link><span className="block text-brand-black/60 font-normal">{when(c.created_at)}</span></th>
-                <td className="p-3"><Link href={`/staff/orders/${c.order_id}`} className="underline">{c.order_number}</Link><span className="block">{c.customer_name}</span></td>
-                <td className="p-3">{CLAIM_KIND[c.kind] ?? c.kind}{c.pieces > 0 ? `, ${c.pieces} pieces` : ""}</td>
-                <td className="p-3">{c.shop_name ?? "None"}</td>
-                <td className="p-3"><Badge s={c.status}>{CLAIM_STATUS[c.status] ?? c.status}</Badge></td>
+                <th data-l="Report" scope="row" className="p-3 text-left"><Link href={`/staff/claims/${c.id}`} className="underline font-semibold">{c.number}</Link><span className="block text-brand-black/60 font-normal">{when(c.created_at)}</span></th>
+                <td data-l="Order" className="p-3"><Link href={`/staff/orders/${c.order_id}`} className="underline">{c.order_number}</Link><span className="block">{c.customer_name}</span></td>
+                <td data-l="What" className="p-3">{CLAIM_KIND[c.kind] ?? c.kind}{c.pieces > 0 ? `, ${c.pieces} pieces` : ""}</td>
+                <td data-l="Shop" className="p-3">{c.shop_name ?? "None"}</td>
+                <td data-l="Status" className="p-3"><Badge s={c.status}>{CLAIM_STATUS[c.status] ?? c.status}</Badge></td>
               </tr>
             ))}
           </tbody>

@@ -15,3 +15,5 @@ export async function read<T>(staff: Staff, kind: "staff_read" | "admin_read", n
 }
 // the kit clock: the same text on the server and in the browser (the reference platform's Release 46)
 export const when = (iso: string | null) => (iso ? dayClock(iso) : "");
+/** The same time as the last words of a sentence: "p.m." already ends it. */
+export const whenEnd = (iso: string | null) => when(iso).replace(/\.?$/, ".");

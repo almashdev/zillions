@@ -46,9 +46,9 @@ export default async function InvestorPage({ params }: { params: Promise<{ id: s
               {i.returns.length > 0 && <div role="region" aria-label={`Returns of ${i.number}`} tabIndex={0} className="overflow-x-auto mt-4">
                 <table className="w-full font-body text-sm"><caption className="sr-only">Returns, newest first</caption>
                   <thead><tr className="text-left"><th scope="col" className="p-2">Month</th><th scope="col" className="p-2 text-right">At start</th><th scope="col" className="p-2 text-right">Return</th><th scope="col" className="p-2">How</th></tr></thead>
-                  <tbody>{i.returns.map((r) => <tr key={r.month} className="border-t border-brand-grey-dark"><td className="p-2">{r.month.slice(0, 7)}{r.days < r.days_in_month ? ` (${r.days} days)` : ""}</td>
-                    <td className="p-2 text-right">{cad(r.opening_cents)}</td><td className="p-2 text-right">{cad(r.return_cents)}</td>
-                    <td className="p-2">{r.mode === "reinvest" ? "Reinvested" : r.paid_at ? "Paid" : `Due ${r.payment_date}`}</td></tr>)}</tbody>
+                  <tbody>{i.returns.map((r) => <tr key={r.month} className="border-t border-brand-grey-dark"><td data-l="Month" className="p-2">{r.month.slice(0, 7)}{r.days < r.days_in_month ? ` (${r.days} days)` : ""}</td>
+                    <td data-l="At start" className="p-2 text-right">{cad(r.opening_cents)}</td><td data-l="Return" className="p-2 text-right">{cad(r.return_cents)}</td>
+                    <td data-l="How" className="p-2">{r.mode === "reinvest" ? "Reinvested" : r.paid_at ? "Paid" : `Due ${r.payment_date}`}</td></tr>)}</tbody>
                 </table></div>}
             </Card>
           ))}

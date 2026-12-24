@@ -32,6 +32,7 @@ test('a role sees only what it may: sales cannot open Admin, an admin can', asyn
 
 test('signing out ends the session', async ({ page }) => {
   await signInAs(page, 'support');
+  if (!(await page.getByRole('button', { name: 'Sign out' }).isVisible())) await page.getByRole('button', { name: 'Menu' }).click(); // on a phone it is in the menu
   await page.getByRole('button', { name: 'Sign out' }).click();
   await expect(page).toHaveURL(/\/$/);
   // the portal now asks for a sign-in again (a plain goto would follow it through the fake hub, which signs in at once)

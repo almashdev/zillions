@@ -9,7 +9,8 @@ import { env } from "@/server/env";
 import { TermsPopup, type TermsPending } from "@/features/r48/Popups";
 import { learn, LEARN } from "@/features/learn/server";
 import { StaffSearch } from "@/features/search/StaffSearch";
-import { staffNav } from "@/features/staff/nav";
+import { staffMenu } from "@/features/staff/nav";
+import { StaffMenu } from "@/features/staff/StaffMenu";
 import { StaffHelp } from "@/features/guide-me/StaffHelp";
 import { WhatsNew } from "@/features/whats-new/WhatsNew";
 import "@almash/kit/bug-report/bug-report.css";
@@ -35,17 +36,16 @@ export default async function StaffLayout({ children }: { children: React.ReactN
   const terms = await call<TermsPending | null>("staff_terms", staff.id).catch(() => null);
   // the academy gate (off unless an Admin turns it on): until their path is passed, only the academy and the guide open
   if (!gateAllows(path, LEARN) && (await learn.gate(staff.id).catch(() => null))?.blocked) redirect(LEARN.academy);
-  const nav = staffNav(staff.role);
   return (
     <div className="min-h-screen bg-brand-grey">
-      <header className="bg-brand-black text-white">
-        <div className="max-w-7xl mx-auto px-4 py-3 flex flex-wrap items-center gap-x-6 gap-y-2">
-          <Link href="/staff" className="font-display text-2xl tracking-widest">Zillions staff</Link>
-          <nav aria-label="Staff" className="flex flex-wrap gap-x-5 gap-y-1 font-subheading text-sm uppercase tracking-widest">
-            {nav.map(([href, label]) => <Link key={href} href={href} className="py-2 hover:text-brand-red" aria-current={path === href ? "page" : undefined}>{label}</Link>)}
-          </nav>
-          <span className="ml-auto flex items-center gap-3"><StaffSearch /><WhatsNew staffId={staff.id} /><StaffHelp role={staff.role} /></span>
-          <form action="/sso/logout" method="post" className="flex items-center gap-3 font-body text-sm"><span>{staff.name} ({staff.role})</span><button className="underline py-2">Sign out</button></form>
+      <header className="zil-head relative bg-brand-black text-white">
+        <div className="max-w-7xl mx-auto px-4 py-2 flex flex-wrap items-center justify-between gap-x-6 gap-y-1">
+          <Link href="/staff" className="font-display text-2xl tracking-widest inline-flex items-center min-h-11">Zillions staff</Link>
+          <StaffMenu {...staffMenu(staff.role)} who={`${staff.name} (${staff.role})`} />
+          <div className="w-full flex items-center justify-between gap-3 border-t border-white/15 pt-1">
+            <span className="flex items-center gap-2"><StaffSearch /><WhatsNew staffId={staff.id} /><StaffHelp role={staff.role} /></span>
+            <form action="/sso/logout" method="post" className="hidden sm:flex items-center gap-3 font-body text-sm min-w-0"><span className="truncate">{staff.name} ({staff.role})</span><button className="underline min-h-11 whitespace-nowrap">Sign out</button></form>
+          </div>
         </div>
       </header>
       <main className="ad zil-portal max-w-7xl mx-auto px-4 py-8">{children}</main>

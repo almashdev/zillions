@@ -27,11 +27,11 @@ export default async function Stores() {
             {rows.length === 0 && <tr><td colSpan={5} className="p-6 text-center">No store yet. A print shop opens one from its portal.</td></tr>}
             {rows.map((s) => (
               <tr key={s.id} className="border-t border-brand-grey-dark align-top">
-                <th scope="row" className="p-3 text-left"><a href={s.origin} className="underline" target="_blank" rel="noopener">{s.name}</a>{!s.is_active && <span className="block text-brand-red">Off</span>}</th>
-                <td className="p-3">{s.print_shop_id ? <Link href={`/staff/print-shops/${s.print_shop_id}`} className="underline">{s.shop_name}</Link> : "None"}</td>
-                <td className="p-3">{s.custom_domain ? <>{s.custom_domain} <Badge s={s.domain_status} /><span className="block">{s.domain_live ? "Served" : "Not served"}, plan {PLAN[s.domain_sub_status ?? ""] ?? "not started"}</span></> : "Free address only"}</td>
-                <td className="p-3 text-right">{s.orders} orders, {cad(s.sales_cents)}</td>
-                <td className="p-3">{s.platform_fee_pct}% fee, {s.markup_pct}% markup
+                <th data-l="Store" scope="row" className="p-3 text-left"><a href={s.origin} className="underline" target="_blank" rel="noopener">{s.name}</a>{!s.is_active && <span className="block text-brand-red">Off</span>}</th>
+                <td data-l="Shop" className="p-3">{s.print_shop_id ? <Link href={`/staff/print-shops/${s.print_shop_id}`} className="underline">{s.shop_name}</Link> : "None"}</td>
+                <td data-l="Domain" className="p-3">{s.custom_domain ? <>{s.custom_domain} <Badge s={s.domain_status} /><span className="block">{s.domain_live ? "Served" : "Not served"}, plan {PLAN[s.domain_sub_status ?? ""] ?? "not started"}</span></> : "Free address only"}</td>
+                <td data-l="Sales" className="p-3 text-right">{s.orders} orders, {cad(s.sales_cents)}</td>
+                <td data-l="Fee and markup" className="p-3">{s.platform_fee_pct}% fee, {s.markup_pct}% markup
                   {admin && <div className="mt-2 flex flex-col gap-2">
                     <Act action="store_set" label="Set fee" tone="plain" fields={{ id: s.id }} done="Saved."><input name="platform_fee_pct" aria-label={`Platform fee for ${s.name}`} defaultValue={String(s.platform_fee_pct)} className={input} /></Act>
                     <Act action="store_set" label={s.is_active ? "Switch off" : "Switch on"} tone="plain" fields={{ id: s.id, is_active: String(!s.is_active) }} done="Saved." />

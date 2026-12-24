@@ -7,10 +7,11 @@ import { Said } from "@almash/kit/ui/said";
 const START: ActionState = { ok: true, message: "" };
 
 /** A form that calls one door action and shows the answer beside its button. */
-export function Act({ action, done, label, children, tone = "red", fields = {}, guide }: { action: string; done?: string; label: string; children?: React.ReactNode; tone?: "red" | "plain"; fields?: Record<string, string>; guide?: string }) {
+export function Act({ action, done, label, children, tone = "red", fields = {}, guide, ask }: { action: string; done?: string; label: string; children?: React.ReactNode; tone?: "red" | "plain"; fields?: Record<string, string>; guide?: string;
+  /** a question before a step that cannot be taken back */ ask?: string }) {
   const [state, run, pending] = useActionState(doorAction, START);
   return (
-    <form action={run} className="flex flex-wrap items-end gap-2">
+    <form action={run} onSubmit={ask ? (e) => { if (!window.confirm(ask)) e.preventDefault(); } : undefined} className="flex flex-wrap items-end gap-2">
       <input type="hidden" name="_action" value={action} />
       {done && <input type="hidden" name="_done" value={done} />}
       {Object.entries(fields).map(([k, v]) => <input key={k} type="hidden" name={k} value={v} />)}
