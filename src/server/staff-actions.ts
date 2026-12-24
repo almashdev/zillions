@@ -8,6 +8,8 @@ import { ALLOWED, prepareFields } from "./staff-allowed";
 import { env } from "./env";
 import { safeFields } from "@/lib/client-ip";
 import { requestHubCall } from "@almash/kit/comms";
+import { sendLeadEmail, type LeadEmailResult } from "@almash/kit/email";
+import { investorDeps } from "./investor";
 
 // Every staff write goes through the door as the signed-in person; the database decides and its refusal comes back in
 // plain words (shown beside the button).
@@ -23,7 +25,7 @@ export async function doorAction(_prev: ActionState, form: FormData): Promise<Ac
   if (!fixed.ok) return { ok: false, message: fixed.message };
   try { await door(staff, kind, name, fixed.p); if (name === "store_set") clearCache("tenant_map"); }
   catch (e) { return { ok: false, message: dbMessage(e) }; }
-  revalidatePath("/staff", "layout"); revalidatePath("/admin", "layout");
+  revalidatePath("/", "layout");   // the portals, and the public pages kept for five minutes
   return { ok: true, message: String(form.get("_done") ?? "Saved.") };
 }
 
@@ -39,4 +41,11 @@ export async function callLead(_prev: ActionState, form: FormData): Promise<Acti
   const r = await requestHubCall(cfg, { to: t.phone, staffId: staff.id, about: t.about, name: t.name });
   if (!r.ok) return { ok: false, message: r.message };
   redirect(r.url);
+}
+
+/** Email a lead from the site (kit lead-email): the email is made here, never in the browser. */
+export async function emailLead(id: string, v: { subject: string; body: string }): Promise<LeadEmailResult> {
+  const staff = await currentStaff();
+  if (!staff) return { ok: false, message: "Your session has ended. Sign in again." };
+  return sendLeadEmail({ brand: investorDeps().brand, id, subject: v.subject, body: v.body, from: staff.name, send: (p) => door(staff, "staff_do", "lead_email", p), refusal: dbMessage });
 }

@@ -55,6 +55,8 @@ jobs:
       - name: Native app types and API client tests
         working-directory: apps/zillions-native
         run: npm ci --ignore-scripts --no-audit --no-fund && npx tsc --noEmit && npm test
+      - name: Phone app words, every one inside a Text (REQ-112)
+        run: npx almash-native-words zillions
       - name: Phone app contract (docs/apps/native-publish.md)
         run: node node_modules/@almash/kit/bin/native-app-check.mjs
       - name: Browsers for the end to end tests

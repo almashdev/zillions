@@ -7,6 +7,7 @@ import { StatusBar } from 'expo-status-bar';
 import * as Device from 'expo-device';
 import * as ExpoLinking from 'expo-linking';
 import { PortalShell, type Portal } from '@almash/kit/native-app/PortalShell';
+import { ScreenGuard } from '@almash/kit/native-app/problem';
 import { linkToken } from './src/api';
 import { ThemeProvider, useTheme, Screen, H1, Button, P, Skeleton } from './src/ui';
 import { api, getToken, platform, setToken, SITE, unlock } from './src/session';
@@ -97,7 +98,7 @@ function Root() {
     <NavContext.Provider value={{ go }}>
       {problem ? <Screen><Text style={{ color: c.bad }}>{problem}</Text></Screen> : null}
       <NavigationContainer ref={ref} linking={linking} theme={{ ...base, colors: { ...base.colors, primary: c.ink, background: c.bg, card: c.card, text: c.text, border: c.line } }}>
-        <S.Navigator>
+        <S.Navigator screenLayout={({ children }) => <ScreenGuard>{children}</ScreenGuard>}>
           <S.Screen name="Main" options={{ headerShown: false }}>{() => <Main signedIn={signedIn} roles={[...(signedIn ? mine : []), ...(investor ? ['investor'] : [])]} />}</S.Screen>
           <S.Screen name="Route" options={{ title: '', headerBackTitle: 'Back' }}>{({ route }) => <Routed address={route.params.address} />}</S.Screen>
         </S.Navigator>
@@ -107,5 +108,5 @@ function Root() {
 }
 
 export default function App() {
-  return <SafeAreaProvider><ThemeProvider><StatusBar style="auto" /><Root /></ThemeProvider></SafeAreaProvider>;
+  return <SafeAreaProvider><ThemeProvider><StatusBar style="auto" /><ScreenGuard><Root /></ScreenGuard></ThemeProvider></SafeAreaProvider>;
 }

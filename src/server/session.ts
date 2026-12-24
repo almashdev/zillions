@@ -5,6 +5,7 @@ import { cookies, headers } from 'next/headers';
 import { createHash, randomBytes } from 'node:crypto';
 import { open, seal, standing, applyCheck, cookieName, type StaffSession, type CheckReply } from '@almash/kit/sso';
 import { signRequest } from '@almash/kit/internal';
+import { clearSharedReads } from '@almash/kit/db';
 import { addressKey } from '@almash/kit/security';
 import { call } from './db';
 import { clientIp } from '@/lib/client-ip';
@@ -91,7 +92,9 @@ async function readStaff(): Promise<Staff | null> {
 
 /** Call the staff door as the signed-in person. The database decides what the role may do. */
 export async function door<T = Record<string, unknown>>(staff: Staff, kind: 'staff_read' | 'staff_do' | 'ops_read' | 'ops_do' | 'admin_read' | 'admin_do', name: string, p: Record<string, unknown> = {}): Promise<T> {
-  return call<T>('door', staff.id, staff.aal, kind, name, p);
+  const r = await call<T>('door', staff.id, staff.aal, kind, name, p);
+  if (kind.endsWith('_do')) clearSharedReads();   // what a save changed is read again by the next visitor
+  return r;
 }
 
 /** A salted daily key of the caller's network address, for rate limits and the visitor id. The address is never stored. */

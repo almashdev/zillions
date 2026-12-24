@@ -13,6 +13,6 @@ test('sql errors in deploy and CI logs: the value part is hidden, the rest is ke
 });
 test('the Today tiles show three a row on a phone (CarmaCars b7ac4b3f)', () => {
   const css = readFileSync('src/features/staff/portal.css', 'utf8');
-  const m = css.match(/@media \(max-width: 39\.99rem\) \{ \.zil-portal \.ad-tiles \{[^}]*\}/);
+  const m = css.match(/@media \(max-width: 39\.99rem\) \{ \.zil-portal \.adm-tiles \{[^}]*\}/);
   expect(m).toBeTruthy(); expect(m![0]).toContain('repeat(3, minmax(0, 1fr))');
 });

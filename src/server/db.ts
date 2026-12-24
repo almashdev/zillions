@@ -1,6 +1,7 @@
 import 'server-only';
 import postgres from 'postgres';
 import type { AppFunction } from '@/lib/db/types';
+import { sharedVersion } from '@almash/kit/db';
 
 // The one module that imports the database driver. The site's role may only execute functions in schema app
 // (db/migrations/0013_staff_door.sql), so every read and write is a function call by name.
@@ -62,11 +63,11 @@ export function dbMessage(e: unknown): string {
 }
 
 /** A small time cache with a last-good copy: a failed refresh keeps serving the previous value. */
-const cache = new Map<string, { at: number; value: unknown }>();
+const cache = new Map<string, { at: number; seen: number; value: unknown }>();
 export async function cached<T>(key: string, ttlMs: number, load: () => Promise<T>): Promise<T> {
-  const hit = cache.get(key);
-  if (hit && Date.now() - hit.at < ttlMs) return hit.value as T;
-  try { const value = await load(); cache.set(key, { at: Date.now(), value }); return value; }
+  const hit = cache.get(key), seen = sharedVersion();
+  if (hit && hit.seen === seen && Date.now() - hit.at < ttlMs) return hit.value as T;
+  try { const value = await load(); cache.set(key, { at: Date.now(), seen, value }); return value; }
   catch (e) { if (hit) return hit.value as T; throw e; }
 }
 export const clearCache = (key?: string) => { if (key) cache.delete(key); else cache.clear(); };
