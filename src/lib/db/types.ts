@@ -2951,6 +2951,7 @@ export const APP_FUNCTIONS = {
   hold_captured: "(p_intent text, p_amount_cents bigint) => uuid",
   hold_released: "(p_intent text) => uuid",
   holds_expiring: "(p_within text) => jsonb",
+  home_products: "() => jsonb",
   hub_catalog: "() => jsonb",
   hub_door: "(p_staff uuid, p_call text, p_name text, p jsonb, p_request text) => jsonb",
   idem_get: "(p_key text) => jsonb",

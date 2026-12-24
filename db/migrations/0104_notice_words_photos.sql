@@ -1,4 +1,4 @@
--- 0104 Two fixes of the walk (REQ-035, REQ-036). First: an update never shows a sentence with a gap in it (REQ-035): "Expected between and ." was saved when an order had no
+-- 0104 Three parts of the walk (REQ-035, REQ-036). First: an update never shows a sentence with a gap in it (REQ-035): "Expected between and ." was saved when an order had no
 -- dates yet. A sentence whose value is missing is left out while another sentence stays; the emails already do this.
 
 create function pg_temp.patch_fn(p_sig regprocedure, p_old text, p_new text) returns void language plpgsql as $f$
@@ -36,5 +36,19 @@ language sql stable security definer set search_path = pg_catalog, pg_temp as $$
 revoke all on function app.photo_host(text), app.photo_paths(text, jsonb), app.product_photo(text, text) from public, anon, authenticated;
 grant execute on function app.product_photo(text, text) to service_role;
 select pg_temp.patch_fn('app.product_json(zil.products)'::regprocedure, $o$'variants', p.variants,$o$, $n$'variants', app.photo_paths(p.slug, p.variants),$n$);
+
+-- ---------------------------------------------------------------- the home page
+-- One product of each kind for the home page's live price and its product pictures: a hand-kept product before one from the
+-- supplier's feed, then the one with the most colours. A kind with nothing to sell is left out.
+create function app.home_products() returns jsonb
+language sql stable security definer set search_path = pg_catalog, pg_temp as $$
+  select coalesce(jsonb_agg(jsonb_build_object('slug', p.slug, 'type', p.product_type, 'methods', to_jsonb(p.available_methods),
+      'colours', (select jsonb_agg(jsonb_build_object('color', v.x ->> 'color', 'color_hex', v.x ->> 'color_hex') order by v.n) from jsonb_array_elements(p.variants) with ordinality v(x, n) where v.n <= 7))
+    order by array_position(array['t-shirt','hoodie','crewneck','hat-snapback','tote-bag','long-sleeve','polo','jacket','hat-dad','hat-fitted'], p.product_type)), '[]'::jsonb)
+  from (select distinct on (x.product_type) x.* from zil.products x
+         where x.is_active and x.product_type <> 'promo' and jsonb_array_length(x.variants) > 0 and cardinality(x.available_methods) > 0
+         order by x.product_type, (x.price_source = 'manual') desc, jsonb_array_length(x.variants) desc, x.name) p $$;
+revoke all on function app.home_products() from public, anon, authenticated;
+grant execute on function app.home_products() to service_role;
 
 update app.schema_marker set version = 104, applied_at = now();

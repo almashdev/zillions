@@ -17,6 +17,9 @@ export interface LineInput {
 }
 export interface PricedLine { quantity: number; garmentUnitCents: number; decorationUnitCents: number; unitCents: number; setupCents: number; lineTotalCents: number }
 
+/** What the designer opens with. The home page's live price is for the same choices, so the two figures are one. */
+export const DESIGN_START = { printSize: "large", colorCount: 1, stitchCount: 8000, threadColors: 2, speedTier: "economy" } as const satisfies Partial<LineInput>;
+
 const cents = (dollars: number) => Math.round(dollars * 100);
 
 /** Light or coloured garment for DTG, from the variant colour (relative luminance above 0.4 is light). */

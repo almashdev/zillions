@@ -10,7 +10,7 @@ import {
   getShippingStatus,
   getExpectedDeliveryRange,
 } from "@/lib/pricing/engine";
-import { decorationConfig, withMarkup } from "@/lib/pricing/line";
+import { decorationConfig, DESIGN_START, withMarkup } from "@/lib/pricing/line";
 import { useTenant } from "@/features/providers/TenantProvider";
 import { getPrintAreaBounds, drawPrintAreaBoundary, loadDesignOntoCanvas, exportCanvasPNG } from "@/lib/editor/canvasUtils";
 import { SideSelector } from "./SideSelector";
@@ -32,13 +32,17 @@ import { pill } from "@almash/kit/ui/pill";
 const CANVAS_WIDTH = 500;
 const CANVAS_HEIGHT = 500;
 
+/** What a link into the designer carries (/product/<slug>?color=&qty=&method=): the choices made on the home page. */
+export interface DesignLink { color?: string; quantity?: number; method?: string }
+
 interface CanvasEditorProps {
+  start?: DesignLink;
   product: Product;
   printAreas: ProductPrintArea[];
   tenantPricing: TenantPricingRow[] | null;
 }
 
-export function CanvasEditor({ product, printAreas, tenantPricing }: CanvasEditorProps) {
+export function CanvasEditor({ product, printAreas, tenantPricing, start }: CanvasEditorProps) {
   const canvasRef = useRef<HTMLCanvasElement>(null);
   const fabricRef = useRef<FabricCanvas | null>(null);
 
@@ -47,13 +51,13 @@ export function CanvasEditor({ product, printAreas, tenantPricing }: CanvasEdito
     printAreas[0]?.location ?? "front"
   );
   const [designFileUrl, setDesignFileUrl] = useState<string | null>(null);
-  const [selectedColor, setSelectedColor] = useState(product.variants[0]?.color ?? "");
+  const [selectedColor, setSelectedColor] = useState((product.variants.find((v) => v.color === start?.color) ?? product.variants[0])?.color ?? "");
 
   // Per-size quantity breakdown, total drives pricing
   const initBreakdown = () => {
-    const sizes = product.variants[0]?.sizes ?? [];
+    const sizes = (product.variants.find((v) => v.color === start?.color) ?? product.variants[0])?.sizes ?? [];
     const bd: Record<string, number> = {};
-    sizes.forEach((s, i) => { bd[s] = i === 1 ? 24 : 0; }); // default 24 in second size (M usually)
+    sizes.forEach((s, i) => { bd[s] = i === Math.min(1, sizes.length - 1) ? start?.quantity ?? 24 : 0; }); // the second size (M usually), or the only one
     return bd;
   };
   const [sizeBreakdown, setSizeBreakdown] = useState<Record<string, number>>(initBreakdown);
@@ -63,15 +67,15 @@ export function CanvasEditor({ product, printAreas, tenantPricing }: CanvasEdito
   }, []);
 
   const [printMethod, setPrintMethod] = useState<PrintMethod>(
-    product.available_methods[0] ?? "screen_print"
+    product.available_methods.find((m) => m === start?.method) ?? product.available_methods[0] ?? "screen_print"
   );
   const [selectedLocations, setSelectedLocations] = useState<PrintLocation[]>([
     printAreas[0]?.location ?? "front",
   ]);
-  const [colorCount, setColorCount] = useState(1);
-  const [stitchCount, setStitchCount] = useState(8000);
-  const [threadColors, setThreadColors] = useState(2);
-  const [printSize, setPrintSize] = useState<PrintSize>("large");
+  const [colorCount, setColorCount] = useState<number>(DESIGN_START.colorCount);
+  const [stitchCount, setStitchCount] = useState<number>(DESIGN_START.stitchCount);
+  const [threadColors, setThreadColors] = useState<number>(DESIGN_START.threadColors);
+  const [printSize, setPrintSize] = useState<PrintSize>(DESIGN_START.printSize);
 
   // Auto-adjust stitch count when print size changes in embroidery mode
   const STITCH_BY_SIZE: Partial<Record<PrintSize, number>> = {
@@ -83,7 +87,7 @@ export function CanvasEditor({ product, printAreas, tenantPricing }: CanvasEdito
   const pieces = Object.values(sizeBreakdown).reduce((sum, n) => sum + (n || 0), 0);
   // with no size chosen yet the panel shows the price of one piece, and the button says what is missing
   const quantity = Math.max(1, pieces);
-  const [speedTier, setSpeedTier] = useState<SpeedTier>("economy");
+  const [speedTier, setSpeedTier] = useState<SpeedTier>(DESIGN_START.speedTier);
   const [isAddingToCart, setIsAddingToCart] = useState(false);
   const [hasCanvasContent, setHasCanvasContent] = useState(false);
 

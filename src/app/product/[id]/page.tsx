@@ -14,7 +14,7 @@ import { fromPriceCents } from "@/lib/pricing/line";
 import type { Product, ProductPrintArea } from "@/types/database";
 import { ShareButton } from "@/features/app-shell/ShareButton";
 
-interface Props { params: Promise<{ id: string }> }
+interface Props { params: Promise<{ id: string }>; searchParams: Promise<Record<string, string | string[] | undefined>> }
 type Loaded = { product: Product; print_areas: ProductPrintArea[] } | null;
 const load = (ref: string) => (/^[a-z0-9-]{2,80}$/.test(ref) ? call<Loaded>("product_get", ref) : Promise.resolve(null));
 
@@ -27,8 +27,10 @@ export async function generateMetadata({ params }: Props): Promise<Metadata> {
   return forStore(dynamicMeta({ title, path: `/product/${p.slug}`, description: `Add your logo to the ${p.name} with ${methods}. Choose colours and sizes, upload artwork and see your price update as you design.`.slice(0, 160) }), title);
 }
 
-export default async function ProductPage({ params }: Props) {
-  const { id } = await params;
+export default async function ProductPage({ params, searchParams }: Props) {
+  const [{ id }, q] = await Promise.all([params, searchParams]);
+  const one = (k: string) => (typeof q[k] === "string" ? (q[k] as string).slice(0, 60) : undefined), qty = Number(one("qty"));
+  const start = { color: one("color"), method: one("method"), quantity: Number.isInteger(qty) && qty >= 1 && qty <= 10_000 ? qty : undefined };
   const [r, tenant] = await Promise.all([load(id), currentTenant(), siteData()]);
   if (!r || !tenant) notFound();
   const { product, print_areas } = r;
@@ -43,7 +45,7 @@ export default async function ProductPage({ params }: Props) {
         <p className="font-body text-brand-black/70 max-w-3xl mt-2">{product.description}</p>
         <div className="mt-3"><ShareButton title={`Custom ${product.name}`} path={path} /></div>
       </div>
-      <EditorLoader product={product} printAreas={print_areas} />
+      <EditorLoader product={product} printAreas={print_areas} start={start} />
     </StorefrontLayout>
   );
 }
