@@ -66,7 +66,7 @@ export function shopPage(a: ShopAddr, place: Place | null): ShopPage | null {
   const others = ANGLES.filter((x) => x.slug !== a.angle).map((x) => ({ href: pathOf({ ...a, angle: x.slug }), label: `${x.name} with ${m.short}` }));
   return {
     path: pathOf(a), title, h1, description: fit(`${h1}. ${JOB_FEATURES[3]} ${m.how}`, 160),
-    lead: `${an.name} for a print shop that does ${m.short}.${place && !ok ? ` We take shops in Canada and the United States today; ${place.country} is coming soon.` : ""}`,
+    lead: `${an.name} for a print shop that does ${m.short}.${place && !ok ? ` We take shops in Canada today; ${place.country} is coming soon.` : ""}`,
     trail: [["Home", "/"], ["Print shops", "/shops"], [m.name, `/shops/${a.method}/join-the-network`], ...(place ? [[an.name, `/shops/${a.method}/${a.angle}`] as [string, string], [place.name] as [string]] : [[an.name] as [string]])],
     sections: [...angleCards(a.angle, m), ...here.sections], sources: [GUIDE, ...here.sources],
     links: [...others, ...near]

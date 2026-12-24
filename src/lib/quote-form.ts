@@ -73,3 +73,16 @@ export function itemEstimate(item: EstimateItem): { low: number; high: number } 
     return null;
   }
 }
+
+/** What a link into the quote form carries (?product=&method=&qty=&style=&colours=): the first item opens filled in. Unknown values are left out. */
+export function prefillFromParams(get: (k: string) => string | null): (Partial<Prefill> & { productType?: string }) | null {
+  const out: Partial<Prefill> = {};
+  const product = get("product"), method = get("method"), qty = Number(get("qty")), colours = Number(get("colours")), style = (get("style") ?? "").replace(/[<>]/g, "").trim().slice(0, 60);
+  if (product && PRODUCT_TYPES.some((p) => p.value === product)) out.productType = product;
+  if (method === "screen_print" || method === "embroidery" || method === "dtf" || method === "dtg") out.method = method;
+  else if (out.productType?.startsWith("hat-")) out.method = "embroidery";
+  if (Number.isInteger(qty) && qty >= 1 && qty <= 10_000) out.quantity = qty;
+  if (Number.isInteger(colours) && colours >= 1 && colours <= 6) out.colorCount = colours;
+  if (style) out.productStyle = style;
+  return Object.keys(out).length ? out : null;
+}

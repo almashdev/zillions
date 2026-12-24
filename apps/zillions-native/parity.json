@@ -145,5 +145,10 @@
   "/staff/visitors": "StaffDesk",
   "/staff/work-chats": "StaffDesk",
   "/terms": "Page",
+  "/tools": "Page",
+  "/tools/artwork-checklist": "Page",
+  "/tools/method-picker": "Page",
+  "/tools/price-calculator": "Page",
+  "/tools/size-guide": "Page",
   "/unsubscribe": "Unsubscribe"
 }

@@ -18,11 +18,11 @@ export default async function ShippingHub() {
       <JsonLd path="/shipping" trail={trail} />
       <div className="max-w-4xl mx-auto px-4 sm:px-6 lg:px-8 py-10">
         <Crumbs trail={trail} />
-        <h1 className="font-display text-5xl tracking-widest mb-4">Shipping across Canada</h1>
-        <p className="font-body text-lg mb-6">Zillions ships custom merch to every province and territory. Shipping is <strong>{money(ship.flat)} flat</strong> per order and <strong>free on orders of {money(ship.freeFrom)} or more</strong>.</p>
+        <h1 className="font-display text-4xl sm:text-5xl tracking-wide mb-4">Shipping across Canada</h1>
+        <p className="font-body text-lg mb-6">Zillions ships custom merch to every province and territory. Shipping is <strong>{money(ship.flat)} flat</strong> per order and <strong>free on orders of {money(ship.freeFrom)} or more</strong>. Printing starts once you approve the proof, so a quick answer keeps the date.</p>
         <VizBoard sections={[
-          { id: "time", heading: "Production time", icon: "clock", paras: speedDays().map((s) => `${s.label}: ${s.days[0]} to ${s.days[1]} business days in production, before shipping.`),
-            stats: [{ value: money(ship.flat), unit: "flat", label: `Free from ${money(ship.freeFrom)}`, key: true, icon: "truck" }, ...speedDays().map((s) => ({ value: `${s.days[0]} to ${s.days[1]}`, unit: "days", label: `${s.label} production`, key: true, icon: "clock" }))] },
+          { id: "time", heading: "Delivery time", icon: "clock", paras: speedDays().map((s) => `${s.label}: ${s.days[0]} to ${s.days[1]} business days from the order to your door.`),
+            stats: [{ value: money(ship.flat), unit: "flat", label: `Free from ${money(ship.freeFrom)}`, key: true, icon: "truck" }, ...speedDays().map((s) => ({ value: `${s.days[0]} to ${s.days[1]}`, unit: "days", label: `${s.label} delivery`, key: true, icon: "clock" }))] },
           (() => { const rows = tax.filter((t) => t.ships); return { id: "tax", heading: "Sales tax by province", icon: "receipt", paras: ["Tax is worked out at checkout from the province you ship to."],
             chart: { caption: "Sales tax charged by ship-to province", bars: [...rows].sort((a, b) => b.rate_bps - a.rate_bps).map((t) => ({ label: t.name, value: t.rate_bps, text: `${t.rate_bps / 100}%` })) },
             table: { head: ["Province or territory", "Tax charged"], rows: rows.map((t) => [t.name, `${t.rate_bps / 100}%`]) } }; })(),

@@ -9,7 +9,7 @@ import type { PrintMethod, PrintLocation, SpeedTier } from "@/types/database";
 import type { PrintSize } from "@/lib/pricing/types";
 import { pill } from "@almash/kit/ui/pill";
 import { sendLead, Problems, type LeadResult } from "@/features/forms/lead";
-import { BUNDLE_PREFILLS, itemEstimate, LOCATIONS, PRODUCT_TYPES } from "@/lib/quote-form";
+import { BUNDLE_PREFILLS, itemEstimate, LOCATIONS, prefillFromParams, PRODUCT_TYPES } from "@/lib/quote-form";
 import { CheckCircle, Plus, Trash2 } from "lucide-react";
 
 interface QuoteItem {
@@ -226,7 +226,11 @@ export default function QuotePage() {
     if (bundleId && BUNDLE_PREFILLS[bundleId]) {
       const prefilled = BUNDLE_PREFILLS[bundleId].map((patch) => ({ ...makeItem(), ...patch }));
       setItems(prefilled);
+      return;
     }
+    // a link from a price, brand or service page opens the form on the garment, method and quantity it was about
+    const patch = prefillFromParams((k) => searchParams.get(k));
+    if (patch) setItems([{ ...makeItem(), ...patch }]);
   }, [searchParams]);
 
   const updateItem = useCallback((id: string, updated: QuoteItem) => {

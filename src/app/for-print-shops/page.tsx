@@ -1,7 +1,6 @@
 "use client";
 
 import { AppleRelayNote } from "@almash/kit/forms/relay-note"
-import Image from "next/image";
 import { useState } from "react";
 import { StorefrontLayout } from "@/features/layout/StorefrontLayout";
 import { pill } from "@almash/kit/ui/pill";
@@ -62,7 +61,7 @@ export default function ForPrintShopsPage() {
           <CheckCircle className="w-16 h-16 text-green-600 mx-auto mb-6" />
           <h1 className="font-display text-5xl tracking-widest mb-4">Application Sent!</h1>
           <p className="font-body text-brand-black/60">
-            Check your email for a confirmation with full tier details. We&apos;ll reach out within 48 hours.
+            Check your email for a confirmation with full tier details. We&apos;ll reach out within two business days.
           </p>
         </div>
       </StorefrontLayout>
@@ -73,13 +72,6 @@ export default function ForPrintShopsPage() {
     <StorefrontLayout>
       {/* Hero */}
       <section className="bg-brand-black text-white py-24 px-4 text-center relative overflow-hidden min-h-[420px] flex flex-col justify-center">
-        <Image
-          src="https://images.unsplash.com/photo-1558769132-cb1aea458c5e?auto=format&fit=crop&w=1920&q=80"
-          alt="Print shop workshop"
-          fill
-          className="object-cover opacity-20"
-          sizes="100vw"
-        />
         <div className="absolute top-0 left-0 w-full h-1 bg-brand-red z-10" />
         <div className="absolute inset-0 bg-gradient-to-b from-brand-black/60 via-transparent to-brand-black/80 z-10" />
         <div className="relative z-20">
@@ -90,8 +82,8 @@ export default function ForPrintShopsPage() {
             On Our Platform
           </h1>
           <p className="font-body text-white/60 max-w-xl mx-auto leading-relaxed">
-            We get more orders than we can fulfill. Join the Zillions network and
-            get access to a fully built storefront, your own pricing, and real overflow work.
+            Join the Zillions network for paid jobs with the blanks delivered,
+            and a storefront of your own at your own prices.
           </p>
         </div>
       </section>
@@ -186,7 +178,7 @@ export default function ForPrintShopsPage() {
               <div className="flex flex-wrap gap-2">
                 {DECORATION_TYPES.map((t) => (
                   <button data-bm="sm" key={t.value} type="button" onClick={() => toggleType(t.value)}
-                    className={`px-4 py-2 font-subheading text-xs font-semibold uppercase tracking-wide border transition-colors ${selectedTypes.includes(t.value) ? "bg-brand-red text-white border-brand-red" : "bg-white border-brand-grey-dark hover:border-brand-red"}`}>
+                    className={`px-4 min-h-11 font-subheading text-xs font-semibold uppercase tracking-wide border transition-colors ${selectedTypes.includes(t.value) ? "bg-brand-red text-white border-brand-red" : "bg-white border-brand-grey-dark hover:border-brand-red"}`}>
                     {t.label}
                   </button>
                 ))}

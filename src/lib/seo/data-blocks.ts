@@ -10,7 +10,7 @@ import type { Fit, Method } from "./methods";
 import { placeIndex, shipsTo, type Place } from "./places";
 import type { UseCase } from "./usecases";
 
-const ENGINE: Source = { name: "Zillions price engine, the same one the checkout uses", url: "/quote" };
+const ENGINE: Source = { name: "Zillions price list, the one the checkout charges", url: "/quote" };
 const GUIDE: Source = { name: "Zillions decoration guide", url: "/decoration" };
 
 /** I4: the price of one piece, all in, at each quantity. */
@@ -18,7 +18,7 @@ export function priceBreaks(rows: Priced[] | undefined): VizSection | null {
   if (!rows || rows.length < 2) return null;
   const lo = rows[rows.length - 1]!, hi = rows[0]!;
   return { id: "price-breaks", heading: "How the price drops with quantity", icon: "chart",
-    paras: [`One piece costs ${money(hi.perPieceAllIn)} at ${hi.quantity} pieces and ${money(lo.perPieceAllIn)} at ${lo.quantity}, with setup included. Zillions price engine.`],
+    paras: [`One piece costs ${money(hi.perPieceAllIn)} at ${hi.quantity} pieces and ${money(lo.perPieceAllIn)} at ${lo.quantity}, with setup included.`],
     chart: { caption: "Price per piece, all in, by quantity", bars: rows.map((r) => ({ label: `${r.quantity} pieces`, value: Math.round(r.perPieceAllIn * 100), text: money(r.perPieceAllIn) })), max: Math.round(hi.perPieceAllIn * 100) },
     stats: [{ value: money(lo.perPieceAllIn), label: `Per piece at ${lo.quantity}`, key: true }, { value: money(hi.perPieceAllIn), label: `Per piece at ${hi.quantity}` }] };
 }
@@ -45,9 +45,9 @@ export function turnaround(place: Place | undefined): VizSection | null {
   const days = speedDays(); const sh = shippingFacts();
   if (!days.length) return null;
   const std = days.find((d) => d.tier === "standard") ?? days[0]!;
-  const paras = [`Standard production and delivery takes ${std.days[0]} to ${std.days[1]} business days.${place && !shipsTo(place) ? ` Shipping to ${place.country} is coming soon.` : ""}`];
+  const paras = [`Counted in business days from the day you order. We print only after you approve the proof, so approve it as soon as it arrives.${place && !shipsTo(place) ? ` Shipping to ${place.country} is coming soon.` : ""}`];
   return { id: "turnaround", heading: "How long it takes", icon: "truck", paras,
-    timeline: days.map((d) => ({ when: `${d.days[0]} to ${d.days[1]} days`, title: d.label, sub: d.tier === "rush" ? "Costs extra" : d.tier === "economy" ? "Lowest price" : "The usual choice" })),
+    timeline: days.map((d) => ({ when: `${d.days[0]} to ${d.days[1]} days`, title: d.label, sub: d.tier === "rush" ? "Costs more" : d.tier === "economy" ? "Lowest price" : "The usual choice" })),
     stats: [{ value: `${std.days[0]} to ${std.days[1]}`, unit: "business days", label: "Standard delivery", key: true }, { value: money(sh.flat), label: "Flat shipping" }, { value: money(sh.freeFrom), label: "Free shipping from" }] };
 }
 

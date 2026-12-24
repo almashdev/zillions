@@ -18,7 +18,7 @@ describe("SEO families (REQ-028)", () => {
     expect(dup("title")).toEqual([]); expect(dup("description")).toEqual([]);
   });
   test("every page passes the gate with a real price and carries enough text", () => {
-    for (const p of pages) { const quoteOnly = p!.price === 0; if (quoteOnly) expect(p!.facts, p!.path).toBeGreaterThanOrEqual(8); else expect(gate({ facts: p!.facts, hasPrice: true }), p!.path).toBe(true); const words = (p!.lead + p!.sections.map((s) => (s.p ?? []).concat(s.ul ?? []).join(" ")).join(" ")).split(/\s+/).length; expect(words, p!.path).toBeGreaterThan(80); }
+    for (const p of pages) { const quoteOnly = p!.price === 0; if (quoteOnly) expect(p!.facts, p!.path).toBeGreaterThanOrEqual(8); else expect(gate({ facts: p!.facts, hasPrice: true }), p!.path).toBe(true); const words = [p!.lead, ...p!.sections.flatMap((s) => [...(s.p ?? []), ...(s.ul ?? [])]), ...(p!.grid?.rows.flat() ?? []), ...p!.faqs.map((f) => f.answer)].join(" ").split(/\s+/).length; expect(words, p!.path).toBeGreaterThan(110); }
   });
   test("no long dashes and no logos in the copy", () => {
     for (const p of pages) { const all = JSON.stringify(p); expect(all, p!.path).not.toMatch(DASH); }

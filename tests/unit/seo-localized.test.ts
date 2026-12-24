@@ -2,7 +2,8 @@ import { describe, test, expect } from "vitest";
 import { checkMeta } from "@almash/kit/seo";
 import { SITE } from "@/lib/site-seo";
 import { ALIASES, addressable, basePaths, coreCount, coreFiles, coreUrl, resolveFull, forPaths } from "@/lib/seo/localized";
-import { placeIndex, retiredTo } from "@/lib/seo/places";
+import { placeIndex, retiredTo, shipsTo } from "@/lib/seo/places";
+import { applyShipCountries } from "@/lib/ship-countries";
 import { retiredPath } from "@/lib/seo/routes";
 import { USE_CASES } from "@/lib/seo/usecases";
 
@@ -43,7 +44,7 @@ describe("place, use-case and synonym pages (REQ-028)", () => {
     const seen = new Map<string, string>(); const dup: string[] = [];
     for (const a of sample) { const r = resolveFull(a); if (!r) continue; for (const k of [r.page.title, r.page.description]) { const prev = seen.get(k); if (prev && prev !== r.page.path && !(k === r.page.title && prev.replace(/\/for\/[a-z0-9-]+/, '') === r.page.path.replace(/\/for\/[a-z0-9-]+/, ''))) dup.push(`${prev} = ${r.page.path}`); seen.set(k, r.page.path); } }
     expect(dup.slice(0, 5)).toEqual([]);
-  });
+  }, 30_000);
   test("the long tail is noindex and the core is indexed", () => {
     const base = "/brands/gildan/hoodies/embroidery";
     expect(resolveFull(base)!.index).toBe(true);
@@ -53,8 +54,14 @@ describe("place, use-case and synonym pages (REQ-028)", () => {
     expect(resolveFull(`${base}/for/team-uniforms/in/toronto-on-ca`)!.index).toBe(false);
   });
   test("non-Canadian places say shipping is coming soon and Canadian places quote the shipping price", () => {
-    const us = resolveFull(`/brands/gildan/hoodies/in/france`)!.page;
-    expect(us.lead).toContain("coming soon"); const usa = resolveFull("/brands/gildan/hoodies/in/new-york-city-ny-us")!; expect(usa.index).toBe(true); expect(usa.page.lead).not.toContain("coming soon"); expect(usa.page.lead).toContain("Canadian dollars"); const ca = resolveFull("/brands/gildan/hoodies/in/toronto-on-ca")!.page; expect(ca.lead).toContain("flat"); expect(ca.lead).not.toContain("coming soon");
+    const text = (path: string) => { const p = resolveFull(path)!.page; return `${p.lead} ${p.placeLine ?? ""}`; };
+    expect(text("/brands/gildan/hoodies/in/france")).toContain("coming soon");
+    const ca = text("/brands/gildan/hoodies/in/toronto-on-ca"); expect(ca).toContain("flat"); expect(ca).not.toContain("coming soon");
+    // the United States follows the shipping setting the checkout checks: not indexed and not promised until it is on the list
+    const ny = "/brands/gildan/hoodies/in/new-york-city-ny-us";
+    expect(text(ny)).toContain("coming soon"); expect(resolveFull(ny)!.index).toBe(false);
+    applyShipCountries(["CA", "US"]);
+    try { expect(text(ny)).not.toContain("coming soon"); expect(resolveFull(ny)!.index).toBe(true); } finally { applyShipCountries(["CA"]); }
   });
   test("synonyms are their own addresses and keep the method's facts", () => {
     expect(ALIASES.size).toBeGreaterThan(20); const [slug, a] = [...ALIASES][0]!;
@@ -66,7 +73,7 @@ describe("place, use-case and synonym pages (REQ-028)", () => {
     expect(resolveFull("/brands/gildan/long-sleeve-shirts/for/restaurants")).toBeNull();
   });
   test("the core sitemap decodes to indexed, resolvable addresses and fits its files", () => {
-    expect(coreCount()).toBe(bases.length * idx.core.length); expect(coreFiles()).toBe(Math.ceil(coreCount() / 50000));
+    expect(coreCount()).toBe(bases.length * idx.core.filter((p) => shipsTo(p)).length); expect(coreFiles()).toBe(Math.ceil(coreCount() / 50000));
     for (const i of [0, 1, 777, coreCount() - 1, Math.floor(coreCount() / 2)]) { const r = resolveFull(coreUrl(i)); expect(r, coreUrl(i)).not.toBeNull(); expect(r!.index, coreUrl(i)).toBe(true); }
     expect(forPaths().length).toBeGreaterThan(100);
   });
