@@ -4,7 +4,6 @@ import { useState } from "react";
 import { checkArtwork, isVector, type Verdict } from "@/lib/artwork-check";
 
 const TONE: Record<Verdict, string> = { good: "border-green-700", ok: "border-amber-600", low: "border-brand-red", unknown: "border-brand-black" };
-const WORD: Record<Verdict, string> = { good: "Good", ok: "Usable", low: "Too small", unknown: "Not checked" };
 
 /** Reads the pixel size of a picture on the visitor's own device and says how large it prints. Nothing is uploaded. */
 export function ArtworkCheck() {
@@ -28,7 +27,7 @@ export function ArtworkCheck() {
           <input id="ac-w" inputMode="decimal" value={inches} onChange={(e) => setInches(e.target.value.replace(/[^\d.]/g, "").slice(0, 4))} className="min-h-11 w-full border border-brand-black px-3 text-base" /></div>
       </div>
       <div role="status" aria-live="polite" className="mt-4">
-        {r ? <div className={`border-l-4 ${TONE[r.verdict]} bg-brand-grey p-4`}><p className="font-subheading text-lg font-semibold break-words">{WORD[r.verdict]}: {r.title}</p><p className="font-body text-sm mt-1">{r.detail}</p></div>
+        {r ? <div className={`border-l-4 ${TONE[r.verdict]} bg-brand-grey p-4`}><p className="font-subheading text-lg font-semibold break-words">{r.title}</p><p className="font-body text-sm mt-1">{r.detail}</p></div>
           : <p className="font-body text-sm text-brand-black/70">Pick a file to see how large it can print.</p>}
       </div>
     </section>
