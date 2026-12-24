@@ -165,9 +165,10 @@ export const evidence: Builder = async ({ staff, path }) => {
 // ---- data checks (REQ-029): the same list as the web page, with Remind me later, It is correct (with the reason) and the email reminder.
 export interface Issue { key: string; severity: string; message: string; fix: string }
 type Subject = 'shop' | 'order' | 'customer';
-const answerActs = (i: Issue, id: string): DAct[] => i.severity === 'blocking' ? [] : [
-  act('data_check_answer', `Remind me later: ${i.message}`, { fields: { key: i.key, subject_id: id, answer: 'later' }, quiet: true, done: 'Put off for now.' }),
-  act('data_check_answer', `It is correct: ${i.message}`, { fields: { key: i.key, subject_id: id, answer: 'correct' }, quiet: true, done: 'Marked correct.', inputs: [input('reason', 'Why it is correct', { required: true, max: 300 })] })];
+// a row with one issue shows it above the buttons, so they stay short; with more, each button names its issue
+const answerActs = (i: Issue, id: string, named = false): DAct[] => i.severity === 'blocking' ? [] : [
+  act('data_check_answer', `Remind me later${named ? `: ${i.message}` : ''}`, { fields: { key: i.key, subject_id: id, answer: 'later' }, quiet: true, done: 'Put off for now.' }),
+  act('data_check_answer', `It is correct${named ? `: ${i.message}` : ''}`, { fields: { key: i.key, subject_id: id, answer: 'correct' }, quiet: true, done: 'Marked correct.', inputs: [input('reason', 'Why it is correct', { required: true, max: 300 })] })];
 const remindAct = (subject: Subject, id: string): DAct => act('data_check_remind', subject === 'shop' ? 'Email the shop' : 'Email the customer', { fields: { id, subject }, done: 'Reminder sent.', quiet: true });
 /** The data check card on an order's or a print shop's screen (the web page's pop-up). Each key names its subject. */
 export function dataCheckCard(issues: Issue[] | undefined, ids: Partial<Record<Subject, string>>, remind: { subject: Subject; id: string }): DBlock[] {
@@ -184,7 +185,7 @@ export const dataChecks: Builder = async ({ staff, path }) => {
   const rows = (list: CheckRow[], subject: Subject, href: (r: CheckRow) => string | undefined) => list.map((r) => row(r.id, r.number ?? r.name ?? '', {
     detail: [...r.issues.map((i) => `${i.severity === 'blocking' ? 'Must fix' : 'Check'}: ${i.message} ${i.fix}`.trim()), r.reminded_at ? `Last reminder ${when(r.reminded_at)}.` : ''].filter(Boolean).join(' '),
     path: href(r), badge: r.issues.some((i) => i.severity === 'blocking') ? { text: 'Must fix', tone: 'bad' } : { text: 'Check', tone: 'warn' },
-    acts: [...r.issues.flatMap((i) => answerActs(i, r.id)), remindAct(subject, r.id)] }));
+    acts: [...r.issues.flatMap((i) => answerActs(i, r.id, r.issues.length > 1)), remindAct(subject, r.id)] }));
   return {
     path, title: 'Data checks', purpose: "Details that are missing or do not match. Needed ones stop the work; the others are warnings. Fix an order's address with the customer before it ships.", up: '/staff',
     blocks: [

@@ -1,0 +1,22 @@
+The answers for App Store Connect (App Privacy) and Google Play (Data safety), from what the app sends today.
+
+TRACKING: No. The app has no advertising, no advertising id and no third-party analytics.
+
+DATA COLLECTED, linked to the person, used only to run the app (App Store: App Functionality; Play: App functionality, Account management):
+- Contact info: name, email address, phone number, shipping address. For orders, quotes, proofs and support. Phone is optional.
+- User content: photos and files the person picks as artwork, text typed in a design, photos sent with a problem report, messages to support.
+- Purchases: the person's own orders, quotes and rewards.
+- Identifiers: an account number, and the phone alert token when the person turns alerts on.
+- Financial info: none is stored. A card is typed in the payment provider's own form; Zillions receives only a confirmation, the card brand and the last four digits. In Play, choose "Payment info: collected, processed by a payment provider, not stored".
+- Other (print shops only): business bank details typed by the shop's owner, to pay the shop.
+- Other (people who apply for a job only): the answers and the resume they send.
+
+NOT COLLECTED: precise or coarse location, contacts, calendar, health, browsing history, search history kept with a name, audio, crash logs sent to a third party.
+
+SHARED: with service providers that run the service only (payment, email, delivery, hosting). Not sold.
+
+SECURITY: sent over HTTPS. The sign-in token is kept in the phone's Keychain or Keystore. The person can ask for deletion in the app (Account, Settings, Delete my account) and at https://zillions.ink/contact.
+
+AGE: 4+ (App Store), Everyone (Play). Made for adults who buy for themselves or a team; not directed at children. No user content is shown to other people.
+CATEGORY: Shopping, second choice Business. PRICE: free. COUNTRIES: Canada.
+ADS: none. GOVERNMENT APP, FINANCIAL PRODUCTS, HEALTH: no.

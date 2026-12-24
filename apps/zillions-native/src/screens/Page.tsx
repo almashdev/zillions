@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useState } from 'react';
-import { Image, Text, View } from 'react-native';
+import { Image, Text, useWindowDimensions, View } from 'react-native';
 import { useLayout } from '@almash/kit/native-app/Layout';
 import logo from '../../assets/logo-white.png';
 import type { Block, Run, ScreenDoc } from '../api';
@@ -64,9 +64,10 @@ function Blocks({ blocks }: { blocks: Block[] }) {
 
 /** The top of the home page: black with the logo, the line and the two buttons, as on the site. */
 function Hero({ blocks }: { blocks: Block[] }) {
-  const go = useGo();
+  const go = useGo(); const { width } = useWindowDimensions(); const { max } = useLayout();
+  const out = -space.l - Math.max(0, (width - max) / 2);   // edge to edge, also on a tablet
   return (
-    <View style={{ backgroundColor: brand.black, borderTopWidth: 4, borderTopColor: brand.red, marginHorizontal: -space.l, marginTop: -space.l, paddingHorizontal: space.l, paddingVertical: space.xxl, gap: space.l, alignItems: 'center' }}>
+    <View style={{ backgroundColor: brand.black, borderTopWidth: 4, borderTopColor: brand.red, marginHorizontal: out, marginTop: -space.l, paddingHorizontal: space.l, paddingVertical: space.xxl, gap: space.l, alignItems: 'center' }}>
       {blocks.map((b, i) => (b.t === 'kick' ? (
         <View key={i} style={{ alignItems: 'center', gap: space.l }}><Kicker dark>{b.text}</Kicker><Image source={logo} accessibilityLabel="Zillions" style={{ width: 260, height: 72 }} resizeMode="contain" /></View>
       ) : b.t === 'p' ? <Text key={i} style={{ color: 'rgba(255,255,255,0.8)', fontFamily: font.sub, fontSize: 19, lineHeight: 27, textAlign: 'center', maxWidth: 560 }}>{b.runs.map((r) => r.text).join('')}</Text>

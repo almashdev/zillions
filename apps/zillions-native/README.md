@@ -11,13 +11,14 @@ stays only until the first Expo build is approved. Same ids, so the store record
 | Orders, newest first, with the terms pop-up and data checks; one order with status, delivery dates, tracking, totals and share | `src/screens/Orders.tsx`, `Order.tsx` |
 | Updates, newest first, unread in bold, urgent in red | `src/screens/Updates.tsx` |
 | Zillions Rewards: points, tier, history | `src/screens/Rewards.tsx` |
-| Notification choices by topic and channel (locked topics stay on), how often, quiet hours; phone alerts; Face ID or fingerprint unlock; account deletion; sign out | `src/screens/Settings.tsx`, `src/push.ts`, `src/session.ts` |
+| Notification choices by topic and channel (locked topics stay on), how often, quiet hours; phone alerts; Face ID or fingerprint unlock; account deletion; sign out | `src/screens/Settings.tsx`, `DeleteAccount.tsx`, `src/push.ts`, `src/session.ts` |
 | Token in the Keychain or Keystore only, this device only | `src/session.ts` |
 | Phone alerts through Firebase Cloud Messaging on both platforms (the site's `src/lib/push/fcm.ts`) | `src/push.ts` |
 | Design kit: Zillions tokens (black, white, Zillions red), press squash, busy and success states, skeletons, staggered rows, reduced motion respected, 44 pt targets, inputs at 16 | `src/theme.ts`, `src/ui.tsx` |
 
-Staff and print shops use the same app: Settings opens the staff portal (hub sign-in) or the print shop portal in the
-system browser. Designing and paying stay on the site (the design tool is the web one); the app opens them there.
+Staff, print shops and investors use the same app: each kind of person signs in on their own page and gets their own
+tabs. Designing, the cart, checkout and card payment are native screens. Without a connection the last orders, updates and
+rewards stay readable and a bar says so (`src/net.ts`). Phones, tablets, split view and both ways up are laid out by width.
 
 ## Build
 

@@ -1,5 +1,13 @@
-Zillions prints custom merch (shirts, hoodies, hats, mugs) for people, teams and businesses in Canada. Customers design, order and pay on the site, approve a proof, and track the order. The goods are physical, so in-app purchase does not apply.
+Zillions prints custom merch (shirts, hoodies, hats, tote bags) for people, teams and businesses in Canada. The goods are physical and are shipped, so in-app purchase does not apply (App Store guideline 3.1.3(e)). Every screen is native; the app has no web views.
 
-Native features to try: Orders and an order's page, Rewards, Updates, phone alerts (Settings, Turn alerts on, Send a test alert), face or fingerprint unlock (Settings, App lock) and account deletion (Settings).
+Without signing in you can: browse the catalogue, design a product (Catalogue, open a product, Add text, Take a photo, Choose a file), see the live price, add it to the cart, check out, and ask for a quote.
 
-A demo account for the review goes in the stores' sign-in fields at submission. Export compliance: the app uses only standard HTTPS (the build sets ITSAppUsesNonExemptEncryption to false).
+Signing in: customers use a one-time link sent by email, there is no password. The app also takes the link pasted in (More, Sign in). The sign-in details for the review are in the sign-in fields of this submission.
+
+Native features to try: the camera and the photo picker in the designer; phone alerts (Account, Settings, Turn alerts on: a test alert arrives); Face ID or fingerprint unlock (Account, Settings); share sheet on a product; order and proof links that open the app; last seen orders stay readable without a connection.
+
+Account deletion: Account, Settings, Delete my account. The request is recorded at once and the account is removed within 30 days.
+
+Staff and print shops use the same app with their own sign-in. Those parts are for people who work with Zillions and are not needed for the review.
+
+Export compliance: the app uses only standard HTTPS (the build sets ITSAppUsesNonExemptEncryption to false).
