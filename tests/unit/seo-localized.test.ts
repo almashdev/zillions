@@ -43,7 +43,7 @@ describe("place, use-case and synonym pages (REQ-028)", () => {
     const seen = new Map<string, string>(); const dup: string[] = [];
     for (const a of sample) { const r = resolveFull(a); if (!r) continue; for (const k of [r.page.title, r.page.description]) { const prev = seen.get(k); if (prev && prev !== r.page.path && !(k === r.page.title && prev.replace(/\/for\/[a-z0-9-]+/, '') === r.page.path.replace(/\/for\/[a-z0-9-]+/, ''))) dup.push(`${prev} = ${r.page.path}`); seen.set(k, r.page.path); } }
     expect(dup.slice(0, 5)).toEqual([]);
-  });
+  }, 60_000); // the same 4000 page walk as the test above, so the same limit: a busy runner takes over 5 seconds
   test("the long tail is noindex and the core is indexed", () => {
     const base = "/brands/gildan/hoodies/embroidery";
     expect(resolveFull(base)!.index).toBe(true);
