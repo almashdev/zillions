@@ -1,5 +1,5 @@
 import 'server-only';
-import type { BrandChat, ChatTool } from '@almash/kit/chat';
+import type { BrandChat, ChatTool, Faq } from '@almash/kit/chat';
 import { call } from '@/server/db';
 import { faqItems } from '@/features/site/faq';
 import { PRODUCT_TYPES, METHOD_LABEL } from '@/lib/site-seo';
@@ -28,6 +28,20 @@ export const estimateTool: ChatTool = {
   }
 };
 
+// The visitor's words for the entries of the site's FAQ (src/features/site/faq.ts), by the question they answer. A short message about
+// exactly one of them gets that entry's answer, also while the chat waits for a person.
+const ASKED: Array<[question: string, test: RegExp]> = [
+  ['Is there a minimum order?', /\b(minimum|min order|moq|just one|single (piece|shirt|item))\b/],
+  ['Which decoration method should I choose?', /\b(which|what|best) (decoration |print(ing)? )?method\b/],
+  ['How long does production take?', /\b(how (long|fast|soon)|turnaround|production time|lead time)\b/],
+  ['How much is shipping?', /\b(shipping|delivery) (cost|fee|price|rate)s?\b|\bhow much (is|for|does) (the )?(shipping|delivery)\b|\bfree shipping\b/],
+  ['Will I see a proof before you print?', /\b(proof|mock-?up)\b/],
+  ['What artwork files work best?', /\b(file (type|format)s?|vector|dpi|(what|which) (artwork |kind of )?files?)\b/],
+  ['Can I change or cancel my order?', /\bcancel(l?ing|lation)?\b/],
+  ['Do you do rush orders?', /\brush\b/]
+];
+const faqs = (): Faq[] => faqItems().flatMap((q) => ASKED.filter(([question]) => question === q.question).map(([topic, test]) => ({ topic, test, reply: () => q.answer })));
+
 export const zillionsChat: BrandChat = {
   brand: 'Zillions',
   about: 'the assistant in the live chat of zillions.ink, a custom merch company in Ontario, Canada that screen prints, embroiders, and prints DTF and DTG on T-shirts, hoodies, hats, totes and more, and ships across Canada.',
@@ -51,6 +65,7 @@ export const zillionsChat: BrandChat = {
   neverSay: ['discount', 'promo code', 'guarantee a delivery date'],
   // Instant reply (REQ-103): a damage, misprint or payment question reads a fixed answer at once, then a person replies.
   hold: HOLD,
+  faqs: faqs(),
   tools: { estimate: estimateTool },
   async lead(a) {
     const name = String(a.name ?? '').trim(), email = String(a.email ?? '').trim(), phone = String(a.phone ?? '').trim();

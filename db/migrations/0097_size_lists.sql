@@ -1,4 +1,4 @@
--- 0096: a team fills in its own sizes. The organizer of an order makes a list from a cart line or a line of a quote and shares
+-- 0097: a team fills in its own sizes. The organizer of an order makes a list from a cart line or a line of a quote and shares
 -- one link; each person types a name and a size. The organizer sees the count, then puts the sizes in the cart, or on the
 -- quote (and on its order while nothing is made yet). A person's own entry can be changed only from the browser that made it (only a
 -- hash of its key is stored); names are shown to the organizer alone. Lists are deleted 180 days after the last change.
@@ -191,4 +191,4 @@ begin
   end loop;
 end $$;
 
-update app.schema_marker set version = 96, applied_at = now();
+update app.schema_marker set version = 97, applied_at = now();

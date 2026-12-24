@@ -1,4 +1,4 @@
--- 0101 Product search finds what people type. "hoodie" found nothing, because the products are named "Hooded Sweatshirt". Each word of the
+-- 0102 Product search finds what people type. "hoodie" found nothing, because the products are named "Hooded Sweatshirt". Each word of the
 -- search must now be in the name, the brand, the kind of product or its everyday name. Site and app share it. Test: db/tests/99_product_search.sql.
 create function pg_temp.patch_fn(p_sig regprocedure, p_old text, p_new text) returns void language plpgsql as $$
 declare d text := pg_get_functiondef(p_sig);
@@ -23,4 +23,4 @@ revoke all on function app.product_found(text, text, text, text) from public;
 select pg_temp.patch_fn('app.products_list(jsonb)',
   $$x.name ilike '%' || replace(replace(v_q, '%', ''), '_', '') || '%' or x.brand ilike '%' || replace(replace(v_q, '%', ''), '_', '') || '%'$$,
   $$app.product_found(x.name, x.brand, x.product_type, v_q)$$);
-update app.schema_marker set version = 101, applied_at = now();
+update app.schema_marker set version = 102, applied_at = now();

@@ -1,4 +1,4 @@
-// What app.staff_today answers (0093): the queues with work in them, the person's To-dos and the hottest leads. The site's Today
+// What app.staff_today answers (0094): the queues with work in them, the person's To-dos and the hottest leads. The site's Today
 // and the app's Today draw the same thing.
 export interface Todo { id: string; title: string; detail: string | null; priority: number; due: string | null; late: boolean | null; may_done: boolean; url: string | null; created_at: string; role: string | null }
 export interface Heat { score: number; level: "hot" | "warm" | "cool" | "closed"; why: string[] }

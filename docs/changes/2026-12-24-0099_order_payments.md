@@ -1,4 +1,4 @@
-# 0098: e-Transfer payments, lost card webhooks and payments that are not the order's
+# 0099: e-Transfer payments, lost card webhooks and payments that are not the order's
 
 - The order page (site and app) shows how to pay by Interac e-Transfer again. It read the invoice function, which only answers for a paid order, so with cards off a customer was never told where to send the money. New reader: `app.order_pay_facts`.
 - Finance and Admin record an e-Transfer on the order (`staff_do:order_payment`), whole or in parts, and a refund sent by e-Transfer. One reference is recorded once.

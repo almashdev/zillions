@@ -1,4 +1,4 @@
--- 0093 The staff desk (REQ-008): Today says what to act on now, leads come hottest first with the reason, a call log with a follow-up day,
+-- 0094 The staff desk (REQ-008): Today says what to act on now, leads come hottest first with the reason, a call log with a follow-up day,
 -- call scripts and saved replies, several leads or orders in one step, orders by step, one page per customer, and a search of the records.
 -- Everything is read and written through the door only. Tests: db/tests/93_staff_desk.sql.
 create function pg_temp.patch_fn(p_sig regprocedure, p_old text, p_new text) returns void language plpgsql as $$
@@ -296,4 +296,4 @@ select pg_temp.patch_fn('app.staff_access_do(jsonb,uuid)'::regprocedure, 'if s.o
 update zil.settings set label = 'Bundle prices' where key = 'bundles' and label = 'Bundle prices in cents';
 update zil.settings set label = replace(replace(replace(replace(label, 'the yearly percentage in basis points (1500 = 15%)', 'the yearly percentage'), 'the smallest investment in cents', 'the smallest investment'), 'a first order (cents)', 'a first order'), 'the value of 100 points in cents', 'the value of 100 points');
 update zil.settings set label = replace(replace(label, 'own domain (cents)', 'own domain'), '(a code, in cents, 0 for none)', '(a code, 0 for none)') where key in ('white_label', 'rewards');
-update app.schema_marker set version = 93, applied_at = now();
+update app.schema_marker set version = 94, applied_at = now();

@@ -30,7 +30,7 @@ export default async function NewQuote({ searchParams }: { searchParams: Promise
       <p className="font-body text-sm mb-3"><Link href={`/staff/leads/${lead.id}`} className="underline">Back to the lead</Link></p>
       <PageHead title={`Quote for ${lead.name ?? "this lead"}`} kicker="New quote" purpose="Save a draft first. Nothing reaches the customer until you press Send." />
       {(asked || lead.message) && <p className="font-body text-sm bg-white border border-brand-grey-dark p-4 mb-5 max-w-3xl"><strong>They asked for:</strong> {[asked, lead.message].filter(Boolean).join(". ")}</p>}
-      {!lead.email ? <p className="ad-empty">This lead has no email address, so a quote cannot be sent to it.</p> : <QuoteForm lead={lead.id} first={first} defaults={{ valid_days: days }} />}
+      {!lead.email ? <p className="adm-empty">This lead has no email address, so a quote cannot be sent to it.</p> : <QuoteForm lead={lead.id} first={first} defaults={{ valid_days: days }} />}
     </>
   );
 }

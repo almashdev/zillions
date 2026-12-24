@@ -15,7 +15,7 @@ export function FindIn({ label, children }: { label: string; children: React.Rea
   return (
     <div>
       <label className="font-body text-sm block mb-4 max-w-md">{label}<br /><input type="search" autoComplete="off" onChange={(e) => find(e.currentTarget.closest("div"), e.currentTarget.value)} className="h-11 w-full px-3 border border-brand-grey-dark bg-white" /></label>
-      {none && <p role="status" className="ad-empty">Nothing matches that.</p>}
+      {none && <p role="status" className="adm-empty">Nothing matches that.</p>}
       {children}
     </div>
   );

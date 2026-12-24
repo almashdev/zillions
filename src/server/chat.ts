@@ -1,5 +1,5 @@
 import 'server-only';
-import { rulesAgent, type ChatDb, type StaffDb, type VisitorDeps } from '@almash/kit/chat';
+import { knownAnswer, rulesAgent, type ChatDb, type StaffDb, type VisitorDeps } from '@almash/kit/chat';
 import { call } from './db';
 import { zillionsChat } from '@/features/chat/brand';
 
@@ -21,5 +21,7 @@ const GREETING = 'Hi, I am the Zillions assistant. Ask about products, prices or
 export const visitorDeps: VisitorDeps = {
   db: chatDb,
   greeting: () => GREETING,
+  // while the chat waits for a person, a question the site already answers in words is answered at once
+  known: (st, text) => knownAnswer(zillionsChat, { history: st.history, text }),
   answer: (st, text) => rulesAgent(zillionsChat, { history: st.history, text, page: st.page, item: st.item, name: st.name, email: st.email, phone: st.phone })
 };

@@ -16,7 +16,7 @@ const mb = (b: number) => `${(b / 1048576).toFixed(1)} MB`;
 export default async function AdminOps() {
   const staff = await needStaff();
   const d = await read<Ops>(staff, "admin_read", "ops");
-  if (!d) return <p className="ad-empty">This page is for administrators.</p>;
+  if (!d) return <p className="adm-empty">This page is for administrators.</p>;
   const problems = [...d.problems.map((p) => ({ message: p.message, since: p.since })), ...(d.site?.problem ? [{ message: d.site.problem, since: d.site.since ?? "" }] : [])];
   return (
     <>
@@ -27,14 +27,14 @@ export default async function AdminOps() {
       </Card>
       <Card title="Reports from the server" aside={<span className="small muted">Database schema {String(d.schema).padStart(4, "0")}</span>}>
         {d.heartbeats.length === 0 ? <p className="small muted">No report yet. The server sends them once it is set up (docs/hosting).</p> : (
-          <div className="ad-scroll" tabIndex={0}><table className="ad-table"><thead><tr><th>Report</th><th>State</th><th>Last</th><th>Detail</th></tr></thead>
+          <div className="adm-scroll" tabIndex={0}><table className="adm-table"><thead><tr><th>Report</th><th>State</th><th>Last</th><th>Detail</th></tr></thead>
             <tbody>{d.heartbeats.map((h) => <tr key={h.name}><td data-l="Report">{NAME[h.name] ?? h.name}</td><td data-l="State"><Badge s={h.ok ? "ok" : "failed"} /></td><td data-l="Last">{when(h.at)}</td>
               <td data-l="Detail">{Object.entries(h.detail).map(([k, v]) => `${k.replace(/_/g, " ")}: ${String(v)}`).join(", ")}</td></tr>)}</tbody></table></div>
         )}
       </Card>
       <Card title="Usage by day">
         {d.usage.length === 0 ? <p className="small muted">The first day is recorded tonight.</p> : (
-          <div className="ad-scroll" tabIndex={0}><table className="ad-table"><thead><tr><th>Day</th><th className="num">Orders</th><th className="num">Paid</th><th className="num">Leads</th><th className="num">Visitors</th><th className="num">Emails</th><th className="num">Texts</th><th className="num">Database</th></tr></thead>
+          <div className="adm-scroll" tabIndex={0}><table className="adm-table"><thead><tr><th>Day</th><th className="num">Orders</th><th className="num">Paid</th><th className="num">Leads</th><th className="num">Visitors</th><th className="num">Emails</th><th className="num">Texts</th><th className="num">Database</th></tr></thead>
             <tbody>{d.usage.map((u) => <tr key={u.day}><td data-l="Day">{u.day}</td><td data-l="Orders" className="num">{u.orders}</td><td data-l="Paid" className="num">{cad(u.paid_cents)}</td><td data-l="Leads" className="num">{u.leads}</td><td data-l="Visitors" className="num">{u.visitors}</td><td data-l="Emails" className="num">{u.emails_sent}</td><td data-l="Texts" className="num">{u.texts_sent}</td><td data-l="Database" className="num">{mb(u.db_bytes)}</td></tr>)}</tbody></table></div>
         )}
       </Card>

@@ -11,6 +11,7 @@ import { BebasNeue_400Regular } from '@expo-google-fonts/bebas-neue/400Regular';
 import { BarlowCondensed_600SemiBold } from '@expo-google-fonts/barlow-condensed/600SemiBold';
 import { Barlow_400Regular } from '@expo-google-fonts/barlow/400Regular';
 import { Barlow_600SemiBold } from '@expo-google-fonts/barlow/600SemiBold';
+import { ScreenGuard } from '@almash/kit/native-app/problem';
 import { linkToken } from './src/api';
 import { ThemeProvider, useTheme } from './src/ui';
 import { font } from './src/theme';
@@ -132,7 +133,7 @@ function Root() {
     <NavContext.Provider value={{ go, back }}>
       <SignInProblem.Provider value={problem}>
         <NavigationContainer ref={ref} onReady={() => { const a = waiting.current; waiting.current = null; if (a) go(a); }} theme={{ ...base, colors: { ...base.colors, primary: c.accent, background: c.bg, card: c.card, text: c.text, border: c.line } }}>
-          <S.Navigator screenOptions={{ headerShown: false }}>
+          <S.Navigator screenOptions={{ headerShown: false }} screenLayout={({ children }) => <ScreenGuard>{children}</ScreenGuard>}>
             <S.Screen name="Main">{() => <Main at={at} setAt={setAt} roles={roles} />}</S.Screen>
             <S.Screen name="Route">{({ route }) => <RoutePage address={route.params.address} back={back} />}</S.Screen>
           </S.Navigator>
@@ -144,5 +145,5 @@ function Root() {
 }
 
 export default function App() {
-  return <SafeAreaProvider><ThemeProvider><StatusBar style="light" /><Root /></ThemeProvider></SafeAreaProvider>;
+  return <SafeAreaProvider><ThemeProvider><StatusBar style="light" /><ScreenGuard><Root /></ScreenGuard></ThemeProvider></SafeAreaProvider>;
 }

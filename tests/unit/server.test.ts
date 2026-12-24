@@ -15,7 +15,7 @@ describe("pricing settings", () => {
   test("the seeded setting equals the engine's defaults (prices customers see today do not change)", () => {
     const sql = readFileSync(new URL("../../db/migrations/0006_settings.sql", import.meta.url), "utf8");
     const seed = JSON.parse(/\('pricing', \$json\$(.*?)\$json\$/s.exec(sql)![1]!) as Record<string, unknown>;
-    delete seed.QTY_TIER_BOUNDARIES; // taken out by 0100
+    delete seed.QTY_TIER_BOUNDARIES; // taken out by 0101
     for (const [k, v] of Object.entries(seed)) expect((matrices as Record<string, unknown>)[k], k).toEqual(v);
   });
   test("a changed setting changes the price, and the default restores it", () => {

@@ -2,8 +2,8 @@
 import { registerTones } from "@almash/kit/ui";
 
 registerTones({
-  in_production: "ad-b--amber", shipped: "ad-b--dark", delivered: "ad-b--light", refunded: "ad-b--grey",
-  contacted: "ad-b--amber", won: "ad-b--dark", lost: "ad-b--light", spam: "ad-b--grey",
-  imported: "ad-b--grey", declined: "ad-b--light", withdrawn: "ad-b--grey", queued: "ad-b--wait", held: "ad-b--amber", connected: "ad-b--dark", not_connected: "ad-b--wait", error: "ad-b--red", ok: "ad-b--dark", late: "ad-b--red"
+  in_production: "adm-b--amber", shipped: "adm-b--dark", delivered: "adm-b--light", refunded: "adm-b--grey",
+  contacted: "adm-b--amber", won: "adm-b--dark", lost: "adm-b--light", spam: "adm-b--grey",
+  imported: "adm-b--grey", declined: "adm-b--light", withdrawn: "adm-b--grey", queued: "adm-b--wait", held: "adm-b--amber", connected: "adm-b--dark", not_connected: "adm-b--wait", error: "adm-b--red", ok: "adm-b--dark", late: "adm-b--red"
 });
 export { Badge, Card, Kv, PageHead, Tiles } from "@almash/kit/ui";

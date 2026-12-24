@@ -1,4 +1,4 @@
--- Product search (0101): the words people type find the product, whatever its maker calls it.
+-- Product search (0102): the words people type find the product, whatever its maker calls it.
 select test.suite('product search');
 select test.ok(q || ' finds ' || n, app.product_found(n, b, t, q)) from (values
   ('hoodie', 'Core Fleece Pullover Hooded Sweatshirt', 'Port & Company', 'hoodie'), ('Hoodies', 'Core Fleece Pullover Hooded Sweatshirt', 'Port & Company', 'hoodie'),

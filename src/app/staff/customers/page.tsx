@@ -19,8 +19,8 @@ export default async function StaffCustomers({ searchParams }: { searchParams: P
         <label className="font-body text-sm w-full sm:w-auto">Search by name, email or phone<br /><input name="q" defaultValue={q} className="h-11 px-3 border border-brand-grey-dark font-body text-sm bg-white w-full sm:w-72" /></label>
         <button className="h-11 px-4 self-end border border-brand-black font-subheading font-semibold uppercase tracking-widest text-xs">Search</button>
       </form>
-      {r.rows.length === 0 ? <p className="ad-empty mb-6">{q ? "Nobody matches that search." : "No customers yet."}</p> : (
-        <div className="ad-scroll mb-6" tabIndex={0}><table className="ad-table" data-testid="customers">
+      {r.rows.length === 0 ? <p className="adm-empty mb-6">{q ? "Nobody matches that search." : "No customers yet."}</p> : (
+        <div className="adm-scroll mb-6" tabIndex={0}><table className="adm-table" data-testid="customers">
           <thead><tr><th>Name</th><th>Email</th><th>Phone</th><th className="num">Orders</th><th className="num">Paid</th><th>Last order</th><th>Since</th></tr></thead>
           <tbody>{r.rows.map((c) => (
             <tr key={c.id}><td data-l="Name"><Link href={`/staff/customers/${c.id}`} className="underline underline-offset-2 font-semibold">{c.name ?? c.email}</Link> {c.imported && <Badge s="imported">Imported</Badge>}</td><td data-l="Email">{c.email}</td><td data-l="Phone">{phoneWords(c.phone)}</td><td data-l="Orders" className="num">{c.orders}</td><td data-l="Paid" className="num">{cad(c.paid_cents)}</td>

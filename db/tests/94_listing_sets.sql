@@ -1,4 +1,4 @@
--- 0094 (REQ-024): one listing per print service, for print shops and for customers, each with its own tracked link and no claim the site does not make.
+-- 0095 (REQ-024): one listing per print service, for print shops and for customers, each with its own tracked link and no claim the site does not make.
 select test.suite('listing sets');
 select test.mk_staff('ls_s', 'sales'); select test.mk_staff('ls_f', 'finance');
 create function pg_temp.l(p_who text, p jsonb) returns jsonb language sql as $$ select app.door(test.id('staff:' || p_who), 'aal2', 'staff_do', 'listing_act', p) $$;

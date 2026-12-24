@@ -30,7 +30,7 @@ export default async function ShopLayout({ children }: { children: React.ReactNo
           <form action="/api/account/signout" method="post" className="ml-auto flex items-center gap-3 font-body text-sm"><span>{me.email}</span><button className="underline py-2">Sign out</button></form>
         </div>
       </header>
-      <main className="ad zil-portal max-w-6xl mx-auto px-4 py-8">{path === "/shop" && <AccountChecks only="shop" />}{children}</main>
+      <main className="adm zil-portal max-w-6xl mx-auto px-4 py-8">{path === "/shop" && <AccountChecks only="shop" />}{children}</main>
       <AccountTerms />
     </div>
   );

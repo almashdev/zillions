@@ -1,4 +1,4 @@
--- 0095: an unpaid order tells its buyer how to pay, and the order page shows the whole way from order to door.
+-- 0096: an unpaid order tells its buyer how to pay, and the order page shows the whole way from order to door.
 -- While cards are off a buyer pays by Interac e-Transfer, but the steps never showed: app.order_invoice_by_token answered
 -- nothing for an unpaid order, and the page (site and app) read the steps from it. An unpaid order now has its invoice (with the
 -- balance owing), the steps go to the buyer by email at once, one reminder follows, the buyer can say the e-Transfer was sent
@@ -200,4 +200,4 @@ begin
   end loop;
 end $$;
 
-update app.schema_marker set version = 95, applied_at = now();
+update app.schema_marker set version = 96, applied_at = now();

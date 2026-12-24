@@ -33,7 +33,7 @@ export default async function Listings({ searchParams }: { searchParams: Promise
         </Act>
       </section>
       <nav aria-label="Listing status" className="flex flex-wrap gap-2 mb-4 font-subheading text-xs uppercase tracking-widest">{SHOW.map(([k, t]) => <Link key={k} href={k ? `/staff/listings?show=${k}` : "/staff/listings"} aria-current={k === show ? "page" : undefined} className={`px-3 py-2 border ${k === show ? "bg-brand-black text-white border-brand-black" : "bg-white border-brand-grey-dark hover:border-brand-red"}`}>{t} ({v.rows.filter((l) => l.status === (k || "draft")).length})</Link>)}</nav>
-      {rows.length === 0 ? <p className="ad-empty">{show ? "None here yet." : "Nothing to post. Write a set above."}</p> : (
+      {rows.length === 0 ? <p className="adm-empty">{show ? "None here yet." : "Nothing to post. Write a set above."}</p> : (
         <ul className="flex flex-col gap-4" data-testid="listings">
           {rows.map((l) => (
             <li key={l.id} className="bg-white border border-brand-grey-dark p-4 font-body min-w-0">

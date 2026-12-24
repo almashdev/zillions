@@ -106,7 +106,7 @@ Each item: ID (REQ-###), Status, Proof, Test, Asked, Owner (his words, or record
 
 ### REQ-008 Shared staff tools from CarmaCars: central inbox, hottest leads first, PDF signing, tips, call helper
 - Status: partly done
-- Proof: hottest leads first with the reason, call helper (scripts, notes, call log, follow-up day), live chat, texts with saved replies and prize game are here (migration 0093, src/app/staff/leads, src/features/staff/CallHelper.tsx); PDF signing is here for company documents, proofs and agreements. The central inbox and the call pop-up are in the Almash hub. Tips are not built: the owner has not said what a tip on a merch order is.
+- Proof: hottest leads first with the reason, call helper (scripts, notes, call log, follow-up day), live chat, texts with saved replies and prize game are here (migration 0094, src/app/staff/leads, src/features/staff/CallHelper.tsx); PDF signing is here for company documents, proofs and agreements. The central inbox and the call pop-up are in the Almash hub. Tips are not built: the owner has not said what a tip on a merch order is.
 - Test: db/tests/93_staff_desk.sql, tests/unit/staff-desk.test.ts
 - Asked: Nov 15, Nov 24, Nov 30, Dec 1
 - Owner: "Same inbox in every Almash build." (Dec 1) / leads hottest first, "Same for every Almash build." (Nov 30) / PDF filler and signing, "Same tool in every Almash build." (Nov 30) / tips "on CarmaCars and across all Almash builds" (Nov 15)
@@ -180,7 +180,7 @@ Each item: ID (REQ-###), Status, Proof, Test, Asked, Owner (his words, or record
 
 ### REQ-014 White-label resellers and print shops
 - Status: done
-- Proof: stores on a free name with the same catalogue (migrations of R4), own-domain plan, print shop and supplier sign-in, blanks to the shop, statements. Zillions discount codes are refused in a store since 0099
+- Proof: stores on a free name with the same catalogue (migrations of R4), own-domain plan, print shop and supplier sign-in, blanks to the shop, statements. Zillions discount codes are refused in a store since 0100
 - Test: db/tests/14_fulfilment.sql, 15_white_label.sql, 17_statements_partners.sql, 18_store_domain_plan.sql
 - Asked: Oct to Nov 15
 - Owner: resellers get (brand).zillions.ca free with the same inventory and pricing as Zillions; paying a flat monthly fee upgrades it / Zillions does nothing in house: blanks providers ship blanks to print shops, which ship directly to customers; print shops should be able to get a white-labelled version of the site
@@ -211,7 +211,7 @@ Each item: ID (REQ-###), Status, Proof, Test, Asked, Owner (his words, or record
 
 ### REQ-017 Guide, academy and investor deck per business
 - Status: done
-- Proof: staff, Admin, print shop and customer guides (docs/guides/src), nine academy sections (docs/academy/sections) and the investor deck (src/content/deck.ts), made to match the portal again on 2026-12-24 (migration 0102)
+- Proof: staff, Admin, print shop and customer guides (docs/guides/src), nine academy sections (docs/academy/sections) and the investor deck (src/content/deck.ts), made to match the portal again on 2026-12-24 (migration 0103)
 - Test: npm run learn:check
 - Asked: Nov 14 (recorded Dec 4 from the chat audit)
 - Owner: "Make an academy and guide and investor deck for each of those businesses"
@@ -274,7 +274,7 @@ Each item: ID (REQ-###), Status, Proof, Test, Asked, Owner (his words, or record
 
 ### REQ-024 Ads and listings for print shops and customers
 - Status: listings done, paid ads not built
-- Proof: one ready-to-post listing per print service for an area, for print shops and for customers, each with a tracked link (migration 0094, src/app/staff/listings). A person posts them. Paid ads need an ad account and a budget from the owner.
+- Proof: one ready-to-post listing per print service for an area, for print shops and for customers, each with a tracked link (migration 0095, src/app/staff/listings). A person posts them. Paid ads need an ad account and a budget from the owner.
 - Test: db/tests/94_listing_sets.sql
 - Asked: Nov 17 (recorded Dec 4 from the chat audit)
 - Owner: "Cleanguys and zillions need ads and marketplace listings for finding contractors for each of their services as well as for finding customers for each of their services."
@@ -398,7 +398,7 @@ REQ-028 addendum, Dec 5 15:49 and 15:49 Toronto. Owner: "How is it that few when
 
 ### REQ-035 Zillions finished: website, portals and app, tested on every screen
 - Status: in progress
-- Proof: release 1 (migrations 0093 to 0102): how to pay by e-Transfer shows and can be recorded, order timeline, size lists, shared carts, staff desks, price tools, app screens. docs/security/audit-2026-12.md
+- Proof: release 1 (migrations 0094 to 0103): how to pay by e-Transfer shows and can be recorded, order timeline, size lists, shared carts, staff desks, price tools, app screens. docs/security/audit-2026-12.md
 - Test: db/tests/50 to 52, 93, 94, 97, 98, 99_product_search; tests/e2e; scripts/e2e.sh runs the overflow, overlap and width checks
 - Asked: Dec 24 2026 (owner)
 - Owner: "Brainstorm as many things that would make any of the builds better, and do very thorough testing on every single build, and then implement it. And do all of the ideas that I've previously noted, implement them all right now." / "It should be the best version of itself, not just an MVP, and they should all be 100% tested, pen tested as well, and very thoroughly audited in terms of every single button, click, everything working, no text overlapping, just looking like they're 100% complete, and everything functioning."

@@ -1,4 +1,4 @@
--- 0097: a cart by link: kept to open on another device, or sent to the person who approves the spending. That person sees the items with
+-- 0098: a cart by link: kept to open on another device, or sent to the person who approves the spending. That person sees the items with
 -- today's prices, approves or asks for a change with a name and a note, and can put the cart in their own browser and
 -- pay. The maker gets the answer by email. Prices are never stored: the cart is priced again on every view. Links are deleted 90 days after the last change.
 -- New table: row-level security on, no policy, no grant.
@@ -95,4 +95,4 @@ begin
   end loop;
 end $$;
 
-update app.schema_marker set version = 97, applied_at = now();
+update app.schema_marker set version = 98, applied_at = now();

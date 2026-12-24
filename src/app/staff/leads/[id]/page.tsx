@@ -11,6 +11,9 @@ import { CallHelper } from "@/features/staff/CallHelper";
 import { askedRows, KIND, phoneWords, type Lead, type Replies } from "@/features/staff/leads";
 import { HEAT_WORD } from "@/features/staff/today";
 import { CallButton } from "@/features/staff/CallButton";
+import { LeadEmailBox } from "@almash/kit/ui/lead-email-box";
+import "@almash/kit/ui/lead-email.css";
+import { emailLead } from "@/server/staff-actions";
 
 export const metadata = { title: "Lead" };
 const input = "h-11 px-3 border border-brand-grey-dark font-body text-sm bg-white";
@@ -77,6 +80,7 @@ export default async function StaffLead({ params }: { params: Promise<{ id: stri
             {mayQuote && !openQuote && l.email && <Link data-bm="sm" href={`/staff/quotes/new?lead=${l.id}`} className="inline-flex items-center h-11 px-4 bg-brand-red text-white font-subheading font-semibold uppercase tracking-widest text-xs">Make a quote</Link>}
             {mayQuote && !l.email && <p className="font-body text-sm">Add an email address to send a quote.</p>}
           </section>
+          {l.email && mayQuote && <section className="bg-white border border-brand-grey-dark p-5"><h2 className="text-xl mb-3">Email</h2><LeadEmailBox to={l.email} send={emailLead.bind(null, l.id)} signature={staff.name.split(" ")[0]} /></section>}
           <TextBox staff={staff} kind="lead" id={l.id} hasPhone={!!l.phone} name={l.name} replies={replies} />
         </aside>
       </div>

@@ -1,6 +1,7 @@
 "use client";
 
 import { AppleRelayNote } from "@almash/kit/forms/relay-note"
+import { useKept } from "@almash/kit/forms/keep"
 import { useState } from "react";
 import { StorefrontLayout } from "@/features/layout/StorefrontLayout";
 import { sendLead, Problems, type LeadResult } from "@/features/forms/lead";
@@ -12,14 +13,14 @@ export default function ContactPage() {
   const [submitting, setSubmitting] = useState(false);
   const [submitted, setSubmitted] = useState(false);
   const [result, setResult] = useState<LeadResult | null>(null);
-  const [form, setForm] = useState({ name: "", email: "", phone: "", message: "" });
+  const [form, setForm, forget] = useKept("contact", { name: "", email: "", phone: "", message: "" });
 
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
     setSubmitting(true);
     const r = await sendLead({ kind: "contact", ...form });
     setResult(r);
-    if (r.ok) setSubmitted(true);
+    if (r.ok) { forget(); setSubmitted(true); }
     setSubmitting(false);
   };
 

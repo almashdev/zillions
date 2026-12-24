@@ -1,6 +1,7 @@
 "use client";
 
 import { AppleRelayNote } from "@almash/kit/forms/relay-note"
+import { useKept } from "@almash/kit/forms/keep"
 import { useState } from "react";
 import { sendLead, Problems, type LeadResult } from "@/features/forms/lead";
 
@@ -8,7 +9,7 @@ const input = "w-full h-11 px-3 border border-brand-grey-dark font-body text-bas
 
 /** The partner application: a lead for Finance. A refusal lists what is missing beside Send and keeps what was typed. */
 export function PartnerApply() {
-  const [f, setF] = useState({ name: "", email: "", phone: "", organisation: "", audience: "", website: "" });
+  const [f, setF, forget] = useKept("partner", { name: "", email: "", phone: "", organisation: "", audience: "", website: "" }, ["website"]);
   const [result, setResult] = useState<LeadResult | null>(null);
   const [sending, setSending] = useState(false);
   const set = (k: keyof typeof f) => (e: React.ChangeEvent<HTMLInputElement | HTMLTextAreaElement>) => setF({ ...f, [k]: e.target.value });
@@ -16,7 +17,9 @@ export function PartnerApply() {
   return (
     <form className="grid grid-cols-1 sm:grid-cols-2 gap-4 not-prose" onSubmit={async (e) => {
       e.preventDefault(); setSending(true);
-      setResult(await sendLead({ kind: "partner", name: f.name, email: f.email, phone: f.phone, website: f.website, message: f.audience, detail: { organisation: f.organisation, audience: f.audience } }));
+      const r = await sendLead({ kind: "partner", name: f.name, email: f.email, phone: f.phone, website: f.website, message: f.audience, detail: { organisation: f.organisation, audience: f.audience } });
+      if (r.ok) forget();
+      setResult(r);
       setSending(false);
     }}>
       <label className="font-body text-sm">Your name<input value={f.name} onChange={set("name")} autoComplete="name" className={input} /></label>

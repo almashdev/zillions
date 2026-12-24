@@ -48,7 +48,7 @@ export default async function StaffLayout({ children }: { children: React.ReactN
           </div>
         </div>
       </header>
-      <main className="ad zil-portal max-w-7xl mx-auto px-4 py-8">{children}</main>
+      <main className="adm zil-portal max-w-7xl mx-auto px-4 py-8">{children}</main>
       <TermsPopup terms={terms} />
       <VoiceEnhancer buttonClass="underline py-2" />
     </div>

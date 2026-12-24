@@ -1,4 +1,4 @@
--- 0094 Listing sets (REQ-024): for an area and a marketplace, one listing per service (screen printing, embroidery, DTF, DTG), for finding
+-- 0095 Listing sets (REQ-024): for an area and a marketplace, one listing per service (screen printing, embroidery, DTF, DTG), for finding
 -- print shops and for finding customers, each with its own tracked link. The words say only what the site does. Test: db/tests/94_listing_sets.sql.
 create function pg_temp.patch_fn(p_sig regprocedure, p_old text, p_new text) returns void language plpgsql as $$
 declare d text := pg_get_functiondef(p_sig);
@@ -53,4 +53,4 @@ select pg_temp.patch_fn('app.door(uuid,text,text,text,jsonb)'::regprocedure, 'wh
 select pg_temp.patch_fn('app.door(uuid,text,text,text,jsonb)'::regprocedure, 'when ''staff_read:social'' then return', 'when ''staff_read:social'' then perform app.sales_only(''The content calendar is''); return');
 select pg_temp.patch_fn('app.door(uuid,text,text,text,jsonb)'::regprocedure, 'when ''staff_do:social_act'' then return', 'when ''staff_do:social_act'' then perform app.sales_only(''The content calendar is''); return');
 revoke all on function app.sales_only(text), app.listing_words(text, text, text, text) from public, anon, authenticated, service_role;
-update app.schema_marker set version = 94, applied_at = now();
+update app.schema_marker set version = 95, applied_at = now();

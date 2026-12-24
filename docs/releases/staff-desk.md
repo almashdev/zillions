@@ -1,6 +1,6 @@
 # The staff desk
 
-Built 2026-12-24. Checked locally (no CI run and no deploy). Schema marker `0095`. Change records: `docs/changes/2026-12-24-0093_staff_desk.md`, `docs/changes/2026-12-24-0094_listing_sets.md`, `docs/changes/2026-12-24-0095_learn_content.md`.
+Built 2026-12-24. Checked locally (no CI run and no deploy). Schema marker `0096`. Change records: `docs/changes/2026-12-24-0093_staff_desk.md`, `docs/changes/2026-12-24-0094_listing_sets.md`, `docs/changes/2026-12-24-0095_learn_content.md`.
 
 ## For staff
 - **Today** counts what waits, lists each person's To-dos and shows the hottest leads with the reason.

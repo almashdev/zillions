@@ -1,4 +1,4 @@
--- 0098: money that reaches an order always lands somewhere a person sees.
+-- 0099: money that reaches an order always lands somewhere a person sees.
 --   1. Finance records an Interac e-Transfer on an order (all of it, or part by part) and a refund sent by e-Transfer.
 --      Before, cards off meant the order waited for ever: nothing in the portal could mark it paid.
 --   2. The order page can read how to pay an unpaid order (order_invoice_by_token only answers for a paid one).
@@ -332,4 +332,4 @@ do $$ declare f text; begin
 end $$;
 grant execute on function app.order_pay_facts(text), app.order_card(uuid), app.card_forms_due(uuid, integer), app.card_form_closed(text) to service_role;
 
-update app.schema_marker set version = 98, applied_at = now();
+update app.schema_marker set version = 99, applied_at = now();

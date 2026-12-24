@@ -1,6 +1,7 @@
 import 'server-only';
-import { airwallexAdapter, airwallexApi, cardSetupFromEnv, type AirwallexAdapter, type CardSetup, type Intent } from '@almash/kit/payments';
-import { call } from './db';
+import { airwallexAdapter, airwallexApi, cardRefusedAlert, cardSetupFromEnv, type AirwallexAdapter, type CardSetup, type Intent } from '@almash/kit/payments';
+import { call, type JsonArg } from './db';
+import type { AppFunction } from '@/lib/db/types';
 import { env } from './env';
 import type { Order } from '@/types/database';
 
@@ -14,7 +15,9 @@ const g = globalThis as unknown as { __zilAwx?: CardSetup };
 function setup(): CardSetup {
   g.__zilAwx ??= cardSetupFromEnv({ PAYMENTS_PROVIDER: env.paymentsProvider, AIRWALLEX_CLIENT_ID: process.env.AIRWALLEX_CLIENT_ID, AIRWALLEX_API_KEY: process.env.AIRWALLEX_API_KEY,
     AIRWALLEX_WEBHOOK_SECRET: process.env.AIRWALLEX_WEBHOOK_SECRET, AIRWALLEX_ENV: process.env.AIRWALLEX_ENV, ALMASH_ENV: process.env.APP_ENV === 'production' ? 'production' : process.env.APP_ENV },
-  (c) => airwallexAdapter(airwallexApi(c), { env: c.env, descriptor: 'ZILLIONS', brand: 'Zillions', customerPrefix: 'ZL' }));
+  (c) => airwallexAdapter(airwallexApi(c), { env: c.env, descriptor: 'ZILLIONS', brand: 'Zillions', customerPrefix: 'ZL',
+    // a payment that will not open is told to the Admins and Finance (app.card_payment_refused, 0093); the To do closes when the order is paid or ends
+    onRefused: cardRefusedAlert(() => ({ rpc: (fn, a) => call(fn as AppFunction, a!.p as JsonArg) }), { url: () => '/staff/orders' }) }));
   return g.__zilAwx;
 }
 /** The Airwallex adapter, only when Airwallex is the card processor with its keys (else null: cards off). */

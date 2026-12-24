@@ -9,7 +9,7 @@ export function Pick({ id, label }: { id: string; label: string }) {
 }
 const boxes = () => [...document.querySelectorAll<HTMLInputElement>("input[data-pick]")];
 
-/** One step for several rows (0093): shows once a row is ticked. The database checks each row on its own and says which were refused. */
+/** One step for several rows (0094): shows once a row is ticked. The database checks each row on its own and says which were refused. */
 export function BulkBar({ action, noun, options }: { action: string; noun: [one: string, many: string]; options: Array<{ label: string; fields: Record<string, string>; ask?: string }> }) {
   const [n, setN] = useState(0);
   const [said, setSaid] = useState<{ ok: boolean; message: string } | null>(null);
