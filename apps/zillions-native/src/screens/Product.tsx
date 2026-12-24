@@ -97,6 +97,8 @@ function Designer({ full, fontsReady }: { full: ProductFull; fontsReady: boolean
   const sizeFor = effectiveSize(f.printSize, sizeArea);
   useEffect(() => { if (sizeFor !== f.printSize) setF((x) => ({ ...x, printSize: sizeFor })); }, [sizeFor, f.printSize]);
 
+  const ink = inkOn(variant?.hex);
+  useEffect(() => setLayers((ls) => (ls.some((l) => l.auto && l.color !== ink) ? ls.map((l) => (l.auto ? { ...l, color: ink } : l)) : ls)), [ink]);   // black on white turns white on black
   const change = useCallback((lid_: string, patch: Partial<Layer>) => setLayers((ls) => ls.map((l) => (l.id === lid_ ? { ...l, ...patch } : l))), []);
   const start = () => fits(product.product_type, side);
   const add = (l: Omit<Layer, 'id' | 'side' | 'x' | 'y' | 'scale' | 'rot'> & { scale?: number }) => { const n: Layer = { id: lid(), side, ...start(), scale: 1, ...l }; setLayers((ls) => [...ls, n]); setSel(n.id); return n.id; };
@@ -175,17 +177,17 @@ function Designer({ full, fontsReady }: { full: ProductFull; fontsReady: boolean
         <Card>
           <H2>Text</H2>
           <Button kind="quiet" title={`Font: ${text.font}`} onPress={() => setFonts(true)} />
-          <Palette label="Text color" value={textColor} onPick={(h) => { setText((t) => ({ ...t, color: h })); if (selected?.kind === 'text') change(selected.id, { color: h }); }} />
-          <Button title="Add text" onPress={() => { add({ kind: 'text', text: 'Your Text Here', font: text.font, color: textColor, scale: fits(product.product_type, side, 'Your Text Here').scale }); }} />
+          <Palette label="Text color" value={textColor} onPick={(h) => { setText((t) => ({ ...t, color: h })); if (selected?.kind === 'text') change(selected.id, { color: h, auto: false }); }} />
+          <Button title="Add text" onPress={() => { add({ kind: 'text', text: 'Your Text Here', font: text.font, color: textColor, auto: !text.color, scale: fits(product.product_type, side, 'Your Text Here').scale }); }} />
           {!fontsReady ? <P quiet>Loading fonts.</P> : null}
         </Card>
 
         <Card>
           <H2>Clipart</H2>
-          <Palette label="Clipart color" value={clipColor} onPick={(h) => { setClipColor(h); if (selected?.kind === 'clip') change(selected.id, { color: h }); }} />
+          <Palette label="Clipart color" value={clipColor} onPick={(h) => { setClipColor(h); if (selected?.kind === 'clip') change(selected.id, { color: h, auto: false }); }} />
           <View style={{ flexDirection: 'row', flexWrap: 'wrap' }}>
             {full.clipart.map((cl) => (
-              <Pressy key={cl.id} label={`Add ${cl.label}`} onPress={() => { add({ kind: 'clip', path: cl.path, line: cl.line, color: clipColor }); }}>
+              <Pressy key={cl.id} label={`Add ${cl.label}`} onPress={() => { add({ kind: 'clip', path: cl.path, line: cl.line, color: clipColor, auto: !clipPick }); }}>
                 <View style={{ width: 52, height: 52, alignItems: 'center', justifyContent: 'center' }}><Svg width={28} height={28} viewBox="-1 -1 26 26"><Clip path={cl.path} line={cl.line} color={c.text} /></Svg></View>
               </Pressy>
             ))}

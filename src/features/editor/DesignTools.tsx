@@ -55,7 +55,7 @@ export function DesignTools({ designer, ink }: DesignToolsProps) {
         </div>
 
         <button type="button" data-bm="sm"
-          onClick={() => { void addText(next.text.trim() || "Your Text Here", font, next.colour ?? ink); setNext((n) => ({ ...n, text: "" })); }}
+          onClick={() => { void addText(next.text.trim() || "Your Text Here", font, next.colour); setNext((n) => ({ ...n, text: "" })); }}
           className="flex min-h-11 items-center justify-center gap-2 w-full px-4 bg-brand-black text-white font-subheading text-xs font-semibold uppercase tracking-wide hover:bg-brand-red transition-colors">
           <Type className="w-4 h-4" aria-hidden />
           {onText ? "Add more text" : "Add Text"}
@@ -70,7 +70,7 @@ export function DesignTools({ designer, ink }: DesignToolsProps) {
         </div>
         <div className="grid max-h-60 grid-cols-6 gap-1.5 overflow-y-auto sm:grid-cols-8">
           {CLIPART.map((clip) => (
-            <button key={clip.id} type="button" title={clip.label} aria-label={`Add ${clip.label}`} onClick={() => void addClip(clip, next.clip ?? ink)}
+            <button key={clip.id} type="button" title={clip.label} aria-label={`Add ${clip.label}`} onClick={() => void addClip(clip, next.clip)}
               className="flex aspect-square min-h-11 items-center justify-center border border-brand-grey-dark p-2 text-brand-black transition-colors hover:border-brand-red hover:bg-brand-grey">
               <svg viewBox="-1 -1 26 26" className="h-6 w-6" aria-hidden>
                 <path d={clip.path} {...(clip.line ? { fill: "none", stroke: "currentColor", strokeWidth: 2, strokeLinecap: "round", strokeLinejoin: "round" } : { fill: "currentColor" })} />

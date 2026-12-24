@@ -17,6 +17,7 @@ describe("the sides of a design", () => {
   it("lists the front first and prices only the sides that carry artwork", () => {
     const areas = ["left_sleeve", "back", "front"].map(area);
     expect(orderPlaces(areas).map((a) => a.location)).toEqual(["front", "back", "left_sleeve"]);
+    expect(orderPlaces(["back", "left_chest"].map(area))[0]!.location).toBe("left_chest");
     expect(placesWithArt(areas, [])).toEqual([]);
     expect(placesWithArt(areas, [{ place: "back" }, { place: "front" }, { place: "back" }])).toEqual(["front", "back"]);
   });

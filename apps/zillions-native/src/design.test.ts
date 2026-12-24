@@ -23,7 +23,7 @@ test('the editor starts with 24 pieces in the second size, and a new colour keep
 
 test('the sides that carry artwork are the ones printed and priced, front first', () => {
   const areas = ['back', 'front', 'left_chest', 'left_sleeve'].map((location) => ({ location }));
-  assert.deepEqual(orderSides(areas).map((a) => a.location), ['front', 'back', 'left_chest', 'left_sleeve']);
+  assert.deepEqual(orderSides(areas).map((a) => a.location), ['front', 'left_chest', 'back', 'left_sleeve']);
   assert.deepEqual(sidesWithArt(areas, []), []);
   assert.deepEqual(sidesWithArt(areas, [{ side: 'back' }]), ['back']);
   assert.deepEqual(sidesWithArt(areas, [{ side: 'left_sleeve' }, { side: 'back' }, { side: 'back' }]), ['back', 'left_sleeve']);

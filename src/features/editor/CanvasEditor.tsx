@@ -45,9 +45,10 @@ interface CanvasEditorProps {
 
 export function CanvasEditor({ product, printAreas, tenantPricing, start }: CanvasEditorProps) {
   const areas = useMemo(() => orderPlaces(printAreas), [printAreas]);
-  const [holder, designer] = useDesigner(product.product_type, areas[0]?.location ?? "front");
-  const { place: activeSide, art } = designer;
   const [selectedColor, setSelectedColor] = useState((product.variants.find((v) => v.color === start?.color) ?? product.variants[0])?.color ?? "");
+  const variant = product.variants.find((v) => v.color === selectedColor), hex = variant?.color_hex ?? "#F2F2F2";
+  const [holder, designer] = useDesigner(product.product_type, areas[0]?.location ?? "front", inkOn(hex));
+  const { place: activeSide, art } = designer;
 
   // Per-size quantity breakdown, total drives pricing
   const initBreakdown = () => {
@@ -93,7 +94,6 @@ export function CanvasEditor({ product, printAreas, tenantPricing, start }: Canv
   const notHere = areas.filter((a) => printed.includes(a.location) && !a.available_methods.includes(printMethod)).map((a) => a.label);
   // one print size a line: the widest printed side sets what is allowed
   const sizeArea = areas.filter((a) => selectedLocations.includes(a.location)).sort((a, b) => b.max_width_inches - a.max_width_inches)[0];
-  const variant = product.variants.find((v) => v.color === selectedColor), hex = variant?.color_hex ?? "#F2F2F2";
   const view = sideOf(product.product_type, activeSide), box = printBox(product.product_type, activeSide);
   const files = art.flatMap((a) => (a.place === activeSide && a.url ? [{ url: a.url, name: a.name ?? "Your file" }] : []));
   const logo = art.findLast((a) => a.kind === "image")?.picture ?? null;
