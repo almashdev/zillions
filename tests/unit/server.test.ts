@@ -84,6 +84,11 @@ describe("careers feed", () => {
     expect(roles[0]!.applyUrl).toBe("https://almash.ca/careers/apply/a");
     expect(roles[1]!.applyUrl).toBe("https://almash.ca/careers/apply?role=b&business=zillions");
   });
+  test("the app's list of every Almash role keeps the other businesses and names each one", () => {
+    const raw = { roles: [{ id: "a", title: "Role A", business: "zillions" }, { id: "b", title: "Role B", business: "another" }, { id: "c", title: "Role C", business: "another", open: false }] };
+    expect(readRoles(raw, "https://almash.ca/careers/apply", true).map((r) => [r.id, r.business])).toEqual([["a", "zillions"], ["b", "another"]]);
+    expect(readRoles(raw, "https://almash.ca/careers/apply").map((r) => r.id)).toEqual(["a"]);
+  });
   test("a feed of the wrong shape gives no roles", () => { expect(readRoles("<html>", "x")).toEqual([]); expect(readRoles(null, "x")).toEqual([]); });
 });
 

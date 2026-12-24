@@ -67,7 +67,7 @@ export function fileNameFrom(headers: Record<string, string>, fallback: string):
   const get = (k: string) => Object.entries(headers).find(([h]) => h.toLowerCase() === k)?.[1] ?? '';
   const named = /filename="?([^";]+)"?/i.exec(get('content-disposition'))?.[1];
   const type = get('content-type').split(';')[0]!.trim().toLowerCase();
-  const base = (named ?? `${fallback}${EXT[type] ? `.${EXT[type]}` : ''}`).replace(/[^\w.-]+/g, '-').replace(/^[-.]+/, '').slice(0, 80);
+  const base = (named ?? (EXT[type] && !fallback.toLowerCase().endsWith(`.${EXT[type]}`) ? `${fallback}.${EXT[type]}` : fallback)).replace(/[^\w.-]+/g, '-').replace(/^[-.]+/, '').slice(0, 80);
   return base || 'file';
 }
 

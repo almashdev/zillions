@@ -11,7 +11,7 @@ import { cad, cart, shop, siteFile, useLoad } from '../shop-session';
 import { useGo } from '../nav';
 import { Bar, Choices, Line, Loaded, Stepper, Swatch, Toggles } from '../shop-ui';
 import { Button, Card, Enter, Field, H1, H2, Note, P, Pressy, Row, Screen, Sheet, Skeleton, success, useTheme } from '../ui';
-import { radius, space, type } from '../theme';
+import { font, radius, space, type } from '../theme';
 import { sizesTotal } from '../cart';
 
 const PALETTE = ['#000000', '#FFFFFF', '#CC0000', '#E8590C', '#F2B705', '#2F9E44', '#1C7ED6', '#1B2A6B', '#7048E8', '#D6336C', '#868E96', '#5C3D2E'];
@@ -23,7 +23,7 @@ function Palette({ value, onPick, label }: { value: string; onPick: (hex: string
   const { c } = useTheme();
   return (
     <View style={{ gap: space.xs }}>
-      <Text style={{ fontSize: type.small, fontWeight: '600', color: c.text2 }}>{label}: {value.toUpperCase()}</Text>
+      <Text style={{ fontSize: type.small, fontFamily: font.bodyBold, color: c.text2 }}>{label}: {value.toUpperCase()}</Text>
       <View style={{ flexDirection: 'row', flexWrap: 'wrap' }}>{PALETTE.map((h) => <Swatch key={h} hex={h} label={`${label} ${h}`} on={h.toLowerCase() === value.toLowerCase()} onPress={() => onPick(h)} />)}</View>
     </View>
   );
@@ -179,7 +179,7 @@ function Designer({ full, fontsReady }: { full: ProductFull; fontsReady: boolean
         <H2>Design your {product.name}</H2>
 
         <View style={{ gap: space.xs }}>
-          <Text style={{ fontSize: type.small, fontWeight: '600', color: c.text2 }}>Color: <Text style={{ color: c.text }}>{f.color}</Text></Text>
+          <Text style={{ fontSize: type.small, fontFamily: font.bodyBold, color: c.text2 }}>Color: <Text style={{ color: c.text }}>{f.color}</Text></Text>
           <View style={{ flexDirection: 'row', flexWrap: 'wrap' }}>
             {product.variants.map((v) => <Swatch key={v.color} hex={v.hex} label={v.color} on={f.color === v.color} onPress={() => set({ color: v.color, sizes: carrySizes(f.sizes, v) })} />)}
           </View>
@@ -187,7 +187,7 @@ function Designer({ full, fontsReady }: { full: ProductFull; fontsReady: boolean
 
         {variant && variant.sizes.length > 0 ? (
           <View style={{ gap: space.s }}>
-            <View style={{ flexDirection: 'row', justifyContent: 'space-between' }}><Text style={{ fontSize: type.small, fontWeight: '600', color: c.text2 }}>Sizes & Quantities</Text><Text style={{ fontSize: type.small, fontWeight: '700', color: c.text }}>Total: {qty} pcs</Text></View>
+            <View style={{ flexDirection: 'row', justifyContent: 'space-between' }}><Text style={{ fontSize: type.small, fontFamily: font.bodyBold, color: c.text2 }}>Sizes & Quantities</Text><Text style={{ fontSize: type.small, fontFamily: font.bodyBold, color: c.text }}>Total: {qty} pcs</Text></View>
             {variant.sizes.map((s) => <Stepper key={s} label={s} value={f.sizes[s] ?? 0} onChange={(n) => set({ sizes: { ...f.sizes, [s]: n } })} />)}
           </View>
         ) : null}
@@ -241,7 +241,7 @@ function Designer({ full, fontsReady }: { full: ProductFull; fontsReady: boolean
                         <View style={{ width: '100%', aspectRatio: 1, backgroundColor: c.surface, alignItems: 'center', justifyContent: 'center' }}>
                           {design.layer && layers.find((l) => l.id === design.layer)?.uri ? <Image source={{ uri: layers.find((l) => l.id === design.layer)!.uri }} accessibilityLabel={`Your design on ${p.name}`} style={{ width: '55%', height: '55%' }} resizeMode="contain" /> : <Text style={{ color: c.text2 }}>{p.product_type.replace('-', ' ')}</Text>}
                         </View>
-                        <Text style={{ color: c.text, fontWeight: '600', fontSize: type.small, textAlign: 'center' }}>{p.name}</Text>
+                        <Text style={{ color: c.text, fontFamily: font.bodyBold, fontSize: type.small, textAlign: 'center' }}>{p.name}</Text>
                         <Text style={{ color: c.text2, fontSize: type.small }}>from {cad(p.base_price_cents)}</Text>
                       </View>
                     </Pressy>

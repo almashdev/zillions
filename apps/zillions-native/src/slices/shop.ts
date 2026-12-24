@@ -1,6 +1,4 @@
-import { createElement } from 'react';
 import type { Slice } from './types';
-import { Routed } from '../Routed';
 import { ShopHome } from '../screens/ShopHome';
 import { ShopJob } from '../screens/ShopJob';
 import { ShopAgreement } from '../screens/ShopAgreement';
@@ -32,11 +30,11 @@ export const shopSlice: Slice = {
   portals: [{
     id: 'shop-portal', label: 'Print shop', role: 'shop',
     tabs: [
-      { id: 'jobs', label: 'Jobs', render: () => createElement(Routed, { address: '/shop' }) },
-      { id: 'pay', label: 'Payments', render: () => createElement(Routed, { address: '/shop/payouts' }) },
-      { id: 'statements', label: 'Statements', render: () => createElement(Routed, { address: '/shop/statements' }) },
-      { id: 'store', label: 'Store', render: () => createElement(Routed, { address: '/shop/store' }) },
-      { id: 'profile', label: 'Profile', render: () => createElement(Routed, { address: '/shop/profile' }) }
+      { id: 'jobs', label: 'Jobs', address: '/shop' },
+      { id: 'pay', label: 'Payments', address: '/shop/payouts' },
+      { id: 'statements', label: 'Statements', address: '/shop/statements' },
+      { id: 'store', label: 'Store', address: '/shop/store' },
+      { id: 'profile', label: 'Profile', address: '/shop/profile' }
     ]
   }]
 };

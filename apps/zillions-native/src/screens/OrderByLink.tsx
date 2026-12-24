@@ -2,11 +2,12 @@ import { useEffect, useState } from 'react';
 import { Text, View } from 'react-native';
 import { payByCard } from '../pay';
 import type { OrderPage } from '../shop-api';
-import { cad, cart, day, openFile, shop, useLoad } from '../shop-session';
+import { cad, cart, day, shop, siteFile, useLoad } from '../shop-session';
+import { openFile } from '../portal-session';
 import { useGo } from '../nav';
 import { Line, Loaded } from '../shop-ui';
-import { Button, Card, H1, H2, Note, P, Row, Screen, success, useTheme } from '../ui';
-import { space, type } from '../theme';
+import { Button, Card, H1, H2, Kicker, Note, P, Row, Screen, success, useTheme } from '../ui';
+import { font, space, type } from '../theme';
 
 const STATUS_LABEL: Record<string, string> = { new: 'Waiting for payment', paid: 'Paid', in_production: 'In production', shipped: 'Shipped', delivered: 'Delivered', cancelled: 'Cancelled', refunded: 'Refunded' };
 const STEPS = ['paid', 'in_production', 'shipped', 'delivered'];
@@ -70,6 +71,8 @@ export function OrderByLink({ token }: { token: string }) {
   const { c } = useTheme(); const go = useGo();
   const { data: p, err, busy, reload } = useLoad(() => shop.order(token), [token]);
   const [off, setOff] = useState(false); const [asking, setAsking] = useState<number | null>(null); const [pmsg, setPmsg] = useState<string | null>(null);
+  const [file, setFile] = useState<string | null>(null);
+  const open = async (path: string, name: string) => { setFile(await openFile({ url: siteFile(path)! }, name)); };
   useEffect(() => { if (p?.paid) cart.clear(); }, [p?.paid]);
   return (
     <Loaded busy={busy} err={err} hasData={!!p} retry={reload}>
@@ -77,22 +80,22 @@ export function OrderByLink({ token }: { token: string }) {
         const o = p.order; const at = STEPS.indexOf(o.status);
         const lead = o.status === 'new' ? (p.mode === 'etransfer' ? 'Your order is saved and waits for your e-Transfer.' : p.mode === 'card' ? 'Your order is saved. Pay by card below to start it.' : 'We are waiting for your payment to finish. This page updates when it does.') : p.paid ? 'Thank you. Your receipt is on its way to your email.' : 'This order was cancelled.';
         return (
-          <Screen>
-            <P quiet>{STATUS_LABEL[o.status] ?? o.status}</P>
+          <Screen onRefresh={reload}>
+            <Kicker>{STATUS_LABEL[o.status] ?? o.status}</Kicker>
             <H1>Order {o.number}</H1>
             <Note kind={p.paid ? 'ok' : o.status === 'new' ? 'warn' : 'bad'}>{lead}</Note>
             <Pay t={token} p={p} reload={reload} fallback={() => setOff(true)} />
             {(p.mode === 'etransfer' || off) && p.etransfer ? <ETransfer e={p.etransfer} /> : null}
             {at >= 0 ? (
               <View accessibilityLabel="Order progress" style={{ flexDirection: 'row', gap: space.s }}>
-                {STEPS.map((s, i) => <View key={s} accessibilityState={{ selected: i === at }} style={{ flex: 1, borderTopWidth: 4, borderTopColor: i <= at ? c.accent : c.line, paddingTop: space.xs }}><Text style={{ fontSize: 11, color: i <= at ? c.text : c.text2 }}>{STATUS_LABEL[s]}</Text></View>)}
+                {STEPS.map((s, i) => <View key={s} accessibilityState={{ selected: i === at }} style={{ flex: 1, borderTopWidth: 4, borderTopColor: i <= at ? c.accent : c.line, paddingTop: space.xs }}><Text style={{ fontSize: type.tiny, fontFamily: font.sub, color: i <= at ? c.text : c.text2 }}>{STATUS_LABEL[s]}</Text></View>)}
               </View>
             ) : null}
             <Card>
               {o.items.map((i) => (
                 <View key={i.id} style={{ gap: 2 }}>
                   <Line strong label={i.product_name} value={cad(i.line_total_cents)} />
-                  <Text style={{ color: c.text2, fontSize: type.small }}>{i.color}, {i.print_method.replace('_', ' ')}, {i.locations.map((l) => l.replace('_', ' ')).join(', ')}{'\n'}{Object.entries(i.sizes).map(([s, n]) => `${s} x ${n}`).join(', ')} ({i.quantity} pieces)</Text>
+                  <Text style={{ color: c.text2, fontSize: type.small, lineHeight: 20, fontFamily: font.body }}>{i.color}, {i.print_method.replace('_', ' ')}, {i.locations.map((l) => l.replace('_', ' ')).join(', ')}{'\n'}{Object.entries(i.sizes).map(([s, n]) => `${s} x ${n}`).join(', ')} ({i.quantity} pieces)</Text>
                 </View>
               ))}
             </Card>
@@ -110,7 +113,8 @@ export function OrderByLink({ token }: { token: string }) {
               <H2>Delivery</H2>
               <P>{o.expected_to ? `Expected ${day(o.expected_from)} to ${day(o.expected_to)}` : 'We will email you the delivery date.'}{o.tracking ? `\nTracking: ${o.tracking}` : ''}</P>
             </Card>
-            {p.paid ? <Button kind="quiet" title="Download your invoice (PDF)" onPress={() => openFile(`/order/${token}/invoice`)} /> : null}
+            {file ? <Note kind="bad">{file}</Note> : null}
+            {p.paid ? <Button kind="quiet" title="Download your invoice (PDF)" onPress={() => open(`/order/${token}/invoice`, `invoice-${o.number}`)} /> : null}
             {p.proofs.length > 0 ? (
               <>
                 <H2>Artwork proofs</H2>
@@ -120,8 +124,8 @@ export function OrderByLink({ token }: { token: string }) {
                     <P>Proof {pr.version}: {PROOF_STATE[pr.status] ?? pr.status}{pr.decided_at ? `, ${day(pr.decided_at)}` : ''}</P>
                     {pr.note ? <P quiet>{pr.note}</P> : null}
                     {pr.changes_note ? <P quiet>Your changes: {pr.changes_note}</P> : null}
-                    <Row title={`See proof ${pr.version}`} onPress={() => openFile(`/order/${token}/files/${pr.document_id}`)} />
-                    {pr.signed_document_id ? <Row title="Signed approval (PDF)" onPress={() => openFile(`/order/${token}/files/${pr.signed_document_id}`)} /> : null}
+                    <Row title={`See proof ${pr.version}`} onPress={() => open(`/order/${token}/files/${pr.document_id}`, `proof-${pr.version}`)} />
+                    {pr.signed_document_id ? <Row title="Signed approval (PDF)" onPress={() => open(`/order/${token}/files/${pr.signed_document_id}`, `approval-${pr.version}`)} /> : null}
                     {pr.status === 'sent' ? <Button title="Review and approve" busy={asking === pr.version} onPress={async () => { setAsking(pr.version); setPmsg(null); const r = await shop.freshProof(token); setAsking(null); if (r.ok) go(`/sign/${r.data.sign_token}`); else setPmsg(r.error); }} /> : null}
                   </Card>
                 ))}

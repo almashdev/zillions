@@ -1,8 +1,9 @@
 import { useEffect, useState } from 'react';
 import type { EstimateItem, PrintMethod, SpeedTier } from '../shop-api';
 import { cad, shop, useLoad } from '../shop-session';
+import { METHOD } from '../portal-labels';
 import { Choices, Done, Toggles, useSend } from '../shop-ui';
-import { Button, Card, Field, H1, Note, P, Screen, Skeleton } from '../ui';
+import { Button, Card, Field, H1, H2, Kicker, Note, P, Screen, Skeleton } from '../ui';
 import { APPLE_RELAY_NOTE, isAppleRelay } from '@almash/kit/forms/apple-relay';
 
 interface Item { id: string; productType: string; productStyle: string; quantity: number; method: PrintMethod; locations: string[]; colorCount: number; stitchCount: number; threadColors: number; speedTier: SpeedTier; notes: string }
@@ -46,11 +47,11 @@ export function Quote({ q_bundle }: { q_bundle?: string }) {
   if (sent) return <Done title="Quote Sent!" body="We'll follow up within 24 hours with a confirmed quote for all your items." />;
   return (
     <Screen>
-      <P quiet>No Commitment</P>
+      <Kicker>No Commitment</Kicker>
       <H1>Get a Quote</H1>
       <P quiet>Add as many products and decoration types as you need. Price updates live. Submit when ready. No account required.</P>
       <Card>
-        <P>Your Info</P>
+        <H2>Your info</H2>
         <Field label="Name *" value={contact.name} onChangeText={(v) => setContact({ ...contact, name: v })} autoComplete="name" textContentType="name" />
         <Field label="Email *" value={contact.email} onChangeText={(v) => setContact({ ...contact, email: v })} keyboardType="email-address" autoCapitalize="none" autoComplete="email" textContentType="emailAddress" />
         {isAppleRelay(contact.email) ? <Note kind="warn">{APPLE_RELAY_NOTE}</Note> : null}
@@ -58,11 +59,11 @@ export function Quote({ q_bundle }: { q_bundle?: string }) {
       </Card>
       {form.busy && !form.data ? <Skeleton rows={4} /> : form.data ? items.map((it, n) => (
         <Card key={it.id}>
-          <P>Item {n + 1}</P>
+          <H2>Item {n + 1}</H2>
           <Choices label="Product Type" options={form.data!.product_types} value={it.productType} onChange={(v) => upd(it.id, { productType: v })} />
           <Field label="Quantity" value={String(it.quantity)} onChangeText={(v) => upd(it.id, { quantity: Math.min(1_000_000, Math.max(0, parseInt(v.replace(/\D/g, ''), 10) || 0)) })} keyboardType="number-pad" />
           <Field label="Brand / Style (optional)" value={it.productStyle} onChangeText={(v) => upd(it.id, { productStyle: v })} placeholder="e.g. Gildan 18500 Heavy Blend Hoodie, Black" />
-          <Choices label="Print Method" options={METHODS.map((m) => ({ value: m, label: m.replace('_', ' ') }))} value={it.method} onChange={(m) => upd(it.id, { method: m })} />
+          <Choices label="Print Method" options={METHODS.map((m) => ({ value: m, label: METHOD[m] ?? m }))} value={it.method} onChange={(m) => upd(it.id, { method: m })} />
           <Toggles label="Print Locations" options={form.data!.locations} value={it.locations} onToggle={(l) => upd(it.id, { locations: it.locations.includes(l) ? it.locations.filter((x) => x !== l) : [...it.locations, l] })} />
           {it.method === 'screen_print' ? <Choices label={`Ink Colors: ${it.colorCount}`} options={[1, 2, 3, 4, 5, 6].map((v) => ({ value: v, label: String(v) }))} value={it.colorCount} onChange={(v) => upd(it.id, { colorCount: v })} /> : null}
           {it.method === 'embroidery' ? (
@@ -81,7 +82,7 @@ export function Quote({ q_bundle }: { q_bundle?: string }) {
       <Button kind="quiet" title="Add Another Product" onPress={() => setItems((xs) => [...xs, makeItem()])} />
       <Field label="General Notes (optional)" value={contact.notes} onChangeText={(v) => setContact({ ...contact, notes: v })} multiline placeholder="Overall artwork notes, deadline, or anything else..." style={{ minHeight: 88, textAlignVertical: 'top' }} />
       <Card>
-        <P quiet>Total Estimate ({items.length} item{items.length > 1 ? 's' : ''})</P>
+        <Kicker>Total Estimate ({items.length} item{items.length > 1 ? 's' : ''})</Kicker>
         <H1>{low > 0 ? `${cad(low)} to ${cad(high)}` : '-'}</H1>
         <P quiet>±15% of final quote</P>
         {send.msg ? <Note kind={send.msg.kind}>{send.msg.text}</Note> : null}

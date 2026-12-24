@@ -3,7 +3,7 @@ import type { Buyer, PublicQuote, Totals } from '../shop-api';
 import { cad, day, shop, useLoad } from '../shop-session';
 import { useGo } from '../nav';
 import { Choices, Line, Loaded, useSend } from '../shop-ui';
-import { Button, Card, Field, H1, H2, Note, P, Screen } from '../ui';
+import { Button, Card, Field, H1, Kicker, H2, Note, P, Screen } from '../ui';
 
 const METHOD: Record<string, string> = { screen_print: 'Screen printing', embroidery: 'Embroidery', dtf: 'DTF transfer', dtg: 'DTG print' };
 const emptyAddress: Buyer['address'] = { line1: '', line2: '', city: '', province: 'ON', postal_code: '' };
@@ -78,7 +78,7 @@ export function QuoteView({ token }: { token: string }) {
     <Loaded busy={busy} err={err} hasData={!!data} retry={reload}>
       {data && q ? (
         <Screen>
-          <P quiet>Quote {q.number}</P>
+          <Kicker>Quote {q.number}</Kicker>
           <H1>Your quote</H1>
           <P>Prepared for {q.customer_name}.{q.status === 'sent' ? ` Open until ${day(q.expires_at)}.` : ''}</P>
           <Card>

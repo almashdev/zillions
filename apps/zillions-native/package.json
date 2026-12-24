@@ -14,6 +14,8 @@
     "@almash/kit": "github:almashdev/almash#kit-v0.40.0",
     "@expo-google-fonts/anton": "0.4.2",
     "@expo-google-fonts/bangers": "0.4.1",
+    "@expo-google-fonts/barlow": "0.4.1",
+    "@expo-google-fonts/barlow-condensed": "0.4.1",
     "@expo-google-fonts/bebas-neue": "0.4.1",
     "@expo-google-fonts/boogaloo": "0.4.1",
     "@expo-google-fonts/lobster": "0.4.1",

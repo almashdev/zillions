@@ -1,17 +1,16 @@
-import { useCallback, useEffect, useState, useSyncExternalStore } from 'react';
-import { Linking } from 'react-native';
+import { useCallback, useEffect, useRef, useState, useSyncExternalStore } from 'react';
 import AsyncStorage from '@react-native-async-storage/async-storage';
-import Constants from 'expo-constants';
-import { SITE } from './session';
+import { API, BUILD, net, SITE, useBack } from './net-session';
 import { createShopApi, type Money } from './shop-api';
 import { makeAttester } from './attest';
 import { createCart } from './cart';
+import { useOnShow } from './nav';
+import { same } from './same';
 
 // The shop client and the cart, one of each for the whole app. Nothing here holds a secret: every shop call is public.
-const extra = (Constants.expoConfig?.extra ?? {}) as { apiBase?: string; build?: number };
-const plain = createShopApi(extra.apiBase ?? `${SITE}/api/m/v1`, extra.build ?? 1);
+const plain = createShopApi(API, BUILD, net.fetch);
 // the Careers form proves it comes from this app on a real device (kit attest); the challenge calls use the plain client
-export const shop = createShopApi(extra.apiBase ?? `${SITE}/api/m/v1`, extra.build ?? 1, fetch as never, makeAttester(plain));
+export const shop = createShopApi(API, BUILD, net.fetch, makeAttester(plain));
 export const cart = createCart({ get: () => AsyncStorage.getItem('zillions-cart'), set: (v) => AsyncStorage.setItem('zillions-cart', v) });
 void cart.load();
 
@@ -27,11 +26,11 @@ export function useLoad<T>(fn: () => Promise<Answer<T>>, deps: unknown[]) {
   const [data, setData] = useState<T | null>(null);
   const [err, setErr] = useState<{ text: string; code: string } | null>(null);
   const [busy, setBusy] = useState(true);
+  const turn = useRef(0);   // a slow answer never replaces a newer one
   // eslint-disable-next-line react-hooks/exhaustive-deps
-  const load = useCallback(async () => { setBusy(true); const r = await fn(); if (r.ok) { setData(r.data); setErr(null); } else setErr({ text: r.error, code: r.code }); setBusy(false); }, deps);
+  const load = useCallback(async () => { setBusy(true); const n = ++turn.current; const r = await fn(); if (n !== turn.current) return; if (r.ok) { setData((was) => same(was, r.data)); setErr(null); } else setErr({ text: r.error, code: r.code }); setBusy(false); }, deps);
+  useBack(load); useOnShow(load);
   useEffect(() => { Promise.resolve().then(load); }, [load]);
   return { data, err, busy, reload: load, set: setData };
 }
 
-/** A file the site serves (an invoice, a proof, a signed copy): opened in the phone's own viewer, not as a page. */
-export function openFile(path: string) { const u = siteFile(path); if (u) void Linking.openURL(u); }

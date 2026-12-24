@@ -1,12 +1,16 @@
 // Small pieces the portal screens share, built only from the kit's components (no new button, row or card style).
 import { useCallback, useEffect, useState, type ReactNode } from 'react';
-import { Image, RefreshControl, ScrollView, Switch, Text, View } from 'react-native';
+import { Image, Text, View } from 'react-native';
 import { PullActionsList } from '@almash/kit/native-app/PullActions';
 import type { Answer } from './api';
 import type { FileRef } from './portal-api';
 import { imageSource } from './portal-session';
-import { Button, Card, Empty, Enter, Field, H1, Note, P, Row, Screen, Sheet, Skeleton, success, useTheme } from './ui';
-import { radius, space } from './theme';
+import { Button, Card, Chips, Empty, Enter, Field, H1, Note, P, Row, Screen, Sheet, Skeleton, success, Switch, useLatest, useTheme } from './ui';
+import { font, space, type } from './theme';
+import { useLayout } from '@almash/kit/native-app/Layout';
+import { useBack } from './net-session';
+import { useOnShow } from './nav';
+import { same } from './same';
 
 export const longDay = (iso: string | null | undefined) => (iso ? new Date(/^\d{4}-\d{2}-\d{2}$/.test(iso) ? `${iso}T12:00:00` : iso).toLocaleDateString('en-CA', { month: 'long', day: 'numeric', year: 'numeric' }) : '');
 export const num = (n: number) => n.toLocaleString('en-CA');
@@ -14,16 +18,14 @@ export const num = (n: number) => n.toLocaleString('en-CA');
 /** Load once, again on pull or focus; the last answer stays while a fresh one loads. */
 export function useLoad<T>(fn: () => Promise<Answer<T>>) {
   const [data, setData] = useState<T | null>(null); const [err, setErr] = useState<{ code: string; text: string } | null>(null);
-  const load = useCallback(async () => { const r = await fn(); if (r.ok) { setData(r.data); setErr(null); } else setErr({ code: r.code, text: r.error }); }, [fn]);
+  const load = useCallback(async () => { const r = await fn(); if (r.ok) { setData((was) => same(was, r.data)); setErr(null); } else setErr({ code: r.code, text: r.error }); }, [fn]);
   useEffect(() => { Promise.resolve().then(load); }, [load]);
+  useBack(load); useOnShow(load);
   return { data, err, load, setData };
 }
 
 /** A scrolling screen that refreshes on pull. */
-export function Pull({ onRefresh, children }: { onRefresh: () => Promise<unknown> | void; children: ReactNode }) {
-  const [on, setOn] = useState(false);
-  return <ScrollView refreshControl={<RefreshControl refreshing={on} onRefresh={async () => { setOn(true); await onRefresh(); setOn(false); }} />}><Screen>{children}</Screen></ScrollView>;
-}
+export const Pull = ({ onRefresh, children }: { onRefresh: () => Promise<unknown> | void; children: ReactNode }) => <Screen onRefresh={onRefresh}>{children}</Screen>;
 
 /** The loading, offline and error states of a screen; draws `children` once the data is here. */
 export function Loaded({ ready, err, load, children }: { ready: boolean; err: { code: string; text: string } | null; load: () => void; children: ReactNode }) {
@@ -50,8 +52,10 @@ export const Msg = ({ m }: { m: { kind: 'ok' | 'bad'; text: string } | null }) =
 export function AuthImage({ file, alt, ratio = 4 / 3 }: { file: FileRef; alt: string; ratio?: number }) {
   const { c } = useTheme();
   const [src, setSrc] = useState<{ uri: string; headers: Record<string, string> } | null>(null);
-  useEffect(() => { imageSource(file).then(setSrc); }, [file.path, file.as]);   // eslint-disable-line react-hooks/exhaustive-deps
-  return <View style={{ aspectRatio: ratio, backgroundColor: c.surface, borderRadius: radius.inner, overflow: 'hidden' }}>{src ? <Image source={src} accessibilityLabel={alt} style={{ flex: 1 }} resizeMode="contain" /> : null}</View>;
+  const [bad, setBad] = useState(false);
+  useEffect(() => { setBad(false); imageSource(file).then(setSrc); }, [file.path, file.as]);   // eslint-disable-line react-hooks/exhaustive-deps
+  if (bad) return <Note kind="warn">The picture did not load. Check your signal, then pull down to try again.</Note>;
+  return <View style={{ aspectRatio: ratio, backgroundColor: c.surface, overflow: 'hidden' }}>{src ? <Image source={src} onError={() => setBad(true)} accessibilityLabel={alt} style={{ flex: 1 }} resizeMode="contain" /> : null}</View>;
 }
 
 /** A yes or no. */
@@ -59,7 +63,7 @@ export function Toggle({ label, value, onChange }: { label: string; value: boole
   const { c } = useTheme();
   return (
     <View style={{ flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', gap: space.m, minHeight: 44 }}>
-      <Text style={{ flex: 1, fontSize: 16, color: c.text }}>{label}</Text>
+      <Text style={{ flex: 1, fontSize: type.body, fontFamily: font.body, color: c.text }}>{label}</Text>
       <Switch value={value} onValueChange={onChange} accessibilityLabel={label} />
     </View>
   );
@@ -84,16 +88,21 @@ export function PullList<T>({ title, rows, load, render, rowKey, match, filters,
   filters?: Array<{ id: string; label: string; keep: (r: T) => boolean }>; empty: { title: string; body: string }; header?: ReactNode; offline?: string | null;
 }) {
   const [q, setQ] = useState(''); const [find, setFind] = useState(false); const [f, setF] = useState<string>('');
+  const { max } = useLayout();
   const keep = filters?.find((x) => x.id === f)?.keep;
+  const pick = (id: string) => setF((cur) => (cur === id ? '' : id));
+  const many = (rows ?? []).length > 5;
+  const refresh = useLatest(load); const search = useLatest(() => setFind(true));
   const shown = (rows ?? []).filter((r) => (!keep || keep(r)) && (!q.trim() || match(r, q.trim().toLowerCase())));
   return (
     <PullActionsList
-      data={shown} keyExtractor={rowKey} contentContainerStyle={{ padding: space.l, gap: space.m }} onRefresh={load} hasSearch onSearch={() => setFind(true)}
-      actions={filters?.map((x) => ({ id: x.id, label: x.label }))} onAction={(id) => setF((cur) => (cur === id ? '' : id))}
+      data={shown} keyExtractor={rowKey} contentContainerStyle={{ padding: space.l, paddingBottom: space.xxl, gap: space.m, width: '100%', maxWidth: max, alignSelf: 'center' }} onRefresh={refresh} hasSearch onSearch={search}
+      keyboardShouldPersistTaps="handled" keyboardDismissMode="on-drag" automaticallyAdjustKeyboardInsets
+      actions={filters?.map((x) => ({ id: x.id, label: x.label }))} onAction={pick}
       header={<View style={{ gap: space.m }}><H1>{title}</H1>{offline ? <Note kind="bad">{offline}</Note> : null}{header}
-        {find ? <Field label="Search" value={q} onChangeText={setQ} autoFocus returnKeyType="search" /> : null}
-        {f ? <P quiet>Showing: {filters?.find((x) => x.id === f)?.label}. Pull and pick it again to show all.</P> : null}</View>}
-      ListEmptyComponent={rows === null ? <Skeleton rows={4} /> : <Empty title={q || f ? 'Nothing matches' : empty.title} body={q || f ? 'Clear the search or the filter.' : empty.body} />}
+        {find || many ? <Field label="Search" value={q} onChangeText={setQ} returnKeyType="search" autoCorrect={false} /> : null}
+        {filters && many ? <Chips label="Show" options={[{ value: '', label: 'All' }, ...filters.map((x) => ({ value: x.id, label: x.label }))]} value={f} onChange={setF} /> : null}</View>}
+      ListEmptyComponent={rows === null ? (offline ? <Button title="Try again" onPress={load} /> : <Skeleton rows={4} />) : <Empty title={q || f ? 'Nothing matches' : empty.title} body={q || f ? 'Clear the search or the filter.' : empty.body} />}
       renderItem={({ item, index }) => <Enter index={index}>{render(item, index)}</Enter>} />
   );
 }

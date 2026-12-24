@@ -1,8 +1,8 @@
 import { useState } from 'react';
 import { View, Text } from 'react-native';
-import { matches, type DAct, type DBlock, type DLink, type DRow, type Tone } from '../desk';
-import { Badge, Button, Card, Empty, Field, H2, Note, P, Row, useTheme } from '../ui';
-import { HIT, space, type } from '../theme';
+import { deskAddress, matches, type DAct, type DBlock, type DLink, type DRow, type Tone } from '../desk';
+import { Badge, Button, Card, Chips, Empty, Field, H2, Note, P, Row, useTheme } from '../ui';
+import { font, HIT, space, type } from '../theme';
 import { useGo } from '../nav';
 import { ActButton } from './ActButton';
 import { openStaffFile } from '../staff-session';
@@ -15,9 +15,8 @@ function RowView({ r, ctx }: { r: DRow; ctx: Ctx }) {
   const go = useGo();
   return (
     <View>
-      <Row title={r.title} detail={r.detail} trailing={r.trailing} onPress={r.path ? () => go(r.path!) : undefined} />
-      {r.badge ? <View style={{ paddingVertical: 4 }}><Badge kind={kind(r.badge.tone)}>{r.badge.text}</Badge></View> : null}
-      {r.acts?.length ? <View style={{ gap: 4, paddingBottom: space.s }}>{r.acts.map((a) => <ActButton key={a.action + a.label} act={a} path={ctx.path} onDone={ctx.done} />)}</View> : null}
+      <Row title={r.title} detail={r.detail} trailing={r.trailing} badge={r.badge ? <Badge kind={kind(r.badge.tone)}>{r.badge.text}</Badge> : undefined} onPress={r.path ? () => go(r.path!) : undefined} />
+      {r.acts?.length ? <View style={{ gap: space.s, paddingVertical: space.s }}>{r.acts.map((a) => <ActButton key={a.action + a.label} act={a} path={ctx.path} onDone={ctx.done} />)}</View> : null}
     </View>
   );
 }
@@ -25,15 +24,17 @@ function RowView({ r, ctx }: { r: DRow; ctx: Ctx }) {
 export function BlockView({ b, ctx }: { b: DBlock; ctx: Ctx }) {
   const go = useGo(); const { c } = useTheme(); const [q, setQ] = useState('');
   switch (b.t) {
+    case 'search':
+      return <SearchBox b={b} />;
     case 'tiles':
       return (
         <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: space.s }}>
           {b.items.map((t) => (
-            <View key={t.k} style={{ flexBasis: '48%', flexGrow: 1 }}>
-              <Card onPress={t.path ? () => go(t.path!) : undefined}>
-                <Text style={{ color: t.warn ? c.bad : c.text2, fontSize: type.small, fontWeight: '600' }}>{t.k}</Text>
-                <Text style={{ color: t.warn ? c.bad : c.text, fontSize: type.h1, fontWeight: '700' }}>{t.v}</Text>
-                {t.sub ? <Text style={{ color: c.text2, fontSize: type.small }}>{t.sub}</Text> : null}
+            <View key={t.k} style={{ flexBasis: 150, flexGrow: 1 }}>
+              <Card label={`${t.k}: ${t.v}`} onPress={t.path ? () => go(t.path!) : undefined}>
+                <Text style={{ color: t.warn ? c.bad : c.text2, fontSize: type.small, fontFamily: font.sub, letterSpacing: 0.6, textTransform: 'uppercase' }}>{t.k}</Text>
+                <Text style={{ color: t.warn ? c.bad : c.text, fontSize: t.v.length > 8 ? 24 : 32, lineHeight: 36, fontFamily: font.display, letterSpacing: 1 }}>{t.v}</Text>
+                {t.sub ? <Text style={{ color: c.text2, fontSize: type.small, fontFamily: font.body }}>{t.sub}</Text> : null}
               </Card>
             </View>
           ))}
@@ -50,7 +51,7 @@ export function BlockView({ b, ctx }: { b: DBlock; ctx: Ctx }) {
       return (
         <View style={{ gap: space.s }}>
           {b.title ? <H2>{b.title}</H2> : null}
-          {b.filters?.length ? <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: space.s }}>{b.filters.map((f) => <Button key={f.path} kind={f.on ? 'primary' : 'quiet'} title={f.label} onPress={() => go(f.path)} />)}</View> : null}
+          {b.filters?.length ? <Chips label="Show" options={b.filters.map((f) => ({ value: f.path, label: f.label }))} value={b.filters.find((f) => f.on)?.path} onChange={go} /> : null}
           {b.rows.length > 8 && !b.search ? <Field label="Search" value={q} onChangeText={setQ} autoCapitalize="none" /> : null}
           {rows.length === 0 ? <Empty title={b.rows.length ? 'No match' : b.empty} /> : rows.map((r) => <RowView key={r.id} r={r} ctx={ctx} />)}
         </View>
@@ -70,13 +71,20 @@ export function BlockView({ b, ctx }: { b: DBlock; ctx: Ctx }) {
           {b.title ? <H2>{b.title}</H2> : null}
           {b.lines.map((l, i) => (
             <View key={i} style={{ alignSelf: l.mine ? 'flex-end' : 'flex-start', maxWidth: '85%', minHeight: HIT / 2 }}>
-              <Card><Text style={{ color: c.text2, fontSize: type.small }}>{l.who}  {l.at}</Text><P>{l.text}</P></Card>
+              <Card><Text style={{ color: c.text2, fontSize: type.small, fontFamily: font.bodyBold }}>{l.who}  {l.at}</Text><P>{l.text}</P></Card>
             </View>
           ))}
           {b.reply ? <InlineForm act={b.reply} ctx={ctx} /> : null}
         </View>
       );
   }
+}
+
+/** A search the server runs (the site's search form): it opens the same page with what was typed. */
+function SearchBox({ b }: { b: Extract<DBlock, { t: 'search' }> }) {
+  const go = useGo(); const [q, setQ] = useState(b.value);
+  const run = () => go(deskAddress(b.path, q.trim() ? { [b.param]: q.trim() } : {}));
+  return <View style={{ gap: space.s }}><Field label={b.label} value={q} onChangeText={setQ} autoCapitalize="none" autoCorrect={false} returnKeyType="search" onSubmitEditing={run} /><Button kind="quiet" title="Search" onPress={run} /></View>;
 }
 
 /** A link of a page: a screen of the app, or a file (downloaded with the staff token, then the share sheet). */

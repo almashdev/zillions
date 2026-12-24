@@ -7,7 +7,7 @@ import { useGo } from '../nav';
 import { CLAIM_KIND, CLAIM_STATUS, ORDER_STEPS, PROOF_STATE } from '../portal-labels';
 import { Loaded, longDay, Msg, Pick, Pull, useAct, useLoad } from '../portal-ui';
 import { SITE } from '../session';
-import { Badge, Button, Card, Field, H1, H2, Note, P } from '../ui';
+import { Badge, Button, Card, Field, H1, Kicker, H2, Note, P } from '../ui';
 import { space } from '../theme';
 
 // An order as the site's order page shows it: progress, items, totals, where it ships, the invoice, the artwork proofs
@@ -26,7 +26,7 @@ export function Order({ number }: { number: string }) {
   return (
     <Loaded ready={!!data} err={err} load={load}>
       <Pull onRefresh={load}>
-        <P quiet>{o ? statusWords(o.status) : ''}</P>
+        <Kicker>{o ? statusWords(o.status) : ''}</Kicker>
         <H1>Order {number}</H1>
         {o && at >= 0 ? <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: space.s }}>{ORDER_STEPS.map(([k, t], i) => <Badge key={k} kind={i <= at ? 'ok' : 'warn'}>{t}</Badge>)}</View> : null}
         {o ? <Summary o={o} /> : null}

@@ -1,54 +1,62 @@
 // Small pieces the shop screens share, built only from the kit's components (Button, Card, Row, Field, Note): choice
 // rows, a quantity stepper, a money table and the loading, error and empty states every screen needs.
 import { useState, type ReactNode } from 'react';
-import { Text, View } from 'react-native';
-import { Button, Card, Empty, H1, Note, P, Pressy, Screen, Skeleton, useTheme } from './ui';
-import { HIT, space, type } from './theme';
+import { Pressable, Text, TextInput, View } from 'react-native';
+import { Button, Empty, H1, Note, P, Pressy, Row, Screen, Sheet, Skeleton, useTheme } from './ui';
+import { brand, font, HIT, space, type } from './theme';
 import { useGo } from './nav';
 
-/** One of several, as buttons in a wrapping row: the chosen one is solid, the others are quiet. */
-export function Choices<T extends string | number>({ options, value, onChange, label }: { options: Array<{ value: T; label: string; hint?: string }>; value: T; onChange: (v: T) => void; label: string }) {
+const Label = ({ children }: { children: ReactNode }) => { const { c } = useTheme(); return <Text style={{ fontSize: type.small, fontFamily: font.sub, letterSpacing: 1.2, textTransform: 'uppercase', color: c.accentInk }}>{children}</Text>; };
+function Choice({ title, hint, on, onPress, role }: { title: string; hint?: string; on: boolean; onPress: () => void; role: 'radio' | 'checkbox' }) {
   const { c } = useTheme();
   return (
-    <View accessibilityRole="radiogroup" accessibilityLabel={label} style={{ gap: space.xs }}>
-      <Text style={{ fontSize: type.small, fontWeight: '600', color: c.text2 }}>{label}</Text>
-      <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: space.s }}>
-        {options.map((o) => (
-          <View key={String(o.value)} style={{ minWidth: 72 }} accessibilityState={{ selected: o.value === value }}>
-            <Button title={o.hint ? `${o.label}\n${o.hint}` : o.label} kind={o.value === value ? 'primary' : 'quiet'} onPress={() => onChange(o.value)} />
-          </View>
-        ))}
-      </View>
+    <Pressable accessibilityRole={role} accessibilityLabel={hint ? `${title}, ${hint}` : title} accessibilityState={role === 'radio' ? { selected: on } : { checked: on }} onPress={onPress}
+      style={{ minHeight: HIT, minWidth: 56, paddingHorizontal: space.m, paddingVertical: space.s, alignItems: 'center', justifyContent: 'center', borderWidth: 1, borderColor: on ? brand.red : c.line, backgroundColor: on ? brand.red : c.card }}>
+      <Text style={{ fontFamily: font.sub, fontSize: 15, textAlign: 'center', color: on ? brand.white : c.text }}>{title}</Text>
+      {hint ? <Text style={{ fontFamily: font.body, fontSize: type.tiny, textAlign: 'center', color: on ? brand.white : c.text2 }}>{hint}</Text> : null}
+    </Pressable>
+  );
+}
+
+/** One of several: a wrapping row of boxes, or for a long list (provinces) one line that opens a sheet. */
+export function Choices<T extends string | number>({ options, value, onChange, label }: { options: Array<{ value: T; label: string; hint?: string }>; value: T; onChange: (v: T) => void; label: string }) {
+  const [open, setOpen] = useState(false);
+  if (options.length > 10) return (
+    <>
+      <Row title={label} detail={options.find((o) => o.value === value)?.label ?? 'Choose'} trailing="Change" onPress={() => setOpen(true)} />
+      <Sheet open={open} onClose={() => setOpen(false)} title={label}>{options.map((o) => <Row key={String(o.value)} title={o.label} detail={o.hint} trailing={o.value === value ? 'Chosen' : undefined} onPress={() => { onChange(o.value); setOpen(false); }} />)}</Sheet>
+    </>
+  );
+  return (
+    <View accessibilityRole="radiogroup" accessibilityLabel={label} style={{ gap: space.s }}>
+      <Label>{label}</Label>
+      <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: space.s }}>{options.map((o) => <Choice key={String(o.value)} role="radio" title={o.label} hint={o.hint} on={o.value === value} onPress={() => onChange(o.value)} />)}</View>
     </View>
   );
 }
 
 /** Several of many (at least `min` stay on). */
 export function Toggles({ options, value, onToggle, label, hint }: { options: Array<{ value: string; label: string }>; value: string[]; onToggle: (v: string) => void; label: string; hint?: string }) {
-  const { c } = useTheme();
   return (
-    <View accessibilityLabel={label} style={{ gap: space.xs }}>
-      <Text style={{ fontSize: type.small, fontWeight: '600', color: c.text2 }}>{label}{hint ? ` ${hint}` : ''}</Text>
-      <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: space.s }}>
-        {options.map((o) => (
-          <View key={o.value} accessibilityState={{ checked: value.includes(o.value) }}>
-            <Button title={o.label} kind={value.includes(o.value) ? 'accent' : 'quiet'} onPress={() => onToggle(o.value)} />
-          </View>
-        ))}
-      </View>
+    <View accessibilityLabel={label} style={{ gap: space.s }}>
+      <Label>{label}{hint ? ` ${hint}` : ''}</Label>
+      <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: space.s }}>{options.map((o) => <Choice key={o.value} role="checkbox" title={o.label} on={value.includes(o.value)} onPress={() => onToggle(o.value)} />)}</View>
     </View>
   );
 }
 
-/** A quantity: minus, the number, plus. */
+/** A quantity: minus, the number (type it for a big order), plus. */
 export function Stepper({ label, value, onChange, step = 1 }: { label: string; value: number; onChange: (n: number) => void; step?: number }) {
   const { c } = useTheme();
+  const box = { minHeight: HIT, borderWidth: 1, borderColor: c.line, backgroundColor: c.card, alignItems: 'center', justifyContent: 'center' } as const;
+  const side = (sign: string, what: string, n: number) => <Pressable accessibilityRole="button" accessibilityLabel={`${what} ${label}`} disabled={n < 0} onPress={() => onChange(n)} style={[box, { width: 52, opacity: n < 0 ? 0.4 : 1 }]}><Text style={{ fontSize: 22, color: c.text, fontFamily: font.sub }}>{sign}</Text></Pressable>;
   return (
     <View style={{ flexDirection: 'row', alignItems: 'center', gap: space.s }}>
-      <Text style={{ width: 48, fontSize: type.body, fontWeight: '600', color: c.text }}>{label}</Text>
-      <View style={{ width: 56 }}><Button title="-" kind="quiet" onPress={() => onChange(Math.max(0, value - step))} /></View>
-      <Text accessibilityLabel={`${label} quantity`} style={{ minWidth: 40, textAlign: 'center', fontSize: type.body, color: c.text }}>{value}</Text>
-      <View style={{ width: 56 }}><Button title="+" kind="quiet" onPress={() => onChange(value + step)} /></View>
+      <Text style={{ flex: 1, fontSize: type.body, fontFamily: font.bodyBold, color: c.text }}>{label}</Text>
+      {side('-', 'Fewer', value === 0 ? -1 : Math.max(0, value - step))}
+      <TextInput accessibilityLabel={`${label} quantity`} value={value ? String(value) : ''} placeholder="0" placeholderTextColor={c.text2} selectTextOnFocus keyboardType="number-pad" maxLength={5} onChangeText={(t) => onChange(parseInt(t.replace(/\D/g, ''), 10) || 0)}
+        style={[box, { width: 76, textAlign: 'center', fontSize: type.input, fontFamily: font.body, color: c.text }]} />
+      {side('+', 'More', value + step)}
     </View>
   );
 }
@@ -70,8 +78,8 @@ export function Line({ label, value, strong }: { label: string; value: string; s
   const { c } = useTheme();
   return (
     <View style={{ flexDirection: 'row', justifyContent: 'space-between', gap: space.m }}>
-      <Text style={{ flex: 1, fontSize: type.body, color: strong ? c.text : c.text2, fontWeight: strong ? '700' : '400' }}>{label}</Text>
-      <Text style={{ fontSize: type.body, color: c.text, fontWeight: strong ? '700' : '600' }}>{value}</Text>
+      <Text style={{ flex: 1, fontSize: type.body, color: strong ? c.text : c.text2, fontFamily: strong ? font.bodyBold : font.body }}>{label}</Text>
+      <Text style={{ fontSize: type.body, color: c.text, fontFamily: font.bodyBold }}>{value}</Text>
     </View>
   );
 }
@@ -79,7 +87,7 @@ export function Line({ label, value, strong }: { label: string; value: string; s
 /** A progress bar to free shipping. */
 export function Bar({ pct }: { pct: number }) {
   const { c } = useTheme();
-  return <View accessibilityRole="progressbar" accessibilityValue={{ min: 0, max: 100, now: Math.round(pct) }} style={{ height: 6, borderRadius: 3, backgroundColor: c.surface, overflow: 'hidden' }}><View style={{ width: `${Math.min(100, Math.max(0, pct))}%`, height: 6, backgroundColor: c.accent }} /></View>;
+  return <View accessibilityRole="progressbar" accessibilityValue={{ min: 0, max: 100, now: Math.round(pct) }} style={{ height: 6, backgroundColor: c.surface, overflow: 'hidden' }}><View style={{ width: `${Math.min(100, Math.max(0, pct))}%`, height: 6, backgroundColor: c.accent }} /></View>;
 }
 
 /** The loading, error and empty states of a screen that loads one thing. */
@@ -95,7 +103,7 @@ export function Loaded({ busy, err, hasData, retry, children, skeleton = 4 }: { 
       </Screen>
     );
   }
-  return <>{err ? <Screen scroll={false} pad={false}><Note kind="warn">Showing the last copy. {err.text}</Note></Screen> : null}{children}</>;
+  return <>{err && err.code !== 'offline' ? <Note kind="warn">Showing the last copy. {err.text}</Note> : null}{children}</>;
 }
 
 /** The page a link leads to once it is done: a title and a few plain words. */
@@ -109,4 +117,3 @@ export function useSend() {
   const [msg, setMsg] = useState<{ kind: 'ok' | 'bad'; text: string } | null>(null);
   return { busy, msg, setMsg, run: async <T,>(fn: () => Promise<{ ok: true; data: T } | { ok: false; error: string }>, done?: (d: T) => void) => { setBusy(true); setMsg(null); const r = await fn(); setBusy(false); if (r.ok) done?.(r.data); else setMsg({ kind: 'bad', text: r.error }); return r; } };
 }
-

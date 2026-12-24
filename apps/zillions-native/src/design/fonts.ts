@@ -1,20 +1,20 @@
 import { Platform } from 'react-native';
 import { useFonts } from 'expo-font';
-import { Anton_400Regular } from '@expo-google-fonts/anton';
-import { Bangers_400Regular } from '@expo-google-fonts/bangers';
-import { BebasNeue_400Regular } from '@expo-google-fonts/bebas-neue';
-import { Boogaloo_400Regular } from '@expo-google-fonts/boogaloo';
-import { Lobster_400Regular } from '@expo-google-fonts/lobster';
-import { Montserrat_700Bold } from '@expo-google-fonts/montserrat';
-import { Oswald_700Bold } from '@expo-google-fonts/oswald';
-import { Pacifico_400Regular } from '@expo-google-fonts/pacifico';
-import { PermanentMarker_400Regular } from '@expo-google-fonts/permanent-marker';
-import { PlayfairDisplay_700Bold } from '@expo-google-fonts/playfair-display';
-import { PressStart2P_400Regular } from '@expo-google-fonts/press-start-2p';
-import { Raleway_700Bold } from '@expo-google-fonts/raleway';
-import { Righteous_400Regular } from '@expo-google-fonts/righteous';
-import { RussoOne_400Regular } from '@expo-google-fonts/russo-one';
-import { SpecialElite_400Regular } from '@expo-google-fonts/special-elite';
+import { Anton_400Regular } from '@expo-google-fonts/anton/400Regular';
+import { Bangers_400Regular } from '@expo-google-fonts/bangers/400Regular';
+import { BebasNeue_400Regular } from '@expo-google-fonts/bebas-neue/400Regular';
+import { Boogaloo_400Regular } from '@expo-google-fonts/boogaloo/400Regular';
+import { Lobster_400Regular } from '@expo-google-fonts/lobster/400Regular';
+import { Montserrat_700Bold } from '@expo-google-fonts/montserrat/700Bold';
+import { Oswald_700Bold } from '@expo-google-fonts/oswald/700Bold';
+import { Pacifico_400Regular } from '@expo-google-fonts/pacifico/400Regular';
+import { PermanentMarker_400Regular } from '@expo-google-fonts/permanent-marker/400Regular';
+import { PlayfairDisplay_700Bold } from '@expo-google-fonts/playfair-display/700Bold';
+import { PressStart2P_400Regular } from '@expo-google-fonts/press-start-2p/400Regular';
+import { Raleway_700Bold } from '@expo-google-fonts/raleway/700Bold';
+import { Righteous_400Regular } from '@expo-google-fonts/righteous/400Regular';
+import { RussoOne_400Regular } from '@expo-google-fonts/russo-one/400Regular';
+import { SpecialElite_400Regular } from '@expo-google-fonts/special-elite/400Regular';
 
 // The designer's fonts (the site's FONTS list, served with the product). The Google fonts are bundled in the app, so the
 // proof preview, and the render the printer gets, show the same letters on every phone. The six system fonts use the

@@ -141,7 +141,7 @@ export const PORTAL_HANDLERS: Record<string, Handler> = {
     const p = kind === 'proof' ? await proofForSign(token).catch(() => null) : null;
     if (kind === 'proof' && !p) return fail('not_found', 'This link is not valid.', 404);
     return ok({ kind, title: f.agreement.title, blocks: f.blocks.filter((b) => b.t !== 'title'), status: f.status, content_sha256: f.content_sha256, signer_name: f.signer_name, consent_text: CONSENT_TEXT,
-      proof: p ? { version: p.version, note: p.note, order_number: p.order_number, image: p.content_type === 'image/png' || p.content_type === 'image/jpeg' } : null });
+      proof: p ? { version: p.version, note: p.note, order_number: p.order_number, order_token: p.order_token, image: p.content_type === 'image/png' || p.content_type === 'image/jpeg' } : null });
   },
   'GET /sign/proof': async ({ url }) => serveStored(await proofForSign(url.searchParams.get('token') ?? '').catch(() => null)),
   'POST /sign': async ({ req }) => {

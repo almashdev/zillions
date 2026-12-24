@@ -22,21 +22,22 @@ export function ActButton({ act, path, onDone }: { act: DAct; path: string; onDo
     if (act.go && r.data.path) go(r.data.path);   // the page the action made, or the new address of a search form
     if (r.data.url) Linking.openURL(r.data.url).catch(() => {});   // the phone's browser or phone app, never a web view
   }
-  const press = () => {
-    if (act.inputs?.length) { setOpen(true); return; }
+  const sure = () => {
     if (act.confirm) { Alert.alert(act.label, act.confirm, [{ text: 'Cancel', style: 'cancel' }, { text: act.label, onPress: () => { void run(); } }]); return; }
-    void run();
+    return run();
   };
+  const press = () => (act.inputs?.length ? setOpen(true) : sure());
+  const again = stepUp ? <Button kind="quiet" title="Sign in again" onPress={startStaffSignIn} /> : null;
   return (
     <View style={{ gap: 4 }}>
       <Button title={act.label} kind={act.quiet ? 'quiet' : 'primary'} busy={busy && !open} onPress={press} />
-      {err && !open ? <Note kind="bad">{err}</Note> : null}
+      {err && !open ? <><Note kind="bad">{err}</Note>{again}</> : null}
       <Sheet open={open} onClose={() => { setOpen(false); setErr(null); }} title={act.label}>
         {(act.inputs ?? []).map((f) => <FieldInput key={f.name} f={f} value={vals[f.name] ?? f.value ?? (f.kind === 'check' ? 'false' : '')} onChange={(v) => setVals((s) => ({ ...s, [f.name]: v }))} />)}
         {need.length ? <Note kind="warn">{`Still needed: ${need.join(', ')}.`}</Note> : null}
         {err ? <Note kind="bad">{err}</Note> : null}
-        {stepUp ? <Button kind="quiet" title="Sign in again" onPress={startStaffSignIn} /> : null}
-        <Button title={act.label} busy={busy} disabled={need.length > 0} onPress={run} />
+        {again}
+        <Button title={act.label} busy={busy} disabled={need.length > 0} onPress={sure} />
       </Sheet>
     </View>
   );

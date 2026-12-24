@@ -1,111 +1,148 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
-import { AppState, Linking, Text, View } from 'react-native';
-import { createNavigationContainerRef, DarkTheme, DefaultTheme, NavigationContainer, type LinkingOptions } from '@react-navigation/native';
+import { AppState, Linking, Platform, View } from 'react-native';
+import { createNavigationContainerRef, DarkTheme, DefaultTheme, NavigationContainer, StackActions, useIsFocused } from '@react-navigation/native';
 import { createNativeStackNavigator } from '@react-navigation/native-stack';
-import { SafeAreaProvider } from 'react-native-safe-area-context';
+import { SafeAreaProvider, useSafeAreaInsets } from 'react-native-safe-area-context';
 import { StatusBar } from 'expo-status-bar';
+import { useFonts } from 'expo-font';
 import * as Device from 'expo-device';
-import * as ExpoLinking from 'expo-linking';
-import { PortalShell, type Portal } from '@almash/kit/native-app/PortalShell';
+import AsyncStorage from '@react-native-async-storage/async-storage';
+import { BebasNeue_400Regular } from '@expo-google-fonts/bebas-neue/400Regular';
+import { BarlowCondensed_600SemiBold } from '@expo-google-fonts/barlow-condensed/600SemiBold';
+import { Barlow_400Regular } from '@expo-google-fonts/barlow/400Regular';
+import { Barlow_600SemiBold } from '@expo-google-fonts/barlow/600SemiBold';
 import { linkToken } from './src/api';
-import { ThemeProvider, useTheme, Screen, H1, Button, P, Skeleton } from './src/ui';
-import { api, getToken, platform, setToken, SITE, unlock } from './src/session';
-import { refreshAlerts } from './src/push';
-import { NavContext } from './src/nav';
+import { ThemeProvider, useTheme } from './src/ui';
+import { font } from './src/theme';
+import { api, getToken, lockAgain, onSignInLink, platform, setToken, SITE, unlock } from './src/session';
+import { openedAlerts, refreshAlerts } from './src/push';
+import { NavContext, ShownContext, useSignedIn } from './src/nav';
+import { planNav, sitePath } from './src/nav-plan';
 import { Routed } from './src/Routed';
-import { PORTALS } from './src/registry';
-import { onAuth, setSignedIn } from './src/auth-state';
-import { onInvestor, setInvestorIn } from './src/investor-state';
+import { PORTALS, TABS } from './src/registry';
+import { isSignedIn, setSignedIn } from './src/auth-state';
+import { isInvestor, onInvestor, setInvestorIn } from './src/investor-state';
 import { getInvestorToken } from './src/portal-session';
-import { SignIn } from './src/screens/SignIn';
-import { useStaff } from './src/staff-session';
-import { staffRoles } from './src/staff-state';
+import { useCartItems } from './src/shop-session';
+import { loadStaff, useStaff } from './src/staff-session';
+import { staffMe, staffRoles } from './src/staff-state';
+import { Cover, OfflineBar, Shell, TopBar } from './src/shell';
+import { SignInProblem } from './src/screens/SignIn';
 
 type Stack = { Main: undefined; Route: { address: string } };
 const S = createNativeStackNavigator<Stack>();
 const ref = createNavigationContainerRef<Stack>();
+const STORE = Platform.OS === 'ios' ? 'https://apps.apple.com/search?term=Zillions' : 'market://details?id=ink.zillions.app';
+const AWAY_MS = 60_000;   // away this long, the app asks for the face or finger again
+const ROLES = 'zillions-roles';   // the last roles /me answered, so the portals are there without a signal
 
-/** Open an address: a native screen on the site's own address; mail, phone and other sites go to the phone. */
-function go(address: string) {
-  if (/^(mailto:|tel:)/i.test(address) || (/^https?:\/\//i.test(address) && !address.startsWith(SITE))) { Linking.openURL(address).catch(() => {}); return; }
-  if (ref.isReady()) ref.navigate('Route', { address });
+function Main({ at, setAt, roles }: { at: { portal: string; tab: string }; setAt: (x: { portal: string; tab: string }) => void; roles: string[] }) {
+  const pieces = useCartItems().reduce((a, i) => a + i.quantity, 0);
+  return <Shell portals={PORTALS.filter((p) => p.role === 'public' || roles.includes(p.role))} at={at} setAt={setAt} pieces={pieces} shown={useIsFocused()} />;
 }
-
-// Links from emails and texts (universal links and app links on zillions.ink) open the matching native screen.
-const linking: LinkingOptions<Stack> = {
-  prefixes: [SITE, 'zillions://', ExpoLinking.createURL('/')],
-  getStateFromPath: (path) => (path === '/' || path === '' ? { routes: [{ name: 'Main' }] } : { routes: [{ name: 'Main' }, { name: 'Route', params: { address: path.startsWith('/') ? path : `/${path}` } }] })
-};
-
-// staff have their own sign-in (the site's hub, two steps) and their own token; the customer sign-in carries the way in
-function SignedOutAccount() {
-  return <View style={{ flex: 1 }}><SignIn problem={null} /><View style={{ padding: 16 }}><Button kind="quiet" title="Staff sign in" onPress={() => go('/staff')} /></View></View>;
-}
-
-function Main({ signedIn, roles }: { signedIn: boolean; roles: string[] }) {
-  const portals: Portal[] = PORTALS.map((p) => (p.role === 'customer' && !signedIn ? { ...p, tabs: [{ id: 'in', label: 'Sign in', render: () => <SignedOutAccount /> }] } : p));
-  const staff = useStaff();
-  return <PortalShell portals={portals} roles={[...roles, ...staffRoles(staff)]} />;
+function RoutePage({ address, back }: { address: string; back: () => void }) {
+  const { c } = useTheme(); const i = useSafeAreaInsets(); const focused = useIsFocused();
+  const pieces = useCartItems().reduce((a, x) => a + x.quantity, 0);
+  return (
+    <View style={{ flex: 1, backgroundColor: c.bg }}>
+      <TopBar onBack={back} pieces={address.startsWith('/cart') ? 0 : pieces} />
+      <OfflineBar />
+      <View style={{ flex: 1, paddingLeft: i.left, paddingRight: i.right, paddingBottom: i.bottom }}><ShownContext.Provider value={focused}><Routed address={address} /></ShownContext.Provider></View>
+    </View>
+  );
 }
 
 function Root() {
   const { c, dark } = useTheme();
-  const [state, setState] = useState<'loading' | 'update' | 'locked' | 'ready'>('loading');
-  const [signedIn, setIn] = useState(false);
+  const [fonts, fontError] = useFonts({ [font.display]: BebasNeue_400Regular, [font.sub]: BarlowCondensed_600SemiBold, [font.body]: Barlow_400Regular, [font.bodyBold]: Barlow_600SemiBold });
+  const [state, setState] = useState<'loading' | 'update' | 'ready'>('loading');
+  const [locked, setLocked] = useState(false);
+  const signedIn = useSignedIn(); const staff = useStaff();
   const [problem, setProblem] = useState<string | null>(null);
-  const [mine, setMine] = useState<string[]>([]);   // the roles /me answers (customer, shop)
+  const [mine, setMine] = useState<string[]>(['customer']);   // the roles /me answers (customer, shop)
   const [investor, setInvestor] = useState(false);
+  const [at, setAt] = useState({ portal: 'shop', tab: 'home' });
+  const roles = [...(signedIn ? mine : []), ...staffRoles(staff), ...(investor ? ['investor'] : [])];
+  const now = useRef({ mine, at }); now.current = { mine, at };
+  const waiting = useRef<string | null>(null);   // an address that came before the screens were there
   const stopRefresh = useRef<(() => void) | null>(null);
-  const check = useCallback(async () => {
-    const m = await api.meta();
-    if (!m.ok && m.code === 'update_app') return setState('update');
-    if (!(await getToken())) { setSignedIn(false); return setState('ready'); }
-    if (!(await unlock())) return setState('locked');
-    const me = await api.me();
-    if (!me.ok && me.code === 'auth') { await setToken(null); setSignedIn(false); return setState('ready'); }
-    setMine(me.ok ? (me.data.roles ?? ['customer']) : ['customer']);
-    setSignedIn(true); setState('ready');
-    refreshAlerts().then((stop) => { stopRefresh.current?.(); stopRefresh.current = stop; }).catch(() => {});
+
+  /** Open an address: a native screen on the site's own address; mail, phone and other sites go to the phone. */
+  const go = useCallback((address: string) => {
+    const path = sitePath(address, SITE);
+    if (path === null) { Linking.openURL(address).catch(() => {}); return; }
+    if (!ref.isReady()) { waiting.current = path; return; }
+    const a = now.current.at;
+    const r = [...(isSignedIn() ? now.current.mine : []), ...staffRoles(staffMe()), ...(isInvestor() ? ['investor'] : [])];   // read now: a sign-in a moment ago counts
+    const stack = (ref.getRootState()?.routes ?? []).map((x) => (x.name === 'Route' ? (x.params as { address: string }).address : Object.keys(TABS).find((k) => TABS[k]?.portal === a.portal && TABS[k]?.tab === (a.tab || PORTALS.find((p) => p.id === a.portal)?.tabs[0]?.id)) ?? ''));
+    const plan = planNav(stack, path, TABS, PORTALS.filter((p) => p.role === 'public' || r.includes(p.role)).map((p) => p.id));
+    if (plan.do === 'tab') { setAt({ portal: plan.portal, tab: plan.tab }); if (stack.length > 1) ref.dispatch(StackActions.popToTop()); }
+    else if (plan.do === 'back') ref.dispatch(StackActions.pop(plan.steps));
+    else if (plan.do === 'replace') ref.dispatch(stack.length > 1 ? StackActions.replace('Route', { address: path }) : StackActions.push('Route', { address: path }));
+    else ref.dispatch(StackActions.push('Route', { address: path }));
   }, []);
-  // a sign-in link opened on this phone: trade its one-time token for the app's own, then carry on signed in
-  const signInBy = useCallback(async (url: string | null) => {
+  const back = useCallback(() => { if (ref.isReady() && ref.canGoBack()) ref.goBack(); }, []);
+
+  const check = useCallback(async () => {
+    void api.meta().then((m) => { if (!m.ok && m.code === 'update_app') setState('update'); });
+    if (await getToken()) {
+      const kept = await AsyncStorage.getItem(ROLES).catch(() => null);
+      if (kept) setMine(kept.split(','));
+      setSignedIn(true);
+      void api.me().then((me) => { if (!me.ok) return; const r = me.data.roles ?? ['customer']; setMine(r); void AsyncStorage.setItem(ROLES, r.join(',')).catch(() => {}); });
+      refreshAlerts().then((stop) => { stopRefresh.current?.(); stopRefresh.current = stop; }).catch(() => {});
+    } else setSignedIn(false);
+    setState((s) => (s === 'update' ? s : 'ready'));
+  }, []);
+  /** A link from an email, a text or an alert: a sign-in link is traded for the app's own token, everything else opens its screen. */
+  const open = useCallback(async (url: string | null) => {
+    if (!url) return;
     const t = linkToken(url);
-    if (!t) return false;
+    if (!t) { const p = sitePath(url.replace(/^zillions:\/\/\/?/, '/'), SITE); if (p && p !== '/') go(p); return; }
     const r = await api.verify(t, platform, Device.modelName ?? 'Phone');
-    if (!r.ok) { setProblem(r.error); return true; }
-    await setToken(r.data.token); setProblem(null); await check(); return true;
-  }, [check]);
-  useEffect(() => onAuth(setIn), []);
+    if (!r.ok) { setProblem(r.error); go('/account/login'); return; }
+    await setToken(r.data.token); setProblem(null); await check(); go('/account/orders');
+  }, [check, go]);
+  const tryUnlock = useCallback(async () => { const ok = await unlock(); setLocked(!ok); if (ok) void loadStaff(); }, []);
+
   useEffect(() => onInvestor(setInvestor), []);
   useEffect(() => { getInvestorToken().then((t) => setInvestorIn(!!t)); }, []);
   useEffect(() => {
-    Linking.getInitialURL().then(async (u) => { if (!(await signInBy(u))) await check(); });
-    const sub = Linking.addEventListener('url', ({ url }) => { void signInBy(url); });
-    return () => { sub.remove(); stopRefresh.current?.(); };
-  }, [check, signInBy]);
-  // coming back to the app asks for Face ID or fingerprint again, when it is on
+    void (async () => { if (!(await unlock())) setLocked(true); await check(); await open(await Linking.getInitialURL()); })();
+    const sub = Linking.addEventListener('url', ({ url }) => { void open(url); });
+    onSignInLink(open);
+    const stop = openedAlerts((u) => { void open(u); });
+    return () => { sub.remove(); stop(); onSignInLink(null); stopRefresh.current?.(); };
+  }, [check, open]);
+  // away for a while: ask for the face or finger again. The Face ID box itself is a short trip away and never counts.
   useEffect(() => {
-    if (state !== 'ready' || !signedIn) return;
-    const s = AppState.addEventListener('change', (a) => { if (a === 'active') unlock().then((ok) => { if (!ok) setState('locked'); }); });
+    let left = 0;
+    const s = AppState.addEventListener('change', (a) => {
+      if (a === 'background') left = Date.now();
+      else if (a === 'active' && left && Date.now() - left > AWAY_MS) { left = 0; lockAgain(); void tryUnlock(); }
+      else if (a === 'active') left = 0;
+    });
     return () => s.remove();
-  }, [state, signedIn]);
-  if (state === 'loading') return <Screen><Skeleton rows={4} /></Screen>;
-  if (state === 'update') return <Screen><H1>Update Zillions</H1><P quiet>This version of the app is too old. The update takes a minute.</P><Button title="Open the store" onPress={() => ExpoLinking.openURL(`${SITE}/app`)} /></Screen>;
-  if (state === 'locked') return <Screen><H1>Zillions is locked</H1><Button title="Unlock" onPress={check} /></Screen>;
+  }, [tryUnlock]);
+
+  if (state === 'update') return <Cover title="Update Zillions" body="This version of the app is too old. The update takes a minute." action="Open the store" onAction={() => { Linking.openURL(STORE).catch(() => {}); }} />;
+  if (state === 'loading' || (!fonts && !fontError)) return <Cover />;
   const base = dark ? DarkTheme : DefaultTheme;
   return (
-    <NavContext.Provider value={{ go }}>
-      {problem ? <Screen><Text style={{ color: c.bad }}>{problem}</Text></Screen> : null}
-      <NavigationContainer ref={ref} linking={linking} theme={{ ...base, colors: { ...base.colors, primary: c.ink, background: c.bg, card: c.card, text: c.text, border: c.line } }}>
-        <S.Navigator>
-          <S.Screen name="Main" options={{ headerShown: false }}>{() => <Main signedIn={signedIn} roles={[...(signedIn ? mine : []), ...(investor ? ['investor'] : [])]} />}</S.Screen>
-          <S.Screen name="Route" options={{ title: '', headerBackTitle: 'Back' }}>{({ route }) => <Routed address={route.params.address} />}</S.Screen>
-        </S.Navigator>
-      </NavigationContainer>
+    <NavContext.Provider value={{ go, back }}>
+      <SignInProblem.Provider value={problem}>
+        <NavigationContainer ref={ref} onReady={() => { const a = waiting.current; waiting.current = null; if (a) go(a); }} theme={{ ...base, colors: { ...base.colors, primary: c.accent, background: c.bg, card: c.card, text: c.text, border: c.line } }}>
+          <S.Navigator screenOptions={{ headerShown: false }}>
+            <S.Screen name="Main">{() => <Main at={at} setAt={setAt} roles={roles} />}</S.Screen>
+            <S.Screen name="Route">{({ route }) => <RoutePage address={route.params.address} back={back} />}</S.Screen>
+          </S.Navigator>
+        </NavigationContainer>
+        {locked ? <Cover title="Zillions is locked" action="Unlock" onAction={tryUnlock} /> : null}
+      </SignInProblem.Provider>
     </NavContext.Provider>
   );
 }
 
 export default function App() {
-  return <SafeAreaProvider><ThemeProvider><StatusBar style="auto" /><Root /></ThemeProvider></SafeAreaProvider>;
+  return <SafeAreaProvider><ThemeProvider><StatusBar style="light" /><Root /></ThemeProvider></SafeAreaProvider>;
 }

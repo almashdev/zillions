@@ -5,7 +5,7 @@ import type { NotifyView } from '../shop-api';
 import { shop, useLoad } from '../shop-session';
 import { Loaded, useSend } from '../shop-ui';
 import { Button, Card, Field, H1, Note, P, Screen, success, useTheme } from '../ui';
-import { space } from '../theme';
+import { font, space } from '../theme';
 
 const CH: Record<string, string> = { email: 'Email', push: 'Phone alert', text: 'Text' };
 const CADENCE = [['instant', 'At once'], ['daily', 'One email a day'], ['weekly', 'One email a week (Monday)']] as const;
@@ -33,7 +33,7 @@ export function NotifyByLink({ token }: { token: string }) {
             <P>{WHO[p.audience] ?? 'Your choices'}</P>
             {p.topics.map((t) => (
               <View key={t.topic} style={{ gap: space.xs }}>
-                <Text style={{ fontSize: 16, fontWeight: '600', color: c.text }}>{t.label}</Text>
+                <Text style={{ fontSize: 16, fontFamily: font.bodyBold, color: c.text }}>{t.label}</Text>
                 <Text style={{ fontSize: 13, color: c.text2 }}>{t.hint}{t.locked ? ' Always on: we must be able to reach you about this.' : ''}</Text>
                 <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: space.l }}>
                   {t.channels.map((ch) => (

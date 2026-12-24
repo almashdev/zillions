@@ -22,7 +22,7 @@ export function Orders({ open }: { open: (number: string) => void }) {
       title={first ? `Hi, ${first}` : 'Your orders'} rows={rows} load={load} rowKey={(o) => o.id} offline={err}
       match={(o, q) => `${o.number} ${o.items.map((x) => x.product_name).join(' ')}`.toLowerCase().includes(q)}
       filters={[{ id: 'open', label: 'Open orders', keep: (o) => !DONE.includes(o.status) }, { id: 'delivered', label: 'Delivered', keep: (o) => o.status === 'delivered' }]}
-      empty={{ title: 'No orders yet', body: 'Design your merch on zillions.ink. Your orders, proofs and tracking show here.' }}
+      empty={{ title: 'No orders yet', body: 'Design your first piece in the catalogue. Your orders, proofs and tracking show here.' }}
       header={<>
         {me?.terms ? (
           <Card>

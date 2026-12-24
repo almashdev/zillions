@@ -2,7 +2,7 @@ import { useState } from 'react';
 import { useGo } from '../nav';
 import { shop, useLoad } from '../shop-session';
 import { Done, useSend } from '../shop-ui';
-import { Button, Card, Field, H1, Note, P, Screen } from '../ui';
+import { Button, Card, Field, H1, Kicker, Note, P, Screen } from '../ui';
 import { APPLE_RELAY_NOTE, isAppleRelay } from '@almash/kit/forms/apple-relay';
 
 // The site's /contact: name, email, phone and message; what is missing is listed beside Send and nothing typed is lost.
@@ -17,7 +17,7 @@ export function Contact() {
   const set = (k: keyof typeof f) => (v: string) => setF((x) => ({ ...x, [k]: v }));
   return (
     <Screen>
-      <P quiet>Get in Touch</P>
+      <Kicker>Get in Touch</Kicker>
       <H1>Contact Us</H1>
       <P quiet>Questions about an order, custom work, or anything else, send us a message and we'll follow up shortly.</P>
       {email ? <Button kind="quiet" title={email} onPress={() => go(`mailto:${email}`)} /> : null}

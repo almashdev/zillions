@@ -38,6 +38,7 @@ export const MOBILE_ROUTES: readonly MobileRoute[] = [
   { method: 'GET', path: '/orders', auth: 'customer', perMinute: 120, what: 'My orders, newest first' },
   { method: 'GET', path: '/orders/:id', auth: 'customer', perMinute: 120, what: 'One of my orders by its number' },
   { method: 'GET', path: '/updates', auth: 'customer', perMinute: 120, what: 'Account updates, newest first' },
+  { method: 'POST', path: '/account/deletion', auth: 'customer', perMinute: 5, what: 'Ask for the account to be deleted, or keep it: { do: request | withdraw }' },
   { method: 'GET', path: '/rewards', auth: 'customer', perMinute: 60, what: 'Zillions Rewards: tier, points, history' },
   { method: 'GET', path: '/notifications', auth: 'customer', perMinute: 60, what: 'Notification choices' },
   { method: 'POST', path: '/notifications', auth: 'customer', perMinute: 20, what: 'Save notification choices (locked topics stay on)' },

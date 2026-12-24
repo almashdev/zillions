@@ -3,8 +3,8 @@ import { toLines } from '../cart';
 import { cad, cart, shop, siteFile, useCartItems, useLoad } from '../shop-session';
 import { useGo } from '../nav';
 import { Bar, Line } from '../shop-ui';
-import { Badge, Button, Card, Empty, Enter, H1, Note, P, Screen, Skeleton, useTheme } from '../ui';
-import { radius, space, type } from '../theme';
+import { Badge, Button, Card, Empty, Enter, H1, Kicker, Note, P, Screen, Skeleton, useTheme } from '../ui';
+import { font, radius, space, type } from '../theme';
 
 // The site's /cart: your lines, the subtotal, shipping with the free shipping bar, and on to checkout. The server prices
 // the lines again, so a price that changed since you added it shows here.
@@ -16,7 +16,7 @@ export function Cart() {
   const shipping = s?.shipping_cents ?? 0;
   return (
     <Screen>
-      <P quiet>Your Order</P>
+      <Kicker>Your Order</Kicker>
       <H1>Cart</H1>
       {items.length === 0 ? (
         <>
@@ -38,7 +38,7 @@ export function Cart() {
                       {render ? <Image source={{ uri: render }} accessibilityLabel={i.productName} style={{ width: 96, height: 96 }} resizeMode="cover" /> : <Text style={{ color: c.text2, fontSize: type.small }}>{i.productType.replace('-', ' ')}</Text>}
                     </View>
                     <View style={{ flex: 1, gap: space.xs }}>
-                      <Text style={{ color: c.text, fontSize: type.body, fontWeight: '700' }}>{i.productName}</Text>
+                      <Text style={{ color: c.text, fontSize: type.body, fontFamily: font.bodyBold }}>{i.productName}</Text>
                       <Text style={{ color: c.text2, fontSize: type.small }}>
                         {i.color} • {i.printMethod.replace('_', ' ').toUpperCase()} • {i.locations.map((x) => x.replace('_', ' ')).join(', ')}
                         {i.specs.color_count ? ` • ${i.specs.color_count} colors` : ''}{i.specs.stitch_count ? ` • ${(i.specs.stitch_count / 1000).toFixed(0)}k stitches` : ''}
