@@ -8,21 +8,21 @@ import "@almash/kit/search/search.css";
 import { SiteSearch } from "@almash/kit/search/widget";
 import { SEARCH_GROUPS } from "@/features/search/groups";
 import { Menu, X, ShoppingCart, ArrowLeftRight } from "lucide-react";
+import { ZILLIONS_LOGO } from "@/lib/brand-logo";
 import { useTenant } from "@/features/providers/TenantProvider";
-import { useCartStore } from "@/lib/cart/cartStore";
+import { useCartItems } from "@/lib/cart/cartStore";
 import { useCurrency } from "@/lib/currency/context";
 import { cn } from "@/lib/utils";
 import { SiteMenu } from "@almash/kit/site-menu";
 import { menuFor } from "./menu";
 
-const ZILLIONS_LOGO = "/zillions-logo-white.png";
 
 const menuVars = { "--sm-fg": "#fff", "--sm-hover": "var(--color-brand-red, #e11d2e)", "--sm-panel-bg": "#fff", "--sm-panel-fg": "#111", "--sm-border": "rgb(255 255 255 / .15)", "--sm-gap": "1.25rem", "--sm-size": ".875rem" } as CSSProperties;
 
 export function Header() {
   const tenant = useTenant();
   const router = useRouter();
-  const itemCount = useCartStore((s) => s.itemCount());
+  const itemCount = useCartItems().reduce((n, i) => n + i.quantity, 0);
   const { currency, toggleCurrency } = useCurrency();
   const [mobileOpen, setMobileOpen] = useState(false);
   const items = menuFor(tenant.is_platform);

@@ -24,7 +24,7 @@ export default async function Terms() {
       <h2>4. Proofs</h2>
       <p>Every order gets a digital proof. Please check spelling, colours, size and placement: production follows the proof you approve. Colours on screen can differ slightly from ink and thread on fabric; we match them as closely as the method allows.</p>
       <h2>5. Payment</h2>
-      <p>Orders are paid by card through our secure payment page before production starts. We never see or store your full card number.</p>
+      <p>Orders are paid by Interac e-Transfer or by card before production starts. A card payment runs in our payment provider&apos;s secure form: we never see or store your full card number.</p>
       <h2>6. Changes and cancellations</h2>
       <p>You can change or cancel an order without charge until you approve its proof, and a payment already made is refunded in full. Once the proof is approved, the goods are made to your design and the order can no longer be cancelled or returned, except as set out in section 8.</p>
       <h2>7. Production and shipping</h2>

@@ -4,6 +4,7 @@
  * All prices in CAD dollars.
  */
 
+import { useSyncExternalStore } from "react";
 import { create } from "zustand";
 import { persist } from "zustand/middleware";
 import type { PrintMethod, PrintLocation, SpeedTier, ProductType } from "@/types/database";
@@ -36,13 +37,23 @@ export interface CartItem {
   speedTier: SpeedTier;
   designFileUrl: string | null;
   canvasRenderUrl: string | null;
+  sizeList?: string;                   // the private link of the team size list made from this line
 }
+
+export interface PricedLine { unit_cents: number; setup_cents: number; line_total_cents: number; quantity: number }
+const EMPTY: CartItem[] = [];
 
 interface CartStore {
   items: CartItem[];
   addItem: (item: Omit<CartItem, "id">) => void;
   removeItem: (id: string) => void;
-  updateQuantity: (id: string, quantity: number) => void;
+  addItems: (items: Array<Omit<CartItem, "id">>) => void;
+  removeItems: (ids: readonly string[]) => void;
+  /** New sizes for a line. The server prices it again (the cart page asks), so the old price is kept until the answer. */
+  setSizes: (id: string, sizes: Record<string, number>) => void;
+  setSizeList: (id: string, link: string) => void;
+  /** Take the server's prices, one for each item in order. Nothing changes when they are the same. */
+  setPrices: (ids: readonly string[], lines: readonly PricedLine[]) => void;
   clearCart: () => void;
   subtotal: () => number;
   itemCount: () => number;
@@ -68,12 +79,24 @@ export const useCartStore = create<CartStore>()(
           items: state.items.filter((item) => item.id !== id),
         })),
 
-      updateQuantity: (id, quantity) =>
-        set((state) => ({
-          items: state.items.map((item) =>
-            item.id === id ? { ...item, quantity } : item
-          ),
-        })),
+      addItems: (added) => set((state) => ({ items: [...state.items, ...added.map((i) => ({ ...i, id: generateId() }))] })),
+      removeItems: (ids) => set((state) => ({ items: state.items.filter((i) => !ids.includes(i.id)) })),
+      setSizes: (id, sizes) => {
+        const kept = Object.fromEntries(Object.entries(sizes).filter(([, n]) => Number.isInteger(n) && n > 0));
+        const quantity = Object.values(kept).reduce((a, n) => a + n, 0);
+        if (quantity > 0) set((state) => ({ items: state.items.map((i) => (i.id === id ? { ...i, sizeBreakdown: kept, quantity, lineTotal: i.unitPrice * quantity + i.setupFees } : i)) }));
+      },
+      setSizeList: (id, link) => set((state) => ({ items: state.items.map((i) => (i.id === id ? { ...i, sizeList: link } : i)) })),
+      setPrices: (ids, lines) => {
+        const by = new Map(ids.map((id, n) => [id, lines[n]]));
+        const next = get().items.map((i) => {
+          const l = by.get(i.id);
+          if (!l || l.quantity !== i.quantity) return i;
+          const p = { unitPrice: l.unit_cents / 100, setupFees: l.setup_cents / 100, lineTotal: l.line_total_cents / 100 };
+          return p.unitPrice === i.unitPrice && p.setupFees === i.setupFees && p.lineTotal === i.lineTotal ? i : { ...i, ...p };
+        });
+        if (next.some((i, n) => i !== get().items[n])) set({ items: next });
+      },
 
       clearCart: () => set({ items: [] }),
 
@@ -91,3 +114,12 @@ export const useCartStore = create<CartStore>()(
     }
   )
 );
+
+/** False on the server and during the first render, true once this browser's cart is read: a page never paints a cart the
+ *  server could not know, which made React throw away the server's page. */
+export const useCartReady = (): boolean => useSyncExternalStore((cb) => useCartStore.persist.onFinishHydration(cb), () => useCartStore.persist.hasHydrated(), () => false);
+/** The items, empty until the browser's cart is read. */
+export function useCartItems(): CartItem[] {
+  const ready = useCartReady(), items = useCartStore((s) => s.items);
+  return ready ? items : EMPTY;
+}

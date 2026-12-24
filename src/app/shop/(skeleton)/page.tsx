@@ -4,6 +4,7 @@ import { cad } from "@/features/orders/OrderSummary";
 import { JOB_ISSUE, JOB_STATUS, SHOP_STATUS } from "@/features/shop/labels";
 import { NotMember } from "@/features/shop/NotMember";
 import { currentShop } from "@/server/fulfilment";
+import { longDay } from "@/lib/clock";
 
 export const metadata = { title: "Jobs" };
 export const dynamic = "force-dynamic";
@@ -37,7 +38,7 @@ export default async function ShopHomePage({ searchParams }: { searchParams: Pro
           <Link key={j.id} href={`/shop/jobs/${j.id}`} className="block bg-white border border-brand-grey-dark p-4 hover:border-brand-red">
             <span className="flex flex-wrap items-center gap-3 font-body"><strong>Job {j.number}</strong><Badge s={j.status}>{JOB_STATUS[j.status] ?? j.status}</Badge>{j.issue && <span className="text-brand-red">{JOB_ISSUE[j.issue] ?? j.issue}</span>}{j.ready_to_print && !["shipped", "delivered", "cancelled"].includes(j.status) && <span className="font-semibold">Ready to print</span>}</span>
             <span className="block font-body text-sm mt-1">{j.item}</span>
-            <span className="block font-body text-sm text-brand-black/70 mt-1">{j.ship_due ? `Ship by ${j.ship_due}. ` : ""}You are paid {cad(j.payout_cents)}.</span>
+            <span className="block font-body text-sm text-brand-black/70 mt-1">{j.ship_due ? `Ship by ${longDay(j.ship_due)}. ` : ""}You are paid {cad(j.payout_cents)}.</span>
           </Link>
         ))}
       </div>

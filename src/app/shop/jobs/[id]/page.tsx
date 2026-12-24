@@ -7,7 +7,7 @@ import { ShopAct } from "@/features/shop/ShopAct";
 import { QcCard } from "@/features/shop/QcCard";
 import { shopJob } from "@/server/fulfilment";
 import { currentCustomer } from "@/server/session";
-import { dayClock } from "@/lib/clock";
+import { dayClock, longDay } from "@/lib/clock";
 
 export const metadata = { title: "Job" };
 export const dynamic = "force-dynamic";
@@ -36,7 +36,7 @@ export default async function ShopJobPage({ params }: { params: Promise<{ id: st
         <div className="lg:col-span-2 flex flex-col gap-6">
           <Card title="What to print">
             <Kv rows={[["Product", `${j.product_name}, ${j.color}`], ["Method", METHOD[j.print_method] ?? j.print_method], ["Locations", j.locations.map((l) => l.replace(/_/g, " ")).join(", ")],
-              ["Sizes", j.sizes.map((z) => `${z.size} ${z.qty}`).join(", ")], ["Pieces", String(j.quantity)], ["Print by", j.print_due ?? ""], ["Ship by", j.ship_due ?? ""]]} />
+              ["Sizes", j.sizes.map((z) => `${z.size} ${z.qty}`).join(", ")], ["Pieces", String(j.quantity)], ["Print by", j.print_due ? longDay(j.print_due) : ""], ["Ship by", j.ship_due ? longDay(j.ship_due) : ""]]} />
             {j.ready_to_print ? (
               <p className="font-body text-sm mt-4 flex flex-wrap gap-4">
                 {j.proof && <a className="underline font-semibold" href={`/shop/jobs/${j.id}/file/proof`} target="_blank" rel="noopener">Approved proof {j.proof.version}</a>}
@@ -47,7 +47,7 @@ export default async function ShopJobPage({ params }: { params: Promise<{ id: st
           </Card>
           <Card title="Blanks">
             {j.blanks ? <>
-              <p className="font-body text-sm mb-2">Purchase order {j.blanks.po_number}: <Badge s={j.blanks.status}>{PO_STATUS[j.blanks.status] ?? j.blanks.status}</Badge>{j.blanks.expected_on ? ` Arriving ${j.blanks.expected_on}.` : ""}{j.blanks.tracking ? ` Tracking ${j.blanks.carrier ?? ""} ${j.blanks.tracking}.` : ""}</p>
+              <p className="font-body text-sm mb-2">Purchase order {j.blanks.po_number}: <Badge s={j.blanks.status}>{PO_STATUS[j.blanks.status] ?? j.blanks.status}</Badge>{j.blanks.expected_on ? ` Arriving ${longDay(j.blanks.expected_on)}.` : ""}{j.blanks.tracking ? ` Tracking ${j.blanks.carrier ?? ""} ${j.blanks.tracking}.` : ""}</p>
               <ul className="font-body text-sm">{j.blanks.lines.map((l, i) => <li key={i}>{l.qty} x {l.style} {l.color}, size {l.size}</li>)}</ul>
               <p className="font-body text-sm mt-2">Count them on arrival. Short, wrong or damaged? Report it below the same day.</p>
             </> : <p className="font-body text-sm">We are sourcing the blanks. You get an email when they ship.</p>}
