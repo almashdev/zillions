@@ -73,7 +73,7 @@ export function Checkout() {
         {send.msg ? <Note kind={send.msg.kind}>{send.msg.text}</Note> : null}
         <Button kind="accent" title={off ? 'Place my order' : 'Continue to payment'} busy={send.busy} disabled={!totals}
           onPress={() => send.run(() => shop.checkout(toLines(items), b), (d) => { cart.placed(d.token); go(`/order/${d.token}`); })} />
-        <P quiet>{off ? 'You pay by Interac e-Transfer. The next page shows the address, the amount and the message, and we email them to you.' : "You pay in our payment provider's secure card form. We never see your card number."}</P>
+        <P quiet>{off ? 'You pay by Interac e-Transfer. The next page shows how, and we email you the steps.' : "You pay in our payment provider's secure card form. We never see your card number."}</P>
       </Card>
     </Screen>
   );

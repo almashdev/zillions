@@ -1,5 +1,6 @@
 import '@almash/kit/learn/learn.css';
 import '@almash/kit/investor/investor.css';
+import '@/app/investor/brand.css';
 import { requireInvestor } from '@/server/investor';
 
 // The investor portal: the session is checked here, above every page and before anything streams (no loading.tsx).

@@ -116,7 +116,7 @@ export function CheckoutForm({ provinces, eTransfer }: { provinces: Array<{ code
         <button data-bm="primary" type="submit" disabled={busy || !totals} title={busy ? 'One moment: this is still working.' : !totals ? 'One moment: the totals are loading.' : undefined} className="h-12 bg-brand-red text-white font-subheading font-semibold uppercase tracking-widest text-sm hover:bg-brand-red-dark disabled:opacity-60">
           {busy ? (eTransfer ? "Placing your order" : "Opening the payment page") : eTransfer ? "Place my order" : "Continue to payment"}
         </button>
-        <p className="font-body text-sm text-brand-black/70">{eTransfer ? "You pay by Interac e-Transfer. The next page shows the address, the amount and the message, and we email them to you." : "You pay in a secure form run by our payment provider. We never see your card number."}</p>
+        <p className="font-body text-sm text-brand-black/70">{eTransfer ? "You pay by Interac e-Transfer. The next page shows how, and we email you the steps." : "You pay in a secure form run by our payment provider. We never see your card number."}</p>
       </aside>
     </form>
   );

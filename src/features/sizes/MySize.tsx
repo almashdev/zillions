@@ -6,8 +6,9 @@ import { post } from "@/features/orders/order-call";
 interface List { sizes: string[]; open: boolean; mine: { name: string; size: string; quantity: number } | null }
 const KEY = "zillions-size-key";
 /** This browser's own key: it lets a person change their own answer, and only theirs. */
+function newKey(): string { return [...crypto.getRandomValues(new Uint8Array(16))].map((n) => n.toString(16).padStart(2, "0")).join(""); } // randomUUID is missing in older browsers
 function myKey(): string {
-  try { const k = localStorage.getItem(KEY); if (k) return k; const n = crypto.randomUUID(); localStorage.setItem(KEY, n); return n; } catch { return crypto.randomUUID(); }
+  try { const k = localStorage.getItem(KEY); if (k) return k; const n = newKey(); localStorage.setItem(KEY, n); return n; } catch { return newKey(); }
 }
 
 export function MySize({ token, first }: { token: string; first: List }) {

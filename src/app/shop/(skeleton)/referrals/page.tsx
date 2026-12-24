@@ -1,4 +1,5 @@
 import Link from "next/link";
+import { ShareLink } from "@/features/ui/CopyLine";
 import { Badge, Card, PageHead } from "@/features/staff/kit";
 import { cad } from "@/features/orders/OrderSummary";
 import { REWARD_STATUS, type Referrals } from "@/features/shop/labels";
@@ -20,7 +21,7 @@ export default async function ShopReferrals() {
       <PageHead title="Referrals" purpose={`Know a print shop that would like more work? Send them your link. Once we approve them and they ship their first ${r.after_jobs} jobs, you earn ${cad(r.reward_cents)}.`} />
       {r.enabled ? (
         <Card title="Your link" tone="next">
-          <p className="font-body break-all" data-testid="referral-link">{r.link}</p>
+          <div data-testid="referral-link"><ShareLink url={r.link} title="Print for Zillions" label="Your link" /></div>
           <p className="font-body text-sm mt-2">Share it by email or text. The shop applies on our print shop page, and the application is tied to you.</p>
         </Card>
       ) : <Card title="Referrals are paused"><p className="font-body">We are not taking referrals right now. Shops you referred before still earn their reward.</p></Card>}
