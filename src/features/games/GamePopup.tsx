@@ -23,7 +23,7 @@ interface Play { ok: boolean; token?: string; kind?: GameKind; prize?: { label: 
 const LAST_KEY = "zil-game-last";
 const nextKind = (): GameKind => { try { const i = GAME_KINDS.indexOf((localStorage.getItem(LAST_KEY) ?? "") as GameKind); const k = GAME_KINDS[(i + 1 + (crypto.getRandomValues(new Uint8Array(1))[0]! % 2)) % GAME_KINDS.length]!; localStorage.setItem(LAST_KEY, k); return k; } catch { return "wheel"; } };
 const SEEN_KEY = "zil-game-day";
-const QUIET = /^\/(cart|checkout|order|q|sizes|review|account|staff|admin|unsubscribe)(\/|$)/;
+const QUIET = /^\/(cart|checkout|order|q|sizes|review|account|sign|po|investor|partner|notifications|shop|staff|admin|unsubscribe)(\/|$)/;
 const today = () => new Date().toISOString().slice(0, 10);
 
 export function GamePopup() {
