@@ -105,7 +105,7 @@ The kit (platform repo `almash-rebuild`, vendored here, patch note in `packages/
 ## 2026-11-24 port (hotfix 3420, 3430, R49)
 
 - CSP and Stripe domains: Stripe.js frames on `*.js.stripe.com`, Link on `link.com`, and the Permissions-Policy payment grant, in the vendored kit `security/csp.ts` (kept in step; its own `src/proxy.ts` policy has no Payment Element: checkout is Stripe's hosted page). A kit patch note is in `packages/kit/VENDORED_FROM`; the same change goes upstream in the platform repo.
-- Squish and wrap: `.zil-portal .ad-tiles` is one column under 360px (`src/features/staff/portal.css`).
+- Squish and wrap: `.zil-portal .adm-tiles` is one column under 360px (`src/features/staff/portal.css`).
 - Portal gates before streaming (a `loading.tsx` must not turn a redirect or a 404 into a 200): checked, already in place from the November HTTP status rule (portal layouts gate sign-in above the boundary; no `loading.tsx` above a public page that can 404 or redirect). The investor gate (R49) has no counterpart here.
 - Security definer `search_path` ending in `pg_temp`: migration `db/migrations/0056_definer_search_path.sql` and its DB test (`docs/changes/0056_definer_search_path.md`).
 - Types: `src/lib/db/types.ts` regenerated from the migrated schema after the new migration (the schema marker is in it); regenerate it with every migration.

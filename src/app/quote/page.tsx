@@ -1,6 +1,7 @@
 "use client";
 
 import { AppleRelayNote } from "@almash/kit/forms/relay-note"
+import { useKept } from "@almash/kit/forms/keep"
 import { useState, useCallback, useEffect } from "react";
 import { useSearchParams } from "next/navigation";
 import { StorefrontLayout } from "@/features/layout/StorefrontLayout";
@@ -217,8 +218,9 @@ export default function QuotePage() {
   const [submitted, setSubmitted] = useState(false);
   const [result, setResult] = useState<LeadResult | null>(null);
   const [submitting, setSubmitting] = useState(false);
-  const [items, setItems] = useState<QuoteItem[]>([makeItem()]);
-  const [contact, setContact] = useState({ name: "", email: "", phone: "", notes: "" });
+  // the first item has a fixed id, so an untouched form is known to be untouched after a refresh
+  const [items, setItems, forgetItems] = useKept<QuoteItem[]>("quote-items", [{ ...makeItem(), id: "first" }]);
+  const [contact, setContact, forgetContact] = useKept("quote-contact", { name: "", email: "", phone: "", notes: "" });
 
   // Pre-fill from bundle param
   useEffect(() => {
@@ -227,15 +229,15 @@ export default function QuotePage() {
       const prefilled = BUNDLE_PREFILLS[bundleId].map((patch) => ({ ...makeItem(), ...patch }));
       setItems(prefilled);
     }
-  }, [searchParams]);
+  }, [searchParams, setItems]);
 
   const updateItem = useCallback((id: string, updated: QuoteItem) => {
     setItems((prev) => prev.map((it) => (it.id === id ? updated : it)));
-  }, []);
+  }, [setItems]);
 
   const removeItem = useCallback((id: string) => {
     setItems((prev) => prev.filter((it) => it.id !== id));
-  }, []);
+  }, [setItems]);
 
   const totalEstimate = items.reduce(
     (acc, item) => {
@@ -274,7 +276,7 @@ export default function QuotePage() {
         },
       });
       setResult(r);
-      if (r.ok) setSubmitted(true);
+      if (r.ok) { forgetItems(); forgetContact(); setSubmitted(true); }
     } finally {
       setSubmitting(false);
     }
