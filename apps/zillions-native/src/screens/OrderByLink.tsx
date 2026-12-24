@@ -8,7 +8,7 @@ import { cad, cart, day, shop, siteFile, useLoad } from '../shop-session';
 import { openFile } from '../portal-session';
 import { useGo } from '../nav';
 import { Line, Loaded, useSend } from '../shop-ui';
-import { Button, Card, H1, H2, Kicker, Note, P, Row, Screen, success, useTheme } from '../ui';
+import { Button, Card, H1, H2, Kicker, Note, P, Row, Screen, success, useTheme, Pair } from '../ui';
 import { font, space, type } from '../theme';
 
 const STATUS_LABEL: Record<string, string> = { new: 'Waiting for payment', paid: 'Paid', in_production: 'In production', shipped: 'Shipped', delivered: 'Delivered', cancelled: 'Cancelled', refunded: 'Refunded' };
@@ -58,7 +58,7 @@ function Fact({ label, value, send }: { label: string; value: string; send?: str
   const { c } = useTheme();
   return (
     <View style={{ flexDirection: 'row', alignItems: 'center', gap: space.m }}>
-      <View style={{ flex: 1 }}><Text style={{ color: c.text2, fontSize: type.small }}>{label}</Text><Text selectable style={{ color: c.text, fontSize: type.body, fontWeight: '700' }}>{value}</Text></View>
+      <View style={{ flex: 1 }}><Text style={{ color: c.text2, fontSize: type.small, fontFamily: font.body }}>{label}</Text><Text selectable style={{ color: c.text, fontSize: type.body, fontFamily: font.bodyBold }}>{value}</Text></View>
       <Button kind="quiet" title="Copy or send" onPress={() => { void Share.share({ message: send ?? value }); }} />
     </View>
   );
@@ -96,8 +96,8 @@ function Timeline({ steps }: { steps: OrderPage['timeline'] }) {
     <View accessibilityLabel="Order progress">
       {steps.map((s, i) => (
         <View key={s.key} style={{ flexDirection: 'row', gap: space.m, borderLeftWidth: 4, borderLeftColor: s.state === 'later' ? c.line : c.accent, paddingLeft: space.m, paddingVertical: space.s }}>
-          <Text style={{ width: 20, color: s.state === 'later' ? c.text2 : c.text, fontWeight: '700' }}>{s.state === 'done' ? '\u2713' : i + 1}</Text>
-          <View style={{ flex: 1 }}><Text style={{ color: c.text, fontWeight: '700', fontSize: type.body }}>{s.title}{s.state === 'now' ? ' (now)' : ''}</Text><Text style={{ color: c.text2, fontSize: type.small }}>{s.text}</Text></View>
+          <Text style={{ width: 20, color: s.state === 'later' ? c.text2 : c.text, fontFamily: font.bodyBold }}>{s.state === 'done' ? '\u2713' : i + 1}</Text>
+          <View style={{ flex: 1 }}><Text style={{ color: c.text, fontFamily: font.bodyBold, fontSize: type.body }}>{s.title}{s.state === 'now' ? ' (now)' : ''}</Text><Text style={{ color: c.text2, fontSize: type.small, fontFamily: font.body }}>{s.text}</Text></View>
         </View>
       ))}
     </View>
@@ -145,59 +145,65 @@ export function OrderByLink({ token }: { token: string }) {
       {p ? (() => {
         const o = p.order;
         return (
-          <Screen onRefresh={reload}>
+          <Screen wide onRefresh={reload}>
             <Kicker>{STATUS_LABEL[o.status] ?? o.status}</Kicker>
             <H1>Order {o.number}</H1>
             <Note kind={p.paid ? 'ok' : o.status === 'new' ? 'warn' : 'bad'}>{p.lead}</Note>
-            <Pay t={token} p={p} reload={reload} fallback={() => setOff(true)} />
-            {(p.mode === 'etransfer' || off) && p.etransfer ? <ETransfer t={token} e={p.etransfer} reload={reload} /> : null}
-            <Timeline steps={p.timeline} />
-            {p.artwork_open ? <Artwork t={token} items={o.items} reload={reload} /> : null}
-            <Card>
-              {o.items.map((i) => (
-                <View key={i.id} style={{ gap: 2 }}>
-                  <Line strong label={i.product_name} value={cad(i.line_total_cents)} />
-                  <Text style={{ color: c.text2, fontSize: type.small, lineHeight: 20, fontFamily: font.body }}>{[i.color, i.print_method.replace('_', ' '), i.locations.map((l) => l.replace('_', ' ')).join(', ')].filter(Boolean).join(', ')}{'\n'}{Object.entries(i.sizes).map(([s, n]) => `${s} x ${n}`).join(', ')} ({i.quantity} pieces)</Text>
-                </View>
-              ))}
-            </Card>
-            <Card>
-              <Line label="Subtotal" value={cad(o.subtotal_cents)} />
-              {o.discount_cents > 0 ? <Line label={`Discount${o.promo_code ? ` (${o.promo_code})` : ''}`} value={`-${cad(o.discount_cents)}`} /> : null}
-              <Line label="Shipping" value={o.shipping_cents === 0 ? 'Free' : cad(o.shipping_cents)} />
-              <Line label="Tax" value={cad(o.tax_cents)} />
-              <Line strong label="Total (CAD)" value={cad(o.total_cents)} />
-              {o.refunded_cents > 0 ? <Line label="Refunded" value={cad(o.refunded_cents)} /> : null}
-            </Card>
-            <Card>
-              <H2>Ships to</H2>
-              <P>{o.customer_name}{'\n'}{o.shipping_address.line1}{o.shipping_address.line2 ? `, ${o.shipping_address.line2}` : ''}{'\n'}{o.shipping_address.city}, {o.shipping_address.province} {o.shipping_address.postal_code}</P>
-              <H2>Delivery</H2>
-              <P>{o.status === 'new' ? 'The dates are set once the order is paid.' : o.status === 'delivered' ? 'Delivered.' : o.status === 'cancelled' || o.status === 'refunded' ? 'Nothing is on its way.' : o.expected_to ? `Expected ${day(o.expected_from)} to ${day(o.expected_to)}` : 'We will email you the delivery date.'}{o.tracking ? `\nTracking: ${o.tracking}` : ''}</P>
-              {p.tracking_url ? <Button kind="quiet" title="Follow the parcel" onPress={() => { void Linking.openURL(p.tracking_url!); }} /> : null}
-            </Card>
-            {o.status !== 'new' && o.items.some((i) => i.from_catalogue) ? <Button title="Order again" busy={again.busy} onPress={() => again.run(() => shop.orderDo(token, 'again'), (d) => { for (const i of d.items ?? []) cart.add(fromSite(i)); if (d.left_out) Alert.alert('Some items were left out', 'They are not in our catalogue, so ask us for a quote for those. The rest is in your cart.'); go('/cart'); })} /> : null}
-            {again.msg ? <Note kind={again.msg.kind}>{again.msg.text}</Note> : null}
-            {p.can_review ? <Button kind="quiet" title="Leave a review" onPress={() => go(`/review/${token}`)} /> : null}
-            {o.status !== 'cancelled' ? <Button kind="quiet" title="Download your invoice (PDF)" onPress={() => void open(`/order/${token}/invoice`, `invoice-${o.number}`)} /> : null}
-            {file ? <Note kind="bad">{file}</Note> : null}
-            {p.proofs.length > 0 ? (
+            <Pair>
               <>
-                <H2>Artwork proofs</H2>
-                {pmsg ? <Note kind="bad">{pmsg}</Note> : null}
-                {p.proofs.map((pr) => (
-                  <Card key={pr.id}>
-                    <P>Proof {pr.version}: {PROOF_STATE[pr.status] ?? pr.status}{pr.decided_at ? `, ${day(pr.decided_at)}` : ''}</P>
-                    {pr.note ? <P quiet>{pr.note}</P> : null}
-                    {pr.changes_note ? <P quiet>Your changes: {pr.changes_note}</P> : null}
-                    <Row title={`See proof ${pr.version}`} onPress={() => open(`/order/${token}/files/${pr.document_id}`, `proof-${pr.version}`)} />
-                    {pr.signed_document_id ? <Row title="Signed approval (PDF)" onPress={() => open(`/order/${token}/files/${pr.signed_document_id}`, `approval-${pr.version}`)} /> : null}
-                    {pr.status === 'sent' ? <Button title="Review and approve" busy={asking === pr.version} onPress={async () => { setAsking(pr.version); setPmsg(null); const r = await shop.freshProof(token); setAsking(null); if (r.ok) go(`/sign/${r.data.sign_token}`); else setPmsg(r.error); }} /> : null}
-                  </Card>
-                ))}
+                <Pay t={token} p={p} reload={reload} fallback={() => setOff(true)} />
+                {(p.mode === 'etransfer' || off) && p.etransfer ? <ETransfer t={token} e={p.etransfer} reload={reload} /> : null}
+                <Timeline steps={p.timeline} />
+                {p.artwork_open ? <Artwork t={token} items={o.items} reload={reload} /> : null}
               </>
-            ) : null}
-            <Button kind="quiet" title="All your orders" onPress={() => go('/account/orders')} />
+              <>
+                <Card>
+                  {o.items.map((i) => (
+                    <View key={i.id} style={{ gap: 2 }}>
+                      <Line strong label={i.product_name} value={cad(i.line_total_cents)} />
+                      <Text style={{ color: c.text2, fontSize: type.small, lineHeight: 20, fontFamily: font.body }}>{[i.color, i.print_method.replace('_', ' '), i.locations.map((l) => l.replace('_', ' ')).join(', ')].filter(Boolean).join(', ')}{'\n'}{Object.entries(i.sizes).map(([s, n]) => `${s} x ${n}`).join(', ')} ({i.quantity} pieces)</Text>
+                    </View>
+                  ))}
+                </Card>
+                <Card>
+                  <Line label="Subtotal" value={cad(o.subtotal_cents)} />
+                  {o.discount_cents > 0 ? <Line label={`Discount${o.promo_code ? ` (${o.promo_code})` : ''}`} value={`-${cad(o.discount_cents)}`} /> : null}
+                  <Line label="Shipping" value={o.shipping_cents === 0 ? 'Free' : cad(o.shipping_cents)} />
+                  <Line label="Tax" value={cad(o.tax_cents)} />
+                  <Line strong label="Total (CAD)" value={cad(o.total_cents)} />
+                  {o.refunded_cents > 0 ? <Line label="Refunded" value={cad(o.refunded_cents)} /> : null}
+                </Card>
+                <Card>
+                  <H2>Ships to</H2>
+                  <P>{o.customer_name}{'\n'}{o.shipping_address.line1}{o.shipping_address.line2 ? `, ${o.shipping_address.line2}` : ''}{'\n'}{o.shipping_address.city}, {o.shipping_address.province} {o.shipping_address.postal_code}</P>
+                  <H2>Delivery</H2>
+                  <P>{o.status === 'new' ? 'The dates are set once the order is paid.' : o.status === 'delivered' ? 'Delivered.' : o.status === 'cancelled' || o.status === 'refunded' ? 'Nothing is on its way.' : o.expected_to ? `Expected ${day(o.expected_from)} to ${day(o.expected_to)}` : 'We will email you the delivery date.'}{o.tracking ? `\nTracking: ${o.tracking}` : ''}</P>
+                  {p.tracking_url ? <Button kind="quiet" title="Follow the parcel" onPress={() => { void Linking.openURL(p.tracking_url!); }} /> : null}
+                </Card>
+                {o.status !== 'new' && o.items.some((i) => i.from_catalogue) ? <Button title="Order again" busy={again.busy} onPress={() => again.run(() => shop.orderDo(token, 'again'), (d) => { for (const i of d.items ?? []) cart.add(fromSite(i)); if (d.left_out) Alert.alert('Some items were left out', 'They are not in our catalogue, so ask us for a quote for those. The rest is in your cart.'); go('/cart'); })} /> : null}
+                {again.msg ? <Note kind={again.msg.kind}>{again.msg.text}</Note> : null}
+                {p.can_review ? <Button kind="quiet" title="Leave a review" onPress={() => go(`/review/${token}`)} /> : null}
+                {o.status !== 'cancelled' ? <Button kind="quiet" title="Download your invoice (PDF)" onPress={() => void open(`/order/${token}/invoice`, `invoice-${o.number}`)} /> : null}
+                {file ? <Note kind="bad">{file}</Note> : null}
+                {p.proofs.length > 0 ? (
+                  <>
+                    <H2>Artwork proofs</H2>
+                    {pmsg ? <Note kind="bad">{pmsg}</Note> : null}
+                    {p.proofs.map((pr) => (
+                      <Card key={pr.id}>
+                        <P>Proof {pr.version}: {PROOF_STATE[pr.status] ?? pr.status}{pr.decided_at ? `, ${day(pr.decided_at)}` : ''}</P>
+                        {pr.note ? <P quiet>{pr.note}</P> : null}
+                        {pr.changes_note ? <P quiet>Your changes: {pr.changes_note}</P> : null}
+                        <Row title={`See proof ${pr.version}`} onPress={() => open(`/order/${token}/files/${pr.document_id}`, `proof-${pr.version}`)} />
+                        {pr.signed_document_id ? <Row title="Signed approval (PDF)" onPress={() => open(`/order/${token}/files/${pr.signed_document_id}`, `approval-${pr.version}`)} /> : null}
+                        {pr.status === 'sent' ? <Button title="Review and approve" busy={asking === pr.version} onPress={async () => { setAsking(pr.version); setPmsg(null); const r = await shop.freshProof(token); setAsking(null); if (r.ok) go(`/sign/${r.data.sign_token}`); else setPmsg(r.error); }} /> : null}
+                      </Card>
+                    ))}
+                  </>
+                ) : null}
+                <Button kind="quiet" title="All your orders" onPress={() => go('/account/orders')} />
+              </>
+            </Pair>
           </Screen>
         );
       })() : null}

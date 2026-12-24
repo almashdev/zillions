@@ -5,7 +5,7 @@ import type { ShopJob as Job } from '../portal-api';
 import { openFile, portal, takePhoto } from '../portal-session';
 import { JOB_ISSUE, SHOP_JOB_STATUS, METHOD, PO_STATUS, SHOP_NEXT, canPrint, isSourcing, shopIssue } from '../portal-labels';
 import { AuthImage, Loaded, longDay, Msg, Pick, Pull, Toggle, useAct, useLoad } from '../portal-ui';
-import { Badge, Button, Card, Field, H1, H2, Kicker, Note, P } from '../ui';
+import { Badge, Button, Card, Field, H1, H2, Kicker, Note, P, Pair } from '../ui';
 import { space } from '../theme';
 
 const ISSUES: Array<[string, string]> = ['misprint', 'late', 'damaged', 'blanks_short', 'other'].map((k) => [k, JOB_ISSUE[k]!]);
@@ -26,66 +26,72 @@ export function ShopJob({ id }: { id: string }) {
   async function run(b: Parameters<typeof portal.shopAct>[1], a: ReturnType<typeof useAct>) { const r = await a.run(() => portal.shopAct(id, b)); if (r.ok) load(); }
   return (
     <Loaded ready={!!j} err={err} load={load}>
-      <Pull onRefresh={load}>
+      <Pull wide onRefresh={load}>
         {j ? (
           <>
             <Kicker>{SHOP_JOB_STATUS[j.status] ?? j.status}{canPrint(j) ? ', ready to print' : ''}</Kicker>
             <H1>{j.reprint ? 'Reprint' : 'Job'} {j.number}</H1>
             <P>{j.item}</P>
             {j.issue && !isSourcing(j.issue) ? <Card><Note kind="warn">{shopIssue(j.issue)}</Note><P>{j.issue_note} Our production team is on it.</P></Card> : null}
-            <Card>
-              <H2>What to print</H2>
-              <P>Product: {j.product_name}, {j.color}{'\n'}Method: {METHOD[j.print_method] ?? j.print_method}{'\n'}Locations: {j.locations.map((l) => l.replace(/_/g, ' ')).join(', ')}{'\n'}Sizes: {j.sizes.map((z) => `${z.size} ${z.qty}`).join(', ')}{'\n'}Pieces: {j.quantity}{'\n'}Print by: {longDay(j.print_due)}{'\n'}Ship by: {longDay(j.ship_due)}</P>
-              {j.ready_to_print ? (
-                <>
-                  {j.proof ? <Button kind="quiet" title={`Approved proof ${j.proof.version}`} onPress={() => download('proof', `proof-${j.number}`)} /> : null}
-                  {j.design_key ? <Button kind="quiet" title="Artwork file" onPress={() => download('design', `artwork-${j.number}`)} /> : null}
-                  {j.render_key ? <Button kind="quiet" title="Mock-up" onPress={() => download('render', `mockup-${j.number}`)} /> : null}
-                  <Msg m={file.msg} />
-                </>
-              ) : <P quiet>The artwork files appear here once the customer approves the proof. Do not print before then.</P>}
-            </Card>
-            <Card>
-              <H2>Blanks</H2>
-              {j.blanks ? (
-                <>
-                  <P bold>Purchase order {j.blanks.po_number}</P><Badge>{PO_STATUS[j.blanks.status] ?? j.blanks.status}</Badge>
-                  <P>{j.blanks.expected_on ? `Arriving ${longDay(j.blanks.expected_on)}.` : 'No arrival date yet.'}{j.blanks.tracking ? ` Tracking ${j.blanks.carrier ?? ''} ${j.blanks.tracking}.` : ''}</P>
-                  {j.blanks.lines.map((l, i) => <P key={i} quiet>{l.qty} x {l.style} {l.color}, size {l.size}</P>)}
-                  <P quiet>Count them on arrival. Short, wrong or damaged? Report it below the same day.</P>
-                </>
-              ) : <P quiet>We are sourcing the blanks. You get an email when they ship.</P>}
-            </Card>
-            {j.qc?.enabled && j.status !== 'cancelled' ? <QcCard job={j} upload={!['delivered', 'cancelled'].includes(j.status)} reload={load} /> : null}
-            {t ? <Card><H2>Ship to</H2><P>{[t.name, t.line1, t.line2, t.city, t.province, t.postal_code].filter(Boolean).join(', ')}</P><P quiet>Plain packaging: no flyers, prices or other branding in the box.</P></Card> : null}
-            <Card><H2>History</H2>{(j.events ?? []).filter((e) => !(e.kind.startsWith('issue:') && isSourcing(e.kind.slice(6)))).map((e, i) => <P key={i} quiet>{longDay(e.at)} {e.kind.replace(/[_:]/g, ' ')}{e.note ? `: ${e.note}` : ''}</P>)}</Card>
-            <Card>
-              <H2>You are paid</H2>
-              <H1>{money(j.payout_cents)}</H1>
-              {j.white_label && j.revenue_cents !== undefined ? <P quiet>Your store sold it for {money(j.revenue_cents)}. Blanks {money(j.blanks_cost_cents ?? 0)}. Platform fee {money(j.platform_fee_cents ?? 0)}.</P> : null}
-              <P quiet>Scheduled when you mark it shipped.</P>
-            </Card>
-            {!done && next ? (
-              <Card>
-                <H2>Next step</H2>
-                {next.to === 'printed' && j.qc?.enabled && !j.qc.checked_at ? (
-                  <View style={{ gap: space.xs }}><P>Quality check</P>{j.qc.checks.map((c) => <Toggle key={c.code} label={cap(c.label)} value={checks.includes(c.code)} onChange={(v) => setChecks((x) => (v ? [...x, c.code] : x.filter((y) => y !== c.code)))} />)}</View>
+            <Pair>
+              <>
+                <Card>
+                  <H2>What to print</H2>
+                  <P>Product: {j.product_name}, {j.color}{'\n'}Method: {METHOD[j.print_method] ?? j.print_method}{'\n'}Locations: {j.locations.map((l) => l.replace(/_/g, ' ')).join(', ')}{'\n'}Sizes: {j.sizes.map((z) => `${z.size} ${z.qty}`).join(', ')}{'\n'}Pieces: {j.quantity}{'\n'}Print by: {longDay(j.print_due)}{'\n'}Ship by: {longDay(j.ship_due)}</P>
+                  {j.ready_to_print ? (
+                    <>
+                      {j.proof ? <Button kind="quiet" title={`Approved proof ${j.proof.version}`} onPress={() => download('proof', `proof-${j.number}`)} /> : null}
+                      {j.design_key ? <Button kind="quiet" title="Artwork file" onPress={() => download('design', `artwork-${j.number}`)} /> : null}
+                      {j.render_key ? <Button kind="quiet" title="Mock-up" onPress={() => download('render', `mockup-${j.number}`)} /> : null}
+                      <Msg m={file.msg} />
+                    </>
+                  ) : <P quiet>The artwork files appear here once the customer approves the proof. Do not print before then.</P>}
+                </Card>
+                <Card>
+                  <H2>Blanks</H2>
+                  {j.blanks ? (
+                    <>
+                      <P bold>Purchase order {j.blanks.po_number}</P><Badge>{PO_STATUS[j.blanks.status] ?? j.blanks.status}</Badge>
+                      <P>{j.blanks.expected_on ? `Arriving ${longDay(j.blanks.expected_on)}.` : 'No arrival date yet.'}{j.blanks.tracking ? ` Tracking ${j.blanks.carrier ?? ''} ${j.blanks.tracking}.` : ''}</P>
+                      {j.blanks.lines.map((l, i) => <P key={i} quiet>{l.qty} x {l.style} {l.color}, size {l.size}</P>)}
+                      <P quiet>Count them on arrival. Short, wrong or damaged? Report it below the same day.</P>
+                    </>
+                  ) : <P quiet>We are sourcing the blanks. You get an email when they ship.</P>}
+                </Card>
+                {j.qc?.enabled && j.status !== 'cancelled' ? <QcCard job={j} upload={!['delivered', 'cancelled'].includes(j.status)} reload={load} /> : null}
+              </>
+              <>
+                {t ? <Card><H2>Ship to</H2><P>{[t.name, t.line1, t.line2, t.city, t.province, t.postal_code].filter(Boolean).join(', ')}</P><P quiet>Plain packaging: no flyers, prices or other branding in the box.</P></Card> : null}
+                <Card><H2>History</H2>{(j.events ?? []).filter((e) => !(e.kind.startsWith('issue:') && isSourcing(e.kind.slice(6)))).map((e, i) => <P key={i} quiet>{longDay(e.at)} {e.kind.replace(/[_:]/g, ' ')}{e.note ? `: ${e.note}` : ''}</P>)}</Card>
+                <Card>
+                  <H2>You are paid</H2>
+                  <H1>{money(j.payout_cents)}</H1>
+                  {j.white_label && j.revenue_cents !== undefined ? <P quiet>Your store sold it for {money(j.revenue_cents)}. Blanks {money(j.blanks_cost_cents ?? 0)}. Platform fee {money(j.platform_fee_cents ?? 0)}.</P> : null}
+                  <P quiet>Scheduled when you mark it shipped.</P>
+                </Card>
+                {!done && next ? (
+                  <Card>
+                    <H2>Next step</H2>
+                    {next.to === 'printed' && j.qc?.enabled && !j.qc.checked_at ? (
+                      <View style={{ gap: space.xs }}><P>Quality check</P>{j.qc.checks.map((c) => <Toggle key={c.code} label={cap(c.label)} value={checks.includes(c.code)} onChange={(v) => setChecks((x) => (v ? [...x, c.code] : x.filter((y) => y !== c.code)))} />)}</View>
+                    ) : null}
+                    {next.to === 'shipped' ? <><Field label="Carrier" value={carrier} onChangeText={setCarrier} /><Field label="Tracking number" value={tracking} onChangeText={setTracking} autoCapitalize="characters" /></> : null}
+                    <Msg m={step.msg} />
+                    <Button title={next.label} busy={step.busy} onPress={() => run({ step: next.to, carrier, tracking, checks }, step)} />
+                  </Card>
                 ) : null}
-                {next.to === 'shipped' ? <><Field label="Carrier" value={carrier} onChangeText={setCarrier} /><Field label="Tracking number" value={tracking} onChangeText={setTracking} autoCapitalize="characters" /></> : null}
-                <Msg m={step.msg} />
-                <Button title={next.label} busy={step.busy} onPress={() => run({ step: next.to, carrier, tracking, checks }, step)} />
-              </Card>
-            ) : null}
-            {j.status === 'shipped' ? <Card><H2>Delivered?</H2><Msg m={step.msg} /><Button kind="quiet" title="Mark delivered" busy={step.busy} onPress={() => run({ step: 'delivered' }, step)} /></Card> : null}
-            {!done ? (
-              <Card>
-                <H2>Report a problem</H2>
-                <Pick label="What went wrong" value={kind} options={ISSUES} onChange={setKind} />
-                <Field label="Details (and a new date if late)" value={note} onChangeText={setNote} multiline maxLength={2000} style={{ minHeight: 96 }} />
-                <Msg m={issue.msg} />
-                <Button kind="quiet" title="Send to Zillions" busy={issue.busy} onPress={async () => { await run({ step: 'issue', kind, note }, issue); setNote(''); }} />
-              </Card>
-            ) : null}
+                {j.status === 'shipped' ? <Card><H2>Delivered?</H2><Msg m={step.msg} /><Button kind="quiet" title="Mark delivered" busy={step.busy} onPress={() => run({ step: 'delivered' }, step)} /></Card> : null}
+                {!done ? (
+                  <Card>
+                    <H2>Report a problem</H2>
+                    <Pick label="What went wrong" value={kind} options={ISSUES} onChange={setKind} />
+                    <Field label="Details (and a new date if late)" value={note} onChangeText={setNote} multiline maxLength={2000} style={{ minHeight: 96 }} />
+                    <Msg m={issue.msg} />
+                    <Button kind="quiet" title="Send to Zillions" busy={issue.busy} onPress={async () => { await run({ step: 'issue', kind, note }, issue); setNote(''); }} />
+                  </Card>
+                ) : null}
+              </>
+            </Pair>
           </>
         ) : null}
       </Pull>

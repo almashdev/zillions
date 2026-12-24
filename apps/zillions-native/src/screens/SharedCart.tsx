@@ -3,7 +3,7 @@ import { fromSite } from '../cart';
 import { cad, cart, day, shop, useLoad } from '../shop-session';
 import { useGo } from '../nav';
 import { Line, Loaded, useSend } from '../shop-ui';
-import { Button, Card, Field, H1, H2, Note, P, Screen } from '../ui';
+import { Button, Card, Field, H1, H2, Note, P, Screen, Pair } from '../ui';
 
 // The site's /cart/shared/[token]: a cart by its link at today's prices, the answer of the person who approves it, and a
 // button that puts it in this phone's cart.
@@ -15,7 +15,7 @@ export function SharedCart({ token }: { token: string }) {
   return (
     <Loaded busy={busy} err={err} hasData={!!d} retry={reload}>
       {d ? (
-        <Screen>
+        <Screen wide>
           <P quiet>Shared cart</P>
           <H1>{d.owner_name}'s cart</H1>
           <P>Shared {day(d.created_at)}. The prices are today's.</P>
@@ -23,24 +23,30 @@ export function SharedCart({ token }: { token: string }) {
           {d.status !== 'open' ? <Note kind={d.status === 'approved' ? 'ok' : 'warn'}>{d.status === 'approved' ? `${d.decided_by} approved this cart.` : `${d.decided_by} asked for a change.`}{d.decided_note ? ` "${d.decided_note}"` : ''}</Note> : null}
           {d.problem ? <Note kind="bad">{d.problem}</Note> : (
             <>
-              <Card>
-                {d.items.map((i, n) => <Card key={n}><Line strong label={`${i.quantity} x ${i.productName}`} value={cad(Math.round(i.lineTotal * 100))} /><P quiet>{i.color}. {Object.entries(i.sizeBreakdown).map(([s, q]) => `${s} x ${q}`).join(', ')}</P></Card>)}
-                <Line label="Subtotal" value={cad(d.subtotal_cents)} />
-                <Line label="Shipping" value={d.shipping_cents ? cad(d.shipping_cents) : 'Free'} />
-                <Line strong label="Total before tax" value={cad(d.subtotal_cents + d.shipping_cents)} />
-              </Card>
-              {d.status === 'open' ? (
-                <Card>
-                  <H2>Do you approve it?</H2>
-                  <P quiet>We email your answer to {d.owner_name}. Approving does not place the order or charge anyone.</P>
-                  <Field label="Your name" value={f.name} onChangeText={(v) => setF({ ...f, name: v })} autoComplete="name" />
-                  <Field label="A note (needed when you ask for a change)" value={f.note} onChangeText={(v) => setF({ ...f, note: v })} multiline maxLength={1000} />
-                  {send.msg ? <Note kind={send.msg.kind}>{send.msg.text}</Note> : null}
-                  <Button kind="accent" title="Approve this cart" busy={send.busy} onPress={() => answer(true)} />
-                  <Button kind="quiet" title="Ask for a change" disabled={send.busy} onPress={() => answer(false)} />
-                </Card>
-              ) : null}
-              <Button title="Put it in my cart" onPress={() => { for (const i of d.items) cart.add(fromSite(i)); go('/cart'); }} />
+              <Pair>
+                <>
+                  <Card>
+                    {d.items.map((i, n) => <Card key={n}><Line strong label={`${i.quantity} x ${i.productName}`} value={cad(Math.round(i.lineTotal * 100))} /><P quiet>{i.color}. {Object.entries(i.sizeBreakdown).map(([s, q]) => `${s} x ${q}`).join(', ')}</P></Card>)}
+                    <Line label="Subtotal" value={cad(d.subtotal_cents)} />
+                    <Line label="Shipping" value={d.shipping_cents ? cad(d.shipping_cents) : 'Free'} />
+                    <Line strong label="Total before tax" value={cad(d.subtotal_cents + d.shipping_cents)} />
+                  </Card>
+                </>
+                <>
+                  {d.status === 'open' ? (
+                    <Card>
+                      <H2>Do you approve it?</H2>
+                      <P quiet>We email your answer to {d.owner_name}. Approving does not place the order or charge anyone.</P>
+                      <Field label="Your name" value={f.name} onChangeText={(v) => setF({ ...f, name: v })} autoComplete="name" />
+                      <Field label="A note (needed when you ask for a change)" value={f.note} onChangeText={(v) => setF({ ...f, note: v })} multiline maxLength={1000} />
+                      {send.msg ? <Note kind={send.msg.kind}>{send.msg.text}</Note> : null}
+                      <Button kind="accent" title="Approve this cart" busy={send.busy} onPress={() => answer(true)} />
+                      <Button kind="quiet" title="Ask for a change" disabled={send.busy} onPress={() => answer(false)} />
+                    </Card>
+                  ) : null}
+                  <Button title="Put it in my cart" onPress={() => { for (const i of d.items) cart.add(fromSite(i)); go('/cart'); }} />
+                </>
+              </Pair>
             </>
           )}
         </Screen>

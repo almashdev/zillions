@@ -1,11 +1,11 @@
 import { useCallback, useEffect, useState } from 'react';
-import { Image, Text, useWindowDimensions, View } from 'react-native';
-import { useLayout } from '@almash/kit/native-app/Layout';
+import { Image, Text, View } from 'react-native';
 import logo from '../../assets/logo-white.png';
 import type { Block, Run, ScreenDoc } from '../api';
 import { api } from '../session';
 import { useBack } from '../net-session';
 import { useGo } from '../nav';
+import { useFrame } from '../frame';
 import { brand, font, space, type } from '../theme';
 import { Button, Empty, H1, H2, Kicker, Note, P, Photo, Row, Screen, Skeleton, useTheme } from '../ui';
 
@@ -44,7 +44,7 @@ export function BlockView({ b }: { b: Block }) {
 const short = (b: Block) => b.t === 'p' && b.runs.length === 1 && !b.runs[0]!.href && b.runs[0]!.text.length <= 24;
 /** Blocks that belong side by side come together: links in two columns on a tablet, a run of short facts in one box. */
 function Blocks({ blocks }: { blocks: Block[] }) {
-  const { c } = useTheme(); const { cls } = useLayout();
+  const { c } = useTheme(); const { room } = useFrame();
   const out: Array<{ kind: 'one' | 'links' | 'facts'; items: Block[] }> = [];
   for (const b of blocks) {
     const kind = b.t === 'link' ? 'links' : short(b) ? 'facts' : 'one';
@@ -54,7 +54,7 @@ function Blocks({ blocks }: { blocks: Block[] }) {
   return (
     <View style={{ gap: space.m }}>
       {out.map((g, i) => g.kind === 'links' ? (
-        <View key={i} style={{ flexDirection: 'row', flexWrap: 'wrap', columnGap: space.xl }}>{g.items.map((b, j) => <View key={j} style={{ flexBasis: cls === 'compact' ? '100%' : '45%', flexGrow: 1 }}><BlockView b={b} /></View>)}</View>
+        <View key={i} style={{ flexDirection: 'row', flexWrap: 'wrap', columnGap: space.xl }}>{g.items.map((b, j) => <View key={j} style={{ flexBasis: room < 600 ? '100%' : '45%', flexGrow: 1 }}><BlockView b={b} /></View>)}</View>
       ) : g.kind === 'facts' && g.items.length > 3 ? (
         <View key={i} style={{ flexDirection: 'row', flexWrap: 'wrap', backgroundColor: c.surface, padding: space.m, rowGap: space.m }}>{g.items.map((b, j) => <Text key={j} style={{ width: '50%', paddingHorizontal: space.xs, textAlign: 'center', fontFamily: font.sub, fontSize: 15, letterSpacing: 0.6, textTransform: 'uppercase', color: c.text }}>{b.t === 'p' ? b.runs[0]!.text : ''}</Text>)}</View>
       ) : g.items.map((b, j) => <BlockView key={`${i}.${j}`} b={b} />))}
@@ -64,8 +64,8 @@ function Blocks({ blocks }: { blocks: Block[] }) {
 
 /** The top of the home page: black with the logo, the line and the two buttons, as on the site. */
 function Hero({ blocks }: { blocks: Block[] }) {
-  const go = useGo(); const { width } = useWindowDimensions(); const { max } = useLayout();
-  const out = -space.l - Math.max(0, (width - (max ?? width)) / 2);   // edge to edge, also on a tablet
+  const go = useGo(); const { room, max } = useFrame();
+  const out = -space.l - Math.max(0, (room - max) / 2);   // edge to edge, also on a tablet
   return (
     <View style={{ backgroundColor: brand.black, borderTopWidth: 4, borderTopColor: brand.red, marginHorizontal: out, marginTop: -space.l, paddingHorizontal: space.l, paddingVertical: space.xxl, gap: space.l, alignItems: 'center' }}>
       {blocks.map((b, i) => (b.t === 'kick' ? (

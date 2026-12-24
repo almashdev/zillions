@@ -89,7 +89,7 @@ export function Steps({ steps, at }: { steps: string[]; at: number }) {
   const { c } = useTheme();
   return (
     <View accessible accessibilityLabel={`Order progress: ${steps[at]}`} style={{ flexDirection: 'row', gap: space.s }}>
-      {steps.map((s, i) => <View key={s} style={{ flex: 1, borderTopWidth: 4, borderTopColor: i <= at ? c.accent : c.line, paddingTop: space.xs }}><Text style={{ fontSize: type.small, fontFamily: font.sub, color: i <= at ? c.text : c.text2 }}>{s}</Text></View>)}
+      {steps.map((s, i) => <View key={s} style={{ flex: 1, borderTopWidth: 4, borderTopColor: i <= at ? c.accent : c.line, paddingTop: space.xs }}><Text maxFontSizeMultiplier={1.2} style={{ fontSize: type.small, fontFamily: font.sub, color: i <= at ? c.text : c.text2 }}>{s}</Text></View>)}
     </View>
   );
 }

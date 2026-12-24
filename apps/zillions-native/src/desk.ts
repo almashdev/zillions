@@ -34,6 +34,14 @@ export function matches(r: DRow, q: string): boolean {
   return q.toLowerCase().split(/\s+/).filter(Boolean).every((w) => hay.includes(w));
 }
 
+/** The blocks as lines of the page: cards and forms that follow each other are one line (they stand side by side where there is room). */
+export function besides(blocks: readonly DBlock[]): DBlock[][] {
+  const box = (b: DBlock) => b.t === 'card' || b.t === 'form';
+  const out: DBlock[][] = [];
+  for (const b of blocks) { const last = out[out.length - 1]; if (last && box(b) && box(last[0]!)) last.push(b); else out.push([b]); }
+  return out;
+}
+
 /** What is missing from a form: the labels of required fields left empty (the site lists them beside the send button). */
 export function missing(inputs: DField[], values: Record<string, string>): string[] {
   return inputs.filter((f) => f.required && f.kind !== 'check' && !(values[f.name] ?? f.value ?? '').trim()).map((f) => f.label);
