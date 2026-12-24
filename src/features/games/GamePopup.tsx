@@ -6,6 +6,7 @@ import { usePathname } from "next/navigation";
 import dynamic from "next/dynamic";
 import { Problems, type LeadResult } from "@/features/forms/lead";
 import { MuteButton, buzz, confetti, play as sfx } from "@almash/kit/fx";
+import { COOKIE_KEY } from "@/features/layout/CookieBanner";
 import { GAME_KINDS, GAME_TITLE, type GameKind } from "./rules";
 
 const Coin = dynamic(() => import("./games/Coin"));
@@ -39,8 +40,8 @@ export function GamePopup() {
 
   useEffect(() => {
     if (stage !== "closed" || QUIET.test(pathname)) return;
-    let views = 0;
-    try { if (localStorage.getItem(SEEN_KEY) === today()) return; views = Number(sessionStorage.getItem("zil-views") ?? 0); } catch { return; }
+    let views = 0; // one notice at a time: the game waits for the cookie choice, whose bar would cover its buttons
+    try { if (localStorage.getItem(SEEN_KEY) === today() || !localStorage.getItem(COOKIE_KEY)) return; views = Number(sessionStorage.getItem("zil-views") ?? 0); } catch { return; }
     if (views < 3) return;
     const t = setTimeout(() => {
       fetch("/api/game", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ action: "start", path: pathname }) })
@@ -57,6 +58,8 @@ export function GamePopup() {
 
   const close = () => { try { localStorage.setItem(SEEN_KEY, today()); } catch { /* storage off */ } setStage("closed"); setPlay(null); };
   const reveal = () => { setStage("playing"); setTimeout(() => setStage("won"), play?.kind === "wheel" ? 2600 : 900); };
+
+  const edit = (v: Partial<typeof form>) => { setForm({ ...form, ...v }); setResult(null); };
 
   async function send(e: React.FormEvent) {
     e.preventDefault();
@@ -78,7 +81,7 @@ export function GamePopup() {
       <div onClickCapture={(e) => { if ((e.target as HTMLElement).closest("button:not([aria-label])")) { sfx("tap"); buzz(8); } }} ref={dialog} role="dialog" aria-modal="false" aria-labelledby="game-title" tabIndex={-1} className="bg-white w-full p-6 relative outline-none max-h-[calc(100dvh-6rem)] overflow-y-auto shadow-xl">
         <div className="absolute top-2 right-2 flex items-center gap-1"><MuteButton />
           <button onClick={close} aria-label="Close the game" className="w-11 h-11 text-2xl leading-none">&times;</button></div>
-        <p className="label-red mb-1">Every play wins</p>
+        <p className="label-red mb-5">Every play wins</p>
         <h2 id="game-title" className="font-display text-4xl tracking-widest mb-3">
           {stage === "claimed" ? "Your code" : stage === "won" ? "You won" : GAME_TITLE[play.kind ?? "wheel"]}
         </h2>
@@ -104,10 +107,10 @@ export function GamePopup() {
         {stage === "won" && (
           <form noValidate onSubmit={send} className="flex flex-col gap-3">
             <p className="font-body" role="status"><strong>{play.prize?.label}.</strong> Tell us where to send your code. It is valid for {play.valid_days} days and works once.</p>
-            <label className="block"><span className="block label-red mb-1">First name</span><input className={input} name="first_name" autoComplete="given-name" value={form.first_name} onChange={(e) => setForm({ ...form, first_name: e.target.value })} /></label>
-            <label className="block"><span className="block label-red mb-1">Email</span><input id="rl-gamepopup" className={input} name="email" type="email" autoComplete="email" value={form.email} onChange={(e) => setForm({ ...form, email: e.target.value })} /></label><AppleRelayNote inputId="rl-gamepopup" className="font-body text-xs text-brand-grey-dark" />
-            <label className="block"><span className="block label-red mb-1">Mobile (optional)</span><input className={input} name="phone" type="tel" autoComplete="tel" value={form.phone} onChange={(e) => setForm({ ...form, phone: e.target.value })} /></label>
-            <label className="flex gap-2 items-start font-body text-sm"><input type="checkbox" className="mt-1 w-4 h-4" checked={form.marketing} onChange={(e) => setForm({ ...form, marketing: e.target.checked })} /><span>Send me Zillions news and offers by email. I can unsubscribe at any time.</span></label>
+            <label className="block"><span className="block label-red mb-1">First name</span><input className={input} name="first_name" autoComplete="given-name" value={form.first_name} onChange={(e) => edit({ first_name: e.target.value })} /></label>
+            <label className="block"><span className="block label-red mb-1">Email</span><input id="rl-gamepopup" className={input} name="email" type="email" autoComplete="email" value={form.email} onChange={(e) => edit({ email: e.target.value })} /></label><AppleRelayNote inputId="rl-gamepopup" className="font-body text-xs text-brand-grey-dark" />
+            <label className="block"><span className="block label-red mb-1">Mobile (optional)</span><input className={input} name="phone" type="tel" autoComplete="tel" value={form.phone} onChange={(e) => edit({ phone: e.target.value })} /></label>
+            <label className="flex gap-2 items-start font-body text-sm"><input type="checkbox" className="mt-1 w-4 h-4" checked={form.marketing} onChange={(e) => edit({ marketing: e.target.checked })} /><span>Send me Zillions news and offers by email. I can unsubscribe at any time.</span></label>
             <Problems result={result} />
             <button data-bm="primary" type="submit" disabled={busy} className="h-12 bg-brand-red text-white font-subheading font-semibold uppercase tracking-widest text-sm disabled:opacity-60">{busy ? "Sending" : "Send my code"}</button>
           </form>
@@ -117,7 +120,7 @@ export function GamePopup() {
           <div className="flex flex-col gap-3" role="status">
             <p className="font-body">{claim.prize}. We also emailed it to you.</p>
             <p className="border-2 border-dashed border-brand-red bg-brand-grey text-center font-display text-4xl tracking-[0.3em] py-4">{claim.code}</p>
-            <p className="font-body text-sm">Enter it at checkout before {claim.expires}.</p>
+            <p className="font-body text-sm">Enter it at checkout. It works until {claim.expires}.</p>
             <a data-bm="primary" href="/catalog" className="h-12 flex items-center justify-center bg-brand-red text-white font-subheading font-semibold uppercase tracking-widest text-sm">Start your order</a>
           </div>
         )}

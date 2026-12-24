@@ -129,3 +129,6 @@ html:root { --bm-ledge: rgb(110 0 0 / 0.6); --bm-glow: rgb(255 255 255 / 0.28); 
 [data-voice-button] { transform: translateY(calc(-100% - 8px)); margin-left: 0.5rem; background: #fff; color: #0a0a0a; padding-inline: 0.25rem; }
 /* always, not only while typing: a box that shrinks as the pointer goes down moves the button away from under it */
 .zil-portal textarea { padding-bottom: 2.75rem !important; min-height: 6.5rem; }
+
+/* the save button of the chat contact line keeps its word on one line on a phone */
+.akch-contact button { flex: none; }

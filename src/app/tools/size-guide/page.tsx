@@ -14,10 +14,11 @@ export default function SizeGuide() {
       {GROUPS.map(([g, slugs]) => (
         <section key={g} id={g.toLowerCase().replace(/ /g, "-")} className="mt-8 scroll-mt-28"><h2 className="text-3xl mb-3">{g}</h2>
           <ul className="grid grid-cols-1 min-[480px]:grid-cols-2 lg:grid-cols-3 gap-4">{slugs.map((s) => { const l = by.get(s)!; const type = productBySlug(l.products[0]!)!.type; return (
-            <li key={s} className="border border-brand-grey-dark p-4 flex flex-col">
-              <Art product={type} placement={s} className={`mx-auto mb-3 ${l.hat ? "w-48" : "w-36"}`} />
+            <li key={s} className="border border-brand-grey-dark p-4 flex gap-4 min-[480px]:flex-col min-[480px]:gap-0">
+              <Art product={type} placement={s} className={`shrink-0 self-start w-24 min-[480px]:self-center min-[480px]:mb-3 ${l.hat ? "min-[480px]:w-48" : "min-[480px]:w-36"}`} />
+              <div className="min-w-0">
               <h3 className="font-subheading text-xl font-semibold"><a href={`/placement/${s}`} className="hover:text-brand-red underline underline-offset-4">{l.name}</a></h3>
-              <p className="font-body font-semibold">{l.typical}</p><p className="font-body text-sm text-brand-black/80 mt-1">{l.where}</p><p className="font-body text-sm mt-2">{l.tip}</p>
+              <p className="font-body font-semibold">{l.typical}</p><p className="font-body text-sm text-brand-black/80 mt-1">{l.where}</p><p className="font-body text-sm mt-2">{l.tip}</p></div>
             </li>); })}</ul></section>
       ))}
       <h2 className="text-3xl mt-12 mb-4">All sizes in one table</h2>

@@ -21,7 +21,7 @@ export default async function SignInvestment({ params }: { params: Promise<{ tok
         <article className="font-body mb-8 flex flex-col gap-3 bg-white border border-brand-grey-dark p-5">
           {f.blocks.filter((b) => b.t !== "title").map((b, i) => b.t === "h" ? <h2 key={i} className="text-2xl mt-2">{b.text}</h2> : b.t === "li" ? <p key={i} className="pl-4 border-l-4 border-brand-red break-words">{b.text}</p> : <p key={i} className="break-words">{b.text}</p>)}
         </article>
-        {f.status === "open" ? <SignAgreement token={token} content={f.content_sha256} signer={f.signer_name} consentText={CONSENT_TEXT} doneText="Signed. Thank you. We email you a copy, and your investor page shows the investment once the money arrives." />
+        {f.status === "open" ? <SignAgreement token={token} content={f.content_sha256} signer={f.signer_name} consentText={CONSENT_TEXT} doneText="Signed. Thank you. We email you a confirmation, and your investor page shows the investment once the money arrives." />
           : <p className="font-body text-lg" role="status">{f.status === "signed" ? "This agreement is signed. Thank you." : "This link is closed. Ask your Zillions contact for a new one."}</p>}
       </div>
     </StorefrontLayout>
