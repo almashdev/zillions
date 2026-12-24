@@ -9,7 +9,7 @@ import { privateMeta } from "@/lib/pages";
 export function generateMetadata(): Promise<Metadata> { return forStore(privateMeta("Unsubscribe")); }
 
 // One click from a marketing email: the link's token withdraws Zillions marketing consent for that address. Emails
-// about an order still arrive. (RFC 8058 one-click posts land on the route beside this page.)
+// about an order still arrive. An RFC 8058 one-click post to the same address runs this page too.
 export default async function Unsubscribe({ searchParams }: { searchParams: Promise<{ t?: string }> }) {
   const t = (await searchParams).t ?? "";
   const r = /^[0-9a-f]{48}$/.test(t) ? await call<{ ok: boolean }>("unsubscribe", t) : { ok: false };
