@@ -48,6 +48,8 @@ jobs:
         run: node node_modules/@almash/kit/bin/check-migrations.mjs
       - name: Notification registry (REQ-030)
         run: node node_modules/@almash/kit/bin/check-notification-registry.mjs
+      - name: Agents (REQ-050), docs/agents and the last migration that seeds them agree
+        run: node node_modules/@almash/kit/bin/agents-sql.mjs --check
       # text, lint, types, unit, database suite, build, smoke (fake hub sign-in, test payment, contract test, SEO audit), npm audit
       - name: Combined check
         run: bash scripts/check-all.sh

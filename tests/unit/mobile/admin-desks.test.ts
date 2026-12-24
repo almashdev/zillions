@@ -6,11 +6,14 @@ import type { Desk, DAct, DBlock } from '@/features/mobile/desk';
 // desk offers is one the act path knows (a door name on the site's allowed list, or a custom handler).
 const reads: Record<string, unknown> = {};
 const doorCalls: unknown[][] = [];
+const role = (r: string, o: object) => ({ role: r, label: r, enabled: false, has_key: true, preview_only: false, note: null, tools: 12, waiting: 2, academy: { sections: 1, passed: 1, trained: true }, done_7d: 1, handed_back_7d: 0, failed_7d: 0, ...o });
+const AGENTS = { admin: true, roles: [role('sales', { enabled: true }), role('support', {}), role('finance', { has_key: false })],
+  items: [{ id: 'i1', number: 'AG-1001', role: 'sales', source: 'staff', title: 'Look at the lead', status: 'handed_back', outcome: 'Needs a person.', created_at: '2026-12-10T10:00:00Z', finished_at: '2026-12-10T10:05:00Z', asked_by: 'Ada', calls: null }] };
 vi.mock('@/server/session', () => ({
   door: vi.fn(async (...a: unknown[]) => { doorCalls.push(a); const name = String(a[2]); if (name in reads) return reads[name]; const e = new Error('no') as Error & { code: string }; e.code = '42501'; throw e; })
 }));
 vi.mock('@/server/db', () => ({
-  call: vi.fn(async (fn: string) => (fn === 'reply_channel_matrix' ? [] : fn === 'lens_read' ? { totals: { views: 3, sessions: 2, rage: 1, dead: 0, avg_depth: 40 }, pages: [], channels: [] } : fn === 'heal_status' ? reads.heal_status : fn === 'admin_email_rules_read' ? reads.email_rules : {})), callNamed: vi.fn(async () => ({})), clearCache: vi.fn(), dbMessage: (e: unknown) => (e as Error).message
+  call: vi.fn(async (fn: string) => (fn === 'reply_channel_matrix' ? [] : fn === 'agent_overview' ? AGENTS : fn === 'lens_read' ? { totals: { views: 3, sessions: 2, rage: 1, dead: 0, avg_depth: 40 }, pages: [], channels: [] } : fn === 'heal_status' ? reads.heal_status : fn === 'admin_email_rules_read' ? reads.email_rules : {})), callNamed: vi.fn(async () => ({})), clearCache: vi.fn(), dbMessage: (e: unknown) => (e as Error).message
 }));
 vi.mock('@/features/learn/server', () => ({ learn: { admin: vi.fn(async () => reads.academy), save: vi.fn() } }));
 vi.mock('@/server/settings', () => ({ setting: vi.fn(async () => ({ enabled: true, yearly_bps: 3000, lockup_months: 6, payment_day: 15, min_cents: 1_000_000 })) }));
@@ -67,7 +70,7 @@ beforeEach(() => {
   });
 });
 
-const PAGES = ['/admin', '/admin/academy', '/admin/audit', '/admin/company-documents', '/admin/deck', '/admin/investors', '/admin/lens', '/admin/ops', '/admin/payouts', '/admin/reply-channels', '/admin/rewards', '/admin/self-healing', '/admin/seo', '/admin/settings', '/admin/staff-access', '/admin/terms'];
+const PAGES = ['/admin', '/admin/academy', '/admin/agents', '/admin/audit', '/admin/company-documents', '/admin/deck', '/admin/investors', '/admin/lens', '/admin/ops', '/admin/payouts', '/admin/reply-channels', '/admin/rewards', '/admin/self-healing', '/admin/seo', '/admin/settings', '/admin/staff-access', '/admin/terms'];
 
 describe('Admin desks', () => {
   test.each(PAGES)('%s is described for an Admin, with a title and blocks', async (path) => {
@@ -96,6 +99,14 @@ describe('Admin desks', () => {
       if (MONEY_ACTIONS.has(a.action)) expect(a.money, `${path}: ${a.action} moves money`).toBe(true);
     }
     for (const n of ['setting_set', 'staff_access_do', 'terms_publish', 'rewards_do', 'payout_desk_do', 'company_document_save', 'gsc_connect', 'academy_setup', 'heal_do', 'email_rule_set', 'investor_admin', 'deck_calc']) expect(seen.has(n), n).toBe(true);
+  });
+
+  test('the Agents page asks an agent that is on, switches only one that is ready, and runs a returned item again', async () => {
+    const all = acts((await ask(admin, '/admin/agents'))!.blocks);
+    expect(all.find((a) => a.fields?.action === 'ask')!.inputs![0]!.options).toEqual([{ value: 'sales', label: 'sales' }]);
+    expect(all.filter((a) => a.fields?.action === 'switch').map((a) => [a.fields!.role, a.fields!.on])).toEqual([['sales', 'false'], ['support', 'true']]);
+    expect(all.some((a) => a.fields?.action === 'retry' && a.fields.id === 'i1')).toBe(true);
+    expect((await ask(sales, '/staff/agents'))?.title).toBe('Agents');
   });
 
   test('payouts to banks read the approvals and every send step needs the hub', async () => {
@@ -131,7 +142,7 @@ describe('Admin desks', () => {
   test('the Admin index lists the site menu for Admin', async () => {
     const d = (await ask(admin, '/admin'))!;
     const l = d.blocks[0]!;
-    expect(l.t === 'list' && l.rows.map((r) => r.path)).toEqual(['/admin/settings', '/admin/academy', '/admin/deck', '/admin/investors', '/admin/company-documents', '/admin/rewards', '/admin/payouts', '/admin/staff-access', '/admin/terms', '/admin/seo', '/admin/ops', '/admin/self-healing', '/admin/reply-channels', '/admin/lens', '/admin/audit']);
+    expect(l.t === 'list' && l.rows.map((r) => r.path)).toEqual(['/admin/settings', '/admin/academy', '/admin/deck', '/admin/investors', '/admin/company-documents', '/admin/rewards', '/admin/payouts', '/admin/staff-access', '/admin/terms', '/admin/seo', '/admin/ops', '/admin/self-healing', '/admin/agents', '/admin/reply-channels', '/admin/lens', '/admin/audit']);
   });
 });
 

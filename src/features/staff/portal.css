@@ -56,4 +56,5 @@
 .zil-portal {
   --akal-ink: #0a0a0a; --akal-line: #d4d4d4; --akal-muted: #525252; --akal-surface: #ffffff; --akal-accent: #cc0000; --akal-urgent: #cc0000; --akal-radius: 4px;
   --akld-ink: #0a0a0a; --akld-line: #d4d4d4; --akld-muted: #525252; --akld-surface: #ffffff; --akld-accent: #cc0000; --akld-second: #1d4ed8; --akld-third: #15803d; --akld-radius: 4px;
+  --akag-ink: #0a0a0a; --akag-line: #d4d4d4; --akag-muted: #525252; --akag-surface: #ffffff; --akag-edge: #737373; --akag-accent: #cc0000; --akag-on-accent: #ffffff; --akag-good: #166534; --akag-bad: #aa0000; --akag-radius: 4px;
 }

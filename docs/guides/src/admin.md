@@ -53,6 +53,19 @@ Each crash of the site makes one To do per error (it counts the pages and times)
 
 **Reply channels** lists each way customers write to us (now the live chat). For each one it shows when the last message came in, when the last reply went out, who answered this week (code, the assistant or a person) and how many messages waited past the window. A message with no reply in 10 minutes also opens a To do for Admins. Answer the visitor, and the row is good again.
 
+## Agents {#agents}
+> blurb: One agent for each staff role: switch it on, tell it more, read what it did.
+
+**Agents** shows one agent for each staff role: Admin, Sales, Support, Production and Finance. An agent works as a person of that role does, with fewer actions. It answers people who waited more than 10 minutes, works on open To dos nobody took, and does one check a day when there is something to check.
+
+1. An agent is off until you switch it on. It must have its key (made on the server) and must pass the academy of its role first. The page says what is missing.
+2. Press "Extra instructions" to tell one agent something for its role, for example a week when the shop is closed.
+3. Read **What the agents did**. "Needs a person" means that the agent stopped and wrote what you must do; it also opened a To do. **Run again** sends the same work back to the agent.
+
+What an agent can never do: refund, pay, approve a payout, give access, change a setting or delete anything. The Admin agent only prepares: it never makes a change. The Sales agent sends quotes with the prices of the site; it cannot type a price or give a discount.
+
+An agent has a staff account named Team agent. It gets no emails and no alerts, it is not in the staff lists, and nobody can assign work to it.
+
 ## Emergency sign-in {#break-glass}
 Staff sign in through the Almash hub. If the hub cannot be reached, one administrator can still get in with the break-glass account. It is off until someone sets it up on the server.
 

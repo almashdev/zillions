@@ -395,3 +395,12 @@ REQ-028 addendum, Dec 5 15:49 and 15:49 Toronto. Owner: "How is it that few when
 - Owner: "Add in a game about guessing how many cookies are in the cookie jar, and add it to all Almash businesses as well."
 - Rule: the jar is one of the discount games; the database still draws the prize; every play wins.
 - Done when: deployed and the game pop-up can show the jar on the live site.
+
+### REQ-050 An agent for every staff role (platform REQ-050)
+- Status: in progress
+- Proof: db/migrations/0093_role_agents.sql, docs/agents/ (rules, one brief a role, the tools), src/app/api/agent/route.ts, src/features/agents/AgentsPage.tsx; kit 0.50.0 agents
+- Test: db/tests/93_role_agents.sql, tests/unit/mobile/admin-desks.test.ts, tests/e2e/staff.spec.ts, `agents-sql.mjs --check` in CI
+- Asked: Dec 24 2026 (owner, via the coordinator)
+- Owner: "Make sure you build the agents for every single type of staff, for every single build"
+- Rule: one agent for each staff role (admin, sales, support, production, finance), with only the tools listed for it. It never moves money, access, settings or records away. The Admin agent only previews. A change in docs/agents ships with a migration that seeds it.
+- Done when: merged and deployed, the server made the keys, each agent passed its academy, and an Admin switched them on.

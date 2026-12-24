@@ -4,14 +4,14 @@ select test.suite('26 r48 port');
 create temp table catalogue (template text primary key);
 insert into catalogue values
   ('account_sign_in_link'), ('account_security_notice'), ('customer_account_created'), ('customer_continue_order'), ('customer_request_received'), ('customer_payment_receipt'),
-  ('customer_payment_failed'), ('customer_chat_reply'), ('customer_order_confirmed'), ('customer_order_in_production'), ('customer_order_shipped'), ('customer_order_delivered'), ('customer_order_cancelled'),
+  ('customer_payment_failed'), ('customer_chat_reply'), ('customer_message'), ('customer_order_confirmed'), ('customer_order_in_production'), ('customer_order_shipped'), ('customer_order_delivered'), ('customer_order_cancelled'),
   ('customer_order_refunded'), ('customer_game_code'), ('customer_quote_ready'), ('customer_quote_reminder'), ('customer_quote_expired'), ('customer_quote_withdrawn'),
   ('staff_quote_approved'), ('staff_quote_declined'), ('staff_quote_request_new'), ('staff_request_waiting'), ('customer_proof_ready'), ('customer_proof_reminder'),
   ('staff_proof_approved'), ('staff_proof_changes'), ('staff_order_paid'), ('staff_payment_failed'), ('staff_site_alert'), ('staff_site_recovered'), ('staff_job_failed'),
   ('provider_purchase_order'), ('shop_approved'), ('shop_declined'), ('shop_activated'), ('shop_agreement_signed'), ('shop_job_new'), ('shop_blanks_shipped'), ('shop_job_ready'),
   ('shop_job_cancelled'), ('shop_job_late'), ('shop_payout_queued'), ('shop_payout_sent'), ('customer_order_delayed'), ('staff_fulfilment_issue'), ('shop_store_domain_live'),
   ('shop_domain_on'), ('shop_domain_ending'), ('shop_domain_payment_failed'), ('shop_domain_last_days'), ('shop_domain_ended'), ('staff_shop_agreement_signed'), ('shop_job_delivered'),
-  ('shop_reprint_new'), ('shop_info_requested'), ('customer_claim_received'), ('customer_claim_reprint'), ('customer_claim_reprint_shipped'), ('customer_claim_refund'),
+  ('shop_reprint_new'), ('shop_info_requested'), ('shop_message'), ('customer_claim_received'), ('customer_claim_reprint'), ('customer_claim_reprint_shipped'), ('customer_claim_refund'),
   ('customer_claim_declined'), ('staff_claim_new'), ('shop_statement_ready'), ('staff_shop_statements_ready'), ('partner_welcome'), ('partner_commission_paid'),
   ('staff_company_statement_ready'), ('shop_referral_joined'), ('shop_referral_earned'), ('shop_referral_paid'), ('staff_shop_referral_due'), ('partner_channel_key'),
   ('investor_welcome'), ('investor_agreement'), ('investor_agreement_signed'), ('investor_investment_received'), ('investor_return_paid'), ('investor_year_statement'),

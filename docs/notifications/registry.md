@@ -23,6 +23,7 @@ Source: this repo's email catalogue plus the kit investor emails. Reference: the
 | `customer_order_in_production` | customer | transactional | Staff start production on an order | yes |
 | `customer_order_shipped` | customer | transactional | Staff mark an order shipped | yes |
 | `customer_chat_reply` | customer | transactional | Staff answer a live chat after the visitor left the page and left an email (once per ten minutes) | yes |
+| `customer_message` | customer | transactional | The team writes to a customer about an order or a request | yes |
 | `customer_order_delivered` | customer | transactional | Staff mark an order delivered | yes |
 | `customer_order_cancelled` | customer | transactional | Staff cancel an order | yes |
 | `customer_order_refunded` | customer | transactional | The payment provider records a full refund of an order | yes |
@@ -67,6 +68,7 @@ Source: this repo's email catalogue plus the kit investor emails. Reference: the
 | `staff_shop_agreement_signed` | staff | staff | A print shop signs the partner agreement | yes |
 | `shop_job_delivered` | shop | transactional | A print shop job is marked delivered | yes |
 | `shop_reprint_new` | shop | transactional | Staff approve a reprint for a customer problem | yes |
+| `shop_message` | shop | transactional | The team writes to a print shop about a job or its details | yes |
 | `shop_info_requested` | shop | transactional | Admin asks a print shop applicant for more | yes |
 | `customer_claim_received` | customer | transactional | A customer reports a problem with an order | yes |
 | `customer_claim_reprint` | customer | transactional | Staff approve a reprint for a customer report | yes |

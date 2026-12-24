@@ -5,6 +5,7 @@ import type { Staff } from '../../session';
 import { closed, type Builder } from './kit';
 
 import { adminHome, audit, companyDocuments, deckPage, academySetup, investorsAdmin, ops, adminPayouts, replyChannels, lens, rewards, selfHealing, seo, settings, staffAccess, terms } from './admin';
+import { agents } from './agents';
 import { today } from './today';
 import { alerts } from './alerts';
 import { chat, bugReports, guides, academy, academySection, noAccess } from './misc';
@@ -19,7 +20,7 @@ import { orders, invoices, payouts, stores, blanks, social, listings, evidence, 
 export const DESKS: ReadonlyArray<{ pattern: string; build: Builder }> = [
   { pattern: '/staff', build: today },
   { pattern: '/staff/alerts', build: alerts },
-  { pattern: '/staff/chat', build: chat }, { pattern: '/staff/bug-reports', build: bugReports }, { pattern: '/staff/guides', build: guides },
+  { pattern: '/staff/agents', build: agents }, { pattern: '/staff/chat', build: chat }, { pattern: '/staff/bug-reports', build: bugReports }, { pattern: '/staff/guides', build: guides },
   { pattern: '/staff/academy', build: academy }, { pattern: '/staff/academy/:slug', build: academySection }, { pattern: '/staff/no-access', build: noAccess },
   { pattern: '/staff/orders', build: orders }, { pattern: '/staff/orders/:id', build: order },
   { pattern: '/staff/fulfilment', build: fulfilment }, { pattern: '/staff/fulfilment/:id', build: job },
@@ -38,7 +39,7 @@ export const DESKS: ReadonlyArray<{ pattern: string; build: Builder }> = [
   // the Admin pages (src/app/admin/**/page.tsx), for the Admin role only (see buildDesk)
   { pattern: '/admin', build: adminHome }, { pattern: '/admin/academy', build: academySetup }, { pattern: '/admin/audit', build: audit }, { pattern: '/admin/company-documents', build: companyDocuments },
   { pattern: '/admin/deck', build: deckPage }, { pattern: '/admin/investors', build: investorsAdmin }, { pattern: '/admin/ops', build: ops }, { pattern: '/admin/payouts', build: adminPayouts },
-  { pattern: '/admin/reply-channels', build: replyChannels }, { pattern: '/admin/lens', build: lens }, { pattern: '/admin/rewards', build: rewards }, { pattern: '/admin/self-healing', build: selfHealing }, { pattern: '/admin/seo', build: seo }, { pattern: '/admin/settings', build: settings },
+  { pattern: '/admin/agents', build: agents }, { pattern: '/admin/reply-channels', build: replyChannels }, { pattern: '/admin/lens', build: lens }, { pattern: '/admin/rewards', build: rewards }, { pattern: '/admin/self-healing', build: selfHealing }, { pattern: '/admin/seo', build: seo }, { pattern: '/admin/settings', build: settings },
   { pattern: '/admin/staff-access', build: staffAccess }, { pattern: '/admin/terms', build: terms }
 ];
 
