@@ -15,10 +15,10 @@
       ]
     },
     {
-      "title": "Settings in cents",
+      "title": "Money in Settings",
       "scenes": [
         {
-          "caption": "Prices, shipping and limits are settings an Admin changes, never constants in code. Money in settings is in cents: 2500 is $25.00."
+          "caption": "Prices, shipping and limits are settings an Admin changes, never constants in code. Money is typed in dollars: 25.00 is $25.00."
         }
       ]
     },
@@ -51,12 +51,12 @@
           "caption": "Money in settings.",
           "visual": {
             "kind": "dodont",
-            "heading": "Cents",
-            "alt": "Do read settings money in cents; do not put a price in code",
+            "heading": "Dollars",
+            "alt": "Do type settings money in dollars; do not put a price in code",
             "pairs": [
               {
-                "do": "Read 2500 as $25.00",
-                "dont": "Read it as $2,500"
+                "do": "Type 25.00 for $25.00",
+                "dont": "Type 2500: that is $2,500.00"
               },
               {
                 "do": "Change prices in Settings",
@@ -102,14 +102,14 @@
       "explain": "Payment runs on the provider's secure page."
     },
     {
-      "prompt": "A setting says 2500. How much is that?",
+      "prompt": "Shipping should cost $25.00. What do you type in Settings?",
       "options": [
-        "$2,500.00",
-        "$25.00",
-        "$250.00"
+        "2500",
+        "25.00",
+        "0.25"
       ],
       "answer": 1,
-      "explain": "Money in settings is in cents."
+      "explain": "Money in Settings is in dollars."
     },
     {
       "prompt": "Where does a Refunded state come from?",
