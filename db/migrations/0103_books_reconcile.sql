@@ -4,7 +4,8 @@
 --   2. The ledger follows a commission that a refund made smaller or took back: before, account 2300 kept the first amount.
 --   3. A print shop payout sent by hand leaves the bank account, not the card balance.
 --   4. Money that is not the order's (zil.extra_payments) is a debt to the customer, account 2400, until it is given back.
---   5. The fee check counts charges taken from a payout; the money summary tells card from e-Transfer.
+--   5. The price settings lose a list of quantity breaks that no price used.
+--   6. The fee check counts charges taken from a payout; the money summary tells card from e-Transfer.
 -- Tests: db/tests/52_books_reconcile.sql.
 create function pg_temp.patch_fn(p_sig regprocedure, p_old text, p_new text) returns void language plpgsql as $$
 declare d text := pg_get_functiondef(p_sig);
@@ -68,5 +69,11 @@ select pg_temp.patch_fn('app.fee_audit(date)'::regprocedure, $o$p.amount_cents <
 select pg_temp.patch_fn('app.internal_money_summary(date,date)'::regprocedure, $o$filter (where p.kind = 'payment'), 0)::bigint as gross,$o$,
   $n$filter (where p.kind = 'payment'), 0)::bigint as gross, coalesce(sum(p.amount_cents) filter (where p.kind = 'payment' and p.method <> 'card'), 0)::bigint as other,$n$);
 select pg_temp.patch_fn('app.internal_money_summary(date,date)'::regprocedure, $o$jsonb_build_object('card', s.gross)$o$, $n$jsonb_build_object('card', s.gross - s.other, 'etransfer', s.other)$n$);
+
+-- two orders of one lead paid at the same moment: always the same one is counted
+select pg_temp.patch_fn(p.oid::regprocedure, 'c.booked desc, c.at)', 'c.booked desc, c.at, c.revenue_cents desc)') from pg_proc p where p.pronamespace = 'app'::regnamespace and p.proname = 'lead_dashboard';
+
+-- the breaks of each print method are read from its own price table; this separate list named the wrong ones for embroidery and DTG
+update zil.settings set value = value - 'QTY_TIER_BOUNDARIES' where key = 'pricing';
 
 update app.schema_marker set version = 103, applied_at = now();
