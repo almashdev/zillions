@@ -22,7 +22,7 @@ export function SignDoc({ token }: { token: string }) {
   const [name, setName] = useState(''); const [consent, setConsent] = useState(false); const [note, setNote] = useState('');
   const [mode, setMode] = useState<'sign' | 'changes'>('sign'); const [done, setDone] = useState<string | null>(null);
   const signedIn = useSignedIn(); const [file, setFile] = useState<string | null>(null);
-  const missing = !f ? [] : mode === 'sign' ? [...(name.trim() ? [] : ['your full name']), ...(consent ? [] : ['the tick in the box'])] : note.trim().length < 3 ? ['what to change'] : [];
+  const missing = !f ? [] : mode === 'sign' ? [...(name.trim() ? [] : ['your full name']), ...(consent ? [] : ['your agreement (the switch)'])] : note.trim().length < 3 ? ['what to change'] : [];
   async function send() {
     if (!f) return;
     if (missing.length) { act.setMsg({ kind: 'bad', text: `Add ${missing.join(' and ')} to continue.` }); return; }

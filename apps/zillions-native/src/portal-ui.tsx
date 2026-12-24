@@ -64,7 +64,7 @@ export function Toggle({ label, value, onChange }: { label: string; value: boole
   const { c } = useTheme();
   return (
     <View style={{ flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', gap: space.m, minHeight: 44 }}>
-      <Text style={{ flex: 1, fontSize: type.body, fontFamily: font.body, color: c.text }}>{label}</Text>
+      <Text onPress={() => onChange(!value)} suppressHighlighting importantForAccessibility="no" style={{ flex: 1, fontSize: type.body, fontFamily: font.body, color: c.text, paddingVertical: space.s }}>{label}</Text>
       <Switch value={value} onValueChange={onChange} accessibilityLabel={label} />
     </View>
   );
