@@ -136,14 +136,16 @@ export const quote: Builder = async ({ staff, path, segs }) => {
   return { path, title: `Quote ${q.number}`, kicker: q.status, purpose: `${q.customer_name}, ${q.email}${q.phone ? `, ${q.phone}` : ''}`, live: ['quotes', 'orders'], up: '/staff/quotes', blocks };
 };
 
-// ---- customers (src/app/staff/customers/page.tsx; the import is a file upload)
+// ---- customers (src/app/staff/customers/page.tsx)
 export const customers: Builder = async ({ staff, path, query }) => {
   const q = (query.get('q') ?? '').slice(0, 100);
   const r = (await read<{ total: number; rows: Array<{ id: string; email: string; name: string | null; phone: string | null; created_at: string; imported: boolean; notes: string | null; orders: number; paid_cents: number; last_order_at: string | null }> }>(staff, 'staff_read', 'customers', { q }))!;
   return { path, title: 'Customers', purpose: `Everyone who ordered, signed in or was imported: ${r.total} in all, newest first.`, up: '/staff', blocks: [
     { t: 'search', label: 'Search by name, email or phone', path: '/staff/customers', param: 'q', value: q },
     { t: 'list', search: true, empty: q ? 'Nobody matches that search.' : 'No customers yet.', rows: r.rows.map((c) => row(c.id, c.name ?? c.email, {
-      detail: join(c.email, c.phone, `${c.orders} orders, ${cad(c.paid_cents)} paid`, c.last_order_at ? `last order ${when(c.last_order_at)}` : null, `since ${when(c.created_at)}`, c.notes), badge: c.imported ? { text: 'Imported', tone: 'accent' } : undefined, path: `/staff/customers/${c.id}` })) }] };
+      detail: join(c.email, c.phone, `${c.orders} orders, ${cad(c.paid_cents)} paid`, c.last_order_at ? `last order ${when(c.last_order_at)}` : null, `since ${when(c.created_at)}`, c.notes), badge: c.imported ? { text: 'Imported', tone: 'accent' } : undefined, path: `/staff/customers/${c.id}` })) },
+    ...(staff.role === 'admin' ? [{ t: 'card' as const, title: 'Import customers', blocks: [text('Columns: email (needed), name, phone, notes. At most 2,000 people a time. Importing does not add anyone to marketing.', true),
+      { t: 'form' as const, act: act('customers_import', 'Import customers', { inputs: [input('file', 'CSV file', { kind: 'file', hint: 'csv' }), input('rows', 'Or paste the rows (the first row is the header)', { kind: 'long' })] }) }] }] : [])] };
 };
 
 // ---- one customer (src/app/staff/customers/[id]/page.tsx)

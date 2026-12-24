@@ -4,11 +4,12 @@ import { fromSite } from '../cart';
 import { chooseFile } from '../design/artwork';
 import { payByCard } from '../pay';
 import type { OrderPage } from '../shop-api';
-import { cad, cart, day, openFile, shop, useLoad } from '../shop-session';
+import { cad, cart, day, shop, siteFile, useLoad } from '../shop-session';
+import { openFile } from '../portal-session';
 import { useGo } from '../nav';
 import { Line, Loaded, useSend } from '../shop-ui';
-import { Button, Card, H1, H2, Note, P, Row, Screen, success, useTheme } from '../ui';
-import { space, type } from '../theme';
+import { Button, Card, H1, H2, Kicker, Note, P, Row, Screen, success, useTheme } from '../ui';
+import { font, space, type } from '../theme';
 
 const STATUS_LABEL: Record<string, string> = { new: 'Waiting for payment', paid: 'Paid', in_production: 'In production', shipped: 'Shipped', delivered: 'Delivered', cancelled: 'Cancelled', refunded: 'Refunded' };
 const PROOF_STATE: Record<string, string> = { sent: 'Waiting for your approval', approved: 'Approved', changes: 'You asked for changes', replaced: 'Replaced by a newer proof' };
@@ -132,6 +133,8 @@ export function OrderByLink({ token }: { token: string }) {
   const { c } = useTheme(); const go = useGo();
   const { data: p, err, busy, reload } = useLoad(() => shop.order(token), [token]);
   const [off, setOff] = useState(false); const [asking, setAsking] = useState<number | null>(null); const [pmsg, setPmsg] = useState<string | null>(null);
+  const [file, setFile] = useState<string | null>(null);
+  const open = async (path: string, name: string) => { setFile(await openFile({ url: siteFile(path)! }, name)); };
   const placed = p?.paid || p?.mode === 'etransfer';
   useEffect(() => { if (placed) cart.done(token); }, [placed, token]);
   // back from the bank app: read the order again
@@ -142,8 +145,8 @@ export function OrderByLink({ token }: { token: string }) {
       {p ? (() => {
         const o = p.order;
         return (
-          <Screen>
-            <P quiet>{STATUS_LABEL[o.status] ?? o.status}</P>
+          <Screen onRefresh={reload}>
+            <Kicker>{STATUS_LABEL[o.status] ?? o.status}</Kicker>
             <H1>Order {o.number}</H1>
             <Note kind={p.paid ? 'ok' : o.status === 'new' ? 'warn' : 'bad'}>{p.lead}</Note>
             <Pay t={token} p={p} reload={reload} fallback={() => setOff(true)} />
@@ -154,7 +157,7 @@ export function OrderByLink({ token }: { token: string }) {
               {o.items.map((i) => (
                 <View key={i.id} style={{ gap: 2 }}>
                   <Line strong label={i.product_name} value={cad(i.line_total_cents)} />
-                  <Text style={{ color: c.text2, fontSize: type.small }}>{[i.color, i.print_method.replace('_', ' '), i.locations.map((l) => l.replace('_', ' ')).join(', ')].filter(Boolean).join(', ')}{'\n'}{Object.entries(i.sizes).map(([s, n]) => `${s} x ${n}`).join(', ')} ({i.quantity} pieces)</Text>
+                  <Text style={{ color: c.text2, fontSize: type.small, lineHeight: 20, fontFamily: font.body }}>{[i.color, i.print_method.replace('_', ' '), i.locations.map((l) => l.replace('_', ' ')).join(', ')].filter(Boolean).join(', ')}{'\n'}{Object.entries(i.sizes).map(([s, n]) => `${s} x ${n}`).join(', ')} ({i.quantity} pieces)</Text>
                 </View>
               ))}
             </Card>
@@ -176,7 +179,8 @@ export function OrderByLink({ token }: { token: string }) {
             {o.status !== 'new' && o.items.some((i) => i.from_catalogue) ? <Button title="Order again" busy={again.busy} onPress={() => again.run(() => shop.orderDo(token, 'again'), (d) => { for (const i of d.items ?? []) cart.add(fromSite(i)); if (d.left_out) Alert.alert('Some items were left out', 'They are not in our catalogue, so ask us for a quote for those. The rest is in your cart.'); go('/cart'); })} /> : null}
             {again.msg ? <Note kind={again.msg.kind}>{again.msg.text}</Note> : null}
             {p.can_review ? <Button kind="quiet" title="Leave a review" onPress={() => go(`/review/${token}`)} /> : null}
-            {o.status !== 'cancelled' ? <Button kind="quiet" title="Download your invoice (PDF)" onPress={() => openFile(`/order/${token}/invoice`)} /> : null}
+            {o.status !== 'cancelled' ? <Button kind="quiet" title="Download your invoice (PDF)" onPress={() => void open(`/order/${token}/invoice`, `invoice-${o.number}`)} /> : null}
+            {file ? <Note kind="bad">{file}</Note> : null}
             {p.proofs.length > 0 ? (
               <>
                 <H2>Artwork proofs</H2>
@@ -186,8 +190,8 @@ export function OrderByLink({ token }: { token: string }) {
                     <P>Proof {pr.version}: {PROOF_STATE[pr.status] ?? pr.status}{pr.decided_at ? `, ${day(pr.decided_at)}` : ''}</P>
                     {pr.note ? <P quiet>{pr.note}</P> : null}
                     {pr.changes_note ? <P quiet>Your changes: {pr.changes_note}</P> : null}
-                    <Row title={`See proof ${pr.version}`} onPress={() => openFile(`/order/${token}/files/${pr.document_id}`)} />
-                    {pr.signed_document_id ? <Row title="Signed approval (PDF)" onPress={() => openFile(`/order/${token}/files/${pr.signed_document_id}`)} /> : null}
+                    <Row title={`See proof ${pr.version}`} onPress={() => open(`/order/${token}/files/${pr.document_id}`, `proof-${pr.version}`)} />
+                    {pr.signed_document_id ? <Row title="Signed approval (PDF)" onPress={() => open(`/order/${token}/files/${pr.signed_document_id}`, `approval-${pr.version}`)} /> : null}
                     {pr.status === 'sent' ? <Button title="Review and approve" busy={asking === pr.version} onPress={async () => { setAsking(pr.version); setPmsg(null); const r = await shop.freshProof(token); setAsking(null); if (r.ok) go(`/sign/${r.data.sign_token}`); else setPmsg(r.error); }} /> : null}
                   </Card>
                 ))}

@@ -1,57 +1,23 @@
 # Zillions store listing
 
-The text lives in `apps/zillions/store` (one file a field, in the layout the stores' upload tools use) and is checked against each store's limits on every push (`node apps/zillions/scripts/check-app.mjs`). It was written for Zillions; nothing is copied from another brand.
+Everything the two stores ask for is in `apps/zillions-native/store`, checked against each store's limits by `node node_modules/@almash/kit/bin/native-store-check.mjs`.
 
-| Field | App Store (`apps/zillions/store/ios/en-CA`) | Google Play (`apps/zillions/store/android/en-CA`) |
+| Field | App Store (`store/ios`) | Google Play (`store/android`) |
 |---|---|---|
-| Name | `name.txt`: Zillions (30 max) | `title.txt`: Zillions: custom merch (30 max) |
-| Subtitle or short description | `subtitle.txt`: Custom merch, printed for you (30 max) | `short_description.txt` (80 max) |
-| Description | `description.txt` (4000 max) | `full_description.txt` (4000 max) |
-| Keywords | `keywords.txt` (100 max, no spaces after commas) | none |
-| Promotional text | `promotional_text.txt` (170 max) | none |
-| What is new | `release_notes.txt` | `changelogs/1.txt` (500 max) |
-| Links | `support_url.txt`, `marketing_url.txt`, `privacy_url.txt` | set in the console: the same three pages |
-| Graphics | Icon from `assets/icon-only.png` | `play-icon-512.png`, `feature-graphic.png` |
+| Name | `en-CA/name.txt` (30) | `en-CA/title.txt` (30) |
+| Short line | `en-CA/subtitle.txt` (30) | `en-CA/short_description.txt` (80) |
+| Description | `en-CA/description.txt` (4000) | `en-CA/full_description.txt` (4000) |
+| Search words | `en-CA/keywords.txt` (100, no space after a comma) | none |
+| Promotional text | `en-CA/promotional_text.txt` (170) | none |
+| What is new | `en-CA/release_notes.txt` (4000) | `en-CA/changelogs/1.txt` (500) |
+| Links | `support_url.txt`, `marketing_url.txt`, `privacy_url.txt` | the same three pages, set in the console |
+| Graphics | `app-icon-1024.png` | `play-icon-512.png`, `feature-graphic.png` (1024 x 500) |
+| Screenshots | `store/screenshots/iphone-6.9` (1320 x 2868), `store/screenshots/ipad-13` (2064 x 2752) | `store/screenshots/android-phone` (1080 x 1920), `store/screenshots/android-tablet` (1600 x 2560) |
 
-Category: Shopping (primary), Business (secondary). Age rating: 4+ on the App Store, Everyone on Google Play. Price: free. Countries: Canada.
+Privacy, age, category and ads answers: `store/privacy_answers.txt`. Notes for the review team: `store/review_notes.txt`. Captions: `store/screenshots.json`.
 
-## One app for every role
+The screenshots show the app's own screens with test data, drawn at each store's exact size from the app's code. The status bar is left empty, which both stores accept. They may be taken again on a phone from the first test build.
 
-One app, **Zillions**, on both stores. A signed-in customer lands on their orders; staff land on the staff portal after the hub sign-in; suppliers join with their own portal in a later release. The listing speaks to customers only.
+## One decision before review
 
-## Native value (Apple guideline 4.2 and 4.3)
-
-The app is not a bare web view: alerts through the phone's notification service with topics the customer chooses (orders, proofs, quotes, account); the phone's camera for artwork photos in the design editor; Face ID, Touch ID or fingerprint unlock; universal links and app links from emails and texts; the share sheet on product pages; haptics; a bundled offline screen. Other Almash apps publish from the same developer account, so the review notes say what Zillions is and how it differs: a custom merch printer with its own catalogue, design editor, proofs and brand.
-
-## Privacy answers (both stores)
-
-| Data | Collected | Why |
-|---|---|---|
-| Name, email, phone | Yes, linked to the person | Account, orders, proofs, support |
-| Shipping address | Yes | Delivering the order |
-| Photos and artwork | Yes | The designs the person uploads for printing |
-| Payment details | Handled by Stripe | Zillions stores no card numbers |
-| Device token | Yes | Alerts the person turned on |
-| Usage data | Yes, not linked to identity | First-party page counts; no third-party trackers, no advertising id |
-
-Tracking across other companies' apps and sites: none. Account deletion: in the app, Your orders, All updates and phone alerts, Delete my account (Support removes it within 30 days).
-
-## Screenshots (to capture from the live site inside the app frame)
-
-Sizes: iPhone 6.9 inch (1320 x 2868), iPad 13 inch only if the iPad build is offered, Android phone (1080 x 1920 or taller). Five screens, each with a short caption:
-
-1. The catalogue with shirts, hoodies and hats. Caption: "Pick your product."
-2. The design editor with a logo placed. Caption: "Add your design and see the price."
-3. A proof waiting with Approve. Caption: "Approve your proof from your phone."
-4. An order with tracking. Caption: "Follow every order to your door."
-5. Alerts and app lock. Caption: "Alerts and face unlock, on your phone."
-
-## Review notes (paste into both stores)
-
-> Zillions prints custom merch (shirts, hoodies, hats, mugs) for people, teams and businesses in Canada. Customers design, order and pay on the site through Stripe, approve a proof, and track the order. The goods are physical, so in-app purchase does not apply.
->
-> Native features to try: alerts (Your orders, All updates and phone alerts, Alerts on this phone, Turn alerts on, Send a test alert); the camera when uploading artwork in the design editor; face or fingerprint unlock (App lock on the same page); the share sheet on any product page; account deletion (Delete my account on the same page).
->
-> A demo account is in the sign-in fields below.
-
-Before submitting: create the demo account on the live site with one sample order waiting for proof approval, and put its password in the stores' sign-in fields, never in this file. Export compliance (App Store): the app uses only standard HTTPS, so the exemption applies (the build sets `ITSAppUsesNonExemptEncryption` to false).
+Customers sign in by an emailed link, so there is no password to give the review team. Everything a visitor needs (catalogue, design, price, cart, checkout, quote) works without signing in. For the signed-in part, give the team one of these in the stores' sign-in fields: an email box made for the review, with its address and password, or a short screen recording of the account pages. A fixed code that skips the email is not built, because it would let anyone who learns it sign in.

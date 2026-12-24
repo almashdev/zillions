@@ -2,9 +2,11 @@ import * as SecureStore from 'expo-secure-store';
 import * as FileSystem from 'expo-file-system/legacy';
 import * as Sharing from 'expo-sharing';
 import * as ImagePicker from 'expo-image-picker';
-import Constants from 'expo-constants';
 import { createPortalApi, type FileRef, type Upload } from './portal-api';
-import { getToken, SITE } from './session';
+import { fileNameFrom } from './desk';
+import { API, BUILD, net } from './net-session';
+import { customerFetch, getToken } from './session';
+import { setInvestorIn } from './investor-state';
 
 // The portals' side of the phone: the investor's own token (a separate session from the customer's, in the Keychain or
 // Keystore only), the file download and share sheet, and the camera.
@@ -14,9 +16,15 @@ let cached: string | null | undefined;
 export async function getInvestorToken(): Promise<string | null> { if (cached === undefined) cached = await SecureStore.getItemAsync(KEY, opts); return cached; }
 export async function setInvestorToken(t: string | null): Promise<void> { cached = t; if (t) await SecureStore.setItemAsync(KEY, t, opts); else await SecureStore.deleteItemAsync(KEY, opts); }
 
-const extra = (Constants.expoConfig?.extra ?? {}) as { apiBase?: string; build?: number };
-const BASE = extra.apiBase ?? `${SITE}/api/m/v1`;
-export const portal = createPortalApi(BASE, extra.build ?? 1, { customer: getToken, investor: getInvestorToken });
+const BASE = API;
+/** The investor's own token is refused (signed out, 14 days passed): drop it, so the sign-in shows. */
+const send: typeof net.fetch = async (url, init) => {
+  if (!cached || init.headers.authorization !== `Bearer ${cached}`) return customerFetch(url, init);
+  const r = await net.fetch(url, init);
+  if (r.status === 401) { await setInvestorToken(null); setInvestorIn(false); }
+  return r;
+};
+export const portal = createPortalApi(BASE, BUILD, { customer: getToken, investor: getInvestorToken }, send);
 
 async function headersFor(as: FileRef['as']): Promise<Record<string, string>> {
   const t = as === 'customer' ? await getToken() : as === 'investor' ? await getInvestorToken() : null;
@@ -30,11 +38,14 @@ export async function openFile(f: FileRef | { url: string }, name: string): Prom
   try {
     const url = 'url' in f ? f.url : `${BASE}${f.path}`;
     const headers = 'url' in f ? {} : await headersFor(f.as);
-    const dest = `${FileSystem.cacheDirectory}${name.replace(/[^\w.-]+/g, '-')}`;
-    const r = await FileSystem.downloadAsync(url, dest, { headers });
-    if (r.status !== 200) return 'This file could not be opened. Try again.';
+    const tmp = `${FileSystem.cacheDirectory}download-${Date.now()}`;
+    const r = await FileSystem.downloadAsync(url, tmp, { headers });
+    if (r.status !== 200) { await FileSystem.deleteAsync(tmp, { idempotent: true }).catch(() => {}); return r.status === 404 ? 'This file was not found.' : 'This file could not be opened. Try again.'; }
+    const dest = `${FileSystem.cacheDirectory}${fileNameFrom(r.headers, name)}`;
+    await FileSystem.deleteAsync(dest, { idempotent: true }).catch(() => {});
+    await FileSystem.moveAsync({ from: tmp, to: dest });
     if (!(await Sharing.isAvailableAsync())) return 'This phone cannot open files from here.';
-    await Sharing.shareAsync(r.uri, { dialogTitle: name });
+    await Sharing.shareAsync(dest, { dialogTitle: name });
     return null;
   } catch { return 'No connection. Check your signal and try again.'; }
 }

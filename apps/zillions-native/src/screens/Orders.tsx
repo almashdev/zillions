@@ -22,11 +22,11 @@ export function Orders({ open }: { open: (number: string) => void }) {
       title={first ? `Hi, ${first}` : 'Your orders'} rows={rows} load={load} rowKey={(o) => o.id} offline={err}
       match={(o, q) => `${o.number} ${o.items.map((x) => x.product_name).join(' ')}`.toLowerCase().includes(q)}
       filters={[{ id: 'open', label: 'Open orders', keep: (o) => !DONE.includes(o.status) }, { id: 'delivered', label: 'Delivered', keep: (o) => o.status === 'delivered' }]}
-      empty={{ title: 'No orders yet', body: 'Design your merch on zillions.ink. Your orders, proofs and tracking show here.' }}
+      empty={{ title: 'No orders yet', body: 'Design your first piece in the catalogue. Your orders, proofs and tracking show here.' }}
       header={<>
         {me?.terms ? (
           <Card>
-            <P>We have updated our terms</P><P quiet>{me.terms.summary}</P>
+            <P bold>We have updated our terms</P><P quiet>{me.terms.summary}</P>
             <Button kind="quiet" title="Read the terms" onPress={() => go(me.terms!.url)} />
             <Button title="I agree" onPress={async () => { const r = await api.termsAck(me.terms!); if (r.ok) { success(); load(); } else setErr(r.error); }} />
           </Card>
@@ -40,8 +40,8 @@ export function Orders({ open }: { open: (number: string) => void }) {
         {rows && rows.length === 0 ? <Button title="Start designing" onPress={() => go('/catalog')} /> : null}
       </>}
       render={(o) => (
-        <Card onPress={() => open(o.number)}>
-          <P>Order {o.number}</P>
+        <Card label={`Order ${o.number}, ${statusWords(o.status)}`} onPress={() => open(o.number)}>
+          <P bold>Order {o.number}</P>
           <P quiet>{statusWords(o.status)} · {money(o.total_cents, o.currency)}</P>
           <P quiet>{o.items.map((x) => `${x.quantity} × ${x.product_name}`).join(', ')}</P>
         </Card>

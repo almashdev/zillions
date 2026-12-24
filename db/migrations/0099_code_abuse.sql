@@ -1,4 +1,4 @@
--- 0102: discount codes and accounts that cannot be played.
+-- 0099: discount codes and accounts that cannot be played.
 --   1. A rewards code given back (or ended) comes off unpaid orders first: before, the points came back and the order kept
 --      the discount.
 --   2. One mailbox is one person: name+1@ and dots in a Gmail address no longer make a second game code or a friend.
@@ -69,4 +69,4 @@ select pg_temp.patch_fn('app.customer_upsert(text,text,text)'::regprocedure,
 select pg_temp.patch_fn('app.terms_publish(jsonb,uuid)'::regprocedure, $o$deleted_at is null and email_verified$o$,
   $n$deleted_at is null and (email_verified or exists (select 1 from zil.orders o where o.customer_id = zil.customers.id and o.paid_at is not null))$n$);
 
-update app.schema_marker set version = 102, applied_at = now();
+update app.schema_marker set version = 99, applied_at = now();

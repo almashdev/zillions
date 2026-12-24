@@ -3,7 +3,7 @@ import { Share } from 'react-native';
 import { cad, day, shop, useLoad } from '../shop-session';
 import { useGo } from '../nav';
 import { Line, Loaded, useSend } from '../shop-ui';
-import { Button, Card, H1, H2, Note, P, Screen } from '../ui';
+import { Button, Card, H1, Kicker, H2, Note, P, Screen } from '../ui';
 
 const STATUS: Record<string, string> = { pending: 'Waiting for delivery', approved: 'Approved, to be paid', paid: 'Paid', reversed: 'Refunded, no commission' };
 
@@ -20,7 +20,7 @@ export function Partner({ token }: { token: string }) {
     <Loaded busy={busy} err={err} hasData={!!data} retry={reload}>
       {data && p ? (
         <Screen>
-          <P quiet>Zillions partner</P>
+          <Kicker>Zillions partner</Kicker>
           <H1>{p.name}</H1>
           <P>Share your link. Every order placed within {p.cookie_days} days of a click on it earns you {p.commission_pct}% of the order before tax and shipping, approved {p.approve_days} days after delivery.</P>
           <Card>

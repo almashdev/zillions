@@ -1,7 +1,7 @@
 import { useState } from 'react';
 import { shop, cad, useLoad } from '../shop-session';
 import { Loaded, useSend } from '../shop-ui';
-import { Button, Card, Field, H1, H2, Note, P, Row, Screen } from '../ui';
+import { Button, Card, Field, H1, Kicker, H2, Note, P, Row, Screen } from '../ui';
 
 function Step({ t, step, onDone }: { t: string; step: 'confirm' | 'shipped' | 'problem'; onDone: () => void }) {
   const [f, setF] = useState<Record<string, string>>({}); const send = useSend();
@@ -28,7 +28,7 @@ export function PurchaseOrder({ token }: { token: string }) {
     <Loaded busy={busy} err={err} hasData={!!data} retry={reload}>
       {po && t ? (
         <Screen>
-          <P quiet>Zillions purchase order</P>
+          <Kicker>Zillions purchase order</Kicker>
           <H1>{po.number}</H1>
           <P>For {po.provider_name}. Status: {data!.status_label}{po.provider_ref ? `. Your ref ${po.provider_ref}` : ''}{po.tracking ? `. Tracking ${po.carrier ?? ''} ${po.tracking}` : ''}.</P>
           <Card>

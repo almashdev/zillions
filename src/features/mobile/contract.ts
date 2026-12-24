@@ -38,6 +38,7 @@ export const MOBILE_ROUTES: readonly MobileRoute[] = [
   { method: 'GET', path: '/orders', auth: 'customer', perMinute: 120, what: 'My orders, newest first' },
   { method: 'GET', path: '/orders/:id', auth: 'customer', perMinute: 120, what: 'One of my orders by its number' },
   { method: 'GET', path: '/updates', auth: 'customer', perMinute: 120, what: 'Account updates, newest first' },
+  { method: 'POST', path: '/account/deletion', auth: 'customer', perMinute: 5, what: 'Ask for the account to be deleted, or keep it: { do: request | withdraw }' },
   { method: 'GET', path: '/rewards', auth: 'customer', perMinute: 60, what: 'Zillions Rewards: tier, points, history' },
   { method: 'GET', path: '/notifications', auth: 'customer', perMinute: 60, what: 'Notification choices' },
   { method: 'POST', path: '/notifications', auth: 'customer', perMinute: 20, what: 'Save notification choices (locked topics stay on)' },
@@ -213,8 +214,8 @@ export function readAct(b: unknown): { ok: true; a: ActBody } | { ok: false; mes
 
 /** The biggest file the act route takes (a proof is 25 MB at most on the site); the request body may carry a little more for its fields. */
 export const MAX_ACT_FILE_BYTES = 25 * 1024 * 1024;
-/** The actions that carry a picked file (a proof, the payout report, a company document, an investor library PDF). Every other action is JSON text only. */
-export const FILE_ACTIONS: ReadonlySet<string> = new Set(['proof_upload', 'payout_file_import', 'company_document_add', 'investor_admin']);
+/** The actions that carry a picked file (a proof, the payout report, a company document, an investor library PDF, a customer or catalogue CSV). Every other action is JSON text only. */
+export const FILE_ACTIONS: ReadonlySet<string> = new Set(['proof_upload', 'payout_file_import', 'company_document_add', 'investor_admin', 'customers_import', 'skus_import']);
 /** A picked file sent as multipart form data to POST /staff/act: text parts are read as readAct reads JSON fields, the part named `file` is the file. */
 export function readActForm(form: FormData): { ok: true; a: ActBody; file: File | null } | { ok: false; message: string } {
   const fields: Record<string, string> = {};

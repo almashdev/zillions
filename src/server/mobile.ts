@@ -94,6 +94,12 @@ const HANDLERS: Record<string, Handler> = {
     if (n.unread && url.searchParams.get('mark_read') === '1') await call('customer_notices_read', me!.id);
     return ok(n);
   },
+  // Support removes the account within 30 days (the same request as the site's button on /account/updates)
+  'POST /account/deletion': async ({ req, me }) => {
+    const b = (await body(req)) as { do?: unknown };
+    if (b?.do !== 'request' && b?.do !== 'withdraw') return fail('bad_request', 'Choose to delete or to keep your account.', 400);
+    return ok(await call('customer_deletion', me!.id, b.do));
+  },
   'GET /rewards': async ({ me }) => ok(await call('customer_rewards', me!.id)),
   'GET /notifications': async ({ me }) => ok(await call('customer_notify', me!.id, 'customer')),
   'POST /notifications': async ({ req, me }) => ok(await call('customer_notify', me!.id, 'customer', notifyFields(readNotify(await body(req))))),

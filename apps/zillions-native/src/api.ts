@@ -15,7 +15,7 @@ export interface Topic { topic: string; label: string; hint: string; locked: boo
 export interface Choices { audience: string; profile: { cadence: 'instant' | 'daily' | 'weekly'; quiet_on: boolean; quiet_from: number; quiet_until: number }; topics: Topic[] }
 export interface Rewards { on: boolean; balance: number; points_12m: number; tier: { name: string }; next: { name: string; needs: number } | null; history: Array<{ kind: string; points: number; label: string; at: string }> }
 export type Run = { text: string; href?: string; bold?: boolean };
-export type Block = { t: 'h'; level: 1 | 2 | 3; text: string } | { t: 'p'; runs: Run[] } | { t: 'list'; ordered: boolean; items: Run[][] } | { t: 'img'; src: string; alt: string } | { t: 'table'; head: string[]; rows: string[][] } | { t: 'cta'; label: string; href: string };
+export type Block = { t: 'h'; level: 1 | 2 | 3; text: string } | { t: 'p'; runs: Run[] } | { t: 'list'; ordered: boolean; items: Run[][] } | { t: 'img'; src: string; alt: string } | { t: 'table'; head: string[]; rows: string[][] } | { t: 'cta'; label: string; href: string } | { t: 'kick'; text: string } | { t: 'link'; title: string; detail?: string; href: string };
 /** A site page as native blocks (server: src/features/mobile/screens.ts). */
 export interface ScreenDoc { path: string; title: string; description: string | null; blocks: Block[] }
 export interface Meta { version: number; min_build: number; site: string; help: string; privacy: string; terms: string; shop: string; delete_account: string }
@@ -56,7 +56,8 @@ export function createApi(base: string, build: number, getToken: () => Promise<s
     me: () => call<Me>('GET', '/me'),
     orders: () => call<{ rows: Order[] }>('GET', '/orders'),
     order: (number: string) => call<Order>('GET', `/orders/${seg(number)}`),
-    updates: (markRead = false) => call<{ unread: number; rows: Update[] }>('GET', `/updates?limit=30${markRead ? '&mark_read=1' : ''}`),
+    updates: (markRead = false) => call<{ unread: number; deletion_requested_at: string | null; rows: Update[] }>('GET', `/updates?limit=30${markRead ? '&mark_read=1' : ''}`),
+    deletion: (d: 'request' | 'withdraw') => call<{ requested: boolean }>('POST', '/account/deletion', { do: d }),
     rewards: () => call<Rewards>('GET', '/rewards'),
     notifications: () => call<Choices>('GET', '/notifications'),
     saveNotifications: (b: { topics: Record<string, { email: boolean; push: boolean; text: boolean }>; cadence: string; quiet_on: boolean; quiet_from: string; quiet_until: string }) => call<Choices>('POST', '/notifications', b),
@@ -99,7 +100,7 @@ export function staffCode(url: string | null | undefined): string | null {
 
 /** The one-time token of a sign-in link (https://zillions.ink/account/verify?t=...), else null. */
 export function linkToken(url: string | null | undefined): string | null {
-  const m = /^https:\/\/(?:www\.)?zillions\.ink\/account\/verify\?(?:[^#]*&)?t=([A-Za-z0-9_-]{20,100})(?:[&#]|$)/.exec(url ?? '');
+  const m = /^https:\/\/(?:www\.)?zillions\.ink\/account\/verify\?(?:[^#]*&)?t=([A-Za-z0-9_-]{20,100})(?:[&#]|$)/.exec((url ?? '').trim());
   return m ? m[1]! : null;
 }
 /** Minutes after midnight as the site keeps quiet hours, to HH:MM. */

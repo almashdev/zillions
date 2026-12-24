@@ -4,7 +4,7 @@
     "slug": "zillions",
     "scheme": "zillions",
     "version": "1.0.0",
-    "orientation": "portrait",
+    "orientation": "default",
     "icon": "../zillions/assets/icon-only.png",
     "userInterfaceStyle": "automatic",
     "splash": {
@@ -16,6 +16,7 @@
       "bundleIdentifier": "ink.zillions.app",
       "buildNumber": "1",
       "supportsTablet": true,
+      "requireFullScreen": false,
       "associatedDomains": [
         "applinks:zillions.ink",
         "webcredentials:zillions.ink"
@@ -180,7 +181,7 @@
         "expo-notifications",
         {
           "color": "#CC0000",
-          "defaultChannel": "zillions-updates"
+          "defaultChannel": "alerts"
         }
       ],
       [

@@ -1,6 +1,6 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { areaBox, carrySizes, effectiveSize, initialBreakdown, lineOf, printSizesFor, toggleLocation } from './design.ts';
+import { areaBox, carrySizes, effectiveSize, initialBreakdown, inkOn, lineOf, orderSides, printSizesFor, sidesWithArt, viewOf } from './design.ts';
 
 const small = { max_width_inches: 4, max_height_inches: 4 };
 const big = { max_width_inches: 14, max_height_inches: 16 };
@@ -21,10 +21,14 @@ test('the editor starts with 24 pieces in the second size, and a new colour keep
   assert.deepEqual(carrySizes({ S: 3, M: 24 }, { sizes: ['M', 'XL'] }), { M: 24, XL: 0 });
 });
 
-test('one location always stays selected', () => {
-  assert.deepEqual(toggleLocation(['front'], 'front'), ['front']);
-  assert.deepEqual(toggleLocation(['front'], 'back'), ['front', 'back']);
-  assert.deepEqual(toggleLocation(['front', 'back'], 'front'), ['back']);
+test('the sides that carry artwork are the ones printed and priced, front first', () => {
+  const areas = ['back', 'front', 'left_chest', 'left_sleeve'].map((location) => ({ location }));
+  assert.deepEqual(orderSides(areas).map((a) => a.location), ['front', 'back', 'left_chest', 'left_sleeve']);
+  assert.deepEqual(sidesWithArt(areas, []), []);
+  assert.deepEqual(sidesWithArt(areas, [{ side: 'back' }]), ['back']);
+  assert.deepEqual(sidesWithArt(areas, [{ side: 'left_sleeve' }, { side: 'back' }, { side: 'back' }]), ['back', 'left_sleeve']);
+  assert.equal(inkOn('#0A0A0A'), '#FFFFFF'); assert.equal(inkOn('#FFFFFF'), '#000000'); assert.equal(inkOn(undefined), '#000000');
+  assert.equal(viewOf('left_chest'), 'front'); assert.equal(viewOf('back'), 'back');
 });
 
 test('the line keeps only the specs of its print method and drops empty sizes', () => {

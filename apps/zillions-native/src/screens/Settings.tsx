@@ -1,21 +1,27 @@
-import { useEffect, useState } from 'react';
-import { Linking, ScrollView, Switch, Text, View } from 'react-native';
+import { useCallback, useEffect, useState } from 'react';
+import { Text, View } from 'react-native';
 import { useGo } from '../nav';
-import { hhmm, type Choices } from '../api';
-import { api, biometricOn, setBiometric, setToken, SITE } from '../session';
+import { hhmm, type Choices as Prefs } from '../api';
+import { Choices } from '../shop-ui';
+import { api, biometricOn, forgetCustomer, setBiometric } from '../session';
 import { turnOffAlerts, turnOnAlerts } from '../push';
-import { Button, Card, H1, Note, P, Screen, Skeleton, success, useTheme } from '../ui';
-import { space } from '../theme';
+import { Button, Card, H1, H2, Note, P, Row, Screen, Skeleton, success, Switch, useTheme } from '../ui';
+import { font, space, type } from '../theme';
+import { Toggle } from '../portal-ui';
 
 const CH: Record<string, string> = { email: 'Email', push: 'Alert', text: 'Text' };
 const CADENCE = [['instant', 'At once'], ['daily', 'Daily digest'], ['weekly', 'Weekly digest']] as const;
 // The same choices as the site's Notifications page: topic by channel, quiet hours, at once or as a digest. Locked
 // topics (sign-in, receipts, terms) stay on and say so.
-export function Settings({ signedOut }: { signedOut: () => void }) {
+export function Settings() {
   const { c } = useTheme(); const go = useGo();
-  const [p, setP] = useState<Choices | null>(null); const [bio, setBio] = useState(false);
-  const [msg, setMsg] = useState<{ kind: 'ok' | 'bad'; text: string } | null>(null); const [busy, setBusy] = useState(false);
-  useEffect(() => { api.notifications().then((r) => (r.ok ? setP(r.data) : setMsg({ kind: 'bad', text: r.error }))); biometricOn().then(setBio); }, []);
+  const [p, setP] = useState<Prefs | null>(null); const [bio, setBio] = useState(false);
+  const [msg, setMsg] = useState<{ kind: 'ok' | 'bad'; text: string } | null>(null); const [busy, setBusy] = useState(false); const [leaving, setLeaving] = useState(false);
+  const [saved, setSaved] = useState<{ kind: 'ok' | 'bad'; text: string } | null>(null); const [bioNote, setBioNote] = useState<string | null>(null);
+  const [err, setErr] = useState<string | null>(null);
+  const load = useCallback(async () => { const r = await api.notifications(); if (r.ok) { setP(r.data); setErr(null); } else setErr(r.error); }, []);
+  useEffect(() => { void load(); biometricOn().then(setBio); }, [load]);
+  const alerts = async (f: () => Promise<{ ok: boolean; message: string }>) => { const r = await f(); setMsg({ kind: r.ok ? 'ok' : 'bad', text: r.message }); };
   const flip = (topic: string, ch: string) => setP((x) => x && { ...x, topics: x.topics.map((t) => (t.topic === topic && !t.locked ? { ...t, on: { ...t.on, [ch]: t.on[ch] === false } } : t)) });
   async function save() {
     if (!p) return;
@@ -23,65 +29,50 @@ export function Settings({ signedOut }: { signedOut: () => void }) {
     const topics = Object.fromEntries(p.topics.map((t) => [t.topic, { email: t.on.email !== false, push: t.on.push !== false, text: t.on.text !== false }]));
     const r = await api.saveNotifications({ topics, cadence: p.profile.cadence, quiet_on: p.profile.quiet_on, quiet_from: hhmm(p.profile.quiet_from), quiet_until: hhmm(p.profile.quiet_until) });
     setBusy(false);
-    setMsg(r.ok ? { kind: 'ok', text: 'Saved. Sign-in, receipts, order confirmations and terms always come at once.' } : { kind: 'bad', text: r.error });
+    setSaved(r.ok ? { kind: 'ok', text: 'Saved. Sign-in, receipts, order confirmations and terms always come at once.' } : { kind: 'bad', text: r.error });
     if (r.ok) { setP(r.data); success(); }
   }
   return (
-    <ScrollView>
-      <Screen>
-        <H1>Settings</H1>
-        <Card>
-          <P>Phone alerts</P>
-          <Button title="Turn alerts on" onPress={async () => { const r = await turnOnAlerts(); setMsg({ kind: r.ok ? 'ok' : 'bad', text: r.message }); }} />
-          <Button kind="quiet" title="Stop alerts on this phone" onPress={async () => { await turnOffAlerts(); setMsg({ kind: 'ok', text: 'Alerts are off for this phone.' }); }} />
-        </Card>
-        <Card>
-          <View style={{ flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', gap: space.m }}>
-            <Text style={{ flex: 1, fontSize: 16, color: c.text }}>Unlock with Face ID or fingerprint</Text>
-            <Switch value={bio} onValueChange={async (v) => { if (await setBiometric(v)) setBio(v); }} accessibilityLabel="Unlock with Face ID or fingerprint" />
-          </View>
-        </Card>
-        <Card>
-          <P>What we send you</P>
-          {p === null ? <Skeleton rows={3} height={40} /> : (
-            <>
-              {p.topics.map((t) => (
-                <View key={t.topic} style={{ gap: space.xs }}>
-                  <Text style={{ fontSize: 16, fontWeight: '600', color: c.text }}>{t.label}{t.locked ? ' (always on)' : ''}</Text>
-                  <Text style={{ fontSize: 13, color: c.text2 }}>{t.hint}</Text>
-                  <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: space.l }}>
-                    {t.channels.map((ch) => (
-                      <View key={ch} style={{ flexDirection: 'row', alignItems: 'center', gap: space.xs }}>
-                        <Switch value={t.locked || t.on[ch] !== false} disabled={t.locked} onValueChange={() => flip(t.topic, ch)} accessibilityLabel={`${t.label} by ${(CH[ch] ?? ch).toLowerCase()}`} />
-                        <Text style={{ color: c.text2 }}>{CH[ch] ?? ch}</Text>
-                      </View>
-                    ))}
-                  </View>
-                </View>
-              ))}
-              <P quiet>How often</P>
-              {CADENCE.map(([v, l]) => (
-                <View key={v} style={{ flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', gap: space.m }}>
-                  <Text style={{ flex: 1, fontSize: 16, color: c.text }}>{l}</Text>
-                  <Switch value={p.profile.cadence === v} onValueChange={() => setP({ ...p, profile: { ...p.profile, cadence: v } })} accessibilityLabel={l} />
-                </View>
-              ))}
-              <View style={{ flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', gap: space.m }}>
-                <Text style={{ flex: 1, fontSize: 16, color: c.text }}>No texts or phone alerts from {hhmm(p.profile.quiet_from)} to {hhmm(p.profile.quiet_until)}</Text>
-                <Switch value={p.profile.quiet_on} onValueChange={(v) => setP({ ...p, profile: { ...p.profile, quiet_on: v } })} accessibilityLabel="Quiet hours" />
-              </View>
-            </>
-          )}
-          <Button title="Save my choices" onPress={save} busy={busy} disabled={!p} />
-        </Card>
+    <Screen onRefresh={load}>
+      <H1>Settings</H1>
+      <Card>
+        <H2>Phone alerts</H2>
+        <P quiet>A message on this phone when a proof is ready, an order ships or we need you.</P>
+        <Button title="Turn alerts on" onPress={() => alerts(turnOnAlerts)} />
+        <Button kind="quiet" title="Stop alerts on this phone" onPress={() => alerts(turnOffAlerts)} />
         {msg ? <Note kind={msg.kind}>{msg.text}</Note> : null}
-        <Card>
-          <Button kind="quiet" title="Zillions team: open the staff portal" onPress={() => go('/staff')} />
-          <Button kind="quiet" title="Print shops: open your portal" onPress={() => go('/shop')} />
-          <Button kind="quiet" title="Delete my account" onPress={() => go('/account/updates')} />
-          <Button kind="quiet" title="Sign out" onPress={async () => { await turnOffAlerts().catch(() => {}); await api.signOut(); await setToken(null); signedOut(); }} />
-        </Card>
-      </Screen>
-    </ScrollView>
+      </Card>
+      <Card>
+        <Toggle label="Unlock with Face ID or fingerprint" value={bio} onChange={async (v) => { if (await setBiometric(v)) { setBio(v); setBioNote(null); } else setBioNote('Set up Face ID, a fingerprint or a passcode on this phone first, then try again.'); }} />
+        {bioNote ? <Note kind="warn">{bioNote}</Note> : null}
+      </Card>
+      <Card>
+        <H2>What we send you</H2>
+        {p === null ? (err ? <><Note kind="bad">{err}</Note><Button kind="quiet" title="Try again" onPress={load} /></> : <Skeleton rows={3} height={40} />) : (
+          <>
+            {p.topics.map((t) => (
+              <View key={t.topic} style={{ gap: space.xs }}>
+                <P bold>{t.label}{t.locked ? ' (always on)' : ''}</P>
+                <P quiet>{t.hint}</P>
+                <View style={{ flexDirection: 'row', flexWrap: 'wrap', columnGap: space.l }}>
+                  {t.channels.map((ch) => (
+                    <View key={ch} style={{ flexDirection: 'row', alignItems: 'center', gap: space.s, minHeight: 44 }}>
+                      <Switch value={t.locked || t.on[ch] !== false} disabled={t.locked} onValueChange={() => flip(t.topic, ch)} accessibilityLabel={`${t.label} by ${(CH[ch] ?? ch).toLowerCase()}`} />
+                      <Text style={{ color: c.text, fontFamily: font.body, fontSize: type.body }}>{CH[ch] ?? ch}</Text>
+                    </View>
+                  ))}
+                </View>
+              </View>
+            ))}
+            <Choices label="How often" options={CADENCE.map(([value, label]) => ({ value, label }))} value={p.profile.cadence} onChange={(v) => setP({ ...p, profile: { ...p.profile, cadence: v } })} />
+            <Toggle label={`No texts or phone alerts from ${hhmm(p.profile.quiet_from)} to ${hhmm(p.profile.quiet_until)}`} value={p.profile.quiet_on} onChange={(v) => setP({ ...p, profile: { ...p.profile, quiet_on: v } })} />
+          </>
+        )}
+        {saved ? <Note kind={saved.kind}>{saved.text}</Note> : null}
+        <Button title="Save my choices" onPress={save} busy={busy} disabled={!p} />
+      </Card>
+      <Button kind="quiet" title="Sign out" busy={leaving} onPress={async () => { setLeaving(true); await turnOffAlerts().catch(() => {}); await api.signOut(); await forgetCustomer(); go('/'); }} />
+      <Row title="Delete my account" onPress={() => go('/account/delete')} />
+    </Screen>
   );
 }

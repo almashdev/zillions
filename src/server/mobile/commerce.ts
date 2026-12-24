@@ -265,8 +265,8 @@ export const COMMERCE_HANDLERS: Record<string, Handler> = {
     const m = Array.isArray(r.body.missing) ? (r.body.missing as string[]) : [];
     return fail('bad_request', m.length ? missingText(m) : String(r.body.message ?? 'We could not send this. Try again in a minute.'), 422);
   },
-  'GET /careers': async () => {
-    const { roles, allRolesUrl, reachable } = await openRoles();
+  'GET /careers': async ({ url }) => {
+    const { roles, allRolesUrl, reachable } = await openRoles(url.searchParams.get('all') === '1');
     return ok({ roles, all_roles_url: allRolesUrl, reachable });
   },
   'POST /careers/apply': ({ req }) => careersApply(req),

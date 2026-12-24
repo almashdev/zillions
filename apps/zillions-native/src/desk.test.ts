@@ -52,3 +52,13 @@ test('a download is saved under the server file name, or the link label with its
   assert.equal(fileNameFrom({ 'content-disposition': 'attachment; filename="../../x.csv"' }, 'x'), 'x.csv');
   assert.equal(fileNameFrom({}, '///'), 'file');
 });
+
+test('a button that opens fields says so, and a table row names its columns and skips empty cells', async () => {
+  const { openLabel, startCase, tableRow } = await import('./desk.ts');
+  const inputs = [{ name: 'a', label: 'A', kind: 'text' as const }];
+  assert.deepEqual(['Save', 'Save the edit', 'Save Gold', 'Save my choices', 'Send'].map((label) => openLabel({ label, inputs })), ['Edit', 'Edit', 'Edit Gold', 'Change my choices', 'Send']);
+  assert.equal(openLabel({ label: 'Save' }), 'Save');
+  assert.deepEqual(['in production', 'jo@example.test', 'Paid'].map(startCase), ['In production', 'jo@example.test', 'Paid']);
+  assert.deepEqual(tableRow(['Account', 'Name', 'Debit', 'Credit'], ['1000', 'Bank', '$5.00', '']), { title: '1000', detail: 'Name: Bank\nDebit: $5.00' });
+  assert.deepEqual(tableRow(['Status', 'Orders'], ['paid', '13']), { title: 'Paid', detail: '', trailing: '13' });
+});

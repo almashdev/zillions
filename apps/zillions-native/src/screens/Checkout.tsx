@@ -4,7 +4,7 @@ import { cad, cart, shop, useCartItems, useLoad } from '../shop-session';
 import type { Buyer, Totals } from '../shop-api';
 import { useGo } from '../nav';
 import { Choices, Line, useSend } from '../shop-ui';
-import { Button, Card, Empty, Field, H1, H2, Note, P, Screen, Skeleton } from '../ui';
+import { Button, Card, Empty, Field, H1, Kicker, H2, Note, P, Screen, Skeleton } from '../ui';
 import { APPLE_RELAY_NOTE, isAppleRelay } from '@almash/kit/forms/apple-relay';
 
 const EMPTY: Buyer = { name: '', email: '', phone: '', notes: '', promoCode: '', address: { line1: '', line2: '', city: '', province: 'ON', postal_code: '' } };
@@ -38,7 +38,7 @@ export function Checkout() {
   if (items.length === 0) return <Screen><Empty title="Your cart is empty" /><Button kind="accent" title="Browse the catalogue" onPress={() => go('/catalog')} /></Screen>;
   return (
     <Screen>
-      <P quiet>Secure checkout</P>
+      <Kicker>Secure checkout</Kicker>
       <H1>Checkout</H1>
       <Card>
         <H2>Contact</H2>

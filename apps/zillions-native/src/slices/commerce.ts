@@ -15,12 +15,11 @@ import { Review } from '../screens/Review';
 import { SharedCart } from '../screens/SharedCart';
 import { MySize } from '../screens/MySize';
 import { SizeManage } from '../screens/SizeManage';
-import { SignProof } from '../screens/SignProof';
 import { TestPay } from '../screens/TestPay';
 import { Unsubscribe } from '../screens/Unsubscribe';
 
 // The shop: catalogue, the design tool, cart, checkout, quotes, contact, careers and every private link page (order,
-// quote, purchase order, proof, partner, review, notifications, unsubscribe). /custom*, /bundles open in the reader.
+// quote, purchase order, partner, review, notifications, unsubscribe). /custom*, /bundles open in the reader.
 // /checkout/test-pay comes before /checkout so the first match wins.
 export const commerceSlice: Slice = {
   routes: [
@@ -40,9 +39,8 @@ export const commerceSlice: Slice = {
     { pattern: '/order/:token', screen: 'OrderByLink' },
     { pattern: '/q/:token', screen: 'QuoteView' },
     { pattern: '/po/:token', screen: 'PurchaseOrder' },
-    { pattern: '/sign/:token', screen: 'SignProof' },
     { pattern: '/partner/:token', screen: 'Partner' },
     { pattern: '/review/:token', screen: 'Review' }
   ],
-  screens: { Catalog, Product, Cart, Checkout, TestPay, Quote, Contact, Careers, Unsubscribe, NotifyByLink, OrderByLink, QuoteView, PurchaseOrder, SignProof, Partner, Review, SharedCart, MySize, SizeManage }
+  screens: { Catalog, Product, Cart, Checkout, TestPay, Quote, Contact, Careers, Unsubscribe, NotifyByLink, OrderByLink, QuoteView, PurchaseOrder, Partner, Review, SharedCart, MySize, SizeManage }
 };

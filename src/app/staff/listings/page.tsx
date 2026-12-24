@@ -1,5 +1,5 @@
 import Link from "next/link";
-import { CopyButton } from "@/features/staff/CopyButton";
+import { CopyButton } from "@/features/ui/CopyLine";
 import { Act } from "@/features/staff/Act";
 import { Badge, PageHead } from "@/features/staff/kit";
 import { needStaff, read, when } from "@/features/staff/need";
@@ -46,7 +46,7 @@ export default async function Listings({ searchParams }: { searchParams: Promise
                 <label className="font-body text-sm basis-full">Text<br /><textarea name="body" defaultValue={l.body} required rows={12} className="w-full p-3 border border-brand-grey-dark bg-white" /></label>
               </Act></div></details>}
               <div className="flex flex-wrap items-end gap-3 mt-3">
-                {l.status !== "ended" && <><CopyButton label="Copy the title" text={l.title} /><CopyButton label="Copy the text" text={l.body} /></>}
+                {l.status !== "ended" && <><CopyButton what="the title" label="Copy title" value={l.title} /><CopyButton what="the text" label="Copy text" value={l.body} /></>}
                 {l.status !== "ended" && <Act action="listing_act" label={l.status === "posted" ? "Update the address" : "Mark as posted"} fields={{ what: "posted", id: l.id }} done="Marked as posted.">
                   <label className="font-body text-sm">Address of the posted listing<br /><input name="posted_url" type="url" inputMode="url" defaultValue={l.posted_url ?? ""} placeholder="https://" className={`${input} w-64 max-w-full`} /></label></Act>}
                 {l.status === "posted" && <Act action="listing_act" label="End it" tone="plain" fields={{ what: "ended", id: l.id }} done="Ended." />}

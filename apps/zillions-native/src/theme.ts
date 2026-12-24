@@ -1,11 +1,19 @@
-// Zillions' design tokens for the app, the same values as the site's src/app/globals.css (black, white, Zillions red;
-// alpha borders; 44 pt targets). Dark mode shows depth with lighter surfaces. Motion, spacing and type come from the kit.
+// Zillions' design tokens for the app, the same values as the site's src/app/globals.css and tailwind.config.ts (black,
+// white, Zillions red, square corners; 44 pt targets). Dark mode shows depth with lighter surfaces. Motion and spacing
+// come from the kit.
 import type { BrandTheme } from '@almash/kit/native-app/theme';
 
 export const zillionsTheme: BrandTheme = {
   name: 'Zillions',
-  light: { ink: '#0A0A0A', ink2: '#262626', bg: '#F5F5F5', card: '#FFFFFF', surface: '#E9E9E9', text: '#0A0A0A', text2: '#555555', line: 'rgba(10,10,10,0.13)', accent: '#CC0000', accentInk: '#AA0000', ok: '#1E6B3A', warn: '#9A4A00', bad: '#AA0000', onInk: '#FFFFFF' },
-  dark: { ink: '#FF4D4D', ink2: '#FF7373', bg: '#0A0A0A', card: '#171717', surface: '#232323', text: '#F5F5F5', text2: '#B3B3B3', line: 'rgba(245,245,245,0.14)', accent: '#FF4D4D', accentInk: '#FF8080', ok: '#6FCF8F', warn: '#F0A060', bad: '#FF8080', onInk: '#0A0A0A' }
+  light: { ink: '#CC0000', ink2: '#AA0000', bg: '#FFFFFF', card: '#FFFFFF', surface: '#F5F5F5', text: '#0A0A0A', text2: '#555555', line: '#D4D4D4', accent: '#CC0000', accentInk: '#AA0000', ok: '#1E6B3A', warn: '#9A4A00', bad: '#AA0000', onInk: '#FFFFFF' },
+  dark: { ink: '#FF4D4D', ink2: '#FF7373', bg: '#0A0A0A', card: '#171717', surface: '#232323', text: '#F5F5F5', text2: '#B3B3B3', line: '#3A3A3A', accent: '#FF4D4D', accentInk: '#FF8080', ok: '#6FCF8F', warn: '#F0A060', bad: '#FF8080', onInk: '#0A0A0A' }
 };
-export { HIT, motion, radius, space, type } from '@almash/kit/native-app/theme';
+/** The site's header, footer and hero stay black, and its main buttons stay red with white words, in both modes. */
+export const brand = { black: '#0A0A0A', white: '#FFFFFF', red: '#CC0000', redOnDark: '#FF4D4D' } as const;
+/** The site's three typefaces: display for headings, subheading for labels and buttons, body for text. Loaded in App.tsx. */
+export const font = { display: 'zil-Bebas-Neue', sub: 'zil-sub', body: 'zil-body', bodyBold: 'zil-body-bold' } as const;
+/** The site's boxes, fields and buttons have square corners. */
+export const radius = { outer: 0, inner: 0 } as const;
+export { HIT, motion, space } from '@almash/kit/native-app/theme';
+export const type = { tiny: 12, small: 14, body: 16, input: 16, h2: 24, h1: 38 } as const;
 export type { Colors } from '@almash/kit/native-app/theme';

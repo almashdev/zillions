@@ -1,4 +1,4 @@
--- 0103: the books agree with the money, for every kind of order.
+-- 0100: the books agree with the money, for every kind of order.
 --   1. A partner commission is a share of the order before tax and shipping. The base counted setup fees twice (the subtotal
 --      already holds them). Commissions still waiting are computed again; approved and paid ones stay as promised.
 --   2. The ledger follows a commission that a refund made smaller or took back: before, account 2300 kept the first amount.
@@ -76,4 +76,4 @@ select pg_temp.patch_fn(p.oid::regprocedure, 'c.booked desc, c.at)', 'c.booked d
 -- the breaks of each print method are read from its own price table; this separate list named the wrong ones for embroidery and DTG
 update zil.settings set value = value - 'QTY_TIER_BOUNDARIES' where key = 'pricing';
 
-update app.schema_marker set version = 103, applied_at = now();
+update app.schema_marker set version = 100, applied_at = now();

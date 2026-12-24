@@ -30,7 +30,7 @@ export const orders: Builder = async ({ staff, path, query }) => {
     path, title: 'Orders', purpose: 'Newest first.', live: ['orders'], up: '/staff',
     chips,
     blocks: [{ t: 'list', search: true, empty: 'No orders here yet.', rows: r.rows.map((o) => row(o.id, `${o.number}${o.speed_tier === 'rush' ? ' (Rush)' : ''}`, {
-      detail: `${o.customer_name}, ${o.pieces} pieces, placed ${when(o.created_at)}`, trailing: cad(o.total_cents), badge: { text: STATUS_LABEL[o.status] ?? o.status, tone: STATUS_TONE(o.status) }, path: `/staff/orders/${o.id}` })) }]
+      detail: `${o.customer_name}, ${o.pieces ?? 0} pieces, placed ${when(o.created_at)}`, trailing: cad(o.total_cents), badge: { text: STATUS_LABEL[o.status] ?? o.status, tone: STATUS_TONE(o.status) }, path: `/staff/orders/${o.id}` })) }]
   };
 };
 
@@ -99,7 +99,8 @@ export const blanks: Builder = async ({ staff, path }) => {
     text(`${p.skus} items, ${p.in_stock} in stock or confirmed per order. Orders go to ${p.order_email}. Ships in about ${p.lead_days} days.${p.stock_at ? ` Stock from ${whenEnd(p.stock_at)}` : ''}${p.api_kind ? ` Feed: ${p.api_kind}.` : ''}`),
     ...(admin ? [{ t: 'buttons' as const, acts: [
       act('provider_save', 'Save', { fields: { id: p.id }, quiet: true, done: 'Saved.', inputs: [input('order_email', 'Order email', { kind: 'email', value: p.order_email }), input('lead_days', 'Days to ship', { kind: 'number', value: String(p.lead_days) }),
-        { name: 'active', label: 'In use', kind: 'select', value: String(p.active), options: [{ value: 'true', label: 'Yes' }, { value: 'false', label: 'No' }] }] })] }] : [])] }));
+        { name: 'active', label: 'In use', kind: 'select', value: String(p.active), options: [{ value: 'true', label: 'Yes' }, { value: 'false', label: 'No' }] }] }),
+      act('skus_import', 'Import the catalogue file', { fields: { provider_id: p.id }, inputs: [input('file', `Catalogue file for ${p.name} (CSV)`, { kind: 'file', hint: 'csv', required: true }), input('replace', 'Turn off items not in the file', { kind: 'check' })] })] }] : [])] }));
   if (admin) blocks.push({ t: 'card', title: 'Add a provider', blocks: [{ t: 'form', act: act('provider_save', 'Add the provider', { done: 'Added.', inputs: [input('name', 'Name', { required: true }), input('code', 'Short code', { required: true, hint: 'lower case letters, digits, dashes' }), input('order_email', 'Order email', { kind: 'email', required: true }), input('lead_days', 'Days to ship', { kind: 'number', value: '3' })] }) }] });
   return { path, title: 'Blanks providers', purpose: "Each provider's catalogue: style, colour, size, cost and stock. Import their CSV after each price or stock update; a stock column left blank means they confirm each order.", up: '/staff', blocks };
 };
@@ -177,9 +178,10 @@ export const evidence: Builder = async ({ staff, path }) => {
 // ---- data checks (REQ-029): the same list as the web page, with Remind me later, It is correct (with the reason) and the email reminder.
 export interface Issue { key: string; severity: string; message: string; fix: string }
 type Subject = 'shop' | 'order' | 'customer';
-const answerActs = (i: Issue, id: string): DAct[] => i.severity === 'blocking' ? [] : [
-  act('data_check_answer', `Remind me later: ${i.message}`, { fields: { key: i.key, subject_id: id, answer: 'later' }, quiet: true, done: 'Put off for now.' }),
-  act('data_check_answer', `It is correct: ${i.message}`, { fields: { key: i.key, subject_id: id, answer: 'correct' }, quiet: true, done: 'Marked correct.', inputs: [input('reason', 'Why it is correct', { required: true, max: 300 })] })];
+// a row with one issue shows it above the buttons, so they stay short; with more, each button names its issue
+const answerActs = (i: Issue, id: string, named = false): DAct[] => i.severity === 'blocking' ? [] : [
+  act('data_check_answer', `Remind me later${named ? `: ${i.message}` : ''}`, { fields: { key: i.key, subject_id: id, answer: 'later' }, quiet: true, done: 'Put off for now.' }),
+  act('data_check_answer', `It is correct${named ? `: ${i.message}` : ''}`, { fields: { key: i.key, subject_id: id, answer: 'correct' }, quiet: true, done: 'Marked correct.', inputs: [input('reason', 'Why it is correct', { required: true, max: 300 })] })];
 const remindAct = (subject: Subject, id: string): DAct => act('data_check_remind', subject === 'shop' ? 'Email the shop' : 'Email the customer', { fields: { id, subject }, done: 'Reminder sent.', quiet: true });
 /** The data check card on an order's or a print shop's screen (the web page's pop-up). Each key names its subject. */
 export function dataCheckCard(issues: Issue[] | undefined, ids: Partial<Record<Subject, string>>, remind: { subject: Subject; id: string }): DBlock[] {
@@ -196,7 +198,7 @@ export const dataChecks: Builder = async ({ staff, path }) => {
   const rows = (list: CheckRow[], subject: Subject, href: (r: CheckRow) => string | undefined) => list.map((r) => row(r.id, r.number ?? r.name ?? '', {
     detail: [...r.issues.map((i) => `${i.severity === 'blocking' ? 'Must fix' : 'Check'}: ${i.message} ${i.fix}`.trim()), r.reminded_at ? `Last reminder ${whenEnd(r.reminded_at)}` : ''].filter(Boolean).join(' '),
     path: href(r), badge: r.issues.some((i) => i.severity === 'blocking') ? { text: 'Must fix', tone: 'bad' } : { text: 'Check', tone: 'warn' },
-    acts: [...r.issues.flatMap((i) => answerActs(i, r.id)), remindAct(subject, r.id)] }));
+    acts: [...r.issues.flatMap((i) => answerActs(i, r.id, r.issues.length > 1)), remindAct(subject, r.id)] }));
   return {
     path, title: 'Data checks', purpose: "Details that are missing or do not match. Needed ones stop the work; the others are warnings. Fix an order's address with the customer before it ships.", up: '/staff',
     blocks: [
