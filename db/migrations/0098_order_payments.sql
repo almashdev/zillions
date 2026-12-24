@@ -62,7 +62,7 @@ create function app.order_drop_discount(p_code text, p_customer uuid default nul
 language plpgsql security definer set search_path = pg_catalog, pg_temp as $$
 declare o zil.orders; v_rate integer; v_tax bigint; n integer := 0;
 begin
-  for o in select * from zil.orders where status = 'new' and promo_code = upper(btrim(p_code)) and (p_customer is null or customer_id = p_customer) and id is distinct from p_except for update loop
+  for o in select * from zil.orders where status = 'new' and paid_cents = 0 and promo_code = upper(btrim(p_code)) and (p_customer is null or customer_id = p_customer) and id is distinct from p_except for update loop
     v_rate := (app.order_totals(o.subtotal_cents, 0, o.province) ->> 'tax_rate_bps')::integer;
     v_tax := round((o.subtotal_cents + o.shipping_cents) * v_rate / 10000.0);
     -- the card form of the old total is let go: the tick closes it, and the order page opens one for the new total
@@ -125,10 +125,11 @@ language plpgsql security definer set search_path = pg_catalog, pg_temp as $$
 declare o zil.orders;
 begin
   insert into zil.payments (order_id, kind, amount_cents, method, stripe_ref) values (p_order, 'refund', p_amount, p_method, p_ref);
-  update zil.orders set refunded_cents = refunded_cents + p_amount,
-      status = case when refunded_cents + p_amount >= paid_cents and exists (select 1 from zil.status_transitions t where t.from_status = status and t.to_status = 'refunded') then 'refunded' else status end
+  -- a part given back before the order was paid is owed again: it lowers what was received
+  update zil.orders set paid_cents = paid_cents - case when status = 'new' then p_amount else 0 end, refunded_cents = refunded_cents + case when status = 'new' then 0 else p_amount end,
+      status = case when status = 'new' then 'new' when refunded_cents + p_amount >= paid_cents and exists (select 1 from zil.status_transitions t where t.from_status = status and t.to_status = 'refunded') then 'refunded' else status end
    where id = p_order returning * into o;
-  insert into zil.order_events (order_id, kind, to_status, staff_id, note) values (o.id, 'refund', o.status, p_by, app.money(p_amount) || ' refunded' || case when p_method <> 'card' then ' by e-Transfer' else '' end || ', ' || app.money(o.refunded_cents) || ' in total');
+  insert into zil.order_events (order_id, kind, to_status, staff_id, note) values (o.id, 'refund', o.status, p_by, app.money(p_amount) || ' refunded' || case when p_method <> 'card' then ' by e-Transfer' else '' end || case when o.status = 'new' then ', ' || app.money(o.total_cents - o.paid_cents) || ' to pay' else ', ' || app.money(o.refunded_cents) || ' in total' end);
   -- the refund a cancelled order waits for: done when this is the amount it named, or when nothing is left
   update app.todo set done_at = now() where source = 'order_refund:' || o.id and done_at is null and (o.refunded_cents >= o.paid_cents or title like 'Refund ' || app.money(p_amount) || ' on %');
   perform app.live_bump(array['orders', 'money']);
@@ -240,6 +241,11 @@ begin
       -- banks cap one e-Transfer, so a large order may arrive in parts
       insert into zil.payments (order_id, kind, amount_cents, method, stripe_ref) values (o.id, 'payment', v_cents, 'etransfer', v_key);
       update zil.orders set paid_cents = paid_cents + v_cents where id = o.id returning * into o;
+      -- the price is promised once money is in: the code is used now, and comes off the other orders that carry it
+      if o.promo_code is not null then
+        perform app.promo_use(o.promo_code, o.id);
+        perform app.order_drop_discount(o.promo_code, case when o.promo_code like 'ZF%' then o.customer_id end, o.id);
+      end if;
       insert into zil.order_events (order_id, kind, staff_id, note) values (o.id, 'payment_part', p_staff, app.money(v_cents) || ' by e-Transfer, ' || app.money(o.total_cents - o.paid_cents) || ' still to come');
       perform app.live_bump(array['orders', 'money']);
     end if;

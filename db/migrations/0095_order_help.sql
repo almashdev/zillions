@@ -31,7 +31,7 @@ language sql stable security definer set search_path = pg_catalog, pg_temp as $$
 -- ------------------------------------------------------------------ pay by e-Transfer
 create function app.order_etransfer_vars(o zil.orders) returns jsonb
 language sql stable security definer set search_path = pg_catalog, pg_temp as $$
-  select app.order_email_vars(o) || jsonb_build_object('amount', app.money(greatest(o.total_cents - o.paid_cents, 0)), 'etransfer_email', i ->> 'etransfer_email', 'contact', i ->> 'contact')
+  select app.order_email_vars(o) || jsonb_build_object('amount', app.money(greatest(o.total_cents - o.paid_cents, 0)), 'part_paid', case when o.paid_cents > 0 then app.money(o.paid_cents) end, 'etransfer_email', i ->> 'etransfer_email', 'contact', i ->> 'contact')
     from (select app.order_invoice(o) i) x $$;
 
 /** Called when an order is made while cards are off: the steps by email, once per order. */
@@ -53,7 +53,8 @@ begin
   select * into o from zil.orders where token = p_token and length(p_token) >= 32 for update;
   if not found then raise exception 'This order could not be found.' using errcode = 'P0002'; end if;
   if o.status <> 'new' then return jsonb_build_object('ok', true, 'status', o.status); end if;
-  if not exists (select 1 from zil.order_events where order_id = o.id and kind = 'etransfer_sent') then
+  -- asked once for each payment: a second part can be announced too
+  if not exists (select 1 from zil.order_events where order_id = o.id and kind = 'etransfer_sent' and at >= coalesce((select max(y.at) from zil.payments y where y.order_id = o.id), '-infinity')) then
     insert into zil.order_events (order_id, kind, note) values (o.id, 'etransfer_sent', 'The customer says the e-Transfer of ' || app.money(o.total_cents - o.paid_cents) || ' was sent');
     insert into app.alert (staff_id, code, tier, title, body, url, grp)
     select s.id, 'etransfer_sent', 'normal', 'e-Transfer sent for order ' || o.number, o.customer_name || ' says ' || app.money(o.total_cents - o.paid_cents) || ' was sent. Record it when it arrives.', '/staff/orders/' || o.id, 'orders'
@@ -132,6 +133,14 @@ language sql stable security definer set search_path = pg_catalog, pg_temp as $$
             from jsonb_array_elements(case when jsonb_typeof(p -> 'items') = 'array' then p -> 'items' else '[]'::jsonb end) i) b)
    order by o.created_at desc limit 1 $$;
 
+/** Places the order of a cart, or gives the one it already made: one buyer's presses are taken one after the other. */
+create function app.order_place(p jsonb) returns jsonb
+language plpgsql security definer set search_path = pg_catalog, pg_temp as $$
+begin
+  perform pg_advisory_xact_lock(hashtext('order_place:' || coalesce(app.email_norm(p ->> 'email'), '')));
+  return coalesce(app.order_twin(p), app.order_create(p));
+end $$;
+
 -- ------------------------------------------------------------------ order again
 /** The items of an order as cart choices. A line with no product (a quoted line) or a product no longer sold is counted, not returned. Prices are made again by the cart. */
 create function app.order_again(p_token text) returns jsonb
@@ -170,7 +179,7 @@ end $$;
 create function app.order_progress(p_token text) returns jsonb
 language sql stable security definer set search_path = pg_catalog, pg_temp as $$
   select jsonb_build_object('status', o.status, 'updated_at', greatest(o.updated_at, (select max(at) from zil.order_events where order_id = o.id)), 'placed_at', o.created_at, 'paid_at', o.paid_at,
-    'etransfer_sent_at', (select min(at) from zil.order_events where order_id = o.id and kind = 'etransfer_sent'),
+    'etransfer_sent_at', (select min(at) from zil.order_events where order_id = o.id and kind = 'etransfer_sent' and (o.status <> 'new' or at >= coalesce((select max(y.at) from zil.payments y where y.order_id = o.id), '-infinity'))),
     'from_quote', exists (select 1 from zil.quotes q where q.order_id = o.id),
     'proof', (select jsonb_build_object('version', f.version, 'status', f.status, 'sent_at', f.sent_at, 'decided_at', f.decided_at) from zil.order_proofs f where f.order_id = o.id and f.status in ('sent', 'approved', 'changes') order by f.version desc limit 1),
     'production_at', (select min(at) from zil.order_events where order_id = o.id and to_status = 'in_production'),
@@ -184,7 +193,7 @@ language sql stable security definer set search_path = pg_catalog, pg_temp as $$
 do $$
 declare f text;
 begin
-  foreach f in array array['app.order_etransfer_vars(zil.orders)', 'app.order_etransfer_tell(uuid)', 'app.order_etransfer_sent(text)', 'app.order_cancel_unpaid(text)', 'app.order_twin(jsonb)',
+  foreach f in array array['app.order_etransfer_vars(zil.orders)', 'app.order_etransfer_tell(uuid)', 'app.order_etransfer_sent(text)', 'app.order_cancel_unpaid(text)', 'app.order_twin(jsonb)', 'app.order_place(jsonb)',
       'app.order_again(text)', 'app.order_artwork_add(text,uuid,text,text)', 'app.order_progress(text)'] loop
     execute format('revoke all on function %s from public, anon, authenticated', f);
     execute format('grant execute on function %s to service_role', f);

@@ -17,7 +17,7 @@ const btn = "inline-flex min-h-12 items-center px-6 font-subheading font-semibol
 /** Renders one programmatic SEO page (brands, decoration, placement, compare, use case, place) from its data (REQ-028):
  *  the answer and a live price first, then the picture, then the cards. */
 export function FamilyPage({ page: d }: { page: SeoPage }) {
-  const board = d.boardIn ? customerBoard(d.boardIn) : null;
+  const board = d.boardIn ? customerBoard(d.boardIn, [d.lead, ...d.sections.flatMap((s) => [...(s.p ?? []), ...(s.ul ?? [])]), ...d.faqs.map((f) => f.answer)].join(" ")) : null;
   const trail = d.trail.map(([n, p]) => (p ? ([n, p] as const) : ([n] as const)));
   // one price card: the kit board's "price drops" chart repeats the table's own chart
   const cards = (board?.sections ?? []).filter((s) => s.id !== "price-breaks").map((s) => ({ ...s, stats: s.stats?.map((x) => ({ ...x, key: false })) }));

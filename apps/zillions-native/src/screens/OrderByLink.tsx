@@ -16,11 +16,11 @@ const PROOF_STATE: Record<string, string> = { sent: 'Waiting for your approval',
 
 function Pay({ t, p, reload, fallback }: { t: string; p: OrderPage; reload: () => void; fallback: () => void }) {
   const [busy, setBusy] = useState(false); const [msg, setMsg] = useState<string | null>(null);
-  const total = cad(p.order.total_cents);
+  const total = cad(Math.max(p.order.total_cents - p.order.paid_cents, 0));
   async function card() {
     setBusy(true); setMsg(null);
     const s = await shop.card(t);
-    if (!s.ok) { setBusy(false); setMsg(s.error); if (s.code === 'refused') fallback(); return; }
+    if (!s.ok) { setBusy(false); setMsg(s.error); if (s.code === 'refused') fallback(); else if (s.code === 'in_hand') reload(); return; }
     const r = await payByCard(s.data);
     if (r.status === 'cancelled') { setBusy(false); setMsg('The payment window was closed. Nothing was charged.'); return; }
     if (r.status === 'error') { setBusy(false); setMsg(r.message); return; }
@@ -82,7 +82,7 @@ function ETransfer({ t, e, reload }: { t: string; e: NonNullable<OrderPage['etra
           <P>3. We email you a proof of your artwork. We print once you approve it.</P>
           {e.sent ? <Note kind="ok">You told us it was sent. We email your receipt when it arrives.</Note> : <Button kind="accent" title="I sent the e-Transfer" busy={send.busy} onPress={() => act('sent')} />}
         </>
-      ) : <><P>Write to {e.contact ?? 'us'} with order {e.reference} and we will send you a way to pay. Nothing has been charged.</P>{e.contact ? <Button kind="quiet" title={e.contact} onPress={() => go(`mailto:${e.contact}`)} /> : null}</>}
+      ) : <><P>Write to {e.contact ?? 'us'} with order {e.reference} and we will send you a way to pay.{e.part_paid ? '' : ' Nothing has been charged.'}</P>{e.contact ? <Button kind="quiet" title={e.contact} onPress={() => go(`mailto:${e.contact}`)} /> : null}</>}
       {send.msg ? <Note kind={send.msg.kind}>{send.msg.text}</Note> : null}
       {e.can_cancel ? <Button kind="quiet" title="Cancel this order" disabled={send.busy} onPress={cancel} /> : null}
     </Card>

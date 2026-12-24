@@ -2,7 +2,7 @@
 // Native import, so it runs under node --test. The token is passed in; storage is session.ts's job.
 
 export const API_VERSION = 1;
-export type ApiError = { ok: false; error: string; code: 'auth' | 'not_found' | 'refused' | 'rate' | 'bad_request' | 'update_app' | 'step_up' | 'suspended' | 'offline' };
+export type ApiError = { ok: false; error: string; code: 'auth' | 'not_found' | 'refused' | 'rate' | 'bad_request' | 'update_app' | 'step_up' | 'suspended' | 'in_hand' | 'offline' };
 export type Answer<T> = { ok: true; data: T } | ApiError;
 
 export interface Terms { audience: 'customer' | 'shop'; version: number; summary: string; url: string; published: string }

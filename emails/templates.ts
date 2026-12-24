@@ -80,20 +80,20 @@ export const TEMPLATES: Record<string, Template> = {
   customer_etransfer_reminder: {
     trigger: 'An e-Transfer order is still unpaid after the set days and the customer has not said it was sent', category: 'transactional',
     build: (v, c) => ({ subject: `Order ${s(v.order_number)} is waiting for your e-Transfer`, preheader: `We have not seen ${s(v.amount)} yet. Here are the details again.`,
-      blocks: [h('Your order is waiting'), p(hi(v)), p(`We have not seen a payment for order ${s(v.order_number)} yet, so it has not started. Here is how to pay:`), ...etransferBlocks(v),
-        button('Open your order', orderLink(v, c)), note('Already sent it? Press I sent the e-Transfer on your order page and we will look for it. Changed your mind? You can cancel there too. Nothing was charged.')] })
+      blocks: [h('Your order is waiting'), p(hi(v)), p(s(v.part_paid) ? `We received ${s(v.part_paid)} for order ${s(v.order_number)}. It starts when the rest, ${s(v.amount)}, arrives. Here is how to pay it:` : `We have not seen a payment for order ${s(v.order_number)} yet, so it has not started. Here is how to pay:`), ...etransferBlocks(v),
+        button('Open your order', orderLink(v, c)), note(`Already sent it? Press I sent the e-Transfer on your order page and we will look for it.${s(v.part_paid) ? '' : ' Changed your mind? You can cancel there too. Nothing was charged.'}`)] })
   },
   customer_cart_approved: {
     trigger: 'The person a cart was shared with approves it', category: 'transactional',
-    build: (v, c) => ({ subject: `${s(v.by, 'Your approver')} approved your cart`, preheader: 'Open the cart to place the order.',
-      blocks: [h('Your cart is approved'), p(hi(v)), p(`${s(v.by, 'The person you asked')} approved the cart you shared.`), ...(s(v.note) ? [p(`Their note: ${s(v.note)}`)] : []), button('Open the cart', `${c.origin}/cart/shared/${s(v.cart_token)}`),
-        note('Prices are worked out again when you open the cart.')] })
+    build: (v, c) => ({ subject: 'Your shared cart is approved', preheader: 'Open the cart to place the order.',
+      blocks: [h('Your cart is approved'), p('The person you sent your cart to approved it. Open the cart to see their answer and place the order.'), button('Open the cart', `${c.origin}/cart/shared/${s(v.cart_token)}`),
+        note('Prices are worked out again when you open the cart. Did you not share a cart? Then you can ignore this email.')] })
   },
   customer_cart_changes: {
     trigger: 'The person a cart was shared with asks for a change', category: 'transactional',
-    build: (v, c) => ({ subject: `${s(v.by, 'Your approver')} asked for a change to your cart`, preheader: s(v.note),
-      blocks: [h('A change to your cart'), p(hi(v)), p(`${s(v.by, 'The person you asked')} looked at the cart you shared and asked for a change:`), p(s(v.note)), button('Open the cart', `${c.origin}/cart/shared/${s(v.cart_token)}`),
-        note('Put it in your cart, make the change and share a new link.')] })
+    build: (v, c) => ({ subject: 'A change is asked for your shared cart', preheader: 'Open the cart to read what to change.',
+      blocks: [h('A change to your cart'), p('The person you sent your cart to asked for a change. Open the cart to read it, put it in your own cart, make the change and share a new link.'), button('Open the cart', `${c.origin}/cart/shared/${s(v.cart_token)}`),
+        note('Did you not share a cart? Then you can ignore this email.')] })
   },
   customer_request_received: {
     trigger: 'A quote request, contact message, print shop application or partner application is sent', category: 'transactional',

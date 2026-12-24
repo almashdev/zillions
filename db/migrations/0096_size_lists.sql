@@ -147,6 +147,8 @@ begin
       if q.order_id is not null then
         select * into o from zil.orders where id = q.order_id for update;
         if o.status not in ('new', 'paid') then raise exception 'This order is already being made. Write to us to change a size.' using errcode = '22023'; end if;
+        if exists (select 1 from zil.fulfilment_jobs j where j.order_id = o.id and j.status <> 'cancelled') then
+          raise exception 'A print shop already has this order. Write to us to change a size.' using errcode = '22023'; end if;
         select id into v_item from zil.order_items where order_id = o.id order by created_at, id offset l.line_no limit 1;
         update zil.order_items set sizes = v_counts where id = v_item;
       elsif q.status <> 'sent' or q.expires_at <= now() then raise exception 'This quote is no longer open.' using errcode = '22023';

@@ -4,6 +4,7 @@
 import { baseSlug } from "@almash/kit/world-places";
 import { makeCtx, placeBoard, type PlaceRef, type Source } from "@almash/kit/place-data";
 import type { VizSection } from "@almash/kit/seo-viz";
+import { sentences } from "@/lib/pages";
 import { money, shippingFacts, speedDays } from "@/lib/seo-pages";
 import type { Priced } from "@/lib/seo-pages";
 import type { Fit, Method } from "./methods";
@@ -68,9 +69,11 @@ export function kitRef(p: Place): PlaceRef {
 export const PLACE_IDS = ["people", "age", "income", "languages", "climate", "bylaws", "holidays", "observances", "nearby"] as const;
 
 export interface BoardInput { prices?: Priced[]; method?: Method; use?: UseCase; place?: Place }
-/** All the cards of a page, in page order, and the sources to print under them. */
-export function customerBoard(i: BoardInput): { sections: VizSection[]; sources: Source[] } {
-  const own = [priceBreaks(i.prices), methodFacts(i.method), fabricFit(i.method), planCard(i.use), turnaround(i.place)].filter((s): s is VizSection => !!s);
+/** All the cards of a page, in page order, and the sources to print under them. `said` is the page's own text: a card leaves
+ *  out a sentence the page already has. */
+export function customerBoard(i: BoardInput, said = ""): { sections: VizSection[]; sources: Source[] } {
+  const fresh = (s: VizSection): VizSection => ({ ...s, paras: s.paras?.map((p) => sentences(p).filter((x) => !said.includes(x)).join(" ")).filter(Boolean) });
+  const own = [priceBreaks(i.prices), methodFacts(i.method), fabricFit(i.method), planCard(i.use), turnaround(i.place)].filter((s): s is VizSection => !!s).map(fresh);
   // the kit finds a place's datasets by its kit slug; the nearby links keep Zillions' own slugs so they open our pages
   const near = i.place ? placeIndex().nearby(i.place, 8).map((q) => ({ slug: q.slug, name: q.name, lat: q.lat, lng: q.lng, kind: q.kind, parent: null })) : [];
   const loc = i.place ? placeBoard(makeCtx(kitRef(i.place), near), PLACE_IDS) : { sections: [] as VizSection[], sources: [] as Source[] };

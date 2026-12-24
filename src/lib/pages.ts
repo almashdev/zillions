@@ -59,3 +59,19 @@ export const dynamicMeta = (o: { title: string; description: string; path: strin
 export const privateMeta = (title: string): Metadata => ({ title: `${title}${SITE.titleSuffix}`, robots: { index: false, follow: false } });
 /** Shorten to a length at a word boundary (titles are cut between words, never inside one). */
 export const fit = (s: string, max: number): string => (s.length <= max ? s : s.slice(0, s.lastIndexOf(' ', max)).replace(/[\s,:&-]+$/, ''));
+/** A text as its sentences. A short form with a full stop inside a name (St. John's) does not end one. */
+export const sentences = (s: string): string[] => s.split(/(?<=[.?!])(?<!\b(?:St|Ste|Mt|Ft|Dr|No)\.)\s+(?=[A-Z0-9"$])/).map((x) => x.trim()).filter(Boolean);
+const LOOSE = /[\s,:;(&-]+$|\s(?:a|an|and|or|the|with|for|from|in|on|of|to|at|by|how|what|when|where|which|plus|is|are)$/i;
+/** A search description of whole sentences: the ones that fit, in order. When the first is too long by itself it ends at its
+ *  last comma (or word) with a full stop, never in the middle of a thought. */
+export function sayWithin(s: string, max = 160, min = 70): string {
+  let out = '';
+  for (const x of sentences(s)) if (out.length + (out ? 1 : 0) + x.length <= max) out += (out ? ' ' : '') + x;
+  if (out.length >= min) return out;
+  if (s.length <= max) return s;
+  let cut = s.slice(0, s.lastIndexOf(' ', max - 1));
+  const comma = cut.lastIndexOf(', ');
+  if (comma >= min) cut = cut.slice(0, comma);
+  while (LOOSE.test(cut)) cut = cut.replace(LOOSE, '');
+  return /[.?!]$/.test(cut) ? cut : `${cut}.`;
+}

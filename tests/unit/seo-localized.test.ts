@@ -1,8 +1,10 @@
 import { describe, test, expect } from "vitest";
 import { checkMeta } from "@almash/kit/seo";
 import { SITE } from "@/lib/site-seo";
-import { ALIASES, addressable, basePaths, coreCount, coreFiles, coreUrl, resolveFull, forPaths } from "@/lib/seo/localized";
+import { ALIASES, addressable, indexedBases, ownFacts, placedBases, basePaths, coreCount, coreFiles, coreUrl, resolveFull, forPaths } from "@/lib/seo/localized";
 import { placeIndex, retiredTo } from "@/lib/seo/places";
+import { sentences } from "@/lib/pages";
+import { customerBoard } from "@/lib/seo/data-blocks";
 import { applyShipCountries } from "@/lib/ship-countries";
 import { retiredPath } from "@/lib/seo/routes";
 import { USE_CASES } from "@/lib/seo/usecases";
@@ -46,7 +48,7 @@ describe("place, use-case and synonym pages (REQ-028)", () => {
     expect(dup.slice(0, 5)).toEqual([]);
   }, 30_000);
   test("the long tail is noindex and the core is indexed", () => {
-    const base = "/brands/gildan/hoodies/embroidery";
+    const base = "/brands/gildan/hoodies";
     expect(resolveFull(base)!.index).toBe(true);
     expect(resolveFull(`${base}/in/ontario-ca`)!.index).toBe(true);
     expect(resolveFull(`${base}/in/toronto-on-ca`)!.index).toBe(true);
@@ -73,9 +75,29 @@ describe("place, use-case and synonym pages (REQ-028)", () => {
     expect(resolveFull("/brands/gildan/long-sleeve-shirts/for/restaurants")).toBeNull();
   });
   test("the core sitemap decodes to indexed, resolvable addresses and fits its files", () => {
-    expect(coreCount()).toBe(bases.length * idx.core.length); expect(coreFiles()).toBe(Math.ceil(coreCount() / 50000));
+    expect(coreCount()).toBe(placedBases().length * idx.core.length); expect(coreFiles()).toBe(Math.ceil(coreCount() / 50000));
     for (const i of [0, 1, 777, coreCount() - 1, Math.floor(coreCount() / 2)]) { const r = resolveFull(coreUrl(i)); expect(r, coreUrl(i)).not.toBeNull(); expect(r!.index, coreUrl(i)).toBe(true); }
     expect(forPaths().length).toBeGreaterThan(100);
   });
+  test("a page without facts of its own is served but never indexed or in a sitemap", () => {
+    for (const p of ["/brands/gildan/hoodies/embroidery", "/brands/a4/long-sleeve-shirts/sublimation", "/brands/osprey/tote-bags"]) {
+      expect(resolveFull(p)!.index, p).toBe(false); expect(resolveFull(`${p}/in/canada`)!.index, p).toBe(false); expect(indexedBases()).not.toContain(p); expect(ownFacts(p)).toBe(false);
+    }
+    expect(resolveFull("/brands/osprey")!.index).toBe(true); expect(resolveFull("/brands/osprey/in/canada")!.index).toBe(false);
+    expect(resolveFull("/brands/gildan/embroidery/in/canada")!.index).toBe(true); expect(indexedBases()).toContain("/decoration/sublimation/hoodies");
+  });
+  test("a description is whole sentences and a page says a thing once", () => {
+    const cut: string[] = [], twice: string[] = [];
+    for (const a of [...sample.slice(0, 1500), ...bases]) {
+      const p = resolveFull(a)?.page; if (!p) continue;
+      if (!/[.?!]$/.test(p.description) || /\b(a|an|and|or|the|with|for|from|in|on|of|to|at)\.$/i.test(p.description)) cut.push(`${a}: ${p.description}`);
+      const own = [p.lead, ...p.sections.flatMap((s) => [...(s.p ?? []), ...(s.ul ?? [])]), ...p.faqs.map((f) => f.answer)].join(" ");
+      const all = [...sentences(own), ...(p.boardIn ? customerBoard(p.boardIn, own).sections.flatMap((s) => (s.paras ?? []).flatMap(sentences)) : [])];
+      const n = new Map<string, number>(); for (const s of all) n.set(s, (n.get(s) ?? 0) + 1);
+      for (const [s, k] of n) if (k > 2 && s.length > 30) twice.push(`${a}: ${k}x ${s}`);
+    }
+    expect(cut.slice(0, 5)).toEqual([]); expect(twice.slice(0, 5)).toEqual([]);
+  }, 60_000);
+  test("a town with a full stop in its name does not end a sentence", () => { expect(sentences("Merch in St. John's, NL. It ships free.")).toEqual(["Merch in St. John's, NL.", "It ships free."]); });
   test("the grammar addresses billions of pages", () => { const a = addressable(); expect(a.total).toBeGreaterThan(2_000_000_000); expect(a.total).toBeLessThan(5_000_000_000); console.log("addressable", a); });
 });

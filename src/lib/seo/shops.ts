@@ -1,7 +1,7 @@
 // REQ-082: the print shops' pages, a separate tree: /shops, /shops/<method>/<angle>[/in/<place>]. Nothing here links to or names
 // the customer side; no customer page links here. Own sitemaps. A place page is indexable only in a place that Zillions takes shops
 // from and that has a local data card; a method and angle page is always indexable. Every other address is served noindex, follow.
-import { fit } from "@/lib/pages";
+import { fit, sayWithin } from "@/lib/pages";
 import type { VizSection } from "@almash/kit/seo-viz";
 import { makeCtx, placeBoard, type Source } from "@almash/kit/place-data";
 import { JOB_FEATURES, STORE_FEATURES } from "@/lib/shop-network";
@@ -65,7 +65,7 @@ export function shopPage(a: ShopAddr, place: Place | null): ShopPage | null {
   const here = place && ok ? placeBoard(makeCtx(kitRef(place), []), ["people", "income"]) : { sections: [] as VizSection[], sources: [] as Source[] };
   const others = ANGLES.filter((x) => x.slug !== a.angle).map((x) => ({ href: pathOf({ ...a, angle: x.slug }), label: `${x.name} with ${m.short}` }));
   return {
-    path: pathOf(a), title, h1, description: fit(`${h1}. ${JOB_FEATURES[3]} ${m.how}`, 160),
+    path: pathOf(a), title, h1, description: sayWithin(`${h1}. ${JOB_FEATURES[3]} ${m.how}`, 160),
     lead: `${an.name} for a print shop that does ${m.short}.${place && !ok ? ` We take shops in Canada and the United States today; ${place.country} is coming soon.` : ""}`,
     trail: [["Home", "/"], ["Print shops", "/shops"], [m.name, `/shops/${a.method}/join-the-network`], ...(place ? [[an.name, `/shops/${a.method}/${a.angle}`] as [string, string], [place.name] as [string]] : [[an.name] as [string]])],
     sections: [...angleCards(a.angle, m), ...here.sections], sources: [GUIDE, ...here.sources],

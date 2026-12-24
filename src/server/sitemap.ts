@@ -6,7 +6,7 @@ import { NOTES_PATH } from '@/features/notes/config';
 import { STATIC_PAGES } from '@/lib/pages';
 import { METHOD_SLUG } from '@/lib/site-seo';
 import { costSlug, PRODUCT_TYPES, QTY_BANDS } from '@/lib/seo-pages';
-import { bases } from '@/lib/seo/localized';
+import { indexedBases } from '@/lib/seo/localized';
 import type { Product } from '@/types/database';
 
 // The pages that may be indexed: fixed pages, products, posts, and the programmatic pages that pass the quality gate
@@ -27,7 +27,7 @@ export async function sitemapUrls(): Promise<SitemapUrl[]> {
     ...posts.map((p) => ({ path: `/blog/${p.slug}`, lastmod: p.updated_at })),
     ...(notes.length ? [{ path: NOTES_PATH, lastmod: notes[0]!.updatedAt }, ...notes.map((n) => ({ path: `${NOTES_PATH}/${n.slug}`, lastmod: n.updatedAt }))] : []),
     ...PRODUCT_TYPES.flatMap((p) => p.methods.flatMap((m) => QTY_BANDS.map((q) => ({ path: `/cost/${costSlug(p)}/${METHOD_SLUG[m]}/${q}`, lastmod: TEMPLATE_EPOCH })))),
-    ...bases().map((path) => ({ path, lastmod: TEMPLATE_EPOCH })),
+    ...indexedBases().map((path) => ({ path, lastmod: TEMPLATE_EPOCH })),
     ...gated.map((pl) => ({ path: `/shipping/${pl.slug}`, lastmod: TEMPLATE_EPOCH })),
     ...gated.flatMap((pl) => PRODUCT_TYPES.map((p) => ({ path: `/custom/${p.slug}/${pl.slug}`, lastmod: TEMPLATE_EPOCH })))
   ];

@@ -22,6 +22,7 @@ begin
   perform test.eq('the account lists the unpaid order', app.customer_orders((select id from zil.customers where email = 'etta@example.test')) -> 0 ->> 'number', o ->> 'number');
 
   -- the same cart again is the same order; any difference makes a new one
+  perform test.eq('placing it again gives the same order', app.order_place(p) ->> 'id', o ->> 'id');
   perform test.eq('the same cart sent twice is one order', app.order_twin(p) ->> 'id', o ->> 'id');
   perform test.ok('another address is another order', app.order_twin(jsonb_set(p, '{shipping_address,line1}', '"10 Pay St"')) is null);
   perform test.ok('another size is another order', app.order_twin(jsonb_set(p, '{items,0,sizes}', '{"L":4}')) is null);

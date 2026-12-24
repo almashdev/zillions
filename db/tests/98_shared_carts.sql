@@ -11,6 +11,8 @@ begin
   perform test.throws('a change says what', format('select app.shared_cart_decide(%L, false, ''Bea Boss'', '''')', t), 'Say what to change');
   r := app.shared_cart_decide(t, true, 'Bea Boss', 'Go ahead');
   perform test.eq('approved with a name', r ->> 'status' || ' ' || (r ->> 'decided_by'), 'approved Bea Boss');
-  perform test.eq('the maker is emailed', (select vars ->> 'by' from zil.email_jobs where template = 'customer_cart_approved' and to_address = 'sam@example.test'), 'Bea Boss');
+  perform test.ok('the maker is emailed, with no words of the person who answered', (select vars ->> 'cart_token' = t and vars::text not ilike '%bea%' and vars::text not ilike '%go ahead%' from zil.email_jobs where template = 'customer_cart_approved' and to_address = 'sam@example.test'));
+  for i in 1..7 loop perform app.shared_cart_decide(app.shared_cart_make(p) ->> 'token', true, 'Bea Boss', null); end loop;
+  perform test.eq('one address gets at most five answers a day', (select count(*) from zil.email_jobs where template = 'customer_cart_approved' and to_address = 'sam@example.test'), 5::bigint);
   perform test.throws('one answer per link', format('select app.shared_cart_decide(%L, false, ''Bea Boss'', ''No thanks'')', t), 'already has an answer');
 end $$;

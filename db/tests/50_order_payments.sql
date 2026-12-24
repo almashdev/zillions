@@ -26,6 +26,14 @@ begin
   perform test.eq('a part leaves the order waiting', r ->> 'status', 'new');
   perform test.eq('for the rest', (app.order_pay_facts(o ->> 'token') ->> 'balance_cents')::bigint, tot - 10000);
   perform test.throws('one e-Transfer is recorded once', format('select app.door(%L, ''aal2'', ''staff_do'', ''order_payment'', %L)', fin, jsonb_build_object('id', oid, 'amount', '100', 'reference', 'ca111')), 'already recorded');
+  -- a part sent back is owed again
+  r := app.door(fin, 'aal2', 'staff_do', 'order_payment', jsonb_build_object('id', oid, 'do', 'refund', 'amount', '40', 'reference', 'OUT0'));
+  perform test.ok('a part given back is owed again', r ->> 'status' = 'new' and (app.order_pay_facts(o ->> 'token') ->> 'balance_cents')::bigint = tot - 6000 and (app.order_card(oid) ->> 'due_cents')::bigint = tot - 6000);
+  perform app.door(fin, 'aal2', 'staff_do', 'order_payment', jsonb_build_object('id', oid, 'amount', '40', 'reference', 'CA111B'));
+  -- the buyer can say it was sent again for the rest, and Finance hears it each time
+  perform app.order_etransfer_sent(o ->> 'token');
+  perform test.ok('the rest can be announced', app.order_progress(o ->> 'token') ->> 'etransfer_sent_at' is not null);
+  perform test.throws('a part-paid order is not cancelled by its buyer', format('select app.order_cancel_unpaid(%L)', o ->> 'token'), 'is paid');
   -- a card form open for the rest is left behind when the order is paid by e-Transfer
   perform app.order_set_session(oid, 'int_op_old');
   r := app.door(fin, 'aal2', 'staff_do', 'order_payment', jsonb_build_object('id', oid, 'amount', ((tot - 10000) / 100.0)::numeric(12, 2)::text, 'reference', 'CA112'));

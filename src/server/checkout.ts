@@ -114,7 +114,7 @@ export async function startCheckout(rawItems: unknown, b: Buyer, origin: string)
     shipping_address: { ...b.address, country: 'CA' }, items: cart.items, expected_from: win.from, expected_to: win.to
   };
   // the same cart sent twice (the back button, a second press, a slow line) opens the order that already waits for payment
-  const order = (await call<Order | null>('order_twin', p)) ?? (await call<Order>('order_create', p));
+  const order = await call<Order>('order_place', p);
   return { order, payUrl: await payForOrder(order, origin) };
 }
 

@@ -42,7 +42,7 @@ export interface OrderView {
 }
 export interface ProofRow { id: string; version: number; status: string; note: string | null; changes_note: string | null; sent_at: string | null; decided_at: string | null; document_id: string; filename: string | null; signed_document_id: string | null; signed_at: string | null }
 export interface OrderStep { key: string; title: string; text: string; state: 'done' | 'now' | 'later' }
-export interface OrderPage { order: OrderView; mode: PayMode; etransfer: { steps: string[] | null; contact: string | null; reference: string; email: string | null; amount_cents: Money; sent: boolean; can_cancel: boolean } | null; proofs: ProofRow[]; paid: boolean;
+export interface OrderPage { order: OrderView; mode: PayMode; etransfer: { steps: string[] | null; contact: string | null; reference: string; email: string | null; amount_cents: Money; sent: boolean; can_cancel: boolean; part_paid?: boolean } | null; proofs: ProofRow[]; paid: boolean;
   lead: string; timeline: OrderStep[]; artwork_open: boolean; can_review: boolean; tracking_url: string | null }
 export interface SizeListView { title: string; color: string; sizes: string[]; open: boolean; closes_on: string | null; people: number; mine: { name: string; size: string; quantity: number } | null }
 export interface SizeListManage { token: string; title: string; color: string; sizes: string[]; status: string; open: boolean; closes_on: string | null; target: number | null; cart_line: (SiteItem & { id: string }) | null; quote_token: string | null; quote_number: string | null;

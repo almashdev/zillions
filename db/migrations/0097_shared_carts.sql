@@ -65,8 +65,11 @@ begin
   update zil.shared_carts set status = case when p_approve then 'approved' else 'changes' end, decided_by = left(trim(p_name), 120), decided_note = nullif(left(trim(p_note), 1000), ''), decided_at = now(), updated_at = now()
    where id = c.id returning * into c;
   select app.tenant_brand(t) into b from zil.tenants t where t.id = c.tenant_id;
-  perform app.email_enqueue(case when p_approve then 'customer_cart_approved' else 'customer_cart_changes' end, c.owner_email,
-    jsonb_strip_nulls(jsonb_build_object('first_name', split_part(c.owner_name, ' ', 1), 'by', c.decided_by, 'note', c.decided_note, 'cart_token', c.token, '_brand', b)), 'transactional', 'shared_cart:' || c.id);
+  -- anybody with a link can answer, so the email carries no words of theirs, and one address gets at most five a day
+  if (select count(*) from zil.shared_carts where owner_email = c.owner_email and decided_at > now() - interval '1 day') <= 5 then
+    perform app.email_enqueue(case when p_approve then 'customer_cart_approved' else 'customer_cart_changes' end, c.owner_email,
+    jsonb_strip_nulls(jsonb_build_object('cart_token', c.token, '_brand', b)), 'transactional', 'shared_cart:' || c.id);
+  end if;
   return app.shared_cart_get(p_token);
 end $$;
 
@@ -77,8 +80,8 @@ language sql stable security definer set search_path = pg_catalog, pg_temp as $$
     from (select * from zil.shared_carts where customer_id = p_customer order by created_at desc limit 20) c $$;
 
 insert into zil.notice_kind (template, urgent, topic, title, body, link, text_body) values
-  ('customer_cart_approved', false, 'orders', '{by} approved your cart', 'Open the cart to place the order.', '/cart/shared/{cart_token}', null),
-  ('customer_cart_changes', false, 'orders', '{by} asked for a change to your cart', '{note}', '/cart/shared/{cart_token}', null);
+  ('customer_cart_approved', false, 'orders', 'Your cart is approved', 'Open the cart to place the order.', '/cart/shared/{cart_token}', null),
+  ('customer_cart_changes', false, 'orders', 'A change to your cart', 'The person you asked wants a change. Open the cart to read it.', '/cart/shared/{cart_token}', null);
 
 select pg_temp.patch_fn('app.daily_purge()'::regprocedure, $o$  perform app.usage_snapshot();$o$, $n$  delete from zil.shared_carts where updated_at < now() - interval '90 days';
   perform app.usage_snapshot();$n$);

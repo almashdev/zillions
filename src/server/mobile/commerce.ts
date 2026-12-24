@@ -177,7 +177,7 @@ export const COMMERCE_HANDLERS: Record<string, Handler> = {
     const open = inv && inv.balance_cents > 0 ? inv : null;
     const steps = open ? eTransferSteps({ email: open.etransfer_email ?? '', reference: open.number, amountCents: open.balance_cents }) : null;
     const [proofs, p] = await Promise.all([call<unknown[]>('order_proofs_public', t).catch(() => []), call<Progress>('order_progress', t)]);
-    return ok({ order: publicOrder(order), mode, etransfer: open ? { steps: steps?.steps ?? null, contact: open.contact ?? null, reference: open.number, email: open.etransfer_email, amount_cents: open.balance_cents, sent: !!p.etransfer_sent_at, can_cancel: !p.from_quote && !p.etransfer_sent_at } : null, proofs, paid: mode === 'paid',
+    return ok({ order: publicOrder(order), mode, etransfer: open ? { steps: steps?.steps ?? null, contact: open.contact ?? null, reference: open.number, email: open.etransfer_email, amount_cents: open.balance_cents, sent: !!p.etransfer_sent_at, can_cancel: !p.from_quote && !p.etransfer_sent_at && open.paid_cents <= 0, part_paid: open.paid_cents > 0 } : null, proofs, paid: mode === 'paid',
       lead: orderLine(p, mode === 'etransfer'), timeline: ['cancelled', 'refunded'].includes(order.status) ? [] : orderSteps(p, order), artwork_open: p.artwork_open, can_review: order.status === 'delivered' && !p.reviewed, tracking_url: trackingLink(order.tracking)?.url ?? null });
   },
   'POST /shop/order/do': async ({ req }) => {
@@ -215,6 +215,8 @@ export const COMMERCE_HANDLERS: Record<string, Handler> = {
     const a = checkoutProvider() === 'airwallex' ? airwallexOnly() : null;
     if (!a) return fail('refused', 'Card payments are paused. Pay by Interac e-Transfer.', 409);
     const i = await orderIntent(a, order).catch(() => null);
+    // paid already, or on its way: never ask for the money again
+    if (i?.status === 'succeeded' || i?.status === 'processing') return fail('in_hand', 'Your card payment is being checked. This page updates when it is done.', 409);
     const t = i?.clientSecret ? readDropInToken(i.clientSecret) : null;
     if (!i || !t) return fail('refused', 'The card form could not open. Pay by Interac e-Transfer.', 502);
     // exactly what the provider's native sheet needs: the payment, its client secret, the money. Nothing else.

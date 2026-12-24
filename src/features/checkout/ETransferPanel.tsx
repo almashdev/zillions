@@ -10,7 +10,7 @@ const cad = (cents: number) => new Intl.NumberFormat("en-CA", { style: "currency
 
 /** How to pay an order by Interac e-Transfer: the three things to type in the bank app, each with a copy button, what
  *  happens next, and the buyer's own answer (sent it, or cancel). */
-export function ETransferPanel({ token, number, cents, email, contact, sentAt, canCancel }: { token: string; number: string; cents: number; email: string | null; contact: string | null; sentAt: string | null; canCancel: boolean }) {
+export function ETransferPanel({ token, number, cents, email, contact, partPaid, sentAt, canCancel }: { token: string; number: string; cents: number; email: string | null; contact: string | null; partPaid: boolean; sentAt: string | null; canCancel: boolean }) {
   const router = useRouter();
   const [busy, setBusy] = useState<"sent" | "cancel" | null>(null), [asking, setAsking] = useState(false);
   const [msg, setMsg] = useState<{ ok: boolean; text: string } | null>(null);
@@ -36,7 +36,7 @@ export function ETransferPanel({ token, number, cents, email, contact, sentAt, c
           <li>We check for it and record it. You get a receipt by email.</li>
           <li>We email you a proof of your artwork. We print once you approve it.</li>
         </ol>
-      </>) : <p className="mb-5">Write to {contact ? <a href={`mailto:${contact}?subject=${encodeURIComponent(`Pay for order ${number}`)}`} className="underline break-all hover:text-brand-red">{contact}</a> : "us"} with order {number} and we will send you a way to pay {cad(cents)}. Nothing has been charged.</p>}
+      </>) : <p className="mb-5">Write to {contact ? <a href={`mailto:${contact}?subject=${encodeURIComponent(`Pay for order ${number}`)}`} className="underline break-all hover:text-brand-red">{contact}</a> : "us"} with order {number} and we will send you a way to pay {cad(cents)}.{partPaid ? "" : " Nothing has been charged."}</p>}
       <div className="flex flex-wrap items-center gap-3">
         {email && (sentAt ? <p role="status" className="basis-full font-semibold">You told us it was sent ({dayClock(sentAt)}). We email your receipt when it arrives.</p>
           : <button type="button" data-bm="primary" disabled={!!busy} title={busy ? "One moment: this is still working." : undefined} onClick={() => void go("sent")} className="h-12 px-6 bg-brand-red text-white font-subheading font-semibold uppercase tracking-widest text-sm hover:bg-brand-red-dark disabled:opacity-60">{busy === "sent" ? "Saving" : "I sent the e-Transfer"}</button>)}

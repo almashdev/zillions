@@ -258,4 +258,4 @@ export function notifyFields(n: NotifyBody): Record<string, string> {
 }
 
 /** Every answer is JSON with this shape: ok, then data or the words to show. */
-export type MobileAnswer<T> = { ok: true; data: T } | { ok: false; error: string; code: 'auth' | 'not_found' | 'refused' | 'rate' | 'bad_request' | 'update_app' | 'step_up' | 'suspended' };
+export type MobileAnswer<T> = { ok: true; data: T } | { ok: false; error: string; code: 'auth' | 'not_found' | 'refused' | 'rate' | 'bad_request' | 'update_app' | 'step_up' | 'suspended' | 'in_hand' };

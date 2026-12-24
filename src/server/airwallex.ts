@@ -27,18 +27,23 @@ interface CardFacts { status: string; due_cents: number; intent_id: string | nul
  *  order and amount; a repeat gives the same). A payment that went through already settles the order here. Null: nothing
  *  to pay. The one it replaces is closed by the next checkCardForms. */
 export async function orderIntent(a: AirwallexAdapter, o: PayOrder): Promise<Intent | null> {
-  const f = await call<CardFacts | null>('order_card', o.id);
+  let f = await call<CardFacts | null>('order_card', o.id);
   if (!f || f.status !== 'new' || f.due_cents <= 0) return null;
   const cur = f.intent_id ? await a.retrieveIntent(f.intent_id).catch(() => null) : null;
-  if (cur?.status === 'succeeded') { await applyIntent(cur); return cur; }
-  if (cur?.status === 'processing' || (cur?.clientSecret && cur.amountCents === f.due_cents)) return cur;
-  const key = `order:${o.id}:${f.due_cents}`;
-  const make = (idempotencyKey: string) => a.createIntent({ amountCents: f.due_cents, customerId: '', capture: 'automatic', saveCard: false, description: `Zillions order ${o.number}`,
+  if (cur?.status === 'succeeded') {
+    await applyIntent(cur);
+    // money that did not settle the order (an old amount) went to Finance: the order still needs its own payment
+    const now = await call<CardFacts | null>('order_card', o.id);
+    if (!now || now.status !== 'new' || now.due_cents <= 0) return cur;
+    f = now;
+  } else if (cur?.status === 'processing' || (cur?.clientSecret && cur.amountCents === f.due_cents)) return cur;
+  const due = f.due_cents, spent = f.intent_id, key = `order:${o.id}:${due}`;
+  const make = (idempotencyKey: string) => a.createIntent({ amountCents: due, customerId: '', capture: 'automatic', saveCard: false, description: `Zillions order ${o.number}`,
     metadata: { order_id: o.id, order_number: o.number }, idempotencyKey });
   let i = await make(key);
-  // that amount had a payment before and it was closed: a new one follows it
-  if (i.status === 'canceled') i = await make(`${key}:after:${f.intent_id ?? Math.floor(Date.now() / 2_400_000)}`);
-  if (i.id !== f.intent_id) await call('order_set_session', o.id, i.id);
+  // that amount had a payment before and it was closed or used: a new one follows it
+  if (i.status === 'canceled' || (i.status === 'succeeded' && i.id === spent)) i = await make(`${key}:after:${spent ?? Math.floor(Date.now() / 2_400_000)}`);
+  if (i.id !== spent) await call('order_set_session', o.id, i.id);
   if (i.status === 'succeeded') await applyIntent(i);
   return i;
 }

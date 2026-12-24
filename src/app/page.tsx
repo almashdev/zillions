@@ -103,7 +103,7 @@ export default async function HomePage() {
         <svg className="zh-shape zh-shape--cap fx-float" style={{ ['--i' as string]: 1 }} viewBox="0 0 64 64" aria-hidden="true" focusable="false"><path d="M8 40c0-14 10-24 24-24s24 10 24 24zM4 44h56c0 4-6 6-14 6H18c-8 0-14-2-14-6z" /></svg>
         <svg className="zh-shape zh-shape--bag fx-float" style={{ ['--i' as string]: 2 }} viewBox="0 0 64 64" aria-hidden="true" focusable="false"><path d="M12 22h40l4 36H8zM22 22v-6a10 10 0 0120 0v6" /></svg>
         <div className="relative z-20">
-          <p className="label-red !text-brand-red-on-dark mb-4">Waterloo&apos;s Custom Merch House</p>
+          <p className="label-red !text-brand-red-on-dark mb-4">Ontario&apos;s Custom Merch House</p>
           {tenant.is_platform && <HeroMark />}
           {tenant.is_platform ? (
             <h1 className="flex justify-center mb-6">
@@ -265,16 +265,16 @@ export default async function HomePage() {
               <div>
                 <p className="label-red mb-3">Our Story</p>
                 <h2 className="font-display text-5xl tracking-widest mb-6">
-                  Built in Toronto Since 2017
+                  Built in Ontario Since 2017
                 </h2>
                 <p className="font-body text-brand-black/70 leading-relaxed mb-4">
                   Zillions started in 2017 with a simple idea: make custom merch less of a headache. No back-and-forth quotes that take a week. No minimums that price out small teams. No mystery markups.
                 </p>
                 <p className="font-body text-brand-black/70 leading-relaxed mb-4">
-                  We handle screen printing, embroidery, DTF, and DTG in-house out of our Waterloo, ON facility. Seven years later, we&apos;ve decorated hundreds of thousands of pieces for startups, sports teams, restaurants, events, and everything in between.
+                  Screen printing, embroidery, DTF and DTG are done by print shops we work with, and every order gets a proof before anything is made. It suits startups, sports teams, restaurants, events and everything in between.
                 </p>
                 <p className="font-body text-brand-black/70 leading-relaxed">
-                  The platform you&apos;re using right now is how we run it all. Upload your logo, build your order, get an instant price. No salesperson required.
+                  Upload your logo, build your order, get an instant price. No salesperson required.
                 </p>
               </div>
               <div className="grid grid-cols-2 gap-4">
@@ -282,7 +282,7 @@ export default async function HomePage() {
                   { value: "2017", label: "Year Founded" },
                   { value: "Canada", label: "Ships Across" },
                   { value: "4", label: "Print Methods" },
-                  { value: "Waterloo", label: "Based In" },
+                  { value: "Ontario", label: "Based In" },
                 ].map((stat) => (
                   <div key={stat.label} className="min-w-0 bg-white border border-brand-grey-dark p-4 sm:p-6 text-center">
                     <p className="font-display text-3xl sm:text-4xl tracking-wide sm:tracking-widest text-brand-red break-words">{stat.value}</p>

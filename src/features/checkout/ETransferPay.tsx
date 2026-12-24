@@ -9,5 +9,5 @@ import { ETransferPanel } from "./ETransferPanel";
 export async function ETransferPay({ token, sentAt, canCancel }: { token: string; sentAt: string | null; canCancel: boolean }) {
   const inv = await call<Invoice | null>("order_pay_facts", token).catch(() => null);
   if (!inv || inv.balance_cents <= 0) return null;
-  return <ETransferPanel token={token} number={inv.number} cents={inv.balance_cents} email={inv.etransfer_email} contact={inv.contact} sentAt={sentAt} canCancel={canCancel && inv.paid_cents <= 0} />;
+  return <ETransferPanel token={token} number={inv.number} cents={inv.balance_cents} email={inv.etransfer_email} contact={inv.contact} partPaid={inv.paid_cents > 0} sentAt={sentAt} canCancel={canCancel && inv.paid_cents <= 0} />;
 }

@@ -10,9 +10,9 @@
 import { fromPrice, money, priceAt, PRODUCT_TYPES, productBySlug, type ProductTerm } from "@/lib/seo-pages";
 import { METHOD_LABEL } from "@/lib/site-seo";
 import { shippingFacts, speedDays } from "@/lib/seo-pages";
-import { fit } from "@/lib/pages";
+import { fit, sayWithin } from "@/lib/pages";
 import { LOCATIONS, METHODS, methodBySlug, type Method } from "./methods";
-import { BRANDS } from "./brands";
+import { BRANDS, brandBySlug } from "./brands";
 import { familyPaths, resolvePath, viaFor, type SeoPage } from "./families";
 import { placeBySlug, placeIndex, placeLabel, shipsTo, closedNote, SELLS_TO, type Place } from "./places";
 import { USE_CASES, ucBySlug, type UseCase } from "./usecases";
@@ -50,7 +50,7 @@ export function ucPage(u: UseCase): SeoPage {
   const first = ps.map((p) => { const o = ucMethod(u, p); return o?.m.priced ? { p, m: o.m, via: o.via, x: priceAt(p.type, o.via, 50) } : null; }).find((x) => !!x) ?? null;
   return {
     path, title: pick(`${u.name}: Custom Merch Guide`, `Custom Merch for ${u.name}`), h1: `Custom merch for ${u.audience}`, trail: [["Home", "/"], ["Use cases", "/for"], [u.name]],
-    description: fit(`Custom merch for ${u.audience}: what to order (${list(ps.slice(0, 3).map((p) => p.plural))}), how many (${u.qty}), the best decoration methods and where to put the design.`, 160),
+    description: sayWithin(`Custom merch for ${u.audience}: what to order (${list(ps.slice(0, 3).map((p) => p.plural))}), how many (${u.qty}), the best decoration methods and where to put the design.`, 160),
     lead: `${u.plan} Most orders are ${u.qty}.${first ? ` At 50 pieces, ${first.p.plural} with ${first.m.short} cost ${money(first.x.perPieceAllIn)} each, garment and setup included.` : ""}`,
     grid: { caption: `What ${u.audience} order, and what it costs`, head: ["Product", "Method", "Each at 24", "Each at 100"], rows: ps.map((p) => { const o = ucMethod(u, p); if (!o) return null; const at = (q: number) => (o.m.priced ? money(priceAt(p.type, o.via, q).perPieceAllIn) : "Quote on request"); return [cap(p.plural), cap(o.m.short), at(24), at(100)]; }).filter((x): x is string[] => !!x) },
     sections: [
@@ -68,7 +68,7 @@ export function ucProductPage(u: UseCase, p: ProductTerm): SeoPage | null {
   return {
     ...base, path, title: pick(`Custom ${titled(p.plural)} for ${titled(u.audience)}`, `${titled(p.plural)} for ${titled(u.audience)}`, `Custom ${p.plural} for ${u.audience}`, `${cap(p.plural)} for ${u.name}`), h1: `Custom ${p.plural} for ${u.audience}`,
     trail: [["Home", "/"], ["Use cases", "/for"], [u.name, `/for/${u.slug}`], [cap(p.plural)]],
-    description: fit(`Custom ${p.plural} for ${u.audience}: ${u.qty}, the best method (${m.short}), where to put the design and the price at 12 to 1,000 pieces.`, 160),
+    description: sayWithin(`Custom ${p.plural} for ${u.audience}: ${u.qty}, the best method (${m.short}), where to put the design and the price at 12 to 1,000 pieces.`, 160),
     lead: `${u.plan} Most orders are ${u.qty}. ${base.lead.split(". ").slice(0, 1).join(". ").replace(/\.$/, "")}.`,
     sections: [{ h: `Planning ${p.plural} for ${u.audience}`, ul: u.tips }, ...base.sections], art: { product: p.type, placement: u.placements[0], method: base.art?.method },
     faqs: [{ question: `How many ${p.plural} should ${u.audience} order?`, answer: `Most orders are ${u.qty}. ${u.tips[0]}` }, ...base.faqs],
@@ -102,10 +102,10 @@ export function placePage(p: Place): SeoPage {
   const trail: SeoPage["trail"] = [["Home", "/"], ["Places", "/in"], ...((p.kind === "city" || p.kind === "neighbourhood") && p.parent ? [[placeBySlug(p.parent)?.name ?? p.regionName, `/in/${p.parent}`] as [string, string]] : []), [p.name]];
   return {
     path, title: titleIn("Custom Apparel and Merch", p.name, p.regionCode || undefined), h1: `Custom apparel and merch in ${label}`, trail,
-    description: fit(`Custom T-shirts, hoodies, hats and totes in ${label}: ${ships ? sw.short : notYetShort(p)}, every decoration method and placement, priced online.`, 160),
+    description: sayWithin(`Custom T-shirts, hoodies, hats and totes in ${label}: ${ships ? sw.short : notYetShort(p)}, every decoration method and placement, priced online.`, 160),
     lead: ships ? `Custom T-shirts, hoodies, hats and totes delivered to ${label}. ${hubPrice()}` : `${notYet(p)} ${hubPrice()}`, placeLine: ships ? sw.line : undefined,
     sections: [
-      ...(ships ? [] : [{ h: `Ordering for ${p.name}`, p: [`We do not ship to ${p.country} yet. Tell us on the quote form if you want to be told when we do.`] }]),
+      ...(ships ? [] : [{ h: `Ordering for ${p.name}`, p: ["Tell us on the quote form if you want to hear when we start to ship there."] }]),
       ...(around.length ? [{ h: `Also delivered near ${p.name}`, p: [`The price and the shipping are the same for: ${around.map((a) => `${a.name} (${a.km < 1 ? "under 1 km" : `${Math.round(a.km)} km`})`).join(", ")}.`] }] : [])
     ],
     faqs: [{ question: `Do you ship custom merch to ${p.name}?`, answer: ships ? sw.faq : closedNote(p) }, { question: `How much does custom merch cost in ${p.name}?`, answer: `${hubPrice()} The price is the same everywhere in Canada.` }],
@@ -124,14 +124,14 @@ const ucPathPage = (path: string): SeoPage | null => { const [, , uc, pr] = path
 const swap = (s: string, from: string, to: string) => s.replace(new RegExp(from.replace(/[.*+?^${}()|[\]\\]/g, "\\$&"), "gi"), (m) => (m[0] === m[0]!.toUpperCase() ? cap(to) : to));
 function withAlias(page: SeoPage, a: { method: Method; text: string }, path: string): SeoPage {
   const f = (s: string) => swap(swap(s, a.method.short, a.text), a.method.name, cap(a.text));
-  return { ...page, path, title: fit(f(page.title), 49), h1: f(page.h1), description: fit(f(page.description), 160), lead: f(page.lead),
-    faqs: [{ question: `Is ${a.text} the same as ${a.method.short}?`, answer: `Yes. ${cap(a.text)} is another name for ${a.method.short}. ${a.method.how}` }, ...page.faqs.map((q) => ({ question: f(q.question), answer: f(q.answer) }))],
+  return { ...page, path, title: fit(f(page.title), 49), h1: f(page.h1), description: sayWithin(f(page.description), 160), lead: f(page.lead),
+    faqs: [{ question: `Is ${a.text} the same as ${a.method.short}?`, answer: `Yes. ${cap(a.text)} is another name for ${a.method.short}. The method, the garments it suits and the way we price it are the same.` }, ...page.faqs.filter((q) => !q.question.startsWith(`Is ${a.method.short} the same as`)).map((q) => ({ question: f(q.question), answer: f(q.answer) }))],
     trail: page.trail.map(([n, h]) => [f(n), h] as [string, string?]) };
 }
 function withUseCase(page: SeoPage, u: UseCase, path: string): SeoPage {
   const core = page.title.split(":")[0]!;
   return { ...page, path, title: titleIn(core, titled(u.audience)).replace(" in ", " for "), h1: `${page.h1} for ${u.audience}`,
-    description: fit(`${page.h1} for ${u.audience}: ${u.qty}. ${page.description}`, 160), lead: `${u.plan} Most orders are ${u.qty}. ${page.lead}`,
+    description: sayWithin(`${page.h1} for ${u.audience}: ${u.qty}. ${page.description}`, 160), lead: `${u.plan} Most orders are ${u.qty}. ${page.lead}`,
     sections: [{ h: `Planning this for ${u.audience}`, ul: u.tips }, ...page.sections], faqs: [{ question: `Is this a good choice for ${u.audience}?`, answer: `${u.plan} Most orders are ${u.qty}.` }, ...page.faqs],
     trail: [...page.trail.slice(0, -1), [page.trail[page.trail.length - 1]![0], page.trail[page.trail.length - 1]![1]], [cap(u.name)]] as SeoPage["trail"],
     links: [{ title: `More for ${u.audience}`, links: [{ href: `/for/${u.slug}`, label: `Custom merch for ${u.audience}` }] }, ...page.links], facts: page.facts + 3 };
@@ -142,9 +142,9 @@ function withPlace(page: SeoPage, p: Place, path: string): SeoPage {
   const stem = path.slice(0, path.lastIndexOf("/in/"));
   return {
     ...page, path, title: titleIn(core, p.name, p.regionCode || undefined), h1: `${page.h1} in ${label}`,
-    description: fit(`${page.h1} in ${label}. ${ships ? `${cap(sw.short)}.` : `${cap(notYetShort(p))}.`} ${page.description}`, 160),
+    description: sayWithin(`${page.h1} in ${label}. ${ships ? `${cap(sw.short)}.` : `${cap(notYetShort(p))}.`} ${page.description}`, 160),
     lead: ships ? page.lead : `${notYet(p)} ${page.lead}`, placeLine: ships ? sw.line : undefined,
-    sections: ships ? page.sections : [{ h: `Ordering from ${p.name}`, p: [`We do not ship to ${p.country} yet. Use the quote form to be told when we do.`] }, ...page.sections],
+    sections: ships ? page.sections : [{ h: `Ordering from ${p.name}`, p: ["Use the quote form to be told when we start to ship there."] }, ...page.sections],
     faqs: [{ question: `Do you ship to ${p.name}?`, answer: ships ? sw.faq : closedNote(p) }, ...page.faqs],
     trail: [...page.trail.slice(0, -1), [last[0], stem], [p.name]] as SeoPage["trail"],
     links: [...(near.length ? [{ title: `Near ${p.name}`, links: near.map((q) => ({ href: `${stem}/in/${q.slug}`, label: `${core} in ${q.name}` })) }] : []), { title: `More in ${p.name}`, links: [{ href: `/in/${p.slug}`, label: `Custom merch in ${p.name}` }, { href: stem, label: page.h1 }] }, ...page.links],
@@ -156,6 +156,12 @@ function withPlace(page: SeoPage, p: Place, path: string): SeoPage {
 export interface Resolved { page: SeoPage; index: boolean }
 let coreSet: Set<string> | null = null;
 /** Indexed: a place of the core scope that the checkout ships to. A place that cannot be ordered for is served noindex, follow. */
+/** Pages with facts of their own. We hold no style, weight or fabric data by brand, so a brand with one product and one method
+ *  repeats the method's page, and so does every page under a brand we know only by its kind: those stay out of the index. */
+export function ownFacts(base: string): boolean {
+  const [root, brand, ...rest] = base.split("/").filter(Boolean);
+  return root !== "brands" || !brand || rest.length === 0 || (rest.length === 1 && !brandBySlug(brand)?.generic);
+}
 const indexed = (p: Place): boolean => (coreSet ??= new Set(placeIndex().core.map((q) => q.slug))).has(p.slug);
 
 export function resolveFull(path: string): Resolved | null {
@@ -180,7 +186,7 @@ export function resolveFull(path: string): Resolved | null {
   }
   if (place) page = withPlace(page, place, `${page.path}/in/${place.slug}`);
   page = { ...page, boardIn: ({ prices: page.prices?.rows, method: canon.map((s) => methodBySlug(s)).find((x) => !!x), use: u ?? undefined, place: place ?? undefined }) };
-  const index = !alias && !u && (!place || indexed(place));
+  const index = !alias && !u && ownFacts(canonPath) && (!place || (indexed(place) && !(canon[0] === "brands" && canon.length === 2 && brandBySlug(canon[1]!)?.generic)));
   return { page, index };
 }
 
@@ -188,12 +194,16 @@ export function resolveFull(path: string): Resolved | null {
 export const basePaths = (): string[] => [...familyPaths(), ...forPaths()];
 let baseCache: string[] | null = null;
 export const bases = () => (baseCache ??= basePaths());
+let indexCache: string[] | null = null, placedCache: string[] | null = null;
+/** The base pages in the index, and the ones that are also indexed in a place. */
+export const indexedBases = () => (indexCache ??= bases().filter(ownFacts));
+export const placedBases = () => (placedCache ??= indexedBases().filter((p) => resolveFull(`${p}/in/${corePlaces()[0]!.slug}`)?.index));
 export const corePlaces = () => placeIndex().core;
 export const CORE_FILE = 50_000;
-export const coreCount = () => bases().length * corePlaces().length;
+export const coreCount = () => placedBases().length * corePlaces().length;
 export const coreFiles = () => Math.ceil(coreCount() / CORE_FILE);
-/** The i-th indexed address of the core: every base page in every core place. */
-export const coreUrl = (i: number) => { const b = bases(), c = corePlaces(); return `${b[i % b.length]}/in/${c[Math.floor(i / b.length)]!.slug}`; };
+/** The i-th indexed address of the core: every base page with facts of its own in every core place. */
+export const coreUrl = (i: number) => { const b = placedBases(), c = corePlaces(); return `${b[i % b.length]}/in/${c[Math.floor(i / b.length)]!.slug}`; };
 /** How many addresses the grammar can serve: bases x synonyms x use cases x places (arithmetic, nothing is stored). */
 export function addressable(): { bases: number; places: number; total: number; core: number } {
   const places = placeIndex().served.size; let total = 0;

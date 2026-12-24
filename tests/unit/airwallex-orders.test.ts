@@ -55,6 +55,16 @@ describe("the card payment of an order", () => {
     expect(i.amountCents).toBe(5000);
     expect(i.clientSecret).toBeTruthy();
   });
+  test("a card payment of an old amount never leaves the order without a way to pay", async () => {
+    const { orderIntent } = await load();
+    const i = (await orderIntent(a, order))!; pay(i.id);
+    o.due = 3000; // Finance recorded a part before the card payment was read
+    const next = (await orderIntent(a, order))!;
+    expect(next.id).not.toBe(i.id);
+    expect(next.amountCents).toBe(3000);
+    expect(next.clientSecret).toBeTruthy();
+    expect(db.applied.length).toBe(1);
+  });
   test("the browser closed after paying and the webhook was lost: the tick settles the order", async () => {
     const { orderIntent, checkCardForms } = await load();
     const i = (await orderIntent(a, order))!; pay(i.id);
