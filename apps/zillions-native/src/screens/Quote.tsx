@@ -20,10 +20,10 @@ export function Quote({ q_bundle }: { q_bundle?: string }) {
   const [est, setEst] = useState<Array<{ low_cents: number; high_cents: number } | null>>([]);
   const [sent, setSent] = useState(false); const send = useSend();
   useEffect(() => { const p = form.data?.prefill; if (p && !filled) { setItems(p.map((x) => ({ ...makeItem(), ...x, productStyle: x.productStyle, colorCount: x.colorCount ?? 1, stitchCount: x.stitchCount ?? 8000, threadColors: x.threadColors ?? 2 }))); setFilled(true); } }, [form.data, filled]);
-  const key = JSON.stringify(items.map((i) => [i.productType, i.quantity, i.method, i.locations, i.colorCount, i.stitchCount, i.speedTier]));
+  const key = JSON.stringify(items.map((i) => [i.productType, i.quantity, i.method, i.locations, i.colorCount, i.stitchCount, i.threadColors, i.speedTier]));
   useEffect(() => {
     const t = setTimeout(async () => {
-      const r = await shop.estimate(items.map((i): EstimateItem => ({ productType: i.productType, quantity: i.quantity, method: i.method, locations: i.locations, colorCount: i.colorCount, stitchCount: i.stitchCount, speedTier: i.speedTier })));
+      const r = await shop.estimate(items.map((i): EstimateItem => ({ productType: i.productType, quantity: i.quantity, method: i.method, locations: i.locations, colorCount: i.colorCount, stitchCount: i.stitchCount, threadColors: i.threadColors, speedTier: i.speedTier })));
       if (r.ok) setEst(r.data.rows);
     }, 300);
     return () => clearTimeout(t);
@@ -31,6 +31,8 @@ export function Quote({ q_bundle }: { q_bundle?: string }) {
   }, [key]);
   const upd = (id: string, p: Partial<Item>) => setItems((xs) => xs.map((x) => (x.id === id ? { ...x, ...p } : x)));
   const low = est.reduce((a, e) => a + (e?.low_cents ?? 0), 0), high = est.reduce((a, e) => a + (e?.high_cents ?? 0), 0);
+
+  const bundle = form.data?.prefill ? q_bundle : undefined;
 
   async function submit() {
     if (items.some((i) => i.locations.length === 0)) { send.setMsg({ kind: 'bad', text: 'Each item needs at least one print location.' }); return; }
@@ -40,8 +42,8 @@ export function Quote({ q_bundle }: { q_bundle?: string }) {
       const desc = it.productStyle ? `${it.productType} (${it.productStyle})` : it.productType;
       return `Item ${n + 1}: ${it.quantity}x ${desc} / ${detail} / locations: ${it.locations.join(', ')} / ${it.speedTier} speed${it.notes ? ` / notes: ${it.notes}` : ''}`;
     });
-    await send.run(() => shop.lead({ kind: 'quote', name: contact.name, email: contact.email, phone: contact.phone, message: [...summaries, contact.notes].filter(Boolean).join('\n'),
-      detail: { product_type: items[0]?.productType, quantity: items[0]?.quantity, method: items[0]?.method, items: items.map((it) => ({ product_type: it.productType, quantity: it.quantity, method: it.method, color_count: it.colorCount, stitch_count: it.stitchCount, locations: it.locations, speed_tier: it.speedTier })) } }), () => setSent(true));
+    await send.run(() => shop.lead({ kind: 'quote', name: contact.name, email: contact.email, phone: contact.phone, message: [...(bundle ? [`Bundle asked for: ${bundle} (its price is on /bundles)`] : []), ...summaries, contact.notes].filter(Boolean).join('\n'),
+      detail: { product_type: items[0]?.productType, quantity: items[0]?.quantity, method: items[0]?.method, items: items.map((it) => ({ product_type: it.productType, quantity: it.quantity, method: it.method, color_count: it.colorCount, stitch_count: it.stitchCount, thread_colors: it.threadColors, locations: it.locations, speed_tier: it.speedTier })) } }), () => setSent(true));
   }
   if (sent) return <Done title="Quote Sent!" body="We'll follow up within 24 hours with a confirmed quote for all your items." />;
   return (
@@ -84,6 +86,7 @@ export function Quote({ q_bundle }: { q_bundle?: string }) {
         <P quiet>Total Estimate ({items.length} item{items.length > 1 ? 's' : ''})</P>
         <H1>{low > 0 ? `${cad(low)} to ${cad(high)}` : '-'}</H1>
         <P quiet>±15% of final quote</P>
+        {bundle ? <P quiet>This estimate is for the same items bought one by one. Your request names the bundle, and we quote it at the price on the bundles page.</P> : null}
         {send.msg ? <Note kind={send.msg.kind}>{send.msg.text}</Note> : null}
         <Button kind="accent" title="Submit Quote Request" busy={send.busy} onPress={submit} />
       </Card>

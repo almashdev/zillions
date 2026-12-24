@@ -5,9 +5,8 @@ import { callerKey } from './session';
 import { str } from './http';
 import { currentTenant } from './tenant';
 import { siteData } from './settings';
-import { calculatePriceRange } from '@/lib/pricing/engine';
-import type { DecorationConfig } from '@/lib/pricing/types';
-import type { PrintLocation, PrintMethod, ProductType, SpeedTier } from '@/types/database';
+import { itemEstimate } from '@/lib/quote-form';
+import type { PrintLocation, PrintMethod, SpeedTier } from '@/types/database';
 
 // Every public form (quote request, contact, print shop application, partner application) makes a lead here: the site's
 // /api/lead and the app's /shop/lead both call this. The database lists what is missing in plain words.
@@ -34,10 +33,11 @@ export async function makeLead(b: Record<string, unknown>, source: string): Prom
         const q = typeof it.quantity === 'number' && Number.isInteger(it.quantity) && it.quantity > 0 ? it.quantity : 0;
         const m = METHODS.includes(String(it.method)) ? (it.method as PrintMethod) : null;
         if (!q || !m || typeof it.product_type !== 'string') continue;
-        const locations = (Array.isArray(it.locations) && it.locations.length ? it.locations : ['front']) as PrintLocation[];
-        const base = { locations, printSize: 'medium' as const, quantity: q };
-        const cfg: DecorationConfig = m === 'screen_print' ? { ...base, method: m, colorCount: Number(it.color_count) || 1 } : m === 'embroidery' ? { ...base, method: m, stitchCount: Number(it.stitch_count) || 5000 } : { ...base, method: m };
-        const r = calculatePriceRange(it.product_type as ProductType, cfg, (['economy', 'standard', 'rush'].includes(String(it.speed_tier)) ? it.speed_tier : 'standard') as SpeedTier);
+        // the same figure the quote page and the app showed (src/lib/quote-form.ts)
+        const r = itemEstimate({ productType: it.product_type, quantity: q, method: m, locations: (Array.isArray(it.locations) && it.locations.length ? it.locations.slice(0, 8) : ['front']) as PrintLocation[],
+          colorCount: Number(it.color_count) || 1, stitchCount: Number(it.stitch_count) || 8000, threadColors: Number(it.thread_colors) || 1, printSize: 'large',
+          speedTier: (['economy', 'standard', 'rush'].includes(String(it.speed_tier)) ? it.speed_tier : 'economy') as SpeedTier });
+        if (!r) continue;
         low += r.low; high += r.high;
       }
       if (high > 0) { detail.estimate_low_cents = Math.round(low * 100); detail.estimate_high_cents = Math.round(high * 100); detail.items_count = items.length; }

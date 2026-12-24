@@ -27,7 +27,7 @@ import { CATALOG_PAGE_SIZE, METHODS, PRODUCT_TYPES } from '@/lib/catalog-filters
 import { CLIPART, FONTS } from '@/lib/editor/assets';
 import { BUNDLE_PREFILLS, itemEstimate, LOCATIONS, PRODUCT_TYPES as QUOTE_TYPES } from '@/lib/quote-form';
 import { calculateLineItemPrice, calculateShipping, getExpectedDeliveryRange, getQtyNudge, getShippingStatus } from '@/lib/pricing/engine';
-import { decorationConfig, fromPriceCents, priceLine, withMarkup } from '@/lib/pricing/line';
+import { decorationConfig, fromPriceCents, priceLine } from '@/lib/pricing/line';
 import { PO_STATUS } from '@/features/shop/labels';
 import { isPoStep, PRODUCT_REF, payMode, readCatalogQuery, readToken, type TokenKind } from '@/features/mobile/commerce-contract';
 import { notifyFields, readNotify, type MobileAnswer } from '@/features/mobile/contract';
@@ -75,18 +75,18 @@ async function priceDesign(raw: Record<string, unknown>) {
   const { product } = loaded;
   if (!product.available_methods.includes(line.printMethod)) throw new CartProblem(`${product.name} is not offered with that print method.`);
   if (line.color && !product.variants.some((v) => v.color === line.color)) throw new CartProblem(`${product.name} is not available in ${line.color}.`);
-  const quantity = Math.max(1, Object.values(line.sizes).reduce((a, n) => a + n, 0));
+  const quantity = Object.values(line.sizes).reduce((a, n) => a + n, 0);
   const cfg = decorationConfig(product, line, quantity);
-  const b = withMarkup(calculateLineItemPrice(product.product_type, cfg, line.speedTier), 0);
+  const b = calculateLineItemPrice(product.product_type, cfg, line.speedTier);
   const p = priceLine(product, line);
-  const nudge = getQtyNudge(quantity, product.product_type, { ...cfg, quantity } as unknown as Parameters<typeof getQtyNudge>[2], line.speedTier);
+  const nudge = getQtyNudge(quantity, product.product_type, cfg, line.speedTier);
   const ship = getShippingStatus(b.subtotal);
   const [minDays, maxDays] = getExpectedDeliveryRange(line.speedTier);
   const free = (await siteData()).settings.shipping.free_threshold_cents;
   return {
     quantity: p.quantity, garment_unit_cents: p.garmentUnitCents, decoration_unit_cents: p.decorationUnitCents, unit_cents: p.unitCents, setup_cents: p.setupCents, line_total_cents: p.lineTotalCents,
     speed_multiplier: b.speedMultiplier,
-    nudge: nudge.nextTierQty && nudge.savingsPerUnit > 0 ? { next_qty: nudge.nextTierQty, more: nudge.nextTierQty - quantity, saves_per_piece_cents: dollarsToCents(nudge.savingsPerUnit) } : null,
+    nudge: nudge.nextTierQty && nudge.savingsPerUnit > 0 ? { next_qty: nudge.nextTierQty, more: nudge.nextTierQty - quantity, saves_per_piece_cents: dollarsToCents(nudge.savingsPerUnit), less_in_total_cents: dollarsToCents(nudge.lessInTotal) } : null,
     shipping: { free: ship.isFreeShipping, until_free_cents: dollarsToCents(ship.amountUntilFree), progress_pct: ship.progressPct, threshold_cents: free },
     delivery_days: [minDays, maxDays]
   };
@@ -219,7 +219,7 @@ export const COMMERCE_HANDLERS: Record<string, Handler> = {
     return ok({ rows: items.map((x) => {
       const r = (x && typeof x === 'object' ? x : {}) as Record<string, unknown>;
       const est = itemEstimate({ productType: text(r.productType, 40), quantity: Math.min(1_000_000, Math.max(1, Math.floor(num(r.quantity, 1)))), method: r.method as 'dtg', locations: Array.isArray(r.locations) ? (r.locations.slice(0, 8) as []) : [],
-        colorCount: num(r.colorCount, 1), stitchCount: num(r.stitchCount, 8000), printSize: 'large', speedTier: (['economy', 'standard', 'rush'].includes(String(r.speedTier)) ? r.speedTier : 'economy') as 'economy' });
+        colorCount: num(r.colorCount, 1), stitchCount: num(r.stitchCount, 8000), threadColors: num(r.threadColors, 1), printSize: 'large', speedTier: (['economy', 'standard', 'rush'].includes(String(r.speedTier)) ? r.speedTier : 'economy') as 'economy' });
       return est ? { low_cents: dollarsToCents(est.low), high_cents: dollarsToCents(est.high) } : null;
     }) });
   },
