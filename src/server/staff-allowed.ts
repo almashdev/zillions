@@ -1,5 +1,6 @@
 import 'server-only';
 import type { Staff } from './session';
+import { settingValue } from '@/features/staff/setting-fields';
 
 // The staff door actions the site's forms and the native app may call, by name, with the door kind each one needs. The
 // database decides what a role may do; this list only stops a name the door does not know. One list for both.
@@ -8,14 +9,30 @@ export const ALLOWED: Record<string, DoorKind> = { order_note: "staff_do", order
   fulfilment_act: "ops_do", shop_payout_hold: "staff_do", print_shop_status: "admin_do", provider_save: "admin_do", store_set: "admin_do", claim_act: "staff_do", print_shop_ask: "admin_do", partner_pay: "staff_do", shop_statement_make: "staff_do",
   expense_add: "staff_do", expense_remove: "staff_do", statement_finalise: "admin_do", shop_referral_pay: "staff_do", channel_key_revoke: "staff_do", partner_feed_set: "staff_do",
   investment_add: "admin_do", investment_received: "staff_do", investor_return_pay: "staff_do", investment_close: "admin_do", ledger_entry: "staff_do", ledger_period: "staff_do", rewards_do: "admin_do",
-  listing_act: "staff_do", social_act: "staff_do", lead_merge: "staff_do", fee_evidence_act: "staff_do", data_check_remind: "staff_do", data_check_answer: "staff_do", chat_confirm: "staff_do", staff_access_do: "admin_do", terms_publish: "admin_do", company_document_save: "admin_do", payout_desk_do: "admin_do" };
+  listing_act: "staff_do", social_act: "staff_do", lead_merge: "staff_do", fee_evidence_act: "staff_do", data_check_remind: "staff_do", data_check_answer: "staff_do", chat_confirm: "staff_do", staff_access_do: "admin_do", terms_publish: "admin_do", company_document_save: "admin_do", payout_desk_do: "admin_do",
+  todo_act: "staff_do", lead_call_log: "staff_do", leads_bulk: "staff_do", orders_bulk: "ops_do", reply_do: "staff_do", customer_note: "staff_do" };
+
+/** What a change says: the database's own words when it has some (how many rows changed), else the form's. */
+export const doneWords = (r: unknown, fallback: string): string => { const m = (r as { message?: unknown } | null)?.message; return typeof m === 'string' && m ? m : fallback; };
 
 /** The form fields as the door reads them: the same small fixes the site's form action makes (one copy). */
 export function prepareFields(name: string, p: Record<string, unknown>, staff: Staff): { ok: true; p: Record<string, unknown> } | { ok: false; message: string } {
   if (name === 'setting_set') {
+    if (typeof p.base === 'string') {
+      let base: unknown;
+      try { base = JSON.parse(p.base); } catch { return { ok: false, message: 'That setting could not be read. Reload the page.' }; }
+      const v = settingValue(String(p.key), base, p);
+      return v.ok ? { ok: true, p: { key: p.key, value: v.value } } : v;
+    }
     try { p.value = JSON.parse(String(p.value)); } catch { return { ok: false, message: 'The value is not valid JSON. Check the brackets and quotes.' }; }
   }
   if (name === 'lead_assign' && p.owner === 'me') p.owner = staff.id;
+  // a refund is typed in dollars; the rule in the database is in cents
+  if (name === 'claim_act' && p.do === 'refund' && 'amount' in p) {
+    const v = String(p.amount ?? '').replace(/[$,\s]/g, '');
+    if (!/^\d{1,6}(\.\d{1,2})?$/.test(v) || Number(v) <= 0) return { ok: false, message: 'Give the refund in dollars, like 49.95.' };
+    p.amount_cents = String(Math.round(Number(v) * 100)); delete p.amount;
+  }
   return { ok: true, p };
 }
 

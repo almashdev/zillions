@@ -2,6 +2,8 @@ import Link from "next/link";
 import { Badge, PageHead } from "@/features/staff/kit";
 import { Live } from "@/features/staff/Live";
 import { needStaff, read, when } from "@/features/staff/need";
+import { BulkBar, Pick } from "@/features/staff/Bulk";
+import { JOB_ISSUE } from "@/features/shop/labels";
 import { cad, STATUS_LABEL } from "@/features/orders/OrderSummary";
 
 export const metadata = { title: "Orders" };
@@ -9,17 +11,49 @@ interface Row { id: string; number: string; status: string; customer_name: strin
 const FILTERS = ["", "paid", "in_production", "shipped", "delivered", "new", "cancelled", "refunded"];
 
 // Newest first, live: a paid order appears here within two seconds without a reload.
-export default async function StaffOrders({ searchParams }: { searchParams: Promise<{ status?: string }> }) {
+const STEPS = [["proof", "Proof to send"], ["customer", "With the customer"], ["ready", "Ready to print"], ["in_production", "In production"], ["shipped", "Shipped"]] as const;
+interface Card { id: string; number: string; customer_name: string; step: string; speed_tier: string; expected_to: string | null; pieces: number; issue: string | null; late: boolean; changes: boolean }
+
+export default async function StaffOrders({ searchParams }: { searchParams: Promise<{ status?: string; view?: string }> }) {
   const staff = await needStaff();
-  const status = FILTERS.includes((await searchParams).status ?? "") ? ((await searchParams).status ?? "") : "";
+  const sp = await searchParams, board = sp.view === "board";
+  const status = FILTERS.includes(sp.status ?? "") ? (sp.status ?? "") : "";
+  const chip = (href: string, label: string, on: boolean) => <Link key={href} href={href} aria-current={on ? "page" : undefined} className={`px-3 py-2 border ${on ? "bg-brand-black text-white border-brand-black" : "bg-white border-brand-grey-dark hover:border-brand-red"}`}>{label}</Link>;
+  const nav = <nav aria-label="Order status" className="flex flex-wrap gap-2 mb-4 font-subheading text-xs uppercase tracking-widest">{chip("/staff/orders?view=board", "By step", board)}{FILTERS.map((f) => chip(f ? `/staff/orders?status=${f}` : "/staff/orders", f ? STATUS_LABEL[f]! : "All paid", !board && f === status))}</nav>;
+  const mayMove = staff.role === "admin" || staff.role === "production";
+  const bulk = mayMove && <BulkBar action="orders_bulk" noun={["order", "orders"]} options={[{ label: "Into production", fields: { status: "in_production" }, ask: "Move {n} into production?" }, { label: "Delivered", fields: { status: "delivered" }, ask: "Mark {n} as delivered?" }]} />;
+  if (board) {
+    const { rows } = (await read<{ rows: Card[] }>(staff, "staff_read", "orders_board"))!;
+    return (
+      <>
+        <Live topics={["orders", "fulfilment"]} />
+        <PageHead title="Orders" purpose="Each order at the step it waits on. Late and rush orders come first." />
+        {nav}
+        <div className="zil-board" data-testid="orders-board">
+          {STEPS.map(([k, t]) => { const list = rows.filter((o) => o.step === k); return (
+            <section key={k} className="zil-board__col" aria-labelledby={`step-${k}`}>
+              <h2 id={`step-${k}`}>{t}<span>{list.length}</span></h2>
+              {list.length === 0 ? <p className="font-body text-sm text-brand-black/70">Nothing here.</p> : list.map((o) => (
+                <div key={o.id} className={`zil-board__card font-body ${o.late || o.issue ? "is-late" : ""}`}>
+                  {mayMove && (k === "ready" || k === "shipped") && <Pick id={o.id} label={`order ${o.number}`} />}<Link href={`/staff/orders/${o.id}`} className="font-semibold underline underline-offset-2">{o.number}</Link>{o.speed_tier === "rush" && <span className="ml-2 text-brand-red font-subheading text-xs uppercase">Rush</span>}
+                  <span className="block">{o.customer_name}, {o.pieces} {o.pieces === 1 ? "piece" : "pieces"}</span>
+                  {o.expected_to && k !== "shipped" && <span className={`block ${o.late ? "text-brand-red font-semibold" : "text-brand-black/80"}`}>{o.late ? "Late, was due" : "Due"} {o.expected_to}</span>}
+                  {o.changes && <span className="block text-brand-red">The customer asked for changes</span>}
+                  {o.issue && <span className="block text-brand-red">{JOB_ISSUE[o.issue] ?? o.issue.replace(/_/g, " ")}</span>}
+                </div>
+              ))}
+            </section>); })}
+        </div>
+        {bulk}
+      </>
+    );
+  }
   const r = (await read<{ rows: Row[] }>(staff, "staff_read", "orders", { status }))!;
   return (
     <>
       <Live topics={["orders"]} />
-      <PageHead title="Orders" purpose="Every order, newest first. Production moves an order along; card payments show by themselves and Finance records an e-Transfer." />
-      <nav aria-label="Order status" className="flex flex-wrap gap-2 mb-4 font-subheading text-xs uppercase tracking-widest">
-        {FILTERS.map((f) => <Link key={f} href={f ? `/staff/orders?status=${f}` : "/staff/orders"} aria-current={f === status ? "page" : undefined} className={`px-3 py-2 border ${f === status ? "bg-brand-black text-white border-brand-black" : "bg-white border-brand-grey-dark hover:border-brand-red"}`}>{f ? STATUS_LABEL[f] : "All paid"}</Link>)}
-      </nav>
+      <PageHead title="Orders" purpose="Newest first." />
+      {nav}
       <div role="region" aria-label="Orders" tabIndex={0} className="overflow-x-auto bg-white border border-brand-grey-dark">
         <table className="w-full font-body text-sm" data-testid="orders">
           <caption className="sr-only">Orders, newest first</caption>
@@ -28,13 +62,14 @@ export default async function StaffOrders({ searchParams }: { searchParams: Prom
             {r.rows.length === 0 && <tr><td colSpan={6} className="p-6 text-center">No orders here yet.</td></tr>}
             {r.rows.map((o) => (
               <tr key={o.id} className="border-t border-brand-grey-dark">
-                <th scope="row" className="p-3 text-left"><Link href={`/staff/orders/${o.id}`} className="underline underline-offset-2 font-semibold" data-guide="order-open">{o.number}</Link>{o.speed_tier === "rush" && <span className="ml-2 text-brand-red font-subheading text-xs uppercase">Rush</span>}</th>
-                <td className="p-3">{o.customer_name}</td><td className="p-3"><Badge s={o.status}>{STATUS_LABEL[o.status]}</Badge></td><td className="p-3 text-right">{o.pieces}</td><td className="p-3 text-right">{cad(o.total_cents)}</td><td className="p-3">{when(o.created_at)}</td>
+                <th data-l="Order" scope="row" className="p-3 text-left">{mayMove && ["paid", "shipped"].includes(o.status) && <Pick id={o.id} label={`order ${o.number}`} />}<Link href={`/staff/orders/${o.id}`} className="underline underline-offset-2 font-semibold" data-guide="order-open">{o.number}</Link>{o.speed_tier === "rush" && <span className="ml-2 text-brand-red font-subheading text-xs uppercase">Rush</span>}</th>
+                <td data-l="Customer" className="p-3">{o.customer_name}</td><td data-l="Status" className="p-3"><Badge s={o.status}>{STATUS_LABEL[o.status]}</Badge></td><td data-l="Pieces" className="p-3 text-right">{o.pieces}</td><td data-l="Total" className="p-3 text-right">{cad(o.total_cents)}</td><td data-l="Placed" className="p-3">{when(o.created_at)}</td>
               </tr>
             ))}
           </tbody>
         </table>
       </div>
+      {bulk}
     </>
   );
 }

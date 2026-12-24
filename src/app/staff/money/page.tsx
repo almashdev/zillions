@@ -47,8 +47,8 @@ export default async function Money({ searchParams }: { searchParams: Promise<{ 
               <table className="w-full font-body text-sm" data-testid="statement"><caption className="sr-only">Company statement by ledger account</caption>
                 <thead><tr className="text-left"><th scope="col" className="p-2">Account</th><th scope="col" className="p-2">Line</th><th scope="col" className="p-2 text-right">Items</th><th scope="col" className="p-2 text-right">In</th><th scope="col" className="p-2 text-right">Out</th></tr></thead>
                 <tbody>{d.statement.lines.map((l) => (
-                  <tr key={l.gl + l.label} className="border-t border-brand-grey-dark"><td className="p-2">{l.gl}</td><th scope="row" className="p-2 text-left font-normal">{l.label}</th><td className="p-2 text-right">{l.count}</td>
-                    <td className="p-2 text-right">{l.side === "in" ? cad(l.cents) : l.side === "tax" ? `(${cad(l.cents)})` : ""}</td><td className="p-2 text-right">{l.side === "out" ? cad(l.cents) : ""}</td></tr>
+                  <tr key={l.gl + l.label} className="border-t border-brand-grey-dark"><td data-l="Account" className="p-2">{l.gl}</td><th data-l="Line" scope="row" className="p-2 text-left font-normal">{l.label}</th><td data-l="Items" className="p-2 text-right">{l.count}</td>
+                    <td data-l="In" className="p-2 text-right">{l.side === "in" ? cad(l.cents) : l.side === "tax" ? `(${cad(l.cents)})` : ""}</td><td data-l="Out" className="p-2 text-right">{l.side === "out" ? cad(l.cents) : ""}</td></tr>
                 ))}</tbody>
               </table>
             </div>
@@ -70,8 +70,8 @@ export default async function Money({ searchParams }: { searchParams: Promise<{ 
                 <thead><tr className="text-left"><th scope="col" className="p-2">Date</th><th scope="col" className="p-2">Category</th><th scope="col" className="p-2">Paid to</th><th scope="col" className="p-2 text-right">Amount</th><th scope="col" className="p-2"><span className="sr-only">Remove</span></th></tr></thead>
                 <tbody>
                   {d.expenses.length === 0 && <tr><td colSpan={5} className="p-4 text-center">No expenses this month.</td></tr>}
-                  {d.expenses.map((e) => <tr key={e.id} className="border-t border-brand-grey-dark"><td className="p-2">{e.spent_on}</td><td className="p-2">{e.category} ({e.gl})</td><td className="p-2">{e.vendor}{e.note ? `: ${e.note}` : ""}</td><td className="p-2 text-right">{cad(e.amount_cents)}</td>
-                    <td className="p-2">{d.status !== "final" && <Act action="expense_remove" label="Remove" tone="plain" fields={{ id: e.id }} done="Removed." />}</td></tr>)}
+                  {d.expenses.map((e) => <tr key={e.id} className="border-t border-brand-grey-dark"><td data-l="Date" className="p-2">{e.spent_on}</td><td data-l="Category" className="p-2">{e.category} ({e.gl})</td><td data-l="Paid to" className="p-2">{e.vendor}{e.note ? `: ${e.note}` : ""}</td><td data-l="Amount" className="p-2 text-right">{cad(e.amount_cents)}</td>
+                    <td data-l="Remove" className="p-2">{d.status !== "final" && <Act action="expense_remove" label="Remove" tone="plain" fields={{ id: e.id }} done="Removed." />}</td></tr>)}
                 </tbody>
               </table>
             </div>

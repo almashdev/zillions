@@ -25,7 +25,7 @@ export function ShopForm({ action, v, admin = false, isNew = false }: { action: 
       {isNew && (
         <fieldset className="grid sm:grid-cols-3 gap-3"><legend className="font-semibold mb-2">New shop</legend>
           <label>Shop name<input name="name" required className={input} /></label>
-          <label>Web name (letters, numbers, dashes)<input name="slug" required pattern="[a-z0-9][a-z0-9-]{1,40}" className={input} /></label>
+          <label>Web name (letters, numbers, dashes)<input name="slug" required pattern="[a-z0-9][a-z0-9\-]{1,40}" title="Small letters, numbers and dashes, no spaces" className={input} /></label>
           <label>Owner email<input id="shop-owner-email" name="email" type="email" required className={input} /><AppleRelayNote inputId="shop-owner-email" className="font-body text-xs text-brand-grey-dark" /></label>
         </fieldset>
       )}

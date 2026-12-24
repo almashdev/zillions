@@ -21,11 +21,11 @@ export default async function StaffAccess() {
           <tbody>
             {v.rows.map((s) => (
               <tr key={s.id} className="border-t border-brand-grey-dark align-top">
-                <th scope="row" className="p-3 text-left">{s.name}<span className="block font-normal capitalize">{s.owner ? "Owner" : s.role}{s.contractor ? ", contractor" : ""}</span></th>
-                <td className="p-3">{s.last_seen_at ? when(s.last_seen_at) : "Never"}</td>
-                <td className="p-3">Agreement: {s.agreement_signed ? "signed" : "not signed"}<br />Academy: {s.academy_blocked ? "not finished" : "done or not required"}<br />Work chats: {s.chats_done ? "done" : "not done"}</td>
-                <td className="p-3">{s.suspended_at ? <><Badge s="held">Paused</Badge><span className="block">{s.suspend_reason}</span>{s.asked && <span className="block mt-1">Asked back: {s.asked}</span>}</> : <Badge s="ok">Active</Badge>}</td>
-                <td className="p-3"><div className="flex flex-col gap-2">
+                <th data-l="Person" scope="row" className="p-3 text-left">{s.name}<span className="block font-normal capitalize">{s.owner ? "Owner" : s.role}{s.contractor ? ", contractor" : ""}</span></th>
+                <td data-l="Last seen" className="p-3">{s.last_seen_at ? when(s.last_seen_at) : "Never"}</td>
+                <td data-l="Onboarding" className="p-3">Agreement: {s.agreement_signed ? "signed" : "not signed"}<br />Academy: {s.academy_blocked ? "not finished" : "done or not required"}<br />Work chats: {s.chats_done ? "done" : "not done"}</td>
+                <td data-l="Access" className="p-3">{s.suspended_at ? <><Badge s="held">Paused</Badge><span className="block">{s.suspend_reason}</span>{s.asked && <span className="block mt-1">Asked back: {s.asked}</span>}</> : <Badge s="ok">Active</Badge>}</td>
+                <td data-l="Action" className="p-3"><div className="flex flex-col gap-2">
                   {s.suspended_at ? <Act action="staff_access_do" label="Restore access" fields={{ what: "restore", id: s.id }} done="Restored. They get an email." />
                     : !s.owner && <Act action="staff_access_do" label="Pause" tone="plain" fields={{ what: "suspend", id: s.id }} done="Paused."><input name="reason" aria-label="Reason" placeholder="Reason" required minLength={5} className="h-11 px-3 border border-brand-grey-dark bg-white" /></Act>}
                   {!s.agreement_signed && <Act action="staff_access_do" label={s.contractor ? "Mark as employee" : "Mark as contractor"} tone="plain" fields={{ what: "contractor", id: s.id, contractor: s.contractor ? "" : "on" }} done="Saved." />}

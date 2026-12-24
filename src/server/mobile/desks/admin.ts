@@ -9,7 +9,7 @@ import updates from '@/content/deck-updates.json';
 import { firstOfNextMonth } from '@/features/investors/returns';
 import { staffNav } from '@/features/staff/nav';
 import { learn } from '@/features/learn/server';
-import type { DBlock } from '@/features/mobile/desk';
+import type { DBlock, DField } from '@/features/mobile/desk';
 import { call } from '../../db';
 import { env } from '../../env';
 import type { EmailRuleRow } from '@almash/kit/ui';
@@ -17,8 +17,9 @@ import { setting } from '../../settings';
 import type { InvestorSettings } from '../../investors';
 import { investorDeps } from '../../investor';
 import { adminRead, longDate, shownKinds, versionLine } from '@almash/kit/investor';
+import { settingFields, settingTitle } from '@/features/staff/setting-fields';
 import type { Builder } from './kit';
-import { act, cad, input, read, row, text, tone, when, words } from './kit';
+import { act, cad, input, read, row, text, tone, when, whenEnd, words } from './kit';
 
 // The Admin pages (src/app/admin/<name>/page.tsx), each read the way its site page reads (the same admin_read names and the
 // same words) and described as a desk. The desk router answers every role but Admin the closed page, as the site's
@@ -159,9 +160,9 @@ export const ops: Builder = async ({ staff, path }) => {
   if (!d) return denied(path, 'Server', 'This page is for administrators.');
   const problems = [...d.problems.map((p) => ({ message: p.message, since: p.since })), ...(d.site?.problem ? [{ message: d.site.problem, since: d.site.since ?? '' }] : [])];
   return { path, title: 'Server', kicker: 'Admin', purpose: 'Backups, the restore test, disk space, timed jobs and daily usage. A missing or failed report emails the team.', live: ['alerts'], up: '/admin', blocks: [
-    { t: 'card', title: 'Problems now', blocks: problems.length === 0 ? [text('Nothing is wrong right now.', true)] : problems.map((p) => text(`${p.message} Since ${when(p.since)}.`, false, 'warn')) },
+    { t: 'card', title: 'Problems now', blocks: problems.length === 0 ? [text('Nothing is wrong right now.', true)] : problems.map((p) => text(`${p.message} Since ${whenEnd(p.since)}`, false, 'warn')) },
     { t: 'card', title: `Reports from the server: database schema ${String(d.schema).padStart(4, '0')}`, blocks: d.heartbeats.length === 0 ? [text('No report yet. The server sends them once it is set up (docs/hosting).', true)] : [{ t: 'list', empty: '', rows: d.heartbeats.map((h) => row(h.name, HEARTBEAT[h.name] ?? h.name,
-      { detail: `${when(h.at)}. ${Object.entries(h.detail).map(([k, v]) => `${k.replace(/_/g, ' ')}: ${String(v)}`).join(', ')}`, badge: { text: h.ok ? 'ok' : 'failed', tone: h.ok ? 'ok' : 'bad' } })) }] },
+      { detail: `${whenEnd(h.at)} ${Object.entries(h.detail).map(([k, v]) => `${k.replace(/_/g, ' ')}: ${String(v)}`).join(', ')}`, badge: { text: h.ok ? 'ok' : 'failed', tone: h.ok ? 'ok' : 'bad' } })) }] },
     { t: 'card', title: 'Usage by day', blocks: d.usage.length === 0 ? [text('The first day is recorded tonight.', true)] : [{ t: 'table', head: ['Day', 'Orders', 'Paid', 'Leads', 'Visitors', 'Emails', 'Texts', 'Database'],
       rows: d.usage.map((u) => [u.day, String(u.orders), cad(u.paid_cents), String(u.leads), String(u.visitors), String(u.emails_sent), String(u.texts_sent), mb(u.db_bytes)]) }] },
     { t: 'card', title: 'Timed jobs: failures and the daily run', blocks: d.jobs.length === 0 ? [text('No failure recorded in the last 30 days.', true)] : [{ t: 'kv', rows: d.jobs.map((j, i) => [`${when(j.at)} ${j.name} (${i + 1})`, j.ok ? `ok, ${j.ms} ms` : `failed: ${j.error ?? 'error'}`]) }] }
@@ -285,12 +286,13 @@ export const settings: Builder = async ({ staff, path }) => {
   if (!s) return denied(path, 'Settings', 'Settings are for administrators.');
   const rules = await call<EmailRuleRow[]>('admin_email_rules_read', staff.id);
   const WORD = { now: 'At once', digest: 'Daily email', off: 'Off' } as const;
-  return { path, title: 'Settings', kicker: 'Admin', up: '/admin', purpose: 'Each group is saved on its own and takes effect within a minute. Money is in cents. Every change is in the audit log.', blocks: [
+  return { path, title: 'Settings', kicker: 'Admin', up: '/admin', purpose: 'Open a group, change it, save. The site uses it within a minute.', blocks: [
     { t: 'card', title: 'Emails to you', blocks: [text('Staff emails to an Admin come in one daily email at 07:00, except those you choose to get at once (at most 3 an hour; more wait for the daily email). Security codes, legal notices, pay and receipts always come at once. Everything still shows in the bell.', true),
       { t: 'list', search: true, empty: 'No staff emails yet.', rows: rules.map((r) => row(r.template, r.label ?? r.template.replace(/^staff_/, '').replace(/_/g, ' '), r.locked ? { detail: 'Always at once' } : { detail: r.mine ? WORD[r.mine] : `Default (${WORD[r.default]})`,
         acts: [act('email_rule_set', 'Change', { fields: { template: r.template }, quiet: true, done: 'Saved.', inputs: [input('mode', 'How it comes', { kind: 'select', value: r.mine ?? '', options: [{ value: '', label: `Default (${WORD[r.default]})` }, { value: 'now', label: WORD.now }, { value: 'digest', label: WORD.digest }, { value: 'off', label: WORD.off }] })] })] })) }] },
-    ...s.settings.map((x): DBlock => ({ t: 'card', title: x.label, blocks: [text(`${x.key}, last changed ${when(x.updated_at)}`, true),
-      { t: 'form', act: act('setting_set', 'Save', { fields: { key: x.key }, done: 'Saved. The site uses it within a minute.', inputs: [input('value', x.label, { kind: 'long', required: true, value: JSON.stringify(x.value, null, 2) })] }) }] }))
+    { t: 'list', title: 'Site settings', search: true, empty: 'No settings.', rows: s.settings.map((x) => { const { title, about } = settingTitle(x.label), fields = settingFields(x.key, x.value); return row(x.key, title, { detail: about || undefined, search: `${x.key} ${fields.map((f) => f.label).join(' ')}`,
+      acts: [act('setting_set', 'Change', { fields: { key: x.key, base: JSON.stringify(x.value) }, quiet: true, done: 'Saved. The site uses it within a minute.', inputs: fields.map((f): DField => f.kind === 'bool' ? { name: f.name, label: f.label, kind: 'check', value: f.value }
+        : input(f.name, `${f.label}${f.unit ? ` (${f.unit})` : f.kind === 'list' ? ' (commas between them)' : ''}`, { kind: f.kind === 'json' || f.value.length > 60 ? 'long' : ['cents', 'bps', 'number'].includes(f.kind) ? 'number' : 'text', value: f.value })) })] }); }) }
   ] };
 };
 
@@ -316,7 +318,7 @@ export const terms: Builder = async ({ staff, path }) => {
   return { path, title: 'Terms updates', up: '/admin', purpose: 'Change the terms page first. Then publish the update here: each person is emailed and agrees with one click at their next sign-in.', blocks: [
     { t: 'card', title: 'Publish an update', blocks: [{ t: 'form', act: act('terms_publish', 'Publish the update', { done: 'Published. The emails are on their way.', inputs: [
       input('audience', 'Who it is for', { kind: 'select', required: true, value: 'customer', options: Object.entries(WHO).map(([value, label]) => ({ value, label })) }), input('summary', 'What changed, in a sentence or two', { kind: 'long', required: true, max: 600 })] }) }] },
-    { t: 'list', title: 'Versions', search: true, empty: 'Nothing published yet.', rows: rows.map((r) => row(`${r.audience}${r.version}`, `${WHO[r.audience] ?? r.audience}, version ${r.version}`, { detail: `${r.summary} Published ${when(r.published_at)}.`, trailing: r.version === 1 ? undefined : `${r.accepted} agreed` })) }
+    { t: 'list', title: 'Versions', search: true, empty: 'Nothing published yet.', rows: rows.map((r) => row(`${r.audience}${r.version}`, `${WHO[r.audience] ?? r.audience}, version ${r.version}`, { detail: `${r.summary} Published ${whenEnd(r.published_at)}`, trailing: r.version === 1 ? undefined : `${r.accepted} agreed` })) }
   ] };
 };
 

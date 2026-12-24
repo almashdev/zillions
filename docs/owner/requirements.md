@@ -105,9 +105,9 @@ Each item: ID (REQ-###), Status, Proof, Test, Asked, Owner (his words, or record
 - Done when: a check fails the build when the owner's name reaches a public page, and every email template renders in this brand's theme only.
 
 ### REQ-008 Shared staff tools from CarmaCars: central inbox, hottest leads first, PDF signing, tips, call helper
-- Status: not started
-- Proof: none yet
-- Test: GAP
+- Status: partly done
+- Proof: hottest leads first with the reason, call helper (scripts, notes, call log, follow-up day), live chat, texts with saved replies and prize game are here (migration 0093, src/app/staff/leads, src/features/staff/CallHelper.tsx); PDF signing is here for company documents, proofs and agreements. The central inbox and the call pop-up are in the Almash hub. Tips are not built: the owner has not said what a tip on a merch order is.
+- Test: db/tests/93_staff_desk.sql, tests/unit/staff-desk.test.ts
 - Asked: Nov 15, Nov 24, Nov 30, Dec 1
 - Owner: "Same inbox in every Almash build." (Dec 1) / leads hottest first, "Same for every Almash build." (Nov 30) / PDF filler and signing, "Same tool in every Almash build." (Nov 30) / tips "on CarmaCars and across all Almash builds" (Nov 15)
 - Rule: Zillions gets, copied from CarmaCars: one central inbox per staff portal for every channel (DMs, comments, email, texts, live chat, calls, voicemail), filtered by role; leads sorted by a heat score with the reason shown; the PDF filler that finds fields and collects e-signatures with a certificate; tips; the call helper pop-up with scripts, notes and signals; lead-capture prize games; townhall and interviews inside the site.
@@ -210,18 +210,18 @@ Each item: ID (REQ-###), Status, Proof, Test, Asked, Owner (his words, or record
 - Done when: the token is rotated and the ignore line is gone.
 
 ### REQ-017 Guide, academy and investor deck per business
-- Status: not started
-- Proof: not started
-- Test: to be added with the work
+- Status: done
+- Proof: staff, Admin, print shop and customer guides (docs/guides/src), nine academy sections (docs/academy/sections) and the investor deck (src/content/deck.ts), made to match the portal again on 2026-12-24 (migration 0095)
+- Test: npm run learn:check
 - Asked: Nov 14 (recorded Dec 4 from the chat audit)
 - Owner: "Make an academy and guide and investor deck for each of those businesses"
 - Rule: Every business has its own guide, academy and investor deck, kept accurate per release.
 - Done when: each repo has all three and a check that every guide button exists.
 
 ### REQ-018 Mobile text fits; What's new and Report a bug on every build
-- Status: not started
-- Proof: not started
-- Test: to be added with the work
+- Status: done
+- Proof: What's new and Report a bug are in the staff header and fit at 360, 375, 768 and 1440 (src/app/staff/layout.tsx, src/features/staff/portal.css)
+- Test: tests/e2e/staff-header.spec.ts
 - Asked: Nov 14 (recorded Dec 4 from the chat audit)
 - Owner: "on mobile, there’s a bunch of things that don’t show up properly, like the what’s new and report a bug thing. The text is just going off on the sides. Make sure to implement all of these for all the Elmash builds."
 - Rule: Each build has the What's new and Report a bug features, with no text off the screen on phones.
@@ -273,9 +273,9 @@ Each item: ID (REQ-###), Status, Proof, Test, Asked, Owner (his words, or record
 - Done when: each repo has an inventory of old features, each marked kept or dropped.
 
 ### REQ-024 Ads and listings for print shops and customers
-- Status: not started
-- Proof: not started
-- Test: to be added with the work
+- Status: listings done, paid ads not built
+- Proof: one ready-to-post listing per print service for an area, for print shops and for customers, each with a tracked link (migration 0094, src/app/staff/listings). A person posts them. Paid ads need an ad account and a budget from the owner.
+- Test: db/tests/94_listing_sets.sql
 - Asked: Nov 17 (recorded Dec 4 from the chat audit)
 - Owner: "Cleanguys and zillions need ads and marketplace listings for finding contractors for each of their services as well as for finding customers for each of their services."
 - Rule: Zillions has ads and marketplace listings for finding print shops and for finding customers, for each of its services.

@@ -7,6 +7,8 @@ import type { DAct, DBlock, DField, Desk, DRow, Tone } from '@/features/mobile/d
 // read()), the site's own money and time words, and the shapes of rows and actions.
 export { cad } from '@/features/orders/OrderSummary';
 export const when = (iso: string | null | undefined) => (iso ? dayClock(iso) : '');
+/** The same time as the last words of a sentence: "p.m." already ends it. */
+export const whenEnd = (iso: string | null | undefined) => when(iso).replace(/\.?$/, '.');
 export type { Staff };
 
 export interface DeskCtx { staff: Staff; segs: string[]; query: URLSearchParams; path: string }

@@ -27,11 +27,11 @@ export default async function Payouts() {
             {rows.length === 0 && <tr><td colSpan={5} className="p-6 text-center">No payouts yet.</td></tr>}
             {rows.map((p) => (
               <tr key={p.id} className="border-t border-brand-grey-dark align-top">
-                <th scope="row" className="p-3 text-left">{p.reference}</th>
-                <td className="p-3"><Link href={`/staff/print-shops/${p.shop_id}`} className="underline">{p.shop_name}</Link>{!p.account_ready && <span className="block text-brand-red">Payout account not ready</span>}</td>
-                <td className="p-3 text-right">{cad(p.amount_cents)}</td>
-                <td className="p-3"><Badge s={p.status}>{PAYOUT_STATUS[p.status] ?? p.status}</Badge><span className="block text-brand-black/70">{p.sent_at ? `Sent ${when(p.sent_at)}` : `From ${when(p.eligible_at)}`}</span>{p.error && <span className="block text-brand-red">{p.error}</span>}{p.hold_reason && <span className="block">{p.hold_reason}</span>}</td>
-                <td className="p-3">{["pending", "failed"].includes(p.status) && <Act action="shop_payout_hold" label="Hold" tone="plain" fields={{ id: p.id, hold: "true" }} done="On hold."><input name="reason" aria-label="Why" placeholder="Why" className="h-11 px-3 border border-brand-grey-dark" /></Act>}
+                <th data-l="Job" scope="row" className="p-3 text-left">{p.reference}</th>
+                <td data-l="Shop" className="p-3"><Link href={`/staff/print-shops/${p.shop_id}`} className="underline">{p.shop_name}</Link>{!p.account_ready && <span className="block text-brand-red">Payout account not ready</span>}</td>
+                <td data-l="Amount" className="p-3 text-right">{cad(p.amount_cents)}</td>
+                <td data-l="Status" className="p-3"><Badge s={p.status}>{PAYOUT_STATUS[p.status] ?? p.status}</Badge><span className="block text-brand-black/70">{p.sent_at ? `Sent ${when(p.sent_at)}` : `From ${when(p.eligible_at)}`}</span>{p.error && <span className="block text-brand-red">{p.error}</span>}{p.hold_reason && <span className="block">{p.hold_reason}</span>}</td>
+                <td data-l="Action" className="p-3">{["pending", "failed"].includes(p.status) && <Act action="shop_payout_hold" label="Hold" tone="plain" fields={{ id: p.id, hold: "true" }} done="On hold."><input name="reason" aria-label="Why" placeholder="Why" className="h-11 px-3 border border-brand-grey-dark" /></Act>}
                   {["held", "failed"].includes(p.status) && <Act action="shop_payout_hold" label={p.status === "failed" ? "Try again" : "Release"} tone="plain" fields={{ id: p.id, hold: "false" }} done="Scheduled." />}</td>
               </tr>
             ))}

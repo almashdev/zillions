@@ -7,14 +7,14 @@
       "title": "Leads",
       "scenes": [
         {
-          "caption": "Every quote request, contact message, print shop application and game claim is a lead. Take this lead makes it yours.",
+          "caption": "Every quote request, contact message, print shop application and game claim is a lead. They come hottest first, with the reason. Take this lead makes it yours.",
           "points": [
             "No owner after 10 minutes: an alert to all staff",
             "After 24 hours: an email to the team inbox"
           ]
         },
         {
-          "caption": "Set the status: new, contacted, won, lost or spam, and add a note of what was said."
+          "caption": "Set the status: new, contacted, won, lost or spam, and write what was said. After a call, the call helper saves how it went and the day to follow up."
         }
       ]
     },

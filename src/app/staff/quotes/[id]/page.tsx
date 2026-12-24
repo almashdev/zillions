@@ -32,7 +32,7 @@ export default async function StaffQuote({ params }: { params: Promise<{ id: str
           ) : (
             <Card title="Lines">
               <div className="ad-scroll" tabIndex={0}><table className="ad-table"><thead><tr><th>Item</th><th>Method</th><th className="num">Pieces</th><th className="num">Each</th><th className="num">Setup</th><th className="num">Total</th></tr></thead>
-                <tbody>{q.lines.map((l, i) => <tr key={i}><td>{l.description}</td><td>{METHOD[l.print_method] ?? l.print_method}</td><td className="num">{l.quantity}</td><td className="num">{cad(l.unit_cents)}</td><td className="num">{cad(l.setup_cents)}</td><td className="num">{cad(l.line_total_cents)}</td></tr>)}</tbody></table></div>
+                <tbody>{q.lines.map((l, i) => <tr key={i}><td data-l="Item">{l.description}</td><td data-l="Method">{METHOD[l.print_method] ?? l.print_method}</td><td data-l="Pieces" className="num">{l.quantity}</td><td data-l="Each" className="num">{cad(l.unit_cents)}</td><td data-l="Setup" className="num">{cad(l.setup_cents)}</td><td data-l="Total" className="num">{cad(l.line_total_cents)}</td></tr>)}</tbody></table></div>
               {q.note && <p className="small mt-3"><strong>Note to the customer:</strong> {q.note}</p>}
             </Card>
           )}
@@ -47,7 +47,7 @@ export default async function StaffQuote({ params }: { params: Promise<{ id: str
           {q.status === "sent" && <Card title="The customer's link"><p className="small" style={{ overflowWrap: "anywhere" }}>/q/{q.token}</p><p className="small muted">The same link is in the email. Share it only with the customer.</p></Card>}
           {open && (
             <Card title="Withdraw">
-              <Act action="quote_withdraw" label="Withdraw the quote" tone="plain" fields={{ id: q.id }} done="Withdrawn.">
+              <Act action="quote_withdraw" ask="Withdraw this quote? The customer can no longer approve it." label="Withdraw the quote" tone="plain" fields={{ id: q.id }} done="Withdrawn.">
                 <label className="font-body text-sm basis-full">Reason (kept on the lead)<br /><input name="reason" className="h-11 px-3 border border-brand-grey-dark font-body text-sm bg-white w-full" maxLength={300} /></label>
               </Act>
             </Card>

@@ -9,16 +9,18 @@ sort: 1
 > blurb: Sign in, read Today, know your menu.
 
 1. Open the Zillions staff portal. You are sent to the Almash hub to sign in with your two steps, then brought back.
-2. You land on **Today**: what needs you now.
-3. The menu: **Orders**, **Leads**, **Quotes**, **Customers**, **Visitors**, **Guides** and **Academy**. Admins also see **Settings**, **Academy setup**, **Investor deck**, **Search**, **Server** and **Audit log**.
-4. Press **Sign out** when you finish on a shared computer.
+2. You land on **Today**. The boxes count what waits: leads with no owner, follow-ups due, chats, problems, proofs, late orders, refunds. Only boxes with work in them show, and a red edge means now.
+3. **To do** is your own list. Open one to do it; most close by themselves when the work is done. **Tomorrow** hides one until 8 the next morning.
+4. The menu shows the pages your role uses most. Everything else is under **More** (on a phone: **Menu**), in groups.
+5. **Search** (or the / key) finds an order, a quote or a job by its number, a person by name, email or phone, and any page.
+6. Press **Sign out** when you finish on a shared computer. On a phone it is at the end of **Menu**.
 
 | Role | Mostly works in |
 | --- | --- |
-| Sales | Leads, Quotes, Customers, Visitors |
-| Support | Leads, Quotes, Orders, texts to customers |
-| Production | Orders: proofs, production, shipping |
-| Finance | Orders and Customers (what was paid) |
+| Sales | Leads, Quotes, Customers, Live chat, Listings |
+| Support | Orders, Problems, Live chat, Leads, Reviews |
+| Production | Orders, Fulfilment, Problems, Print shops, Blanks |
+| Finance | Invoices, Payouts, Money, Accounting, Disputes |
 | Admin | Everything, plus Settings |
 
 ## Orders {#orders}
@@ -27,6 +29,14 @@ Who: every staff role reads orders. Production and Admin move them.
 ### See new orders
 
 Open **Orders**. The list is newest first and updates by itself: a paid order appears within two seconds. "All paid" hides checkouts that were started and never paid; choose **Waiting for payment** to see those.
+
+### See orders by step
+
+Press **By step** at the top of Orders. Each open order sits under what it waits for: a proof to send, the customer, printing, shipping or delivery. Late and rush orders come first.
+
+### Move several orders at once (Production and Admin)
+
+Tick the orders that are ready to print or shipped. In the bar that opens press **Into production** or **Delivered**. The answer says how many moved, and why any did not. Shipping is done one order at a time, because each needs its tracking number.
 
 ### Move an order along
 
@@ -59,7 +69,7 @@ A quote is our price for a lead's request. Sales, Support and Admin can make one
 
 ### Make and send a quote
 
-1. Open the lead and press **Make a quote**.
+1. Open the lead and press **Make a quote**. The first line is filled in from what the person asked for on the site.
 2. Add a line for each item: what it is, the print method, the pieces, the price each and the setup fee if there is one.
 3. Add a discount if you agreed one, set how many days the quote stays open (14 unless you change it) and write a note if it helps.
 4. Press **Save the draft**. Check the total, then press **Send to the customer**.
@@ -85,15 +95,17 @@ Every quote request, contact message, print shop application and discount game c
 
 ### Take a lead
 
-1. Open **Leads**. Leads with **No owner** are waiting.
+1. Open **Leads**. **To work** lists every open lead, hottest first, with the reason under the name: a follow-up that is due, a quote they opened, a big order, nobody answered yet. Start at the top.
 2. Open the lead and press **Take this lead**. It is yours, and the "waiting for an owner" alert clears for everyone.
-3. Press **Dashboard** at the top of Leads to see where leads come from and what became of them: today, 7, 30 or 90 days, or all time.
+3. To take or close several, tick them and use the bar that opens: **Take**, **Contacted**, **Lost** or **Spam**.
+4. Press **Dashboard** at the top of Leads to see where leads come from and what became of them: today, 7, 30 or 90 days, or all time.
 
 A lead with no owner raises an alert for all staff after 10 minutes and an email to the team inbox after 24 hours. An Admin can change both times in **Settings** (the lead settings).
 
 ### Work a lead
 
-- **Assign**: give it to a teammate.
+- **Call helper**: what to say for this kind of lead, and quick answers. Press **Call** to call on the shared line (Sales: take the lead first). Then choose how it went, write what was said, pick a day to follow up and press **Save the call**. On that day the lead is back at the top.
+- **Assign** (not for Sales): give it to a teammate.
 - **Set status**: new, contacted, won, lost or spam.
 - **Add note**: what was said and what happens next. Notes show newest first with your name.
 
@@ -106,7 +118,7 @@ A lead with no owner raises an alert for all staff after 10 minutes and an email
 
 ### Find someone
 
-Type part of a name, an email address or a phone number and press **Search**.
+Type part of a name, an email address or a phone number and press **Search**. Open the name to see their orders, quotes, requests, problems, reviews and notes on one page, and to start a **New quote** for them.
 
 ### Import a list (Admin)
 
@@ -124,10 +136,14 @@ You can text the person of an open lead or the customer of an open order. Texts 
 ### Send a text
 
 1. Open the lead or the order.
-2. In **Text**, write the message and press **Send text**.
+2. In **Text**, choose a **Saved reply** or write the message, check it and press **Send text**. A saved reply fills in the first name and the order number.
 3. The text is signed with your first name. Do not add the business name: the shared line never uses one.
 
 The number comes from the record. If the box says there is no mobile number, add the number by asking the customer to reply to an email, or call them.
+
+### Saved replies
+
+**Saved replies** (under More) holds the texts we send often. Sales, Support, Production and Admin can add, change or remove one. Write `{name}` where the first name goes and `{number}` where the order number goes.
 
 ### What the states mean
 
@@ -152,7 +168,7 @@ Who: Production, Support and Admin send proofs; the customer approves them.
 
 ### Send a proof
 
-1. Open the order. Under **Artwork proofs**, choose the **Proof file** (PNG, JPEG or PDF, up to 25 MB).
+1. Open the order. Under **Proofs**, choose the **Proof file** (PNG, JPEG or PDF, up to 25 MB).
 2. Write a **Note to the customer** if it helps, then press **Send proof**.
 3. The customer gets an email and either approves that exact file by e-signature or asks for changes.
 
@@ -211,7 +227,7 @@ Open **Problems**. A customer reports a problem from the order page with photos;
 | Choose | When | What happens |
 | --- | --- | --- |
 | **Reprint** | The pieces are not right | A reprint job of the reported pieces goes to the same shop (or the one you pick), blanks are ordered, the customer is told the ship-by date and gets the tracking. When the shop is at fault it reprints at no charge and the blanks are charged to it at cost |
-| **Approve refund** | A reprint does not help (late for an event, a few pieces) | Finance gets a To-do to refund in the payment account; the report closes when the refund is recorded |
+| **Approve refund** (type the amount in dollars) | A reprint does not help (late for an event, a few pieces) | Finance gets a To-do to refund in the payment account; the report closes when the refund is recorded |
 | **Send the answer** | The order matches the approved proof | The customer reads your reason by email; write it kindly |
 
 Compare the customer's photos with the shop's quality check photos before choosing whose fault it was. A report closes by itself when the reprint is delivered.
@@ -277,8 +293,8 @@ On **Manual entries**, write an entry for what Zillions does not post itself (a 
 ## Listings and the content calendar {#listings}
 Who: Sales and Admin.
 
-1. **Listings** holds every post we put on outside sites (Indeed, Kijiji, Facebook Marketplace, LinkedIn, Nextdoor and others), for print shops wanted or for customers. Press **Write a draft**, post it on the site, paste the **Address of the posted listing** and press **Save**. Each listing gets its own tracked link, so leads from it show where they came from. Press **End it** when the post comes down.
-2. **Content** is the monthly social plan. On the 20th the next month's plan is written for each channel and waits for approval. Edit the **Words of the post**, approve it or press **Reject** with **Why it is rejected**. Nothing is posted before it is approved; press **Mark as posted** once it is live. **Write next month's plan** makes it at once.
+1. **Listings** holds the posts we put on outside sites. Choose who it is for (print shops wanted, or customers), where it goes and the city, then press **Write the set**: you get one listing for each print service. Press **Copy the title** and **Copy the text**, post it on the site yourself, paste the **Address of the posted listing** and press **Mark as posted**. Each listing has its own tracked link, so its leads are counted on it. Press **End it** when the post comes down.
+2. **Content** is the monthly social plan. On the 20th the next month's plan is written for each channel and waits for approval. It opens on the first week that still has drafts. Tap the words to change them, approve the post, or choose Do not use and say why. Nothing is posted before it is approved; press **Mark as posted** once it is live. **Write next month's plan** makes it at once.
 
 ## Evidence and card disputes {#evidence}
 Who: Support, Finance and Admin.
