@@ -11,16 +11,18 @@ export interface Variant { color: string; hex: string; sizes: string[]; images: 
 export interface PrintArea { id: string; location: string; label: string; max_width_inches: number; max_height_inches: number; canvas_x_pct: number; canvas_y_pct: number; canvas_width_pct: number; canvas_height_pct: number; available_methods: string[] }
 export interface ProductDetail extends ProductCard { description: string; variants: Variant[] }
 export interface Catalog { rows: ProductCard[]; total: number; page: number; page_size: number; types: Array<{ value: string; label: string }>; methods: Array<{ value: string; label: string }> }
-export interface ProductFull { product: ProductDetail; print_areas: PrintArea[]; clipart: Array<{ id: string; label: string; path: string }>; fonts: string[]; from_cents: Money; share_url: string }
+export interface ProductFull { product: ProductDetail; print_areas: PrintArea[]; clipart: Array<{ id: string; label: string; path: string; line?: boolean }>; fonts: string[]; from_cents: Money; share_url: string }
 
 export type PrintMethod = 'screen_print' | 'embroidery' | 'dtf' | 'dtg';
 export type SpeedTier = 'economy' | 'standard' | 'rush';
 export type PrintSize = 'small' | 'medium' | 'large' | 'custom';
+/** The files and the preview of one printed side, by address. */
+export interface Side { location: string; files: string[]; render: string | null }
 /** One designed line, as the site's cart keeps it (src/lib/cart/cartStore.ts) and the server reads it (readCartLine). */
 export interface LineSpec {
   productId: string; color: string; sizeBreakdown: Record<string, number>; printMethod: PrintMethod; locations: string[];
   specs: { color_count?: number; stitch_count?: number; thread_colors?: number; print_size: PrintSize }; speedTier: SpeedTier;
-  designFileUrl?: string | null; canvasRenderUrl?: string | null;
+  designFileUrl?: string | null; canvasRenderUrl?: string | null; sides?: Side[];
 }
 export interface Priced {
   quantity: number; garment_unit_cents: Money; decoration_unit_cents: Money; unit_cents: Money; setup_cents: Money; line_total_cents: Money; speed_multiplier: number;
@@ -38,7 +40,7 @@ export interface OrderView {
   number: string; status: string; speed_tier: string; customer_name: string; shipping_address: { line1: string; line2?: string | null; city: string; province: string; postal_code: string };
   subtotal_cents: Money; discount_cents: Money; promo_code: string | null; shipping_cents: Money; tax_cents: Money; total_cents: Money; paid_cents: Money; refunded_cents: Money;
   expected_from: string | null; expected_to: string | null; tracking: string | null; created_at: string;
-  items: Array<{ id: string; product_name: string; color: string; sizes: Record<string, number>; quantity: number; print_method: string; locations: string[]; line_total_cents: Money; has_design: boolean; from_catalogue: boolean }>;
+  items: Array<{ id: string; product_name: string; color: string; sizes: Record<string, number>; quantity: number; print_method: string; locations: string[]; line_total_cents: Money; has_design: boolean; from_catalogue: boolean; product_type?: string | null; hex?: string | null; sides?: Side[] }>;
 }
 export interface ProofRow { id: string; version: number; status: string; note: string | null; changes_note: string | null; sent_at: string | null; decided_at: string | null; document_id: string; filename: string | null; signed_document_id: string | null; signed_at: string | null }
 export interface OrderStep { key: string; title: string; text: string; state: 'done' | 'now' | 'later' }

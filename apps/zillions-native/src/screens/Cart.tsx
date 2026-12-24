@@ -1,11 +1,12 @@
-import { Image, Text, View } from 'react-native';
+import { Text, View } from 'react-native';
 import { toLines } from '../cart';
-import { cad, cart, shop, siteFile, useCartItems, useLoad } from '../shop-session';
+import { DesignPictures } from '../design/Garment';
+import { cad, cart, shop, useCartItems, useLoad } from '../shop-session';
 import { useGo } from '../nav';
 import { LineTools, ShareCart } from './CartTools';
 import { Bar, Line } from '../shop-ui';
 import { Badge, Button, Card, Empty, Enter, H1, H2, Kicker, Note, P, Screen, Skeleton, useTheme } from '../ui';
-import { font, radius, space, type } from '../theme';
+import { font, space, type } from '../theme';
 
 // The site's /cart: your lines, the subtotal, shipping with the free shipping bar, and on to checkout. The server prices
 // the lines again, so a price that changed since you added it shows here.
@@ -30,15 +31,12 @@ export function Cart() {
           {items.map((i, n) => {
             const l = s?.lines[n];
             const line = l?.line_total_cents ?? i.line_total_cents, setup = l?.setup_cents ?? i.setup_cents, unit = l?.unit_cents ?? i.unit_cents;
-            const render = siteFile(i.canvasRenderUrl);
             return (
               <Enter key={i.id} index={n}>
                 <Card>
-                  <View style={{ flexDirection: 'row', gap: space.m }}>
-                    <View style={{ width: 96, height: 96, borderRadius: radius.inner, backgroundColor: c.surface, overflow: 'hidden', alignItems: 'center', justifyContent: 'center' }}>
-                      {render ? <Image source={{ uri: render }} accessibilityLabel={i.productName} style={{ width: 96, height: 96 }} resizeMode="contain" /> : <Text style={{ color: c.text2, fontFamily: font.body, fontSize: type.small }}>{i.productType.replace('-', ' ')}</Text>}
-                    </View>
-                    <View style={{ flex: 1, gap: space.xs }}>
+                  <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: space.m }}>
+                    <DesignPictures name={i.productName} type={i.productType} hex={i.hex} sides={i.sides} render={i.canvasRenderUrl} />
+                    <View style={{ flex: 1, minWidth: 150, gap: space.xs }}>
                       <Text style={{ color: c.text, fontSize: type.body, fontFamily: font.bodyBold }}>{i.productName}</Text>
                       <Text style={{ color: c.text2, fontFamily: font.body, fontSize: type.small }}>
                         {i.color} • {i.printMethod.replace('_', ' ').toUpperCase()} • {i.locations.map((x) => x.replace('_', ' ')).join(', ')}

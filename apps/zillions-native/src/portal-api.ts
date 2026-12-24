@@ -2,6 +2,7 @@
 // Pure TypeScript like api.ts: no React Native import, so it runs under node --test. A customer call carries the
 // customer's bearer token; an investor call carries the investor's own (a separate session, as on the site).
 import type { Answer, Block } from './api';
+import type { Side } from './shop-api';
 
 type Fetch = (url: string, init: { method: string; headers: Record<string, string>; body?: string | FormData }) => Promise<{ status: number; json: () => Promise<unknown> }>;
 export interface Upload { uri: string; name: string; type: string }
@@ -13,7 +14,7 @@ export interface OrderFull {
   id: string; number: string; token: string | null; status: string; customer_name: string; subtotal_cents: number; discount_cents: number; promo_code: string | null; shipping_cents: number; tax_cents: number;
   total_cents: number; refunded_cents: number; expected_from: string | null; expected_to: string | null; tracking: string | null;
   shipping_address: { line1: string; line2?: string; city: string; province: string; postal_code: string };
-  items: Array<{ id: string; product_name: string; color: string; quantity: number; print_method: string; locations: string[]; sizes: Record<string, number>; line_total_cents: number }>;
+  items: Array<{ id: string; product_name: string; color: string; quantity: number; print_method: string; locations: string[]; sizes: Record<string, number>; line_total_cents: number; product_type?: string | null; hex?: string | null; sides?: Side[] }>;
 }
 export interface Proof { id: string; version: number; status: string; note: string | null; changes_note: string | null; sent_at: string | null; decided_at: string | null; document_id: string; filename: string | null; signed_document_id: string | null; signed_at: string | null }
 export interface Claim { number: string; kind: string; status: string; pieces: number; resolution: string | null; created_at: string; tracking: string | null }
@@ -33,7 +34,7 @@ export interface Qc { enabled: boolean; checked_at: string | null; shots: Array<
 export interface ShopJob {
   id: string; number: string; status: string; issue: string | null; issue_note: string | null; quantity: number; item: string; product_name: string; color: string; print_method: string; locations: string[];
   sizes: Array<{ size: string; qty: number }>; print_due: string | null; ship_due: string | null; payout_cents: number; white_label: boolean; ready_to_print: boolean; reprint?: boolean; revenue_cents?: number;
-  platform_fee_cents?: number; blanks_cost_cents?: number; qc?: Qc; design_key?: string | null; render_key?: string | null; proof?: { id: string; version: number; content_type: string } | null;
+  platform_fee_cents?: number; blanks_cost_cents?: number; qc?: Qc; design_key?: string | null; render_key?: string | null; files?: Array<{ which: string; label: string }>; proof?: { id: string; version: number; content_type: string } | null;
   ship_to?: { name: string; line1?: string; line2?: string; city?: string; province?: string; postal_code?: string } | null;
   blanks?: { po_number: string; status: string; expected_on: string | null; carrier: string | null; tracking: string | null; lines: Array<{ style: string; color: string; size: string; qty: number }> } | null;
   events?: Array<{ at: string; kind: string; actor: string; note: string | null }>;
@@ -155,7 +156,7 @@ export function createPortalApi(base: string, build: number, tokens: { customer:
     invoice: (n: string): FileRef => ({ path: `/orders/${q(n)}/invoice`, as: 'customer' }),
     orderFile: (n: string, doc: string): FileRef => ({ path: `/orders/${q(n)}/file?doc=${q(doc)}`, as: 'customer' }),
     proofImage: (token: string): FileRef => ({ path: `/sign/proof?token=${q(token)}`, as: 'none' }),
-    shopFile: (id: string, which: 'proof' | 'design' | 'render'): FileRef => ({ path: `/shop/jobs/${q(id)}/file?which=${which}`, as: 'customer' }),
+    shopFile: (id: string, which: string): FileRef => ({ path: `/shop/jobs/${q(id)}/file?which=${which}`, as: 'customer' }),
     qcPhoto: (id: string): FileRef => ({ path: `/shop/qc/${q(id)}`, as: 'customer' }),
     statementPdf: (token: string, year: number): FileRef => ({ path: `/investor/statement?token=${q(token)}&year=${year}`, as: 'none' })
   };

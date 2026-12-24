@@ -22,7 +22,7 @@ export function ShopJob({ id }: { id: string }) {
   const [kind, setKind] = useState('misprint'); const [note, setNote] = useState('');
   const next = j ? SHOP_NEXT[j.status] : undefined; const done = j ? DONE.includes(j.status) : false;
   const t = j?.ship_to;
-  async function download(which: 'proof' | 'design' | 'render', name: string) { const e = await openFile(portal.shopFile(id, which), name); file.setMsg(e ? { kind: 'bad', text: e } : null); }
+  async function download(which: string, name: string) { const e = await openFile(portal.shopFile(id, which), name); file.setMsg(e ? { kind: 'bad', text: e } : null); }
   async function run(b: Parameters<typeof portal.shopAct>[1], a: ReturnType<typeof useAct>) { const r = await a.run(() => portal.shopAct(id, b)); if (r.ok) load(); }
   return (
     <Loaded ready={!!j} err={err} load={load}>
@@ -39,8 +39,7 @@ export function ShopJob({ id }: { id: string }) {
               {j.ready_to_print ? (
                 <>
                   {j.proof ? <Button kind="quiet" title={`Approved proof ${j.proof.version}`} onPress={() => download('proof', `proof-${j.number}`)} /> : null}
-                  {j.design_key ? <Button kind="quiet" title="Artwork file" onPress={() => download('design', `artwork-${j.number}`)} /> : null}
-                  {j.render_key ? <Button kind="quiet" title="Mock-up" onPress={() => download('render', `mockup-${j.number}`)} /> : null}
+                  {(j.files ?? []).map((f) => <Button key={f.which} kind="quiet" title={f.label} onPress={() => download(f.which, `${f.which}-${j.number}`)} />)}
                   <Msg m={file.msg} />
                 </>
               ) : <P quiet>The artwork files appear here once the customer approves the proof. Do not print before then.</P>}

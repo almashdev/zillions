@@ -1,7 +1,8 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
-import { Image, Text, View } from 'react-native';
+import { Text, View } from 'react-native';
 import { PullActionsList } from '@almash/kit/native-app/PullActions';
 import { useLayout } from '@almash/kit/native-app/Layout';
+import { Garment, GROUND } from '../design/Garment';
 import type { Catalog as C, ProductCard } from '../shop-api';
 import { cad, shop } from '../shop-session';
 import { useBack } from '../net-session';
@@ -19,8 +20,8 @@ function Tile({ p, i, width }: { p: ProductCard; i: number; width: `${number}%` 
       <Enter index={i}>
         <Pressy onPress={() => go(`/product/${p.slug}`)} label={`${p.name}, from ${cad(p.base_price_cents)}`}>
           <View style={{ backgroundColor: c.card, borderColor: c.line, borderWidth: 1, overflow: 'hidden' }}>
-            <View style={{ aspectRatio: 1, backgroundColor: c.surface, alignItems: 'center', justifyContent: 'center' }}>
-              {p.image ? <Image source={{ uri: p.image }} accessibilityLabel={p.name} style={{ width: '100%', height: '100%' }} resizeMode="cover" /> : <Text style={{ color: c.text2, fontFamily: font.sub, textTransform: 'capitalize' }}>{p.product_type.replace('-', ' ')}</Text>}
+            <View style={{ aspectRatio: 1, backgroundColor: GROUND, padding: space.s, paddingBottom: 28 }}>
+              <Garment type={p.product_type} hex={p.colors[0]?.hex ?? '#F2F2F2'} />
               {p.colors.length > 1 ? (
                 <View style={{ position: 'absolute', left: space.s, bottom: space.s, flexDirection: 'row', gap: 4 }}>
                   {p.colors.slice(0, 5).map((s) => <View key={s.color} accessibilityLabel={s.color} style={{ width: 14, height: 14, borderRadius: 7, backgroundColor: s.hex, borderWidth: 1, borderColor: c.line }} />)}

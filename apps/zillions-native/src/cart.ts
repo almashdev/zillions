@@ -6,6 +6,7 @@ import type { LineSpec, Money } from './shop-api.ts';
 export interface CartItem extends LineSpec {
   id: string; productName: string; productType: string; image: string | null;
   quantity: number; unit_cents: Money; setup_cents: Money; line_total_cents: Money;
+  hex?: string;        // the hex of the chosen colour, for the picture
   sizeList?: string;   // the organizer's link of the team size list made from this line
 }
 export interface Storage { get(): Promise<string | null>; set(v: string): Promise<void> }
@@ -53,9 +54,9 @@ export type Cart = ReturnType<typeof createCart>;
 export { sizesTotal };
 
 /** The lines the server reads (readCartLine): only the fields it takes, nothing the phone invented. */
-export const toLines = (items: CartItem[]): LineSpec[] => items.map((i) => ({ productId: i.productId, color: i.color, sizeBreakdown: i.sizeBreakdown, printMethod: i.printMethod, locations: i.locations, specs: i.specs, speedTier: i.speedTier, designFileUrl: i.designFileUrl ?? null, canvasRenderUrl: i.canvasRenderUrl ?? null }));
+export const toLines = (items: CartItem[]): LineSpec[] => items.map((i) => ({ productId: i.productId, color: i.color, sizeBreakdown: i.sizeBreakdown, printMethod: i.printMethod, locations: i.locations, specs: i.specs, speedTier: i.speedTier, designFileUrl: i.designFileUrl ?? null, canvasRenderUrl: i.canvasRenderUrl ?? null, ...(i.sides?.length ? { sides: i.sides } : {}) }));
 
 /** An item as the server sends it (dollars, the site's cart shape) as a line of this cart (cents). */
-export interface SiteItem extends LineSpec { productName: string; productType: string; quantity: number; unitPrice: number; setupFees: number; lineTotal: number }
+export interface SiteItem extends LineSpec { productName: string; productType: string; quantity: number; unitPrice: number; setupFees: number; lineTotal: number; colorHex?: string }
 export const fromSite = (i: SiteItem): Omit<CartItem, 'id' | 'quantity'> => ({ productId: i.productId, productName: i.productName, productType: i.productType, color: i.color, sizeBreakdown: i.sizeBreakdown, printMethod: i.printMethod, locations: i.locations, specs: i.specs, speedTier: i.speedTier,
-  designFileUrl: i.designFileUrl ?? null, canvasRenderUrl: i.canvasRenderUrl ?? null, image: null, unit_cents: Math.round(i.unitPrice * 100), setup_cents: Math.round(i.setupFees * 100), line_total_cents: Math.round(i.lineTotal * 100) });
+  designFileUrl: i.designFileUrl ?? null, canvasRenderUrl: i.canvasRenderUrl ?? null, ...(i.sides?.length ? { sides: i.sides } : {}), ...(i.colorHex ? { hex: i.colorHex } : {}), image: null, unit_cents: Math.round(i.unitPrice * 100), setup_cents: Math.round(i.setupFees * 100), line_total_cents: Math.round(i.lineTotal * 100) });
