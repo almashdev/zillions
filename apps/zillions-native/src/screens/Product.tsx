@@ -61,7 +61,7 @@ function Designer({ full, fontsReady }: { full: ProductFull; fontsReady: boolean
   const { product } = full; const { cls } = useLayout();
   const areas = useMemo(() => orderSides(full.print_areas), [full.print_areas]);
   const first = product.variants[0];
-  const [f, setF] = useState<Fields>({ color: first?.color ?? '', sizes: initialBreakdown(first), method: product.methods[0] as PrintMethod ?? 'screen_print', colorCount: 1, stitchCount: 8000, threadColors: 2, printSize: 'large', speed: 'economy' });
+  const [f, setF] = useState<Fields>({ color: first?.color ?? '', sizes: initialBreakdown(first), method: product.methods[0] as PrintMethod ?? 'screen_print', colorCount: 1, stitchCount: 8000, threadColors: 2, printSize: product.methods[0] === 'embroidery' ? 'medium' : 'large', speed: 'economy' }); // stitching opens at the 8,000 stitches our prices are for
   const set = (p: Partial<Fields>) => setF((x) => ({ ...x, ...p }));
   const [side, setSide] = useState(areas[0]?.location ?? 'front');
   const variant = product.variants.find((v) => v.color === f.color);

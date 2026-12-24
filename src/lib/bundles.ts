@@ -1,6 +1,6 @@
 // The bundles: names, words and pictures. What is in each one is the quote form's pre-fill (one list, src/lib/quote-form.ts),
 // and the price is the bundles setting; the price here is used when the setting has none.
-import { inkOn } from "@/lib/ink";
+import { inkOn } from "@/lib/editor/sides";
 import { calculateLineItemPrice } from "@/lib/pricing/engine";
 import type { DecorationConfig } from "@/lib/pricing/types";
 import { BUNDLE_PREFILLS, type Prefill } from "@/lib/quote-form";

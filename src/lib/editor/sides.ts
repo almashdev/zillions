@@ -7,12 +7,11 @@ const ORDER: PrintLocation[] = ["front", "back", "left_chest", "right_chest", "l
 export const orderPlaces = (areas: ProductPrintArea[]): ProductPrintArea[] => [...areas].sort((a, b) => ORDER.indexOf(a.location) - ORDER.indexOf(b.location));
 /** The places that carry artwork, in that order: these are printed and priced, no other. */
 export const placesWithArt = (areas: ProductPrintArea[], art: Array<{ place: PrintLocation }>): PrintLocation[] => orderPlaces(areas).map((a) => a.location).filter((l) => art.some((x) => x.place === l));
-/** Black or white, whichever shows on that garment colour: where new text and clipart start. */
-export function inkOn(hex: string | undefined): "#000000" | "#FFFFFF" {
-  const m = /^#?([0-9a-f]{2})([0-9a-f]{2})([0-9a-f]{2})$/i.exec(hex ?? ""); if (!m) return "#000000";
-  const [r, g, b] = m.slice(1).map((x) => parseInt(x, 16)) as [number, number, number];
-  return (r * 299 + g * 587 + b * 114) / 1000 < 110 ? "#FFFFFF" : "#000000";
-}
+const LUMA = /^#?([0-9a-f]{2})([0-9a-f]{2})([0-9a-f]{2})$/i;
+/** How light a colour is, 0 to 255. Not a colour: 255, as a white garment. */
+const light = (hex: string | undefined): number => { const m = LUMA.exec(hex ?? ""); return m ? (parseInt(m[1]!, 16) * 299 + parseInt(m[2]!, 16) * 587 + parseInt(m[3]!, 16) * 114) / 1000 : 255; };
+/** An ink that shows on that garment colour: the wanted one when it stands out, else black or white (where new text and clipart start). */
+export const inkOn = (garment: string | undefined, wanted?: string): string => (wanted && Math.abs(light(garment) - light(wanted)) > 64 ? wanted : light(garment) < 110 ? "#FFFFFF" : "#000000");
 
 /** The files and the preview of one printed side, by storage key: kept in the specs of the order line (src/server/checkout.ts writes it). */
 export interface SideFiles { location: PrintLocation; files: string[]; render: string | null }

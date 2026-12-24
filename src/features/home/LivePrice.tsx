@@ -6,7 +6,7 @@ import { ArrowRight } from "lucide-react";
 import { useTenant } from "@/features/providers/TenantProvider";
 import { PrintedGarment } from "@/features/garment/PrintedGarment";
 import { useCurrency } from "@/lib/currency/context";
-import { inkOn } from "@/lib/ink";
+import { inkOn } from "@/lib/editor/sides";
 import { getExpectedDeliveryRange } from "@/lib/pricing/engine";
 import { DESIGN_START, priceLine, startSize } from "@/lib/pricing/line";
 import { METHOD_LABEL, PRODUCT_TYPES } from "@/lib/site-seo";

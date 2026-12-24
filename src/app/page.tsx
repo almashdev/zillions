@@ -8,7 +8,7 @@ import { LivePrice, type HomeProduct } from "@/features/home/LivePrice";
 import { PrintedGarment } from "@/features/garment/PrintedGarment";
 import { CurrencyPrice } from "@/features/ui/CurrencyPrice";
 import { bundleList } from "@/lib/bundles";
-import { inkOn } from "@/lib/ink";
+import { inkOn } from "@/lib/editor/sides";
 import { staticMeta } from "@/lib/pages";
 import { getExpectedDeliveryRange } from "@/lib/pricing/engine";
 import { fromPriceCents } from "@/lib/pricing/line";

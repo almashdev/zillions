@@ -406,9 +406,9 @@ REQ-028 addendum, Dec 5 15:49 and 15:49 Toronto. Owner: "How is it that few when
 - Done when: a full walk of every screen at 375 and 1440 on the live site shows no overlap, no empty picture and no dead button, and each main flow (design, cart, checkout, pay, proof, print, ship, review) runs to its end.
 
 ### REQ-036 Pictures of the real product everywhere
-- Status: not started
-- Proof: none yet
-- Test: GAP
+- Status: in progress
+- Proof: src/lib/garments (own drawings), src/features/garment, src/app/garment (each drawing as a file), used by the designer, catalogue, cart, home, bundles and app; src/app/media serves supplier photos from our own address
+- Test: tests/unit/garments.test.ts, tests/unit/supplier-photo.test.ts, tests/unit/site-content.test.ts (no picture from another site), tests/e2e/designer.spec.ts, tests/e2e/flows.spec.ts
 - Asked: Dec 24 2026 (owner: "the best version of itself, not just an MVP"; found in the walk: the designer shows an empty box and outside photos are blocked)
 - Owner: "It should be the best version of itself, not just an MVP"
 - Rule: the designer, catalogue, cart, home page, bundles and app show the garment, front and back, in the chosen colour, drawn from our own files. No picture is loaded from another site.

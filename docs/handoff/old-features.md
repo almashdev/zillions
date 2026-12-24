@@ -9,7 +9,7 @@ Source: `docs/handoff/EXISTING.md`, the earlier build read file by file (snapsho
 | Home `/` (hero, services, categories, bundles and print-shop teasers) | page | Kept | `src/app/page.tsx` |
 | `/catalog` product grid | page | Kept | `src/app/catalog/page.tsx` |
 | `/product/<id>` canvas editor with live price | page | Kept | `src/app/product/[id]`, `src/features/editor/CanvasEditor.tsx`, `src/features/editor/PriceBreakdownPanel.tsx` |
-| Editor selectors (method, locations, ink colours, stitches, size, sides, speed) and design upload | page part | Kept | `src/features/editor/PrintMethodSelector.tsx`, `src/features/editor/LocationSelector.tsx`, `src/features/editor/ColorCountSelector.tsx`, `src/features/editor/StitchCountSelector.tsx`, `src/features/editor/PrintSizeSelector.tsx`, `src/features/editor/SideSelector.tsx`, `src/features/editor/SpeedSelector.tsx`, `src/features/editor/DesignUploader.tsx` |
+| Editor selectors (method, locations, ink colours, stitches, size, sides, speed) and design upload | page part | Kept | `src/features/editor/PrintMethodSelector.tsx`, `src/features/editor/ColorCountSelector.tsx`, `src/features/editor/StitchCountSelector.tsx`, `src/features/editor/PrintSizeSelector.tsx`, `src/features/editor/SideSelector.tsx`, `src/features/editor/SpeedSelector.tsx`, `src/features/editor/DesignUploader.tsx` |
 | Upsell of other products | page part | Kept | `src/features/editor/UpsellSection.tsx`, `src/app/api/upsell/route.ts` |
 | `/cart` | page | Kept | `src/app/cart/page.tsx`, `src/lib/cart` |
 | `/checkout` with Stripe Payment Element | page | Kept | `src/app/checkout/page.tsx`, `src/app/api/checkout/route.ts` |
@@ -77,7 +77,7 @@ Source: `docs/handoff/EXISTING.md`, the earlier build read file by file (snapsho
 | Old item | Kind | Status | Current path (Kept) or reason |
 |---|---|---|---|
 | Pricing engine and its 45 tests | code | Kept | `src/lib/pricing/engine.ts`, `src/lib/pricing/matrices.ts`, `tests/unit/pricing.test.ts` |
-| Canvas utilities (print-area bounds, PNG export) | code | Kept | `src/lib/editor/canvasUtils.ts` |
+| Canvas utilities (print-area bounds, PNG export) | code | Kept | `src/features/editor/useDesigner.ts`, `src/lib/garments/index.ts` |
 | Print-area definitions per product type and products | data | Kept | `db/migrations/0007_catalogue.sql` |
 | Orders, order items, quotes, invoices, customer profiles, imported customers | data | Kept | `db/migrations/0008_orders.sql`, `db/migrations/0017_quotes.sql`, `db/migrations/0018_customers.sql` |
 | `chat_sessions` (AI chat never built) | data | Dropped | Unused table; live chat is the kit chat (EXISTING.md, Bugs and gaps) |
