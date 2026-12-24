@@ -102,6 +102,11 @@
             {
               "scheme": "https",
               "host": "zillions.ink",
+              "pathPrefix": "/sizes"
+            },
+            {
+              "scheme": "https",
+              "host": "zillions.ink",
               "pathPrefix": "/q"
             },
             {

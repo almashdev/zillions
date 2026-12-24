@@ -4,6 +4,7 @@ import { cad } from "@/features/orders/OrderSummary";
 import { NotMember } from "@/features/shop/NotMember";
 import { call } from "@/server/db";
 import { currentShop } from "@/server/fulfilment";
+import { longDay } from "@/lib/clock";
 
 export const metadata = { title: "Statements" };
 export const dynamic = "force-dynamic";
@@ -18,7 +19,7 @@ export default async function ShopStatements() {
       <PageHead title="Statements" purpose="A statement for each month arrives on the 2nd of the next month, by email and here." />
       <ul className="flex flex-col gap-3 font-body" data-testid="statements">
         {rows.length === 0 && <li>No statements yet. The first one comes after your first month of jobs.</li>}
-        {rows.map((s) => <li key={s.id}><Link href={`/shop/statements/${s.id}`} className="block bg-white border border-brand-grey-dark p-4 hover:border-brand-red"><strong>{s.period_start.slice(0, 7)}</strong>: earned {cad(s.earned_cents)}, charges {cad(s.charges_cents)}, paid {cad(s.paid_cents)}</Link></li>)}
+        {rows.map((s) => <li key={s.id}><Link href={`/shop/statements/${s.id}`} className="block bg-white border border-brand-grey-dark p-4 hover:border-brand-red"><strong>{longDay(s.period_start).replace(/ \d+,/, "")}</strong>: earned {cad(s.earned_cents)}, charges {cad(s.charges_cents)}, paid {cad(s.paid_cents)}</Link></li>)}
       </ul>
     </>
   );

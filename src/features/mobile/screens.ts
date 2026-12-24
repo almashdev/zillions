@@ -14,7 +14,7 @@ export type Block =
 export interface ScreenDoc { path: string; title: string; description: string | null; blocks: Block[] }
 
 /** Paths that need a sign-in or act on something private; the page reader refuses them (they have their own native screens). */
-export const PRIVATE_PREFIXES = ['/account', '/staff', '/admin', '/shop', '/investor', '/api', '/internal', '/sso', '/order', '/po', '/sign', '/q', '/partner', '/review', '/notifications', '/checkout', '/cart', '/unsubscribe', '/staff-restore'] as const;
+export const PRIVATE_PREFIXES = ['/account', '/staff', '/admin', '/shop', '/investor', '/api', '/internal', '/sso', '/order', '/po', '/sign', '/q', '/sizes', '/partner', '/review', '/notifications', '/checkout', '/cart', '/unsubscribe', '/staff-restore'] as const;
 const PATH = /^\/[A-Za-z0-9._~\-\/]{0,200}$/;
 export function readablePath(p: string): string | null {
   if (!PATH.test(p) || p.includes('..') || p.includes('//')) return null;

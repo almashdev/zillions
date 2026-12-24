@@ -7,6 +7,7 @@ import { redirect } from "next/navigation";
 import { StorefrontLayout } from "@/features/layout/StorefrontLayout";
 import { cad, day, STATUS_LABEL } from "@/features/orders/OrderSummary";
 import { call } from "@/server/db";
+import type { SavedCart } from "@/server/carts";
 import { currentCustomer } from "@/server/session";
 import { privateMeta } from "@/lib/pages";
 import type { Order } from "@/types/database";
@@ -16,7 +17,7 @@ export function generateMetadata(): Promise<Metadata> { return forStore(privateM
 export default async function AccountOrders() {
   const me = await currentCustomer();
   if (!me) redirect("/account/login?next=/account/orders");
-  const [orders, notices] = await Promise.all([call<Order[]>("customer_orders", me.id, null), call<{ unread: number }>("customer_notices", me.id, 1)]);
+  const [orders, notices, carts] = await Promise.all([call<Order[]>("customer_orders", me.id, null), call<{ unread: number }>("customer_notices", me.id, 1), call<SavedCart[]>("customer_saved_carts", me.id)]);
   return (
     <StorefrontLayout>
       <div className="max-w-4xl mx-auto px-4 sm:px-6 lg:px-8 py-10">
@@ -39,6 +40,11 @@ export default async function AccountOrders() {
               </li>
             ))}
           </ul>
+        )}
+        {carts.length > 0 && (
+          <section aria-labelledby="carts-h" className="mt-10"><h2 id="carts-h" className="font-display text-3xl tracking-widest mb-3">Saved carts</h2>
+            <ul className="flex flex-col gap-3">{carts.map((c) => <li key={c.token}><Link href={`/cart/shared/${c.token}`} className="flex flex-wrap items-center justify-between gap-3 border border-brand-grey-dark p-4 hover:border-brand-red font-body text-sm">
+              <span className="min-w-0"><span className="font-semibold">{c.pieces} pieces</span>, {c.first}{c.lines > 1 ? ` and ${c.lines - 1} more` : ""}</span><span className="text-brand-black/70">{day(c.created_at)}</span><span>{c.status === "approved" ? `Approved by ${c.decided_by}` : c.status === "changes" ? `${c.decided_by} asked for a change` : "Waiting for an answer"}</span></Link></li>)}</ul></section>
         )}
         <nav aria-label="Your account" className="mt-10 flex flex-wrap gap-x-5 gap-y-2 font-body text-sm">
           {([["/account/profile", "Profile"], ["/account/rewards", "Rewards"], ["/account/notifications", "Notifications"], ["/account/guide", "Guide"], ["/how-it-works", "How ordering works"]] as const).map(([h, l]) => <Link key={h} href={h} className="underline hover:text-brand-red py-2">{l}</Link>)}

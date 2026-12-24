@@ -4,6 +4,7 @@ import { TermsPopup, type TermsPending } from "@/features/r48/Popups";
 import type { Metadata } from "next";
 import { notFound } from "next/navigation";
 import { StorefrontLayout } from "@/features/layout/StorefrontLayout";
+import { ShareLink } from "@/features/ui/CopyLine";
 import { cad } from "@/features/orders/OrderSummary";
 import { privateMeta } from "@/lib/pages";
 import { partnerPortal } from "@/server/partners";
@@ -27,7 +28,7 @@ export default async function PartnerPage({ params }: { params: Promise<{ token:
         <p className="label-red mb-2">Zillions partner</p>
         <h1 className="font-display text-5xl tracking-widest mb-4">{p.name}</h1>
         <p className="mb-6">Share your link. Every order placed within {p.cookie_days} days of a click on it earns you {p.commission_pct}% of the order before tax and shipping, approved {p.approve_days} days after delivery.</p>
-        <p className="bg-white border border-brand-grey-dark p-4 mb-8 break-all"><strong>Your link:</strong> {link}</p>
+        <div className="bg-white border border-brand-grey-dark p-4 mb-8"><ShareLink url={link} title="Custom printing by Zillions" label="Your link" /></div>
         <dl className="grid grid-cols-2 sm:grid-cols-4 gap-3 mb-8">
           {[["Clicks", String(p.clicks)], ["Waiting", cad(p.pending_cents)], ["Approved", cad(p.approved_cents)], ["Paid to you", cad(p.paid_cents)]].map(([k, v]) => (
             <div key={k} className="bg-white border border-brand-grey-dark p-4"><dt className="text-sm">{k}</dt><dd className="text-2xl font-semibold">{v}</dd></div>

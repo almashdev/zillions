@@ -3,7 +3,9 @@
 import { AppleRelayNote } from "@almash/kit/forms/relay-note"
 import Link from "next/link";
 import { useEffect, useState } from "react";
-import { useCartStore } from "@/lib/cart/cartStore";
+import { useCartItems, useCartReady } from "@/lib/cart/cartStore";
+import { ORDERED_KEY } from "@/lib/cart/ordered";
+import { sizeText } from "@/lib/sizes";
 import { Problems, type LeadResult } from "@/features/forms/lead";
 import { botToken } from "@/features/forms/bot-check";
 
@@ -13,11 +15,11 @@ const field = "w-full h-11 px-3 border border-brand-grey-dark font-body text-bas
 const DRAFT_KEY = "zillions-checkout";
 const EMPTY = { name: "", email: "", phone: "", line1: "", line2: "", city: "", province: "ON", postal_code: "", notes: "", promoCode: "" };
 
-/** Contact and shipping details, then the hosted payment page. Every price here comes from the server: the cart is
+/** Contact and shipping details, then the way to pay (the card page, or the e-Transfer steps while cards are off). Every price here comes from the server: the cart is
  *  priced again by the pricing engine, shipping and tax are added for the chosen province. What is typed is kept in the
  *  browser, so a refusal or a reload loses nothing. */
-export function CheckoutForm({ provinces, cards }: { provinces: Array<{ code: string; name: string }>; cards: boolean }) {
-  const items = useCartStore((s) => s.items);
+export function CheckoutForm({ provinces, eTransfer }: { provinces: Array<{ code: string; name: string }>; eTransfer: boolean }) {
+  const items = useCartItems(), cartReady = useCartReady();
   const [f, setF] = useState(EMPTY);
   const [totals, setTotals] = useState<Totals | null>(null);
   const [promoNote, setPromoNote] = useState<string | null>(null);
@@ -56,15 +58,18 @@ export function CheckoutForm({ provinces, cards }: { provinces: Array<{ code: st
       const res = await fetch("/api/checkout", { method: "POST", headers: { "Content-Type": "application/json" },
         body: JSON.stringify({ items, turnstile: await botToken("checkout"), name: f.name, email: f.email, phone: f.phone, notes: f.notes, promoCode: f.promoCode,
           address: { line1: f.line1, line2: f.line2, city: f.city, province: f.province, postal_code: f.postal_code } }) });
-      const d = (await res.json()) as LeadResult & { payUrl?: string };
-      if (res.ok && d.payUrl) { window.location.assign(d.payUrl); return; }
-      setResult({ ...d, ok: false, message: d.message ?? "We could not start the payment. Try again in a minute." });
+      const d = (await res.json()) as LeadResult & { payUrl?: string; token?: string };
+      if (res.ok && d.payUrl) {
+        try { localStorage.setItem(ORDERED_KEY, JSON.stringify({ token: d.token, ids: items.map((i) => i.id) })); } catch { /* storage is full or off */ }
+        window.location.assign(d.payUrl); return; }
+      setResult({ ...d, ok: false, message: d.message ?? "We could not place your order. Try again in a minute." });
     } catch {
       setResult({ ok: false, message: "You seem to be offline. Check your connection and try again." });
     }
     setBusy(false);
   }
 
+  if (!cartReady) return <p className="font-body py-16 text-center" role="status">Opening your cart</p>;
   if (ready && items.length === 0) {
     return (
       <div className="text-center py-16">
@@ -98,7 +103,7 @@ export function CheckoutForm({ provinces, cards }: { provinces: Array<{ code: st
       <aside className="bg-brand-grey p-6 h-fit flex flex-col gap-3">
         <h2 className="text-2xl">Order summary</h2>
         <ul className="font-body text-sm divide-y divide-brand-grey-dark">
-          {items.map((it) => <li key={it.id} className="py-2">{it.quantity} x {it.productName}</li>)}
+          {items.map((it) => <li key={it.id} className="py-2 flex justify-between gap-3"><span className="min-w-0"><span className="block">{it.quantity} x {it.productName}</span><span className="block text-brand-black/70">{[it.color, sizeText(it.sizeBreakdown)].filter(Boolean).join(", ")}</span></span></li>)}
         </ul>
         <label className="block"><span className="block label-red mb-1.5">Discount code</span><input className={field} name="promo" value={f.promoCode} onChange={set("promoCode")} maxLength={20} autoCapitalize="characters" /></label>
         {promoNote && <p className="font-body text-sm" role="status">{promoNote}</p>}
@@ -111,9 +116,9 @@ export function CheckoutForm({ provinces, cards }: { provinces: Array<{ code: st
         </dl>
         <Problems result={result} />
         <button data-bm="primary" type="submit" disabled={busy || !totals} title={busy ? 'One moment: this is still working.' : !totals ? 'One moment: the totals are loading.' : undefined} className="h-12 bg-brand-red text-white font-subheading font-semibold uppercase tracking-widest text-sm hover:bg-brand-red-dark disabled:opacity-60">
-          {busy ? "Opening the payment page" : "Continue to payment"}
+          {busy ? (eTransfer ? "Placing your order" : "Opening the payment page") : eTransfer ? "Place my order" : "Continue to payment"}
         </button>
-        <p className="font-body text-xs text-brand-black/70">{cards ? "You pay on a secure page run by our payment provider. We never see your card number." : "You pay by Interac e-Transfer. The next page shows where to send it."}</p>
+        <p className="font-body text-sm text-brand-black/70">{eTransfer ? "You pay by Interac e-Transfer. The next page shows how, and we email you the steps." : "You pay in a secure form run by our payment provider. We never see your card number."}</p>
       </aside>
     </form>
   );

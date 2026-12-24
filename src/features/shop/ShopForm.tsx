@@ -42,14 +42,14 @@ export function ShopForm({ action, v, admin = false, isNew = false }: { action: 
         <label>Postal code<input name="postal_code" defaultValue={a.postal_code ?? ""} autoComplete="postal-code" className={input} /></label>
       </fieldset>
       <fieldset><legend className="font-semibold mb-2">Methods and your price per piece to Zillions (blanks are supplied)</legend>
-        <div role="region" aria-label="Rates" tabIndex={0} className="overflow-x-auto"><table className="w-full"><caption className="sr-only">Rates by method</caption>
-          <thead><tr className="text-left"><th scope="col" className="py-1">Method</th><th scope="col">Per piece ($)</th><th scope="col">Each extra location ($)</th><th scope="col">Setup per job ($)</th></tr></thead>
+        <div role="region" aria-label="Rates" tabIndex={0} className="overflow-x-auto -mx-1 px-1"><table className="w-full"><caption className="sr-only">Rates by method</caption>
+          <thead><tr className="text-left"><th scope="col" className="py-1">Method</th><th scope="col" className="pr-1">Per piece ($)</th><th scope="col" className="pr-1">Each extra location ($)</th><th scope="col" className="pr-1">Setup per job ($)</th></tr></thead>
           <tbody>{Object.entries(METHOD).map(([m, label]) => (
             <tr key={m} className="border-t border-brand-grey-dark">
-              <th scope="row" className="py-2 text-left font-normal"><label className="flex items-center gap-2"><input type="checkbox" name={`cap_${m}`} defaultChecked={v.capabilities?.includes(m)} className="h-5 w-5" />{label}</label></th>
-              <td><input name={`rate_${m}`} inputMode="decimal" aria-label={`${label} per piece`} defaultValue={dollars(rate(m)?.unit_cents)} className={`${input} max-w-28`} /></td>
-              <td><input name={`extra_${m}`} inputMode="decimal" aria-label={`${label} each extra location`} defaultValue={dollars(rate(m)?.extra_location_cents)} className={`${input} max-w-28`} /></td>
-              <td><input name={`setup_${m}`} inputMode="decimal" aria-label={`${label} setup per job`} defaultValue={dollars(rate(m)?.setup_cents)} className={`${input} max-w-28`} /></td>
+              <th scope="row" className="py-2 text-left font-normal"><label className="flex items-center gap-2 whitespace-nowrap"><input type="checkbox" name={`cap_${m}`} defaultChecked={v.capabilities?.includes(m)} className="h-5 w-5" />{label}</label></th>
+              <td><input name={`rate_${m}`} inputMode="decimal" aria-label={`${label} per piece`} defaultValue={dollars(rate(m)?.unit_cents)} className={`${input} max-w-28 max-sm:px-2 max-sm:min-w-16`} /></td>
+              <td><input name={`extra_${m}`} inputMode="decimal" aria-label={`${label} each extra location`} defaultValue={dollars(rate(m)?.extra_location_cents)} className={`${input} max-w-28 max-sm:px-2 max-sm:min-w-16`} /></td>
+              <td><input name={`setup_${m}`} inputMode="decimal" aria-label={`${label} setup per job`} defaultValue={dollars(rate(m)?.setup_cents)} className={`${input} max-w-28 max-sm:px-2 max-sm:min-w-16`} /></td>
             </tr>))}</tbody></table></div>
       </fieldset>
       <fieldset className="grid sm:grid-cols-3 gap-3"><legend className="font-semibold mb-2">Capacity and area</legend>

@@ -1,15 +1,19 @@
 import type { Order } from "@/types/database";
 import { longDay } from "@/lib/clock";
+import { sizeText } from "@/lib/sizes";
+import { trackingLink } from "@/lib/tracking";
 
 export const cad = (cents: number) => new Intl.NumberFormat("en-CA", { style: "currency", currency: "CAD" }).format(cents / 100);
 export const STATUS_LABEL: Record<string, string> = { new: "Waiting for payment", paid: "Paid", in_production: "In production", shipped: "Shipped", delivered: "Delivered", cancelled: "Cancelled", refunded: "Refunded" };
 // the same words on the server and in the browser (the reference platform's Release 46)
 export const day = (iso: string | null) => (iso ? longDay(iso) : "");
+
 const STEPS = ["paid", "in_production", "shipped", "delivered"] as const;
 
-/** The order as the customer and staff both read it: status steps, lines, totals, where it ships. */
-export function OrderSummary({ order }: { order: Order }) {
-  const at = STEPS.indexOf(order.status as (typeof STEPS)[number]);
+/** The order as the customer and staff both read it: status steps (staff; the customer has the timeline), lines, totals, where it ships. */
+export function OrderSummary({ order, steps = true }: { order: Order; steps?: boolean }) {
+  const at = steps ? STEPS.indexOf(order.status as (typeof STEPS)[number]) : -1;
+  const track = trackingLink(order.tracking);
   return (
     <div className="flex flex-col gap-6">
       {at >= 0 && (
@@ -27,8 +31,8 @@ export function OrderSummary({ order }: { order: Order }) {
             {order.items.map((i) => (
               <tr key={i.id} className="border-t border-brand-grey-dark align-top">
                 <td className="p-3"><span className="font-semibold">{i.product_name}</span><br />
-                  <span className="text-brand-black/70">{i.color}, {i.print_method.replace("_", " ")}, {i.locations.map((l) => l.replace("_", " ")).join(", ")}<br />
-                    {Object.entries(i.sizes).map(([s, n]) => `${s} x ${n}`).join(", ")}</span></td>
+                  <span className="text-brand-black/70">{[i.color, i.print_method.replace("_", " "), i.locations.map((l) => l.replaceAll("_", " ")).join(", ")].filter(Boolean).join(", ")}<br />
+                    {sizeText(i.sizes)}</span></td>
                 <td className="p-3 text-right">{i.quantity}</td>
                 <td className="p-3 text-right">{cad(i.line_total_cents)}</td>
               </tr>
@@ -48,7 +52,8 @@ export function OrderSummary({ order }: { order: Order }) {
         <div><h2 className="text-xl mb-1">Ships to</h2>
           <p>{order.customer_name}<br />{order.shipping_address.line1}{order.shipping_address.line2 ? `, ${order.shipping_address.line2}` : ""}<br />{order.shipping_address.city}, {order.shipping_address.province} {order.shipping_address.postal_code}</p></div>
         <div><h2 className="text-xl mb-1">Delivery</h2>
-          <p>{order.expected_to ? `Expected ${day(order.expected_from)} to ${day(order.expected_to)}` : "We will email you the delivery date."}{order.tracking ? <><br />Tracking: {order.tracking}</> : null}</p></div>
+          <p>{order.status === "delivered" ? "Delivered." : order.status === "cancelled" || order.status === "refunded" ? "Nothing is on its way." : order.expected_to && order.status !== "new" ? `Expected ${day(order.expected_from)} to ${day(order.expected_to)}` : order.status === "new" ? "The dates are set once the order is paid." : "We will email you the delivery date."}
+            {order.tracking && <><br />Tracking: {track ? <a href={track.url} target="_blank" rel="noopener" className="underline hover:text-brand-red break-all">{order.tracking} ({track.carrier})</a> : <span className="break-all">{order.tracking}</span>}</>}</p></div>
       </div>
     </div>
   );

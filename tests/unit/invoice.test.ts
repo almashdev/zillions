@@ -22,7 +22,7 @@ describe("customer invoice", () => {
   test("an amount owing shows how to pay it", () => {
     const b = invoiceBody({ ...base, paid_cents: 20000, balance_cents: 26330, tax_number: "123456789 RT0001" });
     expect(b).toContain("Balance owing: $263.30");
-    expect(b).toContain(`Pay from your order page: https://zillions.example.test/order/${"a".repeat(48)}`);
+    expect(b).toContain(`See how to pay on your order page: https://zillions.example.test/order/${"a".repeat(48)}`);
     expect(b).toContain("Interac e-Transfer to hello@zillions.example.test with Z-10001");
     expect(b).toContain("GST/HST number: 123456789 RT0001");
   });

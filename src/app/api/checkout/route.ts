@@ -21,6 +21,6 @@ export async function POST(req: Request) {
     const r = await startCheckout(b.items, { ...buyer, tenantId: tenant?.id, markupPct: store?.markup_pct ?? 0, storeName: store?.name }, store ? store.origin : originOf(req));
     if (!store) await creditPartner(r.order.id);
     await call('track_event', { visitor: await callerKey(), kind: 'checkout', path: '/checkout' }).catch(() => {});
-    return json({ ok: true, payUrl: r.payUrl, number: r.order.number });
+    return json({ ok: true, payUrl: r.payUrl, number: r.order.number, token: r.order.token });
   } catch (e) { return e instanceof CartProblem ? refuse(e.message) : dbRefusal(e); }
 }

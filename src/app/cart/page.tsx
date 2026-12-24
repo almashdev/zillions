@@ -2,18 +2,24 @@
 
 import Link from "next/link";
 import Image from "next/image";
-import { useCartStore } from "@/lib/cart/cartStore";
+import { useCartItems, useCartReady, useCartStore } from "@/lib/cart/cartStore";
 import { StorefrontLayout } from "@/features/layout/StorefrontLayout";
+import { LineTools } from "@/features/cart/LineTools";
+import { ShareCart } from "@/features/cart/ShareCart";
+import { useCartPrices } from "@/features/cart/use-cart-prices";
+import { bySize } from "@/lib/sizes";
 import { calculateShipping, getShippingStatus } from "@/lib/pricing/engine";
 import { useCurrency } from "@/lib/currency/context";
 import { Trash2, ArrowRight, Truck } from "lucide-react";
 
 export default function CartPage() {
-  const { items, removeItem, subtotal } = useCartStore();
+  const items = useCartItems(), ready = useCartReady(), removeItem = useCartStore((s) => s.removeItem);
+  const { totals, offered, problem } = useCartPrices();
   const { formatPrice } = useCurrency();
-  const sub = subtotal();
+  // the server's own subtotal and shipping once it answered; the browser's until then
+  const sub = totals ? totals.subtotal_cents / 100 : items.reduce((n, i) => n + i.lineTotal, 0);
   const shippingStatus = getShippingStatus(sub);
-  const shipping = calculateShipping(sub);
+  const shipping = totals ? totals.shipping_cents / 100 : calculateShipping(sub);
   const total = sub + shipping;
 
   return (
@@ -24,7 +30,7 @@ export default function CartPage() {
           <h1 className="font-display text-5xl tracking-widest">Cart</h1>
         </div>
 
-        {items.length === 0 ? (
+        {!ready ? <p className="font-body py-20 text-center" role="status">Opening your cart</p> : items.length === 0 ? (
           <div className="text-center py-20">
             <p className="font-subheading text-xl uppercase tracking-wide text-brand-black/60 mb-6">
               Your cart is empty
@@ -43,7 +49,7 @@ export default function CartPage() {
               {items.map((item) => (
                 <div
                   key={item.id}
-                  className="flex gap-4 border border-brand-grey-dark p-4"
+                  className="flex flex-wrap gap-x-4 border border-brand-grey-dark p-4"
                 >
                   {/* Mockup */}
                   <div className="w-24 h-24 bg-brand-grey flex-shrink-0 flex items-center justify-center">
@@ -73,8 +79,8 @@ export default function CartPage() {
                     <p className="font-body text-xs text-brand-black/60 mt-0.5">
                       {item.color} •{" "}
                       {item.printMethod.replace("_", " ").toUpperCase()} •{" "}
-                      {item.locations.map((l) => l.replace("_", " ")).join(", ")}
-                      {item.specs.color_count && ` • ${item.specs.color_count} colors`}
+                      {item.locations.map((l) => l.replaceAll("_", " ")).join(", ")}
+                      {item.specs.color_count && ` • ${item.specs.color_count} ${item.specs.color_count === 1 ? "colour" : "colours"}`}
                       {item.specs.stitch_count && ` • ${(item.specs.stitch_count / 1000).toFixed(0)}k stitches`}
                     </p>
                     {/* Size breakdown */}
@@ -82,6 +88,7 @@ export default function CartPage() {
                       <div className="flex flex-wrap gap-1.5 mt-1.5">
                         {Object.entries(item.sizeBreakdown)
                           .filter(([, qty]) => qty > 0)
+                          .sort(([a], [b]) => bySize(a, b))
                           .map(([size, qty]) => (
                             <span key={size} className="px-2 py-0.5 bg-brand-grey border border-brand-grey-dark font-subheading text-xs font-semibold uppercase tracking-wide">
                               {size}: {qty}
@@ -91,14 +98,14 @@ export default function CartPage() {
                     )}
 
                     {/* Total qty + remove */}
-                    <div className="flex items-center gap-3 mt-3">
+                    <div className="flex items-center gap-3 mt-2">
                       <span className="font-subheading text-xs font-semibold uppercase tracking-wide text-brand-black/60">
                         {item.quantity} pcs total
                       </span>
                       <button
                         onClick={() => removeItem(item.id)}
-                        className="p-1.5 text-brand-black/60 hover:text-brand-red transition-colors"
-                        aria-label="Remove item"
+                        className="h-11 w-11 grid place-items-center text-brand-black/60 hover:text-brand-red transition-colors"
+                        aria-label={`Remove ${item.productName}`}
                       >
                         <Trash2 className="w-4 h-4" />
                       </button>
@@ -119,8 +126,10 @@ export default function CartPage() {
                       {formatPrice(item.unitPrice)}/pc
                     </p>
                   </div>
+                  <div className="basis-full"><LineTools item={item} offered={offered[item.id] ?? []} /></div>
                 </div>
               ))}
+              <ShareCart />
             </div>
 
             {/* Order summary */}
@@ -150,6 +159,8 @@ export default function CartPage() {
                     </span>
                   </div>
                 </div>
+
+                {problem && <p role="alert" className="mt-4 font-body text-sm text-brand-red">{problem}</p>}
 
                 {/* Free shipping bar */}
                 {!shippingStatus.isFreeShipping && (

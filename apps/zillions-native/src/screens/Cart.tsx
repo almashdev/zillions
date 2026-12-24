@@ -2,6 +2,7 @@ import { Image, Text, View } from 'react-native';
 import { toLines } from '../cart';
 import { cad, cart, shop, siteFile, useCartItems, useLoad } from '../shop-session';
 import { useGo } from '../nav';
+import { LineTools, ShareCart } from './CartTools';
 import { Bar, Line } from '../shop-ui';
 import { Badge, Button, Card, Empty, Enter, H1, Note, P, Screen, Skeleton, useTheme } from '../ui';
 import { radius, space, type } from '../theme';
@@ -51,11 +52,13 @@ export function Cart() {
                   <Line label={`${i.quantity} pcs total`} value={cad(line)} strong />
                   {setup > 0 ? <P quiet>incl. {cad(setup)} setup</P> : null}
                   <P quiet>{cad(unit)}/pc</P>
+                  <LineTools item={i} offered={s?.offered?.[n] ?? []} />
                   <Button kind="quiet" title={`Remove ${i.productName}`} onPress={() => cart.remove(i.id)} />
                 </Card>
               </Enter>
             );
           })}
+          <ShareCart items={items} />
           <Card>
             <H1>Order Summary</H1>
             {sum.busy && !s ? <Skeleton rows={3} /> : (

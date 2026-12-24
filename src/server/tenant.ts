@@ -2,6 +2,7 @@ import 'server-only';
 import { headers } from 'next/headers';
 import { call, cached } from './db';
 import { env } from './env';
+import { originOf } from './http';
 import { isRootHost } from '@/lib/hosts';
 import type { StoreBrand } from '../../emails/theme';
 import type { TenantContext } from '@/types/database';
@@ -50,4 +51,11 @@ export function storeOrigin(t: Pick<TenantRow, 'is_zillions' | 'custom_domain' |
 export function storeBrandOf(t: TenantContext | null): StoreBrand | null {
   if (!t || t.is_platform) return null;
   return { name: t.name, primary: t.brand_colors.primary, secondary: t.brand_colors.secondary, logo_url: t.logo_url, support_email: t.contact_email, origin: t.origin };
+}
+
+/** The address links of this request go back to: a store's own host, else the site (originOf). A store customer who signs
+ *  in, signs out or pays stays on the store, where the session cookie is. */
+export async function siteOrigin(req: Request): Promise<string> {
+  const t = await currentTenant();
+  return t && !t.is_platform && env.isProduction ? t.origin : originOf(req);
 }

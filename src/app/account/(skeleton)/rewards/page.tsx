@@ -7,6 +7,7 @@ import { ActionForm } from "@/features/investors/ActionForm";
 import { call } from "@/server/db";
 import { requireCustomer } from "@/server/session";
 import { privateMeta } from "@/lib/pages";
+import { longDay } from "@/lib/clock";
 import { rewardsBirthday, rewardsCancel, rewardsRedeem } from "@/server/rewards-actions";
 import { redeemKit } from "@/server/r48-actions";
 import { SelfForm } from "@/features/r48/SelfForm";
@@ -43,7 +44,7 @@ export default async function AccountRewards() {
 
         <section className="mb-8"><h2 className="font-subheading font-semibold uppercase tracking-wide mb-3">Use your points</h2>
           <p className="font-body text-sm mb-3">{r.rules.min_redeem} points or more, in hundreds. 100 points take {cad(r.rules.cents_per_100)} off an order. The code is yours for {r.rules.code_days} days; enter it at checkout.</p>
-          <ActionForm run={rewardsRedeem} label="Make a code"><label>Points<br /><input name="points" inputMode="numeric" required defaultValue={Math.floor(r.balance / 100) * 100 || r.rules.min_redeem} className={`${input} w-32`} /></label></ActionForm>
+          {r.balance < r.rules.min_redeem ? <p className="font-body text-sm" role="status">You have {r.balance.toLocaleString("en-CA")}. {(r.rules.min_redeem - r.balance).toLocaleString("en-CA")} to go.</p> : <ActionForm run={rewardsRedeem} label="Make a code"><label>Points<br /><input name="points" inputMode="numeric" required defaultValue={Math.floor(r.balance / 100) * 100} className={`${input} w-32`} /></label></ActionForm>}
           {open.length > 0 && <ul className="mt-4 flex flex-col gap-2 font-body text-sm">{open.map((c) => <li key={c.code} className="flex flex-wrap items-center gap-3"><strong>{c.code}</strong> {cad(c.value_cents)} off, until {day(c.expires_at)}
             <ActionForm run={rewardsCancel} label="Give it back" tone="plain"><input type="hidden" name="code" value={c.code} /></ActionForm></li>)}</ul>}
         </section>
@@ -71,7 +72,7 @@ export default async function AccountRewards() {
         </section>
 
         <section className="mb-8"><h2 className="font-subheading font-semibold uppercase tracking-wide mb-3">Your birthday</h2>
-          {r.birthday ? <p className="font-body text-sm">On file: {r.birthday.slice(5)}. You get birthday points on the day{r.ladder.some((t) => t.occasion_pct > 0) ? `, and Platinum and Black get a discount on orders within ${r.rules.birthday_window_days} days of it` : ""}.</p>
+          {r.birthday ? <p className="font-body text-sm">On file: {longDay(r.birthday).replace(/,.*$/, "")}. You get birthday points on the day{r.ladder.some((t) => t.occasion_pct > 0) ? `, and Platinum and Black get a discount on orders within ${r.rules.birthday_window_days} days of it` : ""}.</p>
             : <ActionForm run={rewardsBirthday} label="Save my birthday"><label>Date of birth<br /><input type="date" name="birthday" required className={input} /></label></ActionForm>}
         </section>
 

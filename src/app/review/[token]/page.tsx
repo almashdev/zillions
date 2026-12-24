@@ -35,7 +35,7 @@ export default async function ReviewPage({ params }: { params: Promise<{ token: 
               <legend className="font-subheading font-semibold uppercase tracking-wide mb-2">Your rating</legend>
               <div className="flex flex-wrap gap-4">
                 {[1, 2, 3, 4, 5].map((n) => (
-                  <label key={n} className="flex items-center gap-2 min-h-11"><input type="radio" name="rating" value={n} required className="h-5 w-5" />{n} {n === 1 ? "star" : "stars"}</label>
+                  <label key={n} className="flex items-center gap-2 min-h-11 cursor-pointer"><input type="radio" name="rating" value={n} required className="h-5 w-5" /><span aria-hidden="true" className="text-brand-red tracking-tight">{"★".repeat(n)}</span><span className="sr-only">{n} {n === 1 ? "star" : "stars"}</span></label>
                 ))}
               </div>
             </fieldset>

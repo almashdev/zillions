@@ -1,0 +1,36 @@
+import { OrderSummary, STATUS_LABEL } from "./OrderSummary";
+import { OrderTimeline } from "./OrderTimeline";
+import { ArtworkList } from "./ArtworkList";
+import { LiveOrder } from "./LiveOrder";
+import { OrderAgain } from "./OrderAgain";
+import { OrderProofs } from "@/features/proofs/OrderProofs";
+import { orderLine, type Progress } from "@/lib/order-steps";
+import { call } from "@/server/db";
+import type { Order } from "@/types/database";
+import Link from "next/link";
+
+/** The order a buyer follows, the same on the emailed link and in the account: what is true now, the way to pay while it is
+ *  unpaid, the timeline, the artwork we need, the proofs, then the items. */
+export async function OrderView({ order, token, eTransfer = false, pay }: { order: Order; token: string; eTransfer?: boolean; pay?: (p: Progress) => React.ReactNode }) {
+  const progress = await call<Progress>("order_progress", token);
+  const open = !["delivered", "cancelled", "refunded"].includes(order.status);
+  return (
+    <>
+      {open && <LiveOrder />}
+      <p className="label-red mb-2">{STATUS_LABEL[order.status]}</p>
+      <h1 className="font-display text-4xl sm:text-5xl tracking-widest mb-2">Order {order.number}</h1>
+      <p className="font-body text-brand-black/70 mb-8" role="status">{orderLine(progress, eTransfer)}</p>
+      {pay?.(progress)}
+      <OrderTimeline progress={progress} order={order} />
+      {progress.proof?.status === "sent" && <div className="mb-10"><OrderProofs token={token} /></div>}
+      <ArtworkList token={token} items={order.items} open={progress.artwork_open} />
+      <OrderSummary order={order} steps={false} />
+      <div className="mt-6 flex flex-wrap items-center gap-x-5 gap-y-3 font-body text-sm">
+        {order.status !== "new" && order.items.some((i) => i.product_id) && <OrderAgain token={token} />}
+        {order.status === "delivered" && !progress.reviewed && <Link href={`/review/${token}`} className="inline-flex items-center h-11 px-5 border border-brand-black font-subheading font-semibold uppercase tracking-widest text-xs hover:border-brand-red hover:text-brand-red">Leave a review</Link>}
+        {order.status !== "cancelled" && order.status !== "new" && <a href={`/order/${token}/invoice`} download data-guide="account-invoice" className="py-3 underline hover:text-brand-red">Download your invoice (PDF)</a>}
+      </div>
+      {progress.proof?.status !== "sent" && <OrderProofs token={token} />}
+    </>
+  );
+}

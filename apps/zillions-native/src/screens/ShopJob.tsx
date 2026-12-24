@@ -4,7 +4,7 @@ import { money } from '../api';
 import type { ShopJob as Job } from '../portal-api';
 import { openFile, portal, takePhoto } from '../portal-session';
 import { useGo } from '../nav';
-import { JOB_ISSUE, JOB_STATUS, METHOD, PO_STATUS, SHOP_NEXT } from '../portal-labels';
+import { JOB_ISSUE, SHOP_JOB_STATUS, METHOD, PO_STATUS, SHOP_NEXT, canPrint, isSourcing, shopIssue } from '../portal-labels';
 import { AuthImage, Loaded, longDay, Msg, Pick, Pull, Toggle, useAct, useLoad } from '../portal-ui';
 import { Badge, Button, Card, Field, H1, H2, Note, P } from '../ui';
 import { space } from '../theme';
@@ -31,10 +31,10 @@ export function ShopJob({ id }: { id: string }) {
         {j ? (
           <>
             <Button kind="quiet" title="All jobs" onPress={() => go('/shop')} />
-            <P quiet>{JOB_STATUS[j.status] ?? j.status}{j.ready_to_print && !done ? ', ready to print' : ''}</P>
+            <P quiet>{SHOP_JOB_STATUS[j.status] ?? j.status}{canPrint(j) ? ', ready to print' : ''}</P>
             <H1>{j.reprint ? 'Reprint' : 'Job'} {j.number}</H1>
             <P>{j.item}</P>
-            {j.issue ? <Card><Note kind="warn">{JOB_ISSUE[j.issue] ?? 'Problem'}</Note><P>{j.issue_note} Our production team is on it.</P></Card> : null}
+            {j.issue && !isSourcing(j.issue) ? <Card><Note kind="warn">{shopIssue(j.issue)}</Note><P>{j.issue_note} Our production team is on it.</P></Card> : null}
             <Card>
               <H2>What to print</H2>
               <P>Product: {j.product_name}, {j.color}{'\n'}Method: {METHOD[j.print_method] ?? j.print_method}{'\n'}Locations: {j.locations.map((l) => l.replace(/_/g, ' ')).join(', ')}{'\n'}Sizes: {j.sizes.map((z) => `${z.size} ${z.qty}`).join(', ')}{'\n'}Pieces: {j.quantity}{'\n'}Print by: {j.print_due ?? ''}{'\n'}Ship by: {j.ship_due ?? ''}</P>
@@ -59,7 +59,7 @@ export function ShopJob({ id }: { id: string }) {
             </Card>
             {j.qc?.enabled && j.status !== 'cancelled' ? <QcCard job={j} upload={!['delivered', 'cancelled'].includes(j.status)} reload={load} /> : null}
             {t ? <Card><H2>Ship to</H2><P>{[t.name, t.line1, t.line2, t.city, t.province, t.postal_code].filter(Boolean).join(', ')}</P><P quiet>Plain packaging: no flyers, prices or other branding in the box.</P></Card> : null}
-            <Card><H2>History</H2>{(j.events ?? []).map((e, i) => <P key={i} quiet>{longDay(e.at)} {e.kind.replace(/[_:]/g, ' ')}{e.note ? `: ${e.note}` : ''}</P>)}</Card>
+            <Card><H2>History</H2>{(j.events ?? []).filter((e) => !(e.kind.startsWith('issue:') && isSourcing(e.kind.slice(6)))).map((e, i) => <P key={i} quiet>{longDay(e.at)} {e.kind.replace(/[_:]/g, ' ')}{e.note ? `: ${e.note}` : ''}</P>)}</Card>
             <Card>
               <H2>You are paid</H2>
               <H1>{money(j.payout_cents)}</H1>
@@ -110,7 +110,7 @@ function QcCard({ job, upload, reload }: { job: Job; upload: boolean; reload: ()
       <P quiet>Photos of every job keep reprints rare and settle questions fast. Add each one before the step it is for.</P>
       {qc.shots.map((s) => (
         <View key={s.code} style={{ gap: space.s }}>
-          <P>{cap(s.label)}, before {(JOB_STATUS[s.before] ?? s.before).toLowerCase()}. {s.photo_id ? '' : 'Not added yet.'}</P>
+          <P>{cap(s.label)}, before {(SHOP_JOB_STATUS[s.before] ?? s.before).toLowerCase()}. {s.photo_id ? '' : 'Not added yet.'}</P>
           {s.photo_id ? <><Button kind="quiet" title={shown === s.photo_id ? 'Hide the photo' : 'See the photo'} onPress={() => setShown(shown === s.photo_id ? null : s.photo_id)} />{shown === s.photo_id ? <AuthImage file={portal.qcPhoto(s.photo_id)} alt={`Quality check photo: ${s.label}`} /> : null}</> : null}
           {upload ? <Button kind="quiet" title={s.photo_id ? 'Replace photo' : 'Add photo'} busy={act.busy} onPress={() => add(s.code)} /> : null}
         </View>

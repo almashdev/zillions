@@ -32,6 +32,11 @@ function quoteRows(v: V): Array<[string, string]> {
   return rows;
 }
 const orderLink = (v: V, c: Ctx) => `${c.origin}/order/${s(v.order_token)}`;
+/** How to pay by Interac e-Transfer: the same facts as the order page. A partner store has no address of ours, so it says who to write to. */
+const etransferBlocks = (v: V): Block[] => s(v.etransfer_email)
+  ? [{ kind: 'table', rows: [['Amount', s(v.amount)], ['Send to', s(v.etransfer_email)], ['Message', s(v.order_number)]] },
+    p('1. Open your bank app and choose Interac e-Transfer. 2. Send the exact amount to the address above. 3. Put the order number in the message, so we match it to you. We email your receipt as soon as it arrives.')]
+  : [p(`Write to ${s(v.contact, 'us')} with order ${s(v.order_number)} and we will tell you how to pay. Nothing has been charged.`)];
 const leadLink = (v: V, c: Ctx) => `${c.origin}/staff/leads/${s(v.lead_id)}`;
 
 export const TEMPLATES: Record<string, Template> = {
@@ -63,8 +68,32 @@ export const TEMPLATES: Record<string, Template> = {
   customer_continue_order: {
     trigger: 'A checkout was started and left unpaid for an hour', category: 'transactional',
     build: (v, c) => ({ subject: `Your Zillions order ${s(v.order_number)} is waiting`, preheader: 'Your order is saved. Finish paying when you are ready.',
-      blocks: [h('Finish your order'), p(hi(v)), p(`You started order ${s(v.order_number)} and it is saved. Your order page shows the total and how to pay. If you sent an e-Transfer already, there is nothing to do: we record it when it arrives.`),
-        { kind: 'table', rows: orderRows(v) }, button('Pay for your order', orderLink(v, c)), note('Need a hand or a custom quote? Reply to this email.')] })
+      blocks: [h('Finish your order'), p(hi(v)), p(`You started order ${s(v.order_number)} and it is saved. Open it on any device to see how to pay.`),
+        { kind: 'table', rows: orderRows(v) }, button('Finish paying', orderLink(v, c)), note('Need a hand or a custom quote? Reply to this email.')] })
+  },
+  customer_etransfer_steps: {
+    trigger: 'An order is placed while cards are off: how to pay by Interac e-Transfer', category: 'transactional',
+    build: (v, c) => ({ subject: `How to pay for order ${s(v.order_number)}`, preheader: `Send ${s(v.amount)} by Interac e-Transfer. Your order starts when it arrives.`,
+      blocks: [h('One step left: pay'), p(hi(v)), p(`Order ${s(v.order_number)} is saved. It starts as soon as your payment of ${s(v.amount)} arrives.`), ...etransferBlocks(v),
+        button('Open your order', orderLink(v, c)), { kind: 'table', rows: orderRows(v) }, note('Your order page has buttons to copy each detail, and your invoice as a PDF.')] })
+  },
+  customer_etransfer_reminder: {
+    trigger: 'An e-Transfer order is still unpaid after the set days and the customer has not said it was sent', category: 'transactional',
+    build: (v, c) => ({ subject: `Order ${s(v.order_number)} is waiting for your e-Transfer`, preheader: `We have not seen ${s(v.amount)} yet. Here are the details again.`,
+      blocks: [h('Your order is waiting'), p(hi(v)), p(`We have not seen a payment for order ${s(v.order_number)} yet, so it has not started. Here is how to pay:`), ...etransferBlocks(v),
+        button('Open your order', orderLink(v, c)), note('Already sent it? Press I sent the e-Transfer on your order page and we will look for it. Changed your mind? You can cancel there too. Nothing was charged.')] })
+  },
+  customer_cart_approved: {
+    trigger: 'The person a cart was shared with approves it', category: 'transactional',
+    build: (v, c) => ({ subject: `${s(v.by, 'Your approver')} approved your cart`, preheader: 'Open the cart to place the order.',
+      blocks: [h('Your cart is approved'), p(hi(v)), p(`${s(v.by, 'The person you asked')} approved the cart you shared.`), ...(s(v.note) ? [p(`Their note: ${s(v.note)}`)] : []), button('Open the cart', `${c.origin}/cart/shared/${s(v.cart_token)}`),
+        note('Prices are worked out again when you open the cart.')] })
+  },
+  customer_cart_changes: {
+    trigger: 'The person a cart was shared with asks for a change', category: 'transactional',
+    build: (v, c) => ({ subject: `${s(v.by, 'Your approver')} asked for a change to your cart`, preheader: s(v.note),
+      blocks: [h('A change to your cart'), p(hi(v)), p(`${s(v.by, 'The person you asked')} looked at the cart you shared and asked for a change:`), p(s(v.note)), button('Open the cart', `${c.origin}/cart/shared/${s(v.cart_token)}`),
+        note('Put it in your cart, make the change and share a new link.')] })
   },
   customer_request_received: {
     trigger: 'A quote request, contact message, print shop application or partner application is sent', category: 'transactional',
@@ -81,7 +110,7 @@ export const TEMPLATES: Record<string, Template> = {
   },
   customer_payment_failed: {
     trigger: 'A payment fails', category: 'transactional',
-    build: (v, c) => ({ subject: `Payment for order ${s(v.order_number)} did not go through`, preheader: 'No money was taken. You can try again from your order page.',
+    build: (v, c) => ({ subject: `Payment for order ${s(v.order_number)} did not go through`, preheader: 'No money was taken. Your order is saved, so you can try again.',
       blocks: [h('Payment did not go through'), p(hi(v)), p(`Your payment for order ${s(v.order_number)} was not completed, so no money was taken.`),
         p('Your order is saved. You can try again with the same card or another one.'), button('Try again', orderLink(v, c)), note('If it keeps happening, reply to this email and we will help.')] })
   },
@@ -120,8 +149,8 @@ export const TEMPLATES: Record<string, Template> = {
   },
   customer_order_cancelled: {
     trigger: 'Staff cancel an order', category: 'transactional',
-    build: (v, c) => ({ subject: `Order ${s(v.order_number)} was cancelled`, preheader: 'What happens with a payment you made.',
-      blocks: [h('Your order was cancelled'), p(hi(v)), p(`Order ${s(v.order_number)} was cancelled. If you paid for it, the refund goes back the way you paid, and you get a separate email when it is sent.`),
+    build: (v, c) => ({ subject: `Order ${s(v.order_number)} was cancelled`, preheader: v.was_paid === false ? 'Nothing was charged.' : 'Your payment goes back the way you paid.',
+      blocks: [h('Your order was cancelled'), p(hi(v)), p(v.was_paid === false ? `Order ${s(v.order_number)} was cancelled. Nothing was charged for it.` : `Order ${s(v.order_number)} was cancelled. Your payment goes back the way you paid, and you get a separate email when the refund is sent.`),
         button('See your order', orderLink(v, c)), note('Did not expect this? Reply to this email and a person on the team will help.')] })
   },
   customer_order_refunded: {
@@ -413,9 +442,9 @@ export const TEMPLATES: Record<string, Template> = {
   },
   customer_claim_refund: {
     trigger: 'Staff approve a refund for a customer report', category: 'transactional',
-    build: (v, c) => ({ subject: `A refund for order ${s(v.order_number)}`, preheader: `${s(v.refund)} back to you.`,
+    build: (v, c) => ({ subject: `A refund for order ${s(v.order_number)}`, preheader: `${s(v.refund)} goes back the way you paid.`,
       blocks: [h('Your refund'), p(hi(v)), p(`${s(v.resolution, 'We are refunding part of your order.')} ${s(v.refund)} goes back the way you paid.`),
-        note('A card refund shows on your statement within 5 to 10 business days, depending on your bank.'), button('See your order', `${c.origin}/account/orders/${s(v.order_number)}`)] })
+        note('Refunds show on your statement within 5 to 10 business days, depending on your bank.'), button('See your order', `${c.origin}/account/orders/${s(v.order_number)}`)] })
   },
   customer_claim_declined: {
     trigger: 'Staff close a customer report without a reprint or refund', category: 'transactional',

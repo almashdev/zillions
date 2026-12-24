@@ -1,4 +1,4 @@
-import { CartProblem, quoteCart } from '@/server/checkout';
+import { CartProblem, checkoutProvider, quoteCart } from '@/server/checkout';
 import { allowed } from '@/server/session';
 import { currentTenant } from '@/server/tenant';
 import { body, dbRefusal, json, refuse, str, tooMany } from '@/server/http';
@@ -16,6 +16,7 @@ export async function POST(req: Request) {
     // a Zillions code is not for a print shop's own store (order_create refuses it too)
     if (store && str(b.promoCode, 20)) q.promo = { ok: false, message: 'That code cannot be used in this store.' };
     return json({ ok: true, totals: q.totals, promo: q.promo,
+      provider: checkoutProvider(), offered: q.cart.offered,
       lines: q.cart.items.map((i) => ({ product_id: i.product_id, quantity: i.quantity, unit_cents: i.unit_cents, setup_cents: i.setup_cents, line_total_cents: i.line_total_cents })) });
   } catch (e) { return e instanceof CartProblem ? refuse(e.message) : dbRefusal(e); }
 }

@@ -16,6 +16,10 @@ Source: this repo's email catalogue plus the kit investor emails. Reference: the
 | `applicant_application_received` | applicant | transactional | Someone applies for a Zillions role in the app | yes |
 | `customer_account_created` | customer | transactional | First sign-in of a new customer | yes |
 | `customer_continue_order` | customer | transactional | A checkout was started and left unpaid for an hour | yes |
+| `customer_etransfer_steps` | customer | transactional | An order is placed while cards are off: how to pay by Interac e-Transfer | yes |
+| `customer_etransfer_reminder` | customer | transactional | An e-Transfer order is still unpaid after the set days and the customer has not said it was sent | yes |
+| `customer_cart_approved` | customer | transactional | The person a cart was shared with approves it | yes |
+| `customer_cart_changes` | customer | transactional | The person a cart was shared with asks for a change | yes |
 | `customer_request_received` | customer | transactional | A quote request, contact message, print shop application or partner application is sent | yes |
 | `customer_payment_receipt` | customer | transactional | A payment succeeds | yes |
 | `customer_payment_failed` | customer | transactional | A payment fails | yes |
@@ -121,11 +125,10 @@ Source: this repo's email catalogue plus the kit investor emails. Reference: the
 | `investor_invite` | investor | account | Staff invite an investor | yes (kit investor/email.ts) |
 | `investor_document_updated` | investor | transactional | An investor document is updated | yes (kit investor/email.ts) |
 
-## Gaps against the CarmaCars standard
+## Checked against the reference standard
 
-- Checked Dec 5 (code): the review request is the delivered email's button (emails/templates.ts customer_order_delivered, /review/[token]); balance_overdue does not apply (orders are paid at checkout, and quotes carry no balance); a contact message and a quote request are acknowledged by customer_request_received; the live chat is answered in the chat itself
-- Verified: Every brand vendors kit 0.2.1 (cleanguys 0.1.7). Kit 0.3.0 (almash packages/kit, SES for every category, no Resend) is not in any brand. PiggyBank still sends marketing through Resend only (piggybank/src/integrations/mail/index.ts:17). Fix: re-vendor 0.3.0 and apply sql/upgrade-email-ses-only.sql.tmpl per brand.
-- Verified: Texts leave through the hub gateway on the shared line in six brands (AdRunners, BuyBack, CleanGuys, Boook, Ajar, Zillions). TokenRocket and PiggyBank have no text queue. The shared Quo/Twilio line itself is REQ-065, not started: it needs the Quo key and a Twilio account from the owner, so texts cannot reach phones yet.
-- Verified: No brand has the CarmaCars staff alert rule table (who, tier, topic, enabled) or per-role routing; staff mail goes to a generic staff list.
-- Verified: Investor portal emails (sign_in, invite, document_updated, kit investor/email.ts) are sent in every brand but are in no brand catalogue, so no registry lists them.
-- Done Dec 20: CI runs almash-check-notification-registry (REQ-030, kit 0.42.0): an email in the catalogue with no row here fails the build.
+- Checked Dec 24 (code): no Candidate is left. The review request is the delivered email's button (`customer_order_delivered`, `/review/[token]`). A quote carries no balance, so there is no overdue email: an unpaid order gets `customer_continue_order` (card) or `customer_etransfer_steps` and `customer_etransfer_reminder` (e-Transfer). A contact message and a quote request are acknowledged by `customer_request_received`. A live chat answered after the visitor left goes to `customer_chat_reply`.
+- Every email leaves through Amazon SES. Texts leave through the hub gateway on the shared line; the line needs its key from the owner (REQ-065), so texts do not reach phones yet.
+- Staff alerts: the rule table is `app.alert_rule`, the matrix is `app.notify_class`. `etransfer_sent`, `order_artwork` and `quote_sizes` are alerts in the portal, without an email.
+- Investor sign-in, invite and document emails are the kit's and are listed above.
+- An email in the catalogue with no row here fails the build (`npm run check:registry` in CI), and `db/tests/86_notification_matrix.sql` fails when an email has no recipient, topic or channel.

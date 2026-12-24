@@ -23,6 +23,11 @@ export const COMMERCE_ROUTES: readonly MobileRoute[] = [
   { method: 'POST', path: '/shop/order/settle', auth: 'public', perMinute: 10, what: 'After the card sheet: the server reads the payment again and settles the order' },
   { method: 'POST', path: '/shop/order/test-pay', auth: 'public', perMinute: 10, what: 'Test builds only (PAYMENTS_FAKE): pay or decline an order' },
   { method: 'POST', path: '/shop/order/proof', auth: 'public', perMinute: 10, what: 'A fresh sign link for the open proof of an order' },
+  { method: 'POST', path: '/shop/order/do', auth: 'public', perMinute: 10, what: 'The buyer\'s own steps on an order link: sent, cancel, artwork, again' },
+  { method: 'POST', path: '/shop/sizes', auth: 'public', perMinute: 60, what: 'Team size lists: make, view, answer, manage, close, open, last_day, remove, add, use (the site\'s /sizes pages)' },
+  { method: 'POST', path: '/shop/cart-link', auth: 'public', perMinute: 5, what: 'A link that holds the cart, to keep or to send for approval' },
+  { method: 'GET', path: '/shop/cart-link', auth: 'public', perMinute: 30, what: 'A shared cart by its link, priced today (the site\'s /cart/shared/[token])' },
+  { method: 'POST', path: '/shop/cart-link/decide', auth: 'public', perMinute: 6, what: 'Approve a shared cart, or ask for a change' },
   { method: 'GET', path: '/shop/quote-form', auth: 'public', perMinute: 30, what: 'Quote form lists and a bundle pre-fill: ?bundle=' },
   { method: 'POST', path: '/shop/estimate', auth: 'public', perMinute: 60, what: 'Price range of each quote item' },
   { method: 'GET', path: '/shop/contact', auth: 'public', perMinute: 30, what: 'The contact email and phone of the contact page' },
@@ -49,7 +54,7 @@ export const COMMERCE_ROUTES: readonly MobileRoute[] = [
 
 /** The token shapes of the site pages: one place, one regex each (no backtracking: one class, one bound). */
 export const TOKEN_KINDS = {
-  order: /^[0-9a-f]{48}$/, quote: /^[0-9a-f]{48}$/, po: /^[0-9a-f]{48}$/, review: /^[0-9a-f]{48}$/, unsubscribe: /^[0-9a-f]{48}$/,
+  order: /^[0-9a-f]{48}$/, cart: /^[0-9a-f]{48}$/, quote: /^[0-9a-f]{48}$/, po: /^[0-9a-f]{48}$/, review: /^[0-9a-f]{48}$/, unsubscribe: /^[0-9a-f]{48}$/,
   notify: /^[0-9a-f]{64}$/, sign: /^[A-Za-z0-9_-]{20,64}$/, partner: /^[A-Za-z0-9_-]{20,100}$/
 } as const;
 export type TokenKind = keyof typeof TOKEN_KINDS;
