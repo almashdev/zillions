@@ -16,7 +16,7 @@ export function StoreForm({ v, isNew, defaultMarkup, maxMarkup, root }: { v: Sto
   return (
     <form action={run} className="flex flex-col gap-4 font-body text-sm" data-testid="store-form">
       <div className="grid sm:grid-cols-2 gap-3">
-        {isNew && <label className="sm:col-span-2">Store address: letters, numbers and dashes, at {root}<input name="slug" required pattern="[a-z0-9][a-z0-9-]{1,40}" className={input} placeholder="yourshop" /></label>}
+        {isNew && <label className="sm:col-span-2">Store address: letters, numbers and dashes, at {root}<input name="slug" required pattern="[a-z0-9][a-z0-9\-]{1,40}" title="Small letters, numbers and dashes, no spaces" className={input} placeholder="yourshop" /></label>}
         <label>Store name<input name="name" defaultValue={v.name ?? ""} required className={input} /></label>
         <label>One line about your store (optional)<input name="tagline" defaultValue={v.tagline ?? ""} maxLength={160} className={input} /></label>
         <label>Main colour<input type="color" name="primary" defaultValue={v.brand_colors?.primary ?? "#cc0000"} className="h-11 w-24 border border-brand-grey-dark" /></label>
