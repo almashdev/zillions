@@ -140,7 +140,7 @@ Built: everything in R4 part 1 above, plus the quality check with photos on ever
 
 ## Role agents (REQ-050)
 
-One agent for each staff role: `docs/agents/` holds the rules, the briefs and the tools; after a change there, add a migration with the output of `node node_modules/@almash/kit/bin/agents-sql.mjs` (CI compares them). What waits for a role is `app._agent_work`, tools the door does not have are in `app._agent_own` (0093). `app._agent_price` holds the same sums as `src/lib/pricing/engine.ts`: change both together. The runner lives in the platform repository and calls `POST /api/agent`. Agent accounts end in `agents.invalid` and `app._agent_is` keeps them out of alerts, emails, lists and assignment.
+One agent for each staff role: `docs/agents/` holds the rules, the briefs and the tools; after a change there, add a migration with the output of `node node_modules/@almash/kit/bin/agents-sql.mjs` (CI compares them). What waits for a role is `app._agent_work`, tools the door does not have are in `app._agent_own` (0104). `app._agent_price` holds the same sums as `src/lib/pricing/engine.ts`: change both together. The runner lives in the platform repository and calls `POST /api/agent`. Agent accounts end in `agents.invalid` and `app._agent_is` keeps them out of alerts, emails, lists and assignment.
 
 ## Release log
 

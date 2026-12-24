@@ -1,4 +1,4 @@
--- 0093: role agents (REQ-050, kit 0.53.0 sql/role-agents.sql.tmpl): one agent for every staff role of Zillions (admin, sales, support,
+-- 0104: role agents (REQ-050, kit 0.53.0 sql/role-agents.sql.tmpl): one agent for every staff role of Zillions (admin, sales, support,
 -- production, finance). Every agent starts off and has no account until the server script makes one. The kit file comes first as it
 -- is, then the Zillions hooks (what waits for a role, the tools the door does not have, the price of a line), then the places that
 -- must leave an agent's account out (alerts, email, suspension, assignment, staff lists), then the rows from docs/agents.

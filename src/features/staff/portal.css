@@ -4,46 +4,46 @@
   --red-700: #aa0000; --red-600: #cc0000; --accent: #cc0000; --accent-text: #cc0000; --focus: #cc0000;
   --ff-display: var(--font-bebas, "Bebas Neue"); --ui-r-pill: 999px; --ui-r-tile: 4px;
 }
-.zil-portal .ad-head { display: flex; flex-wrap: wrap; align-items: flex-end; justify-content: space-between; gap: 0.75rem 1.5rem; margin-bottom: 1.5rem; }
-.zil-portal .ad-head h1 { margin: 0; text-transform: none; }
+.zil-portal .adm-head { display: flex; flex-wrap: wrap; align-items: flex-end; justify-content: space-between; gap: 0.75rem 1.5rem; margin-bottom: 1.5rem; }
+.zil-portal .adm-head h1 { margin: 0; text-transform: none; }
 .zil-portal .pt-kicker { font-size: 0.75rem; font-weight: 600; letter-spacing: 0.14em; text-transform: uppercase; color: var(--accent-text); margin: 0 0 0.25rem; }
 .zil-portal .small { font-size: 0.875rem; }
 .zil-portal .muted { color: var(--text-2); }
-.zil-portal .ad-head__purpose { margin: 0.35rem 0 0; max-width: 60ch; }
-.zil-portal .ad-head__actions { display: flex; flex-wrap: wrap; gap: 0.5rem; }
-.zil-portal .ad-tiles { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 1rem; margin-bottom: 2rem; }
+.zil-portal .adm-head__purpose { margin: 0.35rem 0 0; max-width: 60ch; }
+.zil-portal .adm-head__actions { display: flex; flex-wrap: wrap; gap: 0.5rem; }
+.zil-portal .adm-tiles { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 1rem; margin-bottom: 2rem; }
 /* reference platform r49: one tile a row on the narrowest phones (320), where two side by side squish their labels */
-@media (max-width: 22.5rem) { .zil-portal .ad-tiles { grid-template-columns: minmax(0, 1fr); } }
+@media (max-width: 22.5rem) { .zil-portal .adm-tiles { grid-template-columns: minmax(0, 1fr); } }
 /* (reference platform b7ac4b3f, owner: "you can fit more than 2 buttons side by side on the top dash") a phone shows three Today tiles a row; a lone last tile takes the row */
-@media (max-width: 39.99rem) { .zil-portal .ad-tiles { grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 0.5rem; } .zil-portal .ad-tiles > :last-child:nth-child(3n+1) { grid-column: 1 / -1; } .zil-portal .ad-tile { padding: 0.7rem 0.5rem; overflow-wrap: break-word; hyphens: none; } }
-@media (min-width: 1024px) { .zil-portal .ad-tiles { grid-template-columns: repeat(4, minmax(0, 1fr)); } }
-.zil-portal .ad-tile { display: flex; flex-direction: column; gap: 0.15rem; background: var(--white); border: 1px solid var(--line); border-radius: var(--ui-r-tile); padding: 1.1rem 1.25rem; color: var(--text); text-decoration: none; }
-.zil-portal a.ad-tile:focus-visible { border-color: var(--accent); }
-@media (hover: hover) { .zil-portal a.ad-tile:hover { border-color: var(--accent); } }
-.zil-portal .ad-tile.is-warn { border-left: 4px solid var(--accent); }
-.zil-portal .ad-tile__k { order: 2; font-size: 0.75rem; font-weight: 600; letter-spacing: 0.12em; text-transform: uppercase; }
-.zil-portal .ad-tile__v { order: 1; font-family: var(--font-display); font-size: 2rem; line-height: 1.1; letter-spacing: 0.04em; color: var(--accent-text); }
-.zil-portal .ad-tile__s { order: 3; font-size: 0.8rem; color: var(--text-2); }
-.zil-portal .ad-b { display: inline-flex; align-items: center; min-height: 1.5rem; font-size: 0.75rem; font-weight: 600; white-space: nowrap; background: var(--grey-100); color: var(--text); border: 1px solid var(--line); }
-.zil-portal .ad-b--wait { background: var(--red-50, #fdeeee); border-color: var(--accent); color: var(--red-700); }
-.zil-portal .ad-b--amber { background: #fff4d6; border-color: #8a6100; color: #5c4100; }
-.zil-portal .ad-b--dark { background: var(--black); border-color: var(--black); color: var(--white); }
-.zil-portal .ad-b--red { background: var(--accent); border-color: var(--accent); color: var(--white); }
-.zil-portal .ad-b--grey, .zil-portal .ad-b--light { background: var(--grey-100); color: var(--grey-700); }
+@media (max-width: 39.99rem) { .zil-portal .adm-tiles { grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 0.5rem; } .zil-portal .adm-tiles > :last-child:nth-child(3n+1) { grid-column: 1 / -1; } .zil-portal .adm-tile { padding: 0.7rem 0.5rem; overflow-wrap: break-word; hyphens: none; } }
+@media (min-width: 1024px) { .zil-portal .adm-tiles { grid-template-columns: repeat(4, minmax(0, 1fr)); } }
+.zil-portal .adm-tile { display: flex; flex-direction: column; gap: 0.15rem; background: var(--white); border: 1px solid var(--line); border-radius: var(--ui-r-tile); padding: 1.1rem 1.25rem; color: var(--text); text-decoration: none; }
+.zil-portal a.adm-tile:focus-visible { border-color: var(--accent); }
+@media (hover: hover) { .zil-portal a.adm-tile:hover { border-color: var(--accent); } }
+.zil-portal .adm-tile.is-warn { border-left: 4px solid var(--accent); }
+.zil-portal .adm-tile__k { order: 2; font-size: 0.75rem; font-weight: 600; letter-spacing: 0.12em; text-transform: uppercase; }
+.zil-portal .adm-tile__v { order: 1; font-family: var(--font-display); font-size: 2rem; line-height: 1.1; letter-spacing: 0.04em; color: var(--accent-text); }
+.zil-portal .adm-tile__s { order: 3; font-size: 0.8rem; color: var(--text-2); }
+.zil-portal .adm-b { display: inline-flex; align-items: center; min-height: 1.5rem; font-size: 0.75rem; font-weight: 600; white-space: nowrap; background: var(--grey-100); color: var(--text); border: 1px solid var(--line); }
+.zil-portal .adm-b--wait { background: var(--red-50, #fdeeee); border-color: var(--accent); color: var(--red-700); }
+.zil-portal .adm-b--amber { background: #fff4d6; border-color: #8a6100; color: #5c4100; }
+.zil-portal .adm-b--dark { background: var(--black); border-color: var(--black); color: var(--white); }
+.zil-portal .adm-b--red { background: var(--accent); border-color: var(--accent); color: var(--white); }
+.zil-portal .adm-b--grey, .zil-portal .adm-b--light { background: var(--grey-100); color: var(--grey-700); }
 .zil-portal .pt-card { background: var(--white); border: 1px solid var(--line); border-radius: var(--ui-r-tile); padding: 1.25rem; margin-bottom: 1.5rem; }
 .zil-portal .pt-card__head { display: flex; flex-wrap: wrap; align-items: baseline; justify-content: space-between; gap: 0.5rem; margin-bottom: 0.75rem; }
 .zil-portal .pt-card__head h2 { margin: 0; font-size: 1.25rem; }
-.zil-portal .ad-card--warn { border-left: 4px solid var(--accent); }
-.zil-portal .ad-kv { display: grid; gap: 0; margin: 0; font-size: 0.9rem; }
-.zil-portal .ad-kv > div { display: flex; justify-content: space-between; gap: 1rem; padding: 0.4rem 0; border-bottom: 1px solid var(--line); }
-.zil-portal .ad-kv dt { color: var(--text-2); }
-.zil-portal .ad-kv dd { margin: 0; text-align: right; overflow-wrap: anywhere; }
-.zil-portal .ad-empty { padding: 1rem; font-size: 0.9rem; }
-.zil-portal .ad-scroll { overflow-x: auto; }
-.zil-portal table.ad-table { width: 100%; border-collapse: collapse; font-size: 0.875rem; background: var(--white); }
-.zil-portal table.ad-table th { text-align: left; font-size: 0.75rem; letter-spacing: 0.1em; text-transform: uppercase; padding: 0.6rem 0.75rem; border-bottom: 2px solid var(--black); white-space: nowrap; }
-.zil-portal table.ad-table td { padding: 0.6rem 0.75rem; border-bottom: 1px solid var(--line); vertical-align: top; }
-.zil-portal table.ad-table .num { text-align: right; font-variant-numeric: tabular-nums; }
+.zil-portal .adm-card--warn { border-left: 4px solid var(--accent); }
+.zil-portal .adm-kv { display: grid; gap: 0; margin: 0; font-size: 0.9rem; }
+.zil-portal .adm-kv > div { display: flex; justify-content: space-between; gap: 1rem; padding: 0.4rem 0; border-bottom: 1px solid var(--line); }
+.zil-portal .adm-kv dt { color: var(--text-2); }
+.zil-portal .adm-kv dd { margin: 0; text-align: right; overflow-wrap: anywhere; }
+.zil-portal .adm-empty { padding: 1rem; font-size: 0.9rem; }
+.zil-portal .adm-scroll { overflow-x: auto; }
+.zil-portal table.adm-table { width: 100%; border-collapse: collapse; font-size: 0.875rem; background: var(--white); }
+.zil-portal table.adm-table th { text-align: left; font-size: 0.75rem; letter-spacing: 0.1em; text-transform: uppercase; padding: 0.6rem 0.75rem; border-bottom: 2px solid var(--black); white-space: nowrap; }
+.zil-portal table.adm-table td { padding: 0.6rem 0.75rem; border-bottom: 1px solid var(--line); vertical-align: top; }
+.zil-portal table.adm-table .num { text-align: right; font-variant-numeric: tabular-nums; }
 .zil-portal .guide { max-width: 70ch; font-size: 1rem; line-height: 1.6; }
 .zil-portal .guide h2 { font-size: 1.4rem; margin: 1.5rem 0 0.5rem; }
 .zil-portal .guide h3 { font-size: 1.1rem; margin: 1.25rem 0 0.4rem; }

@@ -34,9 +34,8 @@ test('the Agents page opens for an Admin and for a staff role, and nobody else g
   await signInAs(page, 'admin');
   await page.goto('/admin/agents');
   await expect(page.getByTestId('agents').getByRole('heading', { level: 2 })).toHaveText(['Admin', 'Finance', 'Production', 'Sales', 'Support', 'What the agents did']);
-  await expect(page.getByRole('button', { name: 'Switch the Sales agent on' })).toBeDisabled();
-  // kit 0.50.0 AgentsPanel: the button reads "Switch on", its name is "Switch the Sales agent on". Remove when the kit fixes it.
-  await checkPage(page, 'admin agents', ['label-content-name-mismatch']);
+  await expect(page.getByRole('button', { name: 'Switch on the Sales agent' })).toBeDisabled();
+  await checkPage(page, 'admin agents');
   await page.getByText('Extra instructions').first().click();
   await page.getByLabel('For the Admin agent').fill('Look at print shops first.');
   await page.getByRole('button', { name: 'Save', exact: true }).click();
@@ -45,7 +44,7 @@ test('the Agents page opens for an Admin and for a staff role, and nobody else g
   await page.getByRole('navigation', { name: 'Staff' }).getByRole('link', { name: 'Agents' }).click();
   await expect(page.getByTestId('agent-sales')).toBeVisible();
   await expect(page.getByTestId('agent-support')).toHaveCount(0);
-  await expect(page.getByRole('button', { name: /Switch the/ })).toHaveCount(0);
+  await expect(page.getByRole('button', { name: /^Switch (on|off)/ })).toHaveCount(0);
   await page.setViewportSize({ width: 360, height: 780 });
   await checkPage(page, 'sales agents');
 });

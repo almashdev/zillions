@@ -1,5 +1,5 @@
 -- REQ-050: an agent for every staff role. First the kit's own check (every tool of every agent, in its role), then the Zillions cases.
-select test.suite('93 role agents');
+select test.suite('99 role agents');
 select set_config('agents.roles', 'admin,sales,support,production,finance', false);
 -- one record of each kind with the id of the samples in docs/agents, so a read shows it and the preview of a write really runs
 insert into app.lead (id, kind, name, email, phone, status) values ('00000000-0000-4000-8000-00000000a9e1', 'quote', 'Sam Sample', 'sample-agent@example.test', '+14165550101', 'new');
@@ -112,6 +112,7 @@ select pg_temp.sweep();
 select test.eq('Support takes the chat', pg_temp.take('support', 'chat:' || test.id('ag:chat') || '@%'), 'inbox');
 select test.ok('a reply needs the chat read first', pg_temp.use('support', 'chat_reply', jsonb_build_object('id', test.id('ag:chat'), 'message', 'Thanks for asking. We ship to Halifax.')) ->> 'message' like 'Check our records first: read chat%');
 select test.ok('Support reads the chat', pg_temp.use('support', 'chat', jsonb_build_object('id', test.id('ag:chat')))::text like '%Halifax%');
+select test.ok('a chat it did not read gets no message', pg_temp.use('support', 'chat_reply', jsonb_build_object('id', '00000000-0000-4000-8000-00000000a9e1', 'message', 'Thanks for asking. We answer here.')) ->> 'message' like 'You have not read%');
 select test.ok('an amount needs a record too', pg_temp.use('support', 'chat_reply', jsonb_build_object('id', test.id('ag:chat'), 'message', 'Shipping to Halifax is $25.00.')) ->> 'message' like 'Check our records first: read record%');
 select test.eq('the shop facts give the shipping cost', pg_temp.use('support', 'shop_facts', '{}') #> '{result,shipping,flat_cents}', app.setting('shipping') -> 'flat_cents');
 select test.ok('a promise of a discount code is refused', pg_temp.use('support', 'chat_reply', jsonb_build_object('id', test.id('ag:chat'), 'message', 'Use this promo code for your order.')) ->> 'message' like 'This business never says that%');
@@ -162,7 +163,7 @@ select test.eq('Production finishes', pg_temp.finish('production'), 'done');
 select test.eq('Finance takes the dispute', pg_temp.take('finance', (select id::text from app.todo where source like 'dispute:dp_agent:%')), 'todo');
 select pg_temp.use('finance', 'todo', jsonb_build_object('id', (select id from app.todo where source like 'dispute:dp_agent:%')));
 select test.ok('Finance opens the dispute', not pg_temp.use('finance', 'dispute', '{"id":"dp_agent"}') ? 'refused');
-select test.ok('a payout To do is out of reach', pg_temp.use('finance', 'todo_done', jsonb_build_object('id', (select id from app.todo where source = 'payout:agent'), 'note', 'Paid.')) ->> 'message' = 'There is no To do with that id for your role.');
+select test.ok('a payout To do is out of reach', pg_temp.use('finance', 'todo_done', jsonb_build_object('id', (select id from app.todo where source = 'payout:agent'), 'note', 'Paid.')) ->> 'message' like 'This To do is about money%');
 select test.ok('Finance writes what it found', pg_temp.write('finance', 'todo_note', jsonb_build_object('id', (select id from app.todo where source like 'dispute:dp_agent:%'), 'note', 'Tracking is missing. Ask the print shop for it.')) #>> '{result,ok}' = 'true');
 select test.ok('the To do stays open with the note', (select done_at is null and detail like '%Tracking is missing.%' from app.todo where source like 'dispute:dp_agent:%'));
 select test.eq('Finance finishes', pg_temp.finish('finance'), 'done');

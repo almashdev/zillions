@@ -19,7 +19,7 @@ export const agents: Builder = async ({ staff, path }) => {
       acts: d.admin ? [
         ...(r.enabled || (r.has_key && r.academy.trained) ? [act('agents_do', r.enabled ? 'Switch off' : 'Switch on', { fields: { action: 'switch', role: r.role, on: String(!r.enabled) } })] : []),
         act('agents_do', 'Save instructions', { fields: { action: 'note', role: r.role }, quiet: true, inputs: [input('note', `Extra instructions for the ${r.label} agent`, { kind: 'long', max: 2000, value: r.note ?? '' })] })] : undefined })) },
-    { t: 'list', title: d.admin ? 'What the agents did' : 'Your requests', empty: 'Nothing yet.', rows: d.items.map((i) => row(i.id, i.title, {
+    { t: 'list', title: d.admin ? 'What the agents did' : 'Your requests, and what your agent gave to a person', empty: 'Nothing yet.', rows: d.items.map((i) => row(i.id, i.title, {
       badge: { text: STATUS_WORDS[i.status], tone: i.status === 'done' ? 'ok' : i.status === 'failed' || i.status === 'handed_back' ? 'bad' : 'warn' },
       detail: [`${i.number}, ${label(i.role)}, ${SOURCE_WORDS[i.source]}${i.asked_by ? ` (${i.asked_by})` : ''}, ${when(i.finished_at ?? i.created_at)}.`, i.outcome].filter(Boolean).join(' '),
       acts: [...(i.status === 'queued' || i.status === 'running' ? [act('agents_do', 'Cancel', { fields: { action: 'cancel', id: i.id }, quiet: true })] : []),

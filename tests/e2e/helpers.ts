@@ -19,8 +19,8 @@ export async function signInAs(page: Page, role: Role): Promise<void> {
 }
 
 /** What every page must hold at both widths: one h1, no sideways scroll, no error screen, and no serious or critical
- *  accessibility problem (WCAG 2.1 A and AA rules). `known` names a rule a kit part breaks until its fix is released. */
-export async function checkPage(page: Page, what: string, known: string[] = []): Promise<void> {
+ *  accessibility problem (WCAG 2.1 A and AA rules). */
+export async function checkPage(page: Page, what: string): Promise<void> {
   await expect(page.locator('h1'), `${what}: exactly one h1`).toHaveCount(1);
   await expect(page.getByText('Something went wrong'), `${what}: no error screen`).toHaveCount(0);
   const overflow = await page.evaluate(() => document.documentElement.scrollWidth - document.documentElement.clientWidth);
@@ -28,7 +28,7 @@ export async function checkPage(page: Page, what: string, known: string[] = []):
   await page.emulateMedia({ reducedMotion: 'reduce' }); // axe reads colours: the cookie bar must not be mid fade-in
   await page.evaluate(() => new Promise((r) => requestAnimationFrame(() => requestAnimationFrame(r))));
   const axe = await new AxeBuilder({ page }).withTags(['wcag2a', 'wcag2aa', 'wcag21a', 'wcag21aa']).analyze();
-  const bad = axe.violations.filter((v) => (v.impact === 'serious' || v.impact === 'critical') && !known.includes(v.id)).map((v) => `${v.id} (${v.nodes.length}): ${v.nodes[0]?.target.join(' ')}`);
+  const bad = axe.violations.filter((v) => v.impact === 'serious' || v.impact === 'critical').map((v) => `${v.id} (${v.nodes.length}): ${v.nodes[0]?.target.join(' ')}`);
   expect(bad, `${what}: accessibility`).toEqual([]);
 }
 

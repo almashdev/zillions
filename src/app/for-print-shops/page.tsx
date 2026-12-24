@@ -1,6 +1,7 @@
 "use client";
 
 import { AppleRelayNote } from "@almash/kit/forms/relay-note"
+import { useKept } from "@almash/kit/forms/keep"
 import Image from "next/image";
 import { useState } from "react";
 import { StorefrontLayout } from "@/features/layout/StorefrontLayout";
@@ -21,8 +22,8 @@ export default function ForPrintShopsPage() {
   const [submitted, setSubmitted] = useState(false);
   const [result, setResult] = useState<LeadResult | null>(null);
   const [submitting, setSubmitting] = useState(false);
-  const [selectedTypes, setSelectedTypes] = useState<PrintMethod[]>([]);
-  const [form, setForm] = useState({
+  const [selectedTypes, setSelectedTypes, forgetTypes] = useKept<PrintMethod[]>("print-shop-types", []);
+  const [form, setForm, forget] = useKept("print-shop", {
     businessName: "",
     email: "",
     phone: "",
@@ -51,7 +52,7 @@ export default function ForPrintShopsPage() {
         ref: new URLSearchParams(window.location.search).get("ref")?.toLowerCase() || undefined },
     });
     setResult(r);
-    if (r.ok) setSubmitted(true);
+    if (r.ok) { forget(); forgetTypes(); setSubmitted(true); }
     setSubmitting(false);
   };
 
