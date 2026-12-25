@@ -27,7 +27,7 @@ export function proxy(req: NextRequest) {
   }
   // customer account pages and the print shop portal need the customer session: no session cookie at all is a real
   // 307 to sign-in here (the account and shop layouts check the session itself, above their skeletons' boundaries)
-  if (/^\/(account|shop)(\/|$)/.test(pathname) && !/^\/account\/(login|verify)(\/|$)/.test(pathname) && !/^\/shop\/jobs\/[^/]+\/(file|qc)\//.test(pathname) && method === 'GET' && !req.cookies.has('zil_session') && !req.cookies.has('__Host-zil_session')) {
+  if (/^\/(account|shop)(\/|$)/.test(pathname) && !/^\/account\/(login|verify|almash)(\/|$)/.test(pathname) && !/^\/shop\/jobs\/[^/]+\/(file|qc)\//.test(pathname) && method === 'GET' && !req.cookies.has('zil_session') && !req.cookies.has('__Host-zil_session')) {
     const to = req.nextUrl.clone(); to.pathname = '/account/login'; to.search = `?next=${encodeURIComponent(pathname)}`;
     return NextResponse.redirect(to, 307);
   }
