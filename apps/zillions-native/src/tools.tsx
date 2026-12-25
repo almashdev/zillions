@@ -148,6 +148,7 @@ function LiveTool() {
         <P>{`${a.total} ${a.line}`}</P>
         <P quiet>{a.delivery}</P>
       </Answer>
+      {data.offer ? <Note kind="ok">{`${data.offer.words} Code ${data.offer.code} at checkout.`}</Note> : null}
       <Button title={a.button} onPress={() => go(a.href)} />
     </View>
   );
@@ -159,7 +160,7 @@ function BrandsTool({ w }: { w: With }) {
   const all = Array.isArray(w.brands) ? (w.brands as Array<[string, string]>) : [], hit = all.filter(([, n]) => letters(n).includes(letters(q)));
   const by = new Map<string, Array<[string, string]>>();
   for (const b of hit) { const k = /[A-Z]/i.test(b[1].charAt(0)) ? b[1].charAt(0).toUpperCase() : '0 to 9'; by.set(k, [...(by.get(k) ?? []), b]); }
-  const width = pair ? '31%' : room / grow < 360 ? '100%' : '48.5%';
+  const width = pair && grow < 1.3 ? '31%' : room / grow < 360 ? '100%' : '48.5%';
   return (
     <View style={{ gap: space.m }}>
       <H2>All {all.length} brands</H2>

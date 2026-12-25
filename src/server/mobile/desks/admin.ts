@@ -21,6 +21,7 @@ import { adminRead, longDate, shownKinds, versionLine } from '@almash/kit/invest
 import { settingFields, settingTitle } from '@/features/staff/setting-fields';
 import type { Builder } from './kit';
 import { auditWords } from '@/features/staff/audit-words';
+import { PROMO_PURPOSE, PROMO_STATE, promoDetail, type PromoRow } from '@/lib/promo';
 import { act, cad, count, input, join, read, row, sentences, startCase, text, tone, when, whenEnd, words } from './kit';
 
 // The Admin pages (src/app/admin/<name>/page.tsx), each read the way its site page reads (the same admin_read names and the
@@ -196,6 +197,18 @@ export const adminPayouts: Builder = async ({ staff, path }) => {
         ...(f.hand ? [paidAct(f)] : []),
         ...(k.release ? [act('payout_desk_do', 'Release', { fields: { what: 'release', id: f.id }, money: true, confirm: k.release.ask, inputs: k.release.tick ? [input('checked', k.release.tick, { kind: 'check', required: true })] : undefined, done: 'Released. Approve it to send it again.' })] : []),
         act('payout_desk_do', 'Cancel the payout', { fields: { what: 'cancel', id: f.id }, money: true, quiet: true, confirm: k.cancel.ask, inputs: [...(k.cancel.tick ? [input('checked', k.cancel.tick, { kind: 'check' as const, required: true })] : []), input('reason', 'Why', { required: true, max: 300 })], done: 'Cancelled. It will not be paid.' })] }); }) }] }] : [])
+  ] };
+};
+
+// ---- promos
+export const promos: Builder = async ({ staff, path }) => {
+  const d = await read<PromoRow[]>(staff, 'admin_read', 'promos');
+  if (!d) return denied(path, 'Promos', 'Promos are for administrators.');
+  return { path, title: 'Promos', kicker: 'Admin', up: '/admin', purpose: PROMO_PURPOSE, blocks: [
+    { t: 'card', title: 'Plan a promo', blocks: [{ t: 'form', act: act('promo_save', 'Plan the promo', { done: 'Planned.', inputs: [input('headline', 'What the site says', { required: true, max: 60, hint: 'Boxing Week' }), input('code', 'Code', { required: true, max: 16, hint: 'BOXING15' }),
+      input('percent', 'Percent off (5 to 25)', { kind: 'number', required: true }), input('starts_on', 'First day', { kind: 'date', required: true }), input('ends_on', 'Last day', { kind: 'date', required: true }), input('min_order', 'Smallest order ($, optional)', { kind: 'number' })] }) }] },
+    { t: 'card', title: 'Planned, running and ended', blocks: [{ t: 'list', empty: 'No promo yet.', rows: d.map((x) => row(x.id, `${x.headline}, ${x.percent}% off`, { detail: promoDetail(x), badge: { text: PROMO_STATE[x.state], tone: x.state === 'on' ? 'ok' : 'accent' },
+      acts: x.state === 'ended' ? [] : [act('promo_save', 'End it now', { fields: { what: 'end', id: x.id }, quiet: true, confirm: `End ${x.code} now?`, done: 'Ended.' })] })) }] }
   ] };
 };
 

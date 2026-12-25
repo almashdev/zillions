@@ -2,7 +2,7 @@ import { useEffect, useRef, useState } from 'react';
 import { toLines } from '../cart';
 import { onAuth } from '../auth-state';
 import { cad, cart, shop, useCartItems, useLoad } from '../shop-session';
-import type { Buyer, Totals } from '../shop-api';
+import type { Buyer, Offer, Totals } from '../shop-api';
 import { useGo, useSignedIn } from '../nav';
 import { portal } from '../portal-session';
 import { Choices, Line, useSend } from '../shop-ui';
@@ -19,7 +19,7 @@ onAuth((signedIn) => { if (!signedIn) draft = EMPTY; });   // never shown to the
 export function Checkout() {
   const go = useGo(); const items = useCartItems();
   const [b, setB] = useState<Buyer>(draft);
-  const [totals, setTotals] = useState<Totals | null>(null); const [promo, setPromo] = useState<string | null>(null); const [note, setNote] = useState<string | null>(null);
+  const [totals, setTotals] = useState<Totals | null>(null); const [promo, setPromo] = useState<string | null>(null); const [note, setNote] = useState<string | null>(null); const [offer, setOffer] = useState<Offer | null>(null);
   const info = useLoad(() => shop.checkoutInfo(), []);
   const unsent = useUnsent('checkout', '/checkout', b);
   const send = useSend(); const off = info.data?.provider === 'off';
@@ -47,7 +47,7 @@ export function Checkout() {
     const t = setTimeout(async () => {
       const r = await shop.totals(toLines(items), b.address.province, b.promoCode, codeEmail);
       if (!live) return;
-      if (r.ok) { setTotals(r.data.totals); setPromo(r.data.promo ? (r.data.promo.ok ? 'Code applied.' : r.data.promo.message ?? null) : null); setNote(null); } else setNote(r.error);
+      if (r.ok) { setTotals(r.data.totals); setOffer(r.data.offer ?? null); setPromo(r.data.promo ? (r.data.promo.ok ? 'Code applied.' : r.data.promo.message ?? null) : null); setNote(null); } else setNote(r.error);
     }, 300);
     return () => { live = false; clearTimeout(t); };
     // eslint-disable-next-line react-hooks/exhaustive-deps
@@ -85,6 +85,7 @@ export function Checkout() {
             {items.map((i) => <P key={i.id}>{i.quantity} x {i.productName}</P>)}
             <Field label="Discount code" value={b.promoCode} onChangeText={set('promoCode')} maxLength={20} autoCapitalize="characters" />
             {promo ? <P quiet>{promo}</P> : null}
+            {offer && !b.promoCode.trim() ? <><P>{offer.words}</P><Button kind="quiet" title={`Use ${offer.code}`} onPress={() => set('promoCode')(offer.code)} /></> : null}
             {totals ? (
               <>
                 <Line label="Subtotal" value={cad(totals.subtotal_cents)} />

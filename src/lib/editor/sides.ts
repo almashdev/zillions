@@ -16,6 +16,10 @@ export const inkOn = (garment: string | undefined, wanted?: string): string => (
 /** The files and the preview of one printed side, by storage key: kept in the specs of the order line (src/server/checkout.ts writes it). */
 export interface SideFiles { location: PrintLocation; files: string[]; render: string | null }
 export const sideFiles = (specs: Record<string, unknown> | null | undefined): SideFiles[] => (Array.isArray(specs?.sides) ? (specs.sides as SideFiles[]) : []);
+/** The files of one side in the order they are kept: what prints as it was sent, then the pictures changed with the picture tools, then the
+ *  originals of those. A changed picture is made on the page like a preview, so its key starts with renders/: what follows it is an original. */
+export const sideList = (asSent: string[], changed: string[], originals: string[]): string[] => [...new Set([...asSent, ...changed, ...originals])];
+const isOriginal = (files: string[], n: number): boolean => { const first = files.findIndex((k) => k.startsWith("renders/")); return first >= 0 && n > first && !files[n]!.startsWith("renders/"); };
 /** The same with addresses, as the cart and the pages use them. */
 export const cartSides = (specs: Record<string, unknown> | null | undefined): CartSide[] => sideFiles(specs).map((s) => ({ location: s.location, files: s.files.map((k) => `/files/${k}`), render: s.render ? `/files/${s.render}` : null }));
 /** The line's file came after the design: the customer sent another one on the order page, so the pictures show the old design. */
@@ -32,7 +36,8 @@ export function lineFiles(specs: Record<string, unknown> | null | undefined, des
   const has = sideFiles(specs), swapped = newArtwork(has, design);
   const sides = has.flatMap((s): LineFile[] => {
     const on = s.location.replaceAll("_", " ");
-    return [...s.files.map((key, n) => ({ which: `${s.location}-${n + 1}`, label: `${swapped ? "Replaced artwork, do not print" : "Artwork"}, ${on}${s.files.length > 1 ? ` ${n + 1}` : ""}`, key })), ...(s.render ? [{ which: `${s.location}-render`, label: `${swapped ? "Mock-up before the new artwork" : "Mock-up"}, ${on}`, key: s.render }] : [])];
+    const print = s.files.filter((_, n) => !isOriginal(s.files, n)).length, more = s.files.length - print, nr = (n: number, of: number) => (of > 1 ? ` ${n}` : "");
+    return [...s.files.map((key, n) => ({ which: `${s.location}-${n + 1}`, key, label: isOriginal(s.files, n) ? `Original before edits, do not print, ${on}${nr(n - print + 1, more)}` : `${swapped ? "Replaced artwork, do not print" : "Artwork"}, ${on}${nr(n + 1, print)}` })), ...(s.render ? [{ which: `${s.location}-render`, label: `${swapped ? "Mock-up before the new artwork" : "Mock-up"}, ${on}`, key: s.render }] : [])];
   });
   const extra = (key: string | null | undefined, which: string, label: string): LineFile[] => (key && !sides.some((f) => f.key === key) ? [{ which, label, key }] : []);
   return [...extra(design, "design", swapped ? "New artwork, use this" : "Artwork file"), ...sides, ...extra(render, "render", "Mock-up")];

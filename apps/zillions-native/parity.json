@@ -19,6 +19,7 @@
   "/admin/ops": "StaffDesk",
   "/admin/payouts": "StaffDesk",
   "/admin/reply-channels": "StaffDesk",
+  "/admin/promos": "StaffDesk",
   "/admin/rewards": "StaffDesk",
   "/admin/self-healing": "StaffDesk",
   "/admin/seo": "StaffDesk",

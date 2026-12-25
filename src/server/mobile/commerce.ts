@@ -23,6 +23,7 @@ import { reviewSubmit } from '../parity-actions';
 import { callerKey, sha256 } from '../session';
 import { currentTenant } from '../tenant';
 import { homeProducts, siteData } from '../settings';
+import { promoWords } from '@/lib/promo';
 import { purchaseOrderAction } from '../shop-actions';
 import { settleOrderPayment } from '../pay-actions';
 import { settleTestPayment } from '../test-pay';
@@ -140,14 +141,14 @@ export const COMMERCE_HANDLERS: Record<string, Handler> = {
   },
   // the site's tools: the same words and figures as src/features/tools and the home page, with the choices each form offers
   'POST /shop/tool': async ({ req }) => {
-    const b = await readJson(req); await siteData();
+    const b = await readJson(req), { promo } = await siteData();
     if (b.tool === 'price') { const { spec, method, brand } = readSpec(b); return ok({ form: PRICE_FORM, spec, answer: priceAnswer(spec, method, brand) }); }
     if (b.tool === 'picker') return ok({ form: PICK_FORM, answer: readPick(b) });
     if (b.tool === 'live') {
       const products = liveProducts(await homeProducts()), p = products.find((x) => x.type === b.type) ?? products[0];
       if (!p) return fail('not_found', 'No products are on show right now.', 404);
       const colour = liveColour(p, text(b.colour, 60));
-      return ok({ form: { quick: LIVE_QUICK, products: products.map((x) => ({ value: x.type, label: x.short })) }, colours: p.colours, colour, answer: liveAnswer(p, colour, clampQty(b.quantity === undefined ? 50 : Number(b.quantity))) });
+      return ok({ offer: promo && { code: promo.code, words: promoWords(promo) }, form: { quick: LIVE_QUICK, products: products.map((x) => ({ value: x.type, label: x.short })) }, colours: p.colours, colour, answer: liveAnswer(p, colour, clampQty(b.quantity === undefined ? 50 : Number(b.quantity))) });
     }
     return fail('bad_request', 'That tool is not available.');
   },
@@ -175,7 +176,8 @@ export const COMMERCE_HANDLERS: Record<string, Handler> = {
     const b = await readJson(req, 400_000);
     try {
       const q = await quoteCart(b.items, text(b.province, 2).toUpperCase() || 'ON', text(b.promoCode, 20), 0, text(b.email, 200));
-      return ok({ totals: q.totals, promo: q.promo });
+      const { promo: offer } = await siteData();
+      return ok({ totals: q.totals, promo: q.promo, offer: offer && { code: offer.code, words: promoWords(offer) } });
     } catch (e) { if (e instanceof CartProblem) return fail('bad_request', e.message); throw e; }
   },
   'POST /shop/checkout': async ({ req }) => {

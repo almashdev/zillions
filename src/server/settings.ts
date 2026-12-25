@@ -2,6 +2,7 @@ import 'server-only';
 import { call, cached } from './db';
 import { applyPricing, type PricingSettings } from '@/lib/pricing/matrices';
 import type { HomeProduct } from '@/lib/tool-answers';
+import type { Promo } from '@/lib/promo';
 import { applyShipCountries } from '@/lib/ship-countries';
 
 export interface TaxRow { province: string; name: string; rate_bps: number; ships: boolean }
@@ -12,7 +13,7 @@ export interface PublicSettings {
   bundles: Record<string, number>;
   pricing: PricingSettings;
 }
-export interface SiteData { settings: PublicSettings; tax: TaxRow[] }
+export interface SiteData { settings: PublicSettings; tax: TaxRow[]; promo: Promo | null }
 
 /** Public settings and the tax table, cached for a minute with a last-good copy. Applies the price tables to the engine. */
 export async function siteData(): Promise<SiteData> {

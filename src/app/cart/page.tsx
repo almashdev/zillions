@@ -97,7 +97,7 @@ export default function CartPage() {
                   </div>
 
                   {/* Price */}
-                  <div className="text-right flex-shrink-0">
+                  <div className="basis-full text-right sm:basis-auto">
                     <p className="font-subheading text-sm font-semibold">
                       {formatPrice(item.lineTotal)}
                     </p>

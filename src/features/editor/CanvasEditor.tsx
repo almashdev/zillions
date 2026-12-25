@@ -20,6 +20,7 @@ import { useDesigner } from "./useDesigner";
 import { SideSelector } from "./SideSelector";
 import { DesignUploader } from "./DesignUploader";
 import { DesignTools } from "./DesignTools";
+import { PictureTools, TOOL } from "./PictureTools";
 import { PrintMethodSelector } from "./PrintMethodSelector";
 import { ColorCountSelector } from "./ColorCountSelector";
 import { StitchCountSelector } from "./StitchCountSelector";
@@ -182,7 +183,6 @@ export function CanvasEditor({ product, printAreas, tenantPricing, start }: Canv
     }
   };
 
-  const tool = "inline-flex min-h-12 min-w-0 flex-col items-center justify-center gap-1 border border-brand-grey-dark bg-white px-1 py-1.5 font-subheading text-[11px] font-semibold uppercase leading-none sm:flex-row sm:gap-1.5 sm:text-xs sm:tracking-wide transition-colors hover:border-brand-red hover:text-brand-red disabled:opacity-40 disabled:hover:border-brand-grey-dark disabled:hover:text-inherit";
   return (
     <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-10">
       <div className="grid grid-cols-1 lg:grid-cols-2 gap-10 xl:gap-16">
@@ -230,13 +230,14 @@ export function CanvasEditor({ product, printAreas, tenantPricing, start }: Canv
           </div>
 
           <div role="group" aria-label="Change the design" className="mx-auto grid w-full max-w-[640px] grid-cols-[repeat(auto-fit,minmax(3.6rem,1fr))] gap-1.5">
-            <button type="button" data-bm="sm" className={tool} disabled={!designer.canUndo} onClick={() => void designer.undo()}><Undo2 className="h-4 w-4" aria-hidden />Undo</button>
-            <button type="button" data-bm="sm" className={tool} disabled={!designer.picked} onClick={designer.centre}><Crosshair className="h-4 w-4" aria-hidden />Centre</button>
-            <button type="button" data-bm="sm" className={tool} disabled={!designer.picked} onClick={() => designer.layer("front")}><BringToFront className="h-4 w-4" aria-hidden />To front</button>
-            <button type="button" data-bm="sm" className={tool} disabled={!designer.picked} onClick={() => designer.layer("back")}><SendToBack className="h-4 w-4" aria-hidden />To back</button>
-            <button type="button" data-bm="sm" className={tool} disabled={!designer.picked} onClick={() => designer.remove()}><Trash2 className="h-4 w-4" aria-hidden />Delete</button>
+            <button type="button" data-bm="sm" className={TOOL} disabled={!designer.canUndo} onClick={() => void designer.undo()}><Undo2 className="h-4 w-4" aria-hidden />Undo</button>
+            <button type="button" data-bm="sm" className={TOOL} disabled={!designer.picked} onClick={designer.centre}><Crosshair className="h-4 w-4" aria-hidden />Centre</button>
+            <button type="button" data-bm="sm" className={TOOL} disabled={!designer.picked} onClick={() => designer.layer("front")}><BringToFront className="h-4 w-4" aria-hidden />To front</button>
+            <button type="button" data-bm="sm" className={TOOL} disabled={!designer.picked} onClick={() => designer.layer("back")}><SendToBack className="h-4 w-4" aria-hidden />To back</button>
+            <button type="button" data-bm="sm" className={TOOL} disabled={!designer.picked} onClick={() => designer.remove()}><Trash2 className="h-4 w-4" aria-hidden />Delete</button>
           </div>
 
+          <PictureTools designer={designer} ink={inkOn(hex)} />
           <DesignUploader side={labelOf(activeSide)} files={files} onUploaded={designer.addUpload} onRemove={designer.remove} />
           <DesignTools designer={designer} ink={inkOn(hex)} />
         </div>

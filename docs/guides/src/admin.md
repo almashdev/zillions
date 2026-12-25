@@ -8,7 +8,7 @@ sort: 2
 > kind: start
 > blurb: What only an Admin does.
 
-An Admin has every staff page plus the Admin pages under **More**: Settings, Staff access, Payouts to banks, Rewards, Terms, Company documents, Search, Server, Self-healing, the Audit log and more. Read the staff guide first: Admins work orders, leads and quotes too.
+An Admin has every staff page plus the Admin pages under **More**: Settings, Staff access, Payouts to banks, Rewards, Promos, Terms, Company documents, Search, Server, Self-healing, the Audit log and more. Read the staff guide first: Admins work orders, leads and quotes too.
 
 ## Settings and audit log {#settings}
 ### Change a setting
@@ -143,6 +143,17 @@ In **Settings**, the `fulfilment` group holds the routing and payout rules (purc
 ## Rewards {#rewards}
 
 **Rewards** (Admin) runs Zillions Rewards. Each tier has its name, the points it needs in 12 months, its birthday and holiday discount (Platinum 10%, Black 20% to start) and its perks; press **Save** under a tier. **Ways to earn** switches the first order and birthday points on or off and sets their points. **Add or take points** needs the customer's email and a reason the customer sees. The programme's numbers (points per dollar, code value, smallest redeem, code days, expiry, the birthday window of 7 days and the holiday window of 3 days) are the `rewards` setting. Store orders never earn points. The birthday or holiday discount and a promo code never add up: checkout uses the bigger one.
+
+## Promos for holidays and events {#promos}
+
+**Promos** (Admin) plans a discount ahead. Under **Plan a promo** write **What the site says** (for example Boxing Week), the **Code**, the **Percent off (5 to 25)**, the **First day** and the **Last day** (60 days at most) and, if you want one, the **Smallest order ($, optional)**. Press **Plan the promo**.
+
+- It starts and ends by itself, on Toronto days. While it runs, the site shows one line under the menu, checkout has a button that fills in the code, and the phone app shows it on Home and at checkout.
+- Each person can use it on one paid order. It does not change bundles or quotes, and it does not work in a print shop's own store.
+- It never adds up with the birthday or holiday discount of Rewards: checkout uses the bigger one.
+- The list shows the paid orders, their sales and what was given off. **End it now** stops a promo; one that no order used leaves the list. A code cannot be used twice, so give the next promo a new one. An order placed before the end keeps its discount.
+
+> Tip: Two promos at the same time confuse people. The site shows only the one that ends first.
 
 ## Staff access and terms updates {#access}
 

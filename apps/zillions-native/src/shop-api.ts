@@ -55,12 +55,14 @@ export interface CardSession { intent_id: string; client_secret: string; currenc
 export interface QuoteForm { product_types: Array<{ value: string; label: string }>; locations: Array<{ value: string; label: string }>; prefill: Array<{ productType: string; productStyle: string; quantity: number; method: PrintMethod; colorCount?: number; stitchCount?: number; threadColors?: number; locations: string[] }> | null; first?: Partial<{ productType: string; productStyle: string; quantity: number; method: PrintMethod; colorCount: number }> | null }
 type Option<T = string> = { value: T; label: string; hint?: string };
 export interface PriceSpec { type: string; quantity: number; colours: number; size: string; places: number; dark: boolean; speed: string }
+/** The promo of today, in the site's words. */
+export interface Offer { code: string; words: string }
 /** The answers of the site's tools: every word and figure is made there. */
 export interface Tools {
   price: { form: { quick: number[]; products: Array<Option & { dark: boolean }>; colours: Option<number>[]; sizes: Option[]; places: Option<number>[]; speeds: Option[] }; spec: PriceSpec;
     answer: { method: string; each: string; total: string; what: string; setup: string; delivery: string; rows: Array<{ method: string; label: string; each: string; pct: number; lowest: boolean }>; left_out: string | null; next: string | null; design: string; quote: string } };
   picker: { form: { quick: number[]; garments: Option[]; arts: Option[] }; answer: { method: string; why: string; each: string; line: string; other: string | null; quote: string; about: { label: string; href: string } } };
-  live: { form: { quick: number[]; products: Option[] }; colours: Array<{ color: string; color_hex: string }>; colour: string;
+  live: { offer?: Offer | null; form: { quick: number[]; products: Option[] }; colours: Array<{ color: string; color_hex: string }>; colour: string;
     answer: { type: string; hex: string; ink: string; stitched: boolean; name: string; each: string; total: string; line: string; delivery: string; button: string; href: string } };
 }
 export interface EstimateItem { productType: string; quantity: number; method: PrintMethod; locations: string[]; colorCount: number; stitchCount: number; threadColors: number; speedTier: SpeedTier }
@@ -125,7 +127,7 @@ export function createShopApi(base: string, build: number, f: Fetch = fetch as u
     },
     cart: (items: LineSpec[]) => call<CartSummary>('POST', '/shop/cart', { items }),
     checkoutInfo: () => call<CheckoutInfo>('GET', '/shop/checkout'),
-    totals: (items: LineSpec[], province: string, promoCode: string, email = '') => call<{ totals: Totals; promo: { ok: boolean; message?: string } | null }>('POST', '/shop/totals', { items, province, promoCode, email }),
+    totals: (items: LineSpec[], province: string, promoCode: string, email = '') => call<{ totals: Totals; promo: { ok: boolean; message?: string } | null; offer?: Offer | null }>('POST', '/shop/totals', { items, province, promoCode, email }),
     checkout: (items: LineSpec[], b: Buyer) => call<{ number: string; token: string; mode: PayMode }>('POST', '/shop/checkout', { items, ...b }),
     order: (t: string) => call<OrderPage>('GET', `/shop/order${q(t)}`),
     card: (t: string) => call<CardSession>('POST', '/shop/order/card', { t }),

@@ -83,7 +83,7 @@ export function Footer({ tenant }: { tenant: { name: string; contact_email: stri
               &copy; {new Date().getFullYear()} {tenant.name}. All rights reserved.
             </p>
             <nav aria-label="Company" className="flex flex-wrap justify-center gap-x-4 gap-y-2 text-xs">
-              {(tenant.is_platform ? [["About", "/about"], ["Reviews", "/reviews"], ["Careers", "/careers"], ["Notes", "/notes"]] : []).concat([["Terms", "/terms"], ["Privacy", "/privacy"]]).map(([label, href]) => (
+              {(tenant.is_platform ? [["About", "/about"], ["Reviews", "/reviews"], ["Partner programme", "/partners"], ["Careers", "/careers"], ["Notes", "/notes"]] : []).concat([["Terms", "/terms"], ["Privacy", "/privacy"]]).map(([label, href]) => (
                 <Link key={href} href={href} className="inline-flex min-h-11 items-center text-white/70 hover:text-white transition-colors">{label}</Link>
               ))}
             </nav>

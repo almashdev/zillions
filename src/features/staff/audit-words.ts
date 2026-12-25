@@ -1,6 +1,6 @@
 // The audit log in plain words, for the site and the app: "staff_do" on "quote_send" reads "Quote sent".
 const DONE: Record<string, string> = { save: 'saved', add: 'added', set: 'changed', send: 'sent', pay: 'paid', sign: 'signed', archive: 'archived', withdraw: 'withdrawn', merge: 'merged', assign: 'assigned', adjust: 'adjusted',
-  remove: 'removed', revoke: 'revoked', publish: 'published', close: 'closed', link: 'link made', import: 'imported', answer: 'answered', ask: 'asked', hold: 'hold changed', finalise: 'finalised', upload: 'uploaded', make: 'made', update: 'changed',
+  remove: 'removed', revoke: 'revoked', publish: 'published', close: 'closed', end: 'ended', link: 'link made', import: 'imported', answer: 'answered', ask: 'asked', hold: 'hold changed', finalise: 'finalised', upload: 'uploaded', make: 'made', update: 'changed',
   act: 'changed', do: 'changed', watch: 'watched', unwatch: 'no longer watched', later: 'put off', call_log: 'call noted', connect: 'connected', disconnect: 'disconnected' };
 const WHOLE: Record<string, string> = { sign_in: 'Signed in', investor_sign_in: 'Investor signed in', reply_do: 'Conversation answered', todo_act: 'To do changed', 'todo.done': 'To do done', 'todo.later': 'To do put off', staff_agreement_sign: 'Staff agreement signed',
   notify_save: 'Alert choices saved', 'esign.signed': 'Document signed', heal_do: 'Self-healing used', leads_bulk: 'Several leads changed', chat_do: 'Live chat used', staff_access_do: 'Staff access changed', agents_do: 'AI staff changed', order_payment: 'Payment on an order' };
