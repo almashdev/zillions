@@ -11,7 +11,7 @@ on:
       fold: { description: 'fold, open and turn the iPhone Duo with duoctl (an outside tool); off shows it as it starts', required: false, default: false, type: boolean }
 permissions:
   contents: read
-concurrency: { group: apps-sim, cancel-in-progress: true }
+concurrency: { group: 'apps-sim-${{ inputs.platform }}', cancel-in-progress: true }
 env:
   NEXT_TELEMETRY_DISABLED: '1'
   ZIL_TEST_SITE: http://localhost:4600

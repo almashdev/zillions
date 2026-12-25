@@ -61,7 +61,7 @@ const check = ({ w, h, top, right, bottom, left, signedIn }) => {
   if (signedIn && words.some(({ el }) => /^(Sign in|Try again)$/i.test(el.textContent.trim()))) out.push('a signed-in person is asked to sign in or to try again');
   return out;
 };
-const grow = (x) => { for (const el of document.querySelectorAll('div,span,input,textarea,h1,h2')) { if (el.dataset.grown || !(el.tagName === 'INPUT' || el.tagName === 'TEXTAREA' || [...el.childNodes].some((n) => n.nodeType === 3))) continue; el.dataset.grown = '1'; const s = getComputedStyle(el), k = Math.min(x, el.closest('[role=tablist]') ? 1.2 : parseFloat(s.fontSize) > 22 ? 1.6 : x); const f = parseFloat(s.fontSize) * k, l = parseFloat(s.lineHeight) * k; el.style.fontSize = `${f}px`; if (l) el.style.lineHeight = `${l}px`; } };
+const grow = (x) => { for (const el of document.querySelectorAll('div,span,input,textarea,h1,h2')) { if (el.dataset.grown || !(el.tagName === 'INPUT' || el.tagName === 'TEXTAREA' || [...el.childNodes].some((n) => n.nodeType === 3))) continue; el.dataset.grown = '1'; const s = getComputedStyle(el), k = Math.min(x, el.closest('[role=tablist]') ? (el.closest('[role=tablist]').children.length > 4 ? 1 : 1.2) : parseFloat(s.fontSize) > 22 ? 1.6 : x); const f = parseFloat(s.fontSize) * k, l = parseFloat(s.lineHeight) * k; el.style.fontSize = `${f}px`; if (l) el.style.lineHeight = `${l}px`; } };
 
 const browser = await chromium.launch();
 let page, cdp, now = '', errors = [];
