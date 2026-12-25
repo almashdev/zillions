@@ -112,7 +112,7 @@ select pg_temp.sweep();
 select test.eq('Support takes the chat', pg_temp.take('support', 'chat:' || test.id('ag:chat') || '@%'), 'inbox');
 select test.ok('a reply needs the chat read first', pg_temp.use('support', 'chat_reply', jsonb_build_object('id', test.id('ag:chat'), 'message', 'Thanks for asking. We ship to Halifax.')) ->> 'message' like 'Check our records first: read chat%');
 select test.ok('Support reads the chat', pg_temp.use('support', 'chat', jsonb_build_object('id', test.id('ag:chat')))::text like '%Halifax%');
-select test.ok('a chat it did not read gets no message', pg_temp.use('support', 'chat_reply', jsonb_build_object('id', '00000000-0000-4000-8000-00000000a9e1', 'message', 'Thanks for asking. We answer here.')) ->> 'message' like 'You have not read%');
+select test.ok('a chat it did not read gets no message', pg_temp.use('support', 'chat_reply', jsonb_build_object('id', '00000000-0000-4000-8000-00000000a9e1', 'message', 'Thanks for asking. We answer here.')) ->> 'message' like 'This item is not about%');
 select test.ok('an amount needs a record too', pg_temp.use('support', 'chat_reply', jsonb_build_object('id', test.id('ag:chat'), 'message', 'Shipping to Halifax is $25.00.')) ->> 'message' like 'Check our records first: read record%');
 select test.eq('the shop facts give the shipping cost', pg_temp.use('support', 'shop_facts', '{}') #> '{result,shipping,flat_cents}', app.setting('shipping') -> 'flat_cents');
 select test.ok('a promise of a discount code is refused', pg_temp.use('support', 'chat_reply', jsonb_build_object('id', test.id('ag:chat'), 'message', 'Use this promo code for your order.')) ->> 'message' like 'This business never says that%');
@@ -128,11 +128,12 @@ select test.eq('an answered chat waits for nobody', pg_temp.roles_for('chat:' ||
 -- ---------------------------------------------------------------- Sales quotes the request
 select test.eq('Sales takes the quote request', pg_temp.take('sales', 'lead:' || test.id('ag:quote') || '@%'), 'inbox');
 select test.ok('Sales reads the lead', pg_temp.use('sales', 'lead', jsonb_build_object('id', test.id('ag:quote'))) #>> '{result,name}' = 'Quinn Quote');
-select test.eq('a lead of a colleague is not theirs to read', pg_temp.use('sales', 'lead', jsonb_build_object('id', test.id('ag:owned'))) -> 'result', 'null'::jsonb);
-select test.ok('nor to write to', pg_temp.use('sales', 'lead_note', jsonb_build_object('id', test.id('ag:owned'), 'note', 'Hello there')) ->> 'message' = 'That lead does not exist.');
+select test.eq('a lead of a colleague is not theirs to read', pg_temp.use('sales', 'lead', jsonb_build_object('id', test.id('ag:owned'))) #>> '{result,found}', 'false');
+select test.ok('nor to write to', pg_temp.use('sales', 'lead_note', jsonb_build_object('id', test.id('ag:owned'), 'note', 'Hello there')) ->> 'message' like 'You have not read this record%');
 select test.ok('a tool of another role is refused', pg_temp.use('sales', 'chat_reply', jsonb_build_object('id', test.id('ag:chat'), 'message', 'Hello from Sales.')) ->> 'message' like 'That tool is not one of yours%');
-create temp table ag_q as select pg_temp.write('sales', 'quote_make', jsonb_build_object('lead', test.id('ag:quote'), 'lines', '[{"description":"Black hoodie, two colour front print","garment":"hoodie","method":"screen_print","quantity":24,"colours":2}]'::jsonb)) as r;
+create temp table ag_q as select pg_temp.write('sales', 'quote_make', jsonb_build_object('lead', test.id('ag:quote'), 'lines', '[{"garment":"hoodie","garment_colour":"black","method":"screen_print","quantity":24,"colours":2,"print_on":["front"]}]'::jsonb)) as r;
 select test.eq('the quote carries the site''s price', (select r #>> '{result,total_cents}' from ag_q), (select app._agent_price('{"garment":"hoodie","method":"screen_print","quantity":24,"colours":2}') ->> 'line_total_cents'));
+select test.eq('and the site''s own words', (select r #>> '{result,lines,0,description}' from ag_q), 'Black hoodie, screen print, 2 ink colours, on front');
 select test.ok('the lead stays with the team', (select owner_id is null from app.lead where id = test.id('ag:quote')) and (select created_by is null and status = 'draft' from zil.quotes where lead_id = test.id('ag:quote')));
 select test.ok('Sales reads the quote', pg_temp.use('sales', 'quote', jsonb_build_object('id', (select r #>> '{result,id}' from ag_q))) ? 'result');
 select test.ok('and sends it', pg_temp.write('sales', 'quote_send', jsonb_build_object('id', (select r #>> '{result,id}' from ag_q))) #>> '{result,ok}' = 'true');
@@ -155,8 +156,12 @@ select test.eq('Production takes the job problem', pg_temp.take('production', (s
 select test.ok('the To do names the job', pg_temp.use('production', 'todo', jsonb_build_object('id', (select id from app.todo where source like 'job:' || current_setting('ag.job') || ':%' and done_at is null))) #>> '{result,record_id}' = current_setting('ag.job'));
 select test.ok('it reads the job', pg_temp.use('production', 'job', jsonb_build_object('id', current_setting('ag.job'))) #>> '{result,issue}' = 'blanks_short');
 select test.ok('it cannot close the To do around the job', pg_temp.use('production', 'todo_done', jsonb_build_object('id', (select id from app.todo where source like 'job:' || current_setting('ag.job') || ':%' and done_at is null), 'note', 'Done.')) ->> 'message' like 'This To do closes by itself%');
+select test.ok('a problem the job still shows is not cleared', pg_temp.use('production', 'job_clear', jsonb_build_object('id', current_setting('ag.job'), 'note', 'The missing shirts arrived.')) ->> 'message' like 'The job does not show%');
+select app.job_event(current_setting('ag.job')::uuid, 'step:blanks_received', 'shop', 'All here');
 select test.ok('it clears the problem', pg_temp.write('production', 'job_clear', jsonb_build_object('id', current_setting('ag.job'), 'note', 'The missing shirts arrived.')) #>> '{result,ok}' = 'true');
 select test.ok('the problem and its To do are closed', (select issue is null from zil.fulfilment_jobs where id = current_setting('ag.job')::uuid) and not exists (select 1 from app.todo where source like 'job:' || current_setting('ag.job') || ':%' and done_at is null));
+select test.ok('what the shop reads is checked as a message', pg_temp.use('production', 'job_issue', jsonb_build_object('id', current_setting('ag.job'), 'kind', 'other', 'note', 'Call 416 555 0100 about it')) ->> 'message' like 'A message never carries%');
+select test.ok('an agent does not say by itself that blanks arrived', pg_temp.use('production', 'job_blanks_in', jsonb_build_object('id', current_setting('ag.job'), 'note', 'They are here')) ->> 'message' ~ '(already answered|Only when a person)');
 select test.eq('Production finishes', pg_temp.finish('production'), 'done');
 
 -- ---------------------------------------------------------------- Finance prepares the dispute
@@ -204,4 +209,182 @@ select test.eq('Sales see their own agent only', (select string_agg(x ->> 'role'
 select test.eq('an Admin sees all five', jsonb_array_length(app.agent_overview(test.id('staff:ag_admin')) -> 'roles'), 5);
 select test.throws('Sales cannot switch an agent', format('select app.agent_desk_do(%L, ''switch'', ''{"role":"sales","on":false}'')', test.id('staff:ag_sales')), 'administrators');
 select test.eq('the server role calls only the runner and the page', (select string_agg(p.proname, ',' order by p.proname) from pg_proc p join pg_namespace n on n.oid = p.pronamespace where n.nspname = 'app' and p.proname ~ '^_?agent_' and has_function_privilege('service_role', p.oid, 'execute')), 'agent_desk_do,agent_op,agent_overview');
+-- ---------------------------------------------------------------- the stricter rules (0106)
+create function pg_temp.give(p_role text, p_source text, p_ref text, p_title text, p_detail text default null) returns void language plpgsql as $$
+declare v jsonb;
+begin
+  update app.agent_item set status = 'cancelled' where role = p_role and status in ('queued', 'running');
+  insert into app.agent_item (role, source, source_ref, title, detail, status, claimed_at) values (p_role, p_source, p_ref, p_title, p_detail, 'running', now()) returning jsonb_build_object('id', id, 'source', source) into v;
+  insert into cur values (p_role, v) on conflict (role) do update set item = excluded.item;
+end $$;
+create function pg_temp.said(v jsonb) returns text language sql as $$ select coalesce(v ->> 'message', v ->> 'refused', 'went through') $$;
+select test.ok('no engine function of the first version is left', (select pg_get_functiondef('app._agent_call(app.agent_role,app.agent_item,text,jsonb,boolean)'::regprocedure) ~ '_agent_opens' and pg_get_functiondef('app.agent_op(text,text,jsonb)'::regprocedure) ~ 'date_trunc\(''month''' ));
+select test.eq('a message links to our own site only', (select sites from app.agent_setting), array['zillions.ink']);
+select app._agent_seed(jsonb_build_object('roles', (select jsonb_agg(jsonb_build_object('role', role, 'label', label, 'brief', brief, 'preview_only', preview_only, 'tools', (select jsonb_agg(to_jsonb(t) - 'role') from app.agent_tool t where t.role = r.role))) from app.agent_role r),
+  'rules', (select rules from app.agent_setting), 'banned', (select banned from app.agent_setting)));
+select test.eq('and a new seed keeps that', (select sites from app.agent_setting), array['zillions.ink']);
+
+-- a chat opens only the records of the person in it. Vera has an order of her own; the order of Orla is not hers
+insert into zil.customers (id, email, name, phone) values (test.id('ag:vera'), 'vera-agent@example.test', 'Vera Visitor', '+14165550177');
+insert into zil.orders (id, number, token, tenant_id, customer_id, customer_name, shipping_address, province, subtotal_cents, shipping_cents, tax_cents, total_cents, discount_cents, status, paid_cents, paid_at)
+  select test.id('ag:veraorder'), 'ZAG-02', md5('ZAG-02'), id, test.id('ag:vera'), 'Vera Visitor', '{"line1":"9 Secret Lane","city":"Halifax","postal_code":"B3H 1A1","province":"NS"}', 'NS', 6000, 0, 0, 6000, 0, 'paid', 6000, now() from zil.tenants where is_zillions;
+insert into app.chat_message (conversation_id, sender, body, at) values (test.id('ag:chat'), 'visitor', 'And where is my order?', now() - interval '15 minutes');
+select pg_temp.give('support', 'inbox', 'chat:' || test.id('ag:chat') || '@777', 'Live chat waits for an answer', 'Chat id ' || test.id('ag:chat') || ': open it with chat.');
+select pg_temp.use('support', 'chat', jsonb_build_object('id', test.id('ag:chat')));
+select test.eq('a chat finds only the orders of its own person', (select string_agg(x ->> 'number', ',') from jsonb_array_elements(pg_temp.use('support', 'find_order', '{"q":"ZAG-0"}') #> '{result,orders}') x), 'ZAG-02');
+select test.eq('and not by the number of another order', pg_temp.use('support', 'find_order', jsonb_build_object('q', current_setting('ag.number'))) #> '{result,orders}', '[]'::jsonb);
+select test.eq('another order is not opened, nor one that does not exist, in the same words', array[pg_temp.use('support', 'order', jsonb_build_object('id', current_setting('ag.order'))) -> 'result', pg_temp.use('support', 'order', '{"id":"11111111-1111-4111-8111-111111111111"}') -> 'result'], array[app._agent_not_theirs(), app._agent_not_theirs()]);
+select test.eq('nor its jobs, the lead or the report of somebody else', (select count(*) from unnest(array['order_jobs', 'lead', 'claim']) t where pg_temp.use('support', t, jsonb_build_object('id', case t when 'order_jobs' then current_setting('ag.order') when 'lead' then test.id('ag:contact')::text else '00000000-0000-4000-8000-00000000a9e1' end)) #>> '{result,found}' = 'false'), 3::bigint);
+select test.eq('a customer list shows this person only', (select string_agg(x ->> 'email', ',') from jsonb_array_elements(pg_temp.use('support', 'find_customer', '{"q":"example.test","limit":50}') #> '{result,rows}') x), 'vera-agent@example.test');
+select test.eq('the chat list too', (select string_agg(distinct x ->> 'id', ',') from jsonb_array_elements(pg_temp.use('support', 'chats', '{}') #> '{result,chats}') x), test.id('ag:chat')::text);
+select test.ok('lists of other people are closed', pg_temp.said(pg_temp.use('support', t, '{}')) like 'This list shows other people%') from unnest(array['new_reviews', 'data_checks']) t;
+select test.ok('a note on an order it could not open is refused', pg_temp.use('support', 'order_note', jsonb_build_object('id', current_setting('ag.order'), 'note', 'Hello')) ? 'refused');
+create temp table ag_o as select pg_temp.use('support', 'order', jsonb_build_object('id', test.id('ag:veraorder'))) as r;
+select test.eq('her own order opens', (select r #>> '{result,number}' from ag_o), 'ZAG-02');
+select test.ok('without its private key, address, email or phone', (select r::text !~ '(token|Secret Lane|vera-agent|4165550177)' and strpos(r::text, md5('ZAG-02')) = 0 from ag_o));
+select test.ok('a private link is not sent', pg_temp.said(pg_temp.use('support', 'chat_reply', jsonb_build_object('id', test.id('ag:chat'), 'message', 'Open https://zillions.ink/order/' || md5('ZAG-02')))) like '%private key%');
+select test.ok('a link to another site is not sent', pg_temp.said(pg_temp.use('support', 'chat_reply', jsonb_build_object('id', test.id('ag:chat'), 'message', 'Open ' || b || ' and pay there'))) like 'A message links only%') from unnest(array['https://zillions-pay.example/x', 'zillions.ink.evil.test', 'http://203.0.113.5/pay', 'https:\\203.0.113.5\pay', U&'\043F\043B\0430\0442\0430.\0440\0444']) b;
+select test.ok('a message by email to the same person about another record is refused in a chat', pg_temp.said(pg_temp.use('support', 'order_message', jsonb_build_object('id', test.id('ag:veraorder'), 'message', 'Your order is here.'))) like 'This item is not about%');
+select test.ok('the answer with our own link goes out', pg_temp.write('support', 'chat_reply', jsonb_build_object('id', test.id('ag:chat'), 'message', 'Your order is paid. Read more at https://zillions.ink/help')) #>> '{result,ok}' = 'true');
+update app.chat_conversation set status = 'closed' where id = test.id('ag:chat');
+select pg_temp.give('support', 'inbox', 'chat:' || test.id('ag:chat') || '@778', 'Live chat waits for an answer', 'Chat id ' || test.id('ag:chat'));
+select pg_temp.use('support', 'chat', jsonb_build_object('id', test.id('ag:chat')));
+select test.eq('a closed chat gets no answer', pg_temp.said(pg_temp.use('support', 'chat_reply', jsonb_build_object('id', test.id('ag:chat'), 'message', 'Hello again to you.'))), 'This chat is closed.');
+
+-- a problem report opens the order of the customer who reported it, and no other
+insert into app.todo (title, source, role, object_id) values ('A customer reported a problem', 'claim:00000000-0000-4000-8000-00000000a9e1', 'support', '00000000-0000-4000-8000-00000000a9e1');
+select pg_temp.give('support', 'todo', (select id::text from app.todo where source = 'claim:00000000-0000-4000-8000-00000000a9e1'), 'A customer reported a problem', 'To do id ' || (select id from app.todo where source = 'claim:00000000-0000-4000-8000-00000000a9e1') || ' Record: 00000000-0000-4000-8000-00000000a9e1.');
+select test.ok('the To do and the report open', pg_temp.use('support', 'todo', jsonb_build_object('id', (select id from app.todo where source = 'claim:00000000-0000-4000-8000-00000000a9e1'))) #>> '{result,about}' = 'claim' and pg_temp.use('support', 'claim', '{"id":"00000000-0000-4000-8000-00000000a9e1"}') #>> '{result,number}' = 'C-SAMPLE');
+select test.eq('another order stays closed', pg_temp.use('support', 'order', jsonb_build_object('id', current_setting('ag.order'))) -> 'result', app._agent_not_theirs());
+select test.eq('the reported order opens', pg_temp.use('support', 'order', '{"id":"00000000-0000-4000-8000-00000000a9e1"}') #>> '{result,number}', 'ZAG-01');
+select test.ok('a note for the person who decides', pg_temp.write('support', 'claim_note', '{"id":"00000000-0000-4000-8000-00000000a9e1","note":"One of four shirts. The proof matches."}') #>> '{result,ok}' = 'true');
+select app.email_suppress('sample-agent@example.test', 'unsubscribe');
+select test.ok('nobody who opted out gets a question', pg_temp.said(pg_temp.use('support', 'order_message', '{"id":"00000000-0000-4000-8000-00000000a9e1","message":"How many shirts are folded wrong?"}')) like 'This person asked us to stop%');
+delete from app.email_suppression where address = 'sample-agent@example.test';
+select test.ok('the customer of the report gets one', pg_temp.write('support', 'order_message', '{"id":"00000000-0000-4000-8000-00000000a9e1","message":"How many shirts are folded wrong?"}') #>> '{result,ok}' = 'true');
+
+-- reviews and reminders
+insert into zil.order_reviews (id, order_id, rating, name, comment) values (test.id('ag:review'), test.id('ag:veraorder'), 5, 'Vera V.', 'Great shirts, call me at 416 555 0177');
+select pg_temp.give('support', 'routine', 'daily@test', 'Daily check');
+select pg_temp.use('support', 'new_reviews', '{}');
+select test.ok('a review with a number is for a person', pg_temp.said(pg_temp.use('support', 'review_publish', jsonb_build_object('id', test.id('ag:review')))) like 'This review holds%');
+select test.ok('an honest one goes on the site', pg_temp.write('support', 'review_publish', '{"id":"00000000-0000-4000-8000-00000000a9e1"}') #>> '{result,ok}' = 'true');
+update zil.order_reviews set status = 'hidden', comment = null where id = test.id('ag:review');
+select test.eq('one that a person hid stays hidden', pg_temp.said(pg_temp.use('support', 'review_publish', jsonb_build_object('id', test.id('ag:review')))), 'A person decided on this review already.');
+
+-- quotes: the site writes them, the agent sends only its own
+insert into app.lead (id, kind, name, email, message, status, created_at) values
+  (test.id('ag:q2'), 'quote', 'Quincy Two', 'quincy-agent@example.test', '24 shirts', 'new', now() - interval '30 minutes'), (test.id('ag:q3'), 'quote', 'Quora Three', 'quora-agent@example.test', '24 shirts', 'new', now() - interval '30 minutes');
+create function pg_temp.line(p jsonb default '{}') returns jsonb language sql as $$ select jsonb_build_array('{"garment":"t-shirt","garment_colour":"navy","method":"dtg","quantity":24,"print_on":["front","back"],"size":"small"}'::jsonb || p) $$;
+select pg_temp.give('sales', 'inbox', 'lead:' || test.id('ag:q2') || '@1', 'A quote request waits', 'Lead id ' || test.id('ag:q2'));
+select pg_temp.use('sales', 'lead', jsonb_build_object('id', test.id('ag:q2')));
+select test.ok('a line takes no words of the agent', pg_temp.said(pg_temp.use('sales', 'quote_make', jsonb_build_object('lead', test.id('ag:q2'), 'lines', pg_temp.line('{"description":"500 hoodies"}')))) like 'A line does not take: description%');
+select test.ok('nor a colour of its own', pg_temp.said(pg_temp.use('sales', 'quote_make', jsonb_build_object('lead', test.id('ag:q2'), 'lines', pg_temp.line('{"garment_colour":"black, 500 pieces"}')))) like 'Choose the garment colour%');
+select test.ok('nor a place', pg_temp.said(pg_temp.use('sales', 'quote_make', jsonb_build_object('lead', test.id('ag:q2'), 'lines', pg_temp.line('{"print_on":["see evil.test"]}')))) like 'Say where we print%');
+select test.ok('a big order is for a person', pg_temp.said(pg_temp.use('sales', 'quote_make', jsonb_build_object('lead', test.id('ag:q2'), 'lines', pg_temp.line('{"quantity":501}')))) like 'More than 500%');
+select test.ok('a quote for another person is refused', pg_temp.use('sales', 'quote_make', jsonb_build_object('lead', test.id('ag:q3'), 'lines', pg_temp.line())) ? 'refused');
+create temp table ag_q2 as select pg_temp.write('sales', 'quote_make', jsonb_build_object('lead', test.id('ag:q2'), 'lines', pg_temp.line())) -> 'result' as r;
+select test.eq('the words and the price come from the same choices', (select array[r #>> '{lines,0,description}', r #>> '{lines,0,quantity}', r ->> 'total_cents'] from ag_q2),
+  array['Navy T-shirt, DTG print, size small, on front and back', '24', app._agent_price('{"garment":"t-shirt","method":"dtg","quantity":24,"places":2,"size":"small","shade":"colored"}') ->> 'line_total_cents']);
+select pg_temp.use('sales', 'quote', jsonb_build_object('id', (select r ->> 'id' from ag_q2)));
+update zil.quotes set discount_cents = 500 where id = (select (r ->> 'id')::uuid from ag_q2);
+select test.ok('a quote that somebody changed is sent by a person', pg_temp.said(pg_temp.use('sales', 'quote_send', jsonb_build_object('id', (select r ->> 'id' from ag_q2)))) like 'Somebody changed this quote%');
+update zil.quotes set discount_cents = 0 where id = (select (r ->> 'id')::uuid from ag_q2);
+select pg_temp.finish('sales');
+select pg_temp.give('sales', 'staff', null, 'Send the quote', 'Lead id ' || test.id('ag:q2') || ', lead id ' || test.id('ag:q3'));
+select pg_temp.use('sales', 'lead', jsonb_build_object('id', x)), pg_temp.use('sales', 'lead_quotes', jsonb_build_object('lead', x)) from unnest(array[test.id('ag:q2'), test.id('ag:q3')]) x;
+select pg_temp.use('sales', 'quote', jsonb_build_object('id', (select r ->> 'id' from ag_q2)));
+select test.ok('a draft of an earlier run is not sent', pg_temp.said(pg_temp.use('sales', 'quote_send', jsonb_build_object('id', (select r ->> 'id' from ag_q2)))) like 'You send only a quote you made in this run%');
+select test.ok('but an agent''s quote can be closed', pg_temp.write('sales', 'quote_close', jsonb_build_object('id', (select r ->> 'id' from ag_q2), 'reason', 'They want other sizes.')) #>> '{result,ok}' = 'true');
+create temp table ag_draft as select app.quote_save(jsonb_build_object('lead', test.id('ag:q3'), 'lines', '[{"description":"Not finished","print_method":"dtf","quantity":4,"unit_cents":100,"setup_cents":0}]'::jsonb), test.id('staff:ag_sales')) ->> 'id' as id;
+update app.lead set owner_id = null where id = test.id('ag:q3');
+select pg_temp.use('sales', 'quote', jsonb_build_object('id', (select id from ag_draft)));
+select test.ok('the draft of a colleague is neither sent nor closed', pg_temp.said(pg_temp.use('sales', 'quote_send', jsonb_build_object('id', (select id from ag_draft)))) like 'You send only%' and pg_temp.said(pg_temp.use('sales', 'quote_close', jsonb_build_object('id', (select id from ag_draft), 'reason', 'Old'))) like 'A person made this quote%');
+select test.eq('it is still a draft', (select status from zil.quotes where id = (select id::uuid from ag_draft)), 'draft');
+
+-- opt-outs, final states, three people at most
+select app.email_suppress('quora-agent@example.test', 'unsubscribe');
+select test.ok('a follow-up to somebody who unsubscribed is refused', pg_temp.said(pg_temp.use('sales', 'lead_message', jsonb_build_object('id', test.id('ag:q3'), 'message', 'Do you have a question for us?'))) like 'This person asked us to stop%');
+insert into app.lead (id, kind, name, email, status, created_at) select test.id('ag:m' || g), 'quote', 'Mia ' || g, 'mia' || g || '-agent@example.test', 'contacted', now() from generate_series(1, 4) g;
+select pg_temp.use('sales', 'leads', '{"status":"contacted","limit":50}');
+select test.ok('a list opens nobody', pg_temp.said(pg_temp.use('sales', 'lead_message', jsonb_build_object('id', test.id('ag:m1'), 'message', 'Do you have a question for us?'))) like 'This item is not about%');
+select pg_temp.use('sales', 'lead', jsonb_build_object('id', test.id('ag:m' || g))) from generate_series(1, 4) g;
+select test.eq('three people get a message, the fourth waits for a person', (select string_agg(coalesce(pg_temp.write('sales', 'lead_message', jsonb_build_object('id', test.id('ag:m' || g), 'message', 'Do you have a question for us?')) #>> '{result,ok}', 'no'), ',' order by g) from generate_series(1, 4) g), 'true,true,true,no');
+select pg_temp.give('sales', 'inbox', 'lead:' || test.id('ag:q3') || '@1', 'A quote request waits', 'Lead id ' || test.id('ag:q3'));
+select pg_temp.use('sales', 'lead', jsonb_build_object('id', test.id('ag:q3')));
+select test.ok('an answer to their own request still goes', pg_temp.write('sales', 'lead_message', jsonb_build_object('id', test.id('ag:q3'), 'message', 'Which colour do you want the shirts in?')) #>> '{result,ok}' = 'true');
+select pg_temp.give('sales', 'staff', null, 'Look at these leads');
+update app.lead set phone = '416 555 0188' where id = test.id('ag:m1');
+insert into app.contact_consent (phone, brand_id, channel, status, basis) values ('+14165550188', 'zillions', 'text', 'withdrawn', 'express');
+select pg_temp.use('sales', 'lead', jsonb_build_object('id', test.id('ag:m' || g))) from generate_series(1, 2) g;
+select test.ok('a number that said stop gets no text', pg_temp.said(pg_temp.use('sales', 'lead_text', jsonb_build_object('lead', test.id('ag:m1'), 'body', 'Which colour do you want?'))) like 'This number asked us to stop%');
+delete from app.contact_consent where phone = '+14165550188';
+select test.ok('another one does', pg_temp.write('sales', 'lead_text', jsonb_build_object('lead', test.id('ag:m1'), 'body', 'Which colour do you want?')) #>> '{result,ok}' = 'true');
+select test.ok('an open lead is marked lost', pg_temp.write('sales', 'lead_lost', jsonb_build_object('id', test.id('ag:m2'))) #>> '{result,ok}' = 'true');
+select test.eq('a closed one does not change again', pg_temp.said(pg_temp.use('sales', 'lead_spam', jsonb_build_object('id', test.id('ag:m2')))), 'This lead is closed.');
+
+-- To dos: only plain ones, nobody's, and never about money
+insert into app.todo (id, title, role) values (test.id('ag:t1'), 'Call the paper supplier back', 'finance'), (test.id('ag:t2'), 'Approve the payout of this week', 'finance'), (test.id('ag:t3'), 'Sort the receipts', 'finance');
+update app.todo set assignee_staff_id = test.id('staff:ag_admin') where id = test.id('ag:t3');
+insert into app.todo (title, source, role) values ('An order went wrong', 'auto:refund_wait', 'finance');
+select pg_temp.give('finance', 'staff', null, 'Close what is done and add the paper: $1,049.95 with 120.79 HST');
+select pg_temp.use('finance', 'todo', jsonb_build_object('id', test.id('ag:t' || g))) from generate_series(1, 3) g;
+select test.ok('an id in capitals is not read as another record', pg_temp.said(pg_temp.use('finance', 'todo_done', jsonb_build_object('id', (select upper(id::text) from app.todo where source = 'auto:refund_wait'), 'note', 'Done.'))) like 'Write the id exactly%');
+select test.eq('a To do is closed when it is plain and free', (select string_agg(case when pg_temp.write('finance', 'todo_done', jsonb_build_object('id', test.id('ag:t' || g), 'note', 'Done.')) ? 'result' then 'yes' else 'no' end, ',' order by g) from generate_series(1, 3) g), 'yes,no,no');
+-- a cost only in the person's own numbers
+create function pg_temp.cost(p jsonb) returns text language sql as $$ select pg_temp.said(pg_temp.use('finance', 'expense_add', jsonb_build_object('spent_on', to_char(now() - interval '2 days', 'YYYY-MM-DD'), 'category', (select min(slug) from zil.expense_categories), 'vendor', 'Paper House') || p)) $$;
+select test.ok('an amount nobody wrote is refused', pg_temp.cost('{"amount":"1049.90"}') like 'Use the amount%' and pg_temp.cost('{"amount":"1049.95","tax":"99"}') like 'Use the amount%');
+select test.ok('the one in the request is taken', pg_temp.cost('{"amount":"1049.95","tax":"120.79"}') like 'Nothing changed yet%');
+select pg_temp.use('finance', 'shops', '{"status":"applied"}');   -- its first statement: shop_statements has nothing to show yet
+select test.ok('a statement of next month is refused', pg_temp.said(pg_temp.use('finance', 'shop_statement_make', jsonb_build_object('shop_id', test.id('ag:shop'), 'month', to_char(now() + interval '40 days', 'YYYY-MM-01')))) like 'Only this month%');
+select test.ok('one of this month is made', pg_temp.write('finance', 'shop_statement_make', jsonb_build_object('shop_id', test.id('ag:shop'), 'month', to_char(now() at time zone 'America/Toronto', 'YYYY-MM-01'))) #>> '{result,ok}' = 'true');
+
+-- print jobs: the person says that blanks arrived, and only while they are on their way
+update zil.fulfilment_jobs set status = 'routed', issue = null, issue_note = null, shop_id = test.id('ag:shop') where id = current_setting('ag.job')::uuid;
+select pg_temp.give('production', 'routine', 'daily@test', 'Daily check');
+select pg_temp.use('production', 'job', jsonb_build_object('id', current_setting('ag.job')));
+select test.ok('not in the daily check', pg_temp.said(pg_temp.use('production', 'job_blanks_in', jsonb_build_object('id', current_setting('ag.job'), 'note', 'They arrived.'))) like 'Only when a person%');
+select test.ok('a job goes only to a shop that can take it', pg_temp.said(pg_temp.use('production', 'job_route', jsonb_build_object('id', current_setting('ag.job'), 'shop_id', test.id('ag:shop')))) ~ '(That shop cannot|You have not read)');
+select pg_temp.use('production', 'shop', jsonb_build_object('id', test.id('ag:shop')));
+select test.ok('nor to one we do not work with', pg_temp.said(pg_temp.use('production', 'job_route', jsonb_build_object('id', current_setting('ag.job'), 'shop_id', test.id('ag:shop')))) like 'That shop cannot%');
+select test.ok('which gets no message either', pg_temp.said(pg_temp.use('production', 'shop_message', jsonb_build_object('id', test.id('ag:shop'), 'message', 'When does this job ship?'))) like 'This print shop does not work with us%');
+update zil.print_shops set status = 'active' where id = test.id('ag:shop');
+select test.ok('a shop of ours does', pg_temp.write('production', 'shop_message', jsonb_build_object('id', test.id('ag:shop'), 'message', 'When does this job ship?')) #>> '{result,ok}' = 'true');
+select pg_temp.give('production', 'staff', null, 'The blanks of this job arrived', current_setting('ag.job'));
+select pg_temp.use('production', 'job', jsonb_build_object('id', current_setting('ag.job')));
+select test.ok('no blanks were ordered yet', pg_temp.said(pg_temp.use('production', 'job_blanks_in', jsonb_build_object('id', current_setting('ag.job'), 'note', 'They arrived.'))) like 'No blanks are on their way%');
+update zil.fulfilment_jobs set status = 'blanks_ordered' where id = current_setting('ag.job')::uuid;
+select test.ok('once ordered, they are marked', pg_temp.write('production', 'job_blanks_in', jsonb_build_object('id', current_setting('ag.job'), 'note', 'They arrived.')) #>> '{result,status}' = 'blanks_received');
+select pg_temp.give('production', 'staff', null, 'Two shirts of this job are torn', current_setting('ag.job'));
+select pg_temp.use('production', 'job', jsonb_build_object('id', current_setting('ag.job')));
+select test.ok('a problem is recorded', pg_temp.write('production', 'job_issue', jsonb_build_object('id', current_setting('ag.job'), 'kind', 'damaged', 'note', 'Two shirts are torn.')) #>> '{result,ok}' = 'true');
+select pg_temp.give('production', 'staff', null, 'Clear this problem', current_setting('ag.job'));
+select pg_temp.use('production', 'job', jsonb_build_object('id', current_setting('ag.job')));
+select test.ok('and cleared by a person, not by an agent', pg_temp.said(pg_temp.use('production', 'job_clear', jsonb_build_object('id', current_setting('ag.job'), 'note', 'All good now.'))) like 'The job does not show%');
+select pg_temp.use('production', 'order', jsonb_build_object('id', current_setting('ag.order')));
+select test.ok('no production without an approved proof', pg_temp.said(pg_temp.use('production', 'order_to_production', jsonb_build_object('id', current_setting('ag.order'), 'note', 'Ready'))) like 'Send a proof%');
+-- the same writes on the normal path
+update zil.settings set value = value || '{"required_before_production": false}' where key = 'proof';
+select test.ok('with the proof settled the order moves on', pg_temp.write('production', 'order_to_production', jsonb_build_object('id', current_setting('ag.order'), 'note', 'Ready')) #>> '{result,status}' = 'in_production');
+update zil.settings set value = value || '{"required_before_production": true}' where key = 'proof';
+select test.ok('an order never moves back', pg_temp.use('production', 'order_to_production', jsonb_build_object('id', current_setting('ag.order'), 'note', 'Ready again')) ? 'refused');
+update zil.fulfilment_jobs set status = 'routed', issue = null where id = current_setting('ag.job')::uuid;
+update zil.blank_purchase_orders set status = 'cancelled' where job_id = current_setting('ag.job')::uuid;
+update zil.print_shops set capabilities = '{dtf,dtg}' where id = test.id('ag:shop');
+select pg_temp.use('production', 'shop', jsonb_build_object('id', test.id('ag:shop')));
+select test.eq('a job goes to a shop that can take it', pg_temp.write('production', 'job_route', jsonb_build_object('id', current_setting('ag.job'), 'shop_id', test.id('ag:shop'))) #>> '{result,shop_id}', test.id('ag:shop')::text);
+select test.ok('staff notes', pg_temp.write('production', 'order_note', jsonb_build_object('id', current_setting('ag.order'), 'note', 'The shop has the job.')) #>> '{result,ok}' = 'true');
+select test.ok('and a To do for another role', pg_temp.write('production', 'todo_make', '{"title":"Call the customer back","detail":"About the size list","role":"support"}') #>> '{result,ok}' = 'true');
+select pg_temp.give('support', 'routine', 'daily@test2', 'Daily check');
+select pg_temp.use('support', 'data_checks', '{}');
+select app.email_suppress('sample-agent@example.test', 'unsubscribe');
+select test.ok('no reminder to somebody who opted out', pg_temp.said(pg_temp.use('support', 'remind_order', '{"id":"00000000-0000-4000-8000-00000000a9e1"}')) like 'This person asked us to stop%');
+delete from app.email_suppression where address = 'sample-agent@example.test';
+select test.ok('the others get theirs', pg_temp.write('support', 'remind_order', '{"id":"00000000-0000-4000-8000-00000000a9e1"}') #>> '{result,ok}' = 'true');
+select pg_temp.give('support', 'inbox', 'lead:' || test.id('ag:m3') || '@1', 'A contact message waits', 'Lead id ' || test.id('ag:m3'));
+select pg_temp.use('support', 'lead', jsonb_build_object('id', test.id('ag:m3')));
+select test.ok('an advert is marked as spam', pg_temp.write('support', 'lead_spam', jsonb_build_object('id', test.id('ag:m3'))) #>> '{result,ok}' = 'true');
+select pg_temp.give('sales', 'staff', null, 'Write up this lead and chat', test.id('ag:m4') || ' ' || test.id('ag:chat'));
+select pg_temp.use('sales', 'lead', jsonb_build_object('id', test.id('ag:m4'))), pg_temp.use('sales', 'chat', jsonb_build_object('id', test.id('ag:chat')));
+select test.ok('notes on both', pg_temp.write('sales', 'lead_note', jsonb_build_object('id', test.id('ag:m4'), 'note', 'Wants a call.')) #>> '{result,ok}' = 'true' and pg_temp.write('sales', 'chat_note', jsonb_build_object('id', test.id('ag:chat'), 'note', 'Same person.')) #>> '{result,ok}' = 'true');
 select app._agent_switch(role, false) from app.agent_role;
