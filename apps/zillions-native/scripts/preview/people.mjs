@@ -67,7 +67,7 @@ add('visitor', `/order/${one("select token from zil.orders where status = 'new' 
 for (const p of parity) if (/^\/account\//.test(p) && !p.includes('[') && p !== '/account/login') add('customer', p);
 for (const n of sql(`select number from zil.orders o join zil.customers c on c.id = o.customer_id where c.email = '${buyer}'`).split('\n')) add('customer', `/account/orders/${n}`);
 for (const p of ['/account/delete', '/cart', '/checkout']) add('customer', p);
-for (const p of ['staff', 'admin', 'customer', 'shop']) add('admin', `/staff/guides?portal=${p}`);
+for (const p of ['staff', 'admin', 'customer', 'print-shop']) add('admin', `/staff/guides?portal=${p}`);
 for (const p of parity) if (/^\/shop(\/|$)/.test(p) && !p.includes('[')) add('shop', p);
 for (const id of sql(`select distinct on (j.status) j.id from zil.fulfilment_jobs j join zil.print_shop_members m on m.shop_id = j.shop_id where m.email = '${member}'`).split('\n').filter(Boolean)) add('shop', `/shop/jobs/${id}`);
 add('shop', `/shop/statements/${one(`select s.id from zil.shop_statements s join zil.print_shop_members m on m.shop_id = s.shop_id where m.email = '${member}' limit 1`)}`);

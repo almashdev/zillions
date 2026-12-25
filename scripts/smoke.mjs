@@ -11,6 +11,7 @@ import { FakeHub } from '@almash/kit/src/sso/fake-hub.ts';
 import { signRequest } from '@almash/kit/src/internal/sign.ts';
 import { runConformance } from '@almash/kit/src/internal/conformance.ts';
 import { runAudit } from '@almash/kit/src/seo/audit.ts';
+import { cardSmoke } from './smoke-cards.mjs';
 import { appWords, finishAcademy, ROLES, SPARSE } from './app-words.mjs';
 
 const PORT = Number(process.env.PORT ?? 3102);
@@ -32,10 +33,11 @@ const staff = { id: STAFF_ID, email: 'pat@example.test', name: 'Pat Example', ro
 const hubServer = await hub.listen({ staff, redirects: { zillions: `${BASE}/sso/callback` },
   customer: { id: 'c-smoke', email: 'alma@example.test' }, customerRedirects: { zillions: `${BASE}/account/almash/callback` } });
 
-const app = spawn('node', ['.next/standalone/server.js'], { stdio: ['ignore', 'pipe', 'pipe'], env: { ...process.env, NODE_ENV: 'production', PORT: String(PORT), HOSTNAME: '127.0.0.1', APP_ENV: 'development',
+const siteEnv = { ...process.env, NODE_ENV: 'production', PORT: String(PORT), HOSTNAME: '127.0.0.1', APP_ENV: 'development',
   SITE_ORIGIN: BASE, ROOT_DOMAIN: '127.0.0.1', DATABASE_URL: DB, SESSION_SECRET: 'smoke-session-secret-0123456789abcdef', VISITOR_SALT: 'smoke-salt', TICK_SECRET: TICK,
   HUB_INTERNAL_URL: hubServer.url, HUB_PUBLIC_URL: hubServer.url, INTERNAL_KEY_ID: KEY.id, INTERNAL_KEY_SECRET: KEY.secret, HUB_CALL_KEY_ID: 'zillions-to-hub-test', HUB_CALL_SECRET: 'smoke-hub-call-secret',
-  STRIPE_WEBHOOK_SECRET: 'whsec_smoke_test', PAYMENTS_FAKE: '1', EMAIL_FAKE: '1', TEXTS_FAKE: '1', INDEXNOW_FAKE: '1', GSC_FAKE: '1', LOCAL_FILES_DIR: process.env.LOCAL_FILES_DIR ?? '.data/files' } });
+  STRIPE_WEBHOOK_SECRET: 'whsec_smoke_test', PAYMENTS_FAKE: '1', EMAIL_FAKE: '1', TEXTS_FAKE: '1', INDEXNOW_FAKE: '1', GSC_FAKE: '1', LOCAL_FILES_DIR: process.env.LOCAL_FILES_DIR ?? '.data/files' };
+const app = spawn('node', ['.next/standalone/server.js'], { stdio: ['ignore', 'pipe', 'pipe'], env: siteEnv });
 let log = '';
 app.stdout.on('data', (d) => { log += d; }); app.stderr.on('data', (d) => { log += d; });
 const stop = async (code) => { app.kill('SIGTERM'); await hubServer.close(); if (code) console.log(log.slice(-3000)); process.exit(code); };
@@ -443,6 +445,9 @@ try {
   const act = await internal('/internal/v1/actions', { method: 'POST', actor: actorMoney, headers: { 'idempotency-key': 'smoke-1' }, body: { action: 'lead.assign', target: { kind: 'lead', id: leadId }, params: { staff_id: STAFF_ID } } });
   const act2 = await internal('/internal/v1/actions', { method: 'POST', actor: actorMoney, headers: { 'idempotency-key': 'smoke-1' }, body: { action: 'lead.assign', target: { kind: 'lead', id: leadId }, params: { staff_id: STAFF_ID } } });
   check('a hub action runs once and replays the same answer', act.status === 200 && act2.status === 200 && (await act.text()).replace(/"as_of":"[^"]+"/, '') === (await act2.text()).replace(/"as_of":"[^"]+"/, ''));
+
+  // ---- cards: Airwallex switched on, on a second copy of the site
+  if (ADMIN_DB) await cardSmoke({ env: siteEnv, port: PORT + 1, buyer, check, dbo });
 
   // ---- suspension ends access on the next request
   const rev = await internal('/internal/v1/staff/revoke', { method: 'POST', body: { staff_id: STAFF_ID, suspend: true } });
