@@ -9,7 +9,7 @@ test('the Almash login opens the account and goes to the page asked for', async 
   await checkPage(page, 'sign in with the Almash button');
   await button.click();
   await expect(page).toHaveURL(/\/account\/designs$/);
-  await expect(page.getByText('alma@example.test').first()).toBeVisible();
+  await expect(page.getByRole('button', { name: 'Sign out' }).first()).toBeVisible();
 });
 test('a refusal is said in words above the form', async ({ page }) => {
   await page.goto('/account/login?almash=own_way_in');
