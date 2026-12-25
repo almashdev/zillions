@@ -3,7 +3,7 @@
     "name": "Zillions",
     "slug": "zillions",
     "scheme": "zillions",
-    "version": "1.0.0",
+    "version": "1.1.0",
     "orientation": "default",
     "icon": "../zillions/assets/icon-only.png",
     "userInterfaceStyle": "automatic",
@@ -165,6 +165,17 @@
       "googleServicesFile": "./google-services.json"
     },
     "plugins": [
+      [
+        "@almash/kit/native-app/glance-plugin",
+        {
+          "name": "Zillions",
+          "description": "Your next order and what needs you.",
+          "symbol": "tshirt.fill",
+          "brand": "#CC0000",
+          "back": "#171717"
+        }
+      ],
+      "expo-quick-actions",
       "@react-native-firebase/app",
       "@react-native-firebase/messaging",
       [

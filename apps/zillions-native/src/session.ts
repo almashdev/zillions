@@ -15,8 +15,12 @@ export async function setToken(t: string | null): Promise<void> { cached = t; if
 
 export { SITE };
 /** Requests with the customer's token: a refused token (signed out elsewhere, 30 days passed) is dropped, so the app shows the sign-in. */
+let onMove: (() => void) | null = null;
+/** A print shop moved a job: the card on the Lock Screen is read again (glance.ts). */
+export const onJobMoved = (f: () => void) => { onMove = f; };
 export const customerFetch: typeof net.fetch = async (url, init) => {
   const r = await net.fetch(url, init);
+  if (r.status === 200 && init.method === 'POST' && /\/shop\/jobs\/[^/]+\/act$/.test(url)) onMove?.();
   if (r.status === 401 && cached && init.headers.authorization === `Bearer ${cached}`) { await setToken(null); setSignedIn(false); }
   return r;
 };
