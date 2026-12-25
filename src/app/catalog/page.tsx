@@ -59,12 +59,12 @@ export default async function CatalogPage({ searchParams }: CatalogPageProps) {
             <h2 className="font-subheading text-xs font-semibold uppercase tracking-widest text-brand-black/60 mb-3">
               Category
             </h2>
-            <nav className="flex flex-col gap-0.5">
+            <nav aria-label="Category" className="flex gap-1 overflow-x-auto md:flex-col md:gap-0.5">
               {PRODUCT_TYPES.map((t) => (
                 <a data-bm="sm"
                   key={t.value}
                   href={link({ type: t.value })}
-                  className={`block px-3 py-2 font-subheading text-sm font-semibold uppercase tracking-wide transition-colors ${
+                  className={`flex shrink-0 items-center whitespace-nowrap min-h-11 md:min-h-0 px-3 py-2 font-subheading text-sm font-semibold uppercase tracking-wide transition-colors ${
                     currentType === t.value
                       ? "bg-brand-red text-white"
                       : "text-brand-black/60 hover:text-brand-red"
@@ -77,10 +77,10 @@ export default async function CatalogPage({ searchParams }: CatalogPageProps) {
             <h2 className="font-subheading text-xs font-semibold uppercase tracking-widest text-brand-black/60 mt-6 mb-3">
               Decoration
             </h2>
-            <nav className="flex flex-col gap-0.5">
+            <nav aria-label="Decoration" className="flex gap-1 overflow-x-auto md:flex-col md:gap-0.5">
               {METHODS.map((m) => (
                 <a key={m.value} href={link({ method: m.value })}
-                  className={`block px-3 py-2 font-subheading text-sm font-semibold uppercase tracking-wide transition-colors ${currentMethod === m.value ? "bg-brand-black text-white" : "text-brand-black/60 hover:text-brand-red"}`}>
+                  className={`flex shrink-0 items-center whitespace-nowrap min-h-11 md:min-h-0 px-3 py-2 font-subheading text-sm font-semibold uppercase tracking-wide transition-colors ${currentMethod === m.value ? "bg-brand-black text-white" : "text-brand-black/60 hover:text-brand-red"}`}>
                   {m.label}
                 </a>
               ))}

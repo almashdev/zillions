@@ -43,6 +43,12 @@ export const DESK_CUSTOM: Record<string, Custom> = {
     await call('bug_report_update', staff.id, { id: f.id, status: String(f.status ?? ''), note: String(f.note ?? ''), fixed_in: String(f.fixed_in ?? '') });
     return { message: 'Saved.' };
   },
+  // /staff/academy/[slug], a lesson read (learnSeen)
+  async academy_seen(staff, f) {
+    const [{ learnError }, { learn }] = await Promise.all([import('@almash/kit/learn'), import('@/features/learn/server')]);
+    try { await learn.seen(staff.id, String(f.lesson ?? '')); } catch (e) { throw new Error(learnError(e)); }
+    return { message: 'Marked as read.' };
+  },
   // /staff/academy/[slug], the quiz (learnQuiz)
   async academy_quiz(staff, f) {
     const [{ learnError, parseQuiz }, { learn }] = await Promise.all([import('@almash/kit/learn'), import('@/features/learn/server')]);

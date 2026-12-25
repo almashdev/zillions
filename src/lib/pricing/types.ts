@@ -1,4 +1,4 @@
-import type { PrintMethod, PrintLocation, SpeedTier, ProductType } from "@/types/database";
+import type { PrintMethod, PrintLocation, SpeedTier, ProductType } from "../../types/database";
 
 export type { PrintMethod, PrintLocation, SpeedTier, ProductType };
 

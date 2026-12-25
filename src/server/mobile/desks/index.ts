@@ -2,7 +2,8 @@ import 'server-only';
 import { tidyDesk, type Desk } from '@/features/mobile/desk';
 import type { readStaffPath } from '@/features/mobile/contract';
 import type { Staff } from '../../session';
-import { closed, type Builder } from './kit';
+import { firstStep } from '@/features/staff/first-step';
+import { closed, text, type Builder } from './kit';
 
 import { adminHome, audit, companyDocuments, deckPage, academySetup, investorsAdmin, ops, adminPayouts, replyChannels, lens, rewards, selfHealing, seo, settings, staffAccess, terms } from './admin';
 import { agents } from './agents';
@@ -56,6 +57,7 @@ function match(pattern: string, segs: string[], area: string): string[] | null {
   return ids;
 }
 
+const FIRST = { '/staff/agreement': 'Sign the staff agreement first. The academy opens after it.', '/staff/academy': 'Pass your academy path first. The rest of the portal opens after it.' };
 export async function buildDesk(staff: Staff, p: NonNullable<ReturnType<typeof readStaffPath>>): Promise<Desk | null> {
   const area = p.path.split('/')[1]!;
   for (const d of DESKS) {
@@ -63,8 +65,9 @@ export async function buildDesk(staff: Staff, p: NonNullable<ReturnType<typeof r
     // the site's admin layout sends every other role to /staff: here they get the closed page (the database refuses them too)
     if (!ids) continue;
     if (area === 'admin' && staff.role !== 'admin') return closed(p.path, 'Admin');
-    const desk = await d.build({ staff, segs: ids, query: p.query, path: p.path });
-    return desk && tidyDesk(desk);
+    const first = await firstStep(staff.id, p.path);
+    const desk = first ? await (first === '/staff/agreement' ? agreement : academy)({ staff, segs: [], query: new URLSearchParams(), path: first }) : await d.build({ staff, segs: ids, query: p.query, path: p.path });
+    return desk && tidyDesk(first ? { ...desk, blocks: [text(FIRST[first], false, 'warn'), ...desk.blocks] } : desk);
   }
   return null;
 }

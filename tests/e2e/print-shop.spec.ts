@@ -60,26 +60,50 @@ test('a print shop is approved, signs in, signs the agreement and opens its stor
   await shop.getByLabel('Store name').fill(`Press Store ${stamp}`);
   await shop.getByRole('button', { name: 'Open my store' }).click();
   await expect(shop.getByText(/Store saved/)).toBeVisible();
-  // the own domain: saved, its DNS record seen (here by the database, as the tick would), then the monthly plan
+  // the plans: Free now, and Pro asks for a domain first
+  await expect(shop.getByTestId('plan-note')).toContainText('write your own domain');
+  await expect(shop.getByRole('button', { name: 'Upgrade to Pro' })).toHaveCount(0);
+  await checkPage(shop, 'store on Free');
+  // the own domain: saved, its DNS record seen (here by the database, as the tick would), then the Pro plan
   await shop.getByLabel(/Your own domain/).fill(`shop${stamp}.example.test`);
   await shop.getByRole('button', { name: /Save the store/ }).click();
   // the first save's notice is still on the page: wait for the domain card, which only the second save brings
   await expect(shop.getByRole("definition").filter({ hasText: `shop${stamp}.example.test` })).toBeVisible();
+  await expect(shop.getByTestId('plan-note')).toContainText('DNS record');
   sql(`select app.store_domain_result(id, true) from zil.tenants where slug = 'press${stamp}'`);
   await shop.reload();
-  await expect(shop.getByText(/Not started \(\$15\.00 a month\)/)).toBeVisible();
-  await shop.getByRole('button', { name: /Switch on my domain/ }).click();
-  await expect(shop.getByText(/Your own domain switches on as soon as the payment is confirmed/)).toBeVisible();
-  await expect(shop.getByText('On, paid monthly')).toBeVisible();
-  // the page title follows the redirect back from the payment page; check the page once it has it
+  await shop.getByRole('button', { name: 'Upgrade to Pro' }).click();
+  await expect(shop).toHaveURL(/\/pay\/[A-Za-z0-9_-]{43}$/);
+  await expect(shop.getByTestId('pay-page')).toContainText('$15.00');
+  await checkPage(shop, 'the pay page');
+  await shop.getByRole('button', { name: 'Decline' }).click();
+  await expect(shop.getByTestId('pay-page').getByRole('alert')).toBeVisible();
+  expect(sql(`select count(*) from app.plan_subscription s join zil.tenants t on t.id = s.subject where t.slug = 'press${stamp}' and s.status = 'active'`)).toBe('0');
+  await shop.getByRole('button', { name: 'Pay', exact: true }).click();
+  await expect(shop.getByText('Payment received')).toBeVisible();
+  await checkPage(shop, 'the pay page, paid');
+  await shop.getByRole('link', { name: 'Your store' }).click();
+  await expect(shop.getByTestId('plan-notice')).toContainText(/Pro renews on .* from your card ending in 4242/);
   await expect(shop).toHaveTitle(/Your store/);
   await checkPage(shop, 'store with its own domain on');
   expect(sql(`select count(*) from zil.email_jobs where template = 'shop_domain_on' and to_address = '${email}'`)).toBe('1');
-  await shop.getByRole('button', { name: 'Stop my own domain' }).click();
-  // the page updates in place: the plan says it is stopped and until when, and the stop button is gone
-  await expect(shop.getByText(/Stopped: on until the end of the paid month/)).toBeVisible();
-  await expect(shop.getByText('On until', { exact: true })).toBeVisible();
-  await expect(shop.getByRole('button', { name: 'Stop my own domain' })).toHaveCount(0);
+  // stop it and keep it: the page answers in place
+  await shop.locator('summary', { hasText: 'Go back to Free' }).click();
+  await shop.getByRole('button', { name: 'Stop Pro' }).click();
+  await expect(shop.getByTestId('plan-notice')).toContainText('Nothing more is charged');
+  await shop.getByRole('button', { name: 'Keep Pro' }).click();
+  await expect(shop.getByTestId('plan-notice')).toContainText('Pro renews on');
+  // Admin sees the plan and sets the price; the running plan keeps its own
+  await page.goto('/staff/stores');
+  const mine = page.getByRole('row').filter({ hasText: `Press Store ${stamp}` });
+  await expect(mine).toContainText('Pro at $15, renews');
+  await page.getByLabel('Price a month, in dollars').fill('0');
+  await page.getByRole('button', { name: 'Save the price' }).click();
+  await expect(page.getByText('The price of Pro is from $1 to $1,000 a month.')).toBeVisible();
+  await page.getByLabel('Price a month, in dollars').fill('15');
+  await page.getByRole('button', { name: 'Save the price' }).click();
+  await expect(page.getByText(/Saved\. Pro is \$15\.00 a month/)).toBeVisible();
+  await checkPage(page, 'shop stores');
   await shop.goto(`${base}/shop/guide`);
   await checkPage(shop, 'shop guide');
 });

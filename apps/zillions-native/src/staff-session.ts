@@ -1,4 +1,4 @@
-import { useEffect, useState } from 'react';
+import { useCallback, useEffect, useState } from 'react';
 import { Linking } from 'react-native';
 import * as SecureStore from 'expo-secure-store';
 import * as FileSystem from 'expo-file-system/legacy';
@@ -16,7 +16,7 @@ const KEY = 'zillions.staff.token';
 const opts: SecureStore.SecureStoreOptions = { keychainAccessible: SecureStore.WHEN_UNLOCKED_THIS_DEVICE_ONLY };
 let cached: string | null | undefined;
 export async function getStaffToken(): Promise<string | null> { if (cached === undefined) cached = await SecureStore.getItemAsync(KEY, opts); return cached; }
-async function setStaffToken(t: string | null): Promise<void> { cached = t; if (t) await SecureStore.setItemAsync(KEY, t, opts); else await SecureStore.deleteItemAsync(KEY, opts); }
+export async function setStaffToken(t: string | null): Promise<void> { cached = t; if (t) await SecureStore.setItemAsync(KEY, t, opts); else await SecureStore.deleteItemAsync(KEY, opts); }
 
 export const staffApi = createStaffApi(API, BUILD, getStaffToken, async (url, init) => {
   const r = await net.fetch(url, init);
@@ -77,12 +77,15 @@ export async function staffSignOut(): Promise<void> {
   setStaffMe(null);
 }
 
-/** The signed-in staff member (null while loading or signed out), and whether the stored token has been read yet. */
-export function useStaffState(): { me: StaffMe | null; ready: boolean; paused: boolean } {
+/** The signed-in staff member (null while loading or signed out), and whether the stored token has been read yet. `late`: signed in, but who it is
+ *  did not load (no signal, a busy server, the phone's lock was not opened): the way on is to try again, not to sign in again. */
+export function useStaffState(): { me: StaffMe | null; ready: boolean; paused: boolean; late: boolean; again: () => Promise<void> } {
   const [me, set] = useState<StaffMe | null>(staffMe());
   const [paused, setPaused] = useState(staffPaused());
   const [ready, setReady] = useState(false);
-  useEffect(() => { const off = onStaff((m) => { set(m); setPaused(staffPaused()); }); void loadStaff().finally(() => setReady(true)); return off; }, []);
-  return { me, ready, paused };
+  const [late, setLate] = useState(false);
+  const again = useCallback(async () => { const who = await loadStaff().catch(() => null); setLate(!who && !staffPaused() && !!(await getStaffToken().catch(() => null))); setReady(true); }, []);
+  useEffect(() => { const off = onStaff((m) => { set(m); setPaused(staffPaused()); }); void again(); return off; }, [again]);
+  return { me, ready, paused, late, again };
 }
 export const useStaff = (): StaffMe | null => useStaffState().me;

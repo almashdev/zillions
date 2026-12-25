@@ -1,11 +1,11 @@
 import { View } from 'react-native';
 import { useGo, useSignedIn } from '../nav';
 import { useStaff } from '../staff-session';
-import { Button, Card, H1, H2, P, Row, Screen } from '../ui';
+import { Button, Card, Cols, H1, H2, P, Row, Screen } from '../ui';
 
 // Everything the site's menu and footer lead to that is not a tab.
 const GROUPS: Array<[string, Array<[string, string]>]> = [
-  ['Services', [['Screen printing', '/services/screen-printing'], ['Embroidery', '/services/embroidery'], ['DTF printing', '/services/dtf'], ['DTG printing', '/services/dtg'], ['Compare methods', '/services'], ['Bundles', '/bundles'], ['Price guides', '/cost'], ['How it works', '/how-it-works']]],
+  ['Services', [['Screen printing', '/services/screen-printing'], ['Embroidery', '/services/embroidery'], ['DTF printing', '/services/dtf'], ['DTG printing', '/services/dtg'], ['Compare methods', '/services'], ['Bundles', '/bundles'], ['Price guides', '/cost'], ['Free tools', '/tools'], ['How it works', '/how-it-works']]],
   ['Help', [['Contact us', '/contact'], ['Questions and answers', '/faq'], ['Shipping', '/shipping'], ['Cancellations', '/cancellations'], ['Design placement', '/placement'], ['Decoration glossary', '/decoration'], ['Guides', '/guides']]],
   ['Zillions', [['About', '/about'], ['Reviews', '/reviews'], ['Blog', '/blog'], ['Merch by use case', '/for'], ['Apparel brands', '/brands'], ['Careers', '/careers'], ['For print shops', '/for-print-shops'], ['Print shops near you', '/shops']]],
   ['Legal', [['Privacy', '/privacy'], ['Terms', '/terms']]]
@@ -13,7 +13,7 @@ const GROUPS: Array<[string, Array<[string, string]>]> = [
 export function More() {
   const go = useGo(); const signedIn = useSignedIn(); const staff = useStaff();
   return (
-    <Screen>
+    <Screen wide>
       <H1>More</H1>
       {signedIn ? null : (
         <Card>
@@ -22,7 +22,7 @@ export function More() {
           <Button title="Sign in" onPress={() => go('/account/login')} />
         </Card>
       )}
-      {GROUPS.map(([t, rows]) => <View key={t}><H2>{t}</H2>{rows.map(([label, to]) => <Row key={to} title={label} onPress={() => go(to)} />)}</View>)}
+      {GROUPS.map(([t, rows]) => <View key={t}><H2>{t}</H2><Cols gap={0} items={rows} id={([, to]) => to} render={([label, to]) => <Row title={label} onPress={() => go(to)} />} /></View>)}
       {staff ? null : <View><H2>Team and investors</H2><Row title="Staff sign in" onPress={() => go('/staff')} /><Row title="Investor sign in" onPress={() => go('/investor/sign-in')} /></View>}
     </Screen>
   );

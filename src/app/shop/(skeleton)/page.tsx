@@ -38,7 +38,7 @@ export default async function ShopHomePage({ searchParams }: { searchParams: Pro
           <Link key={j.id} href={`/shop/jobs/${j.id}`} className="block bg-white border border-brand-grey-dark p-4 hover:border-brand-red">
             <span className="flex flex-wrap items-center gap-3 font-body"><strong>Job {j.number}</strong><Badge s={j.status}>{SHOP_JOB_STATUS[j.status] ?? j.status}</Badge>{j.issue && <span className={isSourcing(j.issue) ? "" : "text-brand-red"}>{shopIssue(j.issue)}</span>}{canPrint(j) && <span className="font-semibold">Ready to print</span>}</span>
             <span className="block font-body text-sm mt-1">{j.item}</span>
-            <span className="block font-body text-sm text-brand-black/70 mt-1">{j.ship_due ? `Ship by ${longDay(j.ship_due)}. ` : ""}You are paid {cad(j.payout_cents)}.</span>
+            <span className="block font-body text-sm text-brand-black/70 mt-1">{j.ship_due ? `Ship by ${longDay(j.ship_due)}. ` : ""}{j.status === "cancelled" ? "" : `You are paid ${cad(j.payout_cents)}.`}</span>
           </Link>
         ))}
       </div>

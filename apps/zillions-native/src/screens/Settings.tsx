@@ -5,7 +5,7 @@ import { hhmm, type Choices as Prefs } from '../api';
 import { Choices } from '../shop-ui';
 import { api, biometricOn, forgetCustomer, setBiometric } from '../session';
 import { turnOffAlerts, turnOnAlerts } from '../push';
-import { Button, Card, H1, H2, Note, P, Row, Screen, Skeleton, success, Switch, useTheme } from '../ui';
+import { Button, Card, H1, H2, Note, P, Row, Screen, Skeleton, success, Switch, useTheme, Pair } from '../ui';
 import { font, space, type } from '../theme';
 import { Toggle } from '../portal-ui';
 
@@ -33,44 +33,50 @@ export function Settings() {
     if (r.ok) { setP(r.data); success(); }
   }
   return (
-    <Screen onRefresh={load}>
+    <Screen wide onRefresh={load}>
       <H1>Settings</H1>
-      <Card>
-        <H2>Phone alerts</H2>
-        <P quiet>A message on this phone when a proof is ready, an order ships or we need you.</P>
-        <Button title="Turn alerts on" onPress={() => alerts(turnOnAlerts)} />
-        <Button kind="quiet" title="Stop alerts on this phone" onPress={() => alerts(turnOffAlerts)} />
-        {msg ? <Note kind={msg.kind}>{msg.text}</Note> : null}
-      </Card>
-      <Card>
-        <Toggle label="Unlock with Face ID or fingerprint" value={bio} onChange={async (v) => { if (await setBiometric(v)) { setBio(v); setBioNote(null); } else setBioNote('Set up Face ID, a fingerprint or a passcode on this phone first, then try again.'); }} />
-        {bioNote ? <Note kind="warn">{bioNote}</Note> : null}
-      </Card>
-      <Card>
-        <H2>What we send you</H2>
-        {p === null ? (err ? <><Note kind="bad">{err}</Note><Button kind="quiet" title="Try again" onPress={load} /></> : <Skeleton rows={3} height={40} />) : (
-          <>
-            {p.topics.map((t) => (
-              <View key={t.topic} style={{ gap: space.xs }}>
-                <P bold>{t.label}{t.locked ? ' (always on)' : ''}</P>
-                <P quiet>{t.hint}</P>
-                <View style={{ flexDirection: 'row', flexWrap: 'wrap', columnGap: space.l }}>
-                  {t.channels.map((ch) => (
-                    <View key={ch} style={{ flexDirection: 'row', alignItems: 'center', gap: space.s, minHeight: 44 }}>
-                      <Switch value={t.locked || t.on[ch] !== false} disabled={t.locked} onValueChange={() => flip(t.topic, ch)} accessibilityLabel={`${t.label} by ${(CH[ch] ?? ch).toLowerCase()}`} />
-                      <Text style={{ color: c.text, fontFamily: font.body, fontSize: type.body }}>{CH[ch] ?? ch}</Text>
+      <Pair>
+        <>
+          <Card>
+            <H2>Phone alerts</H2>
+            <P quiet>A message on this phone when a proof is ready, an order ships or we need you.</P>
+            <Button title="Turn alerts on" onPress={() => alerts(turnOnAlerts)} />
+            <Button kind="quiet" title="Stop alerts on this phone" onPress={() => alerts(turnOffAlerts)} />
+            {msg ? <Note kind={msg.kind}>{msg.text}</Note> : null}
+          </Card>
+          <Card>
+            <Toggle label="Unlock with Face ID or fingerprint" value={bio} onChange={async (v) => { if (await setBiometric(v)) { setBio(v); setBioNote(null); } else setBioNote('Set up Face ID, a fingerprint or a passcode on this phone first, then try again.'); }} />
+            {bioNote ? <Note kind="warn">{bioNote}</Note> : null}
+          </Card>
+        </>
+        <>
+          <Card>
+            <H2>What we send you</H2>
+            {p === null ? (err ? <><Note kind="bad">{err}</Note><Button kind="quiet" title="Try again" onPress={load} /></> : <Skeleton rows={3} height={40} />) : (
+              <>
+                {p.topics.map((t) => (
+                  <View key={t.topic} style={{ gap: space.xs }}>
+                    <P bold>{t.label}{t.locked ? ' (always on)' : ''}</P>
+                    <P quiet>{t.hint}</P>
+                    <View style={{ flexDirection: 'row', flexWrap: 'wrap', columnGap: space.l }}>
+                      {t.channels.map((ch) => (
+                        <View key={ch} style={{ flexDirection: 'row', alignItems: 'center', gap: space.s, minHeight: 44 }}>
+                          <Switch value={t.locked || t.on[ch] !== false} disabled={t.locked} onValueChange={() => flip(t.topic, ch)} accessibilityLabel={`${t.label} by ${(CH[ch] ?? ch).toLowerCase()}`} />
+                          <Text style={{ color: c.text, fontFamily: font.body, fontSize: type.body }}>{CH[ch] ?? ch}</Text>
+                        </View>
+                      ))}
                     </View>
-                  ))}
-                </View>
-              </View>
-            ))}
-            <Choices label="How often" options={CADENCE.map(([value, label]) => ({ value, label }))} value={p.profile.cadence} onChange={(v) => setP({ ...p, profile: { ...p.profile, cadence: v } })} />
-            <Toggle label={`No texts or phone alerts from ${hhmm(p.profile.quiet_from)} to ${hhmm(p.profile.quiet_until)}`} value={p.profile.quiet_on} onChange={(v) => setP({ ...p, profile: { ...p.profile, quiet_on: v } })} />
-          </>
-        )}
-        {saved ? <Note kind={saved.kind}>{saved.text}</Note> : null}
-        <Button title="Save my choices" onPress={save} busy={busy} disabled={!p} />
-      </Card>
+                  </View>
+                ))}
+                <Choices label="How often" options={CADENCE.map(([value, label]) => ({ value, label }))} value={p.profile.cadence} onChange={(v) => setP({ ...p, profile: { ...p.profile, cadence: v } })} />
+                <Toggle label={`No texts or phone alerts from ${hhmm(p.profile.quiet_from)} to ${hhmm(p.profile.quiet_until)}`} value={p.profile.quiet_on} onChange={(v) => setP({ ...p, profile: { ...p.profile, quiet_on: v } })} />
+              </>
+            )}
+            {saved ? <Note kind={saved.kind}>{saved.text}</Note> : null}
+            <Button title="Save my choices" onPress={save} busy={busy} disabled={!p} />
+          </Card>
+        </>
+      </Pair>
       <Button kind="quiet" title="Sign out" busy={leaving} onPress={async () => { setLeaving(true); await turnOffAlerts().catch(() => {}); await api.signOut(); await forgetCustomer(); go('/'); }} />
       <Row title="Delete my account" onPress={() => go('/account/delete')} />
     </Screen>

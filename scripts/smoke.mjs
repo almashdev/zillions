@@ -11,6 +11,7 @@ import { FakeHub } from '@almash/kit/src/sso/fake-hub.ts';
 import { signRequest } from '@almash/kit/src/internal/sign.ts';
 import { runConformance } from '@almash/kit/src/internal/conformance.ts';
 import { runAudit } from '@almash/kit/src/seo/audit.ts';
+import { appWords, finishAcademy, ROLES, SPARSE } from './app-words.mjs';
 
 const PORT = Number(process.env.PORT ?? 3102);
 const BASE = `http://127.0.0.1:${PORT}`;
@@ -28,7 +29,8 @@ const STAFF_ID = '11111111-1111-4111-8111-111111111111';
 
 const hub = await FakeHub.create('hub-smoke-1', 'https://hub.almash.ca');
 const staff = { id: STAFF_ID, email: 'pat@example.test', name: 'Pat Example', role: 'admin', aal: 'aal2' };
-const hubServer = await hub.listen({ staff, redirects: { zillions: `${BASE}/sso/callback` } });
+const hubServer = await hub.listen({ staff, redirects: { zillions: `${BASE}/sso/callback` },
+  customer: { id: 'c-smoke', email: 'alma@example.test' }, customerRedirects: { zillions: `${BASE}/account/almash/callback` } });
 
 const app = spawn('node', ['.next/standalone/server.js'], { stdio: ['ignore', 'pipe', 'pipe'], env: { ...process.env, NODE_ENV: 'production', PORT: String(PORT), HOSTNAME: '127.0.0.1', APP_ENV: 'development',
   SITE_ORIGIN: BASE, ROOT_DOMAIN: '127.0.0.1', DATABASE_URL: DB, SESSION_SECRET: 'smoke-session-secret-0123456789abcdef', VISITOR_SALT: 'smoke-salt', TICK_SECRET: TICK,
@@ -121,6 +123,16 @@ try {
   const miss = await post('/api/checkout', { items: [item], name: '', email: 'x', address: {} }); const missJ = await miss.json();
   check('checkout with missing details lists them', miss.status === 422 && missJ.missing.length >= 5);
   const buyer = { items: [item], name: 'Ora Example', email: 'ora@example.test', phone: '647 555 0177', address: { line1: '1 Example St', city: 'Toronto', province: 'ON', postal_code: 'M5V 2T6' } };
+  // ---- the shared Almash login (REQ-038), signed out, in a browser of its own
+  const almash = async (path, ck = '') => fetch(path.startsWith('http') ? path : BASE + path, { redirect: 'manual', headers: ck ? { cookie: ck } : {} });
+  const ck = (r) => r.headers.getSetCookie().map((c) => c.split(';')[0]).filter((c) => !c.endsWith('=')).join('; ');
+  check('the sign-in page offers the Almash login while the hub has it on', (await (await almash('/account/login')).text()).includes('data-testid="almash-sign-in"'));
+  const al1 = await almash('/account/almash/start?next=//evil.example'), al2 = await almash(al1.headers.get('location'));
+  const al3 = await almash(al2.headers.get('location'), ck(al1));
+  check('a customer signs in with it, signed out before, and lands on their orders', al3.status === 303 && al3.headers.get('location') === '/account/orders' && /zil_session/.test(ck(al3)), `${al3.status} ${al3.headers.get('location')} ${ck(al3).replace(/=[^;]*/g, '')}`);
+  check('the session opens the account', (await almash('/account/orders', ck(al3))).status === 200);
+  const al4 = await almash(al2.headers.get('location'), ck(al1));
+  check('the same answer does not open it twice', al4.headers.get('location') === '/account/login?almash=expired' && !/zil_session/.test(ck(al4)));
   const start = await post('/api/checkout', buyer); const startJ = await start.json();
   check('checkout creates the order and a payment page', start.status === 200 && /\/checkout\/test-pay\?token=[0-9a-f]{48}$/.test(startJ.payUrl ?? ''), JSON.stringify(startJ));
   const token = startJ.payUrl.split('token=')[1];
@@ -442,6 +454,16 @@ try {
     mustDisallow: ['/staff', '/admin', '/api/', '/internal', '/account', '/checkout'], rulesFor: (p) => (p === '/' ? {} : { requireTypes: ['BreadcrumbList'] }), limit: 400 });
   for (const p of audit.problems.slice(0, 25)) console.log(`     seo: ${p.where}  ${p.message}`);
   check(`SEO audit: ${audit.pages} pages, ${audit.sitemapUrls} sitemap URLs, ${audit.problems.length} problems`, audit.problems.length === 0);
+
+  // ---- the phone app with gaps in the data: last, because it empties every optional column (off for the app's test walk, which keeps this database)
+  if (ADMIN_DB && process.env.SMOKE_SPARSE !== '0') {
+    const learned = await finishAcademy({ base: BASE, sql: dbo });
+    check('every staff role signs its agreement, reads its lessons and passes its quizzes in the app', learned.length === ROLES.length, learned.join(', '));
+    dbo(SPARSE);
+    const words = await appWords({ base: BASE, sql: dbo });
+    for (const f of words.faults.slice(0, 40)) console.log(`     app words: ${f}`);
+    check(`no screen of the app shows an empty value, with every optional field empty: ${words.pages} pages`, words.pages > 150 && words.faults.length === 0, `${words.faults.length} faults`);
+  }
 } catch (e) {
   check(`smoke run threw: ${e?.message ?? e}`, false);
   console.log(e?.stack ?? '');

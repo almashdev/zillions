@@ -1,5 +1,5 @@
 import '@almash/kit/lens/lens.css';
-import { LensPanel } from '@almash/kit/lens';
+import { LensPanel } from '@/features/staff/ClientPanels';
 import { PageHead, Card } from '@/features/staff/kit';
 import { requireLearnAdmin } from '@/features/learn/server';
 

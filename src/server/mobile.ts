@@ -1,4 +1,5 @@
 import 'server-only';
+import { linePicture } from '@/lib/editor/sides';
 import { call, dbMessage } from './db';
 import { queueEmail } from './email';
 import { env } from './env';
@@ -86,8 +87,8 @@ const HANDLERS: Record<string, Handler> = {
   },
   'GET /orders': async ({ me }) => ok({ rows: await call<unknown[]>('customer_orders', me!.id, null) }),
   'GET /orders/:id': async ({ me, id }) => {
-    const rows = await call<unknown[]>('customer_orders', me!.id, id);
-    return rows.length ? ok(rows[0]) : fail('not_found', 'This order is not on your account.', 404);
+    const [o] = await call<Array<{ items: Array<{ specs: Record<string, unknown> }> }>>('customer_orders', me!.id, id);
+    return o ? ok({ ...o, items: o.items.map((i) => ({ ...i, ...linePicture(i.specs) })) }) : fail('not_found', 'This order is not on your account.', 404);
   },
   'GET /updates': async ({ me, url }) => {
     const n = await call<{ unread: number }>('customer_notices', me!.id, Math.min(50, Math.max(1, Number(url.searchParams.get('limit')) || 30)));

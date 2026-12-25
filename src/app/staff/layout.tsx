@@ -2,12 +2,11 @@ import type { Metadata } from "next";
 import Link from "next/link";
 import { headers } from "next/headers";
 import { notFound, redirect } from "next/navigation";
-import { gateAllows } from "@almash/kit/learn";
 import { currentStaff, suspendedStaffId } from "@/server/session";
 import { call } from "@/server/db";
 import { env } from "@/server/env";
 import { TermsPopup, type TermsPending } from "@/features/r48/Popups";
-import { learn, LEARN } from "@/features/learn/server";
+import { firstStep } from "@/features/staff/first-step";
 import { StaffSearch } from "@/features/search/StaffSearch";
 import { staffMenu } from "@/features/staff/nav";
 import { StaffMenu } from "@/features/staff/StaffMenu";
@@ -31,11 +30,9 @@ export default async function StaffLayout({ children }: { children: React.ReactN
   if (path === "/staff/no-access" || path === "/staff/break-glass") return <>{children}</>;
   const staff = await currentStaff();
   if (!staff) redirect((await suspendedStaffId()) ? "/staff-restore" : `/sso/start?next=${encodeURIComponent(path)}`);
-  // the staff agreement comes before the academy and the work chats
-  if (path.startsWith("/staff/academy") && !(await call<boolean>("staff_agreement_signed", staff.id).catch(() => true))) redirect("/staff/agreement");
+  const first = await firstStep(staff.id, path);
+  if (first) redirect(first);
   const terms = await call<TermsPending | null>("staff_terms", staff.id).catch(() => null);
-  // the academy gate (off unless an Admin turns it on): until their path is passed, only the academy and the guide open
-  if (!gateAllows(path, LEARN) && (await learn.gate(staff.id).catch(() => null))?.blocked) redirect(LEARN.academy);
   return (
     <div className="min-h-screen bg-brand-grey">
       <header className="zil-head relative bg-brand-black text-white">

@@ -56,6 +56,20 @@ Card payments and card refunds show on the order by themselves. An e-Transfer is
 
 To give an e-Transfer back, send it from the bank first, then type the amount and the reference and press **Record a refund sent**. A card refund is made in the card account and shows here by itself.
 
+### Help with an unpaid order
+
+An unpaid order tells its buyer how to pay by e-Transfer: on the order page, in the app and by email, with one reminder after two days. The buyer can say that the money was sent, and Finance and Admins get an alert. The buyer can also cancel while nothing is paid. When someone asks how to pay, send them to their order page: the address, the amount and the order number are on it.
+
+### Discount codes
+
+A code works on one order. When it is used or given back, it comes off every other unpaid order. A friend code is for a first order. Zillions codes do not work in a print shop's own store. The biggest discount counts: discounts never add up.
+
+### Team sizes and shared carts
+
+A customer collects sizes with one link: **Collect team sizes** in the cart, or the size list on a quote. The names are for the organizer only. When the sizes are used on a quote, the quote shows them, and its order too while nothing is made yet. The number of pieces must match the quote: for more or fewer, send a new quote.
+
+A customer can also send the whole cart to the person who approves it. That person approves or asks for a change, and the customer gets an email. The link shows today's prices.
+
 ### Money to give back (Finance)
 
 You get a To do when an order is cancelled after payment, when a card payment arrives for an order that is already paid, cancelled or of another amount, and when the bank sends a refund back. It closes when the refund is recorded.
@@ -111,7 +125,12 @@ A lead with no owner raises an alert for all staff after 10 minutes and an email
 
 ### Visitors
 
-**Visitors** shows who is on the site in the last 30 minutes, the page they are on and an intent score (a product page is 3, the cart 8, the quote form 10, checkout 15). A score of 15 or more is in red. Visitors are not named.
+1. Open **Visitors**. The map shows southern Ontario. Press **World** or **Globe** to see everyone, and + or a pinch to zoom in.
+2. A pulsing dot is a person on the site now. Grey dots were here in the last 7 days. Leads and paid orders have their own colours; an order stands in the middle of its town. Press a button above the map to show or hide each kind.
+3. Press a pin, or its line under **People**, to read the page, the time on the site and where they came from. A lead or an order opens from there.
+4. The table below lists the last 30 minutes with an intent score (a product page is 3, the cart 8, the quote form 10, checkout 15). A score of 15 or more is in red.
+
+Visitors are not named. The map keeps a town and a point about 1 km wide, never a name or an address, and forgets a visit after 8 days.
 
 ## Customers {#customers}
 **Customers** lists everyone who ordered, signed in or was imported, newest first, with their orders and what they paid.
@@ -238,7 +257,7 @@ Compare the customer's photos with the shop's quality check photos before choosi
 
 ### Payouts (Finance and Admin)
 
-**Payouts** lists every payout to a shop. A payout is scheduled when a job ships and sent after the hold days to the shop's verified bank account through Airwallex once an Admin approves it, or by Interac e-Transfer from a To-do until the bank account is verified. Press **Hold** while a complaint is open and **Release** when it is settled.
+**Payouts** lists every payout to a shop. A payout is scheduled when a job ships and sent after the hold days to the shop's verified bank account through Airwallex once an Admin approves it, or by Interac e-Transfer from a To-do until the bank account is verified. Press **Hold** while a complaint is open and **Release** when it is settled. A payout that did not go is released or cancelled by an Admin on **Payouts to banks**.
 
 ### Statements (Finance and Admin)
 
@@ -280,7 +299,7 @@ On **Manual entries**, write an entry for what Zillions does not post itself (a 
 
 ### Stores
 
-**Stores** lists the print shops' own branded stores with their sales. Orders placed in a store go to that store's shop. Every store has its free address; an own domain is a monthly plan the shop pays by card. The Domain column says whether the domain is served and where its plan stands (paid, stopped to the month end, payment failed and in grace, ended, or included free).
+**Stores** lists the print shops' own branded stores with their sales. Orders placed in a store go to that store's shop. Every store has its free address; its own domain comes with the Pro plan, paid by card each month. The **Domain and plan** column says whether the domain is served and which plan the store has: Free, Pro with its price and next payment day, stopped to the month end, payment failed and in grace, or included. When money came in for a plan that was over, or a second plan started at the card company, Finance gets a To-do.
 
 ## Notifications and your access {#notifications}
 > blurb: Choose what reaches you, sign your agreement, join the work chats.

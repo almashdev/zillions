@@ -2,23 +2,8 @@
 
 import type { PrintSize } from "@/lib/pricing/types";
 import type { ProductPrintArea } from "@/types/database";
+import { effectiveSize, printSizesFor } from "@/lib/editor/print-size";
 import { cn } from "@/lib/utils";
-
-const ALL_SIZES: { value: PrintSize; label: string; desc: string; maxW: number; maxH: number }[] = [
-  { value: "small",  label: "Small",  desc: 'up to 4"×4"',   maxW: 4,  maxH: 4  },
-  { value: "medium", label: "Medium", desc: 'up to 9"×9"',   maxW: 9,  maxH: 9  },
-  { value: "large",  label: "Large",  desc: 'up to 14"×16"', maxW: 14, maxH: 16 },
-  { value: "custom", label: "Custom", desc: "contact us",    maxW: 0,  maxH: 0  },
-];
-
-function getAvailableSizes(printArea?: ProductPrintArea): typeof ALL_SIZES {
-  if (!printArea) return ALL_SIZES;
-  const { max_width_inches: w, max_height_inches: h } = printArea;
-  return ALL_SIZES.filter((s) => {
-    if (s.value === "custom") return true;
-    return s.maxW <= w && s.maxH <= h;
-  });
-}
 
 interface PrintSizeSelectorProps {
   value: PrintSize;
@@ -27,13 +12,7 @@ interface PrintSizeSelectorProps {
 }
 
 export function PrintSizeSelector({ value, onChange, printArea }: PrintSizeSelectorProps) {
-  const sizes = getAvailableSizes(printArea);
-
-  // If current value is no longer available, reset to largest available non-custom
-  const available = sizes.map((s) => s.value);
-  const effectiveValue = available.includes(value)
-    ? value
-    : (sizes.findLast((s) => s.value !== "custom")?.value ?? "custom");
+  const sizes = printSizesFor(printArea), effectiveValue = effectiveSize(value, printArea);
 
   return (
     <div>

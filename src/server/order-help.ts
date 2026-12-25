@@ -1,6 +1,8 @@
 import 'server-only';
 import { call } from './db';
 import { str } from './http';
+import type { Product } from '@/types/database';
+import { cartSides } from '@/lib/editor/sides';
 
 // What a buyer can do on their own order page with its link: say the e-Transfer was sent, cancel an order nothing was paid
 // on, add the artwork of a line, and take the items into a new cart. The site's /api/order and the app both call this; the database
@@ -10,6 +12,9 @@ const ID = /^[0-9a-f-]{36}$/;
 
 export interface Again { number: string; left_out: number; items: Array<{ product_id: string; style: string | null; name: string; type: string; color: string; sizes: Record<string, number>; quantity: number; print_method: string; locations: string[];
   specs: Record<string, unknown>; unit_cents: number; garment_unit_cents: number; decoration_unit_cents: number; setup_cents: number; line_total_cents: number; design_key: string | null; render_key: string | null }> }
+
+/** The choices of a line without what the order added for its pictures: the cart keeps those beside the choices. */
+const plain = (specs: Record<string, unknown>) => { const s = { ...specs }; delete s.sides; delete s.color_hex; delete s.product_type; return s; };
 
 export async function orderDo(what: string, b: Record<string, unknown>): Promise<{ ok: boolean; message?: string; items?: unknown[]; left_out?: number }> {
   const token = str(b.token, 64) ?? '';
@@ -24,10 +29,14 @@ export async function orderDo(what: string, b: Record<string, unknown>): Promise
   }
   if (what === 'again') {
     const r = await call<Again | null>('order_again', token);
-    if (!r || r.items.length === 0) return { ok: false, message: 'These items cannot be put in the cart. Ask us for a quote and we will set it up.' };
-    return { ok: true, left_out: r.left_out, items: r.items.map((i) => ({ productId: i.product_id, sanmarStyle: i.style, productName: i.name, productType: i.type, color: i.color, sizeBreakdown: i.sizes, quantity: i.quantity,
-      printMethod: i.print_method, locations: i.locations, specs: { print_size: 'medium', ...i.specs }, garmentUnitPrice: i.garment_unit_cents / 100, decorationPricePerPiece: i.decoration_unit_cents / 100, setupFees: i.setup_cents / 100,
-      unitPrice: i.unit_cents / 100, lineTotal: i.line_total_cents / 100, speedTier: i.specs.speed_tier ?? 'standard', designFileUrl: i.design_key ? `/files/${i.design_key}` : null, canvasRenderUrl: i.render_key ? `/files/${i.render_key}` : null })) };
+    // a colour we no longer sell would stop the whole cart from being priced: it is left out and counted
+    const sold = await Promise.all((r?.items ?? []).map(async (i) => !!(await call<{ product: Product } | null>('product_get', i.product_id))?.product.variants.some((v) => v.color === i.color)));
+    const items = (r?.items ?? []).filter((_, n) => sold[n]);
+    if (!r || items.length === 0) return { ok: false, message: 'These items cannot be put in the cart. Ask us for a quote and we will set it up.' };
+    return { ok: true, left_out: r.left_out + r.items.length - items.length, items: items.map((i) => ({ productId: i.product_id, sanmarStyle: i.style, productName: i.name, productType: i.type, color: i.color, sizeBreakdown: i.sizes, quantity: i.quantity,
+      printMethod: i.print_method, locations: i.locations, specs: { print_size: 'medium', ...plain(i.specs) }, garmentUnitPrice: i.garment_unit_cents / 100, decorationPricePerPiece: i.decoration_unit_cents / 100, setupFees: i.setup_cents / 100,
+      unitPrice: i.unit_cents / 100, lineTotal: i.line_total_cents / 100, speedTier: i.specs.speed_tier ?? 'standard', designFileUrl: i.design_key ? `/files/${i.design_key}` : null, canvasRenderUrl: i.render_key ? `/files/${i.render_key}` : null,
+      sides: cartSides(i.specs), ...(typeof i.specs.color_hex === 'string' ? { colorHex: i.specs.color_hex } : {}) })) };
   }
   return { ok: false, message: 'That is not something this order can do.' };
 }

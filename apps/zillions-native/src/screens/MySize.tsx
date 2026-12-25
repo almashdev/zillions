@@ -46,7 +46,7 @@ function Answer({ token, l, saved }: { token: string; l: SizeListView; saved: (v
     <Card>
       <Field label="Your name" value={name} onChangeText={setName} autoComplete="name" maxLength={80} />
       <Choices label="Your size" options={l.sizes.map((z) => ({ value: z, label: z }))} value={size} onChange={setSize} />
-      <Stepper label="Pieces" value={quantity} onChange={(n) => setQuantity(Math.min(50, Math.max(1, n)))} />
+      <Stepper least={1} label="Pieces" value={quantity} onChange={(n) => setQuantity(Math.min(50, Math.max(1, n)))} />
       {send.msg ? <Note kind={send.msg.kind}>{send.msg.text}</Note> : null}
       <Button kind="accent" title="Save my size" busy={send.busy} disabled={!name.trim() || !size} onPress={() => send.run(async () => shop.sizesMine(token, (await AsyncStorage.getItem(KEY).catch(() => null)) ?? '', { name, size, quantity }), (d) => saved(d.list))} />
       <P quiet>Only the person who sent you this link sees your name.</P>

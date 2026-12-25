@@ -58,9 +58,20 @@ describe("a cart line priced on the server", () => {
     expect(l.renderKey).toBeNull();
   });
   test("a line without a method, a location or a quantity is refused in plain words", () => {
+    // a cap comes in S/M and L/XL, and a bag in One Size
+    expect(readCartLine({ productId: "00000000-0000-0000-0000-000000000001", printMethod: "dtf", locations: ["front"], sizeBreakdown: { "S/M": 2, "L/XL": 24, "One Size": 1 } }).sizes).toEqual({ "S/M": 2, "L/XL": 24, "One Size": 1 });
     expect(() => readCartLine({ productId: "00000000-0000-0000-0000-000000000001", printMethod: "laser", locations: ["front"], sizeBreakdown: { M: 1 } })).toThrow(CartProblem);
     expect(() => readCartLine({ productId: "00000000-0000-0000-0000-000000000001", printMethod: "dtf", locations: [], sizeBreakdown: { M: 1 } })).toThrow(/location/);
     expect(() => readCartLine({ productId: "x", printMethod: "dtf", locations: ["front"], sizeBreakdown: { M: 1 } })).toThrow(/no longer/);
+  });
+  test("a side that carries artwork is priced, whatever the browser listed, and only our own files are kept", () => {
+    const base = { productId: "00000000-0000-0000-0000-000000000001", printMethod: "dtf", sizeBreakdown: { M: 5 } }, F = (kind: string) => `/files/${kind}s/2026/12/00000000-0000-0000-0000-000000000002.png`;
+    const sides = [{ location: "front", files: [F("design")], render: F("render") }, { location: "back", files: ["https://example.test/x.png", "/files/../secret"], render: F("render") }, { location: "moon", files: [F("design")] }, { location: "hood", files: [], render: null }];
+    const l = readCartLine({ ...base, locations: ["front"], sides });
+    expect(l.locations).toEqual(["front", "back"]);
+    expect(l.sides).toEqual([{ location: "front", files: [F("design").slice(7)], render: F("render").slice(7) }, { location: "back", files: [], render: F("render").slice(7) }]);
+    expect(l.designKey).toBe(F("design").slice(7)); expect(l.renderKey).toBe(F("render").slice(7));
+    expect(readCartLine({ ...base, locations: ["front"], sides: "nonsense" }).sides).toEqual([]);
   });
 });
 

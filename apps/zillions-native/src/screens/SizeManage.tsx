@@ -57,8 +57,9 @@ function Add({ l, busy, add }: { l: SizeListManage; busy: boolean; add: (b: Reco
       <H2>Add a person</H2>
       <Field label="Name" value={name} onChangeText={setName} maxLength={80} />
       <Choices label="Size" options={l.sizes.map((z) => ({ value: z, label: z }))} value={size} onChange={setSize} />
-      <Stepper label="Pieces" value={quantity} onChange={(n) => setQuantity(Math.min(50, Math.max(1, n)))} />
+      <Stepper least={1} label="Pieces" value={quantity} onChange={(n) => setQuantity(Math.min(50, Math.max(1, n)))} />
       <Button title="Add" busy={busy} disabled={!name.trim() || !size} onPress={() => add({ name, size, quantity }, () => { setName(''); setSize(''); setQuantity(1); })} />
+      {!name.trim() || !size ? <P quiet>Type the name and pick a size.</P> : null}
     </Card>
   );
 }

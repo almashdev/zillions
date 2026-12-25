@@ -36,3 +36,21 @@ reader (`GET /api/m/v1/screen`, `src/features/mobile/screens.ts`). Shop, quote, 
 shop and investor portals, the staff portal and Admin are native screens on `/api/m/v1`. Staff sign in through the
 site's hub single sign-on and open the app by a one-time code (`/staff/app-link`); `/staff/break-glass` stays on the
 site by design. The routes are split into slices (`src/slices/*.ts`), one file per area.
+
+## Seen on iPhone Duo, iPhone, iPad and Android (REQ-037)
+
+A screen takes its room from `useFrame` (`src/frame.ts`: the window less the safe areas, read when it is drawn), never from
+the device's name. `Pair` and `Cols` (`src/ui.tsx`) put parts side by side from 720 points with the same views either way, so a
+fold keeps what was typed; `StayScroll` (`src/stay.tsx`) keeps the place in the page. `src/frame-size.test.ts` refuses
+`Dimensions.get`, `isPad` and questions about which way up the phone is.
+
+On a computer, with made-up people and a throwaway database (`scripts/preview`):
+
+1. `fill.sh` fills the database, `scripts/e2e-server.mjs` runs the site on it, `people.mjs` signs the people in and lists their pages.
+2. `npm install --no-save react-dom@19.3.0 react-native-web @expo/metro-runtime`, then `ZIL_TEST_SITE=http://localhost:4600 npx expo export --platform web --output-dir <web>`.
+3. `server.mjs --site <site> --web <web>` serves it on port 4600; `look.mjs` opens every page at every size and names what is cut,
+   covered, off the edge or too small to tap; `fold.mjs` folds in the middle of typing, scrolling and an open sheet.
+   `taps.mjs` presses every control and names the ones that do nothing; it writes, so run it last and on a throwaway database.
+
+On real Simulators and emulators: the workflow `apps-sim` (by hand, no secrets, nothing goes to a store). Its pictures are the
+artifacts `web-preview`, `ios-pictures` and `android-pictures`.

@@ -2,12 +2,11 @@
 import { useRef, useState } from "react";
 import { useRouter } from "next/navigation";
 import { payWithAirwallex } from "@almash/kit/payments/airwallex-browser";
-import { settleOrderPayment } from "@/server/pay-actions";
 
 // The card form (REQ-064, cards on Airwallex): Airwallex's own secure window (card, Apple Pay and Google Pay), opened
 // when the customer presses Pay. Card numbers never reach this site. After the payment is confirmed the server reads it
-// from Airwallex again and marks the order paid.
-export function AirwallexCard({ checkoutToken, token, total }: { checkoutToken: string; token: string; total: string }) {
+// from Airwallex again and settles what was paid (`settle`: an order, or a pay link).
+export function AirwallexCard({ checkoutToken, token, total, settle }: { checkoutToken: string; token: string; total: string; settle: (token: string) => Promise<{ ok: boolean; message?: string }> }) {
   const router = useRouter();
   const session = useRef(checkoutToken);
   const [busy, setBusy] = useState(false), [msg, setMsg] = useState("");
@@ -15,7 +14,7 @@ export function AirwallexCard({ checkoutToken, token, total }: { checkoutToken: 
     setBusy(true); setMsg("");
     const r = await payWithAirwallex(session.current, { brand: "Zillions", color: "#cc0000" }).catch(() => ({ ok: false, error: "The payment window did not load. Check your connection and try again." }));
     if (!r.ok) { setBusy(false); setMsg(r.error ?? "The card was not accepted. Try another card."); return; }
-    const done = await settleOrderPayment(token);
+    const done = await settle(token);
     setBusy(false);
     if (done.ok) router.refresh(); else setMsg(done.message ?? "The payment could not be confirmed.");
   }

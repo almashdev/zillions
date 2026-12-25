@@ -1,10 +1,6 @@
 import 'server-only';
 import { encryptField, fieldKeysFromEnv, last4 } from '@almash/kit/security';
 import { call, clearCache, dbMessage } from './db';
-import { env } from './env';
-import { payments } from './fulfilment';
-import { subscriptions } from '@/integrations/subscriptions';
-import { domainEventFromFacts } from '@/integrations/subscriptions/core';
 import { MAX_PHOTO_BYTES, savePhoto, saveDesign, sniffDesign } from './storage';
 import { allowed } from './session';
 import { shopFields } from '@/features/shop/fields';
@@ -70,39 +66,6 @@ export async function shopStoreSave(me: string, form: FormData): Promise<CoreRes
   catch (e) { return { ok: false, message: dbMessage(e) }; }
   clearCache('tenant_map');
   return { ok: true, message: 'Store saved. Changes show on your store within a minute.' };
-}
-
-// ---------------------------------------------------------------- the own domain plan (0038): proven by DNS, then paid monthly
-interface DomainContext { tenant_id: string; shop: string; email: string; domain: string; customer_id: string | null; sub_id: string | null; status: string | null; price_cents: number }
-
-/** The hosted payment page of the provider for the monthly plan, back to Your store; null when card payments are not open. Throws the database's refusal. */
-export async function domainCheckoutUrl(me: string): Promise<string | null> {
-  const subs = subscriptions(), pay = payments();
-  if (!subs || !pay) return null;
-  const ctx = await call<DomainContext>('store_domain_context', me, { for: 'subscribe' });
-  let customer = ctx.customer_id;
-  if (!customer) {
-    customer = (await pay.createCustomer({ email: ctx.email, name: ctx.shop, partyId: ctx.tenant_id, idempotencyKey: `domain-customer:${ctx.tenant_id}` })).id;
-    await call('store_domain_customer_set', ctx.tenant_id, customer);
-  }
-  const back = `${env.origin}/shop/store`;   // the shop portal is only on the Zillions origin
-  const c = await subs.checkout({ customerId: customer, domain: ctx.domain, amountCents: ctx.price_cents, tenantId: ctx.tenant_id, successUrl: `${back}?domain=paid`, cancelUrl: `${back}?domain=cancelled` });
-  // the fake provider takes payment at once
-  if (c.instant) { await call('store_domain_event', domainEventFromFacts(c.instant, ctx.tenant_id, false)); clearCache('tenant_map'); }
-  return c.url;
-}
-
-/** The owner stops the plan: the domain stays on to the end of the paid month (at once when a payment is overdue). */
-export async function domainStop(me: string): Promise<CoreResult> {
-  try {
-    const subs = subscriptions();
-    if (!subs) return { ok: false, message: 'Card payments are not open yet. Write to us and we stop it for you.' };
-    const ctx = await call<DomainContext>('store_domain_context', me, { for: 'cancel' });
-    const facts = await subs.cancel(ctx.sub_id!, ctx.status === 'active');
-    await call('store_domain_event', domainEventFromFacts(facts, ctx.tenant_id, facts.status === 'canceled'));
-  } catch (e) { return { ok: false, message: dbMessage(e) }; }
-  clearCache('tenant_map');
-  return { ok: true, message: 'Stopped. Your own domain stays on to the end of the month you paid for, then your store is at its free address.' };
 }
 
 /** A print shop adds one quality check photo to a job: the bytes are checked and stored by the server under a key it

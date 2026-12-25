@@ -310,7 +310,7 @@ Each item: ID (REQ-###), Status, Proof, Test, Asked, Owner (his words, or record
 
 ### Better home hero, games and animations (platform REQ-069)
 - Status: in progress
-- Proof: src/app/page.tsx and globals.css (hero artwork, ticker; the hotlinked Pexels photo removed), packages/kit/src/fx
+- Proof: src/app/page.tsx, src/features/home/LivePrice.tsx (choose a product, a colour and a quantity: the picture and the price change, and the designer opens at that price), packages/kit/src/fx; the game waits for the cookie choice, whose bar covered its buttons (src/features/games/GamePopup.tsx)
 - Test: this repo's suite (unit, e2e, Lighthouse where it runs) and the phone and desktop screenshots in the project thread
 - Asked: Dec 5 14:27
 - Owner: "The hero's on each Almash brand can be more interesting and better laid out and the games can be better built and so can the animations"
@@ -398,21 +398,30 @@ REQ-028 addendum, Dec 5 15:49 and 15:49 Toronto. Owner: "How is it that few when
 
 ### REQ-035 Zillions finished: website, portals and app, tested on every screen
 - Status: in progress
-- Proof: release 1 (migrations 0094 to 0103): how to pay by e-Transfer shows and can be recorded, order timeline, size lists, shared carts, staff desks, price tools, app screens. docs/security/audit-2026-12.md
-- Test: db/tests/50 to 52, 93, 94, 97, 98, 99_product_search; tests/e2e; scripts/e2e.sh runs the overflow, overlap and width checks
+- Proof: release 1 (migrations 0094 to 0103): how to pay by e-Transfer shows and can be recorded, order timeline, size lists, shared carts, staff desks, price tools, app screens. docs/security/audit-2026-12.md. Migration 0104: updates without gaps, supplier photos from our own address. All 110 emails looked at on a phone and corrected; guides fold and have a search; game, chat, supplier order and investor signing walked to the end. App (Dec 25, migration 0111): every tool and calculator is a native screen that asks the site for its figures (src/lib/tool-answers.ts, POST /api/m/v1/shop/tool), pages keep headings, lists, tables and links (src/features/mobile/screens.ts), lessons and guides read well, no screen shows an empty value, and every button of all nine kinds of people was pressed in the web preview
+- Test: tests/unit/tool-answers.test.ts, app-copies.test.ts, mobile-screens.test.ts, db-message.test.ts, mobile/academy-desk.test.ts; scripts/app-words.mjs in scripts/smoke.mjs (sparse data, academy of each role); scripts/preview/taps.mjs; db/tests/50 to 52, 93, 94, 97, 98, 99_product_search; tests/unit/emails.test.ts (no email with a gap); tests/e2e, flows.spec.ts for home to designer, game, chat, guide search; scripts/e2e.sh runs the overflow, overlap and width checks
 - Asked: Dec 24 2026 (owner)
 - Owner: "Brainstorm as many things that would make any of the builds better, and do very thorough testing on every single build, and then implement it. And do all of the ideas that I've previously noted, implement them all right now." / "It should be the best version of itself, not just an MVP, and they should all be 100% tested, pen tested as well, and very thoroughly audited in terms of every single button, click, everything working, no text overlapping, just looking like they're 100% complete, and everything functioning."
 - Rule: every screen of the site, the portals and the app is looked at on a phone and a computer, every main flow is walked to its end, and every button works. Nothing is done until it is seen working on the live site and app.
 - Done when: a full walk of every screen at 375 and 1440 on the live site shows no overlap, no empty picture and no dead button, and each main flow (design, cart, checkout, pay, proof, print, ship, review) runs to its end.
 
 ### REQ-036 Pictures of the real product everywhere
-- Status: not started
-- Proof: none yet
-- Test: GAP
+- Status: in progress
+- Proof: src/lib/garments (own drawings), src/features/garment, src/app/garment (each drawing as a file), used by the designer, catalogue, cart, home, bundles and app; src/app/media serves supplier photos from our own address; docs/changes/2026-12-24-garments.md. Open: the app is not yet seen on a phone.
+- Test: tests/unit/garments.test.ts, tests/unit/designer.test.ts, tests/unit/server.test.ts, apps/zillions-native/src/cart.test.ts, tests/unit/supplier-photo.test.ts, tests/unit/site-content.test.ts (no picture from another site), tests/e2e/designer.spec.ts, tests/e2e/flows.spec.ts
 - Asked: Dec 24 2026 (owner: "the best version of itself, not just an MVP"; found in the walk: the designer shows an empty box and outside photos are blocked)
 - Owner: "It should be the best version of itself, not just an MVP"
 - Rule: the designer, catalogue, cart, home page, bundles and app show the garment, front and back, in the chosen colour, drawn from our own files. No picture is loaded from another site.
 - Done when: the design made on each side shows on its own side of the garment on site and app, and no page asks another host for a picture.
+
+### REQ-037 The app is right on iPhone Duo, iPhone and iPad (platform REQ-120)
+- Status: in progress
+- Proof: app on Expo 58 and React Native 0.88; layouts by window and safe areas (apps/zillions-native/src/frame.ts, stay.tsx, ui.tsx). Every page of every role opened in the web preview at eight sizes, light, dark and larger text (all staff roles included since Dec 25); taps.mjs presses every control and names the dead ones. Not yet seen in a Simulator: run the workflow apps-sim and look at its pictures
+- Test: apps/zillions-native/src/frame-size.test.ts; scripts/preview/look.mjs, fold.mjs and taps.mjs in .github/workflows/apps-sim.yml; GAP: the Simulator walk has not run yet
+- Asked: Dec 24 2026 (owner)
+- Owner: "These apps shouldn't be spotted by me. Sorry, these bugs in the app. I mean, you should be spotting them out yourself. So please do a thorough audit to actually emulate and simulate all the app builds and website builds in iPhone Duo, iPad, regular iPhone, all of the modes, so that they're all thoroughly tested and working properly. Make sure that every single app is working for iPhone Duo, by the way, because a lot of people filter apps that are optimized for iPhone Duo and they download it simply because of it."
+- Rule: a screen takes its size from the window when it is drawn, never from the device's name. Folding, opening, turning or sharing the screen keeps the page, the scroll position and typed text. A pull to refresh starts only at the top of the page.
+- Done when: every screen of every role was opened in the Simulator on iPhone Duo (closed, open, turned, half open, beside another app), a regular iPhone and an iPad, in light and dark and with larger text, the pictures were looked at, and every fault is fixed or listed. The website has no sideways scroll at the same sizes.
 
 ### REQ-050 An agent for every staff role (platform REQ-050)
 - Status: in progress
@@ -422,3 +431,48 @@ REQ-028 addendum, Dec 5 15:49 and 15:49 Toronto. Owner: "How is it that few when
 - Owner: "Make sure you build the agents for every single type of staff, for every single build"
 - Rule: one agent for each staff role (admin, sales, support, production, finance), with only the tools listed for it. It never moves money, access, settings or records away. The Admin agent only previews. A change in docs/agents ships with a migration that seeds it.
 - Done when: merged and deployed, the server made the keys, each agent passed its academy, and an Admin switched them on.
+
+### REQ-038 One Almash login for customers (platform REQ-114)
+- Status: in progress
+- Proof: db/migrations/0109_almash_login.sql (app.almash_signin), src/server/almash-login.ts, src/app/account/almash/, src/proxy.ts, src/app/account/login/page.tsx; docs/changes/2026-12-25-0109_almash_login.md
+- Test: db/tests/99_almash_login.sql, tests/unit/almash-login.test.ts (each refusal, against the kit's fake hub), scripts/smoke.mjs, tests/e2e/almash-login.spec.ts
+- Asked: Dec 24 2026, relayed by the Almash hub thread: these are its words, not a quote of the owner
+- Owner: no quote. Hub thread: "Shared customer login: the button on /account/login, shown only when the hub has switched it on."
+- Rule: a person is matched only by an email address the hub has proven. A staff address and a print shop's address are never opened by it. The button shows on zillions.ink only, never on a print shop's store, and only while the hub has it on.
+- Done when: the hub switched it on for Zillions and a customer signed in with it on the live site.
+
+### REQ-039 Free and Pro plans for print shops (platform REQ-115)
+- Status: in progress
+- Proof: db/migrations/0110_plans.sql, src/server/plans.ts, src/app/shop/(skeleton)/store/page.tsx, src/app/pay/[token], src/app/staff/stores; docs/changes/2026-12-25-0110_plans.md
+- Test: db/tests/99_plans.sql, db/tests/18_store_domain_plan.sql, tests/unit/plans.test.ts, tests/e2e/print-shop.spec.ts
+- Asked: Dec 24 2026, relayed by the Almash hub thread: these are its words, not a quote of the owner
+- Owner: no quote. Hub thread: "Free and Pro (CA$15 a month, a settings row). Never start a kit card subscription for a shop whose domain_sub_id still runs. What Pro includes must be things that exist in the code today."
+- Rule: Pro is the shop's own web address and nothing else until something else exists. The price is one setting an Admin changes; a running plan keeps the price it was bought at. A shop never pays two plans at once: the database refuses it. With cards off no pay button shows, and an Admin can include Pro.
+- Done when: cards are on in production and a shop paid for Pro, was renewed or stopped it, on the live site.
+
+### REQ-040 The phone app follows the shared style rules (platform REQ-117)
+- Status: in progress
+- Proof: `almash-native-style` runs in .github/workflows/ci.yml and scripts/check-all.sh with no finding
+- Test: node node_modules/@almash/kit/bin/native-style-check.mjs
+- Asked: Dec 24 2026, relayed by the Almash hub thread: these are its words, not a quote of the owner
+- Owner: no quote. Hub thread: "add almash-native-style to CI and fix its findings."
+- Rule: no text under the smallest size, brand colours come from the theme, a colour that is data (a garment, a swatch) is marked with its reason, and every movement stops for Reduce Motion.
+- Done when: merged and the check is green in CI.
+
+### REQ-041 Own domains are served by the server's router
+- Status: in progress
+- Proof: infra/site.caddy has no `https://` block; src/app/internal/tls-allowed/route.ts answers 503, never "not ours", when the list of stores cannot be read
+- Test: tests/unit/r48-port.test.ts, tests/unit/white-label.test.ts, scripts/smoke.mjs
+- Asked: Dec 24 2026, relayed by the Almash hub thread: these are its words, not a quote of the owner
+- Owner: no quote. Hub thread: "Remove the https:// on-demand block in infra/site.caddy: the server's new router serves customers' own domains now."
+- Rule: a site file on the server lists only its own names. Deploy this only after the server's `infra` workflow ran with the router, or a shop's own domain has no door for that time.
+- Done when: deployed after the router, and a test domain opens its store.
+
+### REQ-042 Every change also reaches the guides, the academy and the investor deck
+- Status: in progress
+- Proof: docs/guides/src, docs/academy/sections, src/content/deck.ts, docs/releases, src/features/whats-new/notes.ts, db/migrations/0113_learn_content.sql
+- Test: npm run learn:check (a guide names only labels that are on a screen; the content migration is current)
+- Asked: Dec 24 2026 22:03 Toronto
+- Owner: "make sure all these changes that you're making are reflecting each business's guide and academy and stuff like that. And investor decks."
+- Rule: a release that changes what a person does changes, in the same commit, the guide, an academy lesson in a section that exists, the What's new note and a release note for the deck. The deck shows what is built today; a figure names its source.
+- Done when: live, and the pages Guides, Academy, What's new and Investor deck show the changes of Dec 24 and 25.

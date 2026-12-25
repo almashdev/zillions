@@ -17,6 +17,9 @@ export interface CartItemSpecs {
   print_size: PrintSize;
 }
 
+/** One printed side: its original files and one picture of the garment with the art. The addresses are our own (/files/...). */
+export interface CartSide { location: PrintLocation; files: string[]; render: string | null }
+
 export interface CartItem {
   id: string;                          // UUID generated client-side
   productId: string;
@@ -37,6 +40,8 @@ export interface CartItem {
   speedTier: SpeedTier;
   designFileUrl: string | null;
   canvasRenderUrl: string | null;
+  sides?: CartSide[];                  // the files and the preview of each printed side
+  colorHex?: string;                   // the hex of the chosen colour, for the picture
   sizeList?: string;                   // the private link of the team size list made from this line
 }
 

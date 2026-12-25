@@ -22,7 +22,8 @@ export const ROLES = ['admin', 'sales', 'support', 'production', 'finance'];
 const person = (role) => ({ id: `22222222-2222-4222-8222-${String(ROLES.indexOf(role) + 1).padStart(12, '0')}`, email: `${role}@example.test`, name: `${role[0].toUpperCase()}${role.slice(1)} Example`, role, aal: 'aal2' });
 const staff = person('admin');
 const hub = await FakeHub.create('hub-e2e-1', 'https://hub.almash.ca');
-const hubServer = await hub.listen({ staff, redirects: { zillions: `${BASE}/sso/callback` } });
+const hubServer = await hub.listen({ staff, redirects: { zillions: `${BASE}/sso/callback` },
+  customer: { id: 'c-e2e', email: 'alma@example.test' }, customerRedirects: { zillions: `${BASE}/account/almash/callback` } });
 
 const control = createServer((req, res) => {
   const m = /^\/as\/([a-z]+)$/.exec(req.url ?? '');

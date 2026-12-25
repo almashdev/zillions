@@ -1,13 +1,15 @@
 import 'server-only';
-import { mkdir, readFile, writeFile } from 'node:fs/promises';
+import { constants } from 'node:fs';
+import { access, mkdir, readFile, rm, statfs, writeFile } from 'node:fs/promises';
 import { dirname, join } from 'node:path';
 import { createHash } from 'node:crypto';
 import { s3Store, safeKey, type Store } from '@almash/kit/storage';
 import { storageKey } from '@almash/kit/security';
 import { env } from './env';
 
-// Private file storage for customer artwork and canvas renders. Production: the server's S3-compatible storage (kit
-// storage). Without STORAGE_* set (local and tests): a folder on disk. Files are never public: they are served through
+// Private file storage for customer artwork and canvas renders. S3-compatible storage (kit storage) when STORAGE_*
+// is set, else the folder LOCAL_FILES_DIR (on the server a folder outside the container, backed up every night). With
+// neither, production refuses: a folder inside the container is lost with the next release. Files are never public: they are served through
 // /files after a permission check.
 class DiskStore implements Store {
   constructor(private readonly root: string) {}
@@ -19,7 +21,7 @@ class DiskStore implements Store {
   async get(key: string) {
     try { const p = join(this.root, safeKey(key)); return { body: new Uint8Array(await readFile(p)), contentType: (await readFile(p + '.type', 'utf8')).trim() }; } catch { return null; }
   }
-  async delete() { /* local files are throwaway */ }
+  async delete(key: string) { const p = join(this.root, safeKey(key)); await rm(p, { force: true }); await rm(p + '.type', { force: true }); }
 }
 
 let store: Store | null = null;
@@ -27,9 +29,27 @@ export function files(): Store {
   if (store) return store;
   const s = env.storage;
   if (s.endpoint && s.bucket && s.accessKeyId && s.secretAccessKey) store = s3Store({ endpoint: s.endpoint, bucket: s.bucket, accessKeyId: s.accessKeyId, secretAccessKey: s.secretAccessKey, region: s.region });
+  else if (process.env.LOCAL_FILES_DIR) store = new DiskStore(process.env.LOCAL_FILES_DIR);
   else if (env.isProduction) throw new Error('storage is not configured');
-  else store = new DiskStore(process.env.LOCAL_FILES_DIR ?? join(process.cwd(), '.data', 'files'));
+  else store = new DiskStore(join(process.cwd(), '.data', 'files'));
   return store;
+}
+
+/** Whether a customer's file can be kept now: /api/health says no, so a release without its folder never goes live. */
+export async function filesReady(): Promise<boolean> {
+  try {
+    files();
+    const dir = process.env.LOCAL_FILES_DIR;
+    if (dir && store instanceof DiskStore) { await mkdir(dir, { recursive: true }); await access(dir, constants.W_OK); }
+    return true;
+  } catch { return false; }
+}
+
+/** False when the server's folder has less than 5 GB left: the shop itself needs the rest. */
+export async function roomForFiles(): Promise<boolean> {
+  if (!env.isProduction || !(files() instanceof DiskStore)) return true;
+  const d = await statfs(process.env.LOCAL_FILES_DIR!).catch(() => null);
+  return !d || d.bavail * d.bsize > 5 * 1024 ** 3;
 }
 
 export const MAX_DESIGN_BYTES = 50 * 1024 * 1024;

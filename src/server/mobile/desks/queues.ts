@@ -1,10 +1,14 @@
 import 'server-only';
 import { ACTION_WORDS, SOCIAL_EMPTY, SOCIAL_INTRO, STATE_WORDS, channelName, dayName, formatName, monthName, planSummary, postActions, type SocialPlan, type SocialPost } from '@almash/kit/social/model';
+import { placeOf } from '@almash/kit/live-map';
 import { JOB_ISSUE, PAYOUT_STATUS } from '@/features/shop/labels';
+import { planState, type PlanStore } from '@/features/shop/plan-words';
 import { STATUS_LABEL } from '@/features/orders/OrderSummary';
+import { call } from '@/server/db';
 import type { DAct, DBlock } from '@/features/mobile/desk';
+import { liveMap } from '../../live-map';
 import type { Builder } from './kit';
-import { act, cad, closed, input, join, read, row, text, tone, when, whenEnd, words } from './kit';
+import { act, cad, closed, count, input, join, read, row, text, tone, when, whenEnd, words } from './kit';
 
 // Staff pages that are lists with a few actions: orders, invoices, payouts, stores, blanks, social, listings, evidence,
 // data checks, reports, visitors. Each cites the site page it follows (src/app/staff/<name>/page.tsx).
@@ -30,7 +34,7 @@ export const orders: Builder = async ({ staff, path, query }) => {
     path, title: 'Orders', purpose: 'Newest first.', live: ['orders'], up: '/staff',
     chips,
     blocks: [{ t: 'list', search: true, empty: 'No orders here yet.', rows: r.rows.map((o) => row(o.id, `${o.number}${o.speed_tier === 'rush' ? ' (Rush)' : ''}`, {
-      detail: `${o.customer_name}, ${o.pieces ?? 0} pieces, placed ${when(o.created_at)}`, trailing: cad(o.total_cents), badge: { text: STATUS_LABEL[o.status] ?? o.status, tone: STATUS_TONE(o.status) }, path: `/staff/orders/${o.id}` })) }]
+      detail: `${o.customer_name}, ${count(o.pieces ?? 0, 'piece')}, placed ${when(o.created_at)}`, trailing: cad(o.total_cents), badge: { text: STATUS_LABEL[o.status] ?? o.status, tone: STATUS_TONE(o.status) }, path: `/staff/orders/${o.id}` })) }]
   };
 };
 
@@ -71,22 +75,24 @@ export const payouts: Builder = async ({ staff, path }) => {
 };
 
 // ---- stores
-interface Store { id: string; slug: string; name: string; origin: string; shop_name: string | null; print_shop_id: string | null; platform_fee_pct: number; markup_pct: number; is_active: boolean; custom_domain: string | null; domain_status: string; domain_live: boolean; domain_sub_status: string | null; domain_price_cents: number; orders: number; sales_cents: number }
-const PLAN: Record<string, string> = { active: 'paid', included: 'included free', canceling: 'stopped, on to the month end', past_due: 'payment failed, in grace', ended: 'ended' };
+interface Store extends Pick<PlanStore, 'old_plan' | 'plans'> { id: string; slug: string; name: string; origin: string; shop_name: string | null; print_shop_id: string | null; platform_fee_pct: number; markup_pct: number; is_active: boolean; custom_domain: string | null; domain_status: string; domain_live: boolean; domain_sub_status: string | null; orders: number; sales_cents: number }
 export const stores: Builder = async ({ staff, path }) => {
-  const rows = (await read<Store[]>(staff, 'staff_read', 'stores'))!;
+  const rows = (await read<Store[]>(staff, 'staff_read', 'stores'))!, price = (await call<{ domain_price_cents: number }>('setting', 'white_label')).domain_price_cents;
   const admin = staff.role === 'admin';
   return {
     path, title: 'Shop stores', purpose: "Each print shop's own branded store. Orders there go to that shop; Zillions keeps the platform fee and the blanks cost.", up: '/staff',
-    blocks: [{ t: 'list', search: true, empty: 'No store yet. A print shop opens one from its portal.', rows: rows.map((s) => row(s.id, `${s.name}${s.is_active ? '' : ' (Off)'}`, {
-      detail: join(s.shop_name ?? 'No shop', `${s.orders} orders, ${cad(s.sales_cents)}`, `${s.platform_fee_pct}% fee, ${s.markup_pct}% markup`, s.custom_domain ? `${s.custom_domain}: ${s.domain_live ? 'served' : 'not served'}, plan ${PLAN[s.domain_sub_status ?? ''] ?? 'not started'}` : 'Free address only'),
+    blocks: [{ t: 'card', title: 'Pro plan', blocks: [
+      text(`Pro opens a store on the shop's own web address, for ${cad(price)} a month. A new price is for shops that choose Pro from then on: a plan that runs keeps its price.`, true),
+      ...(admin ? [{ t: 'form', act: act('shop_plan_price', 'Save the price', { inputs: [input('price', 'Price a month, in dollars', { required: true, value: (price / 100).toFixed(2) })], done: 'Saved.', quiet: true }) } satisfies DBlock] : [])] },
+      { t: 'list', search: true, empty: 'No store yet. A print shop opens one from its portal.', rows: rows.map((s) => row(s.id, `${s.name}${s.is_active ? '' : ' (Off)'}`, {
+      detail: join(s.shop_name ?? 'No shop', `${count(s.orders, 'order')}, ${cad(s.sales_cents)}`, `${s.platform_fee_pct}% fee, ${s.markup_pct}% markup`, s.custom_domain ? `${s.custom_domain}: ${s.domain_live ? 'served' : 'not served'}` : 'Free address only', planState(s)),
       badge: s.custom_domain ? { text: words(s.domain_status), tone: tone(s.domain_status) } : undefined, path: s.print_shop_id ? `/staff/print-shops/${s.print_shop_id}` : undefined,
       acts: admin ? [
         act('store_set', 'Set fee', { fields: { id: s.id }, inputs: [input('platform_fee_pct', 'Platform fee percent', { kind: 'number', required: true, value: String(s.platform_fee_pct) })], done: 'Saved.', quiet: true }),
         act('store_set', s.is_active ? 'Switch off' : 'Switch on', { fields: { id: s.id, is_active: String(!s.is_active) }, done: 'Saved.', quiet: true, confirm: s.is_active ? 'Switch this store off?' : undefined }),
         ...(s.custom_domain && s.domain_status !== 'verified' ? [act('store_set', 'Mark domain verified', { fields: { id: s.id, verify_domain: 'true' }, done: 'Verified.', quiet: true })] : []),
-        ...(s.custom_domain && s.domain_sub_status !== 'included' && !['active', 'canceling', 'past_due'].includes(s.domain_sub_status ?? '') ? [act('store_set', 'Include own domain free', { fields: { id: s.id, include_domain: 'true' }, done: 'Included.', quiet: true })] : []),
-        ...(s.domain_sub_status === 'included' ? [act('store_set', 'Stop including the domain', { fields: { id: s.id, include_domain: 'false' }, done: 'The shop now needs the plan.', quiet: true })] : [])] : undefined })) }]
+        ...(!s.old_plan && s.plans.subscription?.source !== 'granted' ? [act('store_set', 'Include Pro free', { fields: { id: s.id, include_domain: 'true' }, done: 'Included.', quiet: true, confirm: s.plans.subscription ? 'This shop pays for Pro. Its paid plan ends now and nothing more is charged. Include Pro free?' : undefined })] : []),
+        ...(s.plans.subscription?.source === 'granted' ? [act('store_set', 'Stop including Pro', { fields: { id: s.id, include_domain: 'false' }, done: 'The store is on Free now.', quiet: true, confirm: 'The store goes back to its free address now. Stop including Pro?' })] : [])] : undefined })) }]
   };
 };
 
@@ -96,7 +102,7 @@ export const blanks: Builder = async ({ staff, path }) => {
   const rows = (await read<Provider[]>(staff, 'staff_read', 'providers'))!;
   const admin = staff.role === 'admin';
   const blocks: DBlock[] = rows.length === 0 ? [text('No provider yet. Add the first one below.')] : rows.map((p): DBlock => ({ t: 'card', title: `${p.name}${p.active ? '' : ' (off)'}`, blocks: [
-    text(`${p.skus} items, ${p.in_stock} in stock or confirmed per order. Orders go to ${p.order_email}. Ships in about ${p.lead_days} days.${p.stock_at ? ` Stock from ${whenEnd(p.stock_at)}` : ''}${p.api_kind ? ` Feed: ${p.api_kind}.` : ''}`),
+    text(`${count(p.skus, 'item')}, ${p.in_stock} in stock or confirmed per order. Orders go to ${p.order_email}. Ships in about ${count(p.lead_days, 'day')}.${p.stock_at ? ` Stock from ${whenEnd(p.stock_at)}` : ''}${p.api_kind ? ` Feed: ${p.api_kind}.` : ''}`),
     ...(admin ? [{ t: 'buttons' as const, acts: [
       act('provider_save', 'Save', { fields: { id: p.id }, quiet: true, done: 'Saved.', inputs: [input('order_email', 'Order email', { kind: 'email', value: p.order_email }), input('lead_days', 'Days to ship', { kind: 'number', value: String(p.lead_days) }),
         { name: 'active', label: 'In use', kind: 'select', value: String(p.active), options: [{ value: 'true', label: 'Yes' }, { value: 'false', label: 'No' }] }] }),
@@ -145,10 +151,10 @@ export const listings: Builder = async ({ staff, path, query }) => {
     path, title: 'Listings', purpose: 'Choose an area, get one listing for each print service, copy it to the marketplace, then mark it posted. Each link counts its leads.', up: '/staff',
     chips: [['', 'To post'], ['posted', 'Posted'], ['ended', 'Ended']].map(([k, label]) => ({ label: label!, path: k ? `/staff/listings?show=${k}` : '/staff/listings', on: k === show })),
     blocks: [
-      text(`Active print shops: ${v.shops.length ? v.shops.map((s) => `${s.province} ${s.active}`).join(', ') : 'none yet'}. Recruit where there are few.`, true),
+      text(`Active print shops: ${v.shops.length ? v.shops.map((s) => `${s.province ?? 'no province set'} ${s.active}`).join(', ') : 'none yet'}. Recruit where there are few.`, true),
       { t: 'buttons', acts: [draft] },
       { t: 'list', search: true, empty: show ? 'None here yet.' : 'Nothing to post. Write a set above.', rows: v.rows.filter((l) => l.status === (show || 'draft')).map((l) => row(l.id, l.title, {
-        detail: `${l.service ? `${SERVICE[l.service]}, ` : ''}${LKIND[l.kind]}, ${l.channel}, ${l.area}. ${when(l.posted_at ?? l.created_at)}${l.by ? `, ${l.by}` : ''}. ${l.leads} ${l.leads === 1 ? 'lead' : 'leads'}, ${l.won} won. ${l.body}`,
+        detail: `${l.service ? `${SERVICE[l.service]}, ` : ''}${LKIND[l.kind]}, ${l.channel}, ${l.area}. ${when(l.posted_at ?? l.created_at)}${l.by ? `, ${l.by}` : ''}. ${count(l.leads, 'lead')}, ${l.won} won. ${l.body}`,
         badge: { text: l.status === 'posted' ? 'Posted' : l.status === 'ended' ? 'Ended' : 'Draft', tone: l.status === 'posted' ? 'ok' : 'warn' },
         acts: [
           ...(l.status === 'draft' ? [act('listing_act', 'Edit and save', { fields: { what: 'save', id: l.id }, done: 'Saved.', inputs: [input('title', 'Title', { required: true, value: l.title, max: 120 }), input('body', 'Text', { kind: 'long', required: true, value: l.body })] })] : []),
@@ -218,7 +224,7 @@ export const reports: Builder = async ({ staff, path }) => {
     blocks: [
       { t: 'card', title: 'Paid orders, last 8 weeks (weeks start Monday)', blocks: [{ t: 'table', head: r.money ? ['Week of', 'Orders', 'Paid'] : ['Week of', 'Orders'], rows: r.weeks.length ? r.weeks.map((w) => r.money ? [w.week, String(w.orders), cad(w.paid_cents ?? 0)] : [w.week, String(w.orders)]) : [['Nothing to show yet.']] }] },
       { t: 'card', title: 'Orders by status', blocks: [{ t: 'table', head: ['Status', 'Orders'], rows: r.statuses.length ? r.statuses.map((s) => [s.status.replace('_', ' '), String(s.orders)]) : [['Nothing to show yet.']] }] },
-      { t: 'card', title: 'Leads by source, last 30 days', blocks: [{ t: 'table', head: ['Source', 'Leads', 'Won'], rows: r.sources.length ? r.sources.map((s) => [s.source, `${s.leads} leads`, `${s.won} won`]) : [['Nothing to show yet.']] }] }
+      { t: 'card', title: 'Leads by source, last 30 days', blocks: [{ t: 'table', head: ['Source', 'Leads', 'Won'], rows: r.sources.length ? r.sources.map((s) => [s.source, String(s.leads), String(s.won)]) : [['Nothing to show yet.']] }] }
     ]
   };
 };
@@ -226,10 +232,13 @@ export const reports: Builder = async ({ staff, path }) => {
 // ---- visitors
 interface Visitor { visitor: string; pages: number; last_path: string; last_at: string; score: number; place: string | null; source: string | null }
 export const visitors: Builder = async ({ staff, path }) => {
-  const rows = (await read<Visitor[]>(staff, 'staff_read', 'visitors')) ?? [];
+  const [got, d] = await Promise.all([read<Visitor[]>(staff, 'staff_read', 'visitors'), liveMap.first(staff)]), rows = got ?? [];
+  const work = d?.pins.filter((x) => x.kind !== 'visitor') ?? [];
   return {
-    path, title: 'Visitors now', purpose: 'People on the site in the last few minutes and how likely each is to order.', live: ['visitors'], up: '/staff',
-    blocks: [{ t: 'list', search: true, empty: 'Nobody is on the site right now.', rows: rows.map((v) => row(v.visitor, v.visitor, {
+    path, title: 'Visitors', purpose: 'Who is on the site and how likely each is to order. The street map is on the website.', live: ['visitors'], up: '/staff',
+    blocks: [...(d ? [{ t: 'tiles' as const, items: [{ k: 'Now', v: String(d.live_now) }, { k: 'Today', v: String(d.today) }, { k: '7 days', v: String(d.days.reduce((n, x) => n + x.n, 0)) }] }] : []),
+    ...(work.length ? [{ t: 'list' as const, title: 'Leads and orders, last 7 days', empty: '', rows: work.slice(0, 20).map((x) => row(x.id, x.title ?? 'Lead', { detail: join(placeOf(x), x.at && when(x.at)), badge: x.live ? { text: 'On the site now', tone: 'ok' } : undefined, path: x.href ?? undefined })) }] : []),
+    { t: 'list', search: true, title: 'Last 30 minutes', empty: 'Nobody is on the site right now.', rows: rows.map((v) => row(v.visitor, v.visitor, {
       detail: join(`Looking at ${v.last_path}`, `${v.pages} pages`, v.place, `from ${v.source ?? 'Direct'}`, `last seen ${when(v.last_at)}`), trailing: `Intent ${v.score}`, badge: v.score >= 15 ? { text: 'Likely to order', tone: 'bad' } : undefined })) }]
   };
 };

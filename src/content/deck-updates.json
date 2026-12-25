@@ -120,5 +120,32 @@
       "Discount game for lead capture, ported with the same rules.",
       "The existing site moved into the platform layout on Next.js 16, with its pages, designer, pricing engine, cart, bundles, method pages and print shop page kept."
     ]
+  },
+  {
+    "id": "garments-app-dec25",
+    "title": "Garments, the new home page, Pro and the phone app",
+    "date": "2026-12-25",
+    "summary": "Built 2026-12-25. Schema marker 0113. Change records: docs/changes/2026-12-24-garments.md to docs/changes/2026-12-25-0113_learn_content.md.",
+    "points": [
+      "The designer draws the real garment in every colour, front, back and sleeves, and prices the sides that carry artwork.",
+      "A new home page: choose a product, a colour and a quantity, and see the garment and the price at once.",
+      "The phone app has every page and portal, with layouts for iPhone, iPhone Duo, iPad and Android. It is built and not in the stores yet.",
+      "Print shops choose Free, or Pro with their own web address for $15 a month.",
+      "An agent for every staff role, switched on by an Admin, and a live street map of visitors.",
+      "One Almash login for customers of every Almash brand."
+    ]
+  },
+  {
+    "id": "finish-dec24",
+    "title": "Payments, orders and search",
+    "date": "2026-12-24",
+    "summary": "Built 2026-12-24. Live since 2026-12-24. Schema marker 0103. Change records: docs/changes/2026-12-24-0096_order_help.md to docs/changes/2026-12-24-0103_learn_content.md.",
+    "points": [
+      "An unpaid order tells its buyer how to pay by Interac e-Transfer, and Finance records it on the order.",
+      "A team fills in its own sizes from one link, and a cart can be sent to the person who approves the cost.",
+      "A timeline on every order: paid, proof, production, shipped, delivered.",
+      "Product search finds the everyday name of a product, and four free tools help to choose a method, a size and a price.",
+      "The books agree with the money: every payment, refund, commission and payout is in the ledger."
+    ]
   }
 ]

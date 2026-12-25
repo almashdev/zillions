@@ -3,7 +3,7 @@ import type { Buyer, PublicQuote, QuoteListRow, Totals } from '../shop-api';
 import { cad, day, shop, useLoad } from '../shop-session';
 import { useGo } from '../nav';
 import { Choices, Line, Loaded, useSend } from '../shop-ui';
-import { Button, Card, Field, H1, Kicker, H2, Note, P, Screen } from '../ui';
+import { Button, Card, Field, H1, Kicker, H2, Note, P, Screen, Pair } from '../ui';
 
 const METHOD: Record<string, string> = { screen_print: 'Screen printing', embroidery: 'Embroidery', dtf: 'DTF transfer', dtg: 'DTG print' };
 const emptyAddress: Buyer['address'] = { line1: '', line2: '', city: '', province: 'ON', postal_code: '' };
@@ -90,27 +90,33 @@ export function QuoteView({ token }: { token: string }) {
   return (
     <Loaded busy={busy} err={err} hasData={!!data} retry={reload}>
       {data && q ? (
-        <Screen>
+        <Screen wide>
           <Kicker>Quote {q.number}</Kicker>
           <H1>Your quote</H1>
           <P>Prepared for {q.customer_name}.{q.status === 'sent' ? ` Open until ${day(q.expires_at)}.` : ''}</P>
-          <Card>
-            {q.lines.map((l, i) => (
-              <Card key={i}>
-                <Line strong label={l.description} value={cad(l.line_total_cents)} />
-                <P quiet>{METHOD[l.print_method] ?? l.print_method}</P>
-                <P quiet>{l.quantity} pieces, {cad(l.unit_cents)} each{l.setup_cents ? `, plus ${cad(l.setup_cents)} setup` : ''}</P>
-                {q.status === 'sent' || q.status === 'approved' ? <LineSizes t={token} line={i} list={data.lists.find((x) => x.line_no === i) ?? null} /> : null}
+          <Pair>
+            <>
+              <Card>
+                {q.lines.map((l, i) => (
+                  <Card key={i}>
+                    <Line strong label={l.description} value={cad(l.line_total_cents)} />
+                    <P quiet>{METHOD[l.print_method] ?? l.print_method}</P>
+                    <P quiet>{l.quantity} pieces, {cad(l.unit_cents)} each{l.setup_cents ? `, plus ${cad(l.setup_cents)} setup` : ''}</P>
+                    {q.status === 'sent' || q.status === 'approved' ? <LineSizes t={token} line={i} list={data.lists.find((x) => x.line_no === i) ?? null} /> : null}
+                  </Card>
+                ))}
+                <Line label="Subtotal" value={cad(q.subtotal_cents)} />
+                {q.discount_cents > 0 ? <Line label="Discount" value={`-${cad(q.discount_cents)}`} /> : null}
               </Card>
-            ))}
-            <Line label="Subtotal" value={cad(q.subtotal_cents)} />
-            {q.discount_cents > 0 ? <Line label="Discount" value={`-${cad(q.discount_cents)}`} /> : null}
-          </Card>
-          {q.note ? <Card><P>{q.note}</P></Card> : null}
-          {q.status === 'sent' ? <Answer q={q} t={token} provinces={data.provinces} payOnly={false} off={data.etransfer} /> : null}
-          {q.status === 'approved' && q.order_paid && q.order_token ? <><P>You approved and paid this quote.</P><Button title="Follow your order" onPress={() => go(`/order/${q.order_token}`)} /></> : null}
-          {q.status === 'approved' && !q.order_paid ? <Answer q={q} t={token} provinces={[]} payOnly off={data.etransfer} /> : null}
-          {closed[q.status] ? <><P>{closed[q.status]}</P><Button kind="quiet" title="Ask for a quote" onPress={() => go('/quote')} /></> : null}
+            </>
+            <>
+              {q.note ? <Card><P>{q.note}</P></Card> : null}
+              {q.status === 'sent' ? <Answer q={q} t={token} provinces={data.provinces} payOnly={false} off={data.etransfer} /> : null}
+              {q.status === 'approved' && q.order_paid && q.order_token ? <><P>You approved and paid this quote.</P><Button title="Follow your order" onPress={() => go(`/order/${q.order_token}`)} /></> : null}
+              {q.status === 'approved' && !q.order_paid ? <Answer q={q} t={token} provinces={[]} payOnly off={data.etransfer} /> : null}
+              {closed[q.status] ? <><P>{closed[q.status]}</P><Button kind="quiet" title="Ask for a quote" onPress={() => go('/quote')} /></> : null}
+            </>
+          </Pair>
         </Screen>
       ) : null}
     </Loaded>

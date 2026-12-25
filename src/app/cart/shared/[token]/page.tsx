@@ -4,6 +4,7 @@ import { notFound } from "next/navigation";
 import { forStore } from "@/server/store-meta";
 import { StorefrontLayout } from "@/features/layout/StorefrontLayout";
 import { SharedCartAnswer, TakeCart } from "@/features/cart/SharedCartAnswer";
+import { DesignPictures } from "@/features/garment/DesignPictures";
 import { cad } from "@/features/orders/OrderSummary";
 import { pricedItems, sharedCart } from "@/server/carts";
 import { CartProblem, quoteCart } from "@/server/checkout";
@@ -32,7 +33,7 @@ export default async function SharedCartPage({ params }: { params: Promise<{ tok
         {c.status !== "open" && <p role="status" className="border-2 border-brand-black p-4 mb-6">{c.status === "approved" ? `${c.decided_by} approved this cart` : `${c.decided_by} asked for a change`}{c.decided_at ? ` on ${longDay(c.decided_at)}` : ""}.{c.decided_note ? ` "${c.decided_note}"` : ""}</p>}
         {typeof q === "string" ? <p role="alert" className="mb-6 text-brand-red">{q} <Link href="/catalog" className="underline">Browse the catalogue</Link>.</p> : (<>
           <ul className="border border-brand-grey-dark divide-y divide-brand-grey-dark mb-4">
-            {items.map((i, n) => <li key={n} className="p-4 flex justify-between gap-4"><span className="min-w-0"><span className="font-semibold">{i.quantity} x {i.productName}</span><span className="block text-sm text-brand-black/70">{[i.color, i.printMethod.replace("_", " "), i.locations.map((l) => l.replaceAll("_", " ")).join(", ")].filter(Boolean).join(", ")}</span><span className="block text-sm">{sizeText(i.sizeBreakdown)}</span></span><span className="font-semibold whitespace-nowrap">{cad(Math.round(i.lineTotal * 100))}</span></li>)}
+            {items.map((i, n) => <li key={n} className="p-4 flex flex-wrap justify-between gap-4"><DesignPictures name={i.productName} type={i.productType} colour={i.colorHex} sides={i.sides} render={i.canvasRenderUrl} /><span className="min-w-44 flex-1"><span className="font-semibold">{i.quantity} x {i.productName}</span><span className="block text-sm text-brand-black/70">{[i.color, i.printMethod.replace("_", " "), i.locations.map((l) => l.replaceAll("_", " ")).join(", ")].filter(Boolean).join(", ")}</span><span className="block text-sm">{sizeText(i.sizeBreakdown)}</span></span><span className="font-semibold whitespace-nowrap">{cad(Math.round(i.lineTotal * 100))}</span></li>)}
           </ul>
           <dl className="max-w-sm ml-auto text-sm flex flex-col gap-1 mb-8">
             <div className="flex justify-between"><dt>Subtotal</dt><dd>{cad(q.totals.subtotal_cents)}</dd></div>

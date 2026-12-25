@@ -1,12 +1,13 @@
 // The app's look, the same as the website's: Bebas Neue headings, Barlow text, square boxes, red buttons with white words.
 // Behaviour (press squash, reveal, skeleton, photo, theme, haptics) is the kit's; only the pieces whose look is
 // Zillions' own are drawn here, once, and every screen imports them from this file.
-import { useCallback, useEffect, useRef, useState, type ReactNode } from 'react';
-import { ActivityIndicator, Keyboard, Modal, Pressable, RefreshControl, ScrollView, StyleSheet, Switch as RNSwitch, Text, TextInput, useWindowDimensions, View, type TextInputProps } from 'react-native';
+import { useCallback, useEffect, useRef, useState, type ComponentRef, type ReactNode, type Ref } from 'react';
+import { ActivityIndicator, Keyboard, Modal, Pressable, RefreshControl, ScrollView, StyleSheet, Switch as RNSwitch, Text, TextInput, View, type GestureResponderEvent, type TextInputProps } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { ThemeProvider as KitTheme, useTheme } from '@almash/kit/native-app/theme';
 import { Pressy, Reveal, Skeleton as KitSkeleton } from '@almash/kit/native-app/ui';
-import { useLayout } from '@almash/kit/native-app/Layout';
+import { useFrame } from './frame';
+import { StayScroll } from './stay';
 import { brand, font, HIT, space, type, zillionsTheme } from './theme';
 
 export { Photo, Pressy, Reveal, success } from '@almash/kit/native-app/ui';
@@ -29,8 +30,8 @@ export function Button({ title, onPress, kind = 'primary', busy = false, disable
   return (
     <View accessibilityState={{ disabled: disabled || busy, busy, ...(on === undefined ? {} : { selected: on }) }}>
       <Pressy onPress={onPress} disabled={disabled || busy} label={title}>
-        <View style={[s.btn, { backgroundColor: solid ? brand.red : 'transparent', borderColor: solid ? brand.red : tone === 'dark' ? 'rgba(255,255,255,0.4)' : c.text, opacity: disabled ? 0.45 : 1 }]}>
-          {busy ? <ActivityIndicator color={fg} /> : <Text style={[s.btnText, { color: fg }]}>{title}</Text>}
+        <View style={[s.btn, { backgroundColor: solid ? brand.red : 'transparent', borderColor: solid ? brand.red : tone === 'dark' ? brand.whiteLine : c.text, opacity: disabled ? 0.45 : 1 }]}>
+          {busy ? <ActivityIndicator color={fg} /> : <Text maxFontSizeMultiplier={GROW} style={[s.btnText, { color: fg }]}>{title}</Text>}
         </View>
       </Pressy>
     </View>
@@ -50,16 +51,29 @@ export function Field(p: TextInputProps & { label: string; error?: string }) {
   );
 }
 
-/** A page of the app: it scrolls, keeps the field in use above the keyboard and, with `onRefresh`, refreshes on a pull. */
-export function Screen({ children, scroll = true, pad = true, onRefresh }: { children: ReactNode; scroll?: boolean; pad?: boolean; onRefresh?: () => Promise<unknown> | void }) {
-  const { c } = useTheme(); const { max } = useLayout();
+/** Larger text stops growing here where a word has to fit its place: headings, buttons and tabs. Reading text has no stop. */
+const GROW = 1.6;
+
+/** A page of the app: it scrolls, keeps the field in use above the keyboard and, with `onRefresh`, refreshes on a pull.
+ *  `wide` is for a page whose parts stand side by side where there is room (Pair, Cols). */
+export function Screen({ children, wide = false, onRefresh, list, onY }: { children: ReactNode; wide?: boolean; onRefresh?: () => Promise<unknown> | void; list?: Ref<ComponentRef<typeof ScrollView>>; onY?: (y: number) => void }) {
+  const { c } = useTheme(); const f = useFrame();
   const [busy, setBusy] = useState(false);
-  const inner = { padding: pad ? space.l : 0, gap: space.m, width: '100%', maxWidth: max, alignSelf: 'center' } as const;
-  if (!scroll) return <View style={[{ backgroundColor: c.bg }, inner]}>{children}</View>;
+  const Scroll = onY ? ScrollView : StayScroll;   // a page that asks for its place keeps it itself (Product)
   return (
-    <ScrollView style={{ flex: 1, backgroundColor: c.bg }} contentContainerStyle={[inner, { paddingBottom: pad ? space.xxl : 0 }]} keyboardShouldPersistTaps="handled" keyboardDismissMode="on-drag" automaticallyAdjustKeyboardInsets
-      refreshControl={onRefresh ? <RefreshControl refreshing={busy} tintColor={c.accent} colors={[brand.red]} onRefresh={async () => { setBusy(true); try { await onRefresh(); } finally { setBusy(false); } }} /> : undefined}>{children}</ScrollView>
+    <Scroll ref={list} onScroll={onY ? (e) => onY(e.nativeEvent.contentOffset.y) : undefined} scrollEventThrottle={32} style={{ flex: 1, backgroundColor: c.bg }} contentContainerStyle={{ padding: space.l, paddingBottom: space.xxl, gap: space.m, width: '100%', maxWidth: wide ? f.wide : f.max, alignSelf: 'center' }} keyboardShouldPersistTaps="handled" keyboardDismissMode="on-drag" automaticallyAdjustKeyboardInsets
+      refreshControl={onRefresh ? <RefreshControl refreshing={busy} tintColor={c.accent} colors={[brand.red]} onRefresh={async () => { setBusy(true); try { await onRefresh(); } finally { setBusy(false); } }} /> : undefined}>{children}</Scroll>
   );
+}
+/** Two parts of a page: one under the other, or side by side where there is room. The same views either way, so what was typed stays. */
+export function Pair({ children: [a, b] }: { children: [ReactNode, ReactNode] }) {
+  const { pair } = useFrame(); const part = { gap: space.m, ...(pair ? { flex: 1 } : {}) } as const;
+  return <View style={{ flexDirection: pair ? 'row' : 'column', gap: pair ? space.xl : space.m }}><View style={part}>{a}</View><View style={part}>{b}</View></View>;
+}
+/** Things of one kind in one column, or two where there is room. The same views either way. */
+export function Cols<T>({ items, id, render, gap = space.m, one = false }: { items: readonly T[]; id: (t: T, i: number) => string; render: (t: T, i: number) => ReactNode; gap?: number; /** always one column: it sits in half a page already */ one?: boolean }) {
+  const { pair: room } = useFrame(); const pair = room && !one;
+  return <View style={{ flexDirection: 'row', flexWrap: 'wrap', justifyContent: 'space-between', rowGap: gap }}>{items.map((t, i) => <View key={id(t, i)} style={{ width: pair ? '48.5%' : '100%' }}>{render(t, i)}</View>)}</View>;
 }
 export function Card({ children, onPress, label }: { children: ReactNode; onPress?: () => void; label?: string }) {
   const { c } = useTheme();
@@ -68,8 +82,8 @@ export function Card({ children, onPress, label }: { children: ReactNode; onPres
 }
 /** The small red words above a heading (the site's label-red). */
 export function Kicker({ children, dark }: { children: ReactNode; dark?: boolean }) { const { c } = useTheme(); return <Text style={[s.label, { color: dark ? brand.redOnDark : c.accentInk }]}>{children}</Text>; }
-export function H1({ children }: { children: ReactNode }) { const { c } = useTheme(); return <Text accessibilityRole="header" style={{ fontFamily: font.display, fontSize: type.h1, lineHeight: 42, letterSpacing: 2, textTransform: 'uppercase', color: c.text }}>{children}</Text>; }
-export function H2({ children }: { children: ReactNode }) { const { c } = useTheme(); return <Text accessibilityRole="header" style={{ fontFamily: font.display, fontSize: type.h2, lineHeight: 28, letterSpacing: 1.2, textTransform: 'uppercase', color: c.text, marginTop: space.xs }}>{children}</Text>; }
+export function H1({ children }: { children: ReactNode }) { const { c } = useTheme(); return <Text accessibilityRole="header" maxFontSizeMultiplier={GROW} style={{ fontFamily: font.display, fontSize: type.h1, lineHeight: 42, letterSpacing: 2, textTransform: 'uppercase', color: c.text }}>{children}</Text>; }
+export function H2({ children }: { children: ReactNode }) { const { c } = useTheme(); return <Text accessibilityRole="header" maxFontSizeMultiplier={GROW} style={{ fontFamily: font.display, fontSize: type.h2, lineHeight: 28, letterSpacing: 1.2, textTransform: 'uppercase', color: c.text, marginTop: space.xs }}>{children}</Text>; }
 export function P({ children, quiet, bold }: { children: ReactNode; quiet?: boolean; bold?: boolean }) { const { c } = useTheme(); return <Text style={{ fontFamily: bold ? font.bodyBold : font.body, fontSize: type.body, lineHeight: 23, color: quiet ? c.text2 : c.text }}>{children}</Text>; }
 export function Note({ kind, children }: { kind: 'ok' | 'warn' | 'bad'; children: ReactNode }) {
   const { c } = useTheme();
@@ -90,7 +104,7 @@ export function Chips<T extends string | number>({ options, value, onChange, lab
         const on = o.value === value;
         return (
           <Pressy key={String(o.value)} label={o.label} onPress={() => onChange(o.value)}>
-            <View accessibilityState={{ selected: on }} style={[s.chip, { backgroundColor: on ? brand.red : c.card, borderColor: on ? brand.red : c.line }]}><Text style={{ color: on ? brand.white : c.text, fontFamily: font.sub, fontSize: 15 }}>{o.label}</Text></View>
+            <View accessibilityState={{ selected: on }} style={[s.chip, { backgroundColor: on ? brand.red : c.card, borderColor: on ? brand.red : c.line }]}><Text style={{ color: on ? brand.white : c.text, fontFamily: font.sub, fontSize: type.label }}>{o.label}</Text></View>
           </Pressy>
         );
       })}
@@ -119,7 +133,7 @@ export function Empty({ title, body }: { title: string; body?: string }) {
   const { c } = useTheme();
   return (
     <View style={{ paddingVertical: space.xl, gap: space.s, alignItems: 'center' }}>
-      <Text accessibilityRole="header" style={{ fontFamily: font.display, fontSize: type.h2, lineHeight: 28, letterSpacing: 1.2, textTransform: 'uppercase', color: c.text, textAlign: 'center' }}>{title}</Text>
+      <Text accessibilityRole="header" maxFontSizeMultiplier={GROW} style={{ fontFamily: font.display, fontSize: type.h2, lineHeight: 28, letterSpacing: 1.2, textTransform: 'uppercase', color: c.text, textAlign: 'center' }}>{title}</Text>
       {body ? <Text style={{ fontFamily: font.body, fontSize: type.body, lineHeight: 23, color: c.text2, textAlign: 'center' }}>{body}</Text> : null}
     </View>
   );
@@ -130,12 +144,16 @@ export function Switch(p: { value: boolean; onValueChange: (v: boolean) => void;
   return <RNSwitch {...p} trackColor={{ true: brand.red, false: c.line }} thumbColor={brand.white} ios_backgroundColor={c.line} style={p.disabled ? { opacity: 0.5 } : undefined} />;
 }
 
-/** A bottom sheet. What is in it scrolls, stays above the keyboard and clear of the home bar, and is never wider than a phone on a tablet. */
+/** A bottom sheet. What is in it scrolls, stays above the keyboard and clear of the home bar and the side bar, and is never
+ *  wider than a page. A drag in it stays in it: the page that opened it hears touches from its own sheets too, and would
+ *  take a drag down as its pull to refresh. */
 export function Sheet({ open, onClose, title, children }: { open: boolean; onClose: () => void; title: string; children: ReactNode }) {
   const { c, reduce } = useTheme();
-  const { height } = useWindowDimensions();
+  const { height, left, right, max } = useFrame();
   const insets = useSafeAreaInsets();
-  const box = useRef<View>(null);
+  const from = useRef(0);
+  const drags = { onTouchStart: (e: GestureResponderEvent) => { from.current = e.nativeEvent.pageY; }, onMoveShouldSetResponder: (e: GestureResponderEvent) => Math.abs(e.nativeEvent.pageY - from.current) > 6, onResponderTerminationRequest: () => false };
+  const box = useRef<ComponentRef<typeof View>>(null);
   const [lift, setLift] = useState(0);
   useEffect(() => {
     if (!open) { setLift(0); return; }
@@ -145,14 +163,17 @@ export function Sheet({ open, onClose, title, children }: { open: boolean; onClo
     return () => { show.remove(); hide.remove(); };
   }, [open]);
   return (
+    // style-allow: with Reduce Motion on, the sheet opens without moving
     <Modal visible={open} transparent animationType={reduce ? 'none' : 'slide'} onRequestClose={onClose} supportedOrientations={['portrait', 'portrait-upside-down', 'landscape']}>
-      <Pressable accessibilityRole="button" accessibilityLabel="Close" style={{ flex: 1, backgroundColor: 'rgba(0,0,0,0.5)' }} onPress={onClose} />
-      <View ref={box} style={{ marginBottom: lift, width: '100%', maxWidth: 640, alignSelf: 'center', maxHeight: Math.max(240, (height - lift) * 0.88), backgroundColor: c.card, borderTopWidth: 4, borderTopColor: brand.red }}>
+      <View {...drags} style={{ flex: 1, backgroundColor: 'rgba(0,0,0,0.5)', paddingLeft: left, paddingRight: right }}>
+      <Pressable accessibilityRole="button" accessibilityLabel="Close" style={{ flex: 1 }} onPress={onClose} />
+      <View ref={box} style={{ marginBottom: lift, width: '100%', maxWidth: max, alignSelf: 'center', maxHeight: Math.max(240, (height - lift) * 0.88), backgroundColor: c.card, borderTopWidth: 4, borderTopColor: brand.red }}>
         <View style={{ flexDirection: 'row', alignItems: 'center', gap: space.m, paddingHorizontal: space.l, paddingTop: space.m }}>
           <View style={{ flex: 1 }}><H2>{title}</H2></View>
           <View style={{ minWidth: 88 }}><Button title="Close" kind="quiet" onPress={onClose} /></View>
         </View>
         <ScrollView style={{ flexShrink: 1 }} keyboardShouldPersistTaps="handled" contentContainerStyle={{ padding: space.l, gap: space.m, paddingBottom: space.l + (lift ? 0 : insets.bottom) }}>{children}</ScrollView>
+      </View>
       </View>
     </Modal>
   );
@@ -160,7 +181,7 @@ export function Sheet({ open, onClose, title, children }: { open: boolean; onClo
 
 const s = StyleSheet.create({
   btn: { minHeight: HIT + 4, paddingHorizontal: space.l, paddingVertical: space.m, borderWidth: 1, alignItems: 'center', justifyContent: 'center' },
-  btnText: { fontSize: 15, fontFamily: font.sub, textAlign: 'center', textTransform: 'uppercase', letterSpacing: 1.2 },
+  btnText: { fontSize: type.label, fontFamily: font.sub, textAlign: 'center', textTransform: 'uppercase', letterSpacing: 1.2 },
   label: { fontSize: type.small, fontFamily: font.sub, textTransform: 'uppercase', letterSpacing: 1.2 },
   input: { minHeight: HIT, fontSize: type.input, fontFamily: font.body, paddingHorizontal: space.m, paddingVertical: space.s, borderWidth: 1 },
   card: { borderWidth: 1, padding: space.l, gap: space.s },

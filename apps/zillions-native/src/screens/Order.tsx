@@ -3,12 +3,13 @@ import { Share, View } from 'react-native';
 import { money, statusWords } from '../api';
 import type { Claim, OrderExtras, OrderFull, Proof } from '../portal-api';
 import { openFile, portal, takePhoto } from '../portal-session';
+import { DesignPictures } from '../design/Garment';
 import { useGo } from '../nav';
 import { CLAIM_KIND, CLAIM_STATUS, ORDER_STEPS, PROOF_STATE } from '../portal-labels';
 import { Loaded, longDay, Msg, Pick, Pull, useAct, useLoad } from '../portal-ui';
 import { SITE } from '../session';
 import { Line, Steps } from '../shop-ui';
-import { Button, Card, Field, H1, Kicker, H2, Note, P } from '../ui';
+import { Button, Card, Field, H1, Kicker, H2, Note, P, Pair } from '../ui';
 import { space } from '../theme';
 
 // An order as the site's order page shows it: progress, items, totals, where it ships, the invoice, the artwork proofs
@@ -26,18 +27,24 @@ export function Order({ number }: { number: string }) {
   const at = o ? ORDER_STEPS.findIndex(([k]) => k === o.status) : -1;
   return (
     <Loaded ready={!!data} err={err} load={load}>
-      <Pull onRefresh={load}>
+      <Pull wide onRefresh={load}>
         <Kicker>{o ? statusWords(o.status) : ''}</Kicker>
         <H1>Order {number}</H1>
         {o && at >= 0 ? <Steps steps={ORDER_STEPS.map(([, t]) => t)} at={at} /> : null}
-        {o ? <Summary o={o} /> : null}
-        {file ? <Note kind="bad">{file}</Note> : null}
-        {o?.token ? <Button title={o.status === 'new' ? 'See how to pay' : 'Timeline, artwork and order again'} onPress={() => go(`/order/${o.token}`)} /> : null}
-        {x?.invoice ? <Button kind="quiet" title="Download your invoice (PDF)" onPress={() => open(portal.invoice(number), `invoice-${number}.pdf`)} /> : null}
-        {x && x.proofs.length > 0 ? <Proofs number={number} proofs={x.proofs} open={open} reload={load} /> : null}
-        {x?.shipped ? <Problems number={number} x={x} reload={load} /> : null}
-        <Button kind="quiet" title="Share this order" onPress={() => Share.share({ message: `Zillions order ${number}: ${SITE}/account/orders/${encodeURIComponent(number)}` })} />
-        <Button kind="quiet" title="Your orders" onPress={() => go('/account/orders')} />
+        <Pair>
+          <>
+            {o ? <Summary o={o} /> : null}
+          </>
+          <>
+            {file ? <Note kind="bad">{file}</Note> : null}
+            {o?.token ? <Button title={o.status === 'new' ? 'See how to pay' : 'Timeline, artwork and order again'} onPress={() => go(`/order/${o.token}`)} /> : null}
+            {x?.invoice ? <Button kind="quiet" title="Download your invoice (PDF)" onPress={() => open(portal.invoice(number), `invoice-${number}.pdf`)} /> : null}
+            {x && x.proofs.length > 0 ? <Proofs number={number} proofs={x.proofs} open={open} reload={load} /> : null}
+            {x?.shipped ? <Problems number={number} x={x} reload={load} /> : null}
+            <Button kind="quiet" title="Share this order" onPress={() => Share.share({ message: `Zillions order ${number}: ${SITE}/account/orders/${encodeURIComponent(number)}` })} />
+            <Button kind="quiet" title="Your orders" onPress={() => go('/account/orders')} />
+          </>
+        </Pair>
       </Pull>
     </Loaded>
   );
@@ -50,6 +57,7 @@ function Summary({ o }: { o: OrderFull }) {
       <Card>
         {o.items.map((i) => (
           <View key={i.id} style={{ gap: 2 }}>
+            <DesignPictures name={i.product_name} type={i.product_type} hex={i.hex} sides={i.sides} />
             <Line strong label={`${i.quantity} × ${i.product_name}`} value={money(i.line_total_cents)} />
             <P quiet>{i.color}, {i.print_method.replace('_', ' ')}, {i.locations.map((l) => l.replace('_', ' ')).join(', ')}{'\n'}{Object.entries(i.sizes).map(([s, n]) => `${s} x ${n}`).join(', ')}</P>
           </View>

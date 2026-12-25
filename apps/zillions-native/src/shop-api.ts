@@ -11,16 +11,18 @@ export interface Variant { color: string; hex: string; sizes: string[]; images: 
 export interface PrintArea { id: string; location: string; label: string; max_width_inches: number; max_height_inches: number; canvas_x_pct: number; canvas_y_pct: number; canvas_width_pct: number; canvas_height_pct: number; available_methods: string[] }
 export interface ProductDetail extends ProductCard { description: string; variants: Variant[] }
 export interface Catalog { rows: ProductCard[]; total: number; page: number; page_size: number; types: Array<{ value: string; label: string }>; methods: Array<{ value: string; label: string }> }
-export interface ProductFull { product: ProductDetail; print_areas: PrintArea[]; clipart: Array<{ id: string; label: string; path: string }>; fonts: string[]; from_cents: Money; share_url: string }
+export interface ProductFull { product: ProductDetail; print_areas: PrintArea[]; clipart: Array<{ id: string; label: string; path: string; line?: boolean }>; fonts: string[]; from_cents: Money; share_url: string }
 
 export type PrintMethod = 'screen_print' | 'embroidery' | 'dtf' | 'dtg';
 export type SpeedTier = 'economy' | 'standard' | 'rush';
 export type PrintSize = 'small' | 'medium' | 'large' | 'custom';
+/** The files and the preview of one printed side, by address. */
+export interface Side { location: string; files: string[]; render: string | null }
 /** One designed line, as the site's cart keeps it (src/lib/cart/cartStore.ts) and the server reads it (readCartLine). */
 export interface LineSpec {
   productId: string; color: string; sizeBreakdown: Record<string, number>; printMethod: PrintMethod; locations: string[];
   specs: { color_count?: number; stitch_count?: number; thread_colors?: number; print_size: PrintSize }; speedTier: SpeedTier;
-  designFileUrl?: string | null; canvasRenderUrl?: string | null;
+  designFileUrl?: string | null; canvasRenderUrl?: string | null; sides?: Side[];
 }
 export interface Priced {
   quantity: number; garment_unit_cents: Money; decoration_unit_cents: Money; unit_cents: Money; setup_cents: Money; line_total_cents: Money; speed_multiplier: number;
@@ -38,7 +40,7 @@ export interface OrderView {
   number: string; status: string; speed_tier: string; customer_name: string; shipping_address: { line1: string; line2?: string | null; city: string; province: string; postal_code: string };
   subtotal_cents: Money; discount_cents: Money; promo_code: string | null; shipping_cents: Money; tax_cents: Money; total_cents: Money; paid_cents: Money; refunded_cents: Money;
   expected_from: string | null; expected_to: string | null; tracking: string | null; created_at: string;
-  items: Array<{ id: string; product_name: string; color: string; sizes: Record<string, number>; quantity: number; print_method: string; locations: string[]; line_total_cents: Money; has_design: boolean; from_catalogue: boolean }>;
+  items: Array<{ id: string; product_name: string; color: string; sizes: Record<string, number>; quantity: number; print_method: string; locations: string[]; line_total_cents: Money; has_design: boolean; from_catalogue: boolean; product_type?: string | null; hex?: string | null; sides?: Side[] }>;
 }
 export interface ProofRow { id: string; version: number; status: string; note: string | null; changes_note: string | null; sent_at: string | null; decided_at: string | null; document_id: string; filename: string | null; signed_document_id: string | null; signed_at: string | null }
 export interface OrderStep { key: string; title: string; text: string; state: 'done' | 'now' | 'later' }
@@ -50,7 +52,17 @@ export interface SizeListManage { token: string; title: string; color: string; s
 export interface SharedCartView { owner_name: string; note: string | null; status: 'open' | 'approved' | 'changes'; decided_by: string | null; decided_note: string | null; created_at: string; items: SiteItem[]; subtotal_cents: Money; shipping_cents: Money; problem: string | null }
 export interface QuoteListRow { line_no: number; manage_token: string; pieces: number; target: number; used_sizes: Record<string, number> | null }
 export interface CardSession { intent_id: string; client_secret: string; currency: string; env: 'prod' | 'demo'; amount_cents: Money; country_code: string }
-export interface QuoteForm { product_types: Array<{ value: string; label: string }>; locations: Array<{ value: string; label: string }>; prefill: Array<{ productType: string; productStyle: string; quantity: number; method: PrintMethod; colorCount?: number; stitchCount?: number; threadColors?: number; locations: string[] }> | null }
+export interface QuoteForm { product_types: Array<{ value: string; label: string }>; locations: Array<{ value: string; label: string }>; prefill: Array<{ productType: string; productStyle: string; quantity: number; method: PrintMethod; colorCount?: number; stitchCount?: number; threadColors?: number; locations: string[] }> | null; first?: Partial<{ productType: string; productStyle: string; quantity: number; method: PrintMethod; colorCount: number }> | null }
+type Option<T = string> = { value: T; label: string; hint?: string };
+export interface PriceSpec { type: string; quantity: number; colours: number; size: string; places: number; dark: boolean; speed: string }
+/** The answers of the site's tools: every word and figure is made there. */
+export interface Tools {
+  price: { form: { quick: number[]; products: Array<Option & { dark: boolean }>; colours: Option<number>[]; sizes: Option[]; places: Option<number>[]; speeds: Option[] }; spec: PriceSpec;
+    answer: { method: string; each: string; total: string; what: string; setup: string; delivery: string; rows: Array<{ method: string; label: string; each: string; pct: number; lowest: boolean }>; left_out: string | null; next: string | null; design: string; quote: string } };
+  picker: { form: { quick: number[]; garments: Option[]; arts: Option[] }; answer: { method: string; why: string; each: string; line: string; other: string | null; quote: string; about: { label: string; href: string } } };
+  live: { form: { quick: number[]; products: Option[] }; colours: Array<{ color: string; color_hex: string }>; colour: string;
+    answer: { type: string; hex: string; ink: string; stitched: boolean; name: string; each: string; total: string; line: string; delivery: string; button: string; href: string } };
+}
 export interface EstimateItem { productType: string; quantity: number; method: PrintMethod; locations: string[]; colorCount: number; stitchCount: number; threadColors: number; speedTier: SpeedTier }
 export interface Role { id: string; title: string; summary: string | null; location: string | null; type: string | null; applyUrl: string; applicantCountries: string[]; business?: string }
 export interface PublicQuote {
@@ -127,10 +139,12 @@ export function createShopApi(base: string, build: number, f: Fetch = fetch as u
     cartLink: (items: unknown[], b: { name: string; email: string; note: string }) => call<{ token: string; url: string }>('POST', '/shop/cart-link', { items, ...b }),
     sharedCart: (t: string) => call<SharedCartView>('GET', `/shop/cart-link${q(t)}`),
     sharedCartDecide: (t: string, b: { approve: boolean; name: string; note: string }) => call<{ status: string }>('POST', '/shop/cart-link/decide', { t, ...b }),
-    quoteForm: (bundle?: string) => call<QuoteForm>('GET', `/shop/quote-form${bundle ? `?bundle=${encodeURIComponent(bundle)}` : ''}`),
+    quoteForm: (from: Record<string, string>) => call<QuoteForm>('GET', `/shop/quote-form${Object.keys(from).length ? `?${new URLSearchParams(from)}` : ''}`),
+    /** What a tool of the site answers for these choices (src/lib/tool-answers.ts there). */
+    tool: <T extends keyof Tools>(tool: T, choices: Record<string, unknown>) => call<Tools[T]>('POST', '/shop/tool', { tool, ...choices }),
     estimate: (items: EstimateItem[]) => call<{ rows: Array<{ low_cents: Money; high_cents: Money } | null> }>('POST', '/shop/estimate', { items }),
     contact: () => call<{ email: string | null; phone: string | null }>('GET', '/shop/contact'),
-    lead: (b: { kind: 'contact' | 'quote'; name: string; email: string; phone: string; message: string; detail?: unknown }) => call<{ ok: boolean; estimate?: { low_cents: Money; high_cents: Money } | null }>('POST', '/shop/lead', b),
+    lead: (b: { kind: 'contact' | 'quote' | 'supplier' | 'partner'; name: string; email: string; phone: string; message: string; detail?: unknown }) => call<{ ok: boolean; estimate?: { low_cents: Money; high_cents: Money } | null }>('POST', '/shop/lead', b),
     careers: (all = false) => call<{ roles: Role[]; all_roles_url: string; reachable: boolean }>('GET', all ? '/careers?all=1' : '/careers'),
     careersApply: (b: { role: string; name: string; email: string; phone: string; country: string; experience: string; about: string }) => call<{ applied: boolean }>('POST', '/careers/apply', b, true),
     attestChallenge: (purpose: 'register' | 'form') => call<{ challenge: string }>('GET', `/attest/challenge?purpose=${purpose}`),

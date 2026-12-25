@@ -15,7 +15,7 @@ export function PartnerApply() {
   const set = (k: keyof typeof f) => (e: React.ChangeEvent<HTMLInputElement | HTMLTextAreaElement>) => setF({ ...f, [k]: e.target.value });
   if (result?.ok) return <p role="status" className="font-body border-l-4 border-green-700 bg-white px-4 py-3">Thanks, your application is in. We reply by email within two business days.</p>;
   return (
-    <form className="grid grid-cols-1 sm:grid-cols-2 gap-4 not-prose" onSubmit={async (e) => {
+    <form data-app-tool="partner-form" className="grid grid-cols-1 sm:grid-cols-2 gap-4 not-prose" onSubmit={async (e) => {
       e.preventDefault(); setSending(true);
       const r = await sendLead({ kind: "partner", name: f.name, email: f.email, phone: f.phone, website: f.website, message: f.audience, detail: { organisation: f.organisation, audience: f.audience } });
       if (r.ok) forget();

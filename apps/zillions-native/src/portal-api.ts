@@ -1,7 +1,9 @@
 // The portals' API client (server: src/server/mobile/portals.ts in the site; contract: src/features/mobile/contract.ts).
 // Pure TypeScript like api.ts: no React Native import, so it runs under node --test. A customer call carries the
 // customer's bearer token; an investor call carries the investor's own (a separate session, as on the site).
-import type { Answer, Block } from './api';
+import type { Answer } from './api';
+import type { Block } from './blocks';
+import type { Side } from './shop-api';
 
 type Fetch = (url: string, init: { method: string; headers: Record<string, string>; body?: string | FormData }) => Promise<{ status: number; json: () => Promise<unknown> }>;
 export interface Upload { uri: string; name: string; type: string }
@@ -13,7 +15,7 @@ export interface OrderFull {
   id: string; number: string; token: string | null; status: string; customer_name: string; subtotal_cents: number; discount_cents: number; promo_code: string | null; shipping_cents: number; tax_cents: number;
   total_cents: number; refunded_cents: number; expected_from: string | null; expected_to: string | null; tracking: string | null;
   shipping_address: { line1: string; line2?: string; city: string; province: string; postal_code: string };
-  items: Array<{ id: string; product_name: string; color: string; quantity: number; print_method: string; locations: string[]; sizes: Record<string, number>; line_total_cents: number }>;
+  items: Array<{ id: string; product_name: string; color: string; quantity: number; print_method: string; locations: string[]; sizes: Record<string, number>; line_total_cents: number; product_type?: string | null; hex?: string | null; sides?: Side[] }>;
 }
 export interface Proof { id: string; version: number; status: string; note: string | null; changes_note: string | null; sent_at: string | null; decided_at: string | null; document_id: string; filename: string | null; signed_document_id: string | null; signed_at: string | null }
 export interface Claim { number: string; kind: string; status: string; pieces: number; resolution: string | null; created_at: string; tracking: string | null }
@@ -33,7 +35,7 @@ export interface Qc { enabled: boolean; checked_at: string | null; shots: Array<
 export interface ShopJob {
   id: string; number: string; status: string; issue: string | null; issue_note: string | null; quantity: number; item: string; product_name: string; color: string; print_method: string; locations: string[];
   sizes: Array<{ size: string; qty: number }>; print_due: string | null; ship_due: string | null; payout_cents: number; white_label: boolean; ready_to_print: boolean; reprint?: boolean; revenue_cents?: number;
-  platform_fee_cents?: number; blanks_cost_cents?: number; qc?: Qc; design_key?: string | null; render_key?: string | null; proof?: { id: string; version: number; content_type: string } | null;
+  platform_fee_cents?: number; blanks_cost_cents?: number; qc?: Qc; design_key?: string | null; render_key?: string | null; files?: Array<{ which: string; label: string }>; proof?: { id: string; version: number; content_type: string } | null;
   ship_to?: { name: string; line1?: string; line2?: string; city?: string; province?: string; postal_code?: string } | null;
   blanks?: { po_number: string; status: string; expected_on: string | null; carrier: string | null; tracking: string | null; lines: Array<{ style: string; color: string; size: string; qty: number }> } | null;
   events?: Array<{ at: string; kind: string; actor: string; note: string | null }>;
@@ -55,10 +57,13 @@ export interface Statement {
 }
 export interface Referrals { code: string; link: string; enabled: boolean; reward_cents: number; after_jobs: number; referred_by: { id: string; name: string } | null;
   rows: Array<{ id: string; shop: string; status: string; amount_cents: number; after_jobs: number; jobs_shipped: number; reference: string | null }> }
+export type PlanDo = 'choose' | 'pay' | 'cancel' | 'resume';
+export interface PlanCard { key: string; name: string; price: string; now: boolean; blurb: string; lines: Array<{ text: string; has: boolean }>; act: { do: PlanDo; label: string; ask?: string } | null }
 export interface StoreRead {
   store: { id: string; slug?: string; name?: string; tagline?: string | null; brand_colors?: { primary: string; secondary: string }; contact_email?: string; contact_phone?: string | null; markup_pct?: number; custom_domain?: string | null; logo_url?: string | null;
-    origin: string; free_origin: string; domain_status: string; domain_token: string | null; cname_target: string; platform_fee_pct: number; is_active: boolean; domain_live: boolean; domain_sub_status: string | null;
-    domain_period_end: string | null; domain_grace_until: string | null; domain_price_cents: number; domain_grace_days: number } | null;
+    origin: string; free_origin: string; domain_status: string; domain_token: string | null; cname_target: string; platform_fee_pct: number; is_active: boolean; domain_live: boolean; domain_grace_days: number } | null;
+  /** Free and Pro as the site words them (src/features/shop/plan-words.ts); null before a store is open */
+  plan: { cards: PlanCard[]; notice: { tone: 'info' | 'warn'; text: string } | null; note: string | null; receipts: string[] } | null;
   defaults: { markup_pct: number; markup_max_pct: number; platform_fee_pct: number };
   orders: Array<{ number: string; status: string; customer_name: string; email: string; total_cents: number; created_at: string }>; customers: number;
   owner: boolean; shop_status: string; shop_email: string; shop_name: string; root: string;
@@ -137,8 +142,7 @@ export function createPortalApi(base: string, build: number, tokens: { customer:
     shopPayoutSetup: () => p<{ url: string | null }>('/shop/payout-setup'),
     shopStore: () => c<StoreRead>('/shop/store'),
     saveStore: (fields: Record<string, string>, logo: Upload | null) => call<typeof msg>('customer', 'POST', '/shop/store', undefined, form(fields, logo ? [['logo', logo]] : [])),
-    domainSubscribe: () => p<{ url: string }>('/shop/domain/subscribe'),
-    domainCancel: () => p<typeof msg>('/shop/domain/cancel'),
+    shopPlan: (what: PlanDo) => p<{ message: string; url: string | null }>('/shop/plan', { do: what }),
     statements: () => c<{ rows: StatementRow[] }>('/shop/statements'),
     statement: (id: string) => c<Statement>(`/shop/statements/${q(id)}`),
     referrals: () => c<Referrals>('/shop/referrals'),
@@ -155,7 +159,7 @@ export function createPortalApi(base: string, build: number, tokens: { customer:
     invoice: (n: string): FileRef => ({ path: `/orders/${q(n)}/invoice`, as: 'customer' }),
     orderFile: (n: string, doc: string): FileRef => ({ path: `/orders/${q(n)}/file?doc=${q(doc)}`, as: 'customer' }),
     proofImage: (token: string): FileRef => ({ path: `/sign/proof?token=${q(token)}`, as: 'none' }),
-    shopFile: (id: string, which: 'proof' | 'design' | 'render'): FileRef => ({ path: `/shop/jobs/${q(id)}/file?which=${which}`, as: 'customer' }),
+    shopFile: (id: string, which: string): FileRef => ({ path: `/shop/jobs/${q(id)}/file?which=${which}`, as: 'customer' }),
     qcPhoto: (id: string): FileRef => ({ path: `/shop/qc/${q(id)}`, as: 'customer' }),
     statementPdf: (token: string, year: number): FileRef => ({ path: `/investor/statement?token=${q(token)}&year=${year}`, as: 'none' })
   };

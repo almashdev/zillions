@@ -1,6 +1,7 @@
 // The staff desk model (REQ-094): the server describes each staff page as data, the app draws it with the kit's list, row,
 // sheet and field. Pure types, no server or database import. apps/zillions-native/src/desk.ts holds the same types
 // (a unit test compares the two blocks between the markers).
+import type { Block } from './blocks';
 // desk-types:begin
 export type Tone = 'ok' | 'warn' | 'bad' | 'accent';
 export interface Opt { value: string; label: string }
@@ -15,6 +16,8 @@ export type DBlock =
   | { t: 'tiles'; items: Array<{ k: string; v: string; sub?: string; path?: string; warn?: boolean }> }
   | { t: 'card'; title: string; tone?: 'next'; blocks: DBlock[] }
   | { t: 'text'; text: string; quiet?: boolean; tone?: Tone }
+  /** words with headings, lists and pictures (a guide, a lesson), drawn like a page of the site */
+  | { t: 'page'; blocks: Block[] }
   | { t: 'kv'; rows: string[][] }
   | { t: 'list'; title?: string; search?: boolean; empty: string; rows: DRow[]; filters?: Array<{ label: string; path: string; on?: boolean }> }
   | { t: 'form'; title?: string; act: DAct }
@@ -45,6 +48,6 @@ const TIDY = new Set(['title', 'detail', 'text', 'purpose', 'kicker', 'sub']);
 export const tidyWords = (s: string): string => s.replace(/(?<!\.)\.\.(?!\.)/g, '.').replace(/^[.,]\s+/, '');
 export function tidyDesk<T>(v: T): T {
   if (Array.isArray(v)) return v.map(tidyDesk) as T;
-  if (!v || typeof v !== 'object') return v;
+  if (!v || typeof v !== 'object' || (v as { t?: string }).t === 'page') return v;   // a page is runs of words: a run may start with a comma
   return Object.fromEntries(Object.entries(v).map(([k, x]) => [k, k === 'fields' || k === 'inputs' ? x : typeof x === 'string' && TIDY.has(k) ? tidyWords(x) : tidyDesk(x)])) as T;
 }

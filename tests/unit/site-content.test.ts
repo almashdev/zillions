@@ -12,22 +12,21 @@ import { LOCATIONS } from "@/lib/seo/methods";
 import { placeIndex } from "@/lib/seo/places";
 import { PRODUCT_TYPES } from "@/lib/site-seo";
 import { retiredPath } from "@/lib/seo/routes";
-import { viewOf } from "@/features/seo/Art";
+import { printBox, sideOf } from "@/lib/garments";
 
 const ROOT = join(__dirname, "../..");
 const files = (dir: string): string[] => readdirSync(join(ROOT, dir), { withFileTypes: true }).flatMap((e) => (e.isDirectory() ? files(`${dir}/${e.name}`) : /\.tsx?$/.test(e.name) && !/\.test\./.test(e.name) ? [`${dir}/${e.name}`] : []));
 const read = (f: string) => readFileSync(join(ROOT, f), "utf8");
-// the home page and the bundles page are rebuilt on another branch: drop them from this list when that lands
-const REBUILT = new Set(["src/app/page.tsx", "src/app/bundles/page.tsx"]);
+
 
 describe("public pages", () => {
   test("no picture is loaded from another site: the policy allows our own only", () => {
     expect(read("src/proxy.ts")).toContain("\"img-src 'self' data: blob:\"");
     const remote = /(?:<(?:Image|img)\b[^>]*?\bsrc=\{?["'`]|url\(["']?|\b(?:src|image|imageUrl|poster)\s*[:=]\s*\{?["'`])(https?:)?\/\/|https?:\/\/(?:images\.unsplash|picsum|placehold|via\.placeholder)/;
-    expect(files("src").filter((f) => !REBUILT.has(f) && remote.test(read(f)))).toEqual([]);
+    expect(files("src").filter((f) => remote.test(read(f)))).toEqual([]);
   });
   test("customer copy says we print: no print shop behind the order, no building of our own, no made-up city or counts (REQ-082, REQ-014)", () => {
-    const customer = files("src/app").filter((f) => !REBUILT.has(f) && !/src\/app\/(staff|shop|admin|app|api|internal|partner|po|investor|shops|for-print-shops|print-shops|shops-sitemaps)\//.test(f))
+    const customer = files("src/app").filter((f) => !/src\/app\/(staff|shop|admin|app|api|internal|partner|po|investor|shops|for-print-shops|print-shops|shops-sitemaps)\//.test(f))
       .concat(files("src/lib/seo").filter((f) => !/shops|brands\.ts/.test(f)), files("src/features/services"), files("src/features/tools"), files("src/features/seo"), "src/features/layout/Footer.tsx", "src/features/site/faq.ts", "src/lib/site-seo.ts", "src/features/chat/brand.ts");
     const bad = /in-house|our (?:own )?(?:facility|floor|presses|warehouse)|production house|partner (?:print )?shop|hundreds of thousands|Toronto(?:'s|\\u2019s) source|(?:based|made|house|company) in (?:Toronto|Waterloo)|a Toronto company|from our (?:Toronto|Waterloo)/i;
     expect(customer.flatMap((f) => { const m = read(f).match(bad); return m ? [`${f}: ${m[0]}`] : []; })).toEqual([]);
@@ -98,9 +97,9 @@ describe("quote links and places", () => {
     for (const p of idx.core.slice(0, 200)) { const names = idx.nearby(p).map((n) => n.name); expect(new Set(names).size, p.slug).toBe(names.length); expect(names).not.toContain(p.name); }
   });
   test("every placement has a drawing on the right side of the garment, and no method is left without a place", () => {
-    expect(viewOf("back")).toBe("back"); expect(viewOf("hat-side")).toBe("side"); expect(viewOf("left-chest")).toBe("front");
+    expect(sideOf("t-shirt", "back")).toBe("back"); expect(sideOf("hat-dad", "hat-side")).toBe("left"); expect(sideOf("t-shirt", "left-chest")).toBe("front");
     for (const m of ["screen-printing", "embroidery", "dtf", "dtg", "vinyl", "heat-press", "sublimation", "patches"]) expect(LOCATIONS.some((l) => l.suits.includes(m)), m).toBe(true);
-    const art = read("src/features/seo/Art.tsx"); for (const l of LOCATIONS) expect(art.includes(`"${l.slug}"`) || new RegExp(`\\b${l.slug}: \\{`).test(art), l.slug).toBe(true);
+    for (const l of LOCATIONS) expect(PRODUCT_TYPES.some((p) => printBox(p.type, l.slug)), l.slug).toBe(true);
   });
 });
 

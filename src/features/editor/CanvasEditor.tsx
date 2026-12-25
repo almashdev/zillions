@@ -1,8 +1,7 @@
 "use client";
 
-import { useEffect, useRef, useState, useCallback } from "react";
-import type { Canvas as FabricCanvas } from "fabric";
-import type { Product, ProductPrintArea, PrintMethod, PrintLocation, SpeedTier } from "@/types/database";
+import { useEffect, useMemo, useState, useCallback } from "react";
+import type { Product, ProductPrintArea, PrintMethod, SpeedTier } from "@/types/database";
 import type { TenantPricingRow, PrintSize } from "@/lib/pricing/types";
 import {
   calculateLineItemPrice,
@@ -10,14 +9,17 @@ import {
   getShippingStatus,
   getExpectedDeliveryRange,
 } from "@/lib/pricing/engine";
-import { decorationConfig, withMarkup } from "@/lib/pricing/line";
+import { effectiveSize, STITCH_BY_SIZE } from "@/lib/editor/print-size";
+import { decorationConfig, DESIGN_START, startSize, withMarkup } from "@/lib/pricing/line";
 import { useTenant } from "@/features/providers/TenantProvider";
-import { getPrintAreaBounds, drawPrintAreaBoundary, loadDesignOntoCanvas, exportCanvasPNG } from "@/lib/editor/canvasUtils";
+import { inkOn, orderPlaces, placesWithArt } from "@/lib/editor/sides";
+import { printBox, sideOf } from "@/lib/garments";
+import { GarmentPicture } from "@/features/garment/GarmentPicture";
+import { useDesigner } from "./useDesigner";
 import { SideSelector } from "./SideSelector";
 import { DesignUploader } from "./DesignUploader";
 import { DesignTools } from "./DesignTools";
 import { PrintMethodSelector } from "./PrintMethodSelector";
-import { LocationSelector } from "./LocationSelector";
 import { ColorCountSelector } from "./ColorCountSelector";
 import { StitchCountSelector } from "./StitchCountSelector";
 import { PrintSizeSelector } from "./PrintSizeSelector";
@@ -26,34 +28,34 @@ import { PriceBreakdownPanel } from "./PriceBreakdownPanel";
 import { UpsellSection } from "./UpsellSection";
 import { useCartStore } from "@/lib/cart/cartStore";
 import { useCurrency } from "@/lib/currency/context";
-import { ShoppingCart } from "lucide-react";
+import { Crosshair, BringToFront, SendToBack, ShoppingCart, Trash2, Undo2 } from "lucide-react";
 import { pill } from "@almash/kit/ui/pill";
 
-const CANVAS_WIDTH = 500;
-const CANVAS_HEIGHT = 500;
+const METHOD_NAME: Record<PrintMethod, string> = { screen_print: "Screen print", embroidery: "Embroidery", dtf: "DTF", dtg: "DTG" };
+const list = (a: string[]) => (a.length < 2 ? a.join("") : `${a.slice(0, -1).join(", ")} and ${a.at(-1)}`);
+
+/** What a link into the designer carries (/product/<slug>?color=&qty=&method=): the choices made on the home page. */
+export interface DesignLink { color?: string; quantity?: number; method?: string }
 
 interface CanvasEditorProps {
+  start?: DesignLink;
   product: Product;
   printAreas: ProductPrintArea[];
   tenantPricing: TenantPricingRow[] | null;
 }
 
-export function CanvasEditor({ product, printAreas, tenantPricing }: CanvasEditorProps) {
-  const canvasRef = useRef<HTMLCanvasElement>(null);
-  const fabricRef = useRef<FabricCanvas | null>(null);
-
-  // Editor state
-  const [activeSide, setActiveSide] = useState<PrintLocation>(
-    printAreas[0]?.location ?? "front"
-  );
-  const [designFileUrl, setDesignFileUrl] = useState<string | null>(null);
-  const [selectedColor, setSelectedColor] = useState(product.variants[0]?.color ?? "");
+export function CanvasEditor({ product, printAreas, tenantPricing, start }: CanvasEditorProps) {
+  const areas = useMemo(() => orderPlaces(printAreas), [printAreas]);
+  const [selectedColor, setSelectedColor] = useState((product.variants.find((v) => v.color === start?.color) ?? product.variants[0])?.color ?? "");
+  const variant = product.variants.find((v) => v.color === selectedColor), hex = variant?.color_hex ?? "#F2F2F2";
+  const [holder, designer] = useDesigner(product.product_type, areas[0]?.location ?? "front", inkOn(hex));
+  const { place: activeSide, art } = designer;
 
   // Per-size quantity breakdown, total drives pricing
   const initBreakdown = () => {
-    const sizes = product.variants[0]?.sizes ?? [];
+    const sizes = (product.variants.find((v) => v.color === start?.color) ?? product.variants[0])?.sizes ?? [];
     const bd: Record<string, number> = {};
-    sizes.forEach((s, i) => { bd[s] = i === 1 ? 24 : 0; }); // default 24 in second size (M usually)
+    sizes.forEach((s, i) => { bd[s] = i === Math.min(1, sizes.length - 1) ? start?.quantity ?? 24 : 0; }); // the second size (M usually), or the only one
     return bd;
   };
   const [sizeBreakdown, setSizeBreakdown] = useState<Record<string, number>>(initBreakdown);
@@ -63,37 +65,40 @@ export function CanvasEditor({ product, printAreas, tenantPricing }: CanvasEdito
   }, []);
 
   const [printMethod, setPrintMethod] = useState<PrintMethod>(
-    product.available_methods[0] ?? "screen_print"
+    product.available_methods.find((m) => m === start?.method) ?? product.available_methods[0] ?? "screen_print"
   );
-  const [selectedLocations, setSelectedLocations] = useState<PrintLocation[]>([
-    printAreas[0]?.location ?? "front",
-  ]);
-  const [colorCount, setColorCount] = useState(1);
-  const [stitchCount, setStitchCount] = useState(8000);
-  const [threadColors, setThreadColors] = useState(2);
-  const [printSize, setPrintSize] = useState<PrintSize>("large");
+  const [colorCount, setColorCount] = useState<number>(DESIGN_START.colorCount);
+  const [stitchCount, setStitchCount] = useState<number>(DESIGN_START.stitchCount);
+  const [threadColors, setThreadColors] = useState<number>(DESIGN_START.threadColors);
+  const [printSize, setPrintSize] = useState<PrintSize>(startSize(printMethod));
 
-  // Auto-adjust stitch count when print size changes in embroidery mode
-  const STITCH_BY_SIZE: Partial<Record<PrintSize, number>> = {
-    small: 5000,
-    medium: 8000,
-    large: 12000,
-  };
+  // the shopper's own choices set the usual size and stitches; a change of side never does
+  const pickMethod = (m: PrintMethod) => { setPrintMethod(m); setPrintSize(startSize(m)); setStitchCount(DESIGN_START.stitchCount); };
+  const pickSize = (s: PrintSize) => { setPrintSize(s); setStitchCount((n) => STITCH_BY_SIZE[s] ?? n); };
   // Derived total quantity, drives pricing and bulk tier
   const pieces = Object.values(sizeBreakdown).reduce((sum, n) => sum + (n || 0), 0);
   // with no size chosen yet the panel shows the price of one piece, and the button says what is missing
   const quantity = Math.max(1, pieces);
-  const [speedTier, setSpeedTier] = useState<SpeedTier>("economy");
+  const [speedTier, setSpeedTier] = useState<SpeedTier>(DESIGN_START.speedTier);
   const [isAddingToCart, setIsAddingToCart] = useState(false);
-  const [hasCanvasContent, setHasCanvasContent] = useState(false);
 
   const addItem = useCartStore((s) => s.addItem);
   const { formatPrice } = useCurrency();
 
-  const activePrintArea = printAreas.find((a) => a.location === activeSide);
+  // The sides that carry artwork are printed and priced, no other. Before there is any, the price is for the side in view.
+  const printed = placesWithArt(areas, art), hasArt = printed.length > 0;
+  const selectedLocations = hasArt ? printed : [activeSide];
+  const labelOf = (l: string) => areas.find((a) => a.location === l)?.label ?? l;
+  const notHere = areas.filter((a) => printed.includes(a.location) && !a.available_methods.includes(printMethod)).map((a) => a.label);
+  // one print size a line: the widest printed side sets what is allowed
+  const sizeArea = areas.filter((a) => selectedLocations.includes(a.location)).sort((a, b) => b.max_width_inches - a.max_width_inches)[0];
+  const sizeInForce = effectiveSize(printSize, sizeArea);
+  const view = sideOf(product.product_type, activeSide), box = printBox(product.product_type, activeSide);
+  const files = art.flatMap((a) => (a.place === activeSide && a.url ? [{ url: a.url, name: a.name ?? "Your file" }] : []));
+  const logo = art.findLast((a) => a.kind === "image")?.picture ?? null;
 
   // The same function the server prices the cart with (src/lib/pricing/line.ts)
-  const config = decorationConfig(product, { color: selectedColor, sizes: sizeBreakdown, printMethod, locations: selectedLocations, printSize, speedTier,
+  const config = decorationConfig(product, { color: selectedColor, sizes: sizeBreakdown, printMethod, locations: selectedLocations, printSize: sizeInForce, speedTier,
     colorCount: printMethod === "screen_print" ? colorCount : undefined, stitchCount, threadColors }, quantity);
 
   // a print shop store sells at the Zillions price plus its markup; the server charges the same (src/lib/pricing/line.ts)
@@ -117,68 +122,6 @@ export function CanvasEditor({ product, printAreas, tenantPricing }: CanvasEdito
   const shippingStatus = getShippingStatus(priceBreakdown.subtotal);
   const [minDays, maxDays] = getExpectedDeliveryRange(speedTier);
 
-  // Init Fabric.js canvas
-  useEffect(() => {
-    if (!canvasRef.current || fabricRef.current) return;
-
-    let cancelled = false;
-
-    (async () => {
-      const { Canvas, FabricImage } = await import("fabric");
-      if (cancelled || !canvasRef.current) return;
-
-      const canvas = new Canvas(canvasRef.current, {
-        width: CANVAS_WIDTH,
-        height: CANVAS_HEIGHT,
-        selection: true,
-        preserveObjectStacking: true,
-      });
-
-      fabricRef.current = canvas;
-
-      // Load product image as background
-      const productImage = product.variants.find((v) => v.color === selectedColor)?.images?.[0];
-      if (productImage) {
-        const bg = await FabricImage.fromURL(productImage, { crossOrigin: "anonymous" });
-        bg.scaleToWidth(CANVAS_WIDTH);
-        bg.scaleToHeight(CANVAS_HEIGHT);
-        bg.set({ selectable: false, evented: false, data: { type: "background" } });
-        canvas.add(bg);
-        canvas.sendObjectToBack(bg);
-      }
-
-      // Draw print area boundary
-      if (activePrintArea) {
-        const bounds = getPrintAreaBounds(activePrintArea, CANVAS_WIDTH, CANVAS_HEIGHT);
-        await drawPrintAreaBoundary(canvas, bounds);
-      }
-
-      canvas.renderAll();
-    })();
-
-    return () => {
-      cancelled = true;
-      if (fabricRef.current) {
-        fabricRef.current.dispose();
-        fabricRef.current = null;
-      }
-    };
-  }, []); // eslint-disable-line react-hooks/exhaustive-deps
-
-  // Update print area boundary when active side changes
-  useEffect(() => {
-    if (!fabricRef.current || !activePrintArea) return;
-    const bounds = getPrintAreaBounds(activePrintArea, CANVAS_WIDTH, CANVAS_HEIGHT);
-    drawPrintAreaBoundary(fabricRef.current, bounds);
-  }, [activeSide, activePrintArea]);
-
-  // Load design when URL changes
-  useEffect(() => {
-    if (!fabricRef.current || !designFileUrl || !activePrintArea) return;
-    const bounds = getPrintAreaBounds(activePrintArea, CANVAS_WIDTH, CANVAS_HEIGHT);
-    loadDesignOntoCanvas(fabricRef.current, designFileUrl, bounds);
-  }, [designFileUrl, activePrintArea]);
-
   // Sync size breakdown when selected color changes (different colors may have different sizes)
   useEffect(() => {
     const sizes = product.variants.find((v) => v.color === selectedColor)?.sizes ?? [];
@@ -189,51 +132,15 @@ export function CanvasEditor({ product, printAreas, tenantPricing }: CanvasEdito
     });
   }, [selectedColor]); // eslint-disable-line react-hooks/exhaustive-deps
 
-  // Auto-update stitch count when print size changes in embroidery mode
-  useEffect(() => {
-    if (printMethod === "embroidery") {
-      const suggested = STITCH_BY_SIZE[printSize];
-      if (suggested !== undefined) setStitchCount(suggested);
-    }
-  }, [printSize, printMethod]); // eslint-disable-line react-hooks/exhaustive-deps
-
-  const handleDesignUploaded = useCallback((url: string) => {
-    setDesignFileUrl(url);
-    setHasCanvasContent(true);
-  }, []);
-
-  const handleAddToCart = useCallback(async () => {
-    if (!designFileUrl && !hasCanvasContent) {
-      pill.error("Please upload a design, add text, or add clipart first.");
-      return;
-    }
-    if (selectedLocations.length === 0) {
-      pill.error("Please select at least one print location.");
-      return;
-    }
-    if (pieces === 0) {
-      pill.error("Please enter how many you need of at least one size.");
-      return;
-    }
+  const handleAddToCart = async () => {
+    if (!hasArt) { pill.error("Please upload a design, add text, or add clipart first."); return; }
+    if (pieces === 0) { pill.error("Please enter how many you need of at least one size."); return; }
 
     setIsAddingToCart(true);
     try {
-      // Export canvas render
-      let renderUrl: string | null = null;
-      if (fabricRef.current) {
-        const dataUrl = exportCanvasPNG(fabricRef.current);
-        // The render is stored on the server (private) and the cart keeps only its address: a data URL in the cart
-        // would fill the browser's storage after a few items.
-        try {
-          const form = new FormData();
-          form.append("file", await (await fetch(dataUrl)).blob(), "render.png");
-          form.append("kind", "render");
-          const up = await fetch("/api/upload", { method: "POST", body: form });
-          if (up.ok) renderUrl = ((await up.json()) as { url: string }).url;
-        } catch {
-          renderUrl = null;
-        }
-      }
+      // The files and the pictures are stored on the server (private) and the cart keeps only their addresses. The print shop
+      // works from them: without them the text and where it goes would be lost, so nothing is added until they are safe.
+      const sides = await designer.save(printed, hex);
 
       addItem({
         productId: product.id,
@@ -249,7 +156,7 @@ export function CanvasEditor({ product, printAreas, tenantPricing }: CanvasEdito
           color_count: printMethod === "screen_print" ? colorCount : undefined,
           stitch_count: printMethod === "embroidery" ? stitchCount : undefined,
           thread_colors: printMethod === "embroidery" ? threadColors : undefined,
-          print_size: printSize,
+          print_size: sizeInForce,
         },
         garmentUnitPrice: priceBreakdown.garmentUnitPrice,
         decorationPricePerPiece: priceBreakdown.decorationPricePerPiece,
@@ -257,83 +164,57 @@ export function CanvasEditor({ product, printAreas, tenantPricing }: CanvasEdito
         unitPrice: priceBreakdown.unitPrice,
         lineTotal: priceBreakdown.lineTotal,
         speedTier,
-        designFileUrl,
-        canvasRenderUrl: renderUrl,
+        designFileUrl: sides.find((x) => x.files.length)?.files[0] ?? null,
+        canvasRenderUrl: sides[0]?.render ?? null,
+        sides,
+        colorHex: hex,
       });
 
       pill.ok(`${product.name} added to cart!`);
+    } catch (e) {
+      pill.error(e instanceof Error ? e.message : "Your design could not be saved. Check your connection and try again.");
     } finally {
       setIsAddingToCart(false);
     }
-  }, [
-    designFileUrl, hasCanvasContent, selectedLocations, product, selectedColor, sizeBreakdown,
-    quantity, pieces, printMethod, colorCount, stitchCount, threadColors, printSize, priceBreakdown,
-    speedTier, addItem,
-  ]);
+  };
 
+  const tool = "inline-flex min-h-12 min-w-0 flex-col items-center justify-center gap-1 border border-brand-grey-dark bg-white px-1 py-1.5 font-subheading text-[11px] font-semibold uppercase leading-none sm:flex-row sm:gap-1.5 sm:text-xs sm:tracking-wide transition-colors hover:border-brand-red hover:text-brand-red disabled:opacity-40 disabled:hover:border-brand-grey-dark disabled:hover:text-inherit";
   return (
     <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-10">
-      {/* Breadcrumb */}
-      <nav className="mb-6 font-body text-sm text-brand-black/60">
-        <a href="/catalog" className="hover:text-brand-red">Catalog</a>
-        <span className="mx-2">/</span>
-        <span>{product.name}</span>
-      </nav>
-
       <div className="grid grid-cols-1 lg:grid-cols-2 gap-10 xl:gap-16">
         {/* Left: Canvas */}
-        <div className="flex flex-col gap-4">
-          {/* Side selector */}
-          <SideSelector
-            printAreas={printAreas}
-            activeSide={activeSide}
-            onSideChange={setActiveSide}
-          />
+        <div className="flex min-w-0 flex-col gap-4">
+          <SideSelector printAreas={areas} activeSide={activeSide} printed={printed} onSideChange={designer.setPlace} />
 
-          {/* Canvas */}
-          <div className="canvas-container border border-brand-grey-dark bg-brand-grey flex items-center justify-center">
-            <canvas
-              ref={canvasRef}
-              id="product-canvas"
-              className="block max-w-full"
-              style={{ width: "100%", maxHeight: "500px", aspectRatio: "1/1" }}
-            />
-          </div>
-
-          {/* Design uploader */}
-          <DesignUploader
-            onUploaded={handleDesignUploaded}
-          />
-
-          {/* Text + Clipart tools */}
-          <DesignTools
-            fabricRef={fabricRef}
-            onContentAdded={() => setHasCanvasContent(true)}
-          />
-        </div>
-
-        {/* Right: Controls */}
-        <div className="flex flex-col gap-6">
-          {/* Product info */}
-          <div>
-            <p className="font-subheading text-sm text-brand-black/60 uppercase tracking-wide mb-1">
-              {product.brand}
-            </p>
-            <h2 className="font-display text-4xl tracking-widest">Design your {product.name}</h2>
+          {/* The garment, and the artwork on a clear canvas over it */}
+          <div data-testid="design-stage" className="relative mx-auto aspect-square w-full max-w-[640px] overflow-hidden border border-brand-grey-dark bg-gradient-to-b from-white to-brand-grey">
+            <GarmentPicture type={product.product_type} colour={hex} side={view} label={`${product.name} in ${selectedColor}, ${labelOf(activeSide).toLowerCase()}`} className="absolute inset-0 block h-full w-full">
+              {box && <g transform={box.turn ? `rotate(${box.turn} ${box.x + box.w / 2} ${box.y + box.h / 2})` : undefined} fill="none" strokeWidth="1.4">
+                <rect x={box.x} y={box.y} width={box.w} height={box.h} rx="3" stroke="#ffffff" strokeOpacity="0.85" />
+                <rect x={box.x} y={box.y} width={box.w} height={box.h} rx="3" stroke="#cc0000" strokeDasharray="6 5" />
+              </g>}
+            </GarmentPicture>
+            <div ref={holder} className="absolute inset-0" />
+            {designer.ready && !art.some((a) => a.place === activeSide) && (
+              <p className="pointer-events-none absolute inset-x-0 bottom-3 text-center font-body text-xs text-brand-black/70">Your design prints inside the dashed box</p>
+            )}
           </div>
 
           {/* Color selector */}
-          <div>
+          <div className="mx-auto w-full max-w-[640px]">
             <p className="font-subheading text-xs font-semibold uppercase tracking-widest text-brand-black/60 mb-2">
               Color: <span className="text-brand-black">{selectedColor}</span>
             </p>
-            <div className="flex flex-wrap gap-2">
+            <div role="group" aria-label="Garment color" className="flex flex-wrap gap-2">
               {product.variants.map((v) => (
                 <button
                   key={v.color}
                   onClick={() => setSelectedColor(v.color)}
+                  type="button"
+                  aria-label={v.color}
+                  aria-pressed={selectedColor === v.color}
                   title={v.color}
-                  className={`w-8 h-8 rounded-full border-2 transition-all ${
+                  className={`w-10 h-10 rounded-full border-2 transition-all ${
                     selectedColor === v.color
                       ? "border-brand-red scale-110"
                       : "border-white/20 hover:border-brand-black/30"
@@ -344,52 +225,54 @@ export function CanvasEditor({ product, printAreas, tenantPricing }: CanvasEdito
             </div>
           </div>
 
+          <div role="group" aria-label="Change the design" className="mx-auto grid w-full max-w-[640px] grid-cols-5 gap-1.5">
+            <button type="button" data-bm="sm" className={tool} disabled={!designer.canUndo} onClick={() => void designer.undo()}><Undo2 className="h-4 w-4" aria-hidden />Undo</button>
+            <button type="button" data-bm="sm" className={tool} disabled={!designer.picked} onClick={designer.centre}><Crosshair className="h-4 w-4" aria-hidden />Centre</button>
+            <button type="button" data-bm="sm" className={tool} disabled={!designer.picked} onClick={() => designer.layer("front")}><BringToFront className="h-4 w-4" aria-hidden />To front</button>
+            <button type="button" data-bm="sm" className={tool} disabled={!designer.picked} onClick={() => designer.layer("back")}><SendToBack className="h-4 w-4" aria-hidden />To back</button>
+            <button type="button" data-bm="sm" className={tool} disabled={!designer.picked} onClick={() => designer.remove()}><Trash2 className="h-4 w-4" aria-hidden />Delete</button>
+          </div>
+
+          <DesignUploader side={labelOf(activeSide)} files={files} onUploaded={designer.addUpload} onRemove={designer.remove} />
+          <DesignTools designer={designer} ink={inkOn(hex)} />
+        </div>
+
+        {/* Right: Controls */}
+        <div className="flex min-w-0 flex-col gap-6">
+          {/* Product info */}
+          <div>
+            <p className="font-subheading text-sm text-brand-black/60 uppercase tracking-wide mb-1">
+              {product.brand}
+            </p>
+            <h2 className="font-display text-4xl tracking-widest">Choose your options</h2>
+          </div>
+
           {/* Size breakdown, qty per size */}
-          {(product.variants.find((v) => v.color === selectedColor)?.sizes ?? []).length > 0 && (
+          {(variant?.sizes ?? []).length > 0 && (
             <div>
               <div className="flex items-center justify-between mb-2">
                 <p className="font-subheading text-xs font-semibold uppercase tracking-widest text-brand-black/60">
                   Sizes &amp; Quantities
                 </p>
                 <p className="font-subheading text-xs font-semibold text-brand-black">
-                  Total: {quantity} pcs
+                  Total: {pieces} pcs
                 </p>
               </div>
-              <div className="flex flex-col gap-1.5">
-                {(product.variants.find((v) => v.color === selectedColor)?.sizes ?? []).map((size) => (
-                  <div key={size} className="flex items-center gap-3">
-                    <span className="font-subheading text-sm font-semibold uppercase w-8 flex-shrink-0">
-                      {size}
-                    </span>
-                    <div className="flex items-center border border-brand-grey-dark">
-                      <button
-                        onClick={() => updateSizeQty(size, (sizeBreakdown[size] ?? 0) - 1)}
-                        className="w-8 h-8 font-subheading font-semibold hover:bg-brand-grey transition-colors flex items-center justify-center"
-                        aria-label={`Decrease ${size}`}
-                      >
-                        −
-                      </button>
-                      <input
-                        type="number"
-                        min={0}
-                        aria-label={`${size} quantity`}
-                        value={sizeBreakdown[size] ?? 0}
-                        onChange={(e) => {
-                          const n = parseInt(e.target.value, 10);
-                          updateSizeQty(size, isNaN(n) ? 0 : n);
-                        }}
-                        className="w-14 h-8 text-center border-x border-brand-grey-dark font-subheading text-sm focus:outline-none focus:border-brand-black"
-                      />
-                      <button
-                        onClick={() => updateSizeQty(size, (sizeBreakdown[size] ?? 0) + 1)}
-                        className="w-8 h-8 font-subheading font-semibold hover:bg-brand-grey transition-colors flex items-center justify-center"
-                        aria-label={`Increase ${size}`}
-                      >
-                        +
-                      </button>
+              <div className="grid grid-cols-2 gap-2 sm:grid-cols-3">
+                {(variant?.sizes ?? []).map((size) => {
+                  const step = "h-11 w-9 flex-shrink-0 font-subheading text-lg font-semibold hover:bg-brand-grey transition-colors grid place-items-center";
+                  return (
+                    <div key={size} className={`flex items-center border ${sizeBreakdown[size] ? "border-brand-black" : "border-brand-grey-dark"}`}>
+                      <span className="min-w-11 flex-1 truncate px-2 font-subheading text-sm font-semibold uppercase">{size}</span>
+                      <button type="button" onClick={() => updateSizeQty(size, (sizeBreakdown[size] ?? 0) - 1)} className={step} aria-label={`Decrease ${size}`}>-</button>
+                      <input type="number" min={0} inputMode="numeric" aria-label={`${size} quantity`} value={sizeBreakdown[size] ?? 0}
+                        onChange={(e) => { const n = parseInt(e.target.value, 10); updateSizeQty(size, isNaN(n) ? 0 : n); }}
+                        onFocus={(e) => e.target.select()}
+                        className="h-11 w-10 min-w-0 bg-transparent text-center font-subheading text-sm focus:outline-none focus:bg-brand-grey [appearance:textfield] [&::-webkit-inner-spin-button]:appearance-none" />
+                      <button type="button" onClick={() => updateSizeQty(size, (sizeBreakdown[size] ?? 0) + 1)} className={step} aria-label={`Increase ${size}`}>+</button>
                     </div>
-                  </div>
-                ))}
+                  );
+                })}
               </div>
             </div>
           )}
@@ -398,15 +281,14 @@ export function CanvasEditor({ product, printAreas, tenantPricing }: CanvasEdito
           <PrintMethodSelector
             availableMethods={product.available_methods}
             selected={printMethod}
-            onChange={setPrintMethod}
+            onChange={pickMethod}
           />
 
-          {/* Print locations */}
-          <LocationSelector
-            printAreas={printAreas}
-            selected={selectedLocations}
-            onChange={setSelectedLocations}
-          />
+          {/* What is printed and priced follows the artwork */}
+          <p className="font-body text-sm" data-testid="printed-on" role="status">
+            {hasArt ? <>Printed on: <span className="font-semibold">{list(printed.map(labelOf))}</span>. {printed.length > 1 ? "Each side adds cost." : "Artwork on another side adds cost."}</> : <>The price is for artwork on one side: {labelOf(activeSide)}.</>}
+          </p>
+          {notHere.length > 0 && <p role="alert" className="border-l-4 border-brand-red bg-brand-grey px-3 py-2 font-body text-sm">{METHOD_NAME[printMethod]} does not go on: {list(notHere)}. Choose another print method, or take the artwork off that side.</p>}
 
           {/* Color count (screen print) */}
           {printMethod === "screen_print" && (
@@ -443,7 +325,7 @@ export function CanvasEditor({ product, printAreas, tenantPricing }: CanvasEdito
           )}
 
           {/* Print size */}
-          <PrintSizeSelector value={printSize} onChange={setPrintSize} printArea={activePrintArea} />
+          <PrintSizeSelector value={printSize} onChange={pickSize} printArea={sizeArea} />
 
           {/* Qty nudge, jump to next tier */}
           {qtyNudge.nextTierQty && qtyNudge.savingsPerUnit > 0 && (
@@ -470,7 +352,7 @@ export function CanvasEditor({ product, printAreas, tenantPricing }: CanvasEdito
           {/* Add to cart */}
           <button data-bm="primary"
             onClick={handleAddToCart}
-            disabled={isAddingToCart || (!designFileUrl && !hasCanvasContent)} title={isAddingToCart ? 'One moment: this is still working.' : (!designFileUrl && !hasCanvasContent) ? 'Add your design first.' : undefined}
+            disabled={isAddingToCart || !hasArt || notHere.length > 0} title={isAddingToCart ? 'One moment: this is still working.' : !hasArt ? 'Add your design first.' : notHere.length > 0 ? 'Choose a print method that goes on every side with artwork.' : undefined}
             className="flex items-center justify-center gap-3 w-full py-4 bg-brand-red text-white font-subheading font-semibold uppercase tracking-widest text-sm hover:bg-brand-red-dark transition-colors disabled:opacity-50 disabled:cursor-not-allowed"
           >
             <ShoppingCart className="w-5 h-5" />
@@ -479,7 +361,7 @@ export function CanvasEditor({ product, printAreas, tenantPricing }: CanvasEdito
               : pieces === 0 ? "Enter your sizes" : `Add to Cart (${formatPrice(priceBreakdown.lineTotal)})`}
           </button>
 
-          {!designFileUrl && !hasCanvasContent && (
+          {!hasArt && (
             <p className="text-center font-body text-xs text-brand-black/60">
               Upload a design, add text, or choose clipart above
             </p>
@@ -488,13 +370,7 @@ export function CanvasEditor({ product, printAreas, tenantPricing }: CanvasEdito
       </div>
 
       {/* Upsell section */}
-      {designFileUrl && (
-        <UpsellSection
-          currentProductId={product.id}
-          designFileUrl={designFileUrl}
-          tenantPricing={tenantPricing}
-        />
-      )}
+      {hasArt && <UpsellSection currentProductId={product.id} artwork={logo} colour={selectedColor} />}
     </div>
   );
 }

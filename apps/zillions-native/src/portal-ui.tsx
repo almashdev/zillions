@@ -7,7 +7,9 @@ import type { FileRef } from './portal-api';
 import { imageSource } from './portal-session';
 import { Button, Card, Chips, Empty, Enter, Field, H1, Note, P, Row, Screen, Sheet, Skeleton, success, Switch, useLatest, useTheme } from './ui';
 import { font, space, type } from './theme';
-import { useLayout } from '@almash/kit/native-app/Layout';
+import { useFrame } from './frame';
+import { inRows } from './frame-size';
+import { stay } from './stay';
 import { useBack } from './net-session';
 import { useOnShow } from './nav';
 import { same } from './same';
@@ -26,7 +28,7 @@ export function useLoad<T>(fn: () => Promise<Answer<T>>) {
 }
 
 /** A scrolling screen that refreshes on pull. */
-export const Pull = ({ onRefresh, children }: { onRefresh: () => Promise<unknown> | void; children: ReactNode }) => <Screen onRefresh={onRefresh}>{children}</Screen>;
+export const Pull = ({ onRefresh, wide, children }: { onRefresh: () => Promise<unknown> | void; wide?: boolean; children: ReactNode }) => <Screen wide={wide} onRefresh={onRefresh}>{children}</Screen>;
 
 /** The loading, offline and error states of a screen; draws `children` once the data is here. */
 export function Loaded({ ready, err, load, children }: { ready: boolean; err: { code: string; text: string } | null; load: () => void; children: ReactNode }) {
@@ -89,7 +91,7 @@ export function PullList<T>({ title, rows, load, render, rowKey, match, filters,
   filters?: Array<{ id: string; label: string; keep: (r: T) => boolean }>; empty: { title: string; body: string }; header?: ReactNode; offline?: string | null;
 }) {
   const [q, setQ] = useState(''); const [find, setFind] = useState(false); const [f, setF] = useState<string>('');
-  const { max } = useLayout();
+  const { pair, wide } = useFrame(); const n = pair ? 2 : 1;
   const keep = filters?.find((x) => x.id === f)?.keep;
   const pick = (id: string) => setF((cur) => (cur === id ? '' : id));
   const many = (rows ?? []).length > 5;
@@ -97,14 +99,14 @@ export function PullList<T>({ title, rows, load, render, rowKey, match, filters,
   const shown = (rows ?? []).filter((r) => (!keep || keep(r)) && (!q.trim() || match(r, q.trim().toLowerCase())));
   return (
     <PullActionsList
-      data={shown} keyExtractor={rowKey} contentContainerStyle={{ padding: space.l, paddingBottom: space.xxl, gap: space.m, width: '100%', maxWidth: max, alignSelf: 'center' }} onRefresh={refresh} hasSearch onSearch={search}
+      renderScrollComponent={stay} data={inRows(shown, n)} keyExtractor={(r) => rowKey(r[0]!)} contentContainerStyle={{ padding: space.l, paddingBottom: space.xxl, gap: space.m, width: '100%', maxWidth: wide, alignSelf: 'center' }} onRefresh={refresh} hasSearch onSearch={search}
       keyboardShouldPersistTaps="handled" keyboardDismissMode="on-drag" automaticallyAdjustKeyboardInsets
       actions={filters?.map((x) => ({ id: x.id, label: x.label }))} onAction={pick}
       header={<View style={{ gap: space.m }}><H1>{title}</H1>{offline ? <Note kind="bad">{offline}</Note> : null}{header}
         {find || many ? <Field label="Search" value={q} onChangeText={setQ} returnKeyType="search" autoCorrect={false} /> : null}
         {filters && many ? <Chips label="Show" options={[{ value: '', label: 'All' }, ...filters.map((x) => ({ value: x.id, label: x.label }))]} value={f} onChange={setF} /> : null}</View>}
       ListEmptyComponent={rows === null ? (offline ? <Button title="Try again" onPress={load} /> : <Skeleton rows={4} />) : <Empty title={q || f ? 'Nothing matches' : empty.title} body={q || f ? 'Clear the search or the filter.' : empty.body} />}
-      renderItem={({ item, index }) => <Enter index={index}>{render(item, index)}</Enter>} />
+      renderItem={({ item, index }) => <Enter index={index}><View style={{ flexDirection: 'row', gap: space.m }}>{Array.from({ length: n }, (_, k) => <View key={k} style={{ flex: 1 }}>{item[k] ? render(item[k], index * n + k) : null}</View>)}</View></Enter>} />
   );
 }
 export { Card };

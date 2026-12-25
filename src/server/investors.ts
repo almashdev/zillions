@@ -5,6 +5,8 @@ import { textPdf } from '@/lib/pdf';
 import type { ActualMonth, InvestorOnFile } from '@/features/investors/model';
 
 // Investors (db 0046): the investor's own page and statements by the private key in their email (only its hash is kept).
+/** When a return is paid, in words; a return with no date yet says so. */
+export const dueOn = (date: string | null, word = 'due') => (date ? `${word} ${date}` : 'no date set yet');
 export interface ReturnRow { month: string; opening_cents: number; days: number; days_in_month: number; return_cents: number; mode: 'pay' | 'reinvest'; payment_date: string | null; paid_at: string | null }
 export interface Investment { id: string; number: string; amount_cents: number; yearly_bps: number; lockup_months: number; payment_day: number; reinvest_months: number | null; status: string;
   signed_at: string | null; invested_on: string | null; lockup_end: string | null; ended_on: string | null; invested_now_cents: number; earned_cents: number; paid_cents: number; owing_cents: number; returns: ReturnRow[] }

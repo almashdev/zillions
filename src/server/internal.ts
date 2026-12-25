@@ -2,6 +2,7 @@ import 'server-only';
 import { ApiFailure, APPROVAL_ACTIONS, bridgeFailure, createInternalHandler, decodeCursor, parseApprovalAction, parseDoorCall, healthPayload, page, REQUIRED_ACTIONS, type Route, type RouteContext } from '@almash/kit/internal';
 import { HubKeys } from '@almash/kit/sso';
 import { call, dbMessage } from './db';
+import { liveMap } from './live-map';
 import { env } from './env';
 import { STAFF_ROLES } from './session';
 import { SCHEMA_MARKER } from '@/lib/schema-marker';
@@ -53,6 +54,8 @@ const routes: Record<string, Route> = {
   } },
   // the hub's admin bridge (kit internal/bridge.ts): approvals, and this business's own door for the names it lists
   'GET /approvals': { actor: true, async handle() { return { data: await call<Row[]>('internal_approvals') }; } },
+  // the hub's own Live map: every business on one map, for its Admins (REQ-112)
+  'GET /live-map': { actor: true, roles: ['admin'], async handle() { return { data: await liveMap.hub() }; } },
   'GET /door/catalog': { actor: true, async handle() { return { data: await call<Row[]>('hub_catalog') }; } },
   'POST /door': { actor: true, async handle(c) {
     const d = parseDoorCall(c.body);

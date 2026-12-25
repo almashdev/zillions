@@ -11,7 +11,7 @@ import { ReturnsCalculator } from "@/features/investors/ReturnsCalculator";
 import { readInputs, runModel } from "@/features/investors/model";
 import { firstOfNextMonth } from "@/features/investors/returns";
 import { privateMeta } from "@/lib/pages";
-import { investorPortal, STATUS } from "@/server/investors";
+import { dueOn, investorPortal, STATUS } from "@/server/investors";
 
 export const metadata: Metadata = privateMeta("Your investor page");
 export const dynamic = "force-dynamic";
@@ -40,7 +40,7 @@ export default async function InvestorPage({ params }: { params: Promise<{ token
                 {[["Invested now", cad(i.invested_now_cents)], ["Returns earned", cad(i.earned_cents)], ["Paid to you", cad(i.paid_cents)], ["To be paid", cad(i.owing_cents)]].map(([k, x]) => <div key={k}><dt>{k}</dt><dd className="text-lg font-semibold">{x}</dd></div>)}
               </dl>
               {i.returns.length > 0 && <details className="mt-3 text-sm"><summary className="cursor-pointer underline">Every Return ({i.returns.length})</summary>
-                <ul className="mt-2">{i.returns.map((r) => <li key={r.month}>{r.month.slice(0, 7)}: {cad(r.return_cents)}, {r.mode === "reinvest" ? "reinvested" : r.paid_at ? "paid" : `paid on ${r.payment_date}`}</li>)}</ul></details>}
+                <ul className="mt-2">{i.returns.map((r) => <li key={r.month}>{r.month.slice(0, 7)}: {cad(r.return_cents)}, {r.mode === "reinvest" ? "reinvested" : r.paid_at ? "paid" : dueOn(r.payment_date, "paid on")}</li>)}</ul></details>}
             </div>))}</div>
         </section>
         {v.years.length > 0 && <section aria-labelledby="st-h"><h2 id="st-h" className="text-2xl mb-3">Statements</h2>

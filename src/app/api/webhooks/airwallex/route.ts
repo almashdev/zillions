@@ -1,9 +1,10 @@
 import { airwallexWebhook } from '@almash/kit/payments';
 import { airwallexOnly, airwallexSecret, applyDispute, applyIntent, applyRefund } from '@/server/airwallex';
+import { settlePayIntent } from '@/server/plans';
 
 // Airwallex's webhook. The kit checks the signature on the raw body (fails closed), reads the payment from Airwallex and
 // ties it to its order; the order is settled through app.stripe_event_apply once per event id, so a customer who closed
-// the payment form still has a paid order. Refund and dispute events are read again from Airwallex and recorded once each.
+// the payment form still has a paid order; a pay link (the Pro plan) settles the same way. Refund and dispute events are read again from Airwallex and recorded once each.
 export const dynamic = 'force-dynamic';
 export async function POST(req: Request): Promise<Response> {
   const a = airwallexOnly(), secret = airwallexSecret();
@@ -20,6 +21,7 @@ export async function POST(req: Request): Promise<Response> {
       return Response.json({ ok: true, ignored: name });
     }
     if (!w.event) return Response.json({ ok: true, ignored: w.ignored });
-    return Response.json(await applyIntent(await a.retrieveIntent(String(w.event.data.object.id)), w.eventId));
+    const i = await a.retrieveIntent(String(w.event.data.object.id));
+    return Response.json(await settlePayIntent(a, i) ?? await applyIntent(i, w.eventId));
   } catch { return Response.json({ error: 'processing failed' }, { status: 500 }); }
 }

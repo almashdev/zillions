@@ -1,13 +1,23 @@
-import { HeroMark } from "@/features/motion/HeroMark";
-import { forStore } from "@/server/store-meta";
 import Link from "next/link";
-import Image from "next/image";
-import { StorefrontLayout } from "@/features/layout/StorefrontLayout";
-import { notFound } from "next/navigation";
-import { currentTenant } from "@/server/tenant";
-import { staticMeta } from "@/lib/pages";
-import { ArrowRight, Zap, Clock, Shield, Truck, Printer } from "lucide-react";
 import type { Metadata } from "next";
+import { notFound } from "next/navigation";
+import { ArrowRight, BadgeCheck, Printer, RotateCcw, Truck, Zap } from "lucide-react";
+import { StorefrontLayout } from "@/features/layout/StorefrontLayout";
+import { BundleCard } from "@/features/home/BundleCard";
+import { LivePrice } from "@/features/home/LivePrice";
+import { PrintedGarment } from "@/features/garment/PrintedGarment";
+import { CurrencyPrice } from "@/features/ui/CurrencyPrice";
+import { bundleList } from "@/lib/bundles";
+import { inkOn } from "@/lib/editor/sides";
+import { staticMeta } from "@/lib/pages";
+import { getExpectedDeliveryRange } from "@/lib/pricing/engine";
+import { fromPriceCents } from "@/lib/pricing/line";
+import { FREE_SHIPPING_THRESHOLD } from "@/lib/pricing/matrices";
+import { PRODUCT_TYPES } from "@/lib/site-seo";
+import { call } from "@/server/db";
+import { homeProducts, siteData } from "@/server/settings";
+import { forStore } from "@/server/store-meta";
+import { currentTenant } from "@/server/tenant";
 
 export function generateMetadata(): Promise<Metadata> { return forStore(staticMeta("/"), ""); }
 
@@ -44,280 +54,162 @@ function FilmLayersIcon({ className }: { className?: string }) {
   );
 }
 
-const SERVICES = [
-  {
-    title: "Screen Printing",
-    desc: "Vibrant, durable prints for large runs. Per-color pricing, with a one-time setup fee that spreads over the run.",
-    Icon: SqueegeeIcon,
-    href: "/services/screen-printing",
-  },
-  {
-    title: "Embroidery",
-    desc: "Premium, long-lasting thread decoration. Perfect for hats, polos, and anything that needs to look expensive.",
-    Icon: NeedleIcon,
-    href: "/services/embroidery",
-  },
-  {
-    title: "DTF Printing",
-    desc: "No minimums, full color, any design. Direct-to-film transfers for small runs or complex artwork.",
-    Icon: FilmLayersIcon,
-    href: "/services/dtf",
-  },
-  {
-    title: "DTG Printing",
-    desc: "Photographic quality prints on-demand. Ideal for detailed designs on cotton garments.",
-    Icon: Printer,
-    href: "/services/dtg",
-  },
+const METHODS = [
+  { title: "Screen printing", method: "screen_print", slug: "screen-printing", Icon: SqueegeeIcon, desc: "Bold colour that lasts. One setup fee for each ink colour, so the price of a piece drops fast as the order grows." },
+  { title: "Embroidery", method: "embroidery", slug: "embroidery", Icon: NeedleIcon, desc: "Your logo stitched in thread. Made for hats, polos, jackets and anything that should look sharp for years." },
+  { title: "DTF printing", method: "dtf", slug: "dtf", Icon: FilmLayersIcon, desc: "Full colour on almost any fabric, with no setup fee. Right for small runs and busy artwork." },
+  { title: "DTG printing", method: "dtg", slug: "dtg", Icon: Printer, desc: "Photo detail printed straight into cotton, with no setup fee. Soft to the touch, even for one piece." },
 ];
+// the colour each kind of product is shown in on this page, when the product comes in it
+const SHOWN: Record<string, RegExp> = { "t-shirt": /^white$/i, hoodie: /green/i, crewneck: /cardinal|red/i, "hat-snapback": /navy/i, "tote-bag": /natural|navy/i, "long-sleeve": /navy/i, "hat-dad": /washed navy/i, "hat-fitted": /^black$/i };
+interface Review { rating: number; comment: string | null; name: string; date: string }
 
-const CATEGORIES = [
-  { label: "T-Shirts", href: "/catalog?type=t-shirt", from: "8" },
-  { label: "Hoodies", href: "/catalog?type=hoodie", from: "22" },
-  { label: "Crewnecks", href: "/catalog?type=crewneck", from: "18" },
-  { label: "Hats", href: "/catalog?type=hat-snapback", from: "10" },
-  { label: "Tote Bags", href: "/catalog?type=tote-bag", from: "8" },
-  { label: "All Products", href: "/catalog", from: null },
-];
-
-const TRUST_ITEMS = [
-  { icon: <Zap className="w-5 h-5" />, label: "Rush in 7-12 Days" },
-  { icon: <Clock className="w-5 h-5" />, label: "Standard 12-15 Days" },
-  { icon: <Shield className="w-5 h-5" />, label: "Quality Guaranteed" },
-  { icon: <Truck className="w-5 h-5" />, label: "Free Shipping at $500" },
-];
+const Head = ({ kicker, title, children }: { kicker: string; title: string; children?: React.ReactNode }) => (
+  <div className="max-w-3xl mb-10">
+    <p className="label-red mb-2">{kicker}</p>
+    <h2 className="font-display text-4xl sm:text-5xl md:text-6xl tracking-wide leading-none">{title}</h2>
+    {children ? <p className="font-body text-lg text-brand-black/75 mt-4">{children}</p> : null}
+  </div>
+);
+const BIG = "inline-flex min-h-14 items-center justify-center gap-2 px-8 font-subheading font-semibold uppercase tracking-widest text-base transition-colors";
 
 export default async function HomePage() {
   const tenant = await currentTenant();
   if (!tenant) notFound();
+  const [data, products, reviews] = await Promise.all([siteData().catch(() => null), homeProducts().catch(() => []),
+    tenant.is_platform ? call<Review[]>("reviews_published", 12).catch(() => []) : Promise.resolve([])]);
+  const own = tenant.is_platform;
+  const rush = getExpectedDeliveryRange("rush"), standard = getExpectedDeliveryRange("standard");
+  const said = reviews.filter((r) => r.comment).slice(0, 3);
+  const facts = [
+    { Icon: BadgeCheck, title: "You approve a proof first", text: "Nothing is printed until you say yes." },
+    { Icon: Zap, title: `Rush in ${rush[0]} to ${rush[1]} business days`, text: `Standard takes ${standard[0]} to ${standard[1]}.` },
+    { Icon: Truck, title: "Free shipping in Canada", text: `On orders of $${FREE_SHIPPING_THRESHOLD.toLocaleString("en-CA")} or more.` },
+    { Icon: RotateCcw, title: "Wrong? We print it again", text: "Send a photo within 14 days of delivery." },
+  ];
+  const kinds = products.map((p) => {
+    const colour = p.colours.find((c) => SHOWN[p.type]?.test(c.color)) ?? p.colours[0]!;
+    return { ...p, colour, label: PRODUCT_TYPES.find((t) => t.type === p.type)?.plural ?? "fitted hats",
+      from: fromPriceCents({ product_type: p.type, available_methods: p.methods, variants: [] }, tenant.markup_pct) / 100 };
+  });
 
   return (
     <StorefrontLayout>
-      {/* HERO */}
-      <section className="bg-brand-black text-white py-28 px-4 text-center relative overflow-hidden min-h-[520px] flex flex-col justify-center">
-        {/* Own artwork (no hotlinked photo): a red halftone that drifts, and print-shop shapes that float */}
-        <div className="zh-halftone" aria-hidden="true" />
-        <div className="absolute top-0 left-0 w-full h-1 bg-brand-red z-10" />
-        <div className="absolute inset-0 bg-gradient-to-b from-brand-black/40 via-transparent to-brand-black/90 z-10" aria-hidden="true" />
-        <svg className="zh-shape zh-shape--tee fx-float" style={{ ['--i' as string]: 0 }} viewBox="0 0 64 64" aria-hidden="true" focusable="false"><path d="M22 8l-14 8 6 12 6-3v31h24V25l6 3 6-12-14-8c-2 4-6 6-10 6s-8-2-10-6z" /></svg>
-        <svg className="zh-shape zh-shape--cap fx-float" style={{ ['--i' as string]: 1 }} viewBox="0 0 64 64" aria-hidden="true" focusable="false"><path d="M8 40c0-14 10-24 24-24s24 10 24 24zM4 44h56c0 4-6 6-14 6H18c-8 0-14-2-14-6z" /></svg>
-        <svg className="zh-shape zh-shape--bag fx-float" style={{ ['--i' as string]: 2 }} viewBox="0 0 64 64" aria-hidden="true" focusable="false"><path d="M12 22h40l4 36H8zM22 22v-6a10 10 0 0120 0v6" /></svg>
-        <div className="relative z-20">
-          <p className="label-red !text-brand-red-on-dark mb-4">Ontario&apos;s Custom Merch House</p>
-          {tenant.is_platform && <HeroMark />}
-          {tenant.is_platform ? (
-            <h1 className="flex justify-center mb-6">
-              <Image src="/zillions-logo-white.png" alt="" width={320} height={80} className="h-20 w-auto" priority />
-              <span className="sr-only">Zillions: custom merch, printed to order</span>
-            </h1>
-          ) : (
-            <h1 className="font-display text-7xl md:text-9xl tracking-widest leading-none mb-6">
-              {tenant.name}
-            </h1>
-          )}
-          <p className="font-subheading text-xl md:text-2xl text-white/70 max-w-2xl mx-auto mb-10 tracking-wide text-balance">
-            Screen printing, embroidery, DTF &amp; DTG on apparel and promo products.
-            <br />
-            Your logo on anything. Live price. Instant order.
-          </p>
-          <div className="flex flex-col sm:flex-row gap-4 justify-center">
-            <Link data-bm="primary"
-              href="/catalog"
-              className="inline-flex items-center gap-2 px-8 py-4 bg-brand-red font-subheading font-semibold uppercase tracking-widests text-sm hover:bg-brand-red-dark transition-colors"
-            >
-              Start Your Order <ArrowRight className="w-4 h-4" />
-            </Link>
-            <Link
-              href="/quote"
-              className="inline-flex items-center gap-2 px-8 py-4 border border-white/30 font-subheading font-semibold uppercase tracking-widest text-sm hover:border-brand-red hover:text-brand-red transition-colors"
-            >
-              Get a Quote
-            </Link>
-          </div>
-          <div className="zh-ticker fx-marquee" aria-hidden="true">
-            {[0, 1].map((k) => <p key={k}>{['Screen printing', 'Embroidery', 'DTF', 'DTG', 'Apparel', 'Promo products'].map((w) => <span key={w}>{w}</span>)}</p>)}
-          </div>
-        </div>
-      </section>
-
-      {/* TRUST BAR */}
-      <section className="bg-brand-grey border-b border-brand-grey-dark">
-        <div className="max-w-7xl mx-auto px-4 py-5">
-          <div className="grid grid-cols-2 md:grid-cols-4 gap-4">
-            {TRUST_ITEMS.map((item) => (
-              <div
-                key={item.label}
-                className="flex items-center justify-center gap-2.5 text-brand-black/70"
-              >
-                <span className="text-brand-red">{item.icon}</span>
-                <span className="font-subheading text-sm font-semibold uppercase tracking-wide">
-                  {item.label}
-                </span>
-              </div>
-            ))}
-          </div>
-        </div>
-      </section>
-
-      {/* SERVICES */}
-      <section id="services" className="py-24 px-4 max-w-7xl mx-auto">
-        <div className="text-center mb-14">
-          <p className="label-red mb-3">Decoration Methods</p>
-          <h2 className="font-display text-5xl md:text-6xl tracking-widest">
-            What We Do
-          </h2>
-        </div>
-        <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-6">
-          {SERVICES.map((s) => (
-            <Link
-              key={s.title}
-              href={s.href}
-              className="group border border-brand-grey-dark p-8 hover:border-brand-red hover:shadow-md transition-all"
-            >
-              <div className="mb-4 text-brand-red group-hover:scale-110 transition-transform w-fit">
-                <s.Icon className="w-9 h-9" />
-              </div>
-              <h3 className="font-subheading text-lg font-semibold uppercase tracking-wide mb-3 group-hover:text-brand-red transition-colors">
-                {s.title}
-              </h3>
-              <p className="font-body text-sm text-brand-black/60 leading-relaxed">
-                {s.desc}
-              </p>
-            </Link>
-          ))}
-        </div>
-      </section>
-
-      {/* CATEGORIES */}
-      <section className="py-24 px-4 bg-brand-grey">
+      <section className="bg-brand-black text-white border-t-4 border-brand-red overflow-hidden px-4 sm:px-6 lg:px-8 pt-8 pb-12 lg:py-16">
         <div className="max-w-7xl mx-auto">
-          <div className="text-center mb-14">
-            <p className="label-red mb-3">The Catalogue</p>
-            <h2 className="font-display text-5xl md:text-6xl tracking-widest">
-              Shop by Category
-            </h2>
-          </div>
-          <div className="grid grid-cols-2 md:grid-cols-3 lg:grid-cols-6 gap-4">
-            {CATEGORIES.map((cat) => (
-              <Link
-                key={cat.href}
-                href={cat.href}
-                className="group flex flex-col items-center justify-center bg-white p-8 border border-brand-grey-dark hover:border-brand-red hover:shadow-md transition-all text-center"
-              >
-                <span className="font-subheading font-semibold uppercase tracking-wide text-sm group-hover:text-brand-red transition-colors">
-                  {cat.label}
-                </span>
-                {cat.from && (
-                  <span className="mt-1 font-body text-xs text-brand-black/60">
-                    from ${cat.from}
-                  </span>
-                )}
-              </Link>
+          <LivePrice products={products}>
+            <p className="label-red !text-brand-red-on-dark mb-3">{own ? "Custom merch, made to order in Ontario" : tenant.tagline || "Custom merch, made to order"}</p>
+            <h1 className="font-display text-5xl sm:text-6xl xl:text-7xl tracking-wide leading-[0.95] text-balance">{own ? <><span className="block">Your logo on it.</span> <span className="block">The price before you ask.</span></> : tenant.name}</h1>
+            <p className="font-body text-lg text-white/80 mt-4 max-w-xl">Pick a product and a quantity, and see what you pay. {own ? "From one piece to thousands." : ""}</p>
+          </LivePrice>
+        </div>
+      </section>
+
+      <section aria-label="What you can count on" className="bg-brand-grey border-b border-brand-grey-dark px-4 sm:px-6 lg:px-8">
+        <ul className="max-w-7xl mx-auto grid sm:grid-cols-2 lg:grid-cols-4 gap-x-8 gap-y-5 py-8">
+          {facts.map((f) => <li key={f.title} className="flex gap-3"><f.Icon className="w-6 h-6 mt-0.5 shrink-0 text-brand-red" aria-hidden="true" /><div><p className="font-subheading text-lg font-semibold leading-tight">{f.title}</p><p className="font-body text-sm text-brand-black/75 mt-0.5">{f.text}</p></div></li>)}
+        </ul>
+      </section>
+
+      <section className="px-4 sm:px-6 lg:px-8 py-16 lg:py-24">
+        <div className="max-w-7xl mx-auto">
+          <Head kicker="How it works" title="From logo to doorstep">Four steps, and a person checks your artwork before it is made.</Head>
+          <ol className="grid sm:grid-cols-2 lg:grid-cols-4 gap-x-6 gap-y-6 sm:gap-y-10">
+            {[
+              { title: "Pick a product", text: "Shirts, hoodies, hats and bags. Choose the colour and the sizes.", art: <PrintedGarment type="hoodie" colour="#2D5A27" blank /> },
+              { title: "Add your design", text: "Upload your logo or write your words. Place it on the front, the back or a sleeve.", art: <PrintedGarment type="hoodie" colour="#2D5A27" /> },
+              { title: "Approve the proof", text: "Pay online, then we send you a picture of the finished piece. Ask for changes until it is right.", art: <><PrintedGarment type="hoodie" colour="#2D5A27" /><span className="absolute right-2 bottom-2 sm:right-3 sm:bottom-3 grid place-items-center w-9 h-9 sm:w-14 sm:h-14 rounded-full bg-brand-red text-white"><BadgeCheck className="w-5 h-5 sm:w-8 sm:h-8" aria-hidden="true" /></span></> },
+              { title: "Get it delivered", text: "Your order is made, checked and shipped with tracking, anywhere in Canada.", art: <><div className="absolute inset-0 p-3 sm:p-6 -translate-x-3 translate-y-2"><PrintedGarment type="hoodie" colour="#1F2B5E" /></div><div className="absolute inset-0 p-3 sm:p-6 translate-x-3 -translate-y-1"><PrintedGarment type="hoodie" colour="#2D5A27" /></div></> },
+            ].map((s, i) => (
+              <li key={s.title} className="grid grid-cols-[8.5rem_minmax(0,1fr)] gap-x-4 items-center sm:block">
+                <div className="relative aspect-square bg-brand-grey p-2 sm:p-5 sm:mb-4">{s.art}</div>
+                <div>
+                <h3 className="font-subheading text-2xl font-semibold leading-tight"><span className="text-brand-red">{i + 1}.</span> {s.title}</h3>
+                <p className="font-body text-brand-black/75 mt-1.5">{s.text}</p></div>
+              </li>
             ))}
+          </ol>
+        </div>
+      </section>
+
+      {kinds.length > 0 && (
+        <section className="bg-brand-grey px-4 sm:px-6 lg:px-8 py-16 lg:py-24">
+          <div className="max-w-7xl mx-auto">
+            <Head kicker="The catalogue" title="What do you want to print on?">Prices are for one piece in an order of 24, with a one-colour logo and setup included.</Head>
+            <ul className="grid grid-cols-2 md:grid-cols-4 gap-3 sm:gap-5">
+              {kinds.slice(0, 8).map((k) => (
+                <li key={k.type}><Link href={`/catalog?type=${k.type}`} className="group block h-full bg-white border border-brand-grey-dark hover:border-brand-red transition-colors p-3 sm:p-5">
+                  <PrintedGarment type={k.type} colour={k.colour.color_hex} ink={inkOn(k.colour.color_hex, "#FFFFFF")} />
+                  <span className="block font-subheading text-lg sm:text-xl font-semibold leading-tight mt-3 first-letter:uppercase group-hover:text-brand-red transition-colors">{k.label}</span>
+                  <span className="block font-body text-sm text-brand-black/75">from <CurrencyPrice amount={k.from} className="font-semibold text-brand-black" /> each</span>
+                </Link></li>
+              ))}
+            </ul>
+            <p className="mt-8"><Link href="/catalog" className={`${BIG} border border-brand-black hover:border-brand-red hover:text-brand-red`}>See every product <ArrowRight className="w-4 h-4" aria-hidden="true" /></Link></p>
           </div>
+        </section>
+      )}
+
+      <section id="services" className="px-4 sm:px-6 lg:px-8 py-16 lg:py-24">
+        <div className="max-w-7xl mx-auto">
+          <Head kicker="Ways to decorate" title="Printed or stitched" />
+          <ul className="grid sm:grid-cols-2 lg:grid-cols-4 border-t border-l border-brand-grey-dark">
+            {METHODS.map((m) => (
+              <li key={m.slug} className="border-r border-b border-brand-grey-dark"><Link href={own ? `/services/${m.slug}` : `/catalog?method=${m.method}`} className="group block h-full p-6 lg:p-8 hover:bg-brand-grey transition-colors">
+                <m.Icon className="w-9 h-9 text-brand-red" aria-hidden="true" />
+                <h3 className="font-subheading text-2xl font-semibold mt-4 group-hover:text-brand-red transition-colors">{m.title}</h3>
+                <p className="font-body text-brand-black/75 mt-2">{m.desc}</p>
+              </Link></li>
+            ))}
+          </ul>
+          {own && <p className="font-body mt-6">Not sure which? <Link href="/tools/method-picker" className="underline underline-offset-4 decoration-brand-red font-semibold">Answer three questions and get a pick</Link>.</p>}
         </div>
       </section>
 
-      {/* HOW IT WORKS */}
-      <section className="py-24 px-4 relative overflow-hidden">
-        <Image
-          src="https://images.unsplash.com/photo-1523381210434-271e8be1f52b?auto=format&fit=crop&w=1920&q=80"
-          alt=""
-          fill
-          className="object-cover opacity-20"
-          sizes="100vw"
-        />
-        <div className="max-w-7xl mx-auto relative z-10">
-        <div className="text-center mb-14">
-          <p className="label-red mb-3">Dead Simple</p>
-          <h2 className="font-display text-5xl md:text-6xl tracking-widest">
-            How It Works
-          </h2>
-        </div>
-        <div className="grid grid-cols-1 md:grid-cols-4 gap-8">
-          {[
-            { step: "01", title: "Pick a Product", desc: "Browse the catalogue. Filter by type and decoration method." },
-            { step: "02", title: "Upload Your Logo", desc: "Drop your file directly onto the product canvas. Drag, resize, and position it exactly where you want it." },
-            { step: "03", title: "Set Your Specs", desc: "Choose your print method, locations, color count, quantity, and speed. Price updates live." },
-            { step: "04", title: "Check Out", desc: "Pay securely. You get an order confirmation with your full spec and mockup." },
-          ].map((step) => (
-            <div key={step.step} className="flex flex-col">
-              <span className="font-display text-6xl text-brand-red/20 leading-none">
-                {step.step}
-              </span>
-              <h3 className="font-subheading text-base font-semibold uppercase tracking-wide mt-2 mb-3">
-                {step.title}
-              </h3>
-              <p className="font-body text-sm text-brand-black/60 leading-relaxed">
-                {step.desc}
-              </p>
+      {own && (
+        <section className="bg-brand-black text-white px-4 sm:px-6 lg:px-8 py-16 lg:py-24">
+          <div className="max-w-7xl mx-auto">
+            <div className="max-w-3xl mb-10">
+              <p className="label-red !text-brand-red-on-dark mb-2">Bundles</p>
+              <h2 className="font-display text-4xl sm:text-5xl md:text-6xl tracking-wide leading-none">Dress the team in one order</h2>
+              <p className="font-body text-lg text-white/80 mt-4">Shirts, hoodies and hats at one price, setup included.</p>
             </div>
-          ))}
-        </div>
-        </div>
-      </section>
+            <ul className="grid md:grid-cols-3 gap-5">{bundleList(data?.settings.bundles).filter((b) => ["starter-team", "full-team", "event-pack"].includes(b.id)).map((b) => <li key={b.id}><BundleCard bundle={b} level={3} /></li>)}</ul>
+            <p className="mt-8"><Link href="/bundles" className={`${BIG} border border-white/40 hover:border-white`}>See all bundles <ArrowRight className="w-4 h-4" aria-hidden="true" /></Link></p>
+          </div>
+        </section>
+      )}
 
-      {/* ABOUT / HISTORY (Zillions only) */}
-      {tenant.is_platform && (
-        <section className="py-24 px-4 bg-brand-grey">
-          <div className="max-w-4xl mx-auto">
-            <div className="grid grid-cols-1 md:grid-cols-2 gap-12 items-center">
-              <div>
-                <p className="label-red mb-3">Our Story</p>
-                <h2 className="font-display text-5xl tracking-widest mb-6">
-                  Built in Ontario Since 2017
-                </h2>
-                <p className="font-body text-brand-black/70 leading-relaxed mb-4">
-                  Zillions started in 2017 with a simple idea: make custom merch less of a headache. No back-and-forth quotes that take a week. No minimums that price out small teams. No mystery markups.
-                </p>
-                <p className="font-body text-brand-black/70 leading-relaxed mb-4">
-                  Screen printing, embroidery, DTF and DTG are done by print shops we work with, and every order gets a proof before anything is made. It suits startups, sports teams, restaurants, events and everything in between.
-                </p>
-                <p className="font-body text-brand-black/70 leading-relaxed">
-                  Upload your logo, build your order, get an instant price. No salesperson required.
-                </p>
-              </div>
-              <div className="grid grid-cols-2 gap-4">
-                {[
-                  { value: "2017", label: "Year Founded" },
-                  { value: "Canada", label: "Ships Across" },
-                  { value: "4", label: "Print Methods" },
-                  { value: "Ontario", label: "Based In" },
-                ].map((stat) => (
-                  <div key={stat.label} className="min-w-0 bg-white border border-brand-grey-dark p-4 sm:p-6 text-center">
-                    <p className="font-display text-3xl sm:text-4xl tracking-wide sm:tracking-widest text-brand-red break-words">{stat.value}</p>
-                    <p className="font-subheading text-xs uppercase tracking-widest text-brand-black/60 mt-2">{stat.label}</p>
-                  </div>
-                ))}
-              </div>
+      {said.length > 0 && (
+        <section className="bg-brand-grey px-4 sm:px-6 lg:px-8 py-16 lg:py-24">
+          <div className="max-w-7xl mx-auto">
+            <Head kicker="Reviews" title="From delivered orders" />
+            <ul className="grid md:grid-cols-3 gap-5">{said.map((r, i) => <li key={i} className="bg-white border border-brand-grey-dark p-6"><p className="font-subheading font-semibold text-brand-red">{r.rating} of 5 stars</p><blockquote className="font-body mt-2">{r.comment}</blockquote><p className="font-body text-sm text-brand-black/75 mt-3">{r.name}</p></li>)}</ul>
+            <p className="font-body mt-6"><Link href="/reviews" className="underline underline-offset-4 decoration-brand-red font-semibold">Read every review</Link></p>
+          </div>
+        </section>
+      )}
+
+      {own && (
+        <section className="px-4 sm:px-6 lg:px-8 py-16 lg:py-24">
+          <div className="max-w-7xl mx-auto grid lg:grid-cols-2 gap-x-16 gap-y-6">
+            <div><p className="label-red mb-2">Since 2017</p><h2 className="font-display text-4xl sm:text-5xl md:text-6xl tracking-wide leading-none">Merch without the back and forth</h2></div>
+            <div className="font-body text-lg text-brand-black/80 space-y-4">
+              <p>Zillions started in Ontario in 2017 with one idea: ordering custom merch should be as easy as ordering anything else online.</p>
+              <p>So the price is on the page, small teams are welcome, and you see a proof before anything is made. Startups, sports teams, restaurants and events order the same way.</p>
+              <p><Link href="/about" className="underline underline-offset-4 decoration-brand-red font-semibold">More about Zillions</Link></p>
             </div>
           </div>
         </section>
       )}
 
-      {/* CTA */}
-      <section className="py-24 px-4 text-center border-t border-brand-grey-dark bg-brand-black text-white relative overflow-hidden">
-        <Image
-          src="https://images.unsplash.com/photo-1489987707025-afc232f7ea0f?auto=format&fit=crop&w=1920&q=80"
-          alt=""
-          fill
-          className="object-cover opacity-20"
-          sizes="100vw"
-        />
-        <div className="absolute inset-0 bg-gradient-to-b from-brand-black/60 via-transparent to-brand-black/80 z-10" />
-        <div className="relative z-20">
-          <h2 className="font-display text-5xl md:text-7xl tracking-widest mb-6">
-            Ready to Order?
-          </h2>
-          <p className="font-body text-white/60 mb-10 max-w-md mx-auto">
-            Start building your order now. Live pricing. Mockup before you pay.
-          </p>
-          <Link data-bm="primary"
-            href="/catalog"
-            className="inline-flex items-center gap-2 px-10 py-5 bg-brand-red text-white font-subheading font-semibold uppercase tracking-widest text-sm hover:bg-brand-red-dark transition-colors"
-          >
-            Browse Products <ArrowRight className="w-4 h-4" />
-          </Link>
+      <section className="bg-brand-red text-white px-4 sm:px-6 lg:px-8 py-14 lg:py-20">
+        <div className="max-w-7xl mx-auto flex flex-col lg:flex-row lg:items-center lg:justify-between gap-6">
+          <h2 className="font-display text-4xl sm:text-5xl md:text-6xl tracking-wide leading-none">Start with your logo</h2>
+          <div className="flex flex-col sm:flex-row gap-3">
+            <Link href="/catalog" className={`${BIG} bg-white text-brand-black hover:bg-brand-black hover:text-white`}>Design online <ArrowRight className="w-4 h-4" aria-hidden="true" /></Link>
+            <Link href="/quote" className={`${BIG} border border-white hover:bg-white hover:text-brand-black`}>Get a quote</Link>
+          </div>
         </div>
       </section>
     </StorefrontLayout>

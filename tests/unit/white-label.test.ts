@@ -1,4 +1,4 @@
-import { describe, expect, test } from "vitest";
+import { describe, expect, test, vi } from "vitest";
 import { layout, storeBrand, type Sender } from "../../emails/theme";
 import { TEMPLATES, TEMPLATE_CODES } from "../../emails/templates";
 import { priceLine, withMarkup } from "@/lib/pricing/line";
@@ -55,8 +55,8 @@ describe("store hosts", () => {
     expect(isRootHost("shop.lakeprint.example.test", "zillions.ink")).toBe(false);
   });
   test("Zillions pages and portals are closed on a store, the store's pages are open", () => {
-    for (const p of ["/about", "/blog/x", "/for-print-shops", "/staff", "/admin/settings", "/shop", "/po/abc", "/services/dtg", "/sitemap.xml", "/og"]) expect(ZILLIONS_ONLY.test(p), p).toBe(true);
-    for (const p of ["/", "/catalog", "/product/tee", "/cart", "/checkout", "/order/x", "/account/login", "/terms", "/privacy", "/contact", "/quote", "/q/x", "/sign/x", "/files/designs/x", "/shopping", "/robots.txt"]) expect(ZILLIONS_ONLY.test(p), p).toBe(false);
+    for (const p of ["/about", "/blog/x", "/for-print-shops", "/staff", "/admin/settings", "/shop", "/po/abc", "/services/dtg", "/sitemap.xml", "/og", "/tools/size-guide", "/how-it-works", "/reviews", "/in/ottawa", "/for/teams", "/compare", "/brands", "/placement", "/decoration"]) expect(ZILLIONS_ONLY.test(p), p).toBe(true);
+    for (const p of ["/", "/catalog", "/product/tee", "/cart", "/checkout", "/order/x", "/account/login", "/terms", "/privacy", "/contact", "/quote", "/q/x", "/sign/x", "/files/designs/x", "/shopping", "/robots.txt", "/review/x", "/investors", "/garment/hoodie.front.2d5a27.svg", "/media/tee/x"]) expect(ZILLIONS_ONLY.test(p), p).toBe(false);
   });
   test("a store accent becomes the palette variables", () => {
     expect(accentVars("#0055aa")).toEqual({ "--brand-accent": "0 85 170", "--brand-accent-dark": "0 68 136", "--brand-accent-on-dark": "89 145 200" });
@@ -74,5 +74,20 @@ describe("own domain check", () => {
   });
   test("anything else does not", async () => {
     expect(await domainVerified(c, "stores.zillions.ink", { cname: async () => ["elsewhere.example.test"], txt: async () => [["nope"]] })).toBe(false);
+  });
+});
+
+describe("the question of the server's own-domain router", () => {
+  test("a store is ours, a stranger is not, and an unread list is 'try again', never 'not ours'", async () => {
+    const db = await import("@/server/db");
+    const { GET } = await import("../../src/app/internal/tls-allowed/route");
+    const ask = async (d: string, h: Record<string, string> = {}) => (await GET(new Request(`http://zillions-web:3000/internal/tls-allowed?domain=${d}`, { headers: h }))).status;
+    const spy = vi.spyOn(db, "cached").mockRejectedValue(new Error("no database"));
+    expect(await ask("shop.example.test")).toBe(503);
+    spy.mockResolvedValue([{ id: "1", slug: "acme", custom_domain: "shop.example.test", name: "Acme", is_active: true, is_zillions: false }]);
+    expect(await ask("shop.example.test")).toBe(200);
+    expect(await ask("other.example.test")).toBe(404);
+    expect(await ask("shop.example.test", { "cf-connecting-ip": "203.0.113.9" })).toBe(404);
+    spy.mockRestore();
   });
 });

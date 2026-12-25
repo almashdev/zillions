@@ -94,7 +94,7 @@ It refuses to sign in while the hub is answering, and locks for 15 minutes after
 
 ### The investor deck
 
-**Investor deck** shows the slides and the **Investor updates** written from each release note. Every figure names its source; values not yet known say "to confirm".
+**Investor deck** shows the slides and the **Investor updates** written from each release note. The slides are kept current with each release. Every figure names its source; values not yet known say "to confirm".
 
 ## Print shops, blanks and stores {#partners}
 ### Approve a print shop
@@ -111,8 +111,10 @@ Add a shop yourself with **Add a print shop** at the foot of the list.
 1. A shop owner adds the bank account on the shop's Payments page. You get a To-do. Open **Payouts to banks**.
 2. Call the shop on the number on its profile and read back the institution, the transit and the last four digits. When they match, press **Verified with the shop**.
 3. Each payout due to a shop with a verified account waits under payouts to approve, with a To-do. Press **Approve**: it is sent through Airwallex on the next run. Nothing is sent without an approval.
-4. A shop that changes its bank account is checked again; payouts approved for the old account go back to waiting. A payout with no verified account stays a To-do to pay by Interac e-Transfer.
+4. A shop that changes its bank account is checked again; payouts approved for the old account go back to waiting. A payout with no verified account stays a To-do to pay by Interac e-Transfer: send it from the bank, then press **Paid by e-Transfer** beside it on this page.
 5. **Turn off** stops every Airwallex payout at once; payouts then go by hand.
+6. **Payouts that did not go** lists what failed, is on hold, was tried without an answer, or was not approved in Airwallex. Open **Release or cancel**. **Release** sends it back to be approved again. **Cancel the payout** ends it and asks why.
+7. A payout that was tried shows its request id. Look for that id in Airwallex before you cancel, then tick the box. For a transfer Airwallex did not approve, cancel it in Airwallex first, then tick the box.
 
 > Watch out: never verify a bank account from an email or a text alone. A changed account is the most common fraud.
 
@@ -132,7 +134,7 @@ The invoice setting holds the legal name, address, GST/HST number, the e-Transfe
 
 ### Stores and fees
 
-**Stores** lists every print shop store. Set a store's platform fee with **Set fee**, switch a store off with **Switch off**, and use **Mark domain verified** only when you have checked the domain yourself. An own domain is served only while its monthly plan is paid (price and grace days are in **Settings**, white-label stores). **Include own domain free** serves a shop's domain with no plan (for a deal you made); **Stop including the domain** takes that back. A domain ends by itself when a failed payment passes its grace or a stopped month runs out, and the shop is emailed.
+**Stores** lists every print shop store. Set a store's platform fee with **Set fee**, switch a store off with **Switch off**, and use **Mark domain verified** only when you have checked the domain yourself. An own domain comes with the Pro plan and is served only while Pro runs. Set the price a month under **Pro plan** and press **Save the price**: it is for shops that choose Pro from then on, and a plan that runs keeps its price. The days of grace are in **Settings**, white-label stores. **Include Pro free** gives a shop Pro with nothing to pay (for a deal you made); **Stop including Pro** takes that back. Pro ends by itself when a failed payment passes its grace or a stopped month runs out, and the shop is emailed. A store on the first version of the plan cannot also get Pro until that one has ended, so a shop never pays twice. While card payments are off, no shop can buy Pro; you can still include it.
 
 ### Fulfilment settings
 

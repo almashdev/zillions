@@ -64,3 +64,16 @@ select test.eq('a network failure is not final', (app.sanmar_po_result((select i
 select test.eq('so the order stays sent', (select status from zil.blank_purchase_orders where number = 'PO-SM1'), 'sent');
 select app.sanmar_po_result((select id from zil.blank_purchase_orders where number = 'PO-SM1'), '{"ok": true, "mode": "live", "transaction_id": "88123"}');
 select test.eq('live: the order is confirmed with SanMar''s number', (select status || ' ' || provider_ref from zil.blank_purchase_orders where number = 'PO-SM1'), 'confirmed 88123');
+
+-- photos: a page gets our own address, and only a stored address of a listed host comes back from it
+insert into zil.products (slug, sanmar_style, name, product_type, brand, variants, base_price) values ('photo-tee', 'PHOTO1', 'Photo tee', 't-shirt', 'X',
+  '[{"color":"Black","color_hex":"#000000","sizes":["M"],"images":["https://media.sanmarcanada.com/a/b.jpg","https://example.test/x.jpg","/brand/own.png","//example.test/y.png"]}]', 9.99);
+select test.eq('a page never gets another site''s address', (app.product_get('photo-tee') #> '{product,variants,0,images}')::text, '["/media/photo-tee/' || md5('https://media.sanmarcanada.com/a/b.jpg') || '", "/brand/own.png"]');
+select test.eq('the own address leads back to the stored one', app.product_photo('photo-tee', md5('https://media.sanmarcanada.com/a/b.jpg')), 'https://media.sanmarcanada.com/a/b.jpg');
+select test.ok('a stored address of another host is not fetched', app.product_photo('photo-tee', md5('https://example.test/x.jpg')) is null);
+select test.ok('nor one stored for another product', app.product_photo('hand-priced-tee', md5('https://media.sanmarcanada.com/a/b.jpg')) is null);
+select test.ok('a product without photos keeps its colours', app.product_get('hand-priced-tee') #>> '{product,variants,0,color}' = 'Black');
+delete from zil.products where slug = 'photo-tee';
+select test.eq('the home page gets one product of each kind', (select count(*) = count(distinct x ->> 'type') from jsonb_array_elements(app.home_products()) x), true);
+select test.ok('a hand-kept product comes before one from the feed, with at most seven colours', (select x ->> 'slug' from jsonb_array_elements(app.home_products()) x where x ->> 'type' = 't-shirt') = 'gildan-heavy-cotton-t-shirt-g500'
+  and not exists (select 1 from jsonb_array_elements(app.home_products()) x where jsonb_array_length(x -> 'colours') > 7));

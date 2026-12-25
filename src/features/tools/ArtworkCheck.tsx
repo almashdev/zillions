@@ -17,7 +17,7 @@ export function ArtworkCheck() {
   };
   const r = file ? checkArtwork(file.name, file.w, file.h, width) : null;
   return (
-    <section aria-labelledby="art-check" className="border border-brand-grey-dark border-t-4 border-t-brand-red p-4 sm:p-6" data-testid="artwork-check">
+    <section aria-labelledby="art-check" className="border border-brand-grey-dark border-t-4 border-t-brand-red p-4 sm:p-6" data-testid="artwork-check" data-app-tool="artwork">
       <h2 id="art-check" className="text-2xl mb-1">Check your file</h2>
       <p className="font-body text-sm text-brand-black/70 mb-4">The file stays on your device. We read its size, nothing is sent.</p>
       <div className="grid grid-cols-1 sm:grid-cols-[minmax(0,1fr)_10rem] gap-4">

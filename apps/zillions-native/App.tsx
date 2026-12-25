@@ -27,6 +27,7 @@ import { getInvestorToken } from './src/portal-session';
 import { useCartItems } from './src/shop-session';
 import { loadStaff, useStaff } from './src/staff-session';
 import { staffMe, staffRoles } from './src/staff-state';
+import { useTour } from './src/tour';
 import { Cover, OfflineBar, Shell, TopBar } from './src/shell';
 import { SignInProblem } from './src/screens/SignIn';
 
@@ -48,7 +49,7 @@ function RoutePage({ address, back }: { address: string; back: () => void }) {
     <View style={{ flex: 1, backgroundColor: c.bg }}>
       <TopBar onBack={back} pieces={address.startsWith('/cart') ? 0 : pieces} />
       <OfflineBar />
-      <View style={{ flex: 1, paddingLeft: i.left, paddingRight: i.right, paddingBottom: i.bottom }}><ShownContext.Provider value={focused}><Routed address={address} /></ShownContext.Provider></View>
+      <View style={{ flex: 1, paddingLeft: i.left, paddingRight: i.right, paddingBottom: i.bottom }}><ShownContext.Provider value={focused}><ScreenGuard><Routed address={address} /></ScreenGuard></ShownContext.Provider></View>
     </View>
   );
 }
@@ -96,7 +97,7 @@ function Root() {
     setState((s) => (s === 'update' ? s : 'ready'));
   }, []);
   /** A link from an email, a text or an alert: a sign-in link is traded for the app's own token, everything else opens its screen. */
-  const open = useCallback(async (url: string | null) => {
+  const open = useCallback(async (url: string | null | undefined) => {
     if (!url) return;
     const t = linkToken(url);
     if (!t) { const p = sitePath(url.replace(/^zillions:\/\/\/?/, '/'), SITE); if (p && p !== '/') go(p); return; }
@@ -106,6 +107,7 @@ function Root() {
   }, [check, go]);
   const tryUnlock = useCallback(async () => { const ok = await unlock(); setLocked(!ok); if (ok) void loadStaff(); }, []);
 
+  useTour(state === 'ready', check, go, setAt);
   useEffect(() => onInvestor(setInvestor), []);
   useEffect(() => { getInvestorToken().then((t) => setInvestorIn(!!t)); }, []);
   useEffect(() => {

@@ -27,14 +27,14 @@ export function proxy(req: NextRequest) {
   }
   // customer account pages and the print shop portal need the customer session: no session cookie at all is a real
   // 307 to sign-in here (the account and shop layouts check the session itself, above their skeletons' boundaries)
-  if (/^\/(account|shop)(\/|$)/.test(pathname) && !/^\/account\/(login|verify)(\/|$)/.test(pathname) && !/^\/shop\/jobs\/[^/]+\/(file|qc)\//.test(pathname) && method === 'GET' && !req.cookies.has('zil_session') && !req.cookies.has('__Host-zil_session')) {
+  if (/^\/(account|shop)(\/|$)/.test(pathname) && !/^\/account\/(login|verify|almash)(\/|$)/.test(pathname) && !/^\/shop\/jobs\/[^/]+\/(file|qc)\//.test(pathname) && method === 'GET' && !req.cookies.has('zil_session') && !req.cookies.has('__Host-zil_session')) {
     const to = req.nextUrl.clone(); to.pathname = '/account/login'; to.search = `?next=${encodeURIComponent(pathname)}`;
     return NextResponse.redirect(to, 307);
   }
   const nonce = Buffer.from(crypto.randomUUID()).toString('base64');
   const dev = process.env.NODE_ENV === 'development';
-  // Airwallex's payment form (REQ-064: card, Apple Pay and Google Pay in Airwallex's own frames) loads only on the order pages
-  const awx = pathname.startsWith('/order/') ? ' https://*.airwallex.com https://pay.google.com' : '';
+  // Airwallex's payment form (REQ-064: card, Apple Pay and Google Pay in Airwallex's own frames) loads only on the pages that take a card
+  const awx = /^\/(order|pay)\//.test(pathname) ? ' https://*.airwallex.com https://pay.google.com' : '';
   const csp = [
     "default-src 'self'", `script-src 'self' 'nonce-${nonce}' 'strict-dynamic' https://challenges.cloudflare.com${awx}${awx && ' https://applepay.cdn-apple.com'}${dev ? " 'unsafe-eval'" : ''}`, "style-src 'self' 'unsafe-inline'",
     "img-src 'self' data: blob:", "font-src 'self' data:", `connect-src 'self'${awx}`, `frame-src https://challenges.cloudflare.com${awx}`, "object-src 'none'", "base-uri 'none'",
@@ -57,4 +57,4 @@ export function proxy(req: NextRequest) {
   return res;
 }
 
-export const config = { matcher: ['/((?!_next/static|_next/image|favicon.ico|.*\\.(?:png|jpg|jpeg|svg|webp|ico|woff2?)$).*)'] };
+export const config = { matcher: ['/((?!_next/static|_next/image|favicon.ico|live-map/|.*\\.(?:png|jpg|jpeg|svg|webp|ico|woff2?)$).*)'] };

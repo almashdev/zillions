@@ -1,6 +1,6 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { createCart, toLines, type CartItem } from './cart.ts';
+import { createCart, fromSite, toLines, type CartItem } from './cart.ts';
 
 const mem = (start: string | null = null) => { let v = start; return { get: async () => v, set: async (x: string) => { v = x; }, peek: () => v }; };
 const line = (over: Partial<CartItem> = {}) => ({ productId: 'p1', productName: 'Tee', productType: 'tshirts', image: null, color: 'Black', sizeBreakdown: { M: 12, L: 12 }, printMethod: 'screen_print' as const, locations: ['front'], specs: { print_size: 'large' as const }, speedTier: 'economy' as const, unit_cents: 1000, setup_cents: 5000, line_total_cents: 29000, ...over });
@@ -61,4 +61,12 @@ test('new sizes change the pieces and the shown price; no pieces changes nothing
   assert.deepEqual(cart.get()[0]!.sizeBreakdown, { S: 1, M: 2 });
   assert.equal(cart.get()[0]!.quantity, 3); assert.equal(cart.get()[0]!.line_total_cents, 3500);
   cart.setSizes(id, { S: 0 }); assert.equal(cart.get()[0]!.quantity, 3);
+});
+
+test('the files and the preview of each side travel with the line, from the site and back to it', () => {
+  const sides = [{ location: 'front', files: ['/files/a.png'], render: '/files/r1.png' }, { location: 'back', files: [], render: '/files/r2.png' }];
+  const cart = createCart(mem());
+  cart.add(fromSite({ productId: 'p1', productName: 'Tee', productType: 'tshirts', color: 'Navy', sizeBreakdown: { M: 12 }, printMethod: 'screen_print', locations: ['front', 'back'], specs: { print_size: 'large' }, speedTier: 'economy', quantity: 12, unitPrice: 10, setupFees: 0, lineTotal: 120, sides, colorHex: '#1B2A4A' }));
+  assert.equal(cart.get()[0]!.hex, '#1B2A4A');
+  assert.deepEqual(toLines(cart.get())[0]!.sides, sides);
 });

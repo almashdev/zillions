@@ -8,6 +8,7 @@ import { env } from './env';
 import { esign } from './proofs';
 import { currentCustomer, type Customer } from './session';
 import { serveStored } from './storage';
+import { lineFiles } from '@/lib/editor/sides';
 import type { AppFunction } from '@/lib/db/types';
 
 // The fulfilment chain on the server side (db/migrations/0031_fulfilment.sql): the print shop portal (members sign in
@@ -40,22 +41,35 @@ export interface ShopHome {
   payouts: Array<{ reference: string; amount_cents: number; status: string; eligible_at: string; sent_at: string | null }>;
 }
 
+/** The artwork of a job is the shop's only once the customer approved the proof: until then its files are taken out of the specs too. */
+const guarded = <T extends ShopJob>(j: T): T => { if (j.ready_to_print || !j.specs) return j; const specs = { ...j.specs }; delete specs.sides; return { ...j, specs }; };
+export async function shopHome(customerId: string): Promise<ShopHome | null> {
+  const h = await call<ShopHome | null>('shop_home', customerId);
+  return h && { ...h, jobs: h.jobs.map(guarded) };
+}
 /** The signed-in person and their shop, or nulls. */
 export async function currentShop(): Promise<{ me: Customer | null; home: ShopHome | null }> {
   const me = await currentCustomer();
   if (!me) return { me: null, home: null };
-  return { me, home: await call<ShopHome | null>('shop_home', me.id) };
+  return { me, home: await shopHome(me.id) };
 }
 
 export async function shopJob(customerId: string, jobId: string): Promise<ShopJob | null> {
   if (!/^[0-9a-f-]{36}$/.test(jobId)) return null;
-  return call<ShopJob | null>('shop_job', customerId, jobId);
+  const j = await call<ShopJob | null>('shop_job', customerId, jobId);
+  return j && guarded(j);
 }
 
 const EXT_TYPE: Record<string, string> = { png: 'image/png', jpg: 'image/jpeg', pdf: 'application/pdf' };
 /** A job's artwork, mockup or approved proof, for a member of the job's shop once the artwork is approved. */
 export async function shopJobFile(customerId: string, jobId: string, which: string): Promise<Response> {
-  if (!/^[0-9a-f-]{36}$/.test(jobId) || !['design', 'render', 'proof'].includes(which)) return new Response('Not found', { status: 404 });
+  if (!/^[0-9a-f-]{36}$/.test(jobId)) return new Response('Not found', { status: 404 });
+  if (!['design', 'render', 'proof'].includes(which)) {   // a file of one side: shop_job gives it only to the job's own shop, and only once it can print
+    const j = await shopJob(customerId, jobId), side = j?.ready_to_print ? lineFiles(j.specs, j.design_key, j.render_key).find((x) => x.which === which) : undefined;
+    if (!j || !side) return new Response('Not found', { status: 404 });
+    const type = side.key.split('.').pop() ?? '';
+    return serveStored({ storage_key: side.key, content_type: EXT_TYPE[type] ?? 'application/octet-stream', filename: `${which}-${j.number}.${type}` }, !which.endsWith('-render'));
+  }
   const f = await call<{ storage_key: string; content_type: string | null; filename: string } | null>('shop_job_file', customerId, jobId, which);
   if (!f) return new Response('Not found', { status: 404 });
   const ext = f.storage_key.split('.').pop() ?? '';
@@ -90,15 +104,12 @@ export async function purchaseOrderAct(token: string, action: 'confirm' | 'shipp
 const sha256Hex = (s: string) => createHash('sha256').update(s, 'utf8').digest('hex');
 
 // ---------------------------------------------------------------- payouts (kit payout queue, manual e-Transfer To dos)
-const payDb: PaymentsDb = { rpc: (fn, args) => callNamed(fn as AppFunction, (args ?? {}) as Record<string, Arg>) };
-let adapter: PaymentsAdapter | null = null;
+export const payDb: PaymentsDb = { rpc: (fn, args) => callNamed(fn as AppFunction, (args ?? {}) as Record<string, Arg>) };
+const gf = globalThis as unknown as { __zilFakePay?: PaymentsAdapter };   // one memory for every page and route
 /** Owner rule 2026-11-24: no payouts through a card processor. Production: none (each payout due
  *  becomes an Admin To do, sent by e-Transfer); the in-memory fake everywhere else (nothing leaves the server). */
 export function payments(): PaymentsAdapter | null {
-  if (adapter) return adapter;
-  if (env.isProduction) return null;
-  adapter = fakePayments();
-  return adapter;
+  return env.isProduction ? null : (gf.__zilFakePay ??= fakePayments());
 }
 
 /** The shop owner sets up the payout account (tests only: in production payouts go by e-Transfer, nothing to set up). */

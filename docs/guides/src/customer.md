@@ -17,6 +17,23 @@ sort: 10
 
 > Tip: A **Discount code** goes in at checkout before you press **Continue to payment**.
 
+## Order for a team {#team}
+> blurb: Everyone picks a size, and the person who pays says yes.
+
+1. Put the product in your cart. Under it press **Collect team sizes**. On a quote, the same list is beside each line.
+2. Copy the **Team link** and send it to your team. Each person types a name and picks a size. Only you see the names. You can set a **Last day to answer** and add a person yourself.
+3. When everyone has answered, press the button below the names: it puts the sizes in your cart or on your quote.
+4. Does someone else approve the cost? In your cart open **Save or share this cart**, add your name and email and make the link. They see the items at today's prices and approve the cart or ask for a change. We email you the answer. The link works for 90 days.
+
+> Tip: Keep the address of the size list page to yourself. Your team needs only the team link.
+
+## Pay by e-Transfer {#etransfer}
+> blurb: Where to send it and what to write.
+
+1. Your order page and your email show the address, the amount and the order number. Send the e-Transfer from your bank and write the order number in the message.
+2. Tell us on the order page that you sent it. We check the bank and email you a receipt when the whole amount is in.
+3. Your prices are kept on the order. Changed your mind? You can cancel the order on the same page while nothing is paid.
+
 ## Ask for a quote {#quote}
 > blurb: Bulk orders, embroidery and anything special.
 
@@ -39,7 +56,7 @@ sort: 10
 ## Your account and orders {#account}
 > blurb: Sign in with a link by email.
 
-1. Open Your account, type your **Email** and press **Sign in**. Open the link we email you.
+1. Open Your account, type your **Email** and press **Sign in**. Open the link we email you. When the page shows **Continue with your Almash account**, that button signs you in too: one login for every Almash brand. We match it by your verified email address and get nothing else.
 2. **Your orders** lists every order. Open one to see its status, its proofs and its tracking number once it ships.
 3. **Download your invoice (PDF)** on the order gives you an invoice with the tax, what you paid and, if anything is still owing, how to pay it. Your receipt email has the same link.
 

@@ -6,7 +6,7 @@ insert into app.payout (id, party_id, reference, amount_cents, eligible_at) valu
 select test.ok('the payout that is due gets its To do', app.payouts_manual_todos(500) >= 1);
 select test.eq('never twice', app.payouts_manual_todos(500), 0);
 reset role;
-select test.eq('the To do says what to send', (select title from app.todo where source = 'payout:00000000-0000-4000-8000-0000000000a1'), 'Pay out $123.45 CAD by e-Transfer for PO-1, then mark this done');
+select test.eq('the To do says what to send', (select title from app.todo where source = 'payout:00000000-0000-4000-8000-0000000000a1'), 'Pay out $123.45 CAD by e-Transfer for PO-1, then press Paid by e-Transfer on Payouts to banks');
 update app.todo set done_at = now() where source = 'payout:00000000-0000-4000-8000-0000000000a1';
 select test.eq('marking it done records the payout as sent by hand', (select status || ' ' || left(transfer_id, 7) from app.payout where reference = 'PO-1'), 'sent manual:');
 update app.todo set done_at = null where source = 'payout:00000000-0000-4000-8000-0000000000a1';
@@ -14,6 +14,6 @@ select test.eq('reopening it puts the payout back', (select status from app.payo
 update app.payout set eligible_at = now() - interval '1 minute' where reference = 'PO-2';
 select app.payouts_manual_todos(500);
 update app.payout set status = 'held' where reference = 'PO-2';
-select test.ok('a held payout closes its To do', (select done_at is not null from app.todo where source = 'payout:00000000-0000-4000-8000-0000000000a2'));
+select test.ok('a held payout closes its To do', (select done_at is not null from app.todo where source = 'payout_closed:00000000-0000-4000-8000-0000000000a2'));
 select test.eq('and stays unpaid', (select status from app.payout where reference = 'PO-2'), 'held');
 select test.ok('a browser role cannot run it', not has_function_privilege('anon', 'app.payouts_manual_todos(integer)', 'execute'));

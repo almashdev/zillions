@@ -10,7 +10,7 @@ import { CLAIM_KIND, CLAIM_STATUS } from '@/features/shop/claims';
 import { replyActs } from './replies';
 import type { DAct, DBlock, DField } from '@/features/mobile/desk';
 import type { Builder } from './kit';
-import { act, cad, closed, input, join, read, row, text, tone, when, whenEnd, words } from './kit';
+import { act, cad, closed, count, input, join, read, row, text, tone, when, whenEnd, words } from './kit';
 
 // Sales and Support pages: leads, quotes, customers, reviews, disputes, and the person's own pages (agreement, work chats,
 // notifications). Each cites the site page it follows.
@@ -62,7 +62,7 @@ export const lead: Builder = async ({ staff, path, segs }) => {
     const { talk, answers } = scriptsFor(replies.scripts, l.kind);
     blocks.push({ t: 'card', title: 'Call helper', blocks: [
       ...talk.slice(0, 1).flatMap((x): DBlock[] => [text(x.title), ...(x.body.steps ?? []).map((t, i) => text(`${i + 1}. ${t}`, true))]),
-      { t: 'buttons', acts: [act('lead_call_log', 'Save a call', { fields: { id: l.id }, done: 'Call saved.', inputs: [{ name: 'outcome', label: 'How it went', kind: 'select', required: true, value: '', options: [{ value: '', label: 'Choose' }, ...OUTCOMES.map(([value, label]) => ({ value, label }))] }, input('next_on', 'Follow up on (optional)', { kind: 'date' }), input('note', 'What was said', { kind: 'long', max: 1800 })] })] },
+      { t: 'buttons', acts: [act('lead_call_log', 'Log a call', { fields: { id: l.id }, done: 'Call saved.', inputs: [{ name: 'outcome', label: 'How it went', kind: 'select', required: true, value: '', options: [{ value: '', label: 'Choose' }, ...OUTCOMES.map(([value, label]) => ({ value, label }))] }, input('next_on', 'Follow up on (optional)', { kind: 'date' }), input('note', 'What was said', { kind: 'long', max: 1800 })] })] },
       ...(answers.length ? [{ t: 'kv' as const, rows: answers.map((x): [string, string] => [x.title, x.body.answer ?? '']) }] : [])] });
   }
   blocks.push({ t: 'card', title: 'Quotes', blocks: [
@@ -70,8 +70,10 @@ export const lead: Builder = async ({ staff, path, segs }) => {
     ...(mayQuote && !openQuote && l.email ? [{ t: 'links' as const, items: [{ label: 'Make a quote', path: `/staff/quotes/new?lead=${l.id}` }] }] : []),
     ...(mayQuote && !l.email ? [text('Add an email address to send a quote.', true)] : [])] });
   blocks.push({ t: 'thread', title: 'Text', lines: texts.map((t) => ({ who: `${t.signer}, ${t.status}`, text: t.body, at: when(t.created_at), mine: true })),
-    reply: l.phone ? act('text_send', 'Send text', { fields: { lead: l.id }, done: 'The text is on its way.', inputs: [input('body', 'Message (signed with your first name)', { kind: 'long', required: true, max: 480 })] }) : undefined });
-  if (l.phone) blocks.push(...replyActs(replies, 'lead', l.id, l.name)); else blocks.push(text('There is no mobile number on this record.', true));
+    reply: l.phone && open ? act('text_send', 'Send text', { fields: { lead: l.id }, done: 'The text is on its way.', inputs: [input('body', 'Message (signed with your first name)', { kind: 'long', required: true, max: 480 })] }) : undefined });
+  if (!l.phone) blocks.push(text('There is no mobile number on this record.', true));
+  else if (!open) blocks.push(text('This lead is closed, so no text can be sent about it. Set the status to contacted to open it again.', true));
+  else blocks.push(...replyActs(replies, 'lead', l.id, l.name));
   blocks.push({ t: 'card', title: 'Notes', blocks: [{ t: 'buttons', acts: [act('lead_note', 'Add note', { fields: { id: l.id }, done: 'Note added.', inputs: [input('note', 'Note', { kind: 'long', required: true, max: 2000 })] })] },
     { t: 'table', head: ['When', 'Note'], rows: (l.notes ?? []).map((n) => [`${when(n.at)}${n.by ? `, ${n.by}` : ''}`, n.note]) }] });
   return { path, title: l.name ?? 'Lead', kicker: `${KIND[l.kind] ?? l.kind}, ${l.status}`, live: ['leads'], up: '/staff/leads', blocks };
@@ -120,6 +122,8 @@ export const quote: Builder = async ({ staff, path, segs }) => {
   const q = /^[0-9a-f-]{36}$/.test(id) ? await read<StaffQuote>(staff, 'staff_read', 'quote', { id }) : null;
   if (!q) return null;
   const open = q.status === 'draft' || q.status === 'sent';
+  // Sales open only their own leads and the ones nobody has
+  const leadSeen = !!q.lead_id && (staff.role !== 'sales' || !!(await read<Lead>(staff, 'staff_read', 'lead', { id: q.lead_id })));
   const kv: Array<[string, string | null]> = [['Subtotal', cad(q.subtotal_cents)], ['Discount', q.discount_cents ? `-${cad(q.discount_cents)}` : null], ['Before shipping and tax', cad(q.subtotal_cents - q.discount_cents)],
     ['Made by', q.created_by_name], ['Made', when(q.created_at)], ['Sent', q.sent_at ? when(q.sent_at) : null], ['Opened by the customer', q.viewed_at ? when(q.viewed_at) : q.status === 'sent' ? 'Not yet' : null],
     ['Open until', q.expires_at ? when(q.expires_at) : null], ['Reminder sent', q.reminded_at ? when(q.reminded_at) : null], ['Closed', q.decided_at ? when(q.decided_at) : null], ['Reason', q.decline_reason],
@@ -128,10 +132,10 @@ export const quote: Builder = async ({ staff, path, segs }) => {
     ...(open ? [{ t: 'buttons' as const, acts: [act('quote_send', q.status === 'draft' ? 'Send to the customer' : 'Send the email again', { fields: { id: q.id }, quiet: q.status !== 'draft', done: q.status === 'draft' ? 'Sent. The customer has the link by email.' : 'Sent again.' })] }] : []),
     ...(q.status === 'draft' ? [{ t: 'card' as const, title: 'Change the draft', blocks: [{ t: 'form' as const, act: act('quote_save', 'Change the draft', { fields: { id: q.id }, done: 'Saved.', inputs: quoteInputs({ valid_days: q.valid_days, discount: q.discount_cents ? (q.discount_cents / 100).toFixed(2) : '', note: q.note, speed: q.speed_tier,
       lines: JSON.stringify(q.lines.map((l) => ({ description: l.description, print_method: l.print_method, quantity: String(l.quantity), unit: (l.unit_cents / 100).toFixed(2), setup: l.setup_cents ? (l.setup_cents / 100).toFixed(2) : '' }))) }) }) }] }]
-      : [{ t: 'card' as const, title: 'Lines', blocks: [{ t: 'table' as const, head: ['Item', 'Method', 'Pieces', 'Each', 'Setup', 'Total'], rows: q.lines.map((l) => [l.description, METHODS.find((m) => m.value === l.print_method)?.label ?? l.print_method, `${l.quantity} pieces`, `${cad(l.unit_cents)} each`, `setup ${cad(l.setup_cents)}`, cad(l.line_total_cents)]) }, ...(q.note ? [text(`Note to the customer: ${q.note}`, true)] : [])] }]),
+      : [{ t: 'card' as const, title: 'Lines', blocks: [{ t: 'table' as const, head: ['Item', 'Method', 'Pieces', 'Each', 'Setup', 'Total'], rows: q.lines.map((l) => [l.description, METHODS.find((m) => m.value === l.print_method)?.label ?? l.print_method, String(l.quantity), cad(l.unit_cents), cad(l.setup_cents), cad(l.line_total_cents)]) }, ...(q.note ? [text(`Note to the customer: ${q.note}`, true)] : [])] }]),
     { t: 'card', title: 'State', blocks: [{ t: 'kv', rows: kv.filter((r): r is [string, string] => r[1] !== null) }, ...(q.order_id ? [{ t: 'links' as const, items: [{ label: 'Open the order', path: `/staff/orders/${q.order_id}` }] }] : [])] },
     ...(open ? [{ t: 'card' as const, title: 'Withdraw', blocks: [{ t: 'buttons' as const, acts: [act('quote_withdraw', 'Withdraw the quote', { fields: { id: q.id }, quiet: true, confirm: 'Withdraw this quote? The customer can no longer approve it.', done: 'Withdrawn.', inputs: [input('reason', 'Reason (kept on the lead)', { max: 300 })] })] }] }] : []),
-    ...(q.lead_id ? [{ t: 'links' as const, items: [{ label: 'The lead', path: `/staff/leads/${q.lead_id}` }] }] : [])
+    ...(leadSeen ? [{ t: 'links' as const, items: [{ label: 'The lead', path: `/staff/leads/${q.lead_id}` }] }] : [])
   ];
   return { path, title: `Quote ${q.number}`, kicker: q.status, purpose: `${q.customer_name}, ${q.email}${q.phone ? `, ${q.phone}` : ''}`, live: ['quotes', 'orders'], up: '/staff/quotes', blocks };
 };
@@ -143,7 +147,7 @@ export const customers: Builder = async ({ staff, path, query }) => {
   return { path, title: 'Customers', purpose: `Everyone who ordered, signed in or was imported: ${r.total} in all, newest first.`, up: '/staff', blocks: [
     { t: 'search', label: 'Search by name, email or phone', path: '/staff/customers', param: 'q', value: q },
     { t: 'list', search: true, empty: q ? 'Nobody matches that search.' : 'No customers yet.', rows: r.rows.map((c) => row(c.id, c.name ?? c.email, {
-      detail: join(c.email, c.phone, `${c.orders} orders, ${cad(c.paid_cents)} paid`, c.last_order_at ? `last order ${when(c.last_order_at)}` : null, `since ${when(c.created_at)}`, c.notes), badge: c.imported ? { text: 'Imported', tone: 'accent' } : undefined, path: `/staff/customers/${c.id}` })) },
+      detail: join(c.email, c.phone, `${count(c.orders, 'order')}, ${cad(c.paid_cents)} paid`, c.last_order_at ? `last order ${when(c.last_order_at)}` : null, `since ${when(c.created_at)}`, c.notes), badge: c.imported ? { text: 'Imported', tone: 'accent' } : undefined, path: `/staff/customers/${c.id}` })) },
     ...(staff.role === 'admin' ? [{ t: 'card' as const, title: 'Import customers', blocks: [text('Columns: email (needed), name, phone, notes. At most 2,000 people a time. Importing does not add anyone to marketing.', true),
       { t: 'form' as const, act: act('customers_import', 'Import customers', { inputs: [input('file', 'CSV file', { kind: 'file', hint: 'csv' }), input('rows', 'Or paste the rows (the first row is the header)', { kind: 'long' })] }) }] }] : [])] };
 };
