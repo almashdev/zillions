@@ -67,7 +67,8 @@ Signed in? Checkout opens with your name, email and phone, and the address of yo
 1. When your proof is ready we email you. Open your order and press **Review and approve**.
 2. Look at the proof carefully: spelling, colours, size and placement.
 3. Press **Approve and sign** to approve that exact file. Your order goes into production and a signed copy is kept with your order.
-4. Something to change? Press **Ask for changes**, say what to change and press **Send the changes**. We send a new proof.
+4. Your order page says the day we need your answer by to keep your delivery date. We remind you before it.
+5. Something to change? Press **Ask for changes**, say what to change and press **Send the changes**. We send a new proof.
 
 ## Your account and orders {#account}
 > blurb: Sign in with a link by email.

@@ -39,7 +39,7 @@
     "id": "still-to-pay-dec25",
     "title": "Still to pay at the top of Your orders, an alarm for phone alerts that cannot go out",
     "date": "2026-12-25",
-    "summary": "Built 2026-12-25 (almash REQ-112, REQ-120). Schema marker 0151. Change record: docs/changes/2026-12-25-0151_learn_content.md.",
+    "summary": "Built 2026-12-25 (almash REQ-112, REQ-120). Schema marker 0153. Change record: docs/changes/2026-12-25-0151_learn_content.md.",
     "points": [
       "Customers, site and app: Still to pay lists each order that waits for payment, with its own Pay button, and the total when there are two or more.",
       "Admins: when Apple or Firebase refuses our keys, the minute job for phone alerts fails with the reason. Self-healing turns that into one alert and one To do, which close with the first alert that...",
@@ -193,6 +193,16 @@
       "Shared phone line: this site holds no phone key and no number of its own; it answers the hub's lookup by number.",
       "Discount game for lead capture, ported with the same rules.",
       "The existing site moved into the platform layout on Next.js 16, with its pages, designer, pricing engine, cart, bundles, method pages and print shop page kept."
+    ]
+  },
+  {
+    "id": "proof-watch-dec25",
+    "title": "A proof nobody approved is chased before it costs the delivery date",
+    "date": "2026-12-25",
+    "summary": "Built 2026-12-25. Change record: docs/changes/2026-12-25-0151_proof_watch.md.",
+    "points": [
+      "The customer is reminded with the day we need the answer by. Staff get a To do and an alert that comes back until somebody takes it.",
+      "Orders, By step and the order page show the day printing must start. The same in the app."
     ]
   },
   {

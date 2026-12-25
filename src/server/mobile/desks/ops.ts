@@ -21,7 +21,7 @@ interface Proof { id: string; version: number; status: string; note: string | nu
   signed_document_id: string | null; signed_at: string | null; signed_name: string | null; created_by_name: string | null; opened_at: string | null; link_status: string | null }
 type Detail = Order & { data_checks?: Issue[]; customer_id: string;
   customer_phone: string | null; next: string[]; events: Array<{ at: string; kind: string; to: string | null; note: string | null; by: string | null }>;
-  proofs: Proof[]; proof_required: boolean; documents: Array<{ id: string; kind: string; filename: string | null; created_at: string }>;
+  proofs: Proof[]; proof_required: boolean; print_by?: string | null; documents: Array<{ id: string; kind: string; filename: string | null; created_at: string }>;
   payments: Array<{ kind: string; amount_cents: number; method: string; at: string }>; etransfer_cents: number; etransfer_answer?: string | null; extra_payments: Array<{ ref: string; amount_cents: number; returned_cents: number; reason: string; at: string }>; refund_suggestion: { stage: string; pct: number; cents: number } | null; designs: Array<{ item_id: string; product_name: string; design_key: string | null; render_key: string | null }>;
 };
 const PROOF: Record<string, string> = { draft: 'Not sent', sent: 'Waiting for the customer', approved: 'Approved', changes: 'Changes asked', replaced: 'Replaced' };
@@ -47,7 +47,7 @@ export const order: Builder = async ({ staff, path, segs }) => {
       ...(o.notes ? [text(`Customer note: ${o.notes}`)] : []),
       ...(o.designs.length ? [{ t: 'links' as const, items: o.designs.flatMap((d) => lineFiles(o.items.find((x) => x.id === d.item_id)?.specs, d.design_key, d.render_key).map((f) => ({ label: `${d.product_name}: ${f.label.toLowerCase()}`, file: 'design', query: { key: f.key } }))) }] : [])] },
     { t: 'card', title: 'Proofs', blocks: [
-      ...(waitingProof ? [text('Production starts when the customer approves a proof.', true)] : []),
+      ...(waitingProof ? [text(`Production starts when the customer approves a proof.${o.print_by ? ` To keep the delivery date, printing must start by ${o.print_by}.` : ''}`, true)] : []),
       ...(o.proofs.length === 0 ? [text('No proof sent yet.', true)] : o.proofs.map((p): DBlock => ({ t: 'list', empty: '', rows: [row(p.id, `Proof ${p.version}: ${PROOF[p.status] ?? p.status}`, {
         detail: join(`Sent ${when(p.sent_at ?? p.created_at)}${p.created_by_name ? ` by ${p.created_by_name}` : ''}`, p.opened_at && p.status === 'sent' ? `opened ${when(p.opened_at)}` : null, p.signed_at ? `signed ${when(p.signed_at)} by ${p.signed_name}` : null, p.note, p.changes_note ? `Changes asked: ${p.changes_note}` : null), badge: { text: p.status, tone: tone(p.status) } })] }))),
       { t: 'links', items: o.proofs.flatMap((p) => [{ label: `Proof ${p.version} file`, file: 'order_document', query: { order_id: o.id, id: p.document_id } }, ...(p.signed_document_id ? [{ label: `Proof ${p.version} signed approval`, file: 'order_document', query: { order_id: o.id, id: p.signed_document_id } }] : [])]) },

@@ -22,7 +22,7 @@
       "title": "Into production",
       "scenes": [
         {
-          "caption": "A paid order goes into production when its proof is approved. Nothing is printed from an unapproved proof."
+          "caption": "A paid order goes into production when its proof is approved. Nothing is printed from an unapproved proof. Near the day printing must start, the customer is reminded and you get a To do and an alert that comes back until somebody presses Done."
         }
       ]
     },
