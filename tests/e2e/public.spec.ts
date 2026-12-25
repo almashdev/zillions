@@ -48,8 +48,8 @@ test('public pages may be kept at the edge, private ones never', async ({ reques
 
 test('search opens with the slash key and finds a page', async ({ page }) => {
   await page.goto('/');
-  await page.locator('body').press('/');
-  await expect(page.getByTestId('site-search-dialog')).toBeVisible();
+  // the key works once the page's script has started: press again until it has
+  await expect(async () => { await page.locator('body').press('/'); await expect(page.getByTestId('site-search-dialog')).toBeVisible({ timeout: 1000 }); }).toPass();
   await page.getByRole('combobox').fill('reviews');
   await expect(page.getByRole('dialog').getByText('Customer Reviews of Zillions Orders').first()).toBeVisible();
 });

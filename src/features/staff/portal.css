@@ -73,6 +73,14 @@
 .zil-head svg { width: 18px; height: 18px; flex: none; }
 .zil-head button { min-height: 2.75rem; display: inline-flex; align-items: center; justify-content: center; gap: 0.4rem; white-space: nowrap; }
 @media (max-width: 40rem) { .zil-head button { letter-spacing: 0.04em; padding-inline: 0.6rem; } }
+/* a field is never wider than its card, whatever the text size (no weight of its own, so a narrower field keeps its width) */
+:where(.zil-portal) :where(input, select, textarea, label) { max-width: 100%; }
+:where(.zil-portal) :where(fieldset, label) { min-width: 0; }
+.zil-portal .adm-b { white-space: normal; max-width: 100%; }
+/* words for screen readers inside a table that scrolls stay inside it */
+.zil-portal .overflow-x-auto { position: relative; }
+.zil-portal .lr-form, .zil-portal .lr-form label:not(.lr-check) { grid-template-columns: minmax(0, 1fr); }
+.zil-portal .lr-figs { grid-template-columns: repeat(auto-fit, minmax(min(10rem, 100%), 1fr)); }
 .zil-portal .lr-small + section { margin-top: 1rem; }
 .zil-head .aksr-btn__kbd { color: inherit; }
 .zil-head .aksr-btn { border-radius: 0; border-color: rgb(255 255 255 / 0.6); }

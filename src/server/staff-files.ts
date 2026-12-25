@@ -1,4 +1,5 @@
 import 'server-only';
+import { isoDay } from '@almash/kit/time';
 import { dbMessage } from './db';
 import { door, type Staff } from './session';
 import { files, ownFile, serveStored } from './storage';
@@ -136,7 +137,7 @@ const disputeKit: StaffFile = async (staff, q) => {
     if (lineText) flush();
   };
   put(`${kit.business.name}: card dispute kit`, bold, 16);
-  put(`Dispute ${kit.dispute.id}. Prepared ${new Date().toLocaleDateString('en-CA', { timeZone: 'America/Toronto' })} by ${staff.name}.`, font, 9, rgb(0.35, 0.35, 0.35));
+  put(`Dispute ${kit.dispute.id}. Prepared ${isoDay()} by ${staff.name}.`, font, 9, rgb(0.35, 0.35, 0.35));
   for (const s of disputeKitSections(kit)) { y -= 10; put(s.title, bold, 12); for (const l of s.lines) { put(l); y -= 2; } }
   const body = await doc.save();
   return new Response(new Uint8Array(body), { headers: { 'content-type': 'application/pdf', 'content-disposition': `attachment; filename="zillions-dispute-kit-${id}.pdf"`, 'cache-control': 'private, no-store', 'x-robots-tag': 'noindex' } });

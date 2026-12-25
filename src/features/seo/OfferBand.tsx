@@ -17,7 +17,7 @@ export function OfferBand() {
       <div className="grid gap-6 lg:grid-cols-3">
         {OFFER_GROUPS.map((g) => (
           <div key={g.title} className="min-w-0"><h3 className="font-subheading text-lg font-semibold mb-1">{g.title}</h3>
-            <ul className="grid grid-cols-2 gap-x-4 font-body">{g.links.map((l) => <li key={l.href} className="min-w-0"><a href={l.href} className="flex min-h-11 items-center underline underline-offset-2 hover:text-brand-red">{l.label}</a></li>)}</ul></div>
+            <ul className="grid grid-cols-[repeat(auto-fit,minmax(min(8rem,100%),1fr))] gap-x-4 font-body">{g.links.map((l) => <li key={l.href} className="min-w-0"><a href={l.href} className="flex min-h-11 items-center underline underline-offset-2 hover:text-brand-red">{l.label}</a></li>)}</ul></div>
         ))}
       </div>
     </section>

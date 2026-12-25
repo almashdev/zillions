@@ -15,5 +15,7 @@ Built 2026-12-25. Schema marker `0121` (the print shop guide only). Change recor
 - /admin opens Today. It was a missing page.
 - Phone app: Android alerts name one channel for Expo and Firebase, so the release build passes. The preview draws large tab names as the app does.
 - The device walk (apps-sim) finds adb, and each platform has its own queue.
+- Very large text and 320 px phones: no staff page slides sideways any more. The offer list at the end of a page goes to one column when its words need it.
+- Kit 0.66.1: a stricter check of the return address at staff sign-in, pages that run on phones from 2020 on, readable grey words in chat and search.
 
 What's new: none, staff do nothing differently. The print shop guide says where the menu is.

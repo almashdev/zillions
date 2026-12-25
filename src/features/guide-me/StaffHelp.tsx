@@ -11,7 +11,7 @@ const BASES = [""];
 const BTN = "font-subheading text-xs uppercase tracking-widest border border-white/60 px-3 py-2 hover:border-brand-red hover:text-brand-red transition-colors duration-200";
 export function StaffHelp({ role }: { role: string }) {
   return (
-    <span className="flex items-center gap-2">
+    <span className="flex flex-wrap items-center gap-2">
       <GuideMe flows={FLOWS} portal="staff" admin={role === "admin"} functions={[role]} bases={BASES} buttonClass={BTN} quietClass={BTN} />
       <BugReportButton portal="staff" mineHref="/staff/bug-reports" buttonClass={BTN} primaryClass="h-11 px-4 bg-brand-red text-white font-subheading font-semibold uppercase tracking-widest text-xs" />
     </span>
