@@ -1,6 +1,6 @@
 # Many photos at once, sent in the background
 
-Built 2026-12-25 (almash REQ-112). Schema marker `0141`. Change records: `docs/changes/2026-12-25-0140_uploads.md`, `docs/changes/2026-12-25-0141_learn_content.md`.
+Built 2026-12-25 (almash REQ-112). Schema marker `0143`. Change records: `docs/changes/2026-12-25-0142_uploads.md`, `docs/changes/2026-12-25-0143_learn_content.md`.
 
 - Problem report (website and app): up to 6 photos from one pick. The report goes when they have arrived, also when the customer has left the page.
 - Print shop quality check (website and app): **Add the missing photos** takes them all from one pick, in the order of the list. A step marked before the photos are here is saved when they arrive; the server still refuses a step without its photos.

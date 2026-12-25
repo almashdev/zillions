@@ -7,6 +7,7 @@ import { cad } from "@/features/orders/OrderSummary";
 import { ActionForm } from "@/features/investors/ActionForm";
 import { investorSaveAction } from "@/server/investor-actions";
 import { dueOn, STATUS, type Investment, type InvestorSettings } from "@/server/investors";
+import { longMonth } from "@/lib/clock";
 
 export const metadata = { title: "Investors" };
 export const dynamic = "force-dynamic";
@@ -32,7 +33,7 @@ export default async function Investors() {
       </ActionForm></Card>}
       {d.due.length > 0 && <Card title={`Returns to pay (${d.due.length})`} tone="next">
         <ul className="font-body text-sm flex flex-col gap-3" data-testid="returns-due">{d.due.map((r) => <li key={r.investment_id + r.month} className="flex flex-wrap items-end gap-3">
-          <span><Link className="underline" href={`/staff/investors/${r.investor_id}`}>{r.investor}</Link>, {r.number}, {r.month.slice(0, 7)}: {cad(r.return_cents)} {dueOn(r.payment_date)}</span>
+          <span><Link className="underline" href={`/staff/investors/${r.investor_id}`}>{r.investor}</Link>, {r.number}, {longMonth(r.month)}: {cad(r.return_cents)} {dueOn(r.payment_date)}</span>
           <Act action="investor_return_pay" label="Record the payment" fields={{ investment_id: r.investment_id, month: r.month }} done="Recorded. The investor is emailed.">
             <label className="font-body text-sm">Transfer reference<br /><input name="reference" required minLength={3} maxLength={120} className={input} /></label></Act></li>)}</ul></Card>}
       <Card title="Register">

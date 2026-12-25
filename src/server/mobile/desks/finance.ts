@@ -7,8 +7,9 @@ import { dueOn, STATUS, type Investment, type InvestorSettings, type ModelData }
 import { setting } from '../../settings';
 import type { DBlock, DField } from '@/features/mobile/desk';
 import type { Builder } from './kit';
-import { act, cad, closed, count, input, join, monthLabel, read, row, text, tone, when, words } from './kit';
+import { act, cad, closed, count, input, join, read, row, text, tone, when, words } from './kit';
 import { dataCheckCard, type Issue } from './queues';
+import { longDay, longMonth } from '@/lib/clock';
 
 // Money, accounting, investors, partners and print shops. Each follows its site page (src/app/staff/<name>/page.tsx).
 const UUID = /^[0-9a-f-]{36}$/;
@@ -36,7 +37,7 @@ export const money: Builder = async ({ staff, path, query }) => {
   const r = d.reconcile;
   const bad = r.order_mismatches.length || r.unlinked_payments || r.failed_payouts;
   const blocks: DBlock[] = [
-    { t: 'card', title: `${monthLabel(month)}: ${STATE[d.status]}`, blocks: [
+    { t: 'card', title: `${longMonth(month)}: ${STATE[d.status]}`, blocks: [
       { t: 'table', head: ['Account', 'Line', 'Items', 'In', 'Out'], rows: d.statement.lines.map((l) => [l.gl, l.label, String(l.count), l.side === 'in' ? cad(l.cents) : l.side === 'tax' ? `(${cad(l.cents)})` : '', l.side === 'out' ? cad(l.cents) : '']) },
       text(`In ${cad(d.statement.in_cents)}, out ${cad(d.statement.out_cents)}, net ${cad(d.statement.in_cents - d.statement.out_cents)}. The money in includes ${cad(d.statement.tax_cents)} of sales tax owed to the tax offices. This is cash for the month, not profit.`, true),
       { t: 'links', items: [{ label: 'Statement CSV', file: 'money_export', query: { month } }, { label: 'Expenses CSV', file: 'money_export', query: { month, what: 'expenses' } }, { label: 'Statement PDF', file: 'money_pdf', query: { month } },
@@ -68,7 +69,7 @@ export const money: Builder = async ({ staff, path, query }) => {
   ];
   return { path, title: 'Money', kicker: 'Finance', purpose: 'Money in and out by ledger account for a month, the checks that tie each order to its payments, and the expenses behind it.', live: ['money', 'orders'], up: '/staff',
     chips: [{ label: 'Month before', path: `/staff/money?month=${monthOf(new Date(new Date(`${month}T12:00:00`).setMonth(new Date(`${month}T12:00:00`).getMonth() - 1)))}` }, { label: 'This month', path: '/staff/money' },
-      ...d.months.slice(0, 12).map((m) => ({ label: `${m.month.slice(0, 7)} (${m.status})`, path: `/staff/money?month=${m.month}`, on: m.month === month }))], blocks };
+      ...d.months.slice(0, 12).map((m) => ({ label: `${longMonth(m.month)} (${m.status})`, path: `/staff/money?month=${m.month}`, on: m.month === month }))], blocks };
 };
 
 // ---- company model
@@ -83,12 +84,12 @@ export const model: Builder = async ({ staff, path }) => {
     ['Operating costs', (y) => usd(y.opex)], ['EBITDA', (y) => usd(y.ebitda)], ['Investor returns', (y) => usd(y.investorReturns)], ['Net income', (y) => usd(y.netIncome)], ['Closing cash', (y) => usd(y.closingCash)]];
   const shown = m.months.slice(0, 24);
   const blocks: DBlock[] = [
-    text(`Starting from ${m.base.month ? m.base.month.slice(0, 7) : 'estimates (no complete month yet)'}: ${usd(m.base.orders)} orders a month, CA$${usd(m.base.orderValue)} an order, blanks and print shops ${(m.base.productionPct * 100).toFixed(1)}% of sales. Break-even month: ${m.breakEven ? m.breakEven.slice(0, 7) : 'not within five years'}.`),
+    text(`Starting from ${m.base.month ? longMonth(m.base.month) : 'estimates (no complete month yet)'}: ${usd(m.base.orders)} orders a month, CA$${usd(m.base.orderValue)} an order, blanks and print shops ${(m.base.productionPct * 100).toFixed(1)}% of sales. Break-even month: ${m.breakEven ? longMonth(m.breakEven) : 'not within five years'}.`),
     ...m.warnings.map((w) => text(w, false, 'warn')),
     { t: 'links', items: [{ label: 'Download the model (Excel)', file: 'model_excel' }, { label: 'Money', path: '/staff/money' }] },
     { t: 'card', title: 'Pro forma by model year (CA$)', blocks: [{ t: 'table', head: ['Line', ...m.years.map((y) => `Year ${y.year}${y.actualMonths ? ` (${y.actualMonths} actual)` : ''}`)], rows: years.map(([l, f]) => [l, ...m.years.map(f)]) }] },
     { t: 'card', title: `Month by month, the first ${shown.length} months (CA$)`, blocks: [{ t: 'table', head: ['Month', 'Figures', 'Orders', 'Sales', 'Gross profit', ...OPEX_LINES.map((l) => l.label), 'EBITDA', 'Investor returns', 'Cash at the end'],
-      rows: shown.map((x) => [x.month.slice(0, 7), x.kind === 'F' ? 'Forecast' : 'Actual', usd(x.orders), usd(x.sales), usd(x.grossProfit), ...OPEX_LINES.map((l) => `${usd(x.opex[l.key])}${x.opexEstimated.includes(l.key) ? '*' : ''}`), usd(x.ebitda), usd(x.investorReturns), usd(x.closingCash)]) }, text('* No expense recorded that month: the assumption is shown.', true)] },
+      rows: shown.map((x) => [longMonth(x.month), x.kind === 'F' ? 'Forecast' : 'Actual', usd(x.orders), usd(x.sales), usd(x.grossProfit), ...OPEX_LINES.map((l) => `${usd(x.opex[l.key])}${x.opexEstimated.includes(l.key) ? '*' : ''}`), usd(x.ebitda), usd(x.investorReturns), usd(x.closingCash)]) }, text('* No expense recorded that month: the assumption is shown.', true)] },
     staff.role === 'admin'
       ? { t: 'card', title: 'Assumptions', blocks: [{ t: 'form', act: act('model_form', 'Save the assumptions', { done: 'Saved. The sheets use the new assumptions.', inputs: [
         ...INPUT_FIELDS.map((f) => input(f.key, `${f.label}${f.hint ? ` (${f.hint})` : ''}`, { value: val(inputs[f.key as keyof typeof inputs]) })),
@@ -113,7 +114,7 @@ export const accounting: Builder = async ({ staff, path, query }) => {
   const qs = (k: string) => new URLSearchParams({ view: k, from: String(d.from ?? ''), to: String(d.to ?? '') }).toString();
   const fq: Record<string, string> = { view, from: String(d.from ?? ''), to: String(d.to ?? ''), ...('account' in q && q.account ? { account: q.account } : {}) };
   const blocks: DBlock[] = [
-    { t: 'card', title: 'Period', blocks: [{ t: 'form', act: act('go_search', 'Show', { go: true, fields: { path: '/staff/accounting', view }, inputs: [
+    { t: 'card', title: 'Period', blocks: [text(asOf ? `As of ${longDay(String(d.to ?? ''))}` : `${longDay(String(d.from ?? ''))} to ${longDay(String(d.to ?? ''))}`), { t: 'form', act: act('go_search', 'Show', { go: true, fields: { path: '/staff/accounting', view }, inputs: [
       ...(asOf ? [] : [input('from', 'From', { kind: 'date', value: String(d.from ?? '') })]), input('to', asOf ? 'As of' : 'To', { kind: 'date', value: String(d.to ?? '') }),
       ...(view === 'gl' ? [input('account', 'Account (blank: all)', { value: query.get('account') ?? '', max: 4 })] : [])] }) },
     { t: 'links', items: [{ label: 'Download CSV', file: 'accounting_export', query: { ...fq, format: 'csv' } }, { label: 'Download PDF', file: 'accounting_export', query: { ...fq, format: 'pdf' } }] }] }
@@ -130,8 +131,8 @@ export const accounting: Builder = async ({ staff, path, query }) => {
       { t: 'card', title: 'Reverse a manual entry', blocks: [{ t: 'form', act: act('ledger_entry', 'Reverse it', { money: true, fields: { action: 'reverse' }, done: 'Reversed with a new entry.', inputs: [input('id', 'Entry number', { kind: 'number', required: true })] }) }] },
       { t: 'card', title: 'Close a month', blocks: [text('A closed month takes no manual entries; anything Zillions posts for it lands on the first open day after. Close a month once the bank and card provider statements match.', true),
         { t: 'form', act: act('ledger_period', 'Close the month', { money: true, done: 'Closed.', inputs: [input('month', 'Month (any day in it)', { kind: 'date', required: true })] }) },
-        text(periods.length === 0 ? 'No month is closed yet.' : `Closed: ${periods.map((p) => `${p.month.slice(0, 7)}${p.by ? ` by ${p.by}` : ''}`).join(', ')}.`, true),
-        ...(staff.role === 'admin' && periods.length ? [{ t: 'form' as const, act: act('ledger_period', 'Reopen', { money: true, fields: { action: 'reopen' }, done: 'Reopened.', inputs: [input('month', 'Month', { kind: 'select', value: periods[0]!.month, options: periods.map((p) => ({ value: p.month, label: p.month.slice(0, 7) })) })] }) }] : [])] });
+        text(periods.length === 0 ? 'No month is closed yet.' : `Closed: ${periods.map((p) => `${longMonth(p.month)}${p.by ? ` by ${p.by}` : ''}`).join(', ')}.`, true),
+        ...(staff.role === 'admin' && periods.length ? [{ t: 'form' as const, act: act('ledger_period', 'Reopen', { money: true, fields: { action: 'reopen' }, done: 'Reopened.', inputs: [input('month', 'Month', { kind: 'select', value: periods[0]!.month, options: periods.map((p) => ({ value: p.month, label: longMonth(p.month) })) })] }) }] : [])] });
   }
   return { path, title: 'Accounting', kicker: 'Finance', purpose: "Zillions keeps its own books. Every money event is posted as a balanced entry within minutes, once. Amounts are in CAD.", live: ['money', 'orders'], up: '/staff',
     chips: [...Object.entries(VIEWS).map(([k, label]) => ({ label, path: `/staff/accounting?${qs(k)}`, on: k === view })), { label: 'Money', path: '/staff/money' }], blocks };
@@ -148,7 +149,7 @@ export const investors: Builder = async ({ staff, path }) => {
   const blocks: DBlock[] = [];
   if (!d.on) blocks.push({ t: 'card', title: 'Investors are off', tone: 'next', blocks: [text('Zillions takes no investors yet. An Admin turns this on in Settings, investors, enabled true.')] });
   if (d.on && staff.role === 'admin') blocks.push({ t: 'card', title: 'Add an investor', blocks: [{ t: 'form', act: act('investor_form', 'Add the investor', { done: 'Added.', inputs: [input('name', 'Full name', { required: true, max: 120 }), input('email', 'Email', { kind: 'email', required: true }), input('phone', 'Phone (optional)', { max: 30 })] }) }] });
-  if (d.due.length) blocks.push({ t: 'card', title: `Returns to pay (${d.due.length})`, tone: 'next', blocks: [{ t: 'list', empty: '', rows: d.due.map((r) => row(r.investment_id + r.month, `${r.investor}, ${r.number}`, { detail: `${r.month.slice(0, 7)}, ${dueOn(r.payment_date)}`, trailing: cad(r.return_cents), path: `/staff/investors/${r.investor_id}`,
+  if (d.due.length) blocks.push({ t: 'card', title: `Returns to pay (${d.due.length})`, tone: 'next', blocks: [{ t: 'list', empty: '', rows: d.due.map((r) => row(r.investment_id + r.month, `${r.investor}, ${r.number}`, { detail: `${longMonth(r.month)}, ${dueOn(r.payment_date)}`, trailing: cad(r.return_cents), path: `/staff/investors/${r.investor_id}`,
     acts: [act('investor_return_pay', 'Record the payment', { fields: { investment_id: r.investment_id, month: r.month }, money: true, done: 'Recorded. The investor is emailed.', inputs: [input('reference', 'Transfer reference', { required: true, max: 120 })] })] })) }] });
   blocks.push({ t: 'list', title: 'Register', search: true, empty: 'No investors yet.', rows: d.investors.map((v) => row(v.id, v.name, { path: `/staff/investors/${v.id}`, detail: v.investments.map((i) => `${i.number} ${STATUS[i.status] ?? i.status}`).join(', ') || 'No investments',
     trailing: `${cad(v.investments.filter((i) => i.status === 'active').reduce((t, i) => t + i.invested_now_cents, 0))}, owing ${cad(v.investments.reduce((t, i) => t + i.owing_cents, 0))}`, badge: v.status !== 'active' ? { text: 'closed', tone: 'warn' } : undefined })) });
@@ -172,7 +173,7 @@ export const investor: Builder = async ({ staff, path, segs }) => {
       ...(i.status === 'signed' ? [act('investment_received', 'Record the money received', { fields: { id: i.id }, money: true, done: 'Recorded. The lockup runs from that day.', inputs: [input('received_on', 'Day it arrived', { kind: 'date', required: true }), input('reference', 'Transfer reference', { required: true, max: 120 })] })] : []),
       ...(admin && (i.status === 'draft' || i.status === 'sent') ? [act('investment_close', 'Void', { fields: { id: i.id }, money: true, quiet: true, confirm: 'Void this investment?', done: 'Voided.' })] : []),
       ...(admin && i.status === 'active' ? [act('investment_close', 'End the investment', { fields: { id: i.id }, money: true, quiet: true, done: 'Ended. Returns stop after that day.', inputs: [input('ended_on', 'Last day', { kind: 'date', required: true })] })] : [])] },
-    ...(i.returns.length ? [{ t: 'table' as const, head: ['Month', 'At start', 'Return', 'How'], rows: i.returns.map((r) => [`${r.month.slice(0, 7)}${r.days < r.days_in_month ? ` (${count(r.days, 'day')})` : ''}`, cad(r.opening_cents), cad(r.return_cents), r.mode === 'reinvest' ? 'Reinvested' : r.paid_at ? 'Paid' : dueOn(r.payment_date, 'Due')]) }] : [])] }));
+    ...(i.returns.length ? [{ t: 'table' as const, head: ['Month', 'At start', 'Return', 'How'], rows: i.returns.map((r) => [`${longMonth(r.month)}${r.days < r.days_in_month ? ` (${count(r.days, 'day')})` : ''}`, cad(r.opening_cents), cad(r.return_cents), r.mode === 'reinvest' ? 'Reinvested' : r.paid_at ? 'Paid' : dueOn(r.payment_date, 'Due')]) }] : [])] }));
   blocks.push({ t: 'card', title: 'Details', blocks: [{ t: 'kv', rows: [['Email', v.email], ['Phone', v.phone ?? ''], ['Status', v.status], ['On the register since', v.created_at.slice(0, 10)]] },
     ...(admin ? [{ t: 'form' as const, act: act('investor_form', 'Save', { fields: { id: v.id }, done: 'Saved.', inputs: [input('phone', 'Phone', { value: v.phone ?? '', max: 30 }), input('status', 'Status', { kind: 'select', value: v.status, options: [{ value: 'active', label: 'Active' }, { value: 'closed', label: 'Closed' }] }), input('new_key', 'Send a new private page link', { kind: 'check' })] }) }] : [])] });
   if (admin && v.status === 'active') blocks.push({ t: 'card', title: 'Add an investment', blocks: [{ t: 'form', act: act('investment_add', 'Add the draft', { fields: { investor_id: v.id }, money: true, done: 'Added as a draft. Send the agreement next.', inputs: [
@@ -279,7 +280,7 @@ export const printShop: Builder = async ({ staff, path, segs }) => {
     { t: 'card', title: 'Profile and rates', blocks: admin ? [{ t: 'form', act: act('print_shop_form', 'Save', { fields: { id: s.id, members: '' }, done: 'Saved.', inputs: shopInputs(s) }) }]
       : [{ t: 'kv', rows: [['Methods', (s.capabilities ?? []).map((c) => METHOD[c] ?? c).join(', ')], ['Rates', (s.rates ?? []).map((r) => `${METHOD[r.method] ?? r.method} ${cad(r.unit_cents)}`).join(', ')], ['Capacity', `${s.capacity_per_day} pieces a day`], ['Area', (s.service_provinces ?? []).join(', ') || 'All Canada']] }] }
   ];
-  if (moneyRole) blocks.push({ t: 'card', title: 'Statements', blocks: [{ t: 'list', empty: "None yet. Each month's statement is made on the 2nd of the next month.", rows: statements.map((x) => row(x.id, x.period_start.slice(0, 7), { path: `/staff/print-shops/${s.id}/statements/${x.id}`, detail: `Earned ${cad(x.earned_cents)}, charges ${cad(x.charges_cents)}, paid ${cad(x.paid_cents)}` })) },
+  if (moneyRole) blocks.push({ t: 'card', title: 'Statements', blocks: [{ t: 'list', empty: "None yet. Each month's statement is made on the 2nd of the next month.", rows: statements.map((x) => row(x.id, longMonth(x.period_start), { path: `/staff/print-shops/${s.id}/statements/${x.id}`, detail: `Earned ${cad(x.earned_cents)}, charges ${cad(x.charges_cents)}, paid ${cad(x.paid_cents)}` })) },
     { t: 'buttons', acts: [act('shop_statement_make', "Make this month's statement so far", { fields: { shop_id: s.id, month: new Date().toISOString().slice(0, 10) }, money: true, quiet: true, done: 'Made. It is in the list.' })] }] });
   if (refs) blocks.push({ t: 'card', title: 'Referrals', blocks: [text(`${refs.referred_by ? `Referred by ${refs.referred_by.name}. ` : ''}${refs.link ? `Their link: ${refs.link}` : 'They have no link yet.'}`), { t: 'list', empty: 'No shops have joined through their link yet.', rows: refs.rows.map((r) => row(r.id, r.shop, { path: `/staff/print-shops/${r.shop_id}`,
     detail: `${r.jobs_shipped} of ${r.after_jobs} jobs shipped${r.reference ? `, reference ${r.reference}` : ''}`, trailing: cad(r.amount_cents), badge: { text: REWARD_STATUS[r.status] ?? r.status, tone: tone(r.status) },
@@ -296,7 +297,7 @@ export const shopStatement: Builder = async ({ staff, path, segs }) => {
   const [shop, sid] = segs;
   const s = UUID.test(sid ?? '') ? await read<Statement>(staff, 'staff_read', 'shop_statement', { id: sid }) : null;
   if (!s) return null;
-  return { path, title: `Statement, ${monthLabel(s.period_start)}`, kicker: s.shop_name, purpose: `${s.shop_address ? `${s.shop_address}. ` : ''}From ${s.period_start} to ${s.period_end}.`, up: `/staff/print-shops/${shop}`, blocks: [
+  return { path, title: `Statement, ${longMonth(s.period_start)}`, kicker: s.shop_name, purpose: `${s.shop_address ? `${s.shop_address}. ` : ''}From ${longDay(s.period_start)} to ${longDay(s.period_end)}.`, up: `/staff/print-shops/${shop}`, blocks: [
     { t: 'tiles', items: [{ k: 'Earned', v: cad(s.earned_cents) }, { k: 'Charges', v: cad(s.charges_cents) }, { k: 'Paid in the month', v: cad(s.paid_cents) }, { k: 'Still to be paid', v: cad(s.pending_cents) }] },
     { t: 'card', title: 'Jobs shipped', blocks: [{ t: 'table', head: ['Job', 'Shipped', 'Item', 'Pieces', 'Earned'], rows: s.jobs.map((j) => [j.number, j.shipped_on, `${j.item}${j.reprint ? ' (reprint)' : ''}`, String(j.pieces), cad(j.earned_cents)]) }] },
     { t: 'card', title: 'Charges', blocks: [s.charges.length ? { t: 'table', head: ['Date', 'Reason', 'Amount'], rows: s.charges.map((c) => [c.on, c.reason, cad(c.amount_cents)]) } : text('None.', true)] },

@@ -14,6 +14,15 @@
     ]
   },
   {
+    "id": "support-every-question-dec25",
+    "title": "Support answers every part of a message",
+    "date": "2026-12-25",
+    "summary": "Built 2026-12-25. Schema marker 0141. Change record: docs/changes/2026-12-25-0141_support_every_question.md.",
+    "points": [
+      "The Support agent answers each question in a message that it can, then says which part a person on the team takes."
+    ]
+  },
+  {
     "id": "staff-looks-dec25",
     "title": "The staff and print shop portals, page by page",
     "date": "2026-12-25",
@@ -258,6 +267,15 @@
     ]
   },
   {
+    "id": "chat-asks-person-dec25",
+    "title": "A visitor who asks for a person is always picked up",
+    "date": "2026-12-25",
+    "summary": "Built 2026-12-25. Schema marker 0140. Change record: docs/changes/2026-12-25-0140_chat_asks_person.md.",
+    "points": [
+      "A visitor who got an automatic answer and then taps \"Talk to a person\" waits again. A person has ten minutes, then the Support agent answers and a To do is opened."
+    ]
+  },
+  {
     "id": "bundle-prices-dec25",
     "title": "Bundle prices, 2XL and larger, and e-Transfers accepted by hand",
     "date": "2026-12-25",
@@ -275,7 +293,7 @@
     "id": "background-uploads-dec25",
     "title": "Many photos at once, sent in the background",
     "date": "2026-12-25",
-    "summary": "Built 2026-12-25 (almash REQ-112). Schema marker 0141. Change records: docs/changes/2026-12-25-0140_uploads.md, docs/changes/2026-12-25-0141_learn_content.md.",
+    "summary": "Built 2026-12-25 (almash REQ-112). Schema marker 0143. Change records: docs/changes/2026-12-25-0142_uploads.md, docs/changes/2026-12-25-0143_learn_content.md.",
     "points": [
       "Problem report (website and app): up to 6 photos from one pick. The report goes when they have arrived, also when the customer has left the page.",
       "Print shop quality check (website and app): Add the missing photos takes them all from one pick, in the order of the list. A step marked before the photos are here is saved when they arrive; the...",
@@ -323,6 +341,20 @@
       "A Lock Screen card goes away when the sign-in ends on another device or runs out.",
       "The app opens at once when it comes to the front while it starts.",
       "The check of every page (scripts/preview/look.mjs) now finds a word that breaks in the middle, and the preview gives the app the phone's text size."
+    ]
+  },
+  {
+    "id": "app-iphone-dec25",
+    "title": "The phone app on a real iPhone",
+    "date": "2026-12-25",
+    "summary": "Built 2026-12-25. Schema marker 0140. No migration.",
+    "points": [
+      "210 pictures of the app on an iPhone (light, dark and large words) were looked at, page by page.",
+      "Investors see each document once, without a box inside a box, and the news of each release in one list.",
+      "Months and dates read as words everywhere for staff, print shops and investors: December 2026, not 2026-12.",
+      "Accounting in the app names the dates on show above the button that changes them.",
+      "A print shop that opens the app from an alert lands on its Jobs tab with the tabs below, also right after signing in.",
+      "\"T-shirt\" stays on one line in the app."
     ]
   }
 ]

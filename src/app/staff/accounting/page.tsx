@@ -5,6 +5,7 @@ import { Live } from "@/features/staff/Live";
 import { Card, PageHead } from "@/features/staff/kit";
 import { needStaff, read } from "@/features/staff/need";
 import { VIEWS, ledgerQuery, ledgerTables } from "@/features/money/ledger";
+import { longMonth } from "@/lib/clock";
 
 export const metadata = { title: "Accounting" };
 export const dynamic = "force-dynamic";
@@ -80,9 +81,9 @@ export default async function Accounting({ searchParams }: { searchParams: Promi
             <Act action="ledger_period" label="Close the month" tone="plain" done="Closed.">
               <label className="font-body text-sm">Month (any day in it)<br /><input type="date" name="month" required className={input} /></label>
             </Act>
-            <p className="font-body text-sm mt-3">{periods.length === 0 ? "No month is closed yet." : `Closed: ${periods.map((p) => `${p.month.slice(0, 7)}${p.by ? ` by ${p.by}` : ""}`).join(", ")}.`}</p>
+            <p className="font-body text-sm mt-3">{periods.length === 0 ? "No month is closed yet." : `Closed: ${periods.map((p) => `${longMonth(p.month)}${p.by ? ` by ${p.by}` : ""}`).join(", ")}.`}</p>
             {staff.role === "admin" && periods.length > 0 && <div className="mt-3"><Act action="ledger_period" label="Reopen" tone="plain" fields={{ action: "reopen" }} done="Reopened.">
-              <label className="font-body text-sm">Month<br /><select name="month" className={input}>{periods.map((p) => <option key={p.month} value={p.month}>{p.month.slice(0, 7)}</option>)}</select></label>
+              <label className="font-body text-sm">Month<br /><select name="month" className={input}>{periods.map((p) => <option key={p.month} value={p.month}>{longMonth(p.month)}</option>)}</select></label>
             </Act></div>}
           </Card>
         </>}

@@ -9,6 +9,7 @@ import { JOB_STATUS, METHOD, PAYOUT_STATUS, REWARD_STATUS, SHOP_STATUS, type Ref
 import { ShopForm, type ShopFormValues } from "@/features/shop/ShopForm";
 import { printShopSave } from "@/server/fulfilment-actions";
 import { StaffDataChecks } from "@/features/staff/DataChecks";
+import { longMonth } from "@/lib/clock";
 
 export const metadata = { title: "Print shop" };
 type Shop = ShopFormValues & { id: string; name: string; status: string; email: string; slug: string; open_pieces: number; jobs_done: number; agreement_signed_at: string | null; notes: string | null; created_at: string; data_checks: unknown;
@@ -41,7 +42,7 @@ export default async function PrintShop({ params }: { params: Promise<{ id: stri
               ["Capacity", `${s.capacity_per_day} pieces a day`], ["Area", (s.service_provinces ?? []).join(", ") || "All Canada"]]} />)}
           </Card>
           {money && <Card title="Statements">
-            {statements.length === 0 ? <p className="font-body text-sm">None yet. Each month's statement is made on the 2nd of the next month.</p> : <ul className="font-body text-sm flex flex-col gap-1">{statements.map((x) => <li key={x.id}><Link className="underline" href={`/staff/print-shops/${s.id}/statements/${x.id}`}>{x.period_start.slice(0, 7)}</Link>: earned {cad(x.earned_cents)}, charges {cad(x.charges_cents)}, paid {cad(x.paid_cents)}</li>)}</ul>}
+            {statements.length === 0 ? <p className="font-body text-sm">None yet. Each month's statement is made on the 2nd of the next month.</p> : <ul className="font-body text-sm flex flex-col gap-1">{statements.map((x) => <li key={x.id}><Link className="underline" href={`/staff/print-shops/${s.id}/statements/${x.id}`}>{longMonth(x.period_start)}</Link>: earned {cad(x.earned_cents)}, charges {cad(x.charges_cents)}, paid {cad(x.paid_cents)}</li>)}</ul>}
             <div className="mt-3"><Act action="shop_statement_make" label="Make this month's statement so far" tone="plain" fields={{ shop_id: s.id, month: new Date().toISOString().slice(0, 10) }} done="Made. It is in the list." /></div>
           </Card>}
           {refs && <Card title="Referrals">

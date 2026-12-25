@@ -83,8 +83,10 @@ export function Card({ children, onPress, label }: { children: ReactNode; onPres
 }
 /** The small red words above a heading (the site's label-red). */
 export function Kicker({ children, dark }: { children: ReactNode; dark?: boolean }) { const { c } = useTheme(); return <Text style={[s.label, dark ? { color: brand.redOnDark, textAlign: 'center' } : { color: c.accentInk }]}>{children}</Text>; }
-export function H1({ children }: { children: ReactNode }) { const { c } = useTheme(); return <Text accessibilityRole="header" maxFontSizeMultiplier={GROW} style={{ fontFamily: font.display, fontSize: type.h1, lineHeight: 42, letterSpacing: 2, textTransform: 'uppercase', color: c.text }}>{children}</Text>; }
-export function H2({ children }: { children: ReactNode }) { const { c } = useTheme(); return <Text accessibilityRole="header" maxFontSizeMultiplier={GROW} style={{ fontFamily: font.display, fontSize: type.h2, lineHeight: 28, letterSpacing: 1.2, textTransform: 'uppercase', color: c.text, marginTop: space.xs }}>{children}</Text>; }
+/** "T-shirt" never breaks after its hyphen: a word joiner that no eye sees holds it. */
+const whole = (x: ReactNode): ReactNode => (typeof x === 'string' ? x.replace(/\bT-(?=s)/gi, 'T-\u2060') : Array.isArray(x) ? x.map(whole) : x);
+export function H1({ children }: { children: ReactNode }) { const { c } = useTheme(); return <Text accessibilityRole="header" maxFontSizeMultiplier={GROW} style={{ fontFamily: font.display, fontSize: type.h1, lineHeight: 42, letterSpacing: 2, textTransform: 'uppercase', color: c.text }}>{whole(children)}</Text>; }
+export function H2({ children }: { children: ReactNode }) { const { c } = useTheme(); return <Text accessibilityRole="header" maxFontSizeMultiplier={GROW} style={{ fontFamily: font.display, fontSize: type.h2, lineHeight: 28, letterSpacing: 1.2, textTransform: 'uppercase', color: c.text, marginTop: space.xs }}>{whole(children)}</Text>; }
 export function P({ children, quiet, bold }: { children: ReactNode; quiet?: boolean; bold?: boolean }) { const { c } = useTheme(); return <Text style={{ fontFamily: bold ? font.bodyBold : font.body, fontSize: type.body, lineHeight: 23, color: quiet ? c.text2 : c.text }}>{children}</Text>; }
 export function Note({ kind, children }: { kind: 'ok' | 'warn' | 'bad'; children: ReactNode }) {
   const { c } = useTheme();
