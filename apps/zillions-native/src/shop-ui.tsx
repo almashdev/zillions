@@ -92,7 +92,7 @@ export function Steps({ steps, at }: { steps: string[]; at: number }) {
   const word = Math.max(...steps.flatMap((s) => s.split(' ')).map((x) => x.length)) * 7 * Math.min(grow, 1.2), one = (Math.min(room, max) - space.l * 2) / steps.length - space.s;
   return (
     <View accessible accessibilityLabel={`Order progress: ${steps[at]}`} style={{ flexDirection: 'row', flexWrap: 'wrap', gap: space.s }}>
-      {steps.map((s, i) => <View key={s} style={{ flexGrow: 1, flexBasis: word > one ? '40%' : 0, borderTopWidth: 4, borderTopColor: i <= at ? c.accent : c.line, paddingTop: space.xs }}><Text maxFontSizeMultiplier={1.2} style={{ fontSize: type.small, fontFamily: font.sub, color: i <= at ? c.text : c.text2 }}>{s}</Text></View>)}
+      {steps.map((s, i) => <View key={`${s}${word > one}`} style={{ flexGrow: 1, flexBasis: word > one ? '40%' : 0, borderTopWidth: 4, borderTopColor: i <= at ? c.accent : c.line, paddingTop: space.xs }}><Text maxFontSizeMultiplier={1.2} style={{ fontSize: type.small, fontFamily: font.sub, color: i <= at ? c.text : c.text2 }}>{s}</Text></View>)}
     </View>
   );
 }

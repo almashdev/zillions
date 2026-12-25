@@ -48,8 +48,8 @@ export default async function ShopStore() {
                   <p className="font-body text-sm mt-3">First, at the company that holds your domain, add this record, then wait. We check every few minutes and email you when we see it. You pay only once it works:</p>
                   <div role="region" aria-label="DNS records" tabIndex={0} className="overflow-x-auto mt-2"><table className="w-full font-body text-sm"><caption className="sr-only">DNS records to add</caption>
                     <thead><tr className="text-left"><th scope="col">Type</th><th scope="col">Name</th><th scope="col">Value</th></tr></thead>
-                    <tbody><tr><td>CNAME</td><td>{s.custom_domain}</td><td className="break-all">{s.cname_target}</td></tr>
-                      <tr><td>TXT (if your domain cannot take a CNAME)</td><td>_zillions-verify.{s.custom_domain}</td><td className="break-all">{s.domain_token}</td></tr></tbody></table></div>
+                    <tbody><tr><td data-l="Type">CNAME</td><td data-l="Name" className="break-all">{s.custom_domain}</td><td data-l="Value" className="break-all">{s.cname_target}</td></tr>
+                      <tr><td data-l="Type">TXT (if your domain cannot take a CNAME)</td><td data-l="Name" className="break-all">_zillions-verify.{s.custom_domain}</td><td data-l="Value" className="break-all">{s.domain_token}</td></tr></tbody></table></div>
                 </>}
               </Card>
             )}

@@ -35,14 +35,14 @@ export default async function StaffInvoices({ searchParams }: { searchParams: Pr
           <thead><tr>{["Order", "Customer", "Date", "Status", "Total", "Paid", "Owing", "Invoice"].map((h, i) => <th key={h} scope="col" className={`p-2 text-left ${i >= 4 && i < 7 ? "text-right" : ""}`}>{h}</th>)}</tr></thead>
           <tbody>{d.rows.map((r) => (
             <tr key={r.id} className="border-t border-brand-grey-dark">
-              <td className="p-2"><Link href={`/staff/orders/${r.id}`} className="underline">{r.number}</Link></td>
-              <td className="p-2 break-words">{r.name}<br /><span className="text-brand-black/80">{r.email}</span></td>
-              <td className="p-2 whitespace-nowrap">{when(r.date)}</td>
-              <td className="p-2"><Badge s={r.status} /></td>
-              <td className="p-2 text-right whitespace-nowrap">{cad(r.total_cents)}</td>
-              <td className="p-2 text-right whitespace-nowrap">{cad(r.paid_cents)}</td>
-              <td className={`p-2 text-right whitespace-nowrap ${r.balance_cents > 0 ? "font-semibold text-brand-red" : ""}`}>{cad(r.balance_cents)}</td>
-              <td className="p-2"><Link href={`/staff/orders/${r.id}/invoice`} className="underline">PDF</Link></td>
+              <td data-l="Order" className="p-2 whitespace-nowrap"><Link href={`/staff/orders/${r.id}`} className="underline">{r.number}</Link></td>
+              <td data-l="Customer" className="p-2 break-words">{r.name}<br /><span className="text-brand-black/80">{r.email}</span></td>
+              <td data-l="Date" className="p-2 whitespace-nowrap">{when(r.date)}</td>
+              <td data-l="Status" className="p-2"><Badge s={r.status} /></td>
+              <td data-l="Total" className="p-2 text-right whitespace-nowrap">{cad(r.total_cents)}</td>
+              <td data-l="Paid" className="p-2 text-right whitespace-nowrap">{cad(r.paid_cents)}</td>
+              <td data-l="Owing" className={`p-2 text-right whitespace-nowrap ${r.balance_cents > 0 ? "font-semibold text-brand-red" : ""}`}>{cad(r.balance_cents)}</td>
+              <td data-l="Invoice" className="p-2"><Link href={`/staff/orders/${r.id}/invoice`} className="underline">PDF</Link></td>
             </tr>))}</tbody></table></div>
       )}
     </>
