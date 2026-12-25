@@ -183,7 +183,7 @@ function Designer({ full, fontsReady, link }: { full: ProductFull; fontsReady: b
             </>
           ) : (
             <>
-              <P quiet>.ai .eps .pdf .png .svg .jpg .jpeg .psd, max 50MB</P>
+              <P quiet>AI, EPS, PDF, PNG, SVG, JPG or PSD, 50 MB at most</P>
               <Button title="Take a photo" onPress={async () => upload(await takePhoto())} busy={uploading} />
               <Button kind="quiet" title="Choose a photo" onPress={async () => upload(await choosePhoto())} disabled={uploading} />
               <Button kind="quiet" title="Choose a file" onPress={async () => upload(await chooseFile())} disabled={uploading} />

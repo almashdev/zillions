@@ -14,7 +14,7 @@ export function StayScroll({ ref, ...p }: ScrollViewProps & { ref?: Ref<Componen
   const back = () => { if (Date.now() < now.current.until && place.current.y > 0) view.current?.scrollTo({ y: stayAt(place.current, now.current.high), animated: false }); };
   const other = (wide: number) => { if (now.current.wide && wide !== now.current.wide) { now.current.until = Date.now() + SETTLE; setTimeout(back, 80); setTimeout(back, 300); } now.current.wide = wide; };
   return (
-    <ScrollView scrollEventThrottle={32} {...p} ref={both}
+    <ScrollView contentInsetAdjustmentBehavior="automatic" scrollEventThrottle={32} {...p} ref={both}
       onLayout={(e) => { other(e.nativeEvent.layout.width); p.onLayout?.(e); }}
       onContentSizeChange={(w, h) => { if (!place.current.high) place.current.high = h; now.current.high = h; back(); p.onContentSizeChange?.(w, h); }}
       onScrollBeginDrag={(e) => { now.current.until = 0; p.onScrollBeginDrag?.(e); }}

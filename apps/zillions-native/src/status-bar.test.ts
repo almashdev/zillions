@@ -9,3 +9,9 @@ test('the clock and battery are white on the black header', () => {
   assert.equal(JSON.parse(at('app.json')).expo.ios.infoPlist.UIViewControllerBasedStatusBarAppearance, true);
   assert.match(at('App.tsx'), /screenOptions=\{\{[^}]*statusBarStyle: 'light'/);
 });
+
+// A page that stops above the home bar looks cut off. iOS adds the room inside the page that scrolls, so the frame around it adds none.
+test('a page runs under the home bar of an iPhone', () => {
+  assert.match(at('App.tsx'), /paddingBottom: Platform\.OS === 'ios' \? 0 : i\.bottom/);
+  for (const f of ['src/ui.tsx', 'src/stay.tsx']) assert.match(at(f), /contentInsetAdjustmentBehavior="automatic"/);
+});
