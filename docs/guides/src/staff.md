@@ -146,7 +146,7 @@ If they send the form later, the same lead turns into the real request. If they 
 
 1. Open **Visitors**. The map shows southern Ontario. Press **World** or **Globe** to see everyone, and + or a pinch to zoom in.
 2. A pulsing dot is a person on the site now. Grey dots were here in the last 7 days. Leads and paid orders have their own colours; an order stands in the middle of its town. Press a button above the map to show or hide each kind.
-3. Press a pin, or its line under **People**, to read the page, the time on the site and where they came from. A lead or an order opens from there.
+3. Press a pin, or its line under **People**, to read the page, the time on the site and where they came from. A lead or an order opens from there. New people appear within a few seconds while the page is open. In the Zillions app the same map is under **Visitors**.
 4. The table below lists the last 30 minutes with an intent score (a product page is 3, the cart 8, the quote form 10, checkout 15). A score of 15 or more is in red.
 
 Visitors are not named. The map keeps a town and a point about 1 km wide, never a name or an address, and forgets a visit after 8 days.
@@ -243,6 +243,13 @@ Printing must start 7 days before the delivery date to keep it. From 3 days befo
 | A text shows Failed | The number cannot get texts; use email |
 | "The proof could not be sent" | Check the file is PNG, JPEG or PDF under 25 MB and try again |
 | A page shows an error after an update | It reloads once by itself; if it stays, reload the page |
+
+### Report a bug
+
+1. Press **Report a bug** in the header. In the Zillions app, open **Bug reports** and press **Report a bug**.
+2. Write what happened and what you expected, and choose how bad it is.
+3. Add up to 6 pictures from one pick, then press **Send report**. The pictures go in the background, so you can carry on with your work.
+4. **Bug reports** lists what you sent and where each one stands.
 
 ## Fulfilment and print shops {#fulfilment}
 Who: every staff role reads jobs. Production and Admin work them. Finance and Admin hold payouts.

@@ -9,7 +9,7 @@ import { space } from '../theme';
 import { useGo, useOnShow, useShown } from '../nav';
 import { useBack } from '../net-session';
 import { staffApi, startStaffSignIn, useStaffState } from '../staff-session';
-import { BlockView } from './Blocks';
+import { BlockView, onPage } from './Blocks';
 import { StaffRestore } from '../screens/StaffRestore';
 
 /** Signed out: the one button starts the site's two-step sign-in in the phone's browser, which returns here. */
@@ -41,6 +41,7 @@ export function DeskView({ path }: { path: string }) {
   const again = useLatest(async () => { if (me) await load(); });
   useEffect(() => { if (me) Promise.resolve().then(load); }, [me, load]);
   useBack(again); useOnShow(again);
+  useEffect(() => { if (shown) onPage(path); }, [path, shown]);
   // live: ask the topic versions; refetch only when a topic this page shows has moved (2 s on the site; 4 s here, paused in the background)
   useEffect(() => {
     if (!me || !shown || !desk?.live?.length) return;

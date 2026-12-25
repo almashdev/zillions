@@ -3365,6 +3365,7 @@ export const APP_FUNCTIONS = {
   live_bump: "(p_topics text[]) => void",
   live_map: "(p jsonb) => jsonb",
   live_map_data: "() => jsonb",
+  live_map_now: "() => jsonb",
   live_map_pins: "(p_from timestamp with time zone) => TABLE(id text, kind text, at timestamp with time zone, level text, visitor text, title text, href text, source text, lat double precision, lng double precision, city text, region text, country text)",
   live_versions: "() => jsonb",
   local_admin_get: "() => jsonb",
