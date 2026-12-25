@@ -58,6 +58,7 @@
 .zil-portal {
   --akal-ink: #0a0a0a; --akal-line: #d4d4d4; --akal-muted: #525252; --akal-surface: #ffffff; --akal-accent: #cc0000; --akal-urgent: #cc0000; --akal-radius: 4px;
   --akld-ink: #0a0a0a; --akld-line: #d4d4d4; --akld-muted: #525252; --akld-surface: #ffffff; --akld-accent: #cc0000; --akld-second: #1d4ed8; --akld-third: #15803d; --akld-radius: 4px;
+  --akag-ink: #0a0a0a; --akag-line: #d4d4d4; --akag-muted: #525252; --akag-surface: #ffffff; --akag-edge: #737373; --akag-accent: #cc0000; --akag-on-accent: #ffffff; --akag-good: #166534; --akag-bad: #aa0000; --akag-radius: 4px;
 }
 
 /* Staff header: icons stay small, and the More panel holds its groups. */
@@ -73,6 +74,7 @@
 .zil-portal details > summary::-webkit-details-marker { display: none; }
 .zil-portal details > summary::before { content: "+"; font-weight: 700; width: 1rem; text-align: center; color: var(--accent-text); }
 .zil-portal details[open] > summary::before { content: "\2212"; }
+.zil-portal .akag details > summary::before, .zil-portal .akag details[open] > summary::before { border: 0; transform: none; } /* the Agents page of the kit brings its own arrow: the portal keeps one sign */
 
 /* On a phone a list table is a list of rows: the name first, then each value with its label (data-l). No sideways scroll. */
 @media (max-width: 47.99rem) {

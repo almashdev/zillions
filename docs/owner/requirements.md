@@ -422,3 +422,12 @@ REQ-028 addendum, Dec 5 15:49 and 15:49 Toronto. Owner: "How is it that few when
 - Owner: "These apps shouldn't be spotted by me. Sorry, these bugs in the app. I mean, you should be spotting them out yourself. So please do a thorough audit to actually emulate and simulate all the app builds and website builds in iPhone Duo, iPad, regular iPhone, all of the modes, so that they're all thoroughly tested and working properly. Make sure that every single app is working for iPhone Duo, by the way, because a lot of people filter apps that are optimized for iPhone Duo and they download it simply because of it."
 - Rule: a screen takes its size from the window when it is drawn, never from the device's name. Folding, opening, turning or sharing the screen keeps the page, the scroll position and typed text. A pull to refresh starts only at the top of the page.
 - Done when: every screen of every role was opened in the Simulator on iPhone Duo (closed, open, turned, half open, beside another app), a regular iPhone and an iPad, in light and dark and with larger text, the pictures were looked at, and every fault is fixed or listed. The website has no sideways scroll at the same sizes.
+
+### REQ-050 An agent for every staff role (platform REQ-050)
+- Status: in progress
+- Proof: db/migrations/0104_role_agents.sql, docs/agents/ (rules, one brief a role, the tools), src/app/api/agent/route.ts, src/features/agents/AgentsPage.tsx; kit 0.56.0 agents
+- Test: db/tests/99_role_agents.sql, tests/unit/mobile/admin-desks.test.ts, tests/e2e/staff.spec.ts, `agents-sql.mjs --check` in CI
+- Asked: Dec 24 2026 (owner, via the coordinator)
+- Owner: "Make sure you build the agents for every single type of staff, for every single build"
+- Rule: one agent for each staff role (admin, sales, support, production, finance), with only the tools listed for it. It never moves money, access, settings or records away. The Admin agent only previews. A change in docs/agents ships with a migration that seeds it.
+- Done when: merged and deployed, the server made the keys, each agent passed its academy, and an Admin switched them on.

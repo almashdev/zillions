@@ -30,6 +30,30 @@ test('a role sees only what it may: sales cannot open Admin, an admin can', asyn
   for (const path of ['/admin/settings', '/admin/seo', '/admin/ops', '/admin/self-healing', '/admin/audit']) { await page.goto(path); await checkPage(page, path); }
 });
 
+test('the Agents page opens for an Admin and for a staff role, and nobody else gets the switches', async ({ page }) => {
+  await signInAs(page, 'admin');
+  await page.goto('/admin/agents');
+  await expect(page.getByTestId('agents').getByRole('heading', { level: 2 })).toHaveText(['Admin', 'Finance', 'Production', 'Sales', 'Support', 'What the agents did']);
+  await expect(page.getByRole('button', { name: 'Switch on the Sales agent' })).toBeDisabled();
+  await checkPage(page, 'admin agents');
+  await page.getByText('Extra instructions').first().click();
+  await page.getByLabel('For the Admin agent').fill('Look at print shops first.');
+  await page.getByRole('button', { name: 'Save', exact: true }).click();
+  await expect(page.getByText('Instructions saved.')).toBeVisible();
+  await signInAs(page, 'sales');
+  await page.locator('button[aria-controls="staff-more"]').click(); // Menu on a phone, More on a wide screen
+  await page.getByRole('navigation', { name: 'Staff' }).getByRole('link', { name: 'Agents' }).click();
+  await expect(page.getByTestId('agent-sales')).toBeVisible();
+  await expect(page.getByTestId('agent-support')).toHaveCount(0);
+  await expect(page.getByRole('button', { name: /^Switch (on|off)/ })).toHaveCount(0);
+  await page.setViewportSize({ width: 360, height: 780 });
+  await checkPage(page, 'sales agents');
+});
+
+test('the agents address answers nobody without a key', async ({ request }) => {
+  for (const headers of [{} as Record<string, string>, { authorization: `Bearer agk_${'0'.repeat(64)}` }]) expect((await request.post('/api/agent', { headers, data: { op: 'alive' } })).status()).toBe(401);
+});
+
 test('signing out ends the session', async ({ page }) => {
   await signInAs(page, 'support');
   if (!(await page.getByRole('button', { name: 'Sign out' }).isVisible())) await page.getByRole('button', { name: 'Menu' }).click(); // on a phone it is in the menu

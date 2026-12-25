@@ -23,6 +23,13 @@ export const DESK_CUSTOM: Record<string, Custom> = {
     if (!readStaffPath(address)) throw new Error('That page is not available in the app this way.');
     return { message: 'Showing.', path: address };
   },
+  // /staff/agents and /admin/agents (agentsDo): the database checks who may ask, switch and write instructions
+  async agents_do(staff, f) {
+    const [{ deskAction }, { agentDo, agentMessage }] = await Promise.all([import('@almash/kit/agents'), import('../agents')]);
+    const a = deskAction(form(f));
+    if (!a) throw new Error('That action is not available.');
+    try { return { message: await agentDo(staff.id, a) }; } catch (e) { throw new Error(agentMessage(e)); }
+  },
   // /staff/chat (api/staff/chat route: the kit's staffAction on the chat_* database functions, which check Admin, Sales, Support)
   async chat_do(staff, f) {
     const r = await staffAction((await import('../chat')).staffChatDb, staff.id, { action: String(f.action ?? ''), id: String(f.id ?? ''), body: String(f.body ?? '') });

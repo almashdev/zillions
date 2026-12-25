@@ -1,4 +1,4 @@
--- 0104 Three parts of the walk (REQ-035, REQ-036). First: an update never shows a sentence with a gap in it (REQ-035): "Expected between and ." was saved when an order had no
+-- 0108 Three parts of the walk (REQ-035, REQ-036). First: an update never shows a sentence with a gap in it (REQ-035): "Expected between and ." was saved when an order had no
 -- dates yet. A sentence whose value is missing is left out while another sentence stays; the emails already do this.
 
 create function pg_temp.patch_fn(p_sig regprocedure, p_old text, p_new text) returns void language plpgsql as $f$
@@ -55,4 +55,4 @@ language sql stable security definer set search_path = pg_catalog, pg_temp as $$
 revoke all on function app.home_products() from public, anon, authenticated;
 grant execute on function app.home_products() to service_role;
 
-update app.schema_marker set version = 104, applied_at = now();
+update app.schema_marker set version = 108, applied_at = now();
