@@ -1,3 +1,4 @@
+import { longDay } from "@/lib/clock";
 import Link from "next/link";
 import { TextBox } from "@/features/staff/TextBox";
 import { notFound } from "next/navigation";
@@ -89,7 +90,7 @@ export default async function StaffOrder({ params }: { params: Promise<{ id: str
                   <li key={j.id} className="border-t border-brand-grey-dark pt-3">
                     <p><Link href={`/staff/fulfilment/${j.id}`} className="underline font-semibold">Job {j.number}</Link> <Badge s={j.late ? "late" : j.status}>{JOB_STATUS[j.status] ?? j.status}</Badge>{j.issue && <span className="ml-2 text-brand-red">{JOB_ISSUE[j.issue] ?? j.issue}</span>}</p>
                     <p>{j.item}</p>
-                    <p className="text-brand-black/70">{j.shop_name ?? "No shop yet"}{j.provider_name ? `, blanks from ${j.provider_name}` : ""}{j.ship_due ? `. Ship by ${j.ship_due}` : ""}{j.tracking ? `. ${j.carrier ?? ""} ${j.tracking}` : ""}</p>
+                    <p className="text-brand-black/70">{j.shop_name ?? "No shop yet"}{j.provider_name ? `, blanks from ${j.provider_name}` : ""}{j.ship_due ? `. Ship by ${longDay(j.ship_due)}` : ""}{j.tracking ? `. ${j.carrier ?? ""} ${j.tracking}` : ""}</p>
                   </li>
                 ))}
               </ul>

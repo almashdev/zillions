@@ -1,3 +1,4 @@
+import { longDay } from "@/lib/clock";
 import Link from "next/link";
 import { notFound } from "next/navigation";
 import { Act } from "@/features/staff/Act";
@@ -32,8 +33,8 @@ export default async function InvestorPage({ params }: { params: Promise<{ id: s
           {v.investments.length === 0 && <Card title="Investments"><p className="font-body text-sm">No investments yet.</p></Card>}
           {v.investments.map((i) => (
             <Card key={i.id} title={`${i.number}: ${cad(i.amount_cents)}, ${STATUS[i.status] ?? i.status}`} tone={i.status === "signed" ? "next" : undefined}>
-              <Kv rows={[["Terms", `${i.yearly_bps / 100}% a year, ${i.lockup_months} months lockup, ${howPaid(i)}, paid on day ${i.payment_day}`], ["Investment Date", i.invested_on ?? "When the money arrives"],
-                ["Lockup ends", i.lockup_end ?? ""], ["Invested now", cad(i.invested_now_cents)], ["Returns earned", cad(i.earned_cents)], ["Paid", cad(i.paid_cents)], ["Owing", cad(i.owing_cents)]]} />
+              <Kv rows={[["Terms", `${i.yearly_bps / 100}% a year, ${i.lockup_months} months lockup, ${howPaid(i)}, paid on day ${i.payment_day}`], ["Investment Date", i.invested_on ? longDay(i.invested_on) : "When the money arrives"],
+                ["Lockup ends", i.lockup_end ? longDay(i.lockup_end) : ""], ["Invested now", cad(i.invested_now_cents)], ["Returns earned", cad(i.earned_cents)], ["Paid", cad(i.paid_cents)], ["Owing", cad(i.owing_cents)]]} />
               <div className="flex flex-col gap-3 mt-4">
                 {admin && (i.status === "draft" || i.status === "sent") && <ActionForm run={investmentSendAction} label={i.status === "draft" ? "Send the agreement to sign" : "Send a new sign link"}><input type="hidden" name="id" value={i.id} /></ActionForm>}
                 {i.status === "signed" && <Act action="investment_received" label="Record the money received" fields={{ id: i.id }} done="Recorded. The lockup runs from that day.">
@@ -54,7 +55,7 @@ export default async function InvestorPage({ params }: { params: Promise<{ id: s
           ))}
         </div>
         <aside className="flex flex-col gap-6">
-          <Card title="Details"><Kv rows={[["Email", v.email], ["Phone", v.phone ?? ""], ["Status", v.status], ["On the register since", v.created_at.slice(0, 10)]]} />
+          <Card title="Details"><Kv rows={[["Email", v.email], ["Phone", v.phone ?? ""], ["Status", v.status], ["On the register since", longDay(v.created_at)]]} />
             {admin && <div className="mt-4"><ActionForm run={investorSaveAction} label="Save" tone="plain"><input type="hidden" name="id" value={v.id} />
               <label>Phone<br /><input name="phone" defaultValue={v.phone ?? ""} maxLength={30} className={input} /></label>
               <label>Status<br /><select name="status" defaultValue={v.status} className={input}><option value="active">Active</option><option value="closed">Closed</option></select></label>

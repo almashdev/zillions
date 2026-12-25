@@ -1,3 +1,4 @@
+import { longDay } from "@/lib/clock";
 import Link from "next/link";
 import { Badge, PageHead } from "@/features/staff/kit";
 import { Live } from "@/features/staff/Live";
@@ -37,7 +38,7 @@ export default async function StaffOrders({ searchParams }: { searchParams: Prom
                 <div key={o.id} className={`zil-board__card font-body ${o.late || o.issue ? "is-late" : ""}`}>
                   {mayMove && (k === "ready" || k === "shipped") && <Pick id={o.id} label={`order ${o.number}`} />}<Link href={`/staff/orders/${o.id}`} className="font-semibold underline underline-offset-2">{o.number}</Link>{o.speed_tier === "rush" && <span className="ml-2 text-brand-red font-subheading text-xs uppercase">Rush</span>}
                   <span className="block">{o.customer_name}, {o.pieces} {o.pieces === 1 ? "piece" : "pieces"}</span>
-                  {o.expected_to && k !== "shipped" && <span className={`block ${o.late ? "text-brand-red font-semibold" : "text-brand-black/80"}`}>{o.late ? "Late, was due" : "Due"} {o.expected_to}</span>}
+                  {o.expected_to && k !== "shipped" && <span className={`block ${o.late ? "text-brand-red font-semibold" : "text-brand-black/80"}`}>{o.late ? "Late, was due" : "Due"} {longDay(o.expected_to)}</span>}
                   {o.changes && <span className="block text-brand-red">The customer asked for changes</span>}
                   {o.issue && <span className="block text-brand-red">{JOB_ISSUE[o.issue] ?? o.issue.replace(/_/g, " ")}</span>}
                 </div>
