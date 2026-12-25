@@ -9,6 +9,13 @@ export const STAFF_NOTES: ReleaseNote[] = [
       'Report a bug in the app: open Bug reports and press Report a bug.',
       'Add up to 6 pictures to a bug report at once. They go in the background, on the site and in the app.'
     ] },
+  { release: 'p2026-12-25l', date: '2026-12-25', summary: 'One To do for each person, and To dos that close by themselves.',
+    items: [
+      'Two reasons to contact the same person now make one To do. The other reason shows after "Also:". Do them all in one contact.',
+      'Work an agent handed back closes by itself once somebody answered the person.',
+      'A To do goes to the role that can do it. An Admin only gets what no other role may do.',
+      'Admins: a bug report opens again if the fault comes back after the fix.'
+    ] },
   { release: 'p2026-12-25k', date: '2026-12-25', summary: 'Files send in the background, so you can go on to the next order.',
     items: [
       'Send proof no longer holds you on the order: the file goes in the background, on the site and in the app.',

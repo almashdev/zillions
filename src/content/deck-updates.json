@@ -14,6 +14,19 @@
     ]
   },
   {
+    "id": "todo-rules-dec25",
+    "title": "To dos that close by themselves",
+    "date": "2026-12-25",
+    "summary": "Staff contact each person once for everything that waits, and finished work leaves the list by itself.",
+    "points": [
+      "Two reasons to contact the same person now make one To do. The other reason shows after \"Also:\". Do them all in one contact.",
+      "Work an agent handed back closes by itself once somebody answered the person.",
+      "A To do goes to the role that can do it. An Admin only gets what no other role may do.",
+      "Admins: a bug report opens again if the fault comes back after the fix.",
+      "Change record: docs/changes/2026-12-25-0147_todo_rules.md."
+    ]
+  },
+  {
     "id": "support-every-question-dec25",
     "title": "Support answers every part of a message",
     "date": "2026-12-25",
@@ -237,6 +250,20 @@
       "Price, method and place pages fill each row on a wide screen (kit 0.60.4). The notes pages stand in the middle again.",
       "Finance: a card dispute now gives a To do and an email 7, 3 and 1 day before the answer is due. Airwallex uses another word for it than the desk knew.",
       "The counts on Alerts lead to the unread list only from the full list. On the unread list they were buttons that did nothing."
+    ]
+  },
+  {
+    "id": "live-map-bug-photos-dec25",
+    "title": "A quicker visitor map, bug reports from the app, one look for every app button",
+    "date": "2026-12-25",
+    "summary": "Built 2026-12-25 (almash REQ-112, REQ-113; REQ-037). Schema marker 0150. Change records: docs/changes/2026-12-25-0149_live_map_now.md, docs/changes/2026-12-25-0150_learn_content.md.",
+    "points": [
+      "Visitors: a new person is on the map within a few seconds. Before, it took up to 30.",
+      "App: Visitors has the same street map as the site, with a list below it that says the same in words.",
+      "App: Report a bug under Bug reports. Site and app: up to 6 pictures from one pick, sent in the background.",
+      "App: the photo buttons, fields and lists of the shared kit now have the square boxes and the letters of Zillions.",
+      "A line in the map's list says \"Order Z-10016\" once.",
+      "App: one new native part (the street map), and new kinds of block from the server. No store build is out yet, so the first one holds them."
     ]
   },
   {
