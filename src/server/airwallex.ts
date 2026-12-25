@@ -1,5 +1,5 @@
 import 'server-only';
-import { airwallexAdapter, airwallexApi, airwallexRecordCalls, cardRefusedAlert, cardSetupFromEnv, type AirwallexAdapter, type CardSetup, type Intent } from '@almash/kit/payments';
+import { airwallexAdapter, airwallexApi, airwallexRecordCalls, cardRefusedAlert, cardSetupFromEnv, cardTroubleAlert, type AirwallexAdapter, type CardSetup, type Intent } from '@almash/kit/payments';
 import { call, callNamed, type JsonArg } from './db';
 import type { AppFunction } from '@/lib/db/types';
 import { env } from './env';
@@ -12,12 +12,14 @@ import type { Order } from '@/types/database';
 // (amount checked against what the order owes, once per event id; money that is not the order's goes to Finance).
 const g = globalThis as unknown as { __zilAwx?: CardSetup };
 
+// a payment that will not open, or a card window that stayed empty, is told to the Admins and Finance, one To do an order or plan
+// (app.card_payment_refused, 0093); the To do closes when the order is paid or ends
+export const cardRefused = cardRefusedAlert(() => ({ rpc: (fn, a) => call(fn as AppFunction, a!.p as JsonArg) }), { url: (r) => (r.reference?.startsWith('PLAN-') ? '/staff/print-shops' : '/staff/orders') });
+
 function setup(): CardSetup {
   g.__zilAwx ??= cardSetupFromEnv({ PAYMENTS_PROVIDER: env.paymentsProvider, AIRWALLEX_CLIENT_ID: process.env.AIRWALLEX_CLIENT_ID, AIRWALLEX_API_KEY: process.env.AIRWALLEX_API_KEY,
     AIRWALLEX_WEBHOOK_SECRET: process.env.AIRWALLEX_WEBHOOK_SECRET, AIRWALLEX_ENV: process.env.AIRWALLEX_ENV, ALMASH_ENV: process.env.APP_ENV === 'production' ? 'production' : process.env.APP_ENV },
-  (c) => airwallexAdapter(airwallexApi(c), { env: c.env, descriptor: 'ZILLIONS', brand: 'Zillions', customerPrefix: 'ZL',
-    // a payment that will not open is told to the Admins and Finance (app.card_payment_refused, 0093); the To do closes when the order is paid or ends
-    onRefused: cardRefusedAlert(() => ({ rpc: (fn, a) => call(fn as AppFunction, a!.p as JsonArg) }), { url: () => '/staff/orders' }) }));
+  (c) => airwallexAdapter(airwallexApi(c), { env: c.env, descriptor: 'ZILLIONS', brand: 'Zillions', customerPrefix: 'ZL', onRefused: cardRefused }));
   return g.__zilAwx;
 }
 /** The Airwallex adapter, only when Airwallex is the card processor with its keys (else null: cards off). */
@@ -112,6 +114,12 @@ export async function checkCardForms(orderId: string | null = null): Promise<{ r
  *  tick does it when Airwallex does not answer now. */
 export async function afterStaffAction(name: string, p: Record<string, unknown>): Promise<void> {
   if ((name === 'order_payment' || (name === 'order_status' && p.status === 'cancelled')) && typeof p.id === 'string') await checkCardForms(p.id).catch(() => {});
+}
+
+/** The card window did not open in the customer's browser: staff hear of it once an order, while the order is not paid. */
+export async function orderCardTrouble(token: string, what: string): Promise<void> {
+  const o = /^[0-9a-f]{48}$/.test(token) ? await call<Order | null>('order_by_token', token) : null;
+  if (o?.status === 'new') await cardTroubleAlert(cardRefused, what, { reference: o.number });
 }
 
 /** After the payment form says yes: read the payment again (the browser's word is never taken) and settle the order. */

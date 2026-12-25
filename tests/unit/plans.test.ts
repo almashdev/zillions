@@ -4,10 +4,10 @@ import type { PlanData } from "@almash/kit/plans";
 import { planCards, planState, shopPlan, type PlanStore } from "@/features/shop/plan-words";
 
 // REQ-039: what the screens say about Free and Pro, and what the server does with a payment, a refusal, and cards switched off.
-const st = vi.hoisted(() => ({ calls: [] as Array<[string, unknown]>, paid: false, link: null as null | Record<string, unknown>, ctx: null as unknown, rate: true, fake: true, awx: null as unknown, cancelled: [] as unknown[] }));
+const st = vi.hoisted(() => ({ calls: [] as Array<[string, unknown]>, paid: false, link: null as null | Record<string, unknown>, ctx: null as unknown, rate: true, fake: true, awx: null as unknown, cancelled: [] as unknown[], told: [] as unknown[] }));
 vi.mock("@/server/env", () => ({ env: { get paymentsFake() { return st.fake; }, origin: "https://zillions.example.test" } }));
 vi.mock("@/server/session", () => ({ allowed: async () => st.rate }));
-vi.mock("@/server/airwallex", () => ({ airwallexOnly: () => st.awx }));
+vi.mock("@/server/airwallex", () => ({ airwallexOnly: () => st.awx, cardRefused: async (r: unknown) => { st.told.push(r); } }));
 vi.mock("@/integrations/subscriptions", () => ({ subscriptions: () => ({ cancel: async (...a: unknown[]) => { st.cancelled.push(a); return { id: "sub_1", status: "active", cancelAtPeriodEnd: true, periodEnd: null, customerId: null }; } }) }));
 const named = async (fn: string, a: Record<string, unknown> = {}) => {
   st.calls.push([fn, a]);
@@ -28,7 +28,7 @@ let pay: PaymentsAdapter;
 vi.mock("@/server/fulfilment", () => ({ payDb: { rpc: (fn: string, a: Record<string, unknown>) => named(fn, a) }, payments: () => pay }));
 const lib = () => import("../../src/server/plans");
 
-beforeEach(() => { Object.assign(st, { calls: [], paid: true, link: null, rate: true, fake: true, awx: null, cancelled: [], ctx: { tenant_id: "t1", shop: "Lake", email: "lake@example.test", old_plan: false, sub_id: null, status: null } }); pay = fakePayments(); });
+beforeEach(() => { Object.assign(st, { calls: [], paid: true, link: null, rate: true, fake: true, awx: null, cancelled: [], told: [], ctx: { tenant_id: "t1", shop: "Lake", email: "lake@example.test", old_plan: false, sub_id: null, status: null } }); pay = fakePayments(); });
 const did = (fn: string) => st.calls.filter(([f]) => f === fn).length;
 
 describe("the owner's button", () => {
@@ -88,6 +88,47 @@ describe("the pay page", () => {
     const { payLink, testPay, RETURNED } = await lib(), t = await open();
     expect(await testPay(t, true)).toEqual({ ok: false, message: RETURNED });
     expect((await payLink(t))!.status).toBe("returned");
+  });
+  // a form that ran out: the processor gives the payment with no secret and a new one under the same key (kit airwallex.ts)
+  const lapse = () => {
+    const real = pay, old = String(st.link!.intent), read = real.retrieveIntent.bind(real), make = real.createIntent.bind(real);
+    pay = Object.assign(Object.create(real) as PaymentsAdapter, {
+      retrieveIntent: async (id: string) => { const i = await read(id); return id === old ? { ...i, clientSecret: null } : i; },
+      createIntent: (i: Parameters<PaymentsAdapter["createIntent"]>[0]) => make({ ...i, idempotencyKey: `${i.idempotencyKey}:next` }) });
+    return { old, read };
+  };
+  test("a link opened after its card form ran out takes the payment, once, and the old one is closed (REQ-1309)", async () => {
+    const { payLink, testPay } = await lib(), t = await open(), { old, read } = lapse();
+    const p = (await payLink(t))!;
+    expect(p).toMatchObject({ status: "open", amountCents: 1500 });
+    expect(p.checkoutToken).toBeTruthy();
+    expect(st.link!.intent).not.toBe(old);
+    expect((await read(old)).status).toBe("canceled");
+    expect((await read(String(st.link!.intent))).amountCents).toBe(1500);
+    expect(await testPay(t, true)).toEqual({ ok: true });
+    expect((await payLink(t))!.status).toBe("paid");
+  });
+  test("a payment that went through while nobody looked is settled, and no second one is made", async () => {
+    const { payLink } = await lib(), t = await open(), id = String(st.link!.intent);
+    await (pay as unknown as { confirm(i: string, c: { number: string }): Promise<unknown> }).confirm(id, { number: "4242424242424242" });
+    lapse();
+    expect((await payLink(t))!.status).toBe("paid");
+    expect(st.link!.intent).toBe(id);
+    expect(did("plan_settle")).toBe(1);
+  });
+  test("the processor does not answer: the page has no form and never says closed or paid", async () => {
+    const { payLink } = await lib(), t = await open();
+    pay = Object.assign(Object.create(pay) as PaymentsAdapter, { retrieveIntent: async () => { throw new Error("no answer"); } });
+    expect(await payLink(t)).toMatchObject({ status: "open", checkoutToken: null });
+  });
+  test("a card window that did not open is told for an open link only, and only in words we know", async () => {
+    const { payTrouble } = await lib(), t = await open();
+    expect(await payTrouble(t, "empty")).toBe(true);
+    expect(st.told).toMatchObject([{ key: "PLAN-1001", reference: "PLAN-1001" }]);
+    expect([await payTrouble(t, "<b>hello</b>"), await payTrouble("x".repeat(43), "empty")]).toEqual([false, false]);
+    st.link!.status = "paid";
+    expect(await payTrouble(t, "empty")).toBe(false);
+    expect(st.told).toHaveLength(1);
   });
   test("an unknown link is nothing; an old one is closed", async () => {
     const { payLink } = await lib(), t = await open();

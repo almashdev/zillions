@@ -8,7 +8,7 @@ import { ClearCart } from "@/features/orders/ClearCart";
 import { ETransferPay } from "@/features/checkout/ETransferPay";
 import { AirwallexCard } from "@/features/checkout/AirwallexCard";
 import { airwallexOnly, orderIntent } from "@/server/airwallex";
-import { settleOrderPayment } from "@/server/pay-actions";
+import { cardFormTrouble, settleOrderPayment } from "@/server/pay-actions";
 import { checkoutProvider } from "@/server/checkout";
 import { call } from "@/server/db";
 import { currentCustomer } from "@/server/session";
@@ -38,7 +38,7 @@ export default async function OrderPage({ params, searchParams }: { params: Prom
       {(!unpaid || eTransfer) && <ClearCart token={token} />}
       <div className="max-w-4xl mx-auto px-4 sm:px-6 lg:px-8 py-10">
         <OrderView order={order} token={token} eTransfer={eTransfer} pay={(p) => eTransfer ? <ETransferPay token={token} sentAt={p.etransfer_sent_at} canCancel={!p.from_quote} />
-          : unpaid && !inHand && card?.clientSecret ? <AirwallexCard checkoutToken={card.clientSecret} token={token} total={new Intl.NumberFormat("en-CA", { style: "currency", currency: "CAD" }).format(card.amountCents / 100)} settle={settleOrderPayment} />
+          : unpaid && !inHand && card?.clientSecret ? <AirwallexCard checkoutToken={card.clientSecret} token={token} total={new Intl.NumberFormat("en-CA", { style: "currency", currency: "CAD" }).format(card.amountCents / 100)} settle={settleOrderPayment} trouble={cardFormTrouble} />
           : unpaid && inHand ? <p className="mb-8 font-body">Your card payment is being checked. This page updates when it is done.</p>
           : unpaid ? <p className="mb-8"><Link href={`/checkout/test-pay?token=${token}`} className="underline hover:text-brand-red font-body">Finish the payment</Link></p> : null} />
         <p className="mt-10 font-body text-sm flex flex-wrap gap-x-6 gap-y-2">

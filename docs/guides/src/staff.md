@@ -63,6 +63,8 @@ To give an e-Transfer back, send it from the bank first, then type the amount an
 
 An unpaid order tells its buyer how to pay by e-Transfer: on the order page, in the app and by email, with one reminder after two days. The buyer can say that the money was sent, and Finance and Admins get an alert and a To do. The buyer can also cancel while nothing is paid. When someone asks how to pay, send them to their order page: the address, the amount, the order number and the security answer are on it.
 
+A card form works for about 50 minutes. When it is too old or stays empty, the page says so and has one button to load it again. Admins and Finance get an alert and one To do for the order when the form did not open for a buyer. Write to the buyer and offer the e-Transfer. The To do closes when the order is paid or cancelled.
+
 ### Discount codes
 
 A code works on one order. When it is used or given back, it comes off every other unpaid order. A friend code is for a first order. Zillions codes do not work in a print shop's own store. The biggest discount counts: discounts never add up. An Admin plans a promo for a holiday or an event under **Promos**: its code works for everybody, once for each person, between its first and last day.
@@ -197,6 +199,7 @@ The number comes from the record. If the box says there is no mobile number, add
 ## Phone alerts and customer updates {#alerts}
 1. In the Zillions app, open the staff home page and press **Turn alerts on** under Alerts on this phone. Choose the topics: new leads, orders, hot visitors, urgent alerts. **Send a test alert** checks it works.
    - What used to come only as an email now reaches the phone of the roles it is for as well: a new lead, a paid order, a payment that did not go through, a dispute due, a signed print shop agreement and more. Tap the alert to open the page.
+   - An alert counts until you open it, or open the page it is about, on the site or in the app. When a colleague opens a live chat, its alerts go away for everybody, and come back when the visitor writes again. The chat still says that it waits until somebody answers, and a To do counts until it is done.
    - Alerts wait from 9 at night to 8 in the morning. Only urgent ones come at once, such as a site alert or a dispute due.
    - The Zillions widget for the Home Screen and Lock Screen shows the queues of your role, the most pressing first, with counts only. A small label in the corner says how many orders are late. An Admin on an iPhone can hold the widget, tap Edit Widget and pick Sales, Production or Money under Show. Hold the app icon for a short menu of the pages your role uses most.
 2. Customers get every update by email and in their account, as an app alert, and by text only for urgent ones (proof waiting, payment failed, quote ending, new sign-in). If a customer asks about a text, the same words are on their updates page.
