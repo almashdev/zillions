@@ -39,7 +39,7 @@ sort: 10
 ## Your account and orders {#account}
 > blurb: Sign in with a link by email.
 
-1. Open Your account, type your **Email** and press **Sign in**. Open the link we email you.
+1. Open Your account, type your **Email** and press **Sign in**. Open the link we email you. When the page shows **Continue with your Almash account**, that button signs you in too: one login for every Almash brand. We match it by your verified email address and get nothing else.
 2. **Your orders** lists every order. Open one to see its status, its proofs and its tracking number once it ships.
 3. **Download your invoice (PDF)** on the order gives you an invoice with the tax, what you paid and, if anything is still owing, how to pay it. Your receipt email has the same link.
 

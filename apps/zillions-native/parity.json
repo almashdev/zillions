@@ -67,6 +67,7 @@
   "/order/[token]": "OrderByLink",
   "/partner/[token]": "Partner",
   "/partners": "Page",
+  "/pay/[token]": "none: a card payment page, opened in the phone's browser from Your store (ShopStore) like the payment page of an order, and from the emails; the card form is the card company's web form",
   "/placement": "Page",
   "/placement/[...slug]": "Page",
   "/po/[token]": "PurchaseOrder",

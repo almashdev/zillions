@@ -7,7 +7,7 @@ Updated at the end of each release. Last update: 2026-11-13, R1 built, R2 part 1
 
 Zillions (zillions.ink) is a custom merch production house. Customers pick a product, add artwork in the designer, see a
 live price and pay online, or send a quote request for bulk and custom work. Print shops can apply to run a storefront
-of their own on the platform (free on a zillions.ink address; their own domain is a monthly add-on, CA$15 by default). Roles: Admin; staff Sales, Support,
+of their own on the platform (free on a zillions.ink address; their own domain comes with the Pro plan, CA$15 a month by default). Roles: Admin; staff Sales, Support,
 Production, Finance; Supplier; White-label brand owner; Customer.
 
 ## Stack
@@ -65,7 +65,7 @@ come only from the payment provider.
 8. Unassigned lead alert after 10 minutes, team email after 24 hours.
 9. White-label storefronts are never indexed (shared catalogue).
 10. Fulfilment (setting `fulfilment`): every paid line is routed at once; blanks are ordered when the order is paid; a shop's payout is sent 7 days after the job ships; an unconfirmed purchase order makes a To-do after 24 hours; a shop gets no new job past 10 days of its capacity; a job is late one day past its ship-by date.
-11. Print shop stores (setting `white_label`): 10% platform fee on each line sold in a store (on top of the blanks cost), markup 25% by default and at most 200%, own domains point a CNAME at `stores.zillions.ink` and are served only while their monthly plan is paid (`domain_price_cents` 1500, `domain_grace_days` 7; Admin can include one free).
+11. Print shop stores (setting `white_label`): 10% platform fee on each line sold in a store (on top of the blanks cost), markup 25% by default and at most 200%, own domains point a CNAME at `stores.zillions.ink` and are served only while the store has the Pro plan (`domain_price_cents` 1500, `domain_grace_days` 7; Admin can include Pro free).
 12. A print shop is paid its own per-piece rates plus the line's share of the shipping charged (it ships). Zillions keeps the rest after blanks.
 14. Statements (setting `statements`) on the 2nd for the month before. Partners (setting `partners`): 10% of the order before tax and shipping, link remembered 30 days, approved 30 days after delivery, paid from CA$25; store orders earn none.
 13. Quality check (setting `qc`): whole piece and print close-up before printed, packed with the label before shipped, four checks at printed. Problem reports (setting `claims`): 30 days after delivery, photo needed for a print problem, damage or wrong item; a shop at fault reprints at no pay with blanks charged at cost.
@@ -128,7 +128,8 @@ Next in R2, in this order:
 | Shop payouts (Stripe Connect Express) | kit payments (`src/server/fulfilment.ts`) | the kit's in-memory provider unless a test key is set |
 | Blanks providers | purchase order email with a provider link (`/po/<token>`), CSV catalogue import | none needed (email goes through the email fake) |
 | Store domain check | `src/server/stores.ts` (DNS) | a resolver passed in (unit test) |
-| Own domain plan (Stripe subscription) | `src/integrations/subscriptions` | the in-memory provider (paid at once) unless a test key is set |
+| Pro plan of a store | `src/server/plans.ts` on the kit's plans and the card adapter (Airwallex) | the fake card payments; the payment page has Pay and Decline |
+| First version of the own domain plan (runs out, never starts) | `src/integrations/subscriptions` | the in-memory provider unless a key is set |
 
 ## R4 status (first part: the fulfilment chain and print shop stores)
 
