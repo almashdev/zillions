@@ -42,7 +42,7 @@ export function readCartLine(raw: unknown): CartLine {
   const specs = (r.specs && typeof r.specs === 'object' ? r.specs : {}) as Raw;
   const sizes: Record<string, number> = {};
   for (const [k, v] of Object.entries((r.sizeBreakdown && typeof r.sizeBreakdown === 'object' ? r.sizeBreakdown : {}) as Raw)) {
-    if (/^[A-Za-z0-9 ]{1,12}$/.test(k) && typeof v === 'number' && Number.isInteger(v) && v > 0 && v <= 10000) sizes[k] = v;
+    if (/^[A-Za-z0-9 /-]{1,12}$/.test(k) && typeof v === 'number' && Number.isInteger(v) && v > 0 && v <= 10000) sizes[k] = v;
   }
   const sides = readSides(r.sides);
   // a side that carries artwork is printed, so it is priced, whatever the browser listed

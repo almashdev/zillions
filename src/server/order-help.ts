@@ -1,6 +1,7 @@
 import 'server-only';
 import { call } from './db';
 import { str } from './http';
+import type { Product } from '@/types/database';
 import { cartSides } from '@/lib/editor/sides';
 
 // What a buyer can do on their own order page with its link: say the e-Transfer was sent, cancel an order nothing was paid
@@ -28,8 +29,11 @@ export async function orderDo(what: string, b: Record<string, unknown>): Promise
   }
   if (what === 'again') {
     const r = await call<Again | null>('order_again', token);
-    if (!r || r.items.length === 0) return { ok: false, message: 'These items cannot be put in the cart. Ask us for a quote and we will set it up.' };
-    return { ok: true, left_out: r.left_out, items: r.items.map((i) => ({ productId: i.product_id, sanmarStyle: i.style, productName: i.name, productType: i.type, color: i.color, sizeBreakdown: i.sizes, quantity: i.quantity,
+    // a colour we no longer sell would stop the whole cart from being priced: it is left out and counted
+    const sold = await Promise.all((r?.items ?? []).map(async (i) => !!(await call<{ product: Product } | null>('product_get', i.product_id))?.product.variants.some((v) => v.color === i.color)));
+    const items = (r?.items ?? []).filter((_, n) => sold[n]);
+    if (!r || items.length === 0) return { ok: false, message: 'These items cannot be put in the cart. Ask us for a quote and we will set it up.' };
+    return { ok: true, left_out: r.left_out + r.items.length - items.length, items: items.map((i) => ({ productId: i.product_id, sanmarStyle: i.style, productName: i.name, productType: i.type, color: i.color, sizeBreakdown: i.sizes, quantity: i.quantity,
       printMethod: i.print_method, locations: i.locations, specs: { print_size: 'medium', ...plain(i.specs) }, garmentUnitPrice: i.garment_unit_cents / 100, decorationPricePerPiece: i.decoration_unit_cents / 100, setupFees: i.setup_cents / 100,
       unitPrice: i.unit_cents / 100, lineTotal: i.line_total_cents / 100, speedTier: i.specs.speed_tier ?? 'standard', designFileUrl: i.design_key ? `/files/${i.design_key}` : null, canvasRenderUrl: i.render_key ? `/files/${i.render_key}` : null,
       sides: cartSides(i.specs), ...(typeof i.specs.color_hex === 'string' ? { colorHex: i.specs.color_hex } : {}) })) };
