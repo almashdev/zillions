@@ -8,6 +8,7 @@ import { SITE, ORG } from "@/lib/site-seo";
 import { TenantProvider } from "@/features/providers/TenantProvider";
 import { CurrencyProvider } from "@/lib/currency/context";
 import { CookieBanner } from "@/features/layout/CookieBanner";
+import { UnsentForms } from "@/features/forms/UnsentForms";
 import { Lens } from "@/features/layout/Lens";
 import "@/features/motion/tokens.css";
 import "@almash/kit/motion/motion.css";
@@ -94,6 +95,7 @@ export default async function RootLayout({ children }: { children: React.ReactNo
         )}
         {tenant.is_platform && <AppShellMount />}
         <TenantProvider tenant={tenant} pricing={data?.settings.pricing ?? null}>
+          <UnsentForms />
           <CurrencyProvider rate={currency ? (currency.rate ?? currency.fallback_rate) * (1 - currency.usd_markup_pct / 100) : null}>
             {children}
           </CurrencyProvider>

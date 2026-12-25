@@ -486,6 +486,15 @@ REQ-028 addendum, Dec 5 15:49 and 15:49 Toronto. Owner: "How is it that few when
 - Rule: a page promises only what the checkout does. No same-day promise. The days, the percentage and the minimum of a rush order are read from the price tables.
 - Done when: live, in the sitemap, and read on a phone.
 
+### REQ-045 A form left unfinished becomes a lead
+- Status: in progress
+- Proof: db/migrations/0127_unfinished_forms.sql, src/server/unsent.ts, src/features/forms/UnsentForms.tsx, apps/zillions-native/src/unsent.ts, docs/releases/unfinished-forms-dec25.md
+- Test: db/tests/99_unfinished_forms.sql, tests/e2e/unfinished-forms.spec.ts
+- Asked: Dec 24 and 25 2026 (platform REQ-113 and REQ-123; the second was said about two other brands)
+- Owner: "Brainstorm as many things that would make any of the builds better, and do very thorough testing on every single build, and then implement it." and "And the unfinished form stuff should be exactly like karma cars as well, right? They turn into a lead and they get added into that whole system of what a lead is, how to get contacted, stuff like that."
+- Rule: only a complete email or phone, and the name, from a field the person has left. Not in a print shop's store, not with "only what is needed" or Global Privacy Control. No email goes out by itself. Deleted after 90 days when nobody made contact.
+- Done when: live, a form left unfinished on the site and in the app shows in Leads with its To do, and sending it later leaves one lead.
+
 ### REQ-044 The phone shows what matters outside the app (platform REQ-120)
 - Status: in progress
 - Proof: db/migrations/0123_glance.sql, db/migrations/0124_phone_events.sql, db/migrations/0126_glance_sign_out.sql, src/features/mobile/glance-view.ts, src/server/glance.ts, apps/zillions-native/src/glance.ts, apps/zillions-native/src/quick.ts, docs/notifications/map.json

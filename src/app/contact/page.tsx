@@ -2,6 +2,7 @@
 
 import { AppleRelayNote } from "@almash/kit/forms/relay-note"
 import { useKept } from "@almash/kit/forms/keep"
+import { CaptureForm } from "@almash/kit/leads/capture";
 import { useState } from "react";
 import { StorefrontLayout } from "@/features/layout/StorefrontLayout";
 import { sendLead, Problems, type LeadResult } from "@/features/forms/lead";
@@ -79,10 +80,11 @@ export default function ContactPage() {
           {/* Form */}
           <div className="md:col-span-2">
             <form noValidate onSubmit={handleSubmit} className="flex flex-col gap-4">
+              <CaptureForm form="contact" />
               <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
                 <div>
                   <label htmlFor="contact-name" className="block label-red mb-1.5">Name *</label>
-                  <input id="contact-name"
+                  <input id="contact-name" name="name" autoComplete="name"
                     required
                     type="text"
                     className="w-full h-11 px-3 border border-brand-grey-dark font-body text-sm focus:outline-none focus:border-brand-black"
@@ -92,7 +94,7 @@ export default function ContactPage() {
                 </div>
                 <div>
                   <label htmlFor="contact-email" className="block label-red mb-1.5">Email *</label>
-                  <input id="contact-email"
+                  <input id="contact-email" name="email" autoComplete="email"
                     required
                     type="email"
                     className="w-full h-11 px-3 border border-brand-grey-dark font-body text-sm focus:outline-none focus:border-brand-black"
@@ -103,7 +105,7 @@ export default function ContactPage() {
               </div>
               <div>
                 <label htmlFor="contact-phone" className="block label-red mb-1.5">Phone</label>
-                <input id="contact-phone"
+                <input id="contact-phone" name="phone" autoComplete="tel"
                   type="tel"
                   className="w-full h-11 px-3 border border-brand-grey-dark font-body text-sm focus:outline-none focus:border-brand-black"
                   value={form.phone}

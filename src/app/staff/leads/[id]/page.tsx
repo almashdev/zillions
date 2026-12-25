@@ -8,7 +8,7 @@ import { Badge } from "@/features/staff/kit";
 import { cad } from "@/features/orders/OrderSummary";
 import type { StaffQuote } from "@/server/quotes";
 import { CallHelper } from "@/features/staff/CallHelper";
-import { askedRows, KIND, phoneWords, type Lead, type Replies } from "@/features/staff/leads";
+import { askedRows, kindWords, phoneWords, unfinishedWords, type Lead, type Replies } from "@/features/staff/leads";
 import { HEAT_WORD } from "@/features/staff/today";
 import { CallButton } from "@/features/staff/CallButton";
 import { LeadEmailBox } from "@almash/kit/ui/lead-email-box";
@@ -32,11 +32,12 @@ export default async function StaffLead({ params }: { params: Promise<{ id: stri
     <>
       <Live topics={["leads"]} />
       <p className="font-body text-sm mb-3"><Link href="/staff/leads" className="underline">All leads</Link></p>
-      <p className="label-red mb-1">{KIND[l.kind] ?? l.kind}, {l.status}</p>
+      <p className="label-red mb-1">{kindWords(l)}, {l.status}</p>
       <h1 className="font-display text-4xl tracking-widest mb-2">{l.name ?? "Lead"}</h1>
       <p className="font-body text-sm mb-1 break-words">{[l.email, phoneWords(l.phone)].filter(Boolean).join(", ")}</p>
       <p className="font-body text-sm mb-4 text-brand-black/80" data-testid="lead-source">Received {when(l.created_at)} from <strong>{l.source_label ?? "a source not recorded"}</strong>{l.source_detail?.campaign ? `, ${l.source_detail.campaign}` : ""}{l.source_detail?.term ? `, searched "${l.source_detail.term}"` : ""}{l.source_detail?.landing ? `, first page ${l.source_detail.landing}` : ""}</p>
       {open && <p className="font-body bg-white border border-brand-grey-dark border-l-4 border-l-brand-red p-4 mb-6" data-testid="lead-heat"><strong>{HEAT_WORD[l.heat.level]}.</strong> {l.heat.why.length ? `${l.heat.why.join(". ")}.` : "Nothing waits on this lead today."} {l.next_on ? `Follow up on ${l.next_on}.` : ""} {l.owner_name ? `Owner: ${mine ? "you" : l.owner_name}.` : <span className="text-brand-red font-semibold">No owner yet.</span>}</p>}
+      {l.unfinished && open && <p className="font-body bg-white border border-brand-grey-dark p-4 mb-6" data-testid="lead-unfinished">{unfinishedWords(l.unfinished, l.typed?.[0]?.about)}</p>}
       {l.repeat_of && l.status !== "merged" && (
         <div className="bg-white border border-brand-grey-dark border-l-4 border-l-brand-red p-4 mb-6 font-body" data-testid="lead-repeat">
           <p className="mb-2">This person already has an open lead: <Link href={`/staff/leads/${l.repeat_of}`} className="underline">{l.repeat_of_name ?? "open the first lead"}</Link>. Merge this request into it so one person follows up.</p>

@@ -2,6 +2,12 @@ import type { ReleaseNote } from '@almash/kit/whatsnew';
 
 // What staff see once after a release (newest by date). Add a note when a release changes what staff do; the release name is unique.
 export const STAFF_NOTES: ReleaseNote[] = [
+  { release: 'p2026-12-25f', date: '2026-12-25', summary: 'A form somebody began and left is now a lead.',
+    items: [
+      'When a person leaves their email or phone in a form or at the checkout and goes, Leads shows it as Unfinished, with the name of the form.',
+      'Sales get a To do for it. Reach out once, offer to help them finish, and save the call or a note. The To do closes by itself.',
+      'If they send the form after all, the same lead becomes the real request. A paid order marks the lead as won.'
+    ] },
   { release: 'p2026-12-25e', date: '2026-12-25', summary: 'The phone app gets a widget, more alerts and a menu on its icon.',
     items: [
       'More events reach your phone, not only the team inbox: new leads, paid orders, failed payments, disputes due and more. Each role gets its own.',

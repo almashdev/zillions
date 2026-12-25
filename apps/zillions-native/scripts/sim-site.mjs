@@ -8,8 +8,9 @@ import { glanceView } from '../../../src/features/mobile/glance-view.ts';
 const day = (n) => new Date(Date.now() + n * 86_400_000).toLocaleDateString('en-CA', { timeZone: 'America/Toronto' });
 // a card runs in waking hours only, and this check runs at any hour: the day is read as at noon in Toronto
 const noon = () => Date.parse(`${day(0)}T17:00:00Z`);
-const order = (n, status, due, proof = false) => ({ id: `order-${n}`, number: `Z-${n}`, status, due, proof });
-const job = (n, status, due) => ({ id: `job-${n}`, number: `J-${n}`, status, due });
+const COLOURS = ['t-shirt.cc0000', 'hoodie.0a0a0a', 't-shirt.ffffff'], pic = (n) => COLOURS[n % COLOURS.length];
+const order = (n, status, due, proof = false) => ({ id: `order-${n}`, number: `Z-${n}`, status, due, proof, pic: pic(n) });
+const job = (n, status, due) => ({ id: `job-${n}`, number: `J-${n}`, status, due, pic: pic(n) });
 const queue = (k, n, url, now = false) => ({ k, n, url, now });
 const DAYS = {
   'customer-shipped': () => ({ kind: 'customer', orders: [order(1042, 'shipped', day(0)), order(1050, 'in_production', day(3)), order(1057, 'new', null)], quotes: [{ number: 'Q-2031', token: 'q'.repeat(43) }] }),
@@ -49,6 +50,12 @@ export async function serve(port) {
     console.log(`${req.method} ${path}${answers[path] ? '' : ' (no saved answer)'}`);
     // an error the app reports is a line of the run's log
     if (path === '/api/client-error') { let b = ''; req.on('data', (d) => { b += d; }).on('end', () => { console.log(`::error::the app reported ${b.slice(0, 1500)}`); res.end('{}'); }); return; }
+    // the garment drawings of the widget are the live site's own
+    if (path.startsWith('/garment/')) {
+      fetch(`https://zillions.ink${path}`).then(async (r) => { res.statusCode = r.status; res.setHeader('content-type', r.headers.get('content-type') ?? ''); res.end(Buffer.from(await r.arrayBuffer())); })
+        .catch((e) => { console.log(`::error::${path}: ${e.message}`); res.statusCode = 502; res.end(); });
+      return;
+    }
     req.resume(); res.setHeader('content-type', 'application/json');
     // as the real site: a path without an answer is a refusal, never an empty page that the app cannot draw
     if (!answers[path]) { res.statusCode = 404; res.end(JSON.stringify({ ok: false, code: 'not_found', error: 'That was not found.' })); return; }

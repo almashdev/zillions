@@ -2,6 +2,7 @@
 // price, the brand finder and the two application forms. A page names the tool it holds (block `tool`) and the choices it
 // opens with. Prices, methods and sentences come from the site (POST /shop/tool), and the artwork check runs here on the
 // phone with the site's own rules (artwork-check.ts), because the file must never leave it.
+import { useUnsent } from './unsent';
 import { useEffect, useState, type ReactNode } from 'react';
 import { Pressable, Text, View } from 'react-native';
 import { APPLE_RELAY_NOTE, isAppleRelay } from '@almash/kit/forms/apple-relay';
@@ -172,39 +173,39 @@ function BrandsTool({ w }: { w: With }) {
 }
 
 /** The fields every application has: who, where to reach them, and Apple's note about a hidden address. */
-function Person({ name, f, set }: { name: string; f: { name: string; email: string; phone: string }; set: (p: Partial<{ name: string; email: string; phone: string }>) => void }) {
+function Person({ name, f, set, left }: { /** they left one of the fields */ left: () => void; name: string; f: { name: string; email: string; phone: string }; set: (p: Partial<{ name: string; email: string; phone: string }>) => void }) {
   return (
     <>
-      <Field label={name} value={f.name} onChangeText={(v) => set({ name: v })} autoComplete="name" />
-      <Field label="Email" value={f.email} onChangeText={(v) => set({ email: v })} keyboardType="email-address" autoCapitalize="none" autoComplete="email" textContentType="emailAddress" />
+      <Field label={name} value={f.name} onChangeText={(v) => set({ name: v })} onBlur={left} autoComplete="name" />
+      <Field label="Email" value={f.email} onChangeText={(v) => set({ email: v })} onBlur={left} keyboardType="email-address" autoCapitalize="none" autoComplete="email" textContentType="emailAddress" />
       {isAppleRelay(f.email) ? <Note kind="warn">{APPLE_RELAY_NOTE}</Note> : null}
-      <Field label="Phone (optional)" value={f.phone} onChangeText={(v) => set({ phone: v })} keyboardType="phone-pad" autoComplete="tel" textContentType="telephoneNumber" />
+      <Field label="Phone (optional)" value={f.phone} onChangeText={(v) => set({ phone: v })} onBlur={left} keyboardType="phone-pad" autoComplete="tel" textContentType="telephoneNumber" />
     </>
   );
 }
 function PartnerForm() {
-  const [f, setF] = useState({ name: '', email: '', phone: '', organisation: '', audience: '' }); const [sent, setSent] = useState(false); const send = useSend();
+  const [f, setF] = useState({ name: '', email: '', phone: '', organisation: '', audience: '' }); const [sent, setSent] = useState(false); const send = useSend(); const unsent = useUnsent('partner', '/partners', f);
   if (sent) return <Note kind="ok">Thanks, your application is in. We reply by email within two business days.</Note>;
   const set = (p: Partial<typeof f>) => setF((x) => ({ ...x, ...p }));
   return (
     <Card>
-      <Person name="Your name" f={f} set={set} />
+      <Person name="Your name" f={f} set={set} left={unsent.left} />
       <Field label="Club, school or company (optional)" value={f.organisation} onChangeText={(organisation) => set({ organisation })} autoComplete="organization" />
       <Field label="Who would you send to us, and roughly how many people?" value={f.audience} onChangeText={(audience) => set({ audience })} multiline />
       {send.msg ? <Note kind={send.msg.kind}>{send.msg.text}</Note> : null}
-      <Button title="Send my application" busy={send.busy} onPress={() => send.run(() => shop.lead({ kind: 'partner', name: f.name, email: f.email, phone: f.phone, message: f.audience, detail: { organisation: f.organisation, audience: f.audience } }), () => setSent(true))} />
+      <Button title="Send my application" busy={send.busy} onPress={() => send.run(() => shop.lead({ kind: 'partner', name: f.name, email: f.email, phone: f.phone, message: f.audience, detail: { organisation: f.organisation, audience: f.audience } }), () => { unsent.sent(); setSent(true); })} />
     </Card>
   );
 }
 function ShopForm({ query }: { query: URLSearchParams }) {
-  const [f, setF] = useState({ name: '', email: '', phone: '', location: '', equipment: '', capacity: '' }); const [types, setTypes] = useState<string[]>([]); const [sent, setSent] = useState(false); const send = useSend();
+  const [f, setF] = useState({ name: '', email: '', phone: '', location: '', equipment: '', capacity: '' }); const [types, setTypes] = useState<string[]>([]); const [sent, setSent] = useState(false); const send = useSend(); const unsent = useUnsent('print_shop', '/for-print-shops', f);
   if (sent) return <Note kind="ok">Application sent. Check your email for a confirmation. A person on our team reads every application and replies within one business day.</Note>;
   const set = (p: Partial<typeof f>) => setF((x) => ({ ...x, ...p }));
   const go = () => (types.length === 0 ? send.setMsg({ kind: 'bad', text: 'Please select at least one decoration type.' })
-    : send.run(() => shop.lead({ kind: 'supplier', name: f.name, email: f.email, phone: f.phone, message: '', detail: { business_name: f.name, location: f.location, equipment: f.equipment, decoration_types: types, monthly_capacity: Number(f.capacity) || undefined, ref: query.get('ref')?.toLowerCase() } }), () => setSent(true)));
+    : send.run(() => shop.lead({ kind: 'supplier', name: f.name, email: f.email, phone: f.phone, message: '', detail: { business_name: f.name, location: f.location, equipment: f.equipment, decoration_types: types, monthly_capacity: Number(f.capacity) || undefined, ref: query.get('ref')?.toLowerCase() } }), () => { unsent.sent(); setSent(true); }));
   return (
     <Card>
-      <Person name="Business name" f={f} set={set} />
+      <Person name="Business name" f={f} set={set} left={unsent.left} />
       <Field label="Location" value={f.location} onChangeText={(location) => set({ location })} placeholder="City, Province" />
       <Toggles label="Decoration types" options={Object.entries(METHOD).filter(([k]) => ['screen_print', 'embroidery', 'dtf', 'dtg'].includes(k)).map(([value, label]) => ({ value, label }))} value={types} onToggle={(t) => setTypes((x) => (x.includes(t) ? x.filter((y) => y !== t) : [...x, t]))} />
       <Field label="Equipment and setup" value={f.equipment} onChangeText={(equipment) => set({ equipment })} multiline />

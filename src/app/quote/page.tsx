@@ -10,6 +10,7 @@ import { METHOD } from "@/features/shop/labels";
 import type { PrintMethod, PrintLocation, SpeedTier } from "@/types/database";
 import type { PrintSize } from "@/lib/pricing/types";
 import { pill } from "@almash/kit/ui/pill";
+import { CaptureForm } from "@almash/kit/leads/capture";
 import { sendLead, Problems, type LeadResult } from "@/features/forms/lead";
 import { BUNDLE_PREFILLS, itemEstimate, LOCATIONS, prefillFromParams, PRODUCT_TYPES } from "@/lib/quote-form";
 import { CheckCircle, Plus, Trash2 } from "lucide-react";
@@ -315,23 +316,24 @@ export default function QuotePage() {
         </div>
 
         <form noValidate onSubmit={handleSubmit} className="flex flex-col gap-6">
+          <CaptureForm form="quote" />
           {/* Contact info */}
           <div className="border border-brand-grey-dark p-6">
             <p className="font-subheading text-sm font-semibold uppercase tracking-widest mb-4">Your Info</p>
             <div className="grid grid-cols-1 sm:grid-cols-3 gap-4">
               <div>
                 <label htmlFor="quote-name" className="block label-red mb-1.5">Name *</label>
-                <input id="quote-name" required className="w-full h-11 px-3 border border-brand-grey-dark font-body text-sm focus:outline-none focus:border-brand-black"
+                <input id="quote-name" name="name" autoComplete="name" required className="w-full h-11 px-3 border border-brand-grey-dark font-body text-sm focus:outline-none focus:border-brand-black"
                   value={contact.name} onChange={(e) => setContact({ ...contact, name: e.target.value })} />
               </div>
               <div>
                 <label htmlFor="quote-email" className="block label-red mb-1.5">Email *</label>
-                <input id="quote-email" required type="email" className="w-full h-11 px-3 border border-brand-grey-dark font-body text-sm focus:outline-none focus:border-brand-black"
+                <input id="quote-email" name="email" autoComplete="email" required type="email" className="w-full h-11 px-3 border border-brand-grey-dark font-body text-sm focus:outline-none focus:border-brand-black"
                   value={contact.email} onChange={(e) => setContact({ ...contact, email: e.target.value })} /><AppleRelayNote inputId="quote-email" className="font-body text-xs text-brand-grey-dark" />
               </div>
               <div>
                 <label htmlFor="quote-phone" className="block label-red mb-1.5">Phone</label>
-                <input id="quote-phone" type="tel" className="w-full h-11 px-3 border border-brand-grey-dark font-body text-sm focus:outline-none focus:border-brand-black"
+                <input id="quote-phone" name="phone" autoComplete="tel" type="tel" className="w-full h-11 px-3 border border-brand-grey-dark font-body text-sm focus:outline-none focus:border-brand-black"
                   value={contact.phone} onChange={(e) => setContact({ ...contact, phone: e.target.value })} />
               </div>
             </div>

@@ -144,6 +144,7 @@ export function createShopApi(base: string, build: number, f: Fetch = fetch as u
     tool: <T extends keyof Tools>(tool: T, choices: Record<string, unknown>) => call<Tools[T]>('POST', '/shop/tool', { tool, ...choices }),
     estimate: (items: EstimateItem[]) => call<{ rows: Array<{ low_cents: Money; high_cents: Money } | null> }>('POST', '/shop/estimate', { items }),
     contact: () => call<{ email: string | null; phone: string | null }>('GET', '/shop/contact'),
+    typed: (b: Record<string, unknown>) => call<object>('POST', '/shop/typed', b),
     lead: (b: { kind: 'contact' | 'quote' | 'supplier' | 'partner'; name: string; email: string; phone: string; message: string; detail?: unknown }) => call<{ ok: boolean; estimate?: { low_cents: Money; high_cents: Money } | null }>('POST', '/shop/lead', b),
     careers: (all = false) => call<{ roles: Role[]; all_roles_url: string; reachable: boolean }>('GET', all ? '/careers?all=1' : '/careers'),
     careersApply: (b: { role: string; name: string; email: string; phone: string; country: string; experience: string; about: string }) => call<{ applied: boolean }>('POST', '/careers/apply', b, true),

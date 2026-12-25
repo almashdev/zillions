@@ -91,6 +91,7 @@ export const JOBS: Job[] = [
   { name: 'outbox', every: 1, run: () => sendOutbox() },
   { name: 'glance', every: 1, run: () => runGlance() },   // the Lock Screen card of a closed app
   { name: 'leads_unassigned', every: 1, run: () => call('leads_unassigned_alert') },
+  { name: 'lead_follow', every: 5, run: () => call('lead_follow') },   // forms left unfinished (0127)
   // open card payments read again: a lost webhook never loses a paid order, and an ended order's form closes
   { name: 'card_forms', every: 1, run: () => checkCardForms() },
   { name: 'orders_unpaid', every: 10, run: () => call('orders_unpaid_remind') },

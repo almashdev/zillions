@@ -2,8 +2,9 @@ import Constants from 'expo-constants';
 import * as Device from 'expo-device';
 import { addPushToStartTokenListener } from 'expo-widgets';
 import { createGlance, type GlanceAnswer, type HomeWidget, type LiveFactory } from '@almash/kit/native-app/glance';
+import { widgetPictures } from '@almash/kit/native-app/glance-pictures';
 import { report } from '@almash/kit/native-app/problem';
-import { api, getToken, onJobMoved, platform } from './session';
+import { api, getToken, onJobMoved, platform, SITE } from './session';
 import { getStaffToken, staffApi } from './staff-session';
 import { fcmToken } from './push';
 import home from './widgets/glance';
@@ -32,6 +33,7 @@ export const glance = createGlance({
     const r = await api.glanceCard(c);
     if (!r.ok) throw new Error(`glance card: ${r.code}`);
   },
+  pictures: widgetPictures(SITE),
   report: (e, part) => report(e, `glance ${part}`)
 });
 onJobMoved(() => { void glance.run(true); });

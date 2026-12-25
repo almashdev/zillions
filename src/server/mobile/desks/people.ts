@@ -3,7 +3,7 @@ import { setting } from '@/server/settings';
 import { call } from '@/server/db';
 import type { StaffQuote } from '@/server/quotes';
 import { HEAT_WORD } from '@/features/staff/today';
-import { askedLine, askedRows, KIND, LEAD_FILTERS, leadFilter, OUTCOMES, phoneWords, scriptsFor, type Lead, type Replies } from '@/features/staff/leads';
+import { askedLine, askedRows, KIND, kindWords, LEAD_FILTERS, leadFilter, OUTCOMES, phoneWords, scriptsFor, unfinishedWords, type Lead, type Replies } from '@/features/staff/leads';
 import { customerTotals, type CustomerPage } from '@/features/customers/page-data';
 import { STATUS_LABEL } from '@/features/orders/OrderSummary';
 import { CLAIM_KIND, CLAIM_STATUS } from '@/features/shop/claims';
@@ -23,7 +23,7 @@ export const leads: Builder = async ({ staff, path, query }) => {
     path, title: 'Leads', purpose: status === 'open' ? 'Hottest first, with the reason. Start at the top.' : 'Newest first.', live: ['leads'], up: '/staff',
     chips: LEAD_FILTERS.map(([f, label]) => ({ label, path: f === 'open' ? '/staff/leads' : `/staff/leads?status=${f}`, on: f === status })),
     blocks: [{ t: 'list', search: true, empty: status === 'open' ? 'Every lead is dealt with.' : 'No leads here yet.', rows: r.rows.map((l) => { const hot = status === 'open' && l.heat.level !== 'closed'; return row(l.id, l.name ?? 'No name', {
-      detail: join(...l.heat.why, KIND[l.kind] ?? l.kind, l.owner_name ?? 'No owner', when(l.created_at)), trailing: l.value_cents ? cad(l.value_cents) : undefined,
+      detail: join(...l.heat.why, kindWords(l), l.owner_name ?? 'No owner', when(l.created_at)), trailing: l.value_cents ? cad(l.value_cents) : undefined,
       badge: hot ? { text: HEAT_WORD[l.heat.level], tone: l.heat.level === 'hot' ? 'bad' : l.heat.level === 'warm' ? 'warn' : 'accent' } : { text: l.status, tone: l.owner_name ? tone(l.status) : 'bad' }, path: `/staff/leads/${l.id}`,
       acts: hot && !l.owner_id && staff.role !== 'finance' ? [act('lead_assign', 'Take', { fields: { id: l.id, owner: 'me' }, done: 'The lead is yours.', quiet: true })] : undefined }); }) }]
   };
@@ -46,6 +46,7 @@ export const lead: Builder = async ({ staff, path, segs }) => {
     text(`${[l.email, phoneWords(l.phone)].filter(Boolean).join(', ')}. Received ${whenEnd(l.created_at)} Owner: ${l.owner_name ?? 'nobody yet'}.`),
     text(`Came from: ${l.source_label ?? 'Not recorded'}${sd?.campaign ? `, ${sd.campaign}` : ''}${sd?.term ? `, searched "${sd.term}"` : ''}${sd?.landing ? `. First page: ${sd.landing}` : ''}`, true)
   ];
+  if (l.unfinished && open) blocks.push(text(unfinishedWords(l.unfinished, l.typed?.[0]?.about), false, 'warn'));
   if (l.repeat_of && l.status !== 'merged') blocks.push({ t: 'card', title: 'Repeat request', tone: 'next', blocks: [text(`This person already has an open lead: ${l.repeat_of_name ?? 'the first lead'}. Merge this request into it so one person follows up.`), { t: 'buttons', acts: [act('lead_merge', 'Merge into the first lead', { fields: { id: l.id }, done: 'Merged. Open the first lead to carry on.' })] }, { t: 'links', items: [{ label: 'Open the first lead', path: `/staff/leads/${l.repeat_of}` }] }] });
   if (l.status === 'merged' && l.repeat_of) blocks.push(text(`This request was merged into ${l.repeat_of_name ?? 'another lead'}.`, false, 'ok'), { t: 'links', items: [{ label: 'Open it', path: `/staff/leads/${l.repeat_of}` }] });
   if ((l.repeats?.length ?? 0) > 0) blocks.push({ t: 'links', items: l.repeats!.map((r) => ({ label: `Repeat request waiting to be merged: ${when(r.at)}`, path: `/staff/leads/${r.id}` })) });
@@ -76,7 +77,7 @@ export const lead: Builder = async ({ staff, path, segs }) => {
   else blocks.push(...replyActs(replies, 'lead', l.id, l.name));
   blocks.push({ t: 'card', title: 'Notes', blocks: [{ t: 'buttons', acts: [act('lead_note', 'Add note', { fields: { id: l.id }, done: 'Note added.', inputs: [input('note', 'Note', { kind: 'long', required: true, max: 2000 })] })] },
     { t: 'table', head: ['When', 'Note'], rows: (l.notes ?? []).map((n) => [`${when(n.at)}${n.by ? `, ${n.by}` : ''}`, n.note]) }] });
-  return { path, title: l.name ?? 'Lead', kicker: `${KIND[l.kind] ?? l.kind}, ${l.status}`, live: ['leads'], up: '/staff/leads', blocks };
+  return { path, title: l.name ?? 'Lead', kicker: `${kindWords(l)}, ${l.status}`, live: ['leads'], up: '/staff/leads', blocks };
 };
 
 // ---- quotes (src/app/staff/quotes/**)

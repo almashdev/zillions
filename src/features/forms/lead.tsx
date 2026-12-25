@@ -1,4 +1,5 @@
 "use client";
+import { captureSent } from "@almash/kit/leads/capture";
 import { botToken } from "./bot-check";
 
 // Shared by every public form: send to /api/lead, and when the server says something is missing, show the list beside
@@ -9,6 +10,7 @@ export async function sendLead(payload: Record<string, unknown>): Promise<LeadRe
   try {
     const res = await fetch("/api/lead", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ ...payload, turnstile: await botToken("lead"), path: window.location.pathname }) });
     const data = (await res.json().catch(() => ({}))) as LeadResult;
+    if (res.ok && data.ok !== false) captureSent(payload.kind === "supplier" ? "print_shop" : String(payload.kind));
     return { ...data, ok: res.ok && data.ok !== false, message: data.message ?? (res.ok ? undefined : "We could not send this. Try again in a minute.") };
   } catch {
     return { ok: false, message: "You seem to be offline. Check your connection and send again." };

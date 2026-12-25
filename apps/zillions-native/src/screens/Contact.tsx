@@ -2,6 +2,7 @@ import { useState } from 'react';
 import { useGo } from '../nav';
 import { shop, useLoad } from '../shop-session';
 import { Done, useSend } from '../shop-ui';
+import { useUnsent } from '../unsent';
 import { Button, Card, Field, H1, Kicker, Note, P, Screen } from '../ui';
 import { APPLE_RELAY_NOTE, isAppleRelay } from '@almash/kit/forms/apple-relay';
 
@@ -12,7 +13,7 @@ export function Contact() {
   const email = info?.email, phone = info?.phone;
   const [f, setF] = useState({ name: '', email: '', phone: '', message: '' });
   const [sent, setSent] = useState(false);
-  const send = useSend();
+  const send = useSend(); const unsent = useUnsent('contact', '/contact', f);
   if (sent) return <Done title="Message Sent" body="Thanks for reaching out. We'll get back to you as soon as possible." />;
   const set = (k: keyof typeof f) => (v: string) => setF((x) => ({ ...x, [k]: v }));
   return (
@@ -23,13 +24,13 @@ export function Contact() {
       {email ? <Button kind="quiet" title={email} onPress={() => go(`mailto:${email}`)} /> : null}
       {phone ? <Button kind="quiet" title={phone} onPress={() => go(`tel:${phone}`)} /> : null}
       <Card>
-        <Field label="Name *" value={f.name} onChangeText={set('name')} autoComplete="name" textContentType="name" />
-        <Field label="Email *" value={f.email} onChangeText={set('email')} keyboardType="email-address" autoCapitalize="none" autoComplete="email" textContentType="emailAddress" />
+        <Field label="Name *" value={f.name} onChangeText={set('name')} onBlur={unsent.left} autoComplete="name" textContentType="name" />
+        <Field label="Email *" value={f.email} onChangeText={set('email')} onBlur={unsent.left} keyboardType="email-address" autoCapitalize="none" autoComplete="email" textContentType="emailAddress" />
         {isAppleRelay(f.email) ? <Note kind="warn">{APPLE_RELAY_NOTE}</Note> : null}
-        <Field label="Phone" value={f.phone} onChangeText={set('phone')} keyboardType="phone-pad" autoComplete="tel" textContentType="telephoneNumber" />
+        <Field label="Phone" value={f.phone} onChangeText={set('phone')} onBlur={unsent.left} keyboardType="phone-pad" autoComplete="tel" textContentType="telephoneNumber" />
         <Field label="Message *" value={f.message} onChangeText={set('message')} multiline numberOfLines={5} style={{ minHeight: 120, textAlignVertical: 'top' }} placeholder="Tell us what you need..." />
         {send.msg ? <Note kind={send.msg.kind}>{send.msg.text}</Note> : null}
-        <Button kind="accent" title="Send Message" busy={send.busy} onPress={() => send.run(() => shop.lead({ kind: 'contact', ...f }), () => setSent(true))} />
+        <Button kind="accent" title="Send Message" busy={send.busy} onPress={() => send.run(() => shop.lead({ kind: 'contact', ...f }), () => { unsent.sent(); setSent(true); })} />
       </Card>
     </Screen>
   );

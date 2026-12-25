@@ -9,6 +9,7 @@ insert into zil.orders (id, number, token, tenant_id, customer_id, customer_name
     from zil.tenants t, (values (1, 'in_production', pg_temp.today() + 5), (2, 'shipped', pg_temp.today()), (3, 'delivered', pg_temp.today() - 3), (4, 'paid', null)) v(n, s, d) where t.is_zillions;
 insert into zil.order_items (id, order_id, product_name, color, sizes, quantity, print_method, locations, specs, garment_unit_cents, decoration_unit_cents, setup_cents, unit_cents, line_total_cents)
   values (test.id('gl:i'), test.id('gl:1'), 'T-shirt', 'Black', '{"M":4}', 4, 'dtf', '{front}', '{}', 800, 700, 0, 1500, 6000);
+update zil.order_items set product_id = (select id from zil.products where product_type = 't-shirt' and is_active limit 1), specs = '{"color_hex":"#0A0A0A"}' where id = test.id('gl:i');
 insert into zil.print_shops (id, slug, name, status, email, address, capabilities, service_provinces, capacity_per_day) values (test.id('gl:shop'), 'glance-press', 'Glance Press', 'active', 'glshop@example.test', '{}', '{dtf}', '{ON}', 50);
 insert into zil.print_shop_members (shop_id, email, role) values (test.id('gl:shop'), 'glshop@example.test', 'owner');
 insert into zil.fulfilment_jobs (id, number, order_id, order_item_id, shop_id, quantity, status, ship_due) values (test.id('gl:j'), 'J-9901', test.id('gl:1'), test.id('gl:i'), test.id('gl:shop'), 4, 'printing', pg_temp.today() - 1);
@@ -17,6 +18,8 @@ select test.mk_staff('Gil Glance', 'production') as gil \gset
 create temp table o as select app.glance_open(jsonb_build_object('customer_id', test.id('gl:c'), 'token', repeat('g', 40), 'platform', 'ios', 'app', '1.1.0', 'start', repeat('ab', 32))) v;
 select test.eq('a customer sees their open orders, the one on its way first', (select string_agg(x ->> 'number', ',') from o, jsonb_array_elements(v -> 'facts' -> 'orders') x), 'Z-992,Z-991,Z-994');
 select test.ok('no address, name, email or amount is in the facts', (select (v -> 'facts')::text !~* 'example|ajax|street|gia|cents|6780' from o));
+select test.eq('the garment is there by kind and colour, for our own drawing; an order with no product of ours has none',
+  (select string_agg(coalesce(x ->> 'pic', 'none'), ',') from o, jsonb_array_elements(v -> 'facts' -> 'orders') x), 'none,t-shirt.0a0a0a,none');
 select test.eq('the phone is kept as the customer''s', (select who from app.glance_phone where token = repeat('g', 40)), 'customer:' || test.id('gl:c'));
 select test.throws('nobody signed in gets nothing', $$select app.glance_open('{"who": "customer:x", "token": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaa"}')$$, 'Sign in');
 select test.eq('the tick is handed the phone', pg_temp.due(), 1);

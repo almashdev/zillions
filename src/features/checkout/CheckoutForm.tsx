@@ -1,6 +1,7 @@
 "use client";
 
 import { AppleRelayNote } from "@almash/kit/forms/relay-note"
+import { CaptureForm, captureSent } from "@almash/kit/leads/capture";
 import Link from "next/link";
 import { useEffect, useState } from "react";
 import { useCartItems, useCartReady } from "@/lib/cart/cartStore";
@@ -62,6 +63,7 @@ export function CheckoutForm({ provinces, eTransfer, known = null }: { known?: K
       const d = (await res.json()) as LeadResult & { payUrl?: string; token?: string };
       if (res.ok && d.payUrl) {
         try { localStorage.setItem(ORDERED_KEY, JSON.stringify({ token: d.token, ids: items.map((i) => i.id) })); } catch { /* storage is full or off */ }
+        captureSent("checkout");
         window.location.assign(d.payUrl); return; }
       setResult({ ...d, ok: false, message: d.message ?? "We could not place your order. Try again in a minute." });
     } catch {
@@ -82,6 +84,7 @@ export function CheckoutForm({ provinces, eTransfer, known = null }: { known?: K
 
   return (
     <form noValidate onSubmit={pay} translate="no" className="grid grid-cols-1 lg:grid-cols-3 gap-10">
+      <CaptureForm form="checkout" />
       <div className="lg:col-span-2 flex flex-col gap-4">
         <h2 className="text-2xl">Contact</h2>
         <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
