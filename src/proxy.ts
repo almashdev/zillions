@@ -4,9 +4,9 @@ import { EDGE_HEADER, edgeCache } from '@/lib/edge-cache';
 import { isRootHost, ZILLIONS_ONLY } from '@/lib/hosts';
 
 // Runs before every page and route: a nonce CSP and the security headers, the cross-site write guard (a POST, PUT, PATCH
-// or DELETE from another origin is refused; /internal/ and the webhooks carry their own signatures), and the tenant
+// or DELETE from another origin is refused; /internal/, the webhooks and the agents carry their own keys), and the tenant
 // headers a client might send are removed (the storefront is decided from the host on the server, src/server/tenant.ts).
-const SIGNED = ['/internal/', '/api/webhooks/', '/api/tick', '/api/ops/'];
+const SIGNED = ['/internal/', '/api/webhooks/', '/api/tick', '/api/ops/', '/api/agent'];
 
 export function proxy(req: NextRequest) {
   const { pathname } = req.nextUrl;

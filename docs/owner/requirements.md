@@ -413,3 +413,12 @@ REQ-028 addendum, Dec 5 15:49 and 15:49 Toronto. Owner: "How is it that few when
 - Owner: "It should be the best version of itself, not just an MVP"
 - Rule: the designer, catalogue, cart, home page, bundles and app show the garment, front and back, in the chosen colour, drawn from our own files. No picture is loaded from another site.
 - Done when: the design made on each side shows on its own side of the garment on site and app, and no page asks another host for a picture.
+
+### REQ-050 An agent for every staff role (platform REQ-050)
+- Status: in progress
+- Proof: db/migrations/0104_role_agents.sql, docs/agents/ (rules, one brief a role, the tools), src/app/api/agent/route.ts, src/features/agents/AgentsPage.tsx; kit 0.56.0 agents
+- Test: db/tests/99_role_agents.sql, tests/unit/mobile/admin-desks.test.ts, tests/e2e/staff.spec.ts, `agents-sql.mjs --check` in CI
+- Asked: Dec 24 2026 (owner, via the coordinator)
+- Owner: "Make sure you build the agents for every single type of staff, for every single build"
+- Rule: one agent for each staff role (admin, sales, support, production, finance), with only the tools listed for it. It never moves money, access, settings or records away. The Admin agent only previews. A change in docs/agents ships with a migration that seeds it.
+- Done when: merged and deployed, the server made the keys, each agent passed its academy, and an Admin switched them on.

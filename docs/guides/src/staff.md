@@ -305,3 +305,14 @@ Who: Support, Finance and Admin.
 
 ## Data checks {#data-checks}
 **Data checks** lists records with something missing or wrong: a postal code in the wrong province, a missing phone or name, a print shop without its agreement or payout details. Blocking checks stop the work until fixed; warnings can be set aside for 30 days. Press **Email the shop** to ask a print shop to fix its own details. People see the same check as a pop-up in their own portal and fix it in place.
+
+## Agents {#agents}
+> blurb: Ask the agent of your role to do a piece of work.
+
+**Agents** in the menu shows the agent of your role. It works from our records: it answers people who waited too long, prepares To dos and does a daily check.
+
+1. Write what it should do and press **Ask**. Name the order, lead, chat or job. It starts within a few minutes.
+2. Read the answer under **Your requests, and what your agent gave to a person**. "Needs a person" means that you must finish it: the answer says what is left.
+3. An agent never moves money, never promises a reprint or money back, and never takes a chat or a lead from you.
+
+When an agent answered a customer you see it in the chat, the lead or the order, signed by the team agent. If an answer is wrong, write to the customer yourself and tell an Admin. If no agent is on, the page says so.

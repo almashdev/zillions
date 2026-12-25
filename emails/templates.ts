@@ -11,6 +11,8 @@ const s = (v: unknown, fallback = ''): string => (typeof v === 'string' && v.tri
 const hi = (v: V): string => (s(v.first_name) ? `Hi ${s(v.first_name)},` : 'Hi,');
 const p = (text: string): Block => ({ kind: 'p', text });
 const h = (text: string): Block => ({ kind: 'h', text });
+/** What the team wrote, one paragraph for each line. */
+const paras = (message: unknown): Block[] => s(message).split(/\n+/).map((x) => x.trim()).filter(Boolean).map(p);
 const button = (text: string, href: string): Block => ({ kind: 'button', text, href });
 const note = (text: string): Block => ({ kind: 'note', text });
 
@@ -133,6 +135,11 @@ export const TEMPLATES: Record<string, Template> = {
       blocks: [h('Your order is on its way'), p(hi(v)), p(`Order ${s(v.order_number)} has left our shop and is on its way to ${s(v.ship_to, 'you')}.`),
         { kind: 'table', rows: [['Order', s(v.order_number)], ...(s(v.tracking) ? [['Tracking', s(v.tracking)] as [string, string]] : []), ...(s(v.expected_to) ? [['Expected delivery', `${s(v.expected_from)} to ${s(v.expected_to)}`] as [string, string]] : [])] },
         button('Follow your order', orderLink(v, c)), note('Something not right when it arrives? Reply within 14 days with a photo and we will make it right.')] })
+  },
+  customer_message: {
+    trigger: 'The team writes to a customer about an order or a request', category: 'transactional',
+    build: (v, c) => ({ subject: `About ${s(v.about, 'your request')}`, preheader: 'A message from the Zillions team.',
+      blocks: [h('A message from Zillions'), p(hi(v)), ...paras(v.message), ...(s(v.order_token) ? [button('View your order', orderLink(v, c))] : []), note('Reply to this email to answer us. A person reads every reply.')] })
   },
   customer_chat_reply: {
     trigger: 'Staff answer a live chat after the visitor left the page', category: 'transactional',
@@ -415,6 +422,11 @@ export const TEMPLATES: Record<string, Template> = {
         p(v.at_cost === true ? 'As the partner agreement sets out, a reprint of a print problem is at your cost, and the blanks are charged at cost on your statement.' : `You are paid ${s(v.payout)} for this reprint, as for any job.`),
         p(`Fresh blanks are on their way to you. Ship by ${s(v.ship_due, 'the date in your portal')}, with the same quality check photos as any job.`),
         button('Open the reprint', `${c.origin}/shop/jobs/${s(v.job_id)}`)] })
+  },
+  shop_message: {
+    trigger: 'The team writes to a print shop about a job or its details', category: 'transactional',
+    build: (v, c) => ({ subject: 'A question from Zillions production', preheader: 'About your jobs with Zillions.',
+      blocks: [h('A question for your shop'), p(hi(v)), ...paras(v.message), button('Open your portal', `${c.origin}/shop`), note('Reply to this email to answer us. A person reads every reply.')] })
   },
   shop_info_requested: {
     trigger: 'Admin asks a print shop applicant for more', category: 'transactional',

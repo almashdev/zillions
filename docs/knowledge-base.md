@@ -138,6 +138,10 @@ Built: blanks providers and catalogue import, print shops (application, approval
 
 Built: everything in R4 part 1 above, plus the quality check with photos on every job, customer problem reports with photos, reprints of the reported pieces, refunds prepared for Finance, **Problems** at `/staff/claims`, Admin's "Ask for more" on applications, shop emails in the account updates. Car-only and field-crew rows are marked "Does not apply" in BUILD_PLAN R3. Open: SSRF guard (R7), clock in and out and staff address (R6), listing channels and photo tools (R5, SanMar connection), shop statements and deductions (R4). Release note: `docs/releases/r3.md`.
 
+## Role agents (REQ-050)
+
+One agent for each staff role: `docs/agents/` holds the rules, the briefs and the tools; after a change there, add a migration with the output of `node node_modules/@almash/kit/bin/agents-sql.mjs` (CI compares them). What waits for a role is `app._agent_work`, tools the door does not have are in `app._agent_own` (0104). `app._agent_price` holds the same sums as `src/lib/pricing/engine.ts`: change both together. The runner lives in the platform repository and calls `POST /api/agent`. Agent accounts end in `agents.invalid` and `app._agent_is` keeps them out of alerts, emails, lists and assignment.
+
 ## Release log
 
 | Release | Date | State | Notes |
