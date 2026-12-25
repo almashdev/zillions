@@ -416,7 +416,7 @@ REQ-028 addendum, Dec 5 15:49 and 15:49 Toronto. Owner: "How is it that few when
 
 ### REQ-050 An agent for every staff role (platform REQ-050)
 - Status: in progress
-- Proof: db/migrations/0104_role_agents.sql, docs/agents/ (rules, one brief a role, the tools), src/app/api/agent/route.ts, src/features/agents/AgentsPage.tsx; kit 0.53.0 agents
+- Proof: db/migrations/0104_role_agents.sql, docs/agents/ (rules, one brief a role, the tools), src/app/api/agent/route.ts, src/features/agents/AgentsPage.tsx; kit 0.56.0 agents
 - Test: db/tests/99_role_agents.sql, tests/unit/mobile/admin-desks.test.ts, tests/e2e/staff.spec.ts, `agents-sql.mjs --check` in CI
 - Asked: Dec 24 2026 (owner, via the coordinator)
 - Owner: "Make sure you build the agents for every single type of staff, for every single build"

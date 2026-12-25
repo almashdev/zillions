@@ -1,8 +1,8 @@
--- 0104: role agents (REQ-050, kit 0.53.0 sql/role-agents.sql.tmpl): one agent for every staff role of Zillions (admin, sales, support,
+-- 0104: role agents (REQ-050, kit 0.56.0 sql/role-agents.sql.tmpl): one agent for every staff role of Zillions (admin, sales, support,
 -- production, finance). Every agent starts off and has no account until the server script makes one. The kit file comes first as it
 -- is, then the Zillions hooks (what waits for a role, the tools the door does not have, the price of a line), then the places that
 -- must leave an agent's account out (alerts, email, suspension, assignment, staff lists), then the rows from docs/agents.
--- ---------------------------------------------------------------------------------------------- kit 0.53.0 role-agents.sql.tmpl
+-- ---------------------------------------------------------------------------------------------- kit 0.56.0 role-agents.sql.tmpl
 -- Role agents (REQ-050): one agent for every staff role of
 -- a business. An agent is a staff account of its role. It works only through this business's own door, so it can never do more than
 -- a person in that role, and only the tools listed for it in app.agent_tool. Apply after platform, door, alerts and learn.
@@ -250,7 +250,7 @@ begin
       v_err := coalesce(v_err, 'Preview it first: send the same call without confirm, read the answer, then confirm it.');
     end if;
     -- closing a payout To do marks the money as sent, so only a person closes one
-    if t.name like 'todo\_%' and exists (select 1 from app.todo x where x.source ~ '^(payout|refund|deposit)' and x.id::text in (select z.value from jsonb_each_text(a) z)) then
+    if t.name like 'todo\_%' and exists (select 1 from app.todo x where concat_ws(' ', to_jsonb(x) ->> 'source', to_jsonb(x) ->> 'kind', to_jsonb(x) ->> 'subject') ~ '(^|[ :_])(payout|refund|deposit)' and x.id::text in (select z.value from jsonb_each_text(a) z)) then
       v_err := coalesce(v_err, 'This To do is about money: closing it would record the money as sent. A person does that. Hand back.');
     end if;
     if p_confirm and exists (select 1 from app.agent_call c where c.item_id = e.id and c.hash = v_hash and c.state = 'done') then v_err := coalesce(v_err, 'That is already done.'); end if;
@@ -265,7 +265,7 @@ begin
     end;
   end if;
   v_state := case when v_err is not null then 'refused' when not v_write then 'read' when p_confirm then 'done' else 'preview' end;
-  insert into app.agent_call (item_id, tool, tag, args, hash, target, state, answer) values (e.id, t.tool, case when v is not null and v not in ('null', '[]', '{}', '""') then t.tag end, a, v_hash, v_target, v_state, left(coalesce(v_err, v::text), 12000));
+  insert into app.agent_call (item_id, tool, tag, args, hash, target, state, answer) values (e.id, t.tool, case when v is not null and v not in ('null', '[]', '{}', '""') and v -> 'found' is distinct from 'false'::jsonb then t.tag end, a, v_hash, v_target, v_state, left(coalesce(v_err, v::text), 12000));
   if v_err is not null then return jsonb_build_object('refused', true, 'message', v_err); end if;
   return case v_state when 'preview' then jsonb_build_object('preview', true, 'message', 'Nothing changed yet. This is what it would answer. To do it, send the same call with confirm true.', 'would_answer', v)
                       else jsonb_build_object('result', v) end;
