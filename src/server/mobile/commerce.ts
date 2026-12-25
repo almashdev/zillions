@@ -35,7 +35,8 @@ import { BUNDLE_PREFILLS, itemEstimate, LOCATIONS, prefillFromParams, PRODUCT_TY
 import { clampQty } from '@/lib/price-options';
 import { LIVE_QUICK, liveAnswer, liveColour, liveProducts, PICK_FORM, PRICE_FORM, priceAnswer, readPick, readSpec } from '@/lib/tool-answers';
 import { calculateLineItemPrice, calculateShipping, getExpectedDeliveryRange, getQtyNudge, getShippingStatus } from '@/lib/pricing/engine';
-import { decorationConfig, fromPriceCents, priceLine, usualMethod } from '@/lib/pricing/line';
+import { decorationConfig, fromPriceCents, priceLine, usualMethod, bigSizeExtra } from '@/lib/pricing/line';
+import { isBigSize } from '@/lib/sizes';
 import { PO_STATUS } from '@/features/shop/labels';
 import { isPoStep, PRODUCT_REF, payMode, readCatalogQuery, readToken, type TokenKind } from '@/features/mobile/commerce-contract';
 import { notifyFields, readNotify, type MobileAnswer } from '@/features/mobile/contract';
@@ -92,11 +93,11 @@ async function priceDesign(raw: Record<string, unknown>) {
   const b = calculateLineItemPrice(product.product_type, cfg, line.speedTier);
   const p = priceLine(product, line);
   const nudge = getQtyNudge(quantity, product.product_type, cfg, line.speedTier);
-  const ship = getShippingStatus(b.subtotal);
+  const ship = getShippingStatus(p.lineTotalCents / 100);
   const [minDays, maxDays] = getExpectedDeliveryRange(line.speedTier);
   const free = (await siteData()).settings.shipping.free_threshold_cents;
   return {
-    quantity: p.quantity, garment_unit_cents: p.garmentUnitCents, decoration_unit_cents: p.decorationUnitCents, unit_cents: p.unitCents, setup_cents: p.setupCents, line_total_cents: p.lineTotalCents,
+    quantity: p.quantity, garment_unit_cents: p.garmentUnitCents, decoration_unit_cents: p.decorationUnitCents, unit_cents: p.unitCents, setup_cents: p.setupCents, size_extra_cents: p.sizeExtraCents, line_total_cents: p.lineTotalCents,
     speed_multiplier: b.speedMultiplier,
     nudge: nudge.nextTierQty && nudge.savingsPerUnit > 0 ? { next_qty: nudge.nextTierQty, more: nudge.nextTierQty - quantity, saves_per_piece_cents: dollarsToCents(nudge.savingsPerUnit), less_in_total_cents: dollarsToCents(nudge.lessInTotal) } : null,
     shipping: { free: ship.isFreeShipping, until_free_cents: dollarsToCents(ship.amountUntilFree), progress_pct: ship.progressPct, threshold_cents: free },
@@ -130,7 +131,7 @@ export const COMMERCE_HANDLERS: Record<string, Handler> = {
     await siteData();
     const p = r.product;
     return ok({ product: { ...card(p), description: p.description, variants: p.variants.map((v) => ({ color: v.color, hex: v.color_hex, sizes: v.sizes, images: v.images.map((u) => abs(u)) })) },
-      print_areas: r.print_areas.map(onDrawing), clipart: CLIPART, fonts: FONTS, from_cents: fromPriceCents(p), share_url: `${env.origin}/product/${p.slug}` });
+      print_areas: r.print_areas.map(onDrawing), clipart: CLIPART, fonts: FONTS, from_cents: fromPriceCents(p), big_size_extra_cents: p.variants.some((v) => v.sizes.some(isBigSize)) ? dollarsToCents(bigSizeExtra()) : 0, share_url: `${env.origin}/product/${p.slug}` });
   },
   'GET /shop/upsell': async ({ url }) => ok({ rows: (await upsellFor(url.searchParams.get('exclude'))).map(card) }),
   'POST /shop/price': async ({ req }) => {
@@ -197,7 +198,7 @@ export const COMMERCE_HANDLERS: Record<string, Handler> = {
     const open = inv && inv.balance_cents > 0 ? inv : null;
     const steps = open ? eTransferSteps({ email: open.etransfer_email ?? '', reference: open.number, amountCents: open.balance_cents }) : null;
     const [proofs, p] = await Promise.all([call<unknown[]>('order_proofs_public', t).catch(() => []), call<Progress>('order_progress', t)]);
-    return ok({ order: publicOrder(order), mode, etransfer: open ? { steps: steps?.steps ?? null, contact: open.contact ?? null, reference: open.number, email: open.etransfer_email, amount_cents: open.balance_cents, sent: !!p.etransfer_sent_at, can_cancel: !p.from_quote && !p.etransfer_sent_at && open.paid_cents <= 0, part_paid: open.paid_cents > 0 } : null, proofs, paid: mode === 'paid',
+    return ok({ order: publicOrder(order), mode, etransfer: open ? { steps: steps?.steps ?? null, contact: open.contact ?? null, reference: open.number, email: open.etransfer_email, answer: open.etransfer_answer ?? null, amount_cents: open.balance_cents, sent: !!p.etransfer_sent_at, can_cancel: !p.from_quote && !p.etransfer_sent_at && open.paid_cents <= 0, part_paid: open.paid_cents > 0 } : null, proofs, paid: mode === 'paid',
       lead: orderLine(p, mode === 'etransfer'), timeline: ['cancelled', 'refunded'].includes(order.status) ? [] : orderSteps(p, order), artwork_open: p.artwork_open, can_review: order.status === 'delivered' && !p.reviewed, tracking_url: trackingLink(order.tracking)?.url ?? null });
   },
   'POST /shop/order/do': async ({ req }) => {

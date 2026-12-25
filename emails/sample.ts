@@ -3,7 +3,7 @@
 import type { Sender, StoreBrand } from './theme.ts';
 
 const origin = 'https://zillions.example.test';
-export const SAMPLE_SENDER: Sender = { origin, fromName: 'Zillions', fromAddress: 'orders@zillions.example.test', replyTo: 'hello@zillions.example.test', footerAddress: 'Zillions, Ontario, Canada', supportEmail: 'hello@zillions.example.test' };
+export const SAMPLE_SENDER: Sender = { origin, fromName: 'Zillions', fromAddress: 'orders@zillions.example.test', replyTo: 'hello@zillions.example.test', footerAddress: 'Zillions, Toronto, Ontario, Canada', supportEmail: 'hello@zillions.example.test' };
 export const SAMPLE_STORE: StoreBrand = { name: 'Lake Print', primary: '#0B5FA5', secondary: '#0A1A2F', logo_url: null, support_email: 'help@lakeprint.example.test', origin: 'https://store.example.test' };
 
 export const SAMPLE: Record<string, unknown> = {

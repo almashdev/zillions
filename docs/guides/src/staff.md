@@ -50,15 +50,18 @@ Card payments and card refunds show on the order by themselves. An e-Transfer is
 
 ### Record an e-Transfer (Finance and Admin)
 
-1. Check in the bank that the money arrived. The message of the e-Transfer is the order number.
-2. Open the order. Under **Payment**, type the amount and the reference, then press **Record an e-Transfer**.
-3. When the whole amount is in, the order is paid: the customer gets a receipt and production can start. A part of the amount is recorded too, and the order waits for the rest.
+We accept each e-Transfer by hand. When a customer says it was sent, you get a To do with the order. An order that is unpaid after two days gives a To do to look for it.
+
+1. Open the order from the To do. Under **Payment** you see the security answer.
+2. Open the Interac email in our inbox. Its message is the order number. Deposit it with the security answer.
+3. When the money is in the bank account, go back to the order. Type the amount and the reference, tick the box that says you accepted it, then press **Record an e-Transfer**. The To do closes by itself.
+4. When the whole amount is in, the order is paid: the customer gets a receipt and production can start. A part of the amount is recorded too, and the order waits for the rest.
 
 To give an e-Transfer back, send it from the bank first, then type the amount and the reference and press **Record a refund sent**. A card refund is made in the card account and shows here by itself.
 
 ### Help with an unpaid order
 
-An unpaid order tells its buyer how to pay by e-Transfer: on the order page, in the app and by email, with one reminder after two days. The buyer can say that the money was sent, and Finance and Admins get an alert. The buyer can also cancel while nothing is paid. When someone asks how to pay, send them to their order page: the address, the amount and the order number are on it.
+An unpaid order tells its buyer how to pay by e-Transfer: on the order page, in the app and by email, with one reminder after two days. The buyer can say that the money was sent, and Finance and Admins get an alert and a To do. The buyer can also cancel while nothing is paid. When someone asks how to pay, send them to their order page: the address, the amount, the order number and the security answer are on it.
 
 ### Discount codes
 
@@ -84,7 +87,7 @@ A quote is our price for a lead's request. Sales, Support and Admin can make one
 ### Make and send a quote
 
 1. Open the lead and press **Make a quote**. The first line is filled in from what the person asked for on the site.
-2. Add a line for each item: what it is, the print method, the pieces, the price each and the setup fee if there is one.
+2. Add a line for each item: what it is, the print method, the pieces, the price each and the setup fee if there is one. If they need 2XL or larger, add a line for the extra: $3 a piece today (Admin: **Settings**, the price tables).
 3. Add a discount if you agreed one, set how many days the quote stays open (14 unless you change it) and write a note if it helps.
 4. Press **Save the draft**. Check the total, then press **Send to the customer**.
 
@@ -101,6 +104,10 @@ The customer gets an email with a link. Nothing is sent before you press Send. A
 
 - A draft can be changed. A sent quote cannot: press **Withdraw the quote**, then make a new one.
 - **Send the email again** sends the same link again.
+
+### A bundle
+
+A request that names a bundle shows its name and its price on the day they asked. If they changed the items, the request says so: price each item. Otherwise quote that price, also when the bundles page shows another one today. An Admin changes the prices in **Settings** (bundle prices). They were set to the calculator's price for the same items, less 10%, on Dec 25 2026.
 
 Shipping and tax are not part of the quote. They are added for the customer's province when they approve.
 

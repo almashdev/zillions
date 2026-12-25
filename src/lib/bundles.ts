@@ -9,12 +9,12 @@ import type { ProductType } from "@/types/database";
 
 interface BundleWords { id: string; name: string; tagline: string; priceCAD: number; colours: Record<string, string>; ink: string }
 const WORDS: BundleWords[] = [
-  { id: "starter-team", name: "Starter Team Pack", tagline: "For small teams, clubs and new businesses getting branded.", priceCAD: 649, colours: { "t-shirt": "#CC0000", "hat-snapback": "#0A0A0A" }, ink: "#FFFFFF" },
-  { id: "full-team", name: "Full Team Kit", tagline: "Shirt, hoodie and hat for sports teams, company events and staff.", priceCAD: 1249, colours: { "t-shirt": "#FFFFFF", hoodie: "#1B2A4A", "hat-snapback": "#1B2A4A" }, ink: "#F2B632" },
-  { id: "event-pack", name: "Event Pack", tagline: "Staff and volunteer shirts and hats for festivals, markets and events.", priceCAD: 999, colours: { "t-shirt": "#F2B632", "hat-snapback": "#0A0A0A" }, ink: "#0A0A0A" },
-  { id: "merch-drop", name: "Merch Drop", tagline: "Launch a merch line with shirts, hoodies and hats.", priceCAD: 1599, colours: { "t-shirt": "#0A0A0A", hoodie: "#C8C8C0", "hat-snapback": "#CC0000" }, ink: "#CC0000" },
-  { id: "corporate-gift", name: "Corporate Gift Set", tagline: "Embroidery on every piece. A gift clients keep wearing.", priceCAD: 849, colours: { polo: "#1B2A4A", "hat-snapback": "#C8C8C0" }, ink: "#FFFFFF" },
-  { id: "all-in", name: "All-In Package", tagline: "Fifty of each: the whole team dressed in one order.", priceCAD: 2499, colours: { "t-shirt": "#FFFFFF", hoodie: "#0A0A0A", "hat-snapback": "#CC0000" }, ink: "#CC0000" },
+  { id: "starter-team", name: "Starter Team Pack", tagline: "For small teams, clubs and new businesses getting branded.", priceCAD: 1075, colours: { "t-shirt": "#CC0000", "hat-snapback": "#0A0A0A" }, ink: "#FFFFFF" },
+  { id: "full-team", name: "Full Team Kit", tagline: "Shirt, hoodie and hat for sports teams, company events and staff.", priceCAD: 1949, colours: { "t-shirt": "#FFFFFF", hoodie: "#1B2A4A", "hat-snapback": "#1B2A4A" }, ink: "#F2B632" },
+  { id: "event-pack", name: "Event Pack", tagline: "Staff and volunteer shirts and hats for festivals, markets and events.", priceCAD: 1679, colours: { "t-shirt": "#F2B632", "hat-snapback": "#0A0A0A" }, ink: "#0A0A0A" },
+  { id: "merch-drop", name: "Merch Drop", tagline: "Launch a merch line with shirts, hoodies and hats.", priceCAD: 2275, colours: { "t-shirt": "#0A0A0A", hoodie: "#C8C8C0", "hat-snapback": "#CC0000" }, ink: "#CC0000" },
+  { id: "corporate-gift", name: "Corporate Gift Set", tagline: "Embroidery on every piece. A gift clients keep wearing.", priceCAD: 1369, colours: { polo: "#1B2A4A", "hat-snapback": "#C8C8C0" }, ink: "#FFFFFF" },
+  { id: "all-in", name: "All-In Package", tagline: "Fifty of each: the whole team dressed in one order.", priceCAD: 3339, colours: { "t-shirt": "#FFFFFF", hoodie: "#0A0A0A", "hat-snapback": "#CC0000" }, ink: "#CC0000" },
 ];
 
 export interface BundleItem { type: string; quantity: number; name: string; detail: string; place: string; colour: string; ink: string; stitched: boolean }

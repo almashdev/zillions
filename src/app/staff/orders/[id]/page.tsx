@@ -21,7 +21,7 @@ interface Proof { id: string; version: number; status: string; note: string | nu
 type Detail = Order & {
   customer_phone: string | null; data_checks: unknown; customer_id: string; next: string[]; events: Array<{ at: string; kind: string; to: string | null; note: string | null; by: string | null }>;
   proofs: Proof[]; proof_required: boolean; documents: Array<{ id: string; kind: string; filename: string | null; created_at: string }>;
-  payments: Array<{ kind: string; amount_cents: number; method: string; at: string }>; etransfer_cents: number; extra_payments: Array<{ ref: string; amount_cents: number; returned_cents: number; reason: string; at: string }>; refund_suggestion: { stage: string; pct: number; cents: number } | null; designs: Array<{ item_id: string; product_name: string; design_key: string | null; render_key: string | null }>;
+  payments: Array<{ kind: string; amount_cents: number; method: string; at: string }>; etransfer_cents: number; etransfer_answer?: string | null; extra_payments: Array<{ ref: string; amount_cents: number; returned_cents: number; reason: string; at: string }>; refund_suggestion: { stage: string; pct: number; cents: number } | null; designs: Array<{ item_id: string; product_name: string; design_key: string | null; render_key: string | null }>;
 };
 const input = "h-11 px-3 border border-brand-grey-dark font-body text-sm bg-white";
 const box = "bg-white border border-brand-grey-dark p-5 scroll-mt-24";
@@ -107,7 +107,7 @@ export default async function StaffOrder({ params }: { params: Promise<{ id: str
               </table>
             )}
             {o.extra_payments.map((x) => <p key={x.ref} className="font-body text-sm mt-3 text-brand-red" data-testid="extra-payment">{extraWords(x)}</p>)}
-            {mayPay && o.status === "new" && <div className="mt-4" data-testid="record-payment"><Act action="order_payment" guide="order-payment-record" label="Record an e-Transfer" fields={{ id: o.id, do: "payment" }} done="Payment recorded."><PayFields amount={`Amount received ($), ${cad(o.total_cents - o.paid_cents)} is owed`} /></Act></div>}
+            {mayPay && o.status === "new" && <div className="mt-4" data-testid="record-payment">{o.etransfer_answer && <p className="font-body text-sm mb-3">Security answer to accept the e-Transfer: <strong className="break-words" data-testid="etransfer-answer">{o.etransfer_answer}</strong></p>}<Act action="order_payment" guide="order-payment-record" label="Record an e-Transfer" fields={{ id: o.id, do: "payment" }} done="Payment recorded."><PayFields amount={`Amount received ($), ${cad(o.total_cents - o.paid_cents)} is owed`} /><label className="font-body text-sm flex items-center gap-2 min-h-11 basis-full"><input type="checkbox" name="accepted" required className="w-5 h-5" />I accepted it and the money is in the bank account</label></Act></div>}
             {mayPay && o.status !== "new" && o.etransfer_cents > 0 && <div className="mt-4" data-testid="record-refund"><Act action="order_payment" guide="order-refund-record" label="Record a refund sent" tone="plain" fields={{ id: o.id, do: "refund" }} done="Refund recorded."><PayFields amount={`Amount sent back ($), at most ${cad(o.etransfer_cents)}`} /></Act></div>}
             <p className="font-body text-sm mt-3 text-brand-black/70">{PAY_WORDS}</p>
           </section>

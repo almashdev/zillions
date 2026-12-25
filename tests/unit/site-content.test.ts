@@ -28,7 +28,7 @@ describe("public pages", () => {
   test("customer copy says we print: no print shop behind the order, no building of our own, no made-up city or counts (REQ-082, REQ-014)", () => {
     const customer = files("src/app").filter((f) => !/src\/app\/(staff|shop|admin|app|api|internal|partner|po|investor|shops|for-print-shops|print-shops|shops-sitemaps)\//.test(f))
       .concat(files("src/lib/seo").filter((f) => !/shops|brands\.ts/.test(f)), files("src/features/services"), files("src/features/tools"), files("src/features/seo"), "src/features/layout/Footer.tsx", "src/features/site/faq.ts", "src/lib/site-seo.ts", "src/features/chat/brand.ts");
-    const bad = /in-house|our (?:own )?(?:facility|floor|presses|warehouse)|production house|partner (?:print )?shop|hundreds of thousands|Toronto(?:'s|\\u2019s) source|(?:based|made|house|company) in (?:Toronto|Waterloo)|a Toronto company|from our (?:Toronto|Waterloo)/i;
+    const bad = /in-house|our (?:own )?(?:facility|floor|presses|warehouse)|production house|partner (?:print )?shop|hundreds of thousands|Toronto(?:'s|\\u2019s) source|(?:based|made|house) in (?:Toronto|Waterloo)|company in Waterloo|a Toronto company|from our (?:Toronto|Waterloo)/i;
     expect(customer.flatMap((f) => { const m = read(f).match(bad); return m ? [`${f}: ${m[0]}`] : []; })).toEqual([]);
   });
   test("no customer page links the print-shop side", () => {

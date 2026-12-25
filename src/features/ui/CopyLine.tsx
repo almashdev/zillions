@@ -14,12 +14,13 @@ export function CopyButton({ value, what, label = "Copy" }: { value: string; wha
   return <button type="button" data-bm="sm" onClick={() => void copy()} className={small} aria-label={done ? `${what} copied` : `${label} ${what}`}><span aria-live="polite">{done ? "Copied" : label}</span></button>;
 }
 
-/** One labelled fact with its copy button. */
+/** One labelled fact with its copy button, for use inside a <dl>. The button sits in the <dd>: a list row holds only dt and dd. */
 export function CopyLine({ label, value, copy, testid }: { label: string; value: string; copy?: string; testid?: string }) {
   return (
-    <div className="flex items-center justify-between gap-3 py-3">
-      <div className="min-w-0"><dt className="font-body text-sm text-brand-black/70">{label}</dt><dd className="font-body text-lg font-semibold break-all" data-testid={testid}>{value}</dd></div>
-      <CopyButton value={copy ?? value} what={label.toLowerCase()} />
+    <div className="grid grid-cols-[minmax(0,1fr)_auto] items-center gap-x-3 py-3">
+      <dt className="font-body text-sm text-brand-black/70">{label}</dt>
+      <dd className="col-start-1 font-body text-lg font-semibold break-all" data-testid={testid}>{value}</dd>
+      <dd className="col-start-2 row-start-1 row-span-2"><CopyButton value={copy ?? value} what={label.toLowerCase()} /></dd>
     </div>
   );
 }

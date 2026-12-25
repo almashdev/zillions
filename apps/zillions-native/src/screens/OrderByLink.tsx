@@ -10,7 +10,7 @@ import { DesignPictures } from '../design/Garment';
 import { METHOD } from '../portal-labels';
 import { useGo } from '../nav';
 import { Line, Loaded, useSend } from '../shop-ui';
-import { Button, Card, H1, H2, Kicker, Note, P, Row, Screen, success, useTheme, Pair } from '../ui';
+import { Button, Card, Field, H1, H2, Kicker, Note, P, Row, Screen, success, useTheme, Pair } from '../ui';
 import { font, space, type } from '../theme';
 
 const STATUS_LABEL: Record<string, string> = { new: 'Waiting for payment', paid: 'Paid', in_production: 'In production', shipped: 'Shipped', delivered: 'Delivered', cancelled: 'Cancelled', refunded: 'Refunded' };
@@ -67,21 +67,23 @@ function Fact({ label, value, send }: { label: string; value: string; send?: str
 }
 
 function ETransfer({ t, e, reload }: { t: string; e: NonNullable<OrderPage['etransfer']>; reload: () => void }) {
-  const go = useGo(); const send = useSend();
-  const act = (what: 'sent' | 'cancel') => send.run(() => shop.orderDo(t, what), () => { success(); reload(); });
+  const go = useGo(); const send = useSend(); const [own, setOwn] = useState('');
+  const act = (what: 'sent' | 'cancel') => send.run(() => shop.orderDo(t, what, what === 'sent' && own.trim() ? { answer: own.trim() } : {}), () => { success(); reload(); });
   const cancel = () => Alert.alert('Cancel this order?', 'Nothing has been charged. Do not cancel if you have already sent the money.', [{ text: 'Keep my order', style: 'cancel' }, { text: 'Yes, cancel it', style: 'destructive', onPress: () => void act('cancel') }]);
   return (
     <Card>
       <H2>Pay by Interac e-Transfer</H2>
       {e.email ? (
         <>
-          <P>Open your bank app, choose Interac e-Transfer and put these three things in.</P>
+          <P>Open your bank app, choose Interac e-Transfer and put these details in.</P>
           <Fact label="Amount (CAD)" value={cad(e.amount_cents)} send={(e.amount_cents / 100).toFixed(2)} />
           <Fact label="Address to send to" value={e.email} />
           <Fact label="Message" value={e.reference} />
+          {e.answer ? <><Fact label="Security question" value="Zillions order code" /><Fact label="Security answer" value={e.answer} /><P>Your bank asks for a security question and its answer. We need that answer to accept your payment. Keep it out of the message.</P></> : null}
           <P>1. Send the exact amount, with {e.reference} in the message so we can match it to you.</P>
-          <P>2. We check for it and record it. You get a receipt by email.</P>
+          <P>2. Press the button below once it is sent. We accept it by hand, then you get a receipt by email.</P>
           <P>3. We email you a proof of your artwork. We print once you approve it.</P>
+          {e.answer && !e.sent ? <Field label="Another security answer, if your bank kept one" value={own} onChangeText={setOwn} maxLength={60} autoCapitalize="none" autoCorrect={false} /> : null}
           {e.sent ? <Note kind="ok">You told us it was sent. We email your receipt when it arrives.</Note> : <Button kind="accent" title="I sent the e-Transfer" busy={send.busy} onPress={() => act('sent')} />}
         </>
       ) : <><P>Write to {e.contact ?? 'us'} with order {e.reference} and we will send you a way to pay.{e.part_paid ? '' : ' Nothing has been charged.'}</P>{e.contact ? <Button kind="quiet" title={e.contact} onPress={() => go(`mailto:${e.contact}`)} /> : null}</>}

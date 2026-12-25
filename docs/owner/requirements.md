@@ -487,7 +487,7 @@ REQ-028 addendum, Dec 5 15:49 and 15:49 Toronto. Owner: "How is it that few when
 - Done when: live, in the sitemap, and read on a phone.
 
 ### REQ-045 A form left unfinished becomes a lead
-- Status: in progress
+- Status: done
 - Proof: db/migrations/0127_unfinished_forms.sql, src/server/unsent.ts, src/features/forms/UnsentForms.tsx, apps/zillions-native/src/unsent.ts, docs/releases/unfinished-forms-dec25.md
 - Test: db/tests/99_unfinished_forms.sql, tests/e2e/unfinished-forms.spec.ts
 - Asked: Dec 24 and 25 2026 (platform REQ-113 and REQ-123; the second was said about two other brands)
@@ -503,3 +503,23 @@ REQ-028 addendum, Dec 5 15:49 and 15:49 Toronto. Owner: "How is it that few when
 - Owner: no quote. Platform thread: every brand app gets the widget, the Lock Screen and Dynamic Island card, the icon menu, and an alert that opens its page for every event of every role.
 - Rule: a Lock Screen is public, so it shows fixed phrases with an order number, a count or a day, never a name, an amount or an address. A person whose access ended, and a phone nobody is signed in on, show nothing. Alerts that are not urgent wait for the morning.
 - Done when: live, the Simulator pictures were looked at, and a phone with a store build showed the widget and the card.
+
+### REQ-046 Bundle prices that hold, and an extra for 2XL and larger
+- Status: in progress
+- Proof: db/migrations/0130_bundle_prices.sql, src/lib/sizes.ts, src/lib/pricing/line.ts, src/server/leads.ts, docs/changes/2026-12-25-0130_bundle_prices.md
+- Test: tests/unit/big-sizes.test.ts, tests/e2e/big-sizes.spec.ts, db/tests/99_bundle_prices.sql
+- Asked: Dec 25 2026, after four questions of this thread. The figures were picked by the project's coordinator, not by the owner.
+- Owner: "I need you to think like a founder and make executive decisions."
+- Owner (Dec 25 10:09 UTC, on the first new prices): "Well, the whole point of the bundles is that they're a really good deal, right? You can give more of a discount than 10% as long as you're still profitable, right?"
+- Rule: a bundle is a really good deal and still makes a profit. Each card shows the saving against the calculator. Sizes 2XL and larger add $3 a piece on new orders, shown before checkout. A quote or an order already given keeps its price. The old prices are in the change record.
+- Done when: live, the bundles page, the home page and a request show the new prices, and a cart with 2XL shows the extra on the site and in the app.
+
+### REQ-047 e-Transfers accepted by hand, and the mailing address
+- Status: in progress
+- Proof: db/migrations/0131_etransfer_by_hand.sql, src/features/checkout/ETransferPanel.tsx, docs/changes/2026-12-25-0131_etransfer_by_hand.md
+- Test: db/tests/99_etransfer_by_hand.sql
+- Asked: Dec 25 2026.
+- Owner (10:09 UTC, is the pay address registered for e-Transfers): "No, it isn't registered for e-transfers, but it's okay. We can manually accept e-transfers."
+- Owner (10:09 UTC): "And yes, all of the Almash builds can use the [mailing] address."
+- Rule: the order page says which security question and answer to use. Each transfer to accept is a To do with its order. An order is paid only after a person confirms the money is in the bank. The mailing address is a setting on the server, never in this public repository. It allows no marketing email by itself.
+- Done when: live, an unpaid order shows the security answer on the site and in the app, Finance gets the To do, and the emails and invoices carry the address.

@@ -152,7 +152,7 @@ function Root() {
     <NavContext.Provider value={{ go, back }}>
       <SignInProblem.Provider value={problem}>
         <NavigationContainer ref={ref} onReady={() => { const a = waiting.current; waiting.current = null; if (a) go(a); }} theme={{ ...base, colors: { ...base.colors, primary: c.accent, background: c.bg, card: c.card, text: c.text, border: c.line } }}>
-          <S.Navigator screenOptions={{ headerShown: false }} screenLayout={({ children }) => <ScreenGuard>{children}</ScreenGuard>}>
+          <S.Navigator screenOptions={{ headerShown: false, statusBarStyle: 'light' }} screenLayout={({ children }) => <ScreenGuard>{children}</ScreenGuard>}>
             <S.Screen name="Main">{() => <Main at={at} setAt={setAt} roles={roles} />}</S.Screen>
             <S.Screen name="Route">{({ route }) => <RoutePage address={route.params.address} back={back} />}</S.Screen>
           </S.Navigator>

@@ -15,11 +15,11 @@ export interface SavedCart { token: string; status: 'open' | 'approved' | 'chang
 export function pricedItems(raw: readonly unknown[], cart: PricedCart): Array<Omit<CartItem, 'id'>> {
   return cart.items.map((i, n) => {
     const r = (raw[n] ?? {}) as Record<string, unknown>, c = (k: string) => Number(i[k]) / 100;
-    const specs = i.specs as { print_size: CartItem['specs']['print_size']; color_count?: number; stitch_count?: number; thread_colors?: number; speed_tier: CartItem['speedTier']; product_type?: string; color_hex?: string | null };
+    const specs = i.specs as { print_size: CartItem['specs']['print_size']; color_count?: number; stitch_count?: number; thread_colors?: number; size_extra_cents?: number; speed_tier: CartItem['speedTier']; product_type?: string; color_hex?: string | null };
     return { productId: String(i.product_id), sanmarStyle: str(r.sanmarStyle, 40) || null, productName: String(i.product_name), productType: (specs.product_type ?? '') as CartItem['productType'], color: String(i.color), sizeBreakdown: i.sizes as Record<string, number>,
       quantity: Number(i.quantity), printMethod: i.print_method as CartItem['printMethod'], locations: i.locations as CartItem['locations'],
       specs: { print_size: specs.print_size, ...(specs.color_count ? { color_count: specs.color_count } : {}), ...(specs.stitch_count ? { stitch_count: specs.stitch_count } : {}), ...(specs.thread_colors ? { thread_colors: specs.thread_colors } : {}) },
-      garmentUnitPrice: c('garment_unit_cents'), decorationPricePerPiece: c('decoration_unit_cents'), setupFees: c('setup_cents'), unitPrice: c('unit_cents'), lineTotal: c('line_total_cents'), speedTier: specs.speed_tier,
+      garmentUnitPrice: c('garment_unit_cents'), decorationPricePerPiece: c('decoration_unit_cents'), setupFees: c('setup_cents'), sizeExtra: Number(specs.size_extra_cents ?? 0) / 100, unitPrice: c('unit_cents'), lineTotal: c('line_total_cents'), speedTier: specs.speed_tier,
       designFileUrl: i.design_key ? `/files/${String(i.design_key)}` : null, canvasRenderUrl: i.render_key ? `/files/${String(i.render_key)}` : null,
       sides: cartSides(i.specs as Record<string, unknown>), ...(specs.color_hex ? { colorHex: specs.color_hex } : {}) };
   });

@@ -62,7 +62,7 @@ export function Footer({ tenant }: { tenant: { name: string; contact_email: stri
               {tenant.is_platform && (
                 <span className="flex items-center gap-2.5 text-sm text-white/70">
                   <MapPin className="w-4 h-4 flex-shrink-0" />
-                  Ontario, Canada
+                  Toronto, Ontario, Canada
                 </span>
               )}
             </div>

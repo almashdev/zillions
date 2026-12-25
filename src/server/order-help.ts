@@ -19,7 +19,7 @@ const plain = (specs: Record<string, unknown>) => { const s = { ...specs }; dele
 export async function orderDo(what: string, b: Record<string, unknown>): Promise<{ ok: boolean; message?: string; items?: unknown[]; left_out?: number }> {
   const token = str(b.token, 64) ?? '';
   if (!ORDER_TOKEN.test(token)) return { ok: false, message: 'This order could not be found. Open it again from your email.' };
-  if (what === 'sent') { await call('order_etransfer_sent', token); return { ok: true, message: 'Thank you. We will look for it and email your receipt when it arrives.' }; }
+  if (what === 'sent') { await call('order_etransfer_sent', token, str(b.answer, 60)); return { ok: true, message: 'Thank you. We accept it by hand and then email your receipt.' }; }
   if (what === 'cancel') { await call('order_cancel_unpaid', token); return { ok: true, message: 'Your order is cancelled. Nothing was charged.' }; }
   if (what === 'artwork') {
     const item = str(b.item, 40) ?? '', url = str(b.url, 300) ?? '';
@@ -34,7 +34,7 @@ export async function orderDo(what: string, b: Record<string, unknown>): Promise
     const items = (r?.items ?? []).filter((_, n) => sold[n]);
     if (!r || items.length === 0) return { ok: false, message: 'These items cannot be put in the cart. Ask us for a quote and we will set it up.' };
     return { ok: true, left_out: r.left_out + r.items.length - items.length, items: items.map((i) => ({ productId: i.product_id, sanmarStyle: i.style, productName: i.name, productType: i.type, color: i.color, sizeBreakdown: i.sizes, quantity: i.quantity,
-      printMethod: i.print_method, locations: i.locations, specs: { print_size: 'medium', ...plain(i.specs) }, garmentUnitPrice: i.garment_unit_cents / 100, decorationPricePerPiece: i.decoration_unit_cents / 100, setupFees: i.setup_cents / 100,
+      printMethod: i.print_method, locations: i.locations, specs: { print_size: 'medium', ...plain(i.specs) }, garmentUnitPrice: i.garment_unit_cents / 100, decorationPricePerPiece: i.decoration_unit_cents / 100, setupFees: i.setup_cents / 100, sizeExtra: Number(i.specs?.size_extra_cents ?? 0) / 100,
       unitPrice: i.unit_cents / 100, lineTotal: i.line_total_cents / 100, speedTier: i.specs.speed_tier ?? 'standard', designFileUrl: i.design_key ? `/files/${i.design_key}` : null, canvasRenderUrl: i.render_key && !i.specs.new_artwork ? `/files/${i.render_key}` : null,
       // every file goes along; the pictures of a design that new artwork replaced do not
       sides: cartSides(i.specs).map((s) => (i.specs.new_artwork ? { ...s, render: null } : s)), ...(typeof i.specs.color_hex === 'string' ? { colorHex: i.specs.color_hex } : {}) })) };

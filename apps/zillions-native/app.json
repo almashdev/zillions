@@ -25,6 +25,7 @@
         "usesNonExemptEncryption": false
       },
       "infoPlist": {
+        "UIViewControllerBasedStatusBarAppearance": true,
         "NSFaceIDUsageDescription": "Zillions uses Face ID to unlock your account on this phone.",
         "NSCameraUsageDescription": "Zillions uses the camera so you can photograph artwork for your design.",
         "NSPhotoLibraryUsageDescription": "Zillions uses your photos so you can put your own artwork on a product."

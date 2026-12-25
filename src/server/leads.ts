@@ -5,7 +5,9 @@ import { callerKey } from './session';
 import { str } from './http';
 import { currentTenant } from './tenant';
 import { siteData } from './settings';
-import { itemEstimate } from '@/lib/quote-form';
+import { bundleList } from '@/lib/bundles';
+import { BUNDLE_PREFILLS, itemEstimate } from '@/lib/quote-form';
+import { money } from '@/lib/seo-pages';
 import type { PrintLocation, PrintMethod, SpeedTier } from '@/types/database';
 
 // Every public form (quote request, contact, print shop application, partner application) makes a lead here: the site's
@@ -49,8 +51,19 @@ export async function makeLead(b: Record<string, unknown>, source: string): Prom
   } else if (kind === 'partner') {
     Object.assign(detail, { organisation: str(d.organisation, 120), audience: str(d.audience, 1000) });
   }
+  // a request that names a bundle carries the price of that day, so a later price change never touches it
+  let message = str(b.message, 4000);
+  const named = kind === 'quote' ? /^Bundle asked for: ([a-z-]+) \([^)\n]*\)/.exec(message ?? '') : null;
+  if (named) {
+    const x = bundleList((await siteData().catch(() => null))?.settings.bundles).find((i) => i.id === named[1]);
+    const asked = (Array.isArray(d.items) ? d.items : []) as Array<Record<string, unknown> | null>, set = BUNDLE_PREFILLS[named[1]!] ?? [];
+    // the bundle price is for the bundle as it is: more pieces, colours or places are priced as items
+    const whole = asked.length === set.length && set.every((p, n) => { const a = asked[n]; return !!a && a.product_type === p.productType && a.quantity === p.quantity && a.method === p.method && a.speed_tier !== 'rush'
+      && (p.colorCount === undefined || a.color_count === p.colorCount) && (p.stitchCount === undefined || (a.stitch_count === p.stitchCount && a.thread_colors === p.threadColors)) && JSON.stringify(a.locations) === JSON.stringify(p.locations); });
+    if (x) message = `Bundle asked for: ${x.name}, ${whole ? `${money(x.price)} before tax (${x.items.map((i) => `${i.quantity} ${i.name}`).join(', ')})` : 'with changes. The bundle price does not cover these items: price each one'}${message!.slice(named[0].length)}`;
+  }
   const tenant = await currentTenant();
-  const r = await call<{ ok: boolean; missing?: string[]; id?: string }>('lead_create', { kind, name: str(b.name, 120), email: str(b.email, 200), phone: str(b.phone, 40), message: str(b.message, 4000),
+  const r = await call<{ ok: boolean; missing?: string[]; id?: string }>('lead_create', { kind, name: str(b.name, 120), email: str(b.email, 200), phone: str(b.phone, 40), message,
     detail, path: pageField(b.path), visitor: await callerKey(), source, tenant_id: tenant?.id ?? null, marketing: b.marketing === true });
   if (!r.ok) return { status: 422, body: { ok: false, missing: r.missing ?? [], message: 'Some details are missing.' } };
   return { status: 200, body: { ok: true, estimate: detail.estimate_low_cents ? { low_cents: detail.estimate_low_cents, high_cents: detail.estimate_high_cents } : null } };

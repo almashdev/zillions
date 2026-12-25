@@ -264,6 +264,9 @@ export let GARMENT_BASE_PRICES: Readonly<Record<string, number>> = {
   promo: 10.0,
 };
 
+// 2XL and larger, a piece: the blank costs more in those sizes. Which sizes count: isBigSize (src/lib/sizes.ts)
+export let BIG_SIZE_EXTRA = 3.0;
+
 // ─── SPEED MODIFIERS ─────────────────────────────────────────────────────
 
 export let SPEED_MULTIPLIERS: Readonly<Record<string, number>> = {
@@ -300,6 +303,7 @@ export type PricingSettings = Partial<{
   DTF_COLOR_MULTIPLIERS: typeof DTF_COLOR_MULTIPLIERS;
   DTG_RATES_BY_SIZE: typeof DTG_RATES_BY_SIZE;
   GARMENT_BASE_PRICES: typeof GARMENT_BASE_PRICES;
+  BIG_SIZE_EXTRA: typeof BIG_SIZE_EXTRA;
   SPEED_MULTIPLIERS: typeof SPEED_MULTIPLIERS;
   RUSH_MINIMUM_SURCHARGE: typeof RUSH_MINIMUM_SURCHARGE;
   SPEED_BUSINESS_DAYS: typeof SPEED_BUSINESS_DAYS;
@@ -320,6 +324,7 @@ export function applyPricing(p: PricingSettings | null | undefined): void {
   if (p.DTF_COLOR_MULTIPLIERS !== undefined) DTF_COLOR_MULTIPLIERS = p.DTF_COLOR_MULTIPLIERS;
   if (p.DTG_RATES_BY_SIZE !== undefined) DTG_RATES_BY_SIZE = p.DTG_RATES_BY_SIZE;
   if (p.GARMENT_BASE_PRICES !== undefined) GARMENT_BASE_PRICES = p.GARMENT_BASE_PRICES;
+  if (p.BIG_SIZE_EXTRA !== undefined) BIG_SIZE_EXTRA = p.BIG_SIZE_EXTRA;
   if (p.SPEED_MULTIPLIERS !== undefined) SPEED_MULTIPLIERS = p.SPEED_MULTIPLIERS;
   if (p.RUSH_MINIMUM_SURCHARGE !== undefined) RUSH_MINIMUM_SURCHARGE = p.RUSH_MINIMUM_SURCHARGE;
   if (p.SPEED_BUSINESS_DAYS !== undefined) SPEED_BUSINESS_DAYS = p.SPEED_BUSINESS_DAYS;

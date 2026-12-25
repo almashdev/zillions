@@ -16,7 +16,7 @@ export default async function Terms() {
   return (
     <ContentPage path="/terms" title="Terms of sale and use" lead="Last updated November 15, 2026. These terms apply to every order placed with Zillions, on this site, by quote or by email.">
       <h2>1. Who we are</h2>
-      <p>Zillions is a custom merch company run by Almash Corp, Ontario, Canada. &ldquo;We&rdquo; means Zillions; &ldquo;you&rdquo; means the person or organization placing the order.</p>
+      <p>Zillions is a custom merch company run by Almash Corp, Toronto, Ontario, Canada. &ldquo;We&rdquo; means Zillions; &ldquo;you&rdquo; means the person or organization placing the order.</p>
       <h2>2. Prices and quotes</h2>
       <p>Prices are in Canadian dollars and include the garment, the decoration and any setup shown. Sales tax is added at checkout from the province you ship to. A quote is valid until the expiry date it shows; after that it is checked again before you can approve it.</p>
       <h2>3. Your artwork</h2>

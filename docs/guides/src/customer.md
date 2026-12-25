@@ -10,7 +10,7 @@ sort: 10
 
 1. Open the catalogue and pick a product.
 2. Press **Upload Your Design**, or add text and clipart in the designer.
-3. Choose the print method, the print locations, the size, the quantity and the production speed. The price updates as you go.
+3. Choose the print method, the print locations, the size, the quantity and the production speed. The price updates as you go. Sizes 2XL and larger cost a little more a piece: the designer shows how much.
 4. Press Add to Cart. Open your cart to check the items, the subtotal and the shipping.
 5. Press **Continue to payment**, fill in your contact details and where to ship, and pay on the secure page. We never see your card number.
 6. Your order page and the receipt in your email show what happens next.
@@ -35,8 +35,9 @@ Signed in? Checkout opens with your name, email and phone, and the address of yo
 > blurb: Where to send it and what to write.
 
 1. Your order page and your email show the address, the amount and the order number. Send the e-Transfer from your bank and write the order number in the message.
-2. Tell us on the order page that you sent it. We check the bank and email you a receipt when the whole amount is in.
-3. Your prices are kept on the order. Changed your mind? You can cancel the order on the same page while nothing is paid.
+2. Your bank asks for a security question. Use the question and the answer on your order page, and keep the answer out of the message. Did your bank keep another answer? Type that one on the order page.
+3. Once it is sent, say so with the red button on the order page. We accept it by hand and email you a receipt when the whole amount is in.
+4. Your prices are kept on the order. Changed your mind? You can cancel the order on the same page while nothing is paid.
 
 ## Ask for a quote {#quote}
 > blurb: Bulk orders, embroidery and anything special.

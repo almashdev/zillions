@@ -45,9 +45,9 @@ export function besides(blocks: readonly DBlock[]): DBlock[][] {
   return out;
 }
 
-/** What is missing from a form: the labels of required fields left empty (the site lists them beside the send button). */
+/** What is missing from a form: the labels of required fields left empty and required ticks not set (the site lists them beside the send button). */
 export function missing(inputs: DField[], values: Record<string, string>): string[] {
-  return inputs.filter((f) => f.required && f.kind !== 'check' && !(values[f.name] ?? f.value ?? '').trim()).map((f) => f.label);
+  return inputs.filter((f) => f.required && (f.kind === 'check' ? (values[f.name] ?? f.value) !== 'true' : !(values[f.name] ?? f.value ?? '').trim())).map((f) => f.label);
 }
 
 /** The fields an action sends: the fixed ones, then what was typed (a check is "true" or left out, as a form checkbox). */

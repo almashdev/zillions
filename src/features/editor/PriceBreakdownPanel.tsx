@@ -6,6 +6,7 @@ import { Truck } from "lucide-react";
 
 interface PriceBreakdownPanelProps {
   breakdown: PriceBreakdown;
+  sizeExtra: number;
   quantity: number;
   shippingStatus: {
     isFreeShipping: boolean;
@@ -21,6 +22,7 @@ const speedNote = (m: number) => (m > 1 ? `incl. +${Math.round((m - 1) * 100)}% 
 
 export function PriceBreakdownPanel({
   breakdown,
+  sizeExtra,
   quantity,
   shippingStatus,
   minDays,
@@ -63,6 +65,13 @@ export function PriceBreakdownPanel({
           </div>
         )}
 
+        {sizeExtra > 0 && (
+          <div className="flex justify-between font-body text-sm" data-testid="size-extra">
+            <span className="text-brand-black/60">2XL and larger</span>
+            <span className="font-semibold">{formatPrice(sizeExtra)}</span>
+          </div>
+        )}
+
         {rushMinimum >= 0.01 && (
           <div className="flex justify-between font-body text-sm" data-testid="rush-minimum">
             <span className="text-brand-black/60">Rush minimum</span>
@@ -75,7 +84,7 @@ export function PriceBreakdownPanel({
             Subtotal
           </span>
           <span className="font-semibold text-base">
-            {formatPrice(breakdown.lineTotal)}
+            {formatPrice(breakdown.lineTotal + sizeExtra)}
           </span>
         </div>
 
