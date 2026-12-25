@@ -105,7 +105,7 @@ The customer gets an email with a link. Nothing is sent before you press Send. A
 Shipping and tax are not part of the quote. They are added for the customer's province when they approve.
 
 ## Leads {#leads}
-Every quote request, contact message, print shop application and discount game claim is a lead.
+Every quote request, contact message, print shop application and discount game claim is a lead. So is a form or a checkout that a person began and left.
 
 ### Take a lead
 
@@ -115,6 +115,16 @@ Every quote request, contact message, print shop application and discount game c
 4. Press **Dashboard** at the top of Leads to see where leads come from and what became of them: today, 7, 30 or 90 days, or all time.
 
 A lead with no owner raises an alert for all staff after 10 minutes and an email to the team inbox after 24 hours. An Admin can change both times in **Settings** (the lead settings).
+
+### Unfinished forms
+
+A person who leaves an email address or a phone number in a form or at the checkout, and goes without sending it, is a lead after 10 minutes. Its kind reads "Unfinished" and the name of the form, such as "Unfinished quote request".
+
+1. A To do opens for Sales after 30 more minutes. Open it, press **Take this lead** and read which form it was.
+2. Reach out once. Say who you are, ask if something was unclear, and offer to finish it with them. They did not ask us for offers, so send none.
+3. Save the call or add a note. The To do closes by itself.
+
+If they send the form later, the same lead turns into the real request. If they write another way, it folds into that newer lead. A paid order marks it as won. A lead that nobody contacted is deleted after 90 days. An Admin can change these times, or switch this off, in **Settings** (the lead settings).
 
 ### Work a lead
 

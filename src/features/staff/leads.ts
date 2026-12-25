@@ -4,8 +4,13 @@ import type { Heat } from "./today";
 export interface Lead { id: string; created_at: string; kind: string; status: string; source: string; name: string | null; email: string | null; phone: string | null; message: string | null; detail: Record<string, unknown>;
   owner_id: string | null; owner_name: string | null; last_contact_at: string | null; next_step: string | null; next_on: string | null; heat: Heat; value_cents: number | null; notes?: Array<{ at: string; note: string; by: string | null }>;
   source_label?: string | null; source_detail?: { source?: string; medium?: string; campaign?: string; term?: string; referrer?: string; landing?: string }; repeat_of?: string | null; repeat_of_name?: string | null;
+  /** a form they began and did not send, in words; and the contacts typed into forms */ unfinished?: string | null; typed?: Array<{ form: string; about: string | null; at: string; sent: boolean }>;
   repeats?: Array<{ id: string; at: string; kind: string; source_label: string | null }> }
 export const KIND: Record<string, string> = { quote: "Quote request", contact: "Contact", supplier: "Print shop", partner: "Partner", game: "Discount game", checkout: "Checkout" };
+/** What kind of lead it is, in words: a form that was not sent says so. */
+export const kindWords = (l: { kind: string; unfinished?: string | null }) => (l.unfinished ? `Unfinished ${l.unfinished}` : (KIND[l.kind] ?? l.kind));
+/** What staff read on such a lead. */
+export const unfinishedWords = (form: string, page?: string | null) => `They left their contact in the ${form}${page ? ` on ${page}` : ""} and did not send it. Reach out once: say who you are, ask if something was unclear, and offer to finish it with them.`;
 /** "To work" is every new or contacted lead, hottest first. The other lists are newest first. */
 export const LEAD_FILTERS: ReadonlyArray<readonly [status: string, label: string]> = [["open", "To work"], ["new", "New"], ["contacted", "Contacted"], ["won", "Won"], ["lost", "Lost"], ["all", "All"]];
 export const leadFilter = (v: string | null | undefined) => (LEAD_FILTERS.some(([k]) => k === v) ? v! : "open");
@@ -37,7 +42,7 @@ export const phoneWords = (p: string | null) => { const m = /^\+?1?(\d{3})(\d{3}
 /** What was asked, as label and value: no empty values, lists as words. */
 export const askedRows = (detail: Record<string, unknown>): Array<[string, string]> => Object.entries(detail).flatMap(([k, v]): Array<[string, string]> => {
   const text = Array.isArray(v) ? v.filter((x) => typeof x === "string" || typeof x === "number").join(", ") : typeof v === "object" ? "" : String(v ?? "");
-  if (!text || k === "ref") return [];
+  if (!text || k === "ref" || k === "form") return [];   // the form of an unfinished lead is its kind
   const label = k.replace(/_cents$/, "").replace(/_/g, " ");
   return [[label.charAt(0).toUpperCase() + label.slice(1), k.endsWith("_cents") ? `$${(Number(v) / 100).toFixed(2)}` : text.replace(/_/g, " ").replace(/\b(dtf|dtg)\b/g, (x) => x.toUpperCase())]];
 });

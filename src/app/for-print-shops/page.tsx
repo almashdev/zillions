@@ -2,6 +2,7 @@
 
 import { useKept } from "@almash/kit/forms/keep"
 import { AppleRelayNote } from "@almash/kit/forms/relay-note"
+import { CaptureForm } from "@almash/kit/leads/capture";
 import { useState } from "react";
 import { StorefrontLayout } from "@/features/layout/StorefrontLayout";
 import { pill } from "@almash/kit/ui/pill";
@@ -148,15 +149,16 @@ export default function ForPrintShopsPage() {
           </div>
 
           <form data-app-tool="shop-form" noValidate onSubmit={handleSubmit} className="flex flex-col gap-4">
+            <CaptureForm form="print_shop" />
             <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
               <div>
                 <label htmlFor="shop-business-name" className="block label-red mb-1.5">Business Name *</label>
-                <input id="shop-business-name" required className="w-full h-11 px-3 border border-brand-grey-dark bg-white font-body text-sm focus:outline-none focus:border-brand-black"
+                <input id="shop-business-name" name="name" autoComplete="organization" required className="w-full h-11 px-3 border border-brand-grey-dark bg-white font-body text-sm focus:outline-none focus:border-brand-black"
                   value={form.businessName} onChange={(e) => setForm({ ...form, businessName: e.target.value })} />
               </div>
               <div>
                 <label htmlFor="shop-email" className="block label-red mb-1.5">Email *</label>
-                <input id="shop-email" required type="email" className="w-full h-11 px-3 border border-brand-grey-dark bg-white font-body text-sm focus:outline-none focus:border-brand-black"
+                <input id="shop-email" name="email" autoComplete="email" required type="email" className="w-full h-11 px-3 border border-brand-grey-dark bg-white font-body text-sm focus:outline-none focus:border-brand-black"
                   value={form.email} onChange={(e) => setForm({ ...form, email: e.target.value })} /><AppleRelayNote inputId="shop-email" className="font-body text-xs text-brand-grey-dark" />
               </div>
             </div>
@@ -164,7 +166,7 @@ export default function ForPrintShopsPage() {
             <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
               <div>
                 <label htmlFor="shop-phone" className="block label-red mb-1.5">Phone</label>
-                <input id="shop-phone" className="w-full h-11 px-3 border border-brand-grey-dark bg-white font-body text-sm focus:outline-none focus:border-brand-black"
+                <input id="shop-phone" name="phone" type="tel" autoComplete="tel" className="w-full h-11 px-3 border border-brand-grey-dark bg-white font-body text-sm focus:outline-none focus:border-brand-black"
                   value={form.phone} onChange={(e) => setForm({ ...form, phone: e.target.value })} />
               </div>
               <div>

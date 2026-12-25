@@ -70,7 +70,7 @@ Signed in? Checkout opens with your name, email and phone, and the address of yo
 1. We email you at every step of an order or a quote. The same update is saved in your account: on **Your orders**, open the link to your updates to read them, newest first.
 2. When something needs you soon (a proof to approve, a payment that did not go through, a quote about to end, a new sign-in), we also send a short text to the mobile number on your account. Reply STOP and we only email.
 3. On a phone, the Zillions app sends the same updates as alerts. On your updates page in the app press **Turn alerts on**, then choose the topics you want. **App lock** asks for Face ID or your fingerprint when the app opens. A new message about your order and a delay reach the phone too.
-   - Widget: hold your Home Screen or Lock Screen, add a widget and choose Zillions. It shows what needs you first: a proof to check, an order to pay, a quote to answer, or when your order is expected.
+   - Widget: hold your Home Screen or Lock Screen, add a widget and choose Zillions. It shows what needs you first: a proof to check, an order to pay, a quote to answer, or when your order is expected. On the Home Screen a small drawing of the garment, in its colour, stands beside it. Your artwork is never shown there.
    - On the day a shipped order is expected, a card stands on the Lock Screen (and in the Dynamic Island on an iPhone). Swipe it away and it stays away.
    - Hold the app icon for a short menu: your orders, the shop, your cart and your updates.
    - A Lock Screen can be read by anyone, so it shows an order number and a step, never a name, a price or an address.

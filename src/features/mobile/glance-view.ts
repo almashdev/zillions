@@ -17,12 +17,14 @@ const t = sayer(VOCAB);
 const clock = timeWords('America/Toronto');
 
 export type GlanceFacts =
-  | { kind: 'customer'; orders: Array<{ id: string; number: string; status: string; due: string | null; proof: boolean }>; quotes: Array<{ number: string; token: string }> }
-  | { kind: 'shop'; late: number; jobs: Array<{ id: string; number: string; status: string; due: string | null }> }
+  | { kind: 'customer'; orders: Array<{ id: string; number: string; status: string; due: string | null; proof: boolean; /** "t-shirt.cc0000" */ pic?: string | null }>; quotes: Array<{ number: string; token: string }> }
+  | { kind: 'shop'; late: number; jobs: Array<{ id: string; number: string; status: string; due: string | null; pic?: string | null }> }
   | { kind: 'staff'; queues: Array<{ k: string; n: number; url: string; now: boolean }>; todos: number }
   /** Access ended: the phone shows nothing. */
   | { kind: 'none' };
 
+/** Our own drawing of the garment in its colour, never the customer's artwork: what is made stays private. */
+const garment = (x: { pic?: string | null }): { pic?: string } => (x.pic && /^[a-z-]{3,20}\.[0-9a-f]{6}$/.test(x.pic) ? { pic: `/garment/${x.pic.replace('.', '.front.')}.png` } : {});
 const noon = (d: string) => `${d}T17:00:00Z`;
 /** "Today", "Tomorrow", "Fri, Jan 2"; a day that has passed says nothing. */
 const day = (d: string | null, now: number): string => (d && noon(d).slice(0, 10) >= today(now) ? clock.day(noon(d), now) : '');
@@ -43,9 +45,10 @@ function customer(f: Extract<GlanceFacts, { kind: 'customer' }>, now: number): {
       : first.status === 'new' ? { value: say.toPay, label: t('order', { ref: first.number }), icon: 'alert', tone: 'warn', until: null, path: at(first) }
         : first.status === 'shipped' ? { value: when || say.shipped, label: t('onItsWay', { ref: first.number }), icon: 'box', tone: 'good', until: null, path: at(first) }
           : { value: words[first.status] ?? say.paid, label: when ? t('expected', { ref: first.number, time: when }) : t('order', { ref: first.number }), icon: 'print', tone: 'brand', until: null, path: at(first) };
+  if (first) Object.assign(lead, garment(first));
   const rows: BoardRow[] = [
     ...(first ? f.quotes : f.quotes.slice(1)).map((x): BoardRow => ({ title: t('quote', { ref: x.number }), note: say.answer, time: '', icon: 'done', tone: 'good', path: `/q/${x.token}` })),
-    ...rest.map((o): BoardRow => ({ title: t('order', { ref: o.number }), note: o.proof ? say.proofReady : words[o.status] ?? '', time: o.status === 'new' ? '' : day(o.due, now), icon: o.status === 'shipped' ? 'box' : 'print', tone: o.proof || o.status === 'new' ? 'warn' : 'quiet', path: at(o) }))
+    ...rest.map((o): BoardRow => ({ title: t('order', { ref: o.number }), note: o.proof ? say.proofReady : words[o.status] ?? '', time: o.status === 'new' ? '' : day(o.due, now), icon: o.status === 'shipped' ? 'box' : 'print', tone: o.proof || o.status === 'new' ? 'warn' : 'quiet', path: at(o), ...garment(o) }))
   ];
   return { board: { title: say.myOrders, path: '/account/orders', lead, rows: rows.slice(0, 3), nothing: say.noOrders }, live };
 }
@@ -58,8 +61,8 @@ function shop(f: Extract<GlanceFacts, { kind: 'shop' }>, now: number): { board: 
   const [first, ...rest] = f.jobs;
   if (!first) return { board: null, live };
   const lead: Board['lead'] = f.late > 0 ? { value: String(Math.min(f.late, 9999)), label: say.lateJobs, icon: 'alert', tone: 'bad', until: null, path: '/shop' }
-    : { value: words[first.status] ?? say.routed, label: day(first.due, now) ? t('shipDay', { ref: first.number, time: day(first.due, now) }) : t('job', { ref: first.number }), icon: 'print', tone: 'brand', until: null, path: at(first) };
-  const row = (j: (typeof f.jobs)[number]): BoardRow => ({ title: t('job', { ref: j.number }), note: words[j.status] ?? '', time: late(j) ? say.late : day(j.due, now), icon: 'print', tone: late(j) ? 'bad' : j.status === 'routed' ? 'warn' : 'quiet', path: at(j) });
+    : { value: words[first.status] ?? say.routed, label: day(first.due, now) ? t('shipDay', { ref: first.number, time: day(first.due, now) }) : t('job', { ref: first.number }), icon: 'print', tone: 'brand', until: null, path: at(first), ...garment(first) };
+  const row = (j: (typeof f.jobs)[number]): BoardRow => ({ title: t('job', { ref: j.number }), note: words[j.status] ?? '', time: late(j) ? say.late : day(j.due, now), icon: 'print', tone: late(j) ? 'bad' : j.status === 'routed' ? 'warn' : 'quiet', path: at(j), ...garment(j) });
   return { board: { title: say.myJobs, path: '/shop', lead, rows: (f.late > 0 ? f.jobs : rest).slice(0, 3).map(row), nothing: say.noJobs }, live };
 }
 

@@ -6,6 +6,7 @@ import type { Buyer, Totals } from '../shop-api';
 import { useGo, useSignedIn } from '../nav';
 import { portal } from '../portal-session';
 import { Choices, Line, useSend } from '../shop-ui';
+import { useUnsent } from '../unsent';
 import { Button, Card, Empty, Field, H1, Kicker, H2, Note, P, Screen, Skeleton, Pair } from '../ui';
 import { APPLE_RELAY_NOTE, isAppleRelay } from '@almash/kit/forms/apple-relay';
 
@@ -20,6 +21,7 @@ export function Checkout() {
   const [b, setB] = useState<Buyer>(draft);
   const [totals, setTotals] = useState<Totals | null>(null); const [promo, setPromo] = useState<string | null>(null); const [note, setNote] = useState<string | null>(null);
   const info = useLoad(() => shop.checkoutInfo(), []);
+  const unsent = useUnsent('checkout', '/checkout', b);
   const send = useSend(); const off = info.data?.provider === 'off';
   useEffect(() => { draft = b; }, [b]);
   const signedIn = useSignedIn();
@@ -62,10 +64,10 @@ export function Checkout() {
         <>
           <Card>
             <H2>Contact</H2>
-            <Field label="Full name" value={b.name} onChangeText={set('name')} autoComplete="name" textContentType="name" />
-            <Field label="Email" value={b.email} onChangeText={set('email')} keyboardType="email-address" autoCapitalize="none" autoComplete="email" textContentType="emailAddress" />
+            <Field label="Full name" value={b.name} onChangeText={set('name')} onBlur={unsent.left} autoComplete="name" textContentType="name" />
+            <Field label="Email" value={b.email} onChangeText={set('email')} onBlur={unsent.left} keyboardType="email-address" autoCapitalize="none" autoComplete="email" textContentType="emailAddress" />
             {isAppleRelay(b.email) ? <Note kind="warn">{APPLE_RELAY_NOTE}</Note> : null}
-            <Field label="Phone (optional)" value={b.phone} onChangeText={set('phone')} keyboardType="phone-pad" autoComplete="tel" textContentType="telephoneNumber" />
+            <Field label="Phone (optional)" value={b.phone} onChangeText={set('phone')} onBlur={unsent.left} keyboardType="phone-pad" autoComplete="tel" textContentType="telephoneNumber" />
           </Card>
           <Card>
             <H2>Ship to</H2>
@@ -95,7 +97,7 @@ export function Checkout() {
             {note ? <Note kind="bad">{note}</Note> : null}
             {send.msg ? <Note kind={send.msg.kind}>{send.msg.text}</Note> : null}
             <Button kind="accent" title={off ? 'Place my order' : 'Continue to payment'} busy={send.busy} disabled={!totals}
-              onPress={() => send.run(() => shop.checkout(toLines(items), b), (d) => { cart.placed(d.token); go(`/order/${d.token}`); })} />
+              onPress={() => send.run(() => shop.checkout(toLines(items), b), (d) => { unsent.sent(); cart.placed(d.token); go(`/order/${d.token}`); })} />
             <P quiet>{off ? 'You pay by Interac e-Transfer. The next page shows how, and we email you the steps.' : "You pay in our payment provider's secure card form. We never see your card number."}</P>
           </Card>
         </>

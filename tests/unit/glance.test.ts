@@ -36,6 +36,12 @@ test('a print shop reads what is late, then the next job, and gets a card on the
   expect(v.live.map((l) => l.id)).toEqual(['j-2']);
   expect(see({ kind: 'shop', late: 0, jobs: [job(3, 'routed', '2027-01-15')] }).board?.lead.label).toBe('Job J-3 ships Fri, Jan 15');
 });
+test('an order and a job show our own drawing of the garment, and nothing else is let through as a picture', () => {
+  const v = see({ kind: 'customer', orders: [{ ...order(1, 'paid', null), pic: 't-shirt.cc0000' }, { ...order(2, 'paid', null), pic: 'designs/a.png' }], quotes: [] });
+  expect(v.board?.lead.pic).toBe('/garment/t-shirt.front.cc0000.png');
+  expect(v.board?.rows[0]).not.toHaveProperty('pic');
+  expect(see({ kind: 'shop', late: 0, jobs: [{ id: 'j-1', number: 'J-1', status: 'routed', due: null, pic: 'hoodie.0a0a0a' }] }).board?.lead.pic).toBe('/garment/hoodie.front.0a0a0a.png');
+});
 test('staff read the queues that cannot wait first; an ended person reads nothing', () => {
   const v = see({ kind: 'staff', todos: 2, queues: [{ k: 'Proofs to send', n: 3, url: '/staff/orders?view=board', now: false }, { k: 'Late orders', n: 1, url: '/staff/orders?view=board', now: true }] });
   expect(v.board?.lead).toMatchObject({ value: '1', label: 'Late orders', path: '/staff/orders' });

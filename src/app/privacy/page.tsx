@@ -13,10 +13,11 @@ export default async function Privacy() {
   const tenant = await currentTenant().catch(() => null);
   if (tenant && !tenant.is_platform) return <StoreLegal kind="privacy" tenant={tenant} />;
   return (
-    <ContentPage path="/privacy" title="Privacy policy" lead="Last updated December 24, 2026. How Zillions collects, uses and protects personal information, under Canada&rsquo;s Personal Information Protection and Electronic Documents Act (PIPEDA).">
+    <ContentPage path="/privacy" title="Privacy policy" lead="Last updated December 25, 2026. How Zillions collects, uses and protects personal information, under Canada&rsquo;s Personal Information Protection and Electronic Documents Act (PIPEDA).">
       <h2>What we collect</h2>
       <ul>
         <li>What you give us: your name, email, phone, company, shipping address, artwork and the details of your order or quote request.</li>
+        <li>What you typed and did not send: if you leave your email or phone in one of our forms or the checkout and go without sending it, we keep that contact and the name of the form for up to 90 days, so a person can offer to help you finish. We keep nothing else you typed and send you no marketing for it. We do not do this if you chose only what is needed in the cookie notice, or if your browser sends Global Privacy Control. Ask us and we delete it.</li>
         <li>Payment: your card is handled by our payment processor; we receive only a confirmation, the card brand and its last four digits.</li>
         <li>How you use the site: the pages you view and the forms you start, measured by our own analytics on our own server. For our staff&rsquo;s visitor map we keep the town and a point about 1 km wide for each visit, for 8 days, and never your network address. We use no advertising trackers.</li>
       </ul>

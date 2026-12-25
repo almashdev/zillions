@@ -3,6 +3,7 @@ import type { EstimateItem, PrintMethod, SpeedTier } from '../shop-api';
 import { cad, shop, useLoad } from '../shop-session';
 import { METHOD } from '../portal-labels';
 import { Choices, Done, Toggles, useSend } from '../shop-ui';
+import { useUnsent } from '../unsent';
 import { Button, Card, Field, H1, H2, Kicker, Note, P, Screen, Skeleton, Pair } from '../ui';
 import { APPLE_RELAY_NOTE, isAppleRelay } from '@almash/kit/forms/apple-relay';
 
@@ -21,7 +22,7 @@ export function Quote({ q_bundle, q_product, q_method, q_qty, q_colours, q_style
   const [items, setItems] = useState<Item[]>([makeItem()]); const [filled, setFilled] = useState(false);
   const [contact, setContact] = useState({ name: '', email: '', phone: '', notes: '' });
   const [est, setEst] = useState<Array<{ low_cents: number; high_cents: number } | null>>([]);
-  const [sent, setSent] = useState(false); const send = useSend();
+  const [sent, setSent] = useState(false); const send = useSend(); const unsent = useUnsent('quote', '/quote', contact);
   useEffect(() => { const p = form.data?.prefill; if (p && !filled) { setItems(p.map((x) => ({ ...makeItem(), ...x, productStyle: x.productStyle, colorCount: x.colorCount ?? 1, stitchCount: x.stitchCount ?? 8000, threadColors: x.threadColors ?? 2 }))); setFilled(true); } else if (form.data?.first && !filled) { setItems([{ ...makeItem(), ...form.data.first }]); setFilled(true); } }, [form.data, filled]);
   const key = JSON.stringify(items.map((i) => [i.productType, i.quantity, i.method, i.locations, i.colorCount, i.stitchCount, i.threadColors, i.speedTier]));
   useEffect(() => {
@@ -46,7 +47,7 @@ export function Quote({ q_bundle, q_product, q_method, q_qty, q_colours, q_style
       return `Item ${n + 1}: ${it.quantity}x ${desc} / ${detail} / locations: ${it.locations.join(', ')} / ${it.speedTier} speed${it.notes ? ` / notes: ${it.notes}` : ''}`;
     });
     await send.run(() => shop.lead({ kind: 'quote', name: contact.name, email: contact.email, phone: contact.phone, message: [...(bundle ? [`Bundle asked for: ${bundle} (its price is on /bundles)`] : []), ...summaries, contact.notes].filter(Boolean).join('\n'),
-      detail: { product_type: items[0]?.productType, quantity: items[0]?.quantity, method: items[0]?.method, items: items.map((it) => ({ product_type: it.productType, quantity: it.quantity, method: it.method, color_count: it.colorCount, stitch_count: it.stitchCount, thread_colors: it.threadColors, locations: it.locations, speed_tier: it.speedTier })) } }), () => setSent(true));
+      detail: { product_type: items[0]?.productType, quantity: items[0]?.quantity, method: items[0]?.method, items: items.map((it) => ({ product_type: it.productType, quantity: it.quantity, method: it.method, color_count: it.colorCount, stitch_count: it.stitchCount, thread_colors: it.threadColors, locations: it.locations, speed_tier: it.speedTier })) } }), () => { unsent.sent(); setSent(true); });
   }
   if (sent) return <Done title="Quote Sent!" body="We'll follow up within 24 hours with a confirmed quote for all your items." />;
   return (
@@ -58,10 +59,10 @@ export function Quote({ q_bundle, q_product, q_method, q_qty, q_colours, q_style
         <>
           <Card>
             <H2>Your info</H2>
-            <Field label="Name *" value={contact.name} onChangeText={(v) => setContact({ ...contact, name: v })} autoComplete="name" textContentType="name" />
-            <Field label="Email *" value={contact.email} onChangeText={(v) => setContact({ ...contact, email: v })} keyboardType="email-address" autoCapitalize="none" autoComplete="email" textContentType="emailAddress" />
+            <Field label="Name *" value={contact.name} onChangeText={(v) => setContact({ ...contact, name: v })} onBlur={unsent.left} autoComplete="name" textContentType="name" />
+            <Field label="Email *" value={contact.email} onChangeText={(v) => setContact({ ...contact, email: v })} onBlur={unsent.left} keyboardType="email-address" autoCapitalize="none" autoComplete="email" textContentType="emailAddress" />
             {isAppleRelay(contact.email) ? <Note kind="warn">{APPLE_RELAY_NOTE}</Note> : null}
-            <Field label="Phone" value={contact.phone} onChangeText={(v) => setContact({ ...contact, phone: v })} keyboardType="phone-pad" autoComplete="tel" textContentType="telephoneNumber" />
+            <Field label="Phone" value={contact.phone} onChangeText={(v) => setContact({ ...contact, phone: v })} onBlur={unsent.left} keyboardType="phone-pad" autoComplete="tel" textContentType="telephoneNumber" />
           </Card>
           {form.busy && !form.data ? <Skeleton rows={4} /> : form.data ? items.map((it, n) => (
             <Card key={it.id}>
