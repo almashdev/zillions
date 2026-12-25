@@ -3,6 +3,7 @@ import AsyncStorage from '@react-native-async-storage/async-storage';
 import * as FileSystem from 'expo-file-system/legacy';
 import { randomUUID } from 'expo-crypto';
 import * as ImagePicker from 'expo-image-picker';
+import { bugReportFinisher, sendBugForm } from '@almash/kit/native-app/BugReport';
 import { appSender, createAppUploads } from '@almash/kit/native-app/uploads';
 import { readAnswer, Refused, WORDS, type Result, type Sender } from '@almash/kit/uploads';
 import type { Picked } from './design/artwork';
@@ -15,7 +16,7 @@ import { getStaffToken, staffApi } from './staff-session';
 // Photos and files sent behind the person (kit uploads). One queue for the phone: a customer or print shop member, a staff member
 // and a visitor with an order link may all use it, so each file belongs to a role and leaves with that person's sign-out.
 type Role = 'customer' | 'staff';
-const ROLE: Record<string, Role> = { claim: 'customer', qc: 'customer', shopStep: 'customer', artwork: 'customer', proof: 'staff' };
+const ROLE: Record<string, Role> = { claim: 'customer', qc: 'customer', shopStep: 'customer', artwork: 'customer', proof: 'staff', 'bug-shot': 'staff', 'bug-report': 'staff' };
 const KEPT = 'zillions-uploads';   // this phone's own id, and whose files wait on it (ids only)
 type Who = { phone: string } & Partial<Record<Role, string>>;
 let kept: Promise<Who> | null = null;
@@ -93,14 +94,20 @@ const artwork: Sender = async (job, ctx) => {
   return {};
 };
 
+// a bug report of staff: each picture ahead of it, then its words (the site's own route behind it)
+const BUG = `${API}/staff/bug-report`;
+export const sendBug = sendBugForm(BUG, tokenOf('staff'), headers);
+
 export const uploads = createAppUploads({
   senders: {
     claim: appSender({ url: (a) => `${API}/orders/${q(a.number!)}/claim-photo`, getToken: tokenOf('customer'), headers }),
     qc: appSender({ url: (a) => `${API}/shop/jobs/${q(a.id!)}/qc`, field: 'photo', getToken: tokenOf('customer'), headers }),
     proof: appSender({ url: `${API}/staff/act`, getToken: tokenOf('staff'), headers }),
+    'bug-shot': appSender({ url: BUG, field: 'shot', getToken: tokenOf('staff'), headers }),
     artwork
   },
   finishers: {
+    'bug-report': bugReportFinisher(sendBug),
     claim: async (a, photos, { key }) => { await sendClaim(a as ClaimSave, photos, key); },
     // each photo of a job is a group of its own, so the step looks for them itself and is tried again until they are there
     shopStep: async (a, _none, { key }) => {

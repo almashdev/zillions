@@ -90,6 +90,7 @@ export function createStaffApi(base: string, build: number, getToken: () => Prom
       return call<{ message: string; path?: string; url?: string }>('POST', '/staff/act', d);
     },
     live: () => call<Record<string, number>>('GET', '/staff/live'),
+    liveMap: (query: string) => call<unknown>('GET', `/staff/live-map${query}`),
     restore: (note: string) => call<{ message: string }>('POST', '/staff/restore', { note }),
     pushRegister: (token: string, platform: 'ios' | 'android', device: string) => call<{ id: string }>('POST', '/staff/push', { token, platform, device }),
     pushRemove: (token: string | null) => call<{ n: number }>('POST', '/staff/push/remove', { token }),

@@ -1,6 +1,7 @@
 'use client';
 
 import { createUploads, formSender, Refused, WORDS, readAnswer, type Result, type Sender } from "@almash/kit/uploads";
+import { bugReportFinisher, bugShotSender } from "@almash/kit/bug-report/queue";
 
 // Photos and files sent behind the person (kit uploads, REQ-112). Three queues, because three kinds of people use one browser
 // side by side: a customer or a print shop member, a staff member, and a visitor with an order link. Groups and args hold ids
@@ -37,7 +38,7 @@ export const uploads = createUploads({
 });
 uploads.onSaved((group) => { if (group.startsWith("qc:")) uploads.wake(); });
 
-export const staffUploads = createUploads({ name: "zillions-staff", senders: { proof: formSender("/api/staff/proof") } });
+export const staffUploads = createUploads({ name: "zillions-staff", senders: { proof: formSender("/api/staff/proof"), "bug-shot": bugShotSender() }, finishers: { "bug-report": bugReportFinisher() } });
 
 // a print file: stored first, then put on its item; both calls carry the same key
 const store = formSender("/api/upload");

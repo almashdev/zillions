@@ -14,6 +14,8 @@ import { ATTEST_FAILED_REGISTER, ATTEST_NOT_READY, readPurpose, readRegister } f
 import { investorDeps } from './investor';
 import { investorMe } from '@almash/kit/investor';
 import { bearerToken, matchRoute, MOBILE_API_VERSION, MOBILE_MIN_BUILD, notifyFields, readLink, readNotify, readVerify, type MobileRoute } from '@/features/mobile/contract';
+import { bugReport } from './bug-report';
+import { liveMap } from './live-map';
 import { staffHandlers, staffFromToken, type StaffCtx } from './mobile/staff';
 
 // The native app's API (/api/m/v1, contract in src/features/mobile/contract.ts). Every answer is JSON and no-store.
@@ -133,6 +135,8 @@ const HANDLERS: Record<string, Handler> = {
   'POST /staff/act': ({ staff }) => staffHandlers.act(staff!),
   'GET /staff/file': ({ staff }) => staffHandlers.file(staff!),
   'GET /staff/live': () => staffHandlers.live(),
+  'GET /staff/live-map': async ({ url, staff }) => ok(await liveMap.part(staff!.staff, url.searchParams)),
+  'POST /staff/bug-report': ({ req, staff }) => bugReport(req, staff!.staff),
   'POST /staff/glance': async ({ req, staff }) => glanceOpen({ staff_id: staff!.staff.id }, await body(req)),
   'POST /staff/push': ({ staff }) => staffHandlers.push(staff!),
   'POST /staff/push/remove': ({ staff }) => staffHandlers.pushRemove(staff!)

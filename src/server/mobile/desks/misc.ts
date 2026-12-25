@@ -60,9 +60,10 @@ export const bugReports: Builder = async ({ staff, path, query }) => {
       ...(admin ? [{ t: 'card' as const, title: 'Triage', blocks: [{ t: 'form' as const, act: act('bug_report_update', 'Save', { fields: { id: b.id }, done: 'Saved.', inputs: [
         input('status', 'Status', { kind: 'select', value: b.status, options: Object.entries(BUG_STATUS_LABEL).map(([value, label]) => ({ value, label })) }), input('note', 'Notes', { kind: 'long', value: b.admin_notes ?? '', max: 8000 }), input('fixed_in', 'Fixed in', { value: b.fixed_in ?? '', max: 40 })] }) }] }] : [])] };
   }
+  if (query.get('new')) return { path, title: 'Report a bug', purpose: 'Say what went wrong. The Admins see it at once.', up: '/staff/bug-reports', blocks: [{ t: 'bug' }] };
   const r = await call<{ reports: Bug[] }>('bug_reports_read', staff.id, {});
   return { path, title: 'Bug reports', purpose: admin ? 'Everything staff sent with Report a bug, newest first.' : 'The bugs you reported, newest first, and where each one stands.', up: '/staff',
-    blocks: [{ t: 'list', search: true, empty: 'No bug reports yet.', rows: r.reports.map((b) => row(b.id, b.number, { path: `/staff/bug-reports?id=${b.id}`, detail: `${BUG_SEVERITY_LABEL[b.severity]}: ${b.happened.slice(0, 140)}. ${at(b.created_at)}${b.reporter ? `, ${b.reporter.name}` : ''}`, badge: { text: BUG_STATUS_LABEL[b.status], tone: tone(b.status) } })) }] };
+    blocks: [{ t: 'links', items: [{ label: 'Report a bug', path: '/staff/bug-reports?new=1' }] }, { t: 'list', search: true, empty: 'No bug reports yet.', rows: r.reports.map((b) => row(b.id, b.number, { path: `/staff/bug-reports?id=${b.id}`, detail: `${BUG_SEVERITY_LABEL[b.severity]}: ${b.happened.slice(0, 140)}. ${at(b.created_at)}${b.reporter ? `, ${b.reporter.name}` : ''}`, badge: { text: BUG_STATUS_LABEL[b.status], tone: tone(b.status) } })) }] };
 };
 
 // ---- guides and academy (kit learn; the staff id comes from the signed-in session)
