@@ -30,6 +30,8 @@ const config: NextConfig = {
       { source: '/.well-known/assetlinks.json', destination: '/api/app-links/android' }
     ];
   },
+  // /admin has no page of its own: everyone starts on Today
+  async redirects() { return [{ source: '/admin', destination: '/staff', permanent: false }]; },
   async headers() {
     return [
       { source: '/:path*', headers: [{ key: 'x-almash-schema', value: SCHEMA_MARKER }, { key: 'x-almash-contract', value: 'v1' }] },
