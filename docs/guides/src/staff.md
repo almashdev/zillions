@@ -67,7 +67,7 @@ A card form works for about 50 minutes. When it is too old or stays empty, the p
 
 ### Discount codes
 
-A code works on one order. When it is used or given back, it comes off every other unpaid order. A friend code is for a first order. Zillions codes do not work in a print shop's own store. The biggest discount counts: discounts never add up. An Admin plans a promo for a holiday or an event under **Promos**: its code works for everybody, once for each person, between its first and last day.
+A code works on one order. When it is used or given back, it comes off every other unpaid order. A friend code is for a first order. Zillions codes do not work in a print shop's own store. The biggest discount counts: discounts never add up. An Admin plans a promo for a holiday or an event under **Promos**: its code works for everybody, once for each person, between its first and last day. Customers who agreed to news and offers also get a code in our holiday greeting: a small percentage with a limit, once for each person.
 
 ### Team sizes and shared carts
 

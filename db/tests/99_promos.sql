@@ -34,3 +34,78 @@ begin
   perform test.ok('ended: off the site, and an unpaid order keeps its price', app.settings_public() -> 'promo' = 'null'::jsonb and app.promo_check('BOXING15', 50000) ->> 'message' like 'That code ended%' and (select discount_cents from zil.orders where id = (b ->> 'id')::uuid) = 6000);
   perform test.throws('it cannot end twice', format('select app.door(%L, ''aal2'', ''admin_do'', ''promo_save'', %L)', adm, jsonb_build_object('what', 'end', 'id', pid)), 'over already');
 end $$;
+
+-- Holiday greetings (0154, REQ-048): the code is a capped promo by email, once a person; points once and outside the tier; the right people only.
+create function pg_temp.at(p text) returns timestamptz language sql as $$ select p::timestamp at time zone 'America/Toronto' $$;
+do $$
+declare v_today date := app.promo_today(); adm uuid := test.mk_staff('Ada Greet', 'admin'); prod uuid := (select id from zil.products where sanmar_style = 'PC61'); p jsonb; o jsonb; o2 jsonb; w jsonb; c uuid; c2 uuid; x text; v_tier integer; v_set jsonb := app.setting('email');
+begin
+  -- without a full mailing address nothing may go out
+  perform test.eq('no greeting without a full mailing address', app.greeting_room(), 0);
+  update zil.settings set value = value || '{"footer_address": "Zillions, 1 Test St, Toronto, ON M5V 2T6"}' where key = 'email';
+  perform test.ok('with the address there is room', app.greeting_room() = 25);
+  update zil.settings set value = value || jsonb_build_object('daily_cap', 0) where key = 'email';
+  perform test.eq('the day''s emails for orders are kept free', app.greeting_room(), 0);
+
+  -- the code at checkout
+  perform test.ok('a code is made once', app.greeting_code('TESTGIFT30', 'Test greeting', 750, 1000, now(), now() + interval '5 days') and not app.greeting_code('TESTGIFT30', 'Test greeting', 750, 1000, now(), now() + interval '5 days'));
+  perform test.ok('it is not shown on the site', coalesce(app.settings_public() #>> '{promo,code}', '') <> 'TESTGIFT30');
+  perform test.eq('percent off below the cap', (app.promo_check('testgift30', 10000) ->> 'discount_cents')::bigint, 750::bigint);
+  perform test.eq('and never more than the cap', (app.promo_check('testgift30', 90000) ->> 'discount_cents')::bigint, 1000::bigint);
+  p := jsonb_build_object('name', 'Gwen', 'email', 'gwen@example.test', 'promo_code', 'testgift30', 'speed_tier', 'standard', 'shipping_address', '{"line1": "1 A St", "city": "Ottawa", "province": "ON", "postal_code": "K1A 0B1"}'::jsonb,
+    'items', jsonb_build_array(jsonb_build_object('product_id', prod, 'color', 'White', 'sizes', '{"M": 20}'::jsonb, 'quantity', 20, 'print_method', 'dtg', 'locations', '["front"]'::jsonb, 'specs', '{"print_size":"medium"}'::jsonb, 'garment_unit_cents', 1000, 'decoration_unit_cents', 1000, 'setup_cents', 0, 'unit_cents', 2000, 'line_total_cents', 40000)));
+  o := app.order_create(p); o2 := app.order_create(p);
+  perform app.order_settled((o ->> 'id')::uuid, (o ->> 'total_cents')::bigint, 'etransfer', 'GREET-1');
+  perform test.ok('one paid order a person, and it comes off the other one', app.promo_check('TESTGIFT30', 50000, 'gwen+2@example.test') ->> 'message' like 'You used that code%' and (select discount_cents = 0 from zil.orders where id = (o2 ->> 'id')::uuid));
+  c := (select id from zil.customers where email = 'gwen@example.test');
+  -- Platinum: 10 percent on a holiday or birthday. The bigger one is taken, not both.
+  insert into zil.reward_ledger (customer_id, kind, points, label) values (c, 'adjust', 6000, 'Test tier');
+  update zil.customers set birthday = v_today - interval '30 years' where id = c;
+  update zil.promos set code = 'TESTGIFT31' where code = 'TESTGIFT30';
+  o := app.order_create(p || '{"promo_code": "TESTGIFT31"}');
+  perform test.ok('never added to the birthday or holiday discount', (o ->> 'discount_cents')::bigint = 400 * (app.rewards_occasion(c, v_today) ->> 'pct')::integer and (select promo_code is null and reward_occasion is not null from zil.orders where id = (o ->> 'id')::uuid));
+
+  -- the points
+  v_tier := app.rewards_points_12m(c);
+  perform test.eq('points are added', app.greeting_points('Gwen@example.test', 100, 'greeting:test:1', 'Test: a gift'), 100);
+  perform test.eq('once', app.greeting_points('gwen@example.test', 100, 'greeting:test:1', 'Test: a gift'), 0);
+  perform test.eq('nobody without a profile', app.greeting_points('nobody@example.test', 100, 'greeting:test:2', 'Test: a gift'), 0);
+  perform test.ok('they can be used and count toward no tier', app.rewards_balance(c) = 6100 and app.rewards_points_12m(c) = v_tier);
+  update zil.customers set birthday = null where id = c;   -- birthday points would be activity
+  update zil.reward_ledger set created_at = now() - interval '13 months' where customer_id = c and kind = 'adjust';
+  perform app.rewards_job();
+  perform test.eq('older points still end on their day; the new gift stays', app.rewards_balance(c), 100);
+
+  -- the people: each one agreed; only Ann and Gwen may be greeted
+  foreach x in array array['ann', 'ann+b', 'part', 'claim', 'shopper', 'noreward', 'silent', 'gone'] loop
+    c2 := app.customer_upsert(x || '.greet@example.test', initcap(x) || ' Greet');
+    if x = 'ann+b' then update zil.customers set email = 'ann.greet+b@example.test' where id = c2; end if;
+    if x <> 'silent' then perform app.consent_set((select email from zil.customers where id = c2), null, true); end if;
+    if x in ('part', 'claim', 'shopper') then
+      o := app.order_create((p - 'promo_code') || jsonb_build_object('email', x || '.greet@example.test'));
+      if x = 'part' then update zil.orders set paid_cents = 100 where id = (o ->> 'id')::uuid; end if;
+      if x = 'claim' then insert into zil.order_claims (number, order_id, customer_id, kind, note) values ('P-GREET', (o ->> 'id')::uuid, c2, 'damaged', 'A tear at the seam'); end if;
+      if x = 'shopper' then update zil.orders set tenant_id = (select id from zil.tenants where not is_zillions limit 1) where id = (o ->> 'id')::uuid; end if;
+    end if;
+    if x = 'noreward' then insert into zil.notify_pref (who, topic, channel, enabled) values ('customer:noreward.greet@example.test', 'rewards', 'email', false); end if;
+    if x = 'gone' then perform app.consent_set('gone.greet@example.test', null, false); end if;
+  end loop;
+  perform app.consent_set('gwen@example.test', null, true);
+  perform test.eq('who agreed, once a person, and nobody who owes, complains, switched it off or belongs to a shop',
+    (select string_agg(email, ',' order by email) from app.greeting_people() where email like '%greet%' or email like 'gwen%'), 'ann.greet@example.test,gwen@example.test');
+
+  -- a whole greeting
+  perform test.eq('the live site greets', (select enabled from app.greeting_settings), true);
+  perform test.ok('it opens on the day', app.greeting_open(pg_temp.at('2031-10-13 10:30')) like 'thanksgiving: %');
+  w := (select e from jsonb_array_elements(app.greeting_next(200, pg_temp.at('2031-10-13 10:31'))) e where e ->> 'email' = 'ann.greet@example.test');
+  perform test.ok('with the code and the points', w #>> '{offer,code}' = 'THANKSGIVINGGIFT31' and (w ->> 'points')::integer = 100 and (select by_email and percent = 5 and max_discount_cents = 5000 and ends_on = '2031-10-27' from zil.promos where code = 'THANKSGIVINGGIFT31'));
+  perform test.ok('one email a person', app.greeting_queue((w ->> 'run_id')::uuid, w ->> 'email', 's', 'h', 't', 'https://example.test/u', pg_temp.at('2031-10-13 10:32')) and not app.greeting_queue((w ->> 'run_id')::uuid, w ->> 'email', 's', 'h', 't', 'https://example.test/u', pg_temp.at('2031-10-13 10:32')));
+  insert into app.notification_outbox (to_address, subject, html, body_text, category, send_after) values ('late.receipt@example.test', 's', 'h', 't', 'transactional', now() - interval '1 second');
+  update app.notification_outbox set send_after = now() - interval '1 day' where template = 'holiday_greeting';
+  perform test.ok('a receipt goes before a greeting that waits', (select max(n) filter (where r ->> 'category' <> 'marketing') < min(n) filter (where r ->> 'category' = 'marketing') from jsonb_array_elements(app.outbox_due(200) -> 'rows') with ordinality y(r, n)));
+
+  perform test.throws('only an Admin changes it', format('select app.door(%L, ''aal2'', ''admin_do'', ''greeting_save'', ''{"enabled": false}'')', test.mk_staff('Sy Greet', 'sales')));
+  perform app.door(adm, 'aal2', 'admin_do', 'greeting_save', '{"points": 150}');
+  perform test.ok('and the log says so', (select points = 150 from app.greeting_settings) and exists (select 1 from app.audit_log where action = 'greeting.save' and actor = adm::text));
+  update zil.settings set value = v_set where key = 'email';
+end $$;

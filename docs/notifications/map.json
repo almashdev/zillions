@@ -22,6 +22,7 @@
   "customer_order_cancelled": {"roles": ["customer"], "channels": ["email", "push", "inbox"], "surfaces": ["alert", "widget"], "opens": "/account/orders/:id"},
   "customer_order_refunded": {"roles": ["customer"], "channels": ["email", "push", "inbox"], "surfaces": ["alert", "widget"], "opens": "/account/orders/:id"},
   "customer_game_code": {"roles": ["customer"], "channels": ["email"], "surfaces": [], "opens": null, "why": "the code is on the screen where it was won"},
+  "holiday_greeting": {"roles": ["customer"], "channels": ["email"], "surfaces": [], "opens": null, "why": "marketing goes by email only"},
   "customer_quote_ready": {"roles": ["customer"], "channels": ["email", "push", "inbox"], "surfaces": ["alert", "widget"], "opens": "/q/:id"},
   "customer_quote_reminder": {"roles": ["customer"], "channels": ["email", "text", "push", "inbox"], "surfaces": ["alert", "widget"], "opens": "/q/:id"},
   "customer_quote_expired": {"roles": ["customer"], "channels": ["email", "push", "inbox"], "surfaces": ["alert", "widget"], "opens": "/q/:id"},

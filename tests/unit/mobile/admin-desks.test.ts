@@ -57,6 +57,7 @@ beforeEach(() => {
     staff_access: { idle_days: 14, rows: [
       { id: 's1', name: 'Sam Sales', role: 'sales', owner: false, contractor: false, last_seen_at: null, suspended_at: '2026-12-01T00:00:00Z', suspend_reason: 'Idle for 14 days', agreement_signed: false, academy_blocked: false, chats_done: true, asked: 'On leave' },
       { id: 's2', name: 'Ola Owner', role: 'admin', owner: true, contractor: false, last_seen_at: '2026-12-10T10:00:00Z', suspended_at: null, suspend_reason: null, agreement_signed: true, academy_blocked: false, chats_done: true, asked: null }] },
+    greetings: { address_ok: true, settings: { enabled: true, discount_bps: 500, max_discount_cents: 5000, valid_days: 14, points: 100 }, rows: [{ code: 'christmas', name: 'Christmas Day', greeting: 'Merry Christmas', message: 'from all of us, a warm day.', solemn: false, enabled: true, next_on: '2027-12-25', last: null }] },
     promos: [{ id: '88888888-8888-8888-8888-888888888888', code: 'BOXING15', headline: 'Boxing Week', percent: 15, min_subtotal_cents: 10000, starts_on: '2026-12-26', ends_on: '2026-12-31', state: 'on', orders: 2, sales_cents: 90000, given_cents: 15000 }],
     terms: [{ audience: 'customer', version: 2, summary: 'New returns terms.', published_at: '2026-12-01T10:00:00Z', accepted: 3 }],
     heal_status: { enabled: true, counts: { open: 0, escalated: 1, healed_7d: 2, healed_by_playbook_7d: 1, attempts_7d: 3 },
@@ -71,12 +72,12 @@ beforeEach(() => {
   });
 });
 
-const PAGES = ['/admin', '/admin/academy', '/admin/agents', '/admin/audit', '/admin/company-documents', '/admin/deck', '/admin/investors', '/admin/lens', '/admin/ops', '/admin/payouts', '/admin/promos', '/admin/reply-channels', '/admin/rewards', '/admin/self-healing', '/admin/seo', '/admin/settings', '/admin/staff-access', '/admin/terms'];
+const PAGES = ['/admin', '/admin/academy', '/admin/agents', '/admin/audit', '/admin/company-documents', '/admin/deck', '/admin/investors', '/admin/lens', '/admin/ops', '/admin/payouts', '/admin/promos', '/admin/promos?view=greetings', '/admin/reply-channels', '/admin/rewards', '/admin/self-healing', '/admin/seo', '/admin/settings', '/admin/staff-access', '/admin/terms'];
 
 describe('Admin desks', () => {
   test.each(PAGES)('%s is described for an Admin, with a title and blocks', async (path) => {
     const d = await ask(admin, path);
-    expect(d?.path).toBe(path);
+    expect(d?.path).toBe(path.split('?')[0]);
     expect(d?.title.length).toBeGreaterThan(2);
     expect(d?.blocks.length).toBeGreaterThan(0);
   });

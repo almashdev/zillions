@@ -1,4 +1,5 @@
 import 'server-only';
+import { greetingForm } from '@almash/kit/greetings/model';
 import type { Staff } from './session';
 import { settingValue } from '@/features/staff/setting-fields';
 
@@ -8,7 +9,7 @@ export type DoorKind = "staff_do" | "ops_do" | "admin_do";
 export const ALLOWED: Record<string, DoorKind> = { order_note: "staff_do", order_payment: "staff_do", order_status: "ops_do", lead_assign: "staff_do", lead_note: "staff_do", lead_status: "staff_do", alert_read: "staff_do", alert_read_all: "staff_do", review_set: "staff_do", text_send: "staff_do", quote_send: "staff_do", quote_withdraw: "staff_do", setting_set: "admin_do", gsc_disconnect: "admin_do",
   fulfilment_act: "ops_do", shop_payout_hold: "staff_do", print_shop_status: "admin_do", provider_save: "admin_do", store_set: "admin_do", shop_plan_price: "admin_do", claim_act: "staff_do", print_shop_ask: "admin_do", partner_pay: "staff_do", shop_statement_make: "staff_do",
   expense_add: "staff_do", expense_remove: "staff_do", statement_finalise: "admin_do", shop_referral_pay: "staff_do", channel_key_revoke: "staff_do", partner_feed_set: "staff_do",
-  investment_add: "admin_do", investment_received: "staff_do", investor_return_pay: "staff_do", investment_close: "admin_do", ledger_entry: "staff_do", ledger_period: "staff_do", rewards_do: "admin_do", promo_save: "admin_do",
+  investment_add: "admin_do", investment_received: "staff_do", investor_return_pay: "staff_do", investment_close: "admin_do", ledger_entry: "staff_do", ledger_period: "staff_do", rewards_do: "admin_do", promo_save: "admin_do", greeting_save: "admin_do",
   listing_act: "staff_do", social_act: "staff_do", lead_merge: "staff_do", fee_evidence_act: "staff_do", data_check_remind: "staff_do", data_check_answer: "staff_do", chat_confirm: "staff_do", staff_access_do: "admin_do", terms_publish: "admin_do", company_document_save: "admin_do", payout_desk_do: "admin_do",
   todo_act: "staff_do", lead_call_log: "staff_do", leads_bulk: "staff_do", orders_bulk: "ops_do", reply_do: "staff_do", customer_note: "staff_do" };
 
@@ -27,6 +28,11 @@ export function prepareFields(name: string, p: Record<string, unknown>, staff: S
     try { p.value = JSON.parse(String(p.value)); } catch { return { ok: false, message: 'The value is not valid JSON. Check the brackets and quotes.' }; }
   }
   if (name === 'lead_assign' && p.owner === 'me') p.owner = staff.id;
+  if (name === 'greeting_save') {
+    const form = new FormData();
+    for (const [k, v] of Object.entries(p)) form.set(k, String(v));
+    try { return { ok: true, p: greetingForm(form) }; } catch { return { ok: false, message: 'Fill in each number.' }; }
+  }
   // a refund is typed in dollars; the rule in the database is in cents
   if (name === 'claim_act' && p.do === 'refund' && 'amount' in p) {
     const v = String(p.amount ?? '').replace(/[$,\s]/g, '');

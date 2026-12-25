@@ -8,6 +8,9 @@
       "scenes": [
         {
           "caption": "Each settings group is saved on its own and used within a minute. The audit log lists every sign-in and change and cannot be edited."
+        },
+        {
+          "caption": "Under Promos, Holiday greetings lists each holiday with its words and its gift: a small code and points. Greetings go out by themselves on the day, only to customers who agreed to news and offers."
         }
       ]
     },

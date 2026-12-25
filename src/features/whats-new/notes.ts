@@ -2,6 +2,12 @@ import type { ReleaseNote } from '@almash/kit/whatsnew';
 
 // What staff see once after a release (newest by date). Add a note when a release changes what staff do; the release name is unique.
 export const STAFF_NOTES: ReleaseNote[] = [
+  { release: 'p2026-12-25p', date: '2026-12-25', summary: 'Customers get a greeting on every holiday, with a small code and points.',
+    items: [
+      'On each holiday, customers who agreed to news and offers get one email: the greeting, 5% off up to $50 for 14 days, and 100 points.',
+      'The code works once for each person and never adds up with another discount. The points do not count toward a tier.',
+      'Admins: see and change it all under Promos, Holiday greetings.'
+    ] },
   { release: 'p2026-12-25o', date: '2026-12-25', summary: 'Customers see what is still to pay, and a phone alert that cannot go out tells an Admin.',
     items: [
       'A signed-in customer sees "Still to pay" at the top of Your orders, with a Pay button for each order. It is on the site and in the app.',

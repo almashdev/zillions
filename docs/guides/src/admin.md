@@ -157,6 +157,19 @@ In **Settings**, the `fulfilment` group holds the routing and payout rules (purc
 
 > Tip: Two promos at the same time confuse people. The site shows only the one that ends first.
 
+## Holiday greetings {#greetings}
+
+Under **Promos**, open **Holiday greetings**. On the day of each holiday, from 10 in the morning, every customer who agreed to news and offers gets one email with the greeting, a small code and points. Remembrance Day and the National Day for Truth and Reconciliation have the words only.
+
+1. Press **Change the gift** to set the percentage, the most it takes off, the days the code works and the points, or to switch all greetings off. Press **Save**.
+2. Press **Edit** beside a holiday to change its words, move its day by up to 7 days (Ramadan and Eid follow a calculated calendar) or switch it off.
+3. After the day, the line of the holiday says how many people got it.
+
+- The code works on one paid order for each person and never adds up with another discount. It is in the list under **Promos**, but the site does not show it.
+- The points do not count toward a tier, and they do not keep older points from ending.
+- Nobody is greeted who has a part of an order left to pay, an open problem report or a card dispute.
+- Nothing goes out until the `email` group in **Settings** holds the full mailing address, with its postal code. A greeting that could not go on the day is not sent later.
+
 ## Staff access and terms updates {#access}
 
 1. **Staff access** lists every staff member, paused first, with **Last seen** and **Onboarding**. Press **Pause** with a **Reason** to end someone's access at once, or **Restore access** to bring them back. A request to come back from the sign-in page appears here and as a To-do. The days before a pause and the academy reminder days are the `staff_access` setting (5 days; reminders on days 2, 5 and 9).

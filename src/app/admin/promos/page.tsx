@@ -1,20 +1,35 @@
+import Link from "next/link";
+import "@almash/kit/greetings/greetings.css";
+import { Greetings, type GreetingView } from "@/features/greetings/Greetings";
 import { Act } from "@/features/staff/Act";
 import { Card, PageHead } from "@/features/staff/kit";
 import { needStaff, read } from "@/features/staff/need";
-import { PROMO_PURPOSE, PROMO_STATE, promoDetail, type PromoRow } from "@/lib/promo";
+import { GREETING_PURPOSE, PROMO_PURPOSE, PROMO_STATE, promoDetail, type PromoRow } from "@/lib/promo";
 
 export const metadata = { title: "Promos" };
 export const dynamic = "force-dynamic";
 const input = "h-11 px-3 border border-brand-grey-dark font-body text-sm bg-white";
 
 // Discounts for holidays and events, planned ahead (0133): each starts and ends by itself.
-export default async function AdminPromos() {
-  const staff = await needStaff();
+const VIEWS = [["", "Promos"], ["greetings", "Holiday greetings"]] as const;
+export default async function AdminPromos({ searchParams }: { searchParams: Promise<{ view?: string }> }) {
+  const staff = await needStaff(), view = (await searchParams).view === "greetings" ? "greetings" : "";
+  const tabs = (
+    <nav aria-label="Promos" className="flex flex-wrap gap-2 mb-6 font-subheading text-xs uppercase tracking-widest">
+      {VIEWS.map(([k, t]) => <Link key={k} href={k ? `/admin/promos?view=${k}` : "/admin/promos"} aria-current={k === view ? "page" : undefined} className={`px-3 py-2 border ${k === view ? "bg-brand-black text-white border-brand-black" : "bg-white border-brand-grey-dark hover:border-brand-red"}`}>{t}</Link>)}
+    </nav>
+  );
+  if (view) {
+    const d = await read<GreetingView>(staff, "admin_read", "greetings");
+    if (!d) return <p className="font-body">Holiday greetings are for administrators.</p>;
+    return <><PageHead title="Promos" kicker="Admin" purpose={GREETING_PURPOSE} />{tabs}<Greetings data={d} /></>;
+  }
   const rows = await read<PromoRow[]>(staff, "admin_read", "promos");
   if (!rows) return <p className="font-body">Promos are for administrators.</p>;
   return (
     <>
       <PageHead title="Promos" kicker="Admin" purpose={PROMO_PURPOSE} />
+      {tabs}
       <div className="grid grid-cols-1 lg:grid-cols-2 gap-6">
         <Card title="Plan a promo">
           <Act action="promo_save" label="Plan the promo" done="Planned.">

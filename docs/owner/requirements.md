@@ -523,3 +523,12 @@ REQ-028 addendum, Dec 5 15:49 and 15:49 Toronto. Owner: "How is it that few when
 - Owner (10:09 UTC): "And yes, all of the Almash builds can use the [mailing] address."
 - Rule: the order page says which security question and answer to use. Each transfer to accept is a To do with its order. An order is paid only after a person confirms the money is in the bank. The mailing address is a setting on the server, never in this public repository. It allows no marketing email by itself.
 - Done when: live, an unpaid order shows the security answer on the site and in the app, Finance gets the To do, and the emails and invoices carry the address.
+
+### REQ-048 A greeting on every holiday, with a small code and points (platform REQ-132)
+- Status: in progress
+- Proof: db/migrations/0154_holiday_greetings.sql, src/server/email.ts, src/app/admin/promos/page.tsx, docs/changes/2026-12-25-0154_holiday_greetings.md
+- Test: db/tests/99_promos.sql, tests/unit/emails.test.ts, tests/unit/greetings.test.ts
+- Asked: Dec 25 2026
+- Owner: "Send an email blast on every holiday that says Merry Christmas or Happy New Year, stuff like that, and offers them a small discount, as well as points on their profile." Then: "Implement that across all businesses and for all holidays."
+- Rule: only customers who agreed to news and offers, once a person and holiday, never late, never to somebody who owes money or has an open problem report. The code follows the rules of Promos (one paid order a person, never added to another discount) and has a cap. The points never count toward a tier and never keep old points alive. A day of remembrance has the words only. Nothing goes out while the mailing address in Settings is not a full one.
+- Done when: live, the first holiday after the release greeted the customers who may be greeted, the code works at checkout, and Admin sees the count under Promos, Holiday greetings.
