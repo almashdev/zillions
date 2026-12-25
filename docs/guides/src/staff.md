@@ -10,7 +10,7 @@ sort: 1
 
 1. Open the Zillions staff portal. You are sent to the Almash hub to sign in with your two steps, then brought back.
 2. You land on **Today**. The boxes count what waits: leads with no owner, follow-ups due, chats, problems, proofs, late orders, refunds. Only boxes with work in them show, and a red edge means now.
-3. **To do** is your own list. Open one to do it; most close by themselves when the work is done. **Tomorrow** hides one until 8 the next morning.
+3. **To do** is your own list. Open one to do it; most close by themselves when the work is done. **Tomorrow** hides one until 8 the next morning. **Also:** on a To do means that the same person has more than one thing waiting. Do them all in one contact, then press **Done**.
 4. The menu shows the pages your role uses most. Everything else is under **More** (on a phone: **Menu**), in groups.
 5. **Search** (or the / key) finds an order, a quote or a job by its number, a person by name, email or phone, and any page.
 6. Press **Sign out** when you finish on a shared computer. On a phone it is at the end of **Menu**.
