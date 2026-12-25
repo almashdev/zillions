@@ -118,6 +118,48 @@ begin
   perform test.ok('included: on, and never charged', app.store_domain_live((select x from zil.tenants x where id = tid)) and jsonb_array_length(app.plan_renew_claim(5)) = 0 and exists (select 1 from zil.email_jobs where template = 'shop_domain_included' and to_address = 'lakeplan@example.test'));
   perform test.throws('support cannot give it', format('select app.door(%L, %L, %L, %L, %L)', sup, 'aal2', 'admin_do', 'store_set', jsonb_build_object('id', tid, 'include_domain', true)), 'dministrator');
 
+  -- the plan follows the store: domain given up, store off, shop ended
+  perform app.plan_grant_end(adm, jsonb_build_object('subject', tid));
+  r := app.plan_start(b || jsonb_build_object('token_sha256', repeat('5', 64)));
+  perform test.ok('bought again', (pg_temp.pay(r, 'pi_lplan_5') ->> 'paid')::boolean);
+  update zil.tenants set custom_domain = null where id = tid;
+  perform test.ok('a domain given up is not charged again', (select cancel_at_period_end from app.plan_subscription where subject = tid and status = 'active'));
+  perform test.throws('and Pro cannot go on without one', format('select app.store_domain_context(%L, %L)', cust, '{"for":"resume"}'), 'Write your domain first');
+  update zil.tenants set custom_domain = 'shop.lakeplan.example.test' where id = tid;
+  perform app.plan_resume(tid);
+  -- a charge nobody answered: no second way to pay that month until the bank is asked again
+  update app.plan_subscription set anchor = now() - interval '1 month 1 day', period_end = now() - interval '1 day' where subject = tid and status = 'active';
+  c := app.plan_renew_claim(5);
+  perform app.plan_refused((c #>> '{0,charge_id}')::uuid, 'The card was declined.');
+  update app.plan_charge set doubt_since = now() where id = (c #>> '{0,charge_id}')::uuid;
+  perform test.throws('no pay link while the last charge is in doubt', format('select app.plan_start(%L)', b || jsonb_build_object('token_sha256', repeat('6', 64))), 'asking the bank');
+  update app.plan_charge set doubt_since = null where id = (c #>> '{0,charge_id}')::uuid;
+  -- the link closes in the second the bank takes the money: kept on record, and the month is paid
+  r := app.plan_start(b || jsonb_build_object('token_sha256', repeat('7', 64)));
+  perform app.payreq_attach((r ->> 'payreq_id')::uuid, 'pi_lplan_7');
+  update app.payment_request set status = 'expired' where id = (r ->> 'payreq_id')::uuid;
+  v := app.payreq_settle((r ->> 'payreq_id')::uuid, jsonb_build_object('id', 'pi_lplan_7', 'status', 'succeeded', 'amount', 1500, 'amount_received', 1500));
+  perform test.ok('money on a link that closed is on record and pays the month', v ->> 'reason' = 'expired' and (app.plan_settle(r ->> 'reference') ->> 'paid')::boolean);
+  -- a refund the bank returns
+  perform app.refund_event('{"refund_id":"rf_lplan_7","intent_id":"pi_lplan_7","amount":1500,"status":"succeeded"}');
+  perform app.ledger_sweep(100000);
+  perform app.refund_event('{"refund_id":"rf_lplan_7","intent_id":"pi_lplan_7","amount":1500,"status":"failed"}');
+  perform app.refund_event('{"refund_id":"rf_lplan_7","intent_id":"pi_lplan_7","amount":1500,"status":"failed"}');
+  perform app.ledger_sweep(100000);
+  perform test.ok('it counts as not given back, and Finance is told once', (select refunded_cents from app.payment where intent_id = 'pi_lplan_7') = 0 and (select count(*) from app.todo where source like 'plan:refund_back:%') = 1);
+  select coalesce(sum(l.credit_cents - l.debit_cents), 0) into n from zil.journal_lines l join zil.journal j on j.id = l.journal_id where l.account_code = '4020' and j.source_key like 'plan:%';
+  perform test.eq('and the ledger says so too', n, (select sum(captured_cents - refunded_cents) from app.payment where party_id = tid and status = 'succeeded' and kind = 'charge')::bigint);
+  -- a first payment that is open when the store goes off never starts a plan; a shop that ended has none
+  update zil.print_shops set status = 'ended' where id = (select print_shop_id from zil.tenants where id = tid);
+  perform test.ok('a shop that ended has no plan and is never charged', not exists (select 1 from app.plan_subscription where subject = tid and status <> 'ended') and jsonb_array_length(app.plan_renew_claim(5)) = 0);
+  update zil.print_shops set status = 'active' where id = (select print_shop_id from zil.tenants where id = tid);
+  r := app.plan_start(b || jsonb_build_object('token_sha256', repeat('8', 64)));
+  perform app.payreq_attach((r ->> 'payreq_id')::uuid, 'pi_lplan_8');
+  update zil.tenants set is_active = false where id = tid;
+  perform app.payreq_settle((r ->> 'payreq_id')::uuid, jsonb_build_object('id', 'pi_lplan_8', 'status', 'succeeded', 'amount', 1500, 'amount_received', 1500));
+  v := app.plan_settle(r ->> 'reference');
+  perform test.ok('money for a store that went off meanwhile goes back', (v ->> 'refund')::boolean and not exists (select 1 from app.plan_subscription where subject = tid and status = 'active'));
+
   perform test.ok('closed to browsers', not has_table_privilege('anon', 'app.plan_subscription', 'select') and not has_table_privilege('authenticated', 'app.plan_charge', 'select')
     and not has_function_privilege('authenticated', 'app.plan_start(jsonb)', 'execute') and not has_function_privilege('anon', 'app.shop_plan_price(jsonb, uuid)', 'execute'));
 end $$;

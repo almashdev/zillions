@@ -37,6 +37,9 @@ async function send(blob: Blob, name: string, kind: "design" | "render"): Promis
 }
 const toBlob = (el: HTMLCanvasElement) => new Promise<Blob>((ok, no) => el.toBlob((b) => (b ? ok(b) : no(new Error("The picture of your design could not be made."))), "image/png"));
 
+/** A text whose words were all deleted: it prints nothing, so its side is not priced, and it goes when it is let go. */
+const noWords = (o: Art & { text?: string }) => o.art?.kind === "text" && !o.text?.trim();
+
 export function useDesigner(type: string, first: PrintLocation, ink: string) {
   const holder = useRef<HTMLDivElement>(null), canvas = useRef<Canvas | null>(null);
   const history = useRef<string[]>([]), quiet = useRef(false), placeRef = useRef(first), inkRef = useRef(ink);
@@ -57,7 +60,7 @@ export function useDesigner(type: string, first: PrintLocation, ink: string) {
   /** After every change: what is on which side, and one step of undo. */
   const changed = useCallback((keep = true) => {
     const c = canvas.current; if (!c || quiet.current) return;
-    setArt(objects().map((o) => (o.art.kind === "image" ? { ...o.art, picture: (o as unknown as FabricImage).getSrc() } : o.art)));
+    setArt(objects().filter((o) => !noWords(o)).map((o) => (o.art.kind === "image" ? { ...o.art, picture: (o as unknown as FabricImage).getSrc() } : o.art)));
     if (keep) { const now = JSON.stringify(c.toObject(KEEP)); if (now !== history.current.at(-1)) history.current = [...history.current, now].slice(-HISTORY); }
     setCanUndo(history.current.length > 1);
   }, []);
@@ -91,7 +94,8 @@ export function useDesigner(type: string, first: PrintLocation, ink: string) {
       canvas.current = c;
       const fit = () => { const w = el.clientWidth; if (w > 0) { c.setDimensions({ width: w, height: w }); c.setZoom(w / CANVAS); c.requestRenderAll(); } };
       watch = new ResizeObserver(fit); watch.observe(el); fit();
-      c.on("selection:created", readPicked); c.on("selection:updated", readPicked); c.on("selection:cleared", () => setPicked(null));
+      const drop = ({ deselected }: { deselected?: FabricObject[] }) => { const none = quiet.current ? [] : (deselected ?? []).filter((o) => noWords(o as Art)); if (none.length) { c.remove(...none); changed(); } };
+      c.on("selection:created", readPicked); c.on("selection:updated", (e) => { drop(e); readPicked(); }); c.on("selection:cleared", (e) => { drop(e); setPicked(null); });
       c.on("object:modified", () => changed()); c.on("text:changed", () => { readPicked(); changed(); });
       // the middle of an object never leaves its print box
       c.on("object:moving", ({ target }) => {

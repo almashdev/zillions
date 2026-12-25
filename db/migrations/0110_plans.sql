@@ -288,6 +288,8 @@ begin
   if s.claimed_at > now() - interval '10 minutes' then raise exception 'A payment for your plan is being taken right now. Try again in a few minutes.' using errcode = 'P0001'; end if;
   if s.status = 'past_due' and s.plan = v_plan ->> 'key' then
     select * into c from app.plan_charge where subscription_id = s.id and status = 'open' for update;
+    -- the bank may have taken the last charge: the tick asks again first, so the month is never paid twice
+    if c.doubt_since is not null then raise exception 'We are asking the bank about your last payment. Try again in about 15 minutes.' using errcode = 'P0001'; end if;
     update app.plan_subscription set party_id = v_party, email = coalesce(v_email, email), name = coalesce(nullif(btrim(p ->> 'name'), ''), name), updated_at = now() where id = s.id;
   else
     if s.plan = v_plan ->> 'key' and (s.source = 'card' or app.plan_is_live(s)) then raise exception 'You are on this plan already.' using errcode = 'P0001'; end if;
@@ -550,7 +552,7 @@ alter table zil.tenants drop constraint tenants_domain_sub_status_check, add con
 select pg_temp.patch_fn('app.store_domain_live(zil.tenants)'::regprocedure, $o$t.domain_sub_status in ('active', 'included')$o$, $n$t.domain_sub_status = 'active' or app.plan_allows(t.id, 'own_domain')$n$);
 select pg_temp.patch_fn('app.store_json(zil.tenants)'::regprocedure, $o$'domain_grace_until', t.domain_grace_until,$o$, $n$'domain_grace_until', t.domain_grace_until, 'old_plan', app.store_old_plan(t), 'plans', app.plan_view(t.id),$n$);
 
--- Admin includes Pro at no charge or takes it back. A store that is switched off is not charged again.
+-- Admin includes Pro at no charge or takes it back.
 select pg_temp.patch_fn('app.store_set(jsonb, uuid)'::regprocedure, $o$
       domain_sub_status = case when (p ->> 'include_domain')::boolean then 'included'
                                when (p ->> 'include_domain')::boolean is false and domain_sub_status = 'included' then null else domain_sub_status end,$o$, '');
@@ -560,8 +562,44 @@ select pg_temp.patch_fn('app.store_set(jsonb, uuid)'::regprocedure, $o$  insert 
     perform app.plan_grant(p_staff, jsonb_build_object('subject', t.id, 'plan', 'pro', 'email', t.contact_email, 'name', t.name));
   elsif (p ->> 'include_domain')::boolean is false then perform app.plan_grant_end(p_staff, jsonb_build_object('subject', t.id));
   end if;
-  if (p ->> 'is_active')::boolean is false and exists (select 1 from app.plan_subscription where subject = t.id and source = 'card' and status in ('active', 'past_due') and not cancel_at_period_end) then perform app.plan_cancel(t.id); end if;
   insert into app.audit_log$n$);
+
+-- Pro is the own domain of a store that is open. A store that is switched off, or that gives its domain up, is not charged again (what
+-- is paid runs to its end); a shop that ended stops at once. Money that still comes in goes back through app.plan_settle.
+create function app.plan_store_stop(p_tenant uuid, p_now boolean) returns void language plpgsql security definer set search_path = app, pg_temp as $$
+declare s app.plan_subscription;
+begin
+  perform app.plan_end(u.id, 'closed') from app.plan_subscription u where u.subject = p_tenant and u.status = 'pending';
+  select * into s from app.plan_subscription where subject = p_tenant and status in ('active', 'past_due') for update;
+  if s.id is null or (s.source = 'granted' and not p_now) then return; end if;
+  -- a charge is at the bank this minute: its answer settles as usual, and nothing follows it
+  if s.claimed_at > now() - interval '10 minutes' then update app.plan_subscription set cancel_at_period_end = true, updated_at = now() where id = s.id;
+  else perform app.plan_cancel(p_tenant, s.family, p_now); end if;
+end $$;
+create function app.plan_follow_store() returns trigger language plpgsql security definer set search_path = app, pg_temp as $$
+begin
+  if tg_table_name = 'print_shops' then perform app.plan_store_stop(t.id, true) from zil.tenants t where t.print_shop_id = new.id;
+  else perform app.plan_store_stop(new.id, false); end if;
+  return null;
+end $$;
+create trigger plan_follow_store after update of is_active, custom_domain on zil.tenants for each row
+  when ((old.is_active and not new.is_active) or (old.custom_domain is not null and new.custom_domain is null)) execute function app.plan_follow_store();
+create trigger plan_follow_shop after update of status on zil.print_shops for each row
+  when (new.status in ('ended', 'declined') and new.status is distinct from old.status) execute function app.plan_follow_store();
+
+-- Money the bank took on a pay link that closed in the same second is kept on record: the plan's settle pays the month with it or gives it back.
+select pg_temp.patch_fn('app.payreq_settle(uuid, jsonb)'::regprocedure, $o$  if r.status <> 'open' then return$o$,
+  $n$  if r.status <> 'open' and r.kind = 'charge' and v_status = 'succeeded' and r.intent_id = p_intent ->> 'id' then
+    v_payment := app.payment_record(jsonb_build_object('reference', r.reference, 'party_id', r.party_id, 'kind', r.kind, 'intent', p_intent));
+  end if;
+  if r.status <> 'open' then return$n$);
+-- A refund the bank sends back later: the shop's money did not arrive, so it counts as not given back and Finance is told.
+select pg_temp.patch_fn('app.refund_event(jsonb)'::regprocedure, $o$  else
+    update app.payment set status = v_status$o$, $n$  else
+    insert into app.todo (title, due, priority, source, kind, role, url) select 'The bank returned the refund of ' || app.money(x.amount_cents) || ' for ' || x.reference || ': give it back another way', (now() at time zone 'America/Toronto')::date, 1, 'plan:refund_back:' || x.id, 'money', 'finance', '/staff/stores'
+      from app.payment x where x.id = v_id and x.status = 'succeeded' and v_status = 'failed' and x.reference like 'PLAN-%';
+    update app.payment set status = v_status$n$);
+select pg_temp.patch_fn('app.refund_event(jsonb)'::regprocedure, $o$where id = v_id and status <> 'succeeded';$o$, $n$where id = v_id and (status <> 'succeeded' or v_status = 'failed');$n$);
 
 -- What the shop's owner may do with the plan now. p.for: choose, pay (an overdue month), cancel, resume.
 create or replace function app.store_domain_context(p_customer uuid, p jsonb) returns jsonb language plpgsql security definer set search_path = pg_catalog, pg_temp as $$
@@ -575,12 +613,12 @@ begin
   select * into t from zil.tenants where print_shop_id = s.id;
   if t.id is null then raise exception 'Open your store first.' using errcode = '22023'; end if;
   if v_for not in ('choose', 'pay', 'cancel', 'resume') then raise exception 'Choose what to do with your plan.' using errcode = '22023'; end if;
-  if v_for in ('choose', 'pay') then
+  if v_for in ('choose', 'pay', 'resume') then
     if s.status <> 'active' or not t.is_active then raise exception 'You can pay for Pro while your shop and store are active.' using errcode = '22023'; end if;
     if app.store_old_plan(t) then raise exception 'Your own domain is already on.' using errcode = '22023'; end if;
   end if;
+  if v_for in ('choose', 'resume') and t.custom_domain is null then raise exception 'Write your domain first.' using errcode = '22023'; end if;
   if v_for = 'choose' then
-    if t.custom_domain is null then raise exception 'Write your domain first.' using errcode = '22023'; end if;
     if t.domain_status <> 'verified' then raise exception 'Add the DNS record first. You pay once we see it.' using errcode = '22023'; end if;
   elsif v_for = 'pay' and not exists (select 1 from app.plan_subscription where subject = t.id and status = 'past_due') then raise exception 'There is no overdue payment.' using errcode = '22023';
   elsif v_for = 'cancel' and t.domain_sub_status = 'canceling' and app.store_old_plan(t) then raise exception 'Your plan is stopped already.' using errcode = '22023';
@@ -624,13 +662,14 @@ insert into zil.gl_accounts (code, name, type, cra_line, note) values ('4020', '
 select pg_temp.patch_fn('app.ledger_sweep(integer)'::regprocedure, $o$xx zil.extra_payments; v_today$o$, $n$xx zil.extra_payments; xq app.payment; v_today$n$);
 select pg_temp.patch_fn('app.ledger_sweep(integer)'::regprocedure, $o$    order by 2 limit v_lim$o$,
   $n$    union all select 'plan:' || q.id, 24, q.id::text from app.payment q where q.reference like 'PLAN-%' and q.kind in ('charge', 'refund') and q.status = 'succeeded' and not exists (select 1 from j where source_key = 'plan:' || q.id)
+    union all select 'plan:' || q.id || ':back', 24, q.id::text from app.payment q where q.reference like 'PLAN-%' and q.kind = 'refund' and q.status = 'failed' and exists (select 1 from j where source_key = 'plan:' || q.id) and not exists (select 1 from j where source_key = 'plan:' || q.id || ':back')
     order by 2 limit v_lim$n$);
 select pg_temp.patch_fn('app.ledger_sweep(integer)'::regprocedure, $o$        when 14, 15, 16 then$o$,
   $n$        when 24 then
           select * into xq from app.payment where id = r.i::uuid;
-          v_amt := case when xq.kind = 'refund' then -xq.amount_cents else xq.captured_cents end;
-          perform app.ledger_post(r.k, case when xq.kind = 'refund' then 'refund' else 'payment' end, app.ledger_day(xq.created_at), xq.reference,
-            case when xq.kind = 'refund' then 'Pro plan payment given back ' else 'Pro plan payment ' end || xq.reference, jsonb_build_array(jsonb_build_object('a', '1000', 'cents', v_amt), jsonb_build_object('a', '4020', 'cents', -v_amt)));
+          v_amt := case when xq.status = 'failed' then xq.amount_cents when xq.kind = 'refund' then -xq.amount_cents else xq.captured_cents end;
+          perform app.ledger_post(r.k, case when xq.kind = 'refund' then 'refund' else 'payment' end, app.ledger_day(case when xq.status = 'failed' then xq.updated_at else xq.created_at end), xq.reference,
+            case when xq.status = 'failed' then 'Refund the bank returned ' when xq.kind = 'refund' then 'Pro plan payment given back ' else 'Pro plan payment ' end || xq.reference, jsonb_build_array(jsonb_build_object('a', '1000', 'cents', v_amt), jsonb_build_object('a', '4020', 'cents', -v_amt)));
         when 14, 15, 16 then$n$);
 select pg_temp.patch_fn('app.statement_lines(date)'::regprocedure, $o$    union all select jsonb_build_object('gl', '2200',$o$,
   $n$    union all select jsonb_build_object('gl', '4020', 'label', 'Pro plans of print shops', 'side', 'in', 'cents', coalesce(sum(q.captured_cents), 0), 'count', count(*)) from app.payment q, w where q.reference like 'PLAN-%' and q.kind = 'charge' and q.status = 'succeeded' and q.created_at <@ w.r
@@ -649,7 +688,7 @@ create or replace function app.internal_money_summary(p_from date, p_to date) re
 do $$
 declare f regprocedure;
 begin
-  for f in select p.oid::regprocedure from pg_proc p join pg_namespace n on n.oid = p.pronamespace where n.nspname = 'app' and p.proname = any (array['store_old_plan', 'plan_one_payer', 'white_label_check', 'shop_plan_price']) loop
+  for f in select p.oid::regprocedure from pg_proc p join pg_namespace n on n.oid = p.pronamespace where n.nspname = 'app' and p.proname = any (array['store_old_plan', 'plan_one_payer', 'plan_store_stop', 'plan_follow_store', 'white_label_check', 'shop_plan_price']) loop
     execute format('revoke all on function %s from public, anon, authenticated', f);
     execute format('grant execute on function %s to service_role', f);
   end loop;

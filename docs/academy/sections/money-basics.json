@@ -23,6 +23,24 @@
       ]
     },
     {
+      "title": "Record an e-Transfer",
+      "scenes": [
+        {
+          "caption": "First see the money in the bank. The message of the e-Transfer is the order number."
+        },
+        {
+          "caption": "Open the order. Under Payment type the amount and the reference, then press Record an e-Transfer.",
+          "points": [
+            "One reference is recorded once",
+            "The order is paid when the whole amount is in"
+          ]
+        },
+        {
+          "caption": "To give one back, send it from the bank first, then press Record a refund sent. A card refund shows by itself."
+        }
+      ]
+    },
+    {
       "title": "See it",
       "scenes": [
         {

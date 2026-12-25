@@ -26,6 +26,44 @@
       ]
     },
     {
+      "title": "Unpaid orders and e-Transfers",
+      "scenes": [
+        {
+          "caption": "An unpaid order shows its buyer the e-Transfer address, the amount and the order number, on the order page and by email.",
+          "points": [
+            "One reminder goes out after two days",
+            "The buyer can say that the money was sent"
+          ]
+        },
+        {
+          "caption": "Finance or an Admin checks the bank, then records the amount and the reference on the order under Payment.",
+          "points": [
+            "A part of the amount counts, and the order waits for the rest",
+            "The receipt goes out when the whole amount is in"
+          ]
+        }
+      ]
+    },
+    {
+      "title": "Team sizes and shared carts",
+      "scenes": [
+        {
+          "caption": "A customer collects sizes with one team link, from the cart or from a quote. Each person picks a size.",
+          "points": [
+            "Only the organizer sees the names",
+            "The pieces must match the quote"
+          ]
+        },
+        {
+          "caption": "A cart link goes to the person who approves the cost. They approve or ask for a change, and the customer gets an email.",
+          "points": [
+            "The link shows today's prices",
+            "It works for 90 days"
+          ]
+        }
+      ]
+    },
+    {
       "title": "See it",
       "scenes": [
         {

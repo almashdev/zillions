@@ -31,6 +31,24 @@
       ]
     },
     {
+      "title": "Your agent",
+      "scenes": [
+        {
+          "caption": "Agents in the menu shows the agent of your role. Write what it should do and press Ask.",
+          "points": [
+            "Name the order, the lead, the chat or the job",
+            "It starts within a few minutes"
+          ]
+        },
+        {
+          "caption": "Needs a person means that you finish the work: the answer says what is left."
+        },
+        {
+          "caption": "An agent never moves money and never promises money back. Is an answer wrong? Write to the customer yourself and tell an Admin."
+        }
+      ]
+    },
+    {
       "title": "See it",
       "scenes": [
         {

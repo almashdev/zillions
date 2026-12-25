@@ -2,7 +2,7 @@ import { useCallback, useEffect, useMemo, useLayoutEffect, useRef, useState, typ
 import { Image, ScrollView, Share, Text, View } from 'react-native';
 import { captureRef } from 'react-native-view-shot';
 import Svg from 'react-native-svg';
-import { carrySizes, effectiveSize, initialBreakdown, inkOn, lineOf, METHOD_LABELS, printSizesFor, SPEEDS, STITCH_BY_SIZE, orderSides, sidesWithArt, STITCH_OPTIONS } from '../design';
+import { carrySizes, effectiveSize, initialBreakdown, inkOn, lineOf, METHOD_LABELS, noWords, printSizesFor, SPEEDS, STITCH_BY_SIZE, orderSides, sidesWithArt, STITCH_OPTIONS } from '../design';
 import { chooseFile, choosePhoto, previewable, ratioOf, takePhoto, type Picked } from '../design/artwork';
 import { Clip, DesignCanvas, fits, type Layer } from '../design/Canvas';
 import { Garment, GROUND, PLAIN } from '../design/Garment';
@@ -49,11 +49,11 @@ export function Product({ id, q_color, q_qty, q_method }: { id: string; q_color?
 
 /** Another product with this side's artwork on it, in the same colour where it comes in that. */
 function Upsold({ p, color, art }: { p: ProductCard; color: string; art?: string }) {
-  const place = usualPlace(p.product_type), b = printBox(p.product_type, place)!, pct = (n: number) => `${n / 5}%` as const;
+  const place = usualPlace(p.product_type), b = printBox(p.product_type, place) ?? printBox(p.product_type, 'front'), pct = (n: number) => `${n / 5}%` as const;
   return (
     <View style={{ width: '100%', aspectRatio: 1, backgroundColor: GROUND }}>
       <Garment type={p.product_type} hex={(p.colors.find((x) => x.color === color) ?? p.colors[0])?.hex ?? PLAIN} side={sideOf(p.product_type, place)} />
-      {art ? <Image source={{ uri: art }} accessibilityLabel={`Your design on ${p.name}`} style={{ position: 'absolute', left: pct(b.x), top: pct(b.y), width: pct(b.w), height: pct(b.h) }} resizeMode="contain" /> : null}
+      {art && b ? <Image source={{ uri: art }} accessibilityLabel={`Your design on ${p.name}`} style={{ position: 'absolute', left: pct(b.x), top: pct(b.y), width: pct(b.w), height: pct(b.h) }} resizeMode="contain" /> : null}
     </View>
   );
 }
@@ -88,7 +88,7 @@ function Designer({ full, fontsReady, link }: { full: ProductFull; fontsReady: b
   const viewOf = (l: string) => sideOf(product.product_type, l), hex = variant?.hex ?? PLAIN;   // the chest and the sleeves are on the front
   const view = layers.filter((l) => viewOf(l.side) === viewOf(side));
   const views = [...new Set(printed.map(viewOf))];
-  const select = (l: string | null) => { setSel(l); const on = layers.find((x) => x.id === l); if (on) setSide(on.side); };
+  const select = (l: string | null) => { setSel(l); setLayers((ls) => ls.filter((x) => x.id === l || !noWords(x))); const on = layers.find((x) => x.id === l); if (on) setSide(on.side); };
 
   const sizeArea = areas.filter((a) => locations.includes(a.location)).sort((a, b) => b.max_width_inches - a.max_width_inches)[0];   // one print size a line: the widest printed side sets what is allowed
   const sizeFor = effectiveSize(f.printSize, sizeArea);
@@ -101,8 +101,7 @@ function Designer({ full, fontsReady, link }: { full: ProductFull; fontsReady: b
   const ink = inkOn(variant?.hex);
   useEffect(() => setLayers((ls) => (ls.some((l) => l.auto && l.color !== ink) ? ls.map((l) => (l.auto ? { ...l, color: ink } : l)) : ls)), [ink]);   // black on white turns white on black
   const change = useCallback((lid_: string, patch: Partial<Layer>) => setLayers((ls) => ls.map((l) => (l.id === lid_ ? { ...l, ...patch } : l))), []);
-  const start = () => fits(product.product_type, side);
-  const add = (l: Omit<Layer, 'id' | 'side' | 'x' | 'y' | 'scale' | 'rot'> & { scale?: number }) => { const n: Layer = { id: lid(), side, ...start(), scale: 1, ...l }; setLayers((ls) => [...ls, n]); setSel(n.id); return n.id; };
+  const add = (l: Omit<Layer, 'id' | 'side' | 'x' | 'y' | 'scale' | 'rot'>) => { const n: Layer = { id: lid(), side, ...fits(product.product_type, side, l), ...l }; setLayers((ls) => [...ls, n]); setSel(n.id); return n.id; };
 
   async function upload(p: Picked | null) {
     if (!p) return;
@@ -190,7 +189,7 @@ function Designer({ full, fontsReady, link }: { full: ProductFull; fontsReady: b
           <H2>Text</H2>
           <Button kind="quiet" title={`Font: ${text.font}`} onPress={() => setFonts(true)} />
           <Palette label="Text color" value={textColor} onPick={(h) => { setText((t) => ({ ...t, color: h })); if (selected?.kind === 'text') change(selected.id, { color: h, auto: false }); }} />
-          <Button title="Add text" onPress={() => { add({ kind: 'text', text: 'Your Text Here', font: text.font, color: textColor, auto: !text.color, scale: fits(product.product_type, side, 'Your Text Here').scale }); }} />
+          <Button title="Add text" onPress={() => { add({ kind: 'text', text: 'Your Text Here', font: text.font, color: textColor, auto: !text.color }); }} />
           {!fontsReady ? <P quiet>Loading fonts.</P> : null}
         </Card>
 

@@ -1,6 +1,6 @@
 import 'server-only';
 import { constants } from 'node:fs';
-import { access, mkdir, readFile, rm, writeFile } from 'node:fs/promises';
+import { access, mkdir, readFile, rm, statfs, writeFile } from 'node:fs/promises';
 import { dirname, join } from 'node:path';
 import { createHash } from 'node:crypto';
 import { s3Store, safeKey, type Store } from '@almash/kit/storage';
@@ -43,6 +43,13 @@ export async function filesReady(): Promise<boolean> {
     if (dir && store instanceof DiskStore) { await mkdir(dir, { recursive: true }); await access(dir, constants.W_OK); }
     return true;
   } catch { return false; }
+}
+
+/** False when the server's folder has less than 5 GB left: the shop itself needs the rest. */
+export async function roomForFiles(): Promise<boolean> {
+  if (!env.isProduction || !(files() instanceof DiskStore)) return true;
+  const d = await statfs(process.env.LOCAL_FILES_DIR!).catch(() => null);
+  return !d || d.bavail * d.bsize > 5 * 1024 ** 3;
 }
 
 export const MAX_DESIGN_BYTES = 50 * 1024 * 1024;

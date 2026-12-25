@@ -44,7 +44,9 @@ const rank = (l: string) => { const i = SIDE_ORDER.indexOf(l); return i < 0 ? SI
 /** The sides of a product, front first: with no full front, the chest, not the back. */
 export const orderSides = <T extends { location: string }>(areas: T[]): T[] => [...areas].sort((x, y) => rank(x.location) - rank(y.location));
 /** The sides that carry artwork, in the same order: these are printed and priced, no other. */
-export const sidesWithArt = (areas: Array<{ location: string }>, layers: Array<{ side: string }>): string[] => orderSides(areas).map((a) => a.location).filter((l) => layers.some((x) => x.side === l));
+export const sidesWithArt = (areas: Array<{ location: string }>, layers: Array<{ side: string; kind?: string; text?: string }>): string[] => orderSides(areas).map((a) => a.location).filter((l) => layers.some((x) => x.side === l && !noWords(x)));
+/** A text whose words were all deleted: it prints nothing, so its side is not priced. */
+export const noWords = (x: { kind?: string; text?: string }): boolean => x.kind === 'text' && !x.text?.trim();
 /** The line the server prices and the cart keeps. */
 export function lineOf(o: { productId: string; color: string; sizeBreakdown: Record<string, number>; printMethod: PrintMethod; locations: string[]; colorCount: number; stitchCount: number; threadColors: number; printSize: PrintSize; speedTier: SpeedTier; designFileUrl?: string | null; canvasRenderUrl?: string | null }) {
   const positive = Object.fromEntries(Object.entries(o.sizeBreakdown).filter(([, n]) => n > 0));

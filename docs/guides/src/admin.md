@@ -94,7 +94,7 @@ It refuses to sign in while the hub is answering, and locks for 15 minutes after
 
 ### The investor deck
 
-**Investor deck** shows the slides and the **Investor updates** written from each release note. Every figure names its source; values not yet known say "to confirm".
+**Investor deck** shows the slides and the **Investor updates** written from each release note. The slides are kept current with each release. Every figure names its source; values not yet known say "to confirm".
 
 ## Print shops, blanks and stores {#partners}
 ### Approve a print shop

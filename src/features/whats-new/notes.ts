@@ -2,6 +2,19 @@ import type { ReleaseNote } from '@almash/kit/whatsnew';
 
 // What staff see once after a release (newest by date). Add a note when a release changes what staff do; the release name is unique.
 export const STAFF_NOTES: ReleaseNote[] = [
+  { release: 'p2026-12-25', date: '2026-12-25', summary: 'Today, payments, team sizes, shared carts and Pro: all that changed this week.',
+    items: [
+      'Today counts what waits and lists your To-dos. Leads come hottest first with the reason, and the call helper has a script.',
+      'Finance and Admin: record an Interac e-Transfer on the order, whole or in parts, under Payment. A refund you sent by e-Transfer is recorded there too.',
+      'An unpaid order now tells its buyer how to pay by e-Transfer, by email and on the order page, with one reminder two days later.',
+      'Team sizes: a customer presses Collect team sizes in the cart or on a quote and sends one link. Each person picks a size.',
+      'Shared carts: a customer sends a link to the cart, and the person who pays approves it or asks for a change.',
+      'A discount code works on one order. It comes off other unpaid orders when it is used, and Zillions codes do not work in a print shop\'s own store.',
+      'Prices were corrected on the site: screen printing setup is $100 a colour and embroidery digitizing is $180, as the checkout always charged.',
+      'The designer draws the real garment in every colour. A side is priced only when it carries artwork.',
+      'Print shops have a Free and a Pro plan. Pro is their own web address. Admins set its price on Stores.',
+      'Every staff role has an agent, and Visitors has a live map. An agent is off until an Admin switches it on.'
+    ] },
   { release: 'p2026-12-24b', date: '2026-12-24', summary: 'Visitors now opens with a Live map: who is on the site, on a street map.',
     items: [
       'Visitors shows a street map of who is on the site now, today and in the last 7 days, with leads and paid orders.',

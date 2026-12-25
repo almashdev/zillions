@@ -34,6 +34,17 @@
       ]
     },
     {
+      "title": "Sizes for a team",
+      "scenes": [
+        {
+          "caption": "On a sent quote the customer makes a size list and shares one link. The sizes land on the quote when the pieces match."
+        },
+        {
+          "caption": "The customer has more or fewer people than the quote? Send a new quote with the new number of pieces."
+        }
+      ]
+    },
+    {
       "title": "See it",
       "scenes": [
         {

@@ -26,6 +26,7 @@ test('the sides that carry artwork are the ones printed and priced, front first'
   assert.deepEqual(orderSides(areas).map((a) => a.location), ['front', 'left_chest', 'back', 'left_sleeve']);
   assert.deepEqual(sidesWithArt(areas, []), []);
   assert.deepEqual(sidesWithArt(areas, [{ side: 'back' }]), ['back']);
+  assert.deepEqual(sidesWithArt(areas, [{ side: 'back', kind: 'text', text: ' ' }, { side: 'left_sleeve', kind: 'text', text: 'Hi' }]), ['left_sleeve'], 'words that were deleted print nothing and cost nothing');
   assert.deepEqual(sidesWithArt(areas, [{ side: 'left_sleeve' }, { side: 'back' }, { side: 'back' }]), ['back', 'left_sleeve']);
   assert.equal(inkOn('#0A0A0A'), '#FFFFFF'); assert.equal(inkOn('#FFFFFF'), '#000000'); assert.equal(inkOn(undefined), '#000000');
 });

@@ -144,7 +144,10 @@ describe("the card payment of an order", () => {
     const { applyRefund } = await load();
     api.refunds = [{ id: "rf_9", status: "ACCEPTED", amount: 15 }] as never;
     expect(await applyRefund(a, "rf_9", "int_plan")).toMatchObject({ applied: true, plan: true });
-    expect(db.planRefunds.at(-1)).toMatchObject({ refund_id: "rf_9", amount: 1500, status: "succeeded" });
+    api.refunds = [{ id: "rf_9", status: "FAILED", amount: 15 }] as never;
+    expect(await applyRefund(a, "rf_9", "int_plan")).toMatchObject({ applied: true, plan: true });
+    expect(db.planRefunds.slice(-2)).toMatchObject([{ status: "succeeded" }, { status: "failed" }]);
+    expect(db.planRefunds.at(-2)).toMatchObject({ refund_id: "rf_9", amount: 1500, status: "succeeded" });
     expect(db.applied).toHaveLength(0);
   });
 });

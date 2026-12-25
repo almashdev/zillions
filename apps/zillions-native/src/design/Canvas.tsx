@@ -1,4 +1,4 @@
-import { forwardRef, useRef, useState, type ComponentRef } from 'react';
+import { forwardRef, useRef, useState, type ComponentRef, type ReactNode } from 'react';
 import { Image, PanResponder, Text, View, type GestureResponderEvent } from 'react-native';
 import Svg, { Path } from 'react-native-svg';
 import { areaBox, BLACK_INK } from '../design';
@@ -21,15 +21,17 @@ export interface Layer {
 }
 const TEXT_PX = 36 / 500;        // the site's 36 px text on a 500 px canvas
 
-/** Where new artwork starts on a side: high on a tall print, where people wear it, else in the middle; turned with a sleeve.
- *  `text` gives the size at which those words fit the print (an estimate: the letters are not measured yet). */
-export function fits(type: string, place: string, text = '') {
+/** Where new artwork starts on a side: high on a tall print, where people wear it, but whole inside it; else in the middle; turned
+ *  with a sleeve. Words start at a size that fits the print (an estimate: the letters are not measured yet). */
+export function fits(type: string, place: string, l: Pick<Layer, 'kind' | 'text' | 'ratio'>) {
   const b = printBox(type, place) ?? { x: 150, y: 150, w: 200, h: 200, turn: undefined };
-  return { x: (b.x + b.w / 2) / CANVAS, y: (b.y + b.h * (b.h > 150 && !b.turn ? 0.3 : 0.5)) / CANVAS, rot: b.turn ?? 0, scale: Math.min(1, (b.w * 0.9) / (Math.max(1, text.length) * 36 * 0.55), (b.h * 0.9) / 45) };
+  const scale = l.kind === 'text' ? Math.min(1, (b.w * 0.9) / (Math.max(1, l.text?.length ?? 0) * 36 * 0.55), (b.h * 0.9) / 45) : 1;
+  const tall = l.kind === 'text' ? 45 * scale : layerSize({ ...l, scale }, 1, { width: b.w, height: b.h }).h;
+  return { x: (b.x + b.w / 2) / CANVAS, y: (b.h > 150 && !b.turn ? b.y + Math.max(b.h * 0.3, tall / 2 + b.h * 0.04) : b.y + b.h / 2) / CANVAS, rot: b.turn ?? 0, scale };
 }
 
 /** The size of a layer, in pixels, for a canvas of `size` px and a print area box. */
-export function layerSize(l: Layer, size: number, box: { width: number; height: number }) {
+export function layerSize(l: Pick<Layer, 'kind' | 'ratio' | 'scale'>, size: number, box: { width: number; height: number }) {
   if (l.kind === 'image') {
     const r = l.ratio ?? 1;
     const maxW = box.width * 0.8 * size, maxH = box.height * 0.8 * size;   // fit inside 80% of the print area, as the site loads a design
@@ -85,6 +87,16 @@ function LayerView({ l, size, box, selected, exporting, onSelect, onMove, onPinc
   );
 }
 
+/** Cuts artwork off where the print ends, as the site does: the frame turns with a sleeve, what is in it does not. */
+function Cut({ size, box, turn, children }: { size: number; box: { left: number; top: number; width: number; height: number }; turn: number; children: ReactNode }) {
+  const left = box.left * size, top = box.top * size, width = box.width * size, height = box.height * size;
+  return (
+    <View pointerEvents="box-none" style={{ position: 'absolute', left, top, width, height, overflow: 'hidden', transform: [{ rotate: `${turn}deg` }] }}>
+      <View pointerEvents="box-none" style={{ position: 'absolute', left: -left, top: -top, width: size, height: size, transformOrigin: [left + width / 2, top + height / 2, 0], transform: [{ rotate: `${-turn}deg` }] }}>{children}</View>
+    </View>
+  );
+}
+
 export const DesignCanvas = forwardRef<ComponentRef<typeof View>, { type: string; hex: string; area?: PrintArea; areas?: PrintArea[]; layers: Layer[]; selected: string | null; exporting: boolean; onSelect: (id: string | null) => void; onChange: (id: string, patch: Partial<Layer>) => void }>(
   function DesignCanvas({ type, hex, area, areas, layers, selected, exporting, onSelect, onChange }, ref) {
     const [size, setSize] = useState(320);
@@ -97,7 +109,9 @@ export const DesignCanvas = forwardRef<ComponentRef<typeof View>, { type: string
         <View pointerEvents="none" style={{ position: 'absolute', width: '100%', height: '100%' }}><Garment type={type} hex={hex} side={sideOf(type, area?.location ?? 'front')} box={exporting ? undefined : area?.location} /></View>
         {!exporting ? <View onTouchStart={() => onSelect(null)} style={{ position: 'absolute', width: '100%', height: '100%' }} pointerEvents="box-none" /> : null}
         {layers.map((l) => (
-          <LayerView key={l.id} l={l} size={size} box={boxOf(areas?.find((a) => a.location === l.side) ?? area)} selected={selected === l.id} exporting={exporting} onSelect={() => onSelect(l.id)} onMove={(x, y) => onChange(l.id, { x, y })} onPinch={(scale) => onChange(l.id, { scale })} />
+          <Cut key={l.id} size={size} box={boxOf(areas?.find((a) => a.location === l.side) ?? area)} turn={printBox(type, l.side)?.turn ?? 0}>
+          <LayerView l={l} size={size} box={boxOf(areas?.find((a) => a.location === l.side) ?? area)} selected={selected === l.id} exporting={exporting} onSelect={() => onSelect(l.id)} onMove={(x, y) => onChange(l.id, { x, y })} onPinch={(scale) => onChange(l.id, { scale })} />
+          </Cut>
         ))}
       </View>
     );

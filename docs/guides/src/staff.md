@@ -56,6 +56,20 @@ Card payments and card refunds show on the order by themselves. An e-Transfer is
 
 To give an e-Transfer back, send it from the bank first, then type the amount and the reference and press **Record a refund sent**. A card refund is made in the card account and shows here by itself.
 
+### Help with an unpaid order
+
+An unpaid order tells its buyer how to pay by e-Transfer: on the order page, in the app and by email, with one reminder after two days. The buyer can say that the money was sent, and Finance and Admins get an alert. The buyer can also cancel while nothing is paid. When someone asks how to pay, send them to their order page: the address, the amount and the order number are on it.
+
+### Discount codes
+
+A code works on one order. When it is used or given back, it comes off every other unpaid order. A friend code is for a first order. Zillions codes do not work in a print shop's own store. The biggest discount counts: discounts never add up.
+
+### Team sizes and shared carts
+
+A customer collects sizes with one link: **Collect team sizes** in the cart, or the size list on a quote. The names are for the organizer only. When the sizes are used on a quote, the quote shows them, and its order too while nothing is made yet. The number of pieces must match the quote: for more or fewer, send a new quote.
+
+A customer can also send the whole cart to the person who approves it. That person approves or asks for a change, and the customer gets an email. The link shows today's prices.
+
 ### Money to give back (Finance)
 
 You get a To do when an order is cancelled after payment, when a card payment arrives for an order that is already paid, cancelled or of another amount, and when the bank sends a refund back. It closes when the refund is recorded.

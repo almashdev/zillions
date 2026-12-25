@@ -467,3 +467,12 @@ REQ-028 addendum, Dec 5 15:49 and 15:49 Toronto. Owner: "How is it that few when
 - Owner: no quote. Hub thread: "Remove the https:// on-demand block in infra/site.caddy: the server's new router serves customers' own domains now."
 - Rule: a site file on the server lists only its own names. Deploy this only after the server's `infra` workflow ran with the router, or a shop's own domain has no door for that time.
 - Done when: deployed after the router, and a test domain opens its store.
+
+### REQ-042 Every change also reaches the guides, the academy and the investor deck
+- Status: in progress
+- Proof: docs/guides/src, docs/academy/sections, src/content/deck.ts, docs/releases, src/features/whats-new/notes.ts, db/migrations/0113_learn_content.sql
+- Test: npm run learn:check (a guide names only labels that are on a screen; the content migration is current)
+- Asked: Dec 24 2026 22:03 Toronto
+- Owner: "make sure all these changes that you're making are reflecting each business's guide and academy and stuff like that. And investor decks."
+- Rule: a release that changes what a person does changes, in the same commit, the guide, an academy lesson in a section that exists, the What's new note and a release note for the deck. The deck shows what is built today; a figure names its source.
+- Done when: live, and the pages Guides, Academy, What's new and Investor deck show the changes of Dec 24 and 25.

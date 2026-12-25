@@ -79,9 +79,11 @@ export async function settlePay(token: string): Promise<{ ok: boolean; message?:
 }
 async function settle(a: PaymentsAdapter, f: Parameters<typeof settlePayLink>[2] & { reference: string }): Promise<{ ok: boolean; message?: string }> {
   const r = await settlePayLink(a, payDb, f);
-  if (!r.ok) return { ok: false, message: r.message };
+  if (!r.ok && !['expired', 'canceled'].includes(r.reason)) return { ok: false, message: r.message };
+  // asked also when the link closed in the same second: a payment the bank took is on record and pays the month or goes back
   const on = await planPaid(payDb, f.reference);
   clearCache('tenant_map');
+  if (!on && !r.ok) return { ok: false, message: r.message };
   return on ? { ok: true } : { ok: false, message: RETURNED };
 }
 /** The webhook's side of the same: a payment that carries a pay link's id. Null: it is not one of ours. */
