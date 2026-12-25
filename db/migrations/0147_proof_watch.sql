@@ -1,4 +1,4 @@
--- 0146 (almash REQ-112, reference platform REQ-1084, 1274, 1275): a proof nobody approved near the day printing must start.
+-- 0147 (almash REQ-112, reference platform REQ-1084, 1274, 1275): a proof nobody approved near the day printing must start.
 -- The customer is reminded with the day, and staff get one To do and an alert that comes back until somebody takes it.
 create function pg_temp.patch_fn(p_sig regprocedure, p_old text, p_new text) returns void language plpgsql as $$
 declare d text := pg_get_functiondef(p_sig);
@@ -141,4 +141,4 @@ select pg_temp.patch_fn('app.orders_board()'::regprocedure, $$'expected_to', exp
 select pg_temp.patch_fn('app.order_detail(uuid)'::regprocedure, $$'proof_required',$$, $$'print_by', case when o.status = 'paid' then app.proof_print_by(o) end, 'proof_required',$$);
 select pg_temp.patch_fn('app.order_progress(text)'::regprocedure, $$'production_at',$$, $$'print_by', case when o.status = 'paid' then app.proof_print_by(o) end, 'production_at',$$);
 
-update app.schema_marker set version = 146, applied_at = now();
+update app.schema_marker set version = 147, applied_at = now();

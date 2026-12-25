@@ -8,6 +8,7 @@ import { ScreenGuard } from '@almash/kit/native-app/problem';
 import logo from '../assets/logo-white.png';
 import { brand, font, HIT, space, type } from './theme';
 import { useFrame } from './frame';
+import { clockSide } from './frame-size';
 import { Button, Pressy, useTheme } from './ui';
 import { net, useNet } from './net-session';
 import { ShownContext, useGo } from './nav';
@@ -34,6 +35,12 @@ export function TopBar({ onBack, pieces = 0 }: { onBack?: () => void; pieces?: n
       </View>
     </View>
   );
+}
+
+/** The strip where an iPhone Duo draws its clock and battery is black like the header: they are white, and a page under them is not. */
+export function ClockStrip() {
+  const { left, right } = useSafeAreaInsets(); const side = clockSide(left, right);
+  return side ? <View pointerEvents="none" accessible={false} style={{ position: 'absolute', top: 0, bottom: 0, [side]: 0, width: Math.max(left, right), backgroundColor: brand.black }} /> : null;
 }
 
 /** Shown while the site cannot be reached. It keeps asking quietly, and every screen on show loads again when it answers. */

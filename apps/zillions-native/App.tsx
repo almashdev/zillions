@@ -36,7 +36,7 @@ import { loadStaff, useStaff } from './src/staff-session';
 import { staffMe, staffRoles } from './src/staff-state';
 import { signedIn as newSignIn, uploads, usePhone } from './src/uploads';
 import { useTour } from './src/tour';
-import { Cover, OfflineBar, Shell, TAB_BAR, TopBar } from './src/shell';
+import { ClockStrip, Cover, OfflineBar, Shell, TAB_BAR, TopBar } from './src/shell';
 import { SignInProblem } from './src/screens/SignIn';
 
 type Stack = { Main: undefined; Route: { address: string } };
@@ -166,6 +166,7 @@ function Root() {
             <S.Screen name="Route">{({ route }) => <RoutePage address={route.params.address} back={back} />}</S.Screen>
           </S.Navigator>
         </NavigationContainer>
+        <ClockStrip />
         <UploadTray box={uploads} user={phone} open={go} bottom={TAB_BAR} />
         {locked ? <Cover title="Zillions is locked" action="Unlock" onAction={tryUnlock} /> : null}
       </SignInProblem.Provider>

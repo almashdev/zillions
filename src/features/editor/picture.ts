@@ -3,7 +3,15 @@ import { editPixels, type Box, type Edit, type Pixels, type Refusal } from "@/li
 // The browser side of the picture tools: reads a picture's pixels, and runs the pixel maths in short turns so a phone keeps answering.
 const LONGEST = 3000, TURN_MS = 12, MOST = 16_000_000;   // MOST: the pixels an iPhone's canvas can hold
 export const loadPicture = (src: string) => new Promise<HTMLImageElement>((ok, no) => { const i = new Image(); i.onload = () => ok(i); i.onerror = () => no(new Error("picture")); i.src = src; });
-export const toBlob = (el: HTMLCanvasElement) => new Promise<Blob>((ok, no) => el.toBlob((b) => (b ? ok(b) : no(new Error("The picture of your design could not be made."))), "image/png"));
+/** Chrome makes the file of toBlob only when the page is idle, and gives up waiting after five seconds: on a busy phone a tap on a picture
+ *  tool seemed to do nothing. A picture of up to a million pixels is quick to write, so it is written at once. */
+const AT_ONCE = 1_000_000;
+export const toBlob = (el: HTMLCanvasElement) => new Promise<Blob>((ok, no) => {
+  const done = (b: Blob | null) => (b ? ok(b) : no(new Error("The picture of your design could not be made.")));
+  if (el.width * el.height > AT_ONCE) { el.toBlob(done, "image/png"); return; }
+  const [head, data] = el.toDataURL("image/png").split(",");
+  done(data && head === "data:image/png;base64" ? new Blob([Uint8Array.from(atob(data), (c) => c.charCodeAt(0))], { type: "image/png" }) : null);
+});
 
 export interface Source { src: string; image: HTMLImageElement; pixels: Pixels; /** Pixels read for each pixel of the original. */ scale: number }
 export async function readPicture(src: string, longest = LONGEST): Promise<Source> {
