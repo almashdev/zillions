@@ -1,9 +1,10 @@
 import { useState } from 'react';
-import { Linking } from 'react-native';
+import { Linking, View } from 'react-native';
 import type { InvestorHome as Home, LibraryItem } from '../portal-api';
 import { openFile, portal } from '../portal-session';
 import { Loaded, longDay, PullList } from '../portal-ui';
 import { Button, Card, Note, P } from '../ui';
+import { space } from '../theme';
 import { InvestorSignIn } from './InvestorSignIn';
 import { useInvestorHome } from './InvestorHome';
 
@@ -16,6 +17,16 @@ export async function openDoc(i: Pick<LibraryItem, 'id' | 'title' | 'version' | 
   return openFile({ url: r.data.url }, `${i.title}-v${i.version}.pdf`);
 }
 
+/** One document; its section stands above it only when it says more than the title does. */
+const Doc = ({ doc: i, section, open }: { doc: LibraryItem; section: string; open: () => Promise<void> }) => (
+  <View style={{ gap: space.s, paddingBottom: space.s }}>
+    {section !== i.title ? <P quiet>{section}</P> : null}
+    <P bold>{i.title}</P>
+    <P quiet>Version {i.version}, updated {longDay(i.updated_on)}{i.size_bytes ? `, ${size(i.size_bytes)}` : ''}</P>
+    <Button kind="quiet" title={i.file_kind === 'link' ? 'Open deck' : 'Open PDF'} onPress={open} />
+  </View>
+);
+
 export function DocRows({ library, limit }: { library: Home['library']; limit?: number }) {
   const [problem, setProblem] = useState<string | null>(null);
   const kinds = library.kinds.filter((k) => k.items.length > 0);
@@ -27,10 +38,7 @@ export function DocRows({ library, limit }: { library: Home['library']; limit?: 
       {kinds.map((k) => {
         if (left <= 0) return null;
         const items = k.items.slice(0, left); left -= items.length;
-        return <Card key={k.key}><P>{k.label}</P>{items.map((i) => (
-          <Card key={i.id}><P>{i.title}</P><P quiet>Version {i.version}, updated {longDay(i.updated_on)}{i.size_bytes ? `, ${size(i.size_bytes)}` : ''}</P>
-            <Button kind="quiet" title={i.file_kind === 'link' ? 'Open deck' : 'Open PDF'} onPress={async () => setProblem(await openDoc(i))} /></Card>
-        ))}</Card>;
+        return items.map((i) => <Doc key={i.id} doc={i} section={k.label} open={async () => setProblem(await openDoc(i))} />);
       })}
     </>
   );
@@ -50,7 +58,7 @@ export function InvestorDocuments() {
         filters={[...new Set(rows?.map((r) => r.section) ?? [])].map((s) => ({ id: s, label: s, keep: (r: Row) => r.section === s }))}
         header={<P quiet>The business plan, the financial forecast, the pitch deck and the feature decks, at their latest version. A PDF opens through a private link that works for 5 minutes.</P>}
         empty={{ title: 'Being prepared', body: 'The documents are being prepared. Each one is emailed to you as it is added.' }}
-        render={(i) => <Card><P quiet>{i.section}</P><P>{i.title}</P><P quiet>Version {i.version}, updated {longDay(i.updated_on)}{i.size_bytes ? `, ${size(i.size_bytes)}` : ''}</P><Button kind="quiet" title={i.file_kind === 'link' ? 'Open deck' : 'Open PDF'} onPress={async () => setProblem(await openDoc(i))} /></Card>} />
+        render={(i) => <Card><Doc doc={i} section={i.section} open={async () => setProblem(await openDoc(i))} /></Card>} />
     </Loaded>
   );
 }

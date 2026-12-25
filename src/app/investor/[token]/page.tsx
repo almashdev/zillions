@@ -12,6 +12,7 @@ import { readInputs, runModel } from "@/features/investors/model";
 import { firstOfNextMonth } from "@/features/investors/returns";
 import { privateMeta } from "@/lib/pages";
 import { dueOn, investorPortal, STATUS } from "@/server/investors";
+import { longMonth } from "@/lib/clock";
 
 export const metadata: Metadata = privateMeta("Your investor page");
 export const dynamic = "force-dynamic";
@@ -40,7 +41,7 @@ export default async function InvestorPage({ params }: { params: Promise<{ token
                 {[["Invested now", cad(i.invested_now_cents)], ["Returns earned", cad(i.earned_cents)], ["Paid to you", cad(i.paid_cents)], ["To be paid", cad(i.owing_cents)]].map(([k, x]) => <div key={k}><dt>{k}</dt><dd className="text-lg font-semibold">{x}</dd></div>)}
               </dl>
               {i.returns.length > 0 && <details className="mt-3 text-sm"><summary className="cursor-pointer underline">Every Return ({i.returns.length})</summary>
-                <ul className="mt-2">{i.returns.map((r) => <li key={r.month}>{r.month.slice(0, 7)}: {cad(r.return_cents)}, {r.mode === "reinvest" ? "reinvested" : r.paid_at ? "paid" : dueOn(r.payment_date, "paid on")}</li>)}</ul></details>}
+                <ul className="mt-2">{i.returns.map((r) => <li key={r.month}>{longMonth(r.month)}: {cad(r.return_cents)}, {r.mode === "reinvest" ? "reinvested" : r.paid_at ? "paid" : dueOn(r.payment_date, "paid on")}</li>)}</ul></details>}
             </div>))}</div>
         </section>
         {v.years.length > 0 && <section aria-labelledby="st-h"><h2 id="st-h" className="text-2xl mb-3">Statements</h2>
@@ -51,7 +52,7 @@ export default async function InvestorPage({ params }: { params: Promise<{ token
         {v.model.search.length > 0 && <section aria-labelledby="search-h"><h2 id="search-h" className="text-2xl mb-3">Search traction</h2>
           <div role="region" aria-label="Search traction by month" tabIndex={0} className="overflow-x-auto"><table className="w-full text-sm"><caption className="sr-only">Google search clicks and impressions by month</caption>
             <thead><tr className="text-left"><th scope="col" className="p-2">Month</th><th scope="col" className="p-2 text-right">Clicks</th><th scope="col" className="p-2 text-right">Impressions</th><th scope="col" className="p-2 text-right">Pages with clicks</th></tr></thead>
-            <tbody>{v.model.search.map((m) => <tr key={m.month} className="border-t border-brand-grey-dark"><td className="p-2">{m.month.slice(0, 7)}</td><td className="p-2 text-right">{m.clicks.toLocaleString("en-CA")}</td>
+            <tbody>{v.model.search.map((m) => <tr key={m.month} className="border-t border-brand-grey-dark"><td className="p-2">{longMonth(m.month)}</td><td className="p-2 text-right">{m.clicks.toLocaleString("en-CA")}</td>
               <td className="p-2 text-right">{m.impressions.toLocaleString("en-CA")}</td><td className="p-2 text-right">{m.pages}</td></tr>)}</tbody></table></div></section>}
         <section aria-labelledby="calc-h"><h2 id="calc-h" className="text-2xl mb-3">Return calculator</h2>
           <ReturnsCalculator yearlyBps={s.yearly_bps} minCents={s.min_cents} lockupMonths={s.lockup_months} paymentDay={s.payment_day} defaultDate={firstOfNextMonth(new Date().toISOString().slice(0, 10))} /></section>

@@ -16,6 +16,7 @@
 //   tax         = max(0, EBITDA - investor returns) x tax rate; cash flow = EBITDA - investor returns - tax + raises - one-time
 // An actual month uses its actuals; an operating line with no expense recorded that month uses the assumption, marked estimated.
 import { daysInMonth, monthlyReturnCents } from './returns';
+import { longMonth } from "@/lib/clock";
 
 export interface ActualMonth { month: string; complete: boolean; orders: number; gl: Record<string, number>; investor_capital_cents: number; investor_returns_cents: number }
 export interface Hire { role: string; monthly: number; start: string }
@@ -147,7 +148,7 @@ export function runModel(actuals: ActualMonth[], inp: Inputs, investors: Investo
   let breakEven: string | null = null;
   for (let i = months.length - 1; i >= 0; i--) { if (months[i]!.ebitda >= 0) breakEven = months[i]!.month; else break; }
   const low = months.reduce<{ month: string; cash: number } | null>((lo, x) => (!lo || x.closingCash < lo.cash ? { month: x.month, cash: x.closingCash } : lo), null);
-  if (low && low.cash < 0) warnings.push(`Cash goes below zero (lowest ${Math.round(low.cash).toLocaleString('en-CA')} dollars in ${low.month.slice(0, 7)}): plan a raise or cut costs before then.`);
+  if (low && low.cash < 0) warnings.push(`Cash goes below zero (lowest ${Math.round(low.cash).toLocaleString('en-CA')} dollars in ${longMonth(low.month)}): plan a raise or cut costs before then.`);
   if (!base.month) warnings.push('No complete month of actuals yet: the forecast starts from the fallback figures until the first month ends.');
   const years: ProFormaYear[] = [];
   for (let y = 1; y <= Math.ceil(horizon / 12); y++) {

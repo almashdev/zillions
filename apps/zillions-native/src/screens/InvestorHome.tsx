@@ -1,10 +1,12 @@
 import { useCallback } from 'react';
+import { View } from 'react-native';
 import { portal, setInvestorToken } from '../portal-session';
 import { setInvestorIn } from '../investor-state';
 import { useGo } from '../nav';
 import type { InvestorHome as Home } from '../portal-api';
 import { Loaded, longDay, Pull, useLoad } from '../portal-ui';
-import { Button, Card, H1, H2, P } from '../ui';
+import { Button, Card, H1, H2, P, useTheme } from '../ui';
+import { space } from '../theme';
 import { InvestorSignIn } from './InvestorSignIn';
 import { DocRows } from './InvestorDocuments';
 
@@ -18,14 +20,14 @@ export function useInvestorHome() {
 }
 
 export function Feed({ business, feed, compact }: { business: string; feed: Home['feed']; compact?: boolean }) {
-  const go = useGo();
+  const go = useGo(); const { c } = useTheme();
   return (
     <Card>
       <H2>What's new at {business}</H2>
       {feed.length === 0 ? <P quiet>The first release notes appear here as they are written.</P> : (
         <>
           {!compact ? <P quiet>What each release of the {business} platform added, in plain words, newest first.</P> : null}
-          {feed.map((f) => <Card key={f.id}><P>{f.title}</P><P quiet>{f.date ? longDay(f.date) : 'built, going live soon'}</P>{f.points.slice(0, compact ? 3 : undefined).map((p) => <P key={p} quiet>• {p}</P>)}</Card>)}
+          {feed.map((f) => <View key={f.id} style={{ gap: space.s, borderTopWidth: 1, borderTopColor: c.line, paddingTop: space.m }}><P bold>{f.title}</P><P quiet>{f.date ? longDay(f.date) : 'built, going live soon'}</P>{f.points.slice(0, compact ? 3 : undefined).map((p) => <P key={p} quiet>• {p}</P>)}</View>)}
         </>
       )}
       {compact ? <Button kind="quiet" title="Every update" onPress={() => go('/investor/updates')} /> : null}

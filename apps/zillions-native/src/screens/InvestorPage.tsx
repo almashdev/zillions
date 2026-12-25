@@ -3,7 +3,7 @@ import { money } from '../api';
 import type { CalcResult, InvestorPage as Page } from '../portal-api';
 import { openFile, portal } from '../portal-session';
 import { INVESTMENT_STATUS } from '../portal-labels';
-import { Loaded, longDay, Msg, Pick, Pull, useAct, useLoad } from '../portal-ui';
+import { Loaded, longDay, longMonth, Msg, Pick, Pull, useAct, useLoad } from '../portal-ui';
 import { useGo } from '../nav';
 import { Button, Card, Field, H1, H2, Note, P } from '../ui';
 
@@ -47,7 +47,7 @@ export function InvestorPage({ token }: { token: string }) {
             ) : null}
             <H2>The company model, live</H2>
             <P quiet>Actual months come from the company books as they close; the forecast is the team's current plan. Estimates, not promises.</P>
-            <P>Starting from {m.base.month ? m.base.month.slice(0, 7) : 'estimates (no complete month yet)'}: {usd(m.base.orders)} orders a month ({SRC[m.base.source.orders ?? 'fallback']}), CA${usd(m.base.orderValue)} an order ({SRC[m.base.source.orderValue ?? 'fallback']}), blanks and print shops {pct(m.base.productionPct)} of sales. Break-even month: {m.breakEven ? m.breakEven.slice(0, 7) : 'not within five years'}.</P>
+            <P>Starting from {m.base.month ? longMonth(m.base.month) : 'estimates (no complete month yet)'}: {usd(m.base.orders)} orders a month ({SRC[m.base.source.orders ?? 'fallback']}), CA${usd(m.base.orderValue)} an order ({SRC[m.base.source.orderValue ?? 'fallback']}), blanks and print shops {pct(m.base.productionPct)} of sales. Break-even month: {m.breakEven ? longMonth(m.breakEven) : 'not within five years'}.</P>
             {m.warnings.map((w) => <Note key={w} kind="warn">{w}</Note>)}
             <H2>Pro forma by model year (CA$)</H2>
             {m.years.map((y) => (
@@ -59,14 +59,14 @@ export function InvestorPage({ token }: { token: string }) {
             <H2>Month by month, the first {Math.min(12, m.months.length)} months (A actual, F forecast, CA$)</H2>
             {m.months.slice(0, 12).map((x) => (
               <Card key={x.month}>
-                <P>{x.month.slice(0, 7)} {x.kind}</P>
+                <P>{longMonth(x.month)} {x.kind}</P>
                 <P quiet>Orders {usd(x.orders)}, sales {usd(x.sales)}, gross profit {usd(x.grossProfit)}{'\n'}Operating costs {usd(Object.values(x.opex).reduce((a, b) => a + b, 0))}, EBITDA {usd(x.ebitda)}{'\n'}Investor returns {usd(x.investorReturns)}, cash at the end {usd(x.closingCash)}</P>
               </Card>
             ))}
             {d.portal.model.search.length > 0 ? (
               <>
                 <H2>Search traction</H2>
-                {d.portal.model.search.map((s) => <Card key={s.month}><P>{s.month.slice(0, 7)}</P><P quiet>Clicks {s.clicks.toLocaleString('en-CA')}, impressions {s.impressions.toLocaleString('en-CA')}, pages with clicks {s.pages}</P></Card>)}
+                {d.portal.model.search.map((s) => <Card key={s.month}><P>{longMonth(s.month)}</P><P quiet>Clicks {s.clicks.toLocaleString('en-CA')}, impressions {s.impressions.toLocaleString('en-CA')}, pages with clicks {s.pages}</P></Card>)}
               </>
             ) : null}
             <H2>Return calculator</H2>
@@ -84,7 +84,7 @@ function Returns({ rows }: { rows: Page['portal']['investments'][number]['return
   return (
     <>
       <Button kind="quiet" title={`${open ? 'Hide' : 'Every Return'} (${rows.length})`} onPress={() => setOpen(!open)} />
-      {open ? rows.map((r) => <P key={r.month} quiet>{r.month.slice(0, 7)}: {money(r.return_cents)}, {r.mode === 'reinvest' ? 'reinvested' : r.paid_at ? 'paid' : `paid on ${r.payment_date}`}</P>) : null}
+      {open ? rows.map((r) => <P key={r.month} quiet>{longMonth(r.month)}: {money(r.return_cents)}, {r.mode === 'reinvest' ? 'reinvested' : r.paid_at ? 'paid' : r.payment_date ? `paid on ${longDay(r.payment_date)}` : 'no date set yet'}</P>) : null}
     </>
   );
 }
@@ -111,7 +111,7 @@ function Calculator({ token, d }: { token: string; d: Page }) {
         <>
           <Card><P>Lockup ends: {longDay(r.lockupEndDate)}{'\n'}First payment: {r.firstPaymentDate ? longDay(r.firstPaymentDate) : 'None in this period'}{'\n'}Paid to you: {c$(r.totalPaidCents)}{'\n'}Invested on {longDay(r.endDate)}: {c$(r.finalInvestedCents)}</P></Card>
           <Button kind="quiet" title={`Month by month (${r.months.length} months)`} onPress={() => setAll(!all)} />
-          {all ? r.months.map((x) => <P key={x.n} quiet>{x.month.slice(0, 7)}: {c$(x.returnCents)} on {c$(x.openingCents)}, {x.mode === 'pay' ? `paid ${x.paymentDate ? longDay(x.paymentDate) : ''}` : 'reinvested'}</P>) : null}
+          {all ? r.months.map((x) => <P key={x.n} quiet>{longMonth(x.month)}: {c$(x.returnCents)} on {c$(x.openingCents)}, {x.mode === 'pay' ? `paid ${x.paymentDate ? longDay(x.paymentDate) : ''}` : 'reinvested'}</P>) : null}
         </>
       ) : null}
     </>

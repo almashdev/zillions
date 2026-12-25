@@ -5,6 +5,7 @@ import { Badge, Card, PageHead } from "@/features/staff/kit";
 import { needStaff, read } from "@/features/staff/need";
 import { cad } from "@/features/orders/OrderSummary";
 import { PayoutFileImport } from "@/features/money/PayoutFileImport";
+import { longMonth } from "@/lib/clock";
 
 export const metadata = { title: "Money" };
 export const dynamic = "force-dynamic";
@@ -19,7 +20,6 @@ export interface MoneyView {
   categories: Array<{ slug: string; label: string; gl: string }>; accounts: Array<{ code: string; name: string }>; months: Array<{ month: string; status: string }>;
 }
 export const monthOf = (d: Date) => `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, "0")}-01`;
-export const monthLabel = (m: string) => new Date(`${m}T12:00:00`).toLocaleDateString("en-CA", { month: "long", year: "numeric" });
 const input = "h-11 px-3 border border-brand-grey-dark font-body text-sm bg-white";
 const STATE: Record<string, string> = { live: "so far", draft: "draft, waiting for Admin", final: "final" };
 
@@ -38,11 +38,11 @@ export default async function Money({ searchParams }: { searchParams: Promise<{ 
       <nav aria-label="Months" className="flex flex-wrap gap-3 font-body text-sm mb-4">
         <Link className="underline" href={`/staff/money?month=${prev}`}>Month before</Link>
         <Link className="underline" href="/staff/money">This month</Link>
-        {d.months.slice(0, 12).map((m) => <Link key={m.month} className="underline" href={`/staff/money?month=${m.month}`}>{m.month.slice(0, 7)} ({m.status})</Link>)}
+        {d.months.slice(0, 12).map((m) => <Link key={m.month} className="underline" href={`/staff/money?month=${m.month}`}>{longMonth(m.month)} ({m.status})</Link>)}
       </nav>
       <div className="grid grid-cols-1 lg:grid-cols-3 gap-6">
         <div className="lg:col-span-2 flex flex-col gap-6">
-          <Card title={`${monthLabel(month)}: ${STATE[d.status]}`}>
+          <Card title={`${longMonth(month)}: ${STATE[d.status]}`}>
             <div role="region" aria-label="Company statement" tabIndex={0} className="overflow-x-auto">
               <table className="w-full font-body text-sm" data-testid="statement"><caption className="sr-only">Company statement by ledger account</caption>
                 <thead><tr className="text-left"><th scope="col" className="p-2">Account</th><th scope="col" className="p-2">Line</th><th scope="col" className="p-2 text-right">Items</th><th scope="col" className="p-2 text-right">In</th><th scope="col" className="p-2 text-right">Out</th></tr></thead>

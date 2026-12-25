@@ -38,10 +38,10 @@ const moneyPdf: StaffFile = async (staff, q) => {
   if (!finance(staff)) return notFound();
   const month = q.month ?? '';
   if (!/^\d{4}-\d{2}-01$/.test(month)) return new Response('Choose a month', { status: 400 });
-  const [{ textPdf }, { monthLabel }] = await Promise.all([import('@/lib/pdf'), import('@/app/staff/money/page')]);
+  const [{ textPdf }, { longMonth }] = await Promise.all([import('@/lib/pdf'), import('@/lib/clock')]);
   const d = await door<import('@/app/staff/money/page').MoneyView>(staff, 'staff_read', 'money', { month });
   const s = d.statement, r = d.reconcile;
-  const body = [`Company statement for ${monthLabel(month)} (${d.status === 'live' ? 'so far' : d.status})`, '',
+  const body = [`Company statement for ${longMonth(month)} (${d.status === 'live' ? 'so far' : d.status})`, '',
     ...s.lines.map((l) => `${l.gl}  ${l.label}: ${l.side === 'in' ? 'in' : l.side === 'out' ? 'out' : 'inside the money in'} ${usd(l.cents)} (${l.count} items)`), '',
     `Money in: ${usd(s.in_cents)}`, `Money out: ${usd(s.out_cents)}`, `Net: ${usd(s.in_cents - s.out_cents)}`, `Sales tax inside the money in: ${usd(s.tax_cents)}`, '',
     `Checks: ${r.orders_checked} orders paid; ${r.order_mismatches.length} do not tie to their payments; ${r.unlinked_payments} provider payments without an order; ${r.failed_payouts} failed print shop payouts.`, '',
