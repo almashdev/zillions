@@ -20,7 +20,7 @@ step "native app";  npm run -s test:native
 step "imports";     node scripts/import-shopify.mjs --file tests/fixtures/shopify-export.json | grep -E "to import|left out" && node scripts/import-blog.mjs --file tests/fixtures/blog-feed.json | grep -E "to import"
 step "database";    bash scripts/test-db.sh
 step "db types";    node scripts/db-types.mjs --check
-step "build";       npx next build
+step "build";       npm run -s build
 step "smoke";       ZIL_DB=zillions_smoke ZIL_RESET=1 bash scripts/migrate.sh >/dev/null
                     "$(command -v psql)" -X -q "$ZIL_PGURL" -c "alter role zil_app password 'smoke-only'" >/dev/null
                     HOSTPORT="$(echo "$ZIL_PGURL" | sed -E 's#^[a-z]+://([^@]*@)?([^/]+)/.*#\2#')"

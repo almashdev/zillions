@@ -1,8 +1,10 @@
 import 'server-only';
 import { ACTION_WORDS, SOCIAL_EMPTY, SOCIAL_INTRO, STATE_WORDS, channelName, dayName, formatName, monthName, planSummary, postActions, type SocialPlan, type SocialPost } from '@almash/kit/social/model';
+import { placeOf } from '@almash/kit/live-map';
 import { JOB_ISSUE, PAYOUT_STATUS } from '@/features/shop/labels';
 import { STATUS_LABEL } from '@/features/orders/OrderSummary';
 import type { DAct, DBlock } from '@/features/mobile/desk';
+import { liveMap } from '../../live-map';
 import type { Builder } from './kit';
 import { act, cad, closed, input, join, read, row, text, tone, when, whenEnd, words } from './kit';
 
@@ -226,10 +228,13 @@ export const reports: Builder = async ({ staff, path }) => {
 // ---- visitors
 interface Visitor { visitor: string; pages: number; last_path: string; last_at: string; score: number; place: string | null; source: string | null }
 export const visitors: Builder = async ({ staff, path }) => {
-  const rows = (await read<Visitor[]>(staff, 'staff_read', 'visitors')) ?? [];
+  const [got, d] = await Promise.all([read<Visitor[]>(staff, 'staff_read', 'visitors'), liveMap.first(staff)]), rows = got ?? [];
+  const work = d?.pins.filter((x) => x.kind !== 'visitor') ?? [];
   return {
-    path, title: 'Visitors now', purpose: 'People on the site in the last few minutes and how likely each is to order.', live: ['visitors'], up: '/staff',
-    blocks: [{ t: 'list', search: true, empty: 'Nobody is on the site right now.', rows: rows.map((v) => row(v.visitor, v.visitor, {
+    path, title: 'Visitors', purpose: 'Who is on the site and how likely each is to order. The street map is on the website.', live: ['visitors'], up: '/staff',
+    blocks: [...(d ? [{ t: 'tiles' as const, items: [{ k: 'Now', v: String(d.live_now) }, { k: 'Today', v: String(d.today) }, { k: '7 days', v: String(d.days.reduce((n, x) => n + x.n, 0)) }] }] : []),
+    ...(work.length ? [{ t: 'list' as const, title: 'Leads and orders, last 7 days', empty: '', rows: work.slice(0, 20).map((x) => row(x.id, x.title ?? 'Lead', { detail: join(placeOf(x), x.at && when(x.at)), badge: x.live ? { text: 'On the site now', tone: 'ok' } : undefined, path: x.href ?? undefined })) }] : []),
+    { t: 'list', search: true, title: 'Last 30 minutes', empty: 'Nobody is on the site right now.', rows: rows.map((v) => row(v.visitor, v.visitor, {
       detail: join(`Looking at ${v.last_path}`, `${v.pages} pages`, v.place, `from ${v.source ?? 'Direct'}`, `last seen ${when(v.last_at)}`), trailing: `Intent ${v.score}`, badge: v.score >= 15 ? { text: 'Likely to order', tone: 'bad' } : undefined })) }]
   };
 };

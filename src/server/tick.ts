@@ -94,6 +94,7 @@ export const JOBS: Job[] = [
   { name: 'chat_close', every: 5, run: () => call('job_chat_auto_close') },
   { name: 'notes', every: 60, run: () => runNotes() },
   { name: 'lens', every: 60, run: () => call('lens_housekeeping') },
+  { name: 'live_map', every: 60, run: () => call('visit_live_purge') },   // the Live map keeps a visit 8 days (0104)
   { name: 'quotes', every: 10, run: () => call('quotes_tick') },
   { name: 'proofs', every: 30, run: () => call('proofs_tick') },
   { name: 'fulfilment', every: 15, run: () => call('fulfilment_tick') },

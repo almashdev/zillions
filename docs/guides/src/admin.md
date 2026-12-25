@@ -98,8 +98,10 @@ Add a shop yourself with **Add a print shop** at the foot of the list.
 1. A shop owner adds the bank account on the shop's Payments page. You get a To-do. Open **Payouts to banks**.
 2. Call the shop on the number on its profile and read back the institution, the transit and the last four digits. When they match, press **Verified with the shop**.
 3. Each payout due to a shop with a verified account waits under payouts to approve, with a To-do. Press **Approve**: it is sent through Airwallex on the next run. Nothing is sent without an approval.
-4. A shop that changes its bank account is checked again; payouts approved for the old account go back to waiting. A payout with no verified account stays a To-do to pay by Interac e-Transfer.
+4. A shop that changes its bank account is checked again; payouts approved for the old account go back to waiting. A payout with no verified account stays a To-do to pay by Interac e-Transfer: send it from the bank, then press **Paid by e-Transfer** beside it on this page.
 5. **Turn off** stops every Airwallex payout at once; payouts then go by hand.
+6. **Payouts that did not go** lists what failed, is on hold, was tried without an answer, or was not approved in Airwallex. Open **Release or cancel**. **Release** sends it back to be approved again. **Cancel the payout** ends it and asks why.
+7. A payout that was tried shows its request id. Look for that id in Airwallex before you cancel, then tick the box. For a transfer Airwallex did not approve, cancel it in Airwallex first, then tick the box.
 
 > Watch out: never verify a bank account from an email or a text alone. A changed account is the most common fraud.
 
