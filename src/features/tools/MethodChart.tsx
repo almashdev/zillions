@@ -39,7 +39,7 @@ export function MethodChart({ type = "t-shirt", colours = 1 }: { type?: string; 
             <tr key={q} className="border-b border-brand-grey-dark"><th scope="row" className="text-left py-2 pr-2 font-normal">{q.toLocaleString("en-CA")}</th>{series.map((s) => <td key={s.m} className={`py-2 px-1 text-right ${s.pts[i]!.each === low ? "font-bold" : ""}`}>{fmt.format(s.pts[i]!.each)}</td>)}</tr>); })}</tbody>
         </table>
       </div>
-      <p className="font-body text-xs text-brand-black/70 mt-2">Bold is the lowest price at that quantity.</p>
+      <p data-app="skip" className="font-body text-xs text-brand-black/70 mt-2">Bold is the lowest price at that quantity.</p>
     </figure>
   );
 }

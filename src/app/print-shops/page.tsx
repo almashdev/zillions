@@ -4,6 +4,7 @@ import { ContentPage } from "@/features/site/ContentPage";
 import { METHOD } from "@/features/shop/labels";
 import { staticMeta } from "@/lib/pages";
 import { cached, call } from "@/server/db";
+import { siteData } from "@/server/settings";
 
 export const metadata = staticMeta("/print-shops");
 export const revalidate = 300;
@@ -21,8 +22,8 @@ const QA = [
 // The public page about the partner network: how the chain works, who prints where, and how a shop joins. Lists only
 // what a shop is happy to show: its name, town and methods.
 export default async function PartnerShops() {
-  const partners = await cached("partner_shops", 300_000, () => call<Partner[]>("partner_shops_public")).catch(() => [] as Partner[]);
-  const byProvince = partners.reduce<Record<string, Partner[]>>((a, p) => { const k = p.province ?? "Canada"; (a[k] ??= []).push(p); return a; }, {});
+  const [data, partners] = await Promise.all([siteData().catch(() => null), cached("partner_shops", 300_000, () => call<Partner[]>("partner_shops_public")).catch(() => [] as Partner[])]);
+  const byProvince = partners.reduce<Record<string, Partner[]>>((a, p) => { const k = data?.tax.find((x) => x.province === p.province)?.name ?? "Elsewhere in Canada"; (a[k] ??= []).push(p); return a; }, {});
   return (
     <ContentPage path="/print-shops" title="Print for Zillions" lead="For print shops. We send you paid jobs with the blank garments delivered to your door. You print, pack and ship. Here is how a job moves, how you are paid and who is in the network." nodes={[faq(QA)]}>
       <h2>How a job moves</h2>
@@ -36,7 +37,7 @@ export default async function PartnerShops() {
       <h2>Shops in the network</h2>
       {partners.length === 0 ? <p>Our partner network is growing. <Link href="/for-print-shops">Apply to join</Link>.</p> : Object.entries(byProvince).map(([prov, list]) => (
         <section key={prov}><h3 className="font-subheading text-xl uppercase tracking-wide mt-4">{prov}</h3>
-          <ul>{list.map((p) => <li key={`${p.name}-${p.city}`}><strong>{p.name}</strong>{p.city ? `, ${p.city}` : ""}: {p.methods.map((m) => METHOD[m] ?? m).join(", ")}</li>)}</ul>
+          <ul>{list.map((p) => <li key={`${p.name}-${p.city}`}><strong>{p.name}</strong>{p.city ? `, ${p.city}` : ""}{p.methods.length ? `: ${p.methods.map((m) => METHOD[m] ?? m).join(", ")}` : ""}</li>)}</ul>
         </section>
       ))}
       <h2>Questions</h2>

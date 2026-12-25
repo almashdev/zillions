@@ -14,8 +14,7 @@ export interface Update { id: string; title: string; body: string | null; link: 
 export interface Topic { topic: string; label: string; hint: string; locked: boolean; channels: string[]; on: Record<string, boolean> }
 export interface Choices { audience: string; profile: { cadence: 'instant' | 'daily' | 'weekly'; quiet_on: boolean; quiet_from: number; quiet_until: number }; topics: Topic[] }
 export interface Rewards { on: boolean; balance: number; points_12m: number; tier: { name: string }; next: { name: string; needs: number } | null; history: Array<{ kind: string; points: number; label: string; at: string }> }
-export type Run = { text: string; href?: string; bold?: boolean };
-export type Block = { t: 'h'; level: 1 | 2 | 3; text: string } | { t: 'p'; runs: Run[] } | { t: 'list'; ordered: boolean; items: Run[][] } | { t: 'img'; src: string; alt: string } | { t: 'table'; head: string[]; rows: string[][] } | { t: 'cta'; label: string; href: string } | { t: 'kick'; text: string } | { t: 'link'; title: string; detail?: string; href: string };
+import type { Block } from './blocks';
 /** A site page as native blocks (server: src/features/mobile/screens.ts). */
 export interface ScreenDoc { path: string; title: string; description: string | null; blocks: Block[] }
 export interface Meta { version: number; min_build: number; site: string; help: string; privacy: string; terms: string; shop: string; delete_account: string }

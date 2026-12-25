@@ -1,7 +1,7 @@
-// Made by scripts/garments-app.mjs from src/lib/garments/index.ts. Do not edit it here.
+// Made by scripts/app-copies.mjs from src/lib/garments/index.ts. Do not edit it here.
 // The drawings of the garments: one source for the site, the designer, the saved order pictures and the app. Pure data
-// and maths, nothing from React, nothing to import. The app holds a copy of this file made by scripts/garments-app.mjs, and
-// tests/unit/garments.test.ts fails when the two differ.
+// and maths, nothing from React, nothing to import. The app holds a copy of this file made by scripts/app-copies.mjs, and
+// tests/unit/app-copies.test.ts fails when the two differ.
 // Every drawing is a flat lay on a 500 by 500 canvas. On a top, 12.5 units are one inch, so a 14 inch print is 175 wide.
 // A shape says what it is (body, shade, seam) and never a colour: draw() gives it the colour of the chosen garment.
 export const CANVAS = 500;

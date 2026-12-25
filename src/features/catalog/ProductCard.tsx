@@ -21,7 +21,7 @@ export function ProductCard({ product }: ProductCardProps) {
 
         {/* Color dots */}
         {product.variants.length > 1 && (
-          <div className="absolute bottom-2 left-2 flex gap-1">
+          <div data-app="skip" className="absolute bottom-2 left-2 flex gap-1">
             {product.variants.slice(0, 5).map((v) => (
               <span
                 key={v.color}
@@ -52,7 +52,7 @@ export function ProductCard({ product }: ProductCardProps) {
             from{" "}
             <CurrencyPrice amount={product.base_price} className="font-semibold text-brand-black" />
           </span>
-          <div className="flex min-w-0 flex-wrap justify-end gap-1">
+          <div data-app="skip" className="flex min-w-0 flex-wrap justify-end gap-1">
             {product.available_methods.map((m) => (
               <span
                 key={m}

@@ -2,7 +2,7 @@ import { useCallback, useState } from 'react';
 import { View } from 'react-native';
 import { portal } from '../portal-session';
 import { Loaded, Pull, useLoad } from '../portal-ui';
-import { BlockView } from './Page';
+import { Blocks } from './Page';
 import { H1, P, Row } from '../ui';
 import { space } from '../theme';
 
@@ -21,7 +21,7 @@ export function Guide({ path }: { path: string }) {
         {data?.sections.map((s) => (
           <View key={s.slug} style={{ gap: space.m }}>
             <Row title={s.title} detail={s.blurb || undefined} trailing={open === s.slug ? 'Close' : 'Read'} onPress={() => setOpen(open === s.slug ? null : s.slug)} />
-            {open === s.slug ? <View style={{ gap: space.m }}>{s.blocks.map((b, i) => <BlockView key={i} b={b} />)}</View> : null}
+            {open === s.slug ? <Blocks blocks={s.blocks} /> : null}
           </View>
         ))}
       </Pull>

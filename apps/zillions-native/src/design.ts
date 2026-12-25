@@ -26,9 +26,11 @@ export function effectiveSize(value: PrintSize, area?: Pick<PrintArea, 'max_widt
   return [...sizes].reverse().find((s) => s.value !== 'custom')?.value ?? 'custom';
 }
 /** 24 pieces in the second size, as the editor starts. */
-export function initialBreakdown(variant?: Pick<Variant, 'sizes'>): Record<string, number> {
+export function initialBreakdown(variant?: Pick<Variant, 'sizes'>, quantity?: number): Record<string, number> {
+  const n = quantity && Number.isInteger(quantity) && quantity >= 1 && quantity <= 10_000 ? quantity : 24;
   const out: Record<string, number> = {};
-  (variant?.sizes ?? []).forEach((s, i) => { out[s] = i === 1 ? 24 : 0; });
+  const sizes = variant?.sizes ?? [];
+  sizes.forEach((s, i) => { out[s] = i === Math.min(1, sizes.length - 1) ? n : 0; });   // the second size (M usually), or the only one, as on the site
   return out;
 }
 /** Sizes of the newly chosen colour keep the quantities typed for sizes both colours have. */

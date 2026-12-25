@@ -11,7 +11,7 @@ import { sizesDo, type QuoteList } from '../sizes';
 import { orderLine, orderSteps, type Progress } from '@/lib/order-steps';
 import { trackingLink } from '@/lib/tracking';
 import { purchaseOrder } from '../fulfilment';
-import { makeLead } from '../leads';
+import { LEAD_KINDS, makeLead } from '../leads';
 import { openRoles } from '../careers';
 import { careersApply } from './careers';
 import { partnerPortal } from '../partners';
@@ -21,7 +21,7 @@ import { acceptTerms, saveNotify } from '../r48-actions';
 import { reviewSubmit } from '../parity-actions';
 import { callerKey, sha256 } from '../session';
 import { currentTenant } from '../tenant';
-import { siteData } from '../settings';
+import { homeProducts, siteData } from '../settings';
 import { purchaseOrderAction } from '../shop-actions';
 import { settleOrderPayment } from '../pay-actions';
 import { settleTestPayment } from '../test-pay';
@@ -30,7 +30,9 @@ import { upsellFor } from '../upsell';
 import { clientIp } from '@/lib/client-ip';
 import { CATALOG_PAGE_SIZE, METHODS, PRODUCT_TYPES } from '@/lib/catalog-filters';
 import { CLIPART, FONTS } from '@/lib/editor/assets';
-import { BUNDLE_PREFILLS, itemEstimate, LOCATIONS, PRODUCT_TYPES as QUOTE_TYPES } from '@/lib/quote-form';
+import { BUNDLE_PREFILLS, itemEstimate, LOCATIONS, prefillFromParams, PRODUCT_TYPES as QUOTE_TYPES } from '@/lib/quote-form';
+import { clampQty } from '@/lib/price-options';
+import { LIVE_QUICK, liveAnswer, liveColour, liveProducts, PICK_FORM, PRICE_FORM, priceAnswer, readPick, readSpec } from '@/lib/tool-answers';
 import { calculateLineItemPrice, calculateShipping, getExpectedDeliveryRange, getQtyNudge, getShippingStatus } from '@/lib/pricing/engine';
 import { decorationConfig, fromPriceCents, priceLine } from '@/lib/pricing/line';
 import { PO_STATUS } from '@/features/shop/labels';
@@ -133,6 +135,19 @@ export const COMMERCE_HANDLERS: Record<string, Handler> = {
   'POST /shop/price': async ({ req }) => {
     try { return ok(await priceDesign(await readJson(req))); }
     catch (e) { if (e instanceof CartProblem) return fail('bad_request', e.message); throw e; }
+  },
+  // the site's tools: the same words and figures as src/features/tools and the home page, with the choices each form offers
+  'POST /shop/tool': async ({ req }) => {
+    const b = await readJson(req); await siteData();
+    if (b.tool === 'price') { const { spec, method, brand } = readSpec(b); return ok({ form: PRICE_FORM, spec, answer: priceAnswer(spec, method, brand) }); }
+    if (b.tool === 'picker') return ok({ form: PICK_FORM, answer: readPick(b) });
+    if (b.tool === 'live') {
+      const products = liveProducts(await homeProducts()), p = products.find((x) => x.type === b.type) ?? products[0];
+      if (!p) return fail('not_found', 'No products are on show right now.', 404);
+      const colour = liveColour(p, text(b.colour, 60));
+      return ok({ form: { quick: LIVE_QUICK, products: products.map((x) => ({ value: x.type, label: x.short })) }, colours: p.colours, colour, answer: liveAnswer(p, colour, clampQty(b.quantity === undefined ? 50 : Number(b.quantity))) });
+    }
+    return fail('bad_request', 'That tool is not available.');
   },
   'POST /shop/upload': async ({ req }) => {
     const r = await saveUpload(req);
@@ -248,7 +263,7 @@ export const COMMERCE_HANDLERS: Record<string, Handler> = {
   },
   'GET /shop/quote-form': async ({ url }) => {
     const bundle = url.searchParams.get('bundle') ?? '';
-    return ok({ product_types: QUOTE_TYPES, locations: LOCATIONS, prefill: Object.hasOwn(BUNDLE_PREFILLS, bundle) ? BUNDLE_PREFILLS[bundle] : null });
+    return ok({ product_types: QUOTE_TYPES, locations: LOCATIONS, prefill: Object.hasOwn(BUNDLE_PREFILLS, bundle) ? BUNDLE_PREFILLS[bundle] : null, first: prefillFromParams((k) => url.searchParams.get(k)) });
   },
   'POST /shop/estimate': async ({ req }) => {
     const b = await readJson(req, 60_000);
@@ -265,8 +280,8 @@ export const COMMERCE_HANDLERS: Record<string, Handler> = {
   'GET /shop/contact': async () => { const t = await currentTenant(); return ok({ email: t?.contact_email ?? null, phone: t?.contact_phone ?? null }); },
   'POST /shop/lead': async ({ req }) => {
     const b = await readJson(req, 60_000);
-    const kind = b.kind === 'quote' ? 'quote' : 'contact';
-    const r = await makeLead({ ...b, kind, path: kind === 'quote' ? '/quote' : '/contact' }, 'app');
+    const kind = LEAD_KINDS.find((k) => k === b.kind) ?? 'contact';
+    const r = await makeLead({ ...b, kind, path: { quote: '/quote', contact: '/contact', supplier: '/for-print-shops', partner: '/partners' }[kind] }, 'app');
     if (r.status === 200) return ok(r.body);
     const m = Array.isArray(r.body.missing) ? (r.body.missing as string[]) : [];
     return fail('bad_request', m.length ? missingText(m) : String(r.body.message ?? 'We could not send this. Try again in a minute.'), 422);

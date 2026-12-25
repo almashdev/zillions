@@ -1,6 +1,6 @@
 import { memo, useId } from 'react';
 import { Image, Text, View } from 'react-native';
-import Svg, { Defs, G, LinearGradient, Path, RadialGradient, Rect, Stop } from 'react-native-svg';
+import Svg, { Defs, G, LinearGradient, Path, RadialGradient, Rect, Stop, Text as SvgText } from 'react-native-svg';
 import type { Side } from '../shop-api';
 import { siteFile } from '../shop-session';
 import { font, radius, space, type as size } from '../theme';
@@ -11,9 +11,9 @@ import { CANVAS, draw, printBox, sideOf, type GarmentSide } from './garments';
 // The ground is always light, in both themes, so a black garment shows.
 export const GROUND = '#F5F5F5';
 
-export const Garment = memo(function Garment({ type, hex, side = 'front', label, box }: { type: string; hex: string; side?: GarmentSide; label?: string; box?: string }) {
+export const Garment = memo(function Garment({ type, hex, side = 'front', label, box, solid, logo }: { type: string; hex: string; side?: GarmentSide; label?: string; /** the place to mark */ box?: string; /** mark it filled, for a small picture */ solid?: boolean; /** a stand-in for the customer's logo on the front, in this ink */ logo?: string }) {
   const id = `g${useId().replace(/\W/g, '')}`;
-  const shapes = draw(type, side, hex), b = box && sideOf(type, box) === side ? printBox(type, box) : null;
+  const shapes = draw(type, side, hex), b = box && sideOf(type, box) === side ? printBox(type, box) : null, l = logo ? printBox(type, 'front') : null;
   return (
     <Svg width="100%" height="100%" viewBox={`0 0 ${CANVAS} ${CANVAS}`} {...(label ? { accessible: true, accessibilityRole: 'image' as const, accessibilityLabel: label } : {})}>
       <Defs>
@@ -26,10 +26,17 @@ export const Garment = memo(function Garment({ type, hex, side = 'front', label,
       </Defs>
       {shapes.map((s, i) => (s.gradient ? <Path key={i} d={s.d} fill={`url(#${id}x${i})`} />
         : <Path key={i} d={s.d} fill={s.fill ?? 'none'} stroke={s.stroke} strokeWidth={s.width} strokeDasharray={s.dash} strokeLinecap="round" strokeLinejoin="round" opacity={s.opacity} />))}
+      {l ? (
+        <G opacity={0.94} transform={`translate(${l.x + l.w / 2 - Math.min(l.w, l.h) / 2} ${l.y}) scale(${Math.min(l.w, l.h) / 120})`}>
+          <Path d="M60 4l7.2 14.6 16.1 2.3-11.6 11.4 2.7 16L60 40.7l-14.4 7.6 2.7-16-11.6-11.4 16.1-2.3z" fill={logo} />
+          <SvgText x={60} y={84} textAnchor="middle" fill={logo} fontSize={28} fontFamily={font.display}>YOUR LOGO</SvgText>
+          <Path d="M12 94h96" fill="none" stroke={logo} strokeWidth={4} />
+        </G>
+      ) : null}
       {b ? (
         <G transform={b.turn ? `rotate(${b.turn} ${b.x + b.w / 2} ${b.y + b.h / 2})` : undefined}>
           <Rect x={b.x} y={b.y} width={b.w} height={b.h} rx={3} fill="none" stroke="#FFFFFF" strokeOpacity={0.85} strokeWidth={1.4} />
-          <Rect x={b.x} y={b.y} width={b.w} height={b.h} rx={3} fill="none" stroke="#CC0000" strokeWidth={1.4} strokeDasharray="6 5" />
+          <Rect x={b.x} y={b.y} width={b.w} height={b.h} rx={3} fill={solid ? '#CC0000' : 'none'} stroke="#CC0000" strokeWidth={1.4} strokeDasharray={solid ? undefined : '6 5'} />
         </G>
       ) : null}
     </Svg>

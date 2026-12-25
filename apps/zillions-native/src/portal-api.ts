@@ -1,7 +1,8 @@
 // The portals' API client (server: src/server/mobile/portals.ts in the site; contract: src/features/mobile/contract.ts).
 // Pure TypeScript like api.ts: no React Native import, so it runs under node --test. A customer call carries the
 // customer's bearer token; an investor call carries the investor's own (a separate session, as on the site).
-import type { Answer, Block } from './api';
+import type { Answer } from './api';
+import type { Block } from './blocks';
 import type { Side } from './shop-api';
 
 type Fetch = (url: string, init: { method: string; headers: Record<string, string>; body?: string | FormData }) => Promise<{ status: number; json: () => Promise<unknown> }>;

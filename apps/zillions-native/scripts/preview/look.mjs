@@ -1,7 +1,7 @@
 #!/usr/bin/env node
 // Walk the app's web preview screen by screen on iPhone Duo (closed, open, turned, half), an iPhone and an iPad, with their safe areas.
 // Each screen is opened once and then folded, turned and resized in place, so the walk also proves that a fold keeps the page.
-//   node scripts/preview/look.mjs --screens /tmp/screens.json --base http://localhost:4600 --out /tmp/look [--who shop,admin] [--size closed,open] [--dark] [--grow 1.5] [--tall] [--match text]
+//   node scripts/preview/look.mjs --screens /tmp/screens.json --base http://localhost:4600 --out /tmp/look [--who shop,admin] [--size closed,open] [--dark] [--grow 1.5] [--tall] [--match pattern]
 // Writes <out>/<size>/<number>-<who>-<page>.jpg and <out>/faults.json; ends with 1 when a fault was found.
 import { mkdirSync, readFileSync, writeFileSync } from 'node:fs';
 import path from 'node:path';
@@ -18,7 +18,7 @@ const SIZES = {
 };
 const sizes = arg('size', 'closed,open,turned,half,phone,side,pad,padside').split(',');
 const KEYS = { customer: 'zillions.token', staff: 'zillions.staff.token', investor: 'zillions.investor', cart: 'zillions-cart' };
-const screens = JSON.parse(readFileSync(arg('screens'), 'utf8')).map((s, n) => ({ ...s, n })).filter((s) => (!WHO || WHO.includes(s.who)) && (!MATCH || s.path.includes(MATCH)));
+const screens = JSON.parse(readFileSync(arg('screens'), 'utf8')).map((s, n) => ({ ...s, n })).filter((s) => (!WHO || WHO.includes(s.who)) && (!MATCH || new RegExp(MATCH).test(s.path)));
 for (const s of sizes) mkdirSync(path.join(OUT, s), { recursive: true });
 const faults = [], fault = (s, size, what) => { faults.push({ who: s.who, path: s.path, size, what }); console.log(`${s.who} ${s.path} [${size}] ${what}`); };
 
