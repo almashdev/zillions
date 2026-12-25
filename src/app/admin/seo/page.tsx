@@ -1,3 +1,4 @@
+import { longDay } from "@/lib/clock";
 import { Act } from "@/features/staff/Act";
 import { Badge, Card, Kv, PageHead, Tiles } from "@/features/staff/kit";
 import { needStaff, read, when } from "@/features/staff/need";
@@ -29,7 +30,7 @@ export default async function AdminSeo({ searchParams }: { searchParams: Promise
       {why && <p role="status" className="adm-empty mb-4">{why}</p>}
       {!canConnect && l.status === "not_connected" && <p className="adm-empty mb-4">{WHY.keys}</p>}
       <Card title="Connection" aside={<Badge s={l.status} />} tone={l.status === "error" ? "warn" : undefined}>
-        <Kv rows={[["Google account", l.account_email], ["Property", l.property], ["Last read", l.last_sync_at ? when(l.last_sync_at) : null], ["Days covered", l.window_start ? `${l.window_start} to ${l.window_end}` : null],
+        <Kv rows={[["Google account", l.account_email], ["Property", l.property], ["Last read", l.last_sync_at ? when(l.last_sync_at) : null], ["Days covered", l.window_start ? `${longDay(l.window_start)} to ${longDay(l.window_end!)}` : null],
           ["Sitemap sent", l.sitemap_at ? when(l.sitemap_at) : null], ["Sitemap problem", l.sitemap_error], ["Last problem", l.last_error]]} />
       </Card>
       {l.last_sync_at && <Tiles items={[{ k: "Clicks", v: String(l.clicks) }, { k: "Times shown", v: String(l.impressions) }, { k: "Click rate", v: l.ctr === null ? "" : `${(l.ctr * 100).toFixed(1)}%` }, { k: "Average position", v: n1(l.position) }]} />}

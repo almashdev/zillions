@@ -3,9 +3,9 @@ import { CHANNEL_LABEL, pageName, type LensDevice } from '@almash/kit/lens/model
 import { ago, HEALTH_WORDS, replyHealth, type ReplyChannelRow } from '@almash/kit/reply-watch/model';
 import { rewriteReasonText } from '@almash/kit/seo';
 import { crawlerVerdict, healSections, type HealStatus } from '@almash/kit/heal';
-import { scenesText, type AcademyAdminData, type Deck, type DeckUpdate } from '@almash/kit/learn';
+import { scenesText, type AcademyAdminData, type Deck } from '@almash/kit/learn';
 import { deck } from '@/content/deck';
-import updates from '@/content/deck-updates.json';
+import { deckUpdates } from '@/content/deck-updates';
 import { firstOfNextMonth } from '@/features/investors/returns';
 import { staffNav } from '@/features/staff/nav';
 import { paidAsk, stuck, type StuckPayout } from '@/features/staff/stuck-payout';
@@ -20,6 +20,7 @@ import { investorDeps } from '../../investor';
 import { adminRead, longDate, shownKinds, versionLine } from '@almash/kit/investor';
 import { settingFields, settingTitle } from '@/features/staff/setting-fields';
 import type { Builder } from './kit';
+import { auditWords } from '@/features/staff/audit-words';
 import { act, cad, count, input, join, read, row, sentences, startCase, text, tone, when, whenEnd, words } from './kit';
 
 // The Admin pages (src/app/admin/<name>/page.tsx), each read the way its site page reads (the same admin_read names and the
@@ -35,15 +36,13 @@ export const adminHome: Builder = async ({ staff, path }) => ({
 });
 
 // ---- audit log
-/** A code the database keeps, in plain words: "todo.later" to "todo later". An address or a number stays as it is. */
-const codeWords = (s: string) => (/^[a-z][a-z_.]*$/.test(s) ? words(s.replaceAll('.', ' ')) : s);
 export const audit: Builder = async ({ staff, path, query }) => {
   const actor = query.get('actor') ?? '';
   const rows = await read<Array<{ at: string; actor: string; action: string; subject: string | null }>>(staff, 'admin_read', 'audit', { actor: UUID.test(actor) ? actor : '' });
   if (!rows) return denied(path, 'Audit log', 'The audit log is for administrators.');
   return { path, title: 'Audit log', kicker: 'Admin', purpose: 'Every sensitive change and sign-in, newest first. It cannot be edited.', up: '/admin',
-    blocks: [{ t: 'list', search: true, empty: 'Nothing recorded yet.', rows: rows.map((r, i) => { const on = r.subject && !/[0-9a-f]{8}-[0-9a-f]{4}-/.test(r.subject) ? codeWords(r.subject) : '', does = /^(staff|admin|ops|finance)_do$/.test(r.action) && on;   // a door's name says less than what it did
-      return row(String(i), startCase(does || codeWords(r.action)), { detail: join(r.actor, !does && on, when(r.at)), search: `${r.action} ${r.subject ?? ''}` }); }) }] };
+    blocks: [{ t: 'list', search: true, empty: 'Nothing recorded yet.', rows: rows.map((r, i) => { const w = auditWords(r.action, r.subject);
+      return row(String(i), w.what, { detail: join(r.actor, w.on, when(r.at)), search: `${r.action} ${r.subject ?? ''}` }); }) }] };
 };
 
 // ---- company documents
@@ -78,7 +77,7 @@ export const companyDocuments: Builder = async ({ staff, path }) => {
 // ---- the investor deck (and the return calculator)
 export const deckPage: Builder = async ({ path }) => {
   const dk = deck as Deck;
-  const ups = updates as DeckUpdate[];
+  const ups = deckUpdates;
   const s = await setting<InvestorSettings>('investors').catch(() => null);
   const slide = (x: Deck['slides'][number]): DBlock[] => {
     switch (x.kind) {

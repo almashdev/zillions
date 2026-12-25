@@ -1,3 +1,4 @@
+import { longDay } from "@/lib/clock";
 import Link from "next/link";
 import { notFound } from "next/navigation";
 import { Act } from "@/features/staff/Act";
@@ -46,7 +47,7 @@ export default async function FulfilmentJob({ params }: { params: Promise<{ id: 
         <div className="lg:col-span-2 flex flex-col gap-6">
           <Card title="Route">
             <Kv rows={[["Print shop", j.shop_id ? <Link className="underline" href={`/staff/print-shops/${j.shop_id}`}>{j.shop_name}</Link> : "None yet"], ["Blanks from", j.provider_name ?? "None yet"],
-              ["Print by", j.print_due ?? ""], ["Ship by", j.ship_due ?? ""], ["Tracking", j.tracking ? `${j.carrier ?? ""} ${j.tracking}` : ""]]} />
+              ["Print by", j.print_due ? longDay(j.print_due) : ""], ["Ship by", j.ship_due ? longDay(j.ship_due) : ""], ["Tracking", j.tracking ? `${j.carrier ?? ""} ${j.tracking}` : ""]]} />
             {may && open && ["unrouted", "routed", "blanks_ordered"].includes(j.status) && (
               <div className="flex flex-col gap-3 mt-4">
                 <Act action="fulfilment_act" label="Route again (best shop)" fields={{ id: j.id, do: "route" }} done="Routed." />
@@ -63,7 +64,7 @@ export default async function FulfilmentJob({ params }: { params: Promise<{ id: 
                 <li key={p.id} className="border-t border-brand-grey-dark pt-2">
                   <p><strong>{p.number}</strong> <Badge s={p.status}>{PO_STATUS[p.status] ?? p.status}</Badge> {cad(p.total_cents)}</p>
                   <p>{p.lines.map((l) => `${l.qty} x ${l.style} ${l.color} ${l.size}`).join(", ")}</p>
-                  <p className="text-brand-black/70">{p.sent_at ? `Sent ${when(p.sent_at)}` : "Not sent"}{p.confirmed_at ? `. Confirmed ${when(p.confirmed_at)}` : ""}{p.expected_on ? `, arriving ${p.expected_on}` : ""}{p.provider_ref ? `. Their ref ${p.provider_ref}` : ""}{p.tracking ? `. ${p.carrier ?? ""} ${p.tracking}` : ""}</p>
+                  <p className="text-brand-black/70">{p.sent_at ? `Sent ${when(p.sent_at)}` : "Not sent"}{p.confirmed_at ? `. Confirmed ${when(p.confirmed_at)}` : ""}{p.expected_on ? `, arriving ${longDay(p.expected_on)}` : ""}{p.provider_ref ? `. Their ref ${p.provider_ref}` : ""}{p.tracking ? `. ${p.carrier ?? ""} ${p.tracking}` : ""}</p>
                   {p.problem_note && <p className="text-brand-red">{p.problem_note}</p>}
                 </li>))}</ul>
             )}

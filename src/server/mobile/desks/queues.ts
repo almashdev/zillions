@@ -224,7 +224,7 @@ export const reports: Builder = async ({ staff, path }) => {
     blocks: [
       { t: 'card', title: 'Paid orders, last 8 weeks (weeks start Monday)', blocks: [{ t: 'table', head: r.money ? ['Week of', 'Orders', 'Paid'] : ['Week of', 'Orders'], rows: r.weeks.length ? r.weeks.map((w) => r.money ? [w.week, String(w.orders), cad(w.paid_cents ?? 0)] : [w.week, String(w.orders)]) : [['Nothing to show yet.']] }] },
       { t: 'card', title: 'Orders by status', blocks: [{ t: 'table', head: ['Status', 'Orders'], rows: r.statuses.length ? r.statuses.map((s) => [s.status.replace('_', ' '), String(s.orders)]) : [['Nothing to show yet.']] }] },
-      { t: 'card', title: 'Leads by source, last 30 days', blocks: [{ t: 'table', head: ['Source', 'Leads', 'Won'], rows: r.sources.length ? r.sources.map((s) => [s.source, String(s.leads), String(s.won)]) : [['Nothing to show yet.']] }] }
+      { t: 'card', title: 'Leads by source, last 30 days', blocks: [{ t: 'table', head: ['Source', 'Leads', 'Won'], rows: r.sources.length ? r.sources.map((s) => [words(s.source), String(s.leads), String(s.won)]) : [['Nothing to show yet.']] }] }
     ]
   };
 };

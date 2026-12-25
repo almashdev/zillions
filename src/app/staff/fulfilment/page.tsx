@@ -1,3 +1,4 @@
+import { longDay } from "@/lib/clock";
 import Link from "next/link";
 import { Badge, PageHead, Tiles } from "@/features/staff/kit";
 import { Live } from "@/features/staff/Live";
@@ -39,7 +40,7 @@ export default async function Fulfilment({ searchParams }: { searchParams: Promi
                 <td data-l="Order" className="p-3"><Link href={`/staff/orders/${j.order_id}`} className="underline">{j.order_number}</Link></td>
                 <td data-l="Item" className="p-3">{j.item}</td><td data-l="Shop" className="p-3">{j.shop_name ?? "None"}</td>
                 <td data-l="Status" className="p-3"><Badge s={j.status}>{JOB_STATUS[j.status] ?? j.status}</Badge>{j.issue && <span className="block text-brand-red mt-1">{JOB_ISSUE[j.issue] ?? j.issue}</span>}</td>
-                <td data-l="Ship by" className="p-3">{j.ship_due ?? ""}{j.late && <span className="block text-brand-red">Late</span>}<span className="block text-brand-black/60">{when(j.created_at)}</span></td>
+                <td data-l="Ship by" className="p-3">{j.ship_due ? longDay(j.ship_due) : ""}{j.late && <span className="block text-brand-red">Late</span>}<span className="block text-brand-black/60">{when(j.created_at)}</span></td>
               </tr>
             ))}
           </tbody>

@@ -1,3 +1,4 @@
+import { longDay } from "@/lib/clock";
 import Link from "next/link";
 import { Act } from "@/features/staff/Act";
 import { Live } from "@/features/staff/Live";
@@ -15,7 +16,7 @@ function TodoRow({ t }: { t: Todo }) {
     <li className={`${row} ${t.priority === 1 || t.late ? "border-l-4 border-l-brand-red" : ""}`}>
       <div className="min-w-0 flex-1 basis-60">
         {t.url ? <Link href={t.url} className="font-subheading font-semibold underline underline-offset-2">{t.title}</Link> : <span className="font-subheading font-semibold">{t.title}</span>}
-        <p className="font-body text-sm text-brand-black/80 break-words">{t.detail ? `${t.detail} ` : ""}{t.late ? <span className="text-brand-red font-semibold">Late, due {t.due}</span> : t.due ? `Due ${t.due}` : ""}</p>
+        <p className="font-body text-sm text-brand-black/80 break-words">{t.detail ? `${t.detail} ` : ""}{t.late ? <span className="text-brand-red font-semibold">Late, due {longDay(t.due!)}</span> : t.due ? `Due ${longDay(t.due)}` : ""}</p>
       </div>
       <div className="flex flex-wrap gap-2">
         {t.may_done && <Act action="todo_act" label="Done" tone="plain" fields={{ id: t.id, do: "done" }} done="Done." />}
