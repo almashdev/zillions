@@ -7,4 +7,5 @@ Built 2026-12-25. Schema marker `0137`. Change records: `docs/changes/2026-12-25
 - Self-healing clears old rate limits again.
 - The iPhone widget: an Admin holds it, taps Edit Widget and picks Sales, Production or Money. A small label in the corner says what else needs somebody, such as 2 late.
 - The method, price and size tables of the public site are blocks on a phone, so nothing runs off the screen.
+- Invoices, accounting and the domain records of a store read as blocks on a phone too.
 - Kit 0.71.2.

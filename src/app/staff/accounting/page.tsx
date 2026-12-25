@@ -51,7 +51,7 @@ export default async function Accounting({ searchParams }: { searchParams: Promi
                 <thead><tr className="text-left">{x.head.map((h, i) => <th key={i} scope="col" className="p-2">{h}</th>)}</tr></thead>
                 <tbody>
                   {x.rows.length === 0 && <tr><td colSpan={x.head.length} className="p-4 text-center">Nothing in this period.</td></tr>}
-                  {x.rows.map((r, i) => <tr key={i} className="border-t border-brand-grey-dark">{r.map((c, j) => <td key={j} className="p-2">{c}</td>)}</tr>)}
+                  {x.rows.map((r, i) => <tr key={i} className="border-t border-brand-grey-dark">{r.map((c, j) => <td key={j} data-l={x.head[j]} className="p-2">{c}</td>)}</tr>)}
                 </tbody>
               </table>
             </div>
