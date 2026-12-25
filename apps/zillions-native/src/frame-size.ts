@@ -15,6 +15,8 @@ export function frameOf(width: number, left: number, right: number): FrameSize {
   const pair = room >= PAIR_AT;
   return { room, pair, wide: pair ? PAIR_MAX : TEXT_MAX, max: TEXT_MAX };
 }
+/** The side where the phone draws its clock in a strip of its own (iPhone Duo: 84 points). A phone held sideways only keeps its corners free there (62 at most) and shows no clock. */
+export const clockSide = (left: number, right: number): 'left' | 'right' | null => (Math.max(left, right) < 70 ? null : right >= left ? 'right' : 'left');
 /** The size of the home heading: its longest line fills the room, between 28 and 56 points (a capital of the display face is 0.41 of its size, plus 1). */
 export const heroSize = (lines: readonly string[], room: number): number => {
   const longest = Math.max(1, ...lines.map((l) => l.length));

@@ -1,7 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { readdirSync, readFileSync, statSync } from 'node:fs';
-import { frameOf, inRows, keepPlace, stayAt, tileColumns } from './frame-size.ts';
+import { clockSide, frameOf, inRows, keepPlace, stayAt, tileColumns } from './frame-size.ts';
 
 test('the room is the window less the safe areas: iPhone Duo closed, open, turned and beside another app', () => {
   assert.deepEqual([frameOf(466, 0, 84).room, frameOf(466, 0, 84).pair], [382, false]);
@@ -10,6 +10,9 @@ test('the room is the window less the safe areas: iPhone Duo closed, open, turne
   assert.equal(frameOf(469, 0, 84).pair, false);
   assert.equal(frameOf(820, 0, 0).pair, true);
   assert.equal(frameOf(375, 0, 0).pair, false);
+});
+test('only the iPhone Duo has a clock at its side; a phone held sideways, an iPad and the turned Duo have none', () => {
+  assert.deepEqual([clockSide(0, 84), clockSide(84, 0), clockSide(62, 62), clockSide(0, 0)], ['right', 'left', null, null]);
 });
 test('one column of words is never wider than a page is easy to read', () => {
   for (const w of [375, 466, 669, 951, 1366]) assert.ok(frameOf(w, 0, 0).max <= 640);

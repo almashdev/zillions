@@ -358,6 +358,16 @@
     ]
   },
   {
+    "id": "app-duo-dec25",
+    "title": "The phone app on an iPhone Duo",
+    "date": "2026-12-25",
+    "summary": "Built 2026-12-25. Schema marker 0145. No migration.",
+    "points": [
+      "90 pages of the app on a closed iPhone Duo were looked at. The phone draws its clock and battery in a strip at the side, and they were white on white pages. The strip is black now, like the header.",
+      "Simulator pictures: one picture that hangs is asked for again and no longer ends the walk. The widget pictures run on an Intel Mac."
+    ]
+  },
+  {
     "id": "agents-answer-sooner-dec25",
     "title": "The Support agent answers a live chat sooner",
     "date": "2026-12-25",
