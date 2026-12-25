@@ -154,6 +154,7 @@ jobs:
           yes | "$B/sdkmanager" --install "$I" emulator platform-tools >/dev/null
           echo no | "$B/avdmanager" create avd -n walk -k "$I" -d pixel_7
           nohup "$ANDROID_HOME/emulator/emulator" -avd walk -no-window -no-audio -no-boot-anim -no-snapshot -gpu swiftshader_indirect > /tmp/emulator.log 2>&1 &
+          export PATH="$ANDROID_HOME/platform-tools:$PATH"; echo "$ANDROID_HOME/platform-tools" >> "$GITHUB_PATH"
           timeout 600 adb wait-for-device shell 'while [ "$(getprop sys.boot_completed)" != 1 ]; do sleep 2; done'
           adb install -r android/app/build/outputs/apk/release/app-release.apk
       - name: Walk every page
