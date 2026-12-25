@@ -106,7 +106,7 @@ function BlockView({ b, address }: { b: Block; address: string }) {
     case 'cta': return <Button title={b.label} onPress={() => go(b.href)} />;
     case 'facts': return (
       <View style={{ flexDirection: 'row', flexWrap: 'wrap', backgroundColor: c.surface, padding: space.m, rowGap: space.m }}>{b.items.map((f, i) => (
-        <View key={i} accessible accessibilityLabel={`${f.label}: ${f.value}`} style={{ width: '50%', paddingHorizontal: space.xs, gap: 2 }}><Text style={{ color: c.text, fontFamily: font.sub, fontSize: 21, lineHeight: 25 }}>{f.value}</Text><Text style={{ color: c.text2, fontFamily: font.body, fontSize: type.small, lineHeight: 18 }}>{f.label}</Text></View>
+        <View key={i} accessible accessibilityLabel={`${f.label}: ${f.value}`} style={{ width: '50%', paddingHorizontal: space.xs, gap: 2 }}><Text style={{ color: c.text, fontFamily: font.sub, fontSize: 20, lineHeight: 25 }}>{f.value}</Text><Text style={{ color: c.text2, fontFamily: font.body, fontSize: type.small, lineHeight: 18 }}>{f.label}</Text></View>
       ))}</View>
     );
     case 'bars': return (
@@ -150,7 +150,7 @@ function Hero({ blocks }: { blocks: Block[] }) {
       <Image source={logo} accessibilityLabel="Zillions" style={{ width: 220, height: 61 }} resizeMode="contain" />
       {blocks.map((b, i) => (b.t === 'kick' ? <Kicker key={i} dark>{b.text}</Kicker>
         : b.t === 'h' ? <Text key={i} accessibilityRole="header" maxFontSizeMultiplier={1.4} style={{ color: brand.white, fontFamily: font.display, fontSize: type.h1, lineHeight: 42, letterSpacing: 2, textAlign: 'center', textTransform: 'uppercase', maxWidth: 560 }}>{b.text}</Text>
-        : b.t === 'p' ? <Text key={i} style={{ color: brand.whiteSoft, fontFamily: font.sub, fontSize: 19, lineHeight: 27, textAlign: 'center', maxWidth: 560 }}>{b.runs.map((r) => r.text).join('')}</Text> : null))}
+        : b.t === 'p' ? <Text key={i} style={{ color: brand.whiteSoft, fontFamily: font.sub, fontSize: 20, lineHeight: 28, textAlign: 'center', maxWidth: 560 }}>{b.runs.map((r) => r.text).join('')}</Text> : null))}
     </View>
   );
 }

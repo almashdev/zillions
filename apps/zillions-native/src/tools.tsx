@@ -36,7 +36,7 @@ function Answer({ old, err, retry, children }: { old: boolean; err: { text: stri
 }
 function Price({ each, after }: { each: string; after: string }) {
   const { c } = useTheme();
-  return <Text style={{ color: c.text, fontFamily: font.body, fontSize: type.body }}><Text style={{ fontFamily: font.sub, fontSize: 40, lineHeight: 46 }}>{each}</Text>{` ${after}`}</Text>;
+  return <Text style={{ color: c.text, fontFamily: font.body, fontSize: type.body }}><Text style={{ fontFamily: font.sub, fontSize: type.h1, lineHeight: 46 }}>{each}</Text>{` ${after}`}</Text>;
 }
 /** How many: a number to type and the usual amounts to tap. An empty box asks for one piece, as on the site. */
 function Quantity({ label, value, quick, onChange }: { label: string; value: number; quick: number[]; onChange: (n: number) => void }) {
