@@ -502,7 +502,9 @@ insert into zil.fulfilment_jobs (number, order_id, order_item_id, quantity, stat
 delete from app.agent_item where role = 'production' and source = 'routine';
 select test.eq('twelve checks a day for a role at most', (select count(*) from app._agent_work('production') where source = 'routine'), 12::bigint);
 -- every write that no test above confirmed still goes through on its normal path; the Admin agent previews each of its own
+set app.todo_strict = 'off'; -- one that a person wrote, with no kind of its own
 insert into app.todo (id, title, role) select test.id('ag:done:' || r), 'Sort the samples', r from unnest(array['admin', 'sales', 'production']) r;
+set app.todo_strict = 'on';
 insert into app.todo (id, title, role) select test.id('ag:note:' || r), 'Look at the samples', r from unnest(array['sales', 'support', 'production']) r;
 insert into app.lead (id, kind, name, email, message, status) values (test.id('ag:advert'), 'quote', 'Ad Vert', 'advert-agent@example.test', 'Buy links', 'new');
 create temp table ag_w (n serial, role text, read text, rid text, tool text, args jsonb);
