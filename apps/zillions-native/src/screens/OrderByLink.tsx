@@ -11,7 +11,7 @@ import { openFile } from '../portal-session';
 import { DesignPictures } from '../design/Garment';
 import { METHOD } from '../portal-labels';
 import { useGo } from '../nav';
-import { Line, Loaded, useSend } from '../shop-ui';
+import { Added, Line, Loaded, Off, Rest, useSend } from '../shop-ui';
 import { Button, Card, Field, H1, H2, Kicker, Note, P, Row, Screen, success, useTheme, Pair } from '../ui';
 import { font, space, type } from '../theme';
 
@@ -20,7 +20,7 @@ const PROOF_STATE: Record<string, string> = { sent: 'Waiting for your approval',
 
 function Pay({ t, p, reload, fallback }: { t: string; p: OrderPage; reload: () => void; fallback: () => void }) {
   const [busy, setBusy] = useState(false); const [msg, setMsg] = useState<string | null>(null);
-  const total = cad(Math.max(p.order.total_cents - p.order.paid_cents, 0));
+  const total = cad(p.order.owed_cents);
   async function card() {
     setBusy(true); setMsg(null);
     const s = await shop.card(t);
@@ -49,7 +49,7 @@ function Pay({ t, p, reload, fallback }: { t: string; p: OrderPage; reload: () =
   if (p.mode === 'test') return (
     <Card>
       <H2>Test payment</H2>
-      <P>Order {p.order.number}, total {total}. No card is charged.</P>
+      <P>Order {p.order.number}, {total} to pay. No card is charged.</P>
       {msg ? <Note kind="bad">{msg}</Note> : null}
       <Button kind="accent" title="Pay" busy={busy} onPress={() => test('pay')} />
       <Button kind="quiet" title="Decline" disabled={busy} onPress={() => test('fail')} />
@@ -84,7 +84,7 @@ function ETransfer({ t, e, reload }: { t: string; e: NonNullable<OrderPage['etra
           {e.answer ? <><Fact label="Security question" value="Zillions order code" /><Fact label="Security answer" value={e.answer} /><P>Your bank asks for a security question and its answer. We need that answer to accept your payment. Keep it out of the message.</P></> : null}
           <P>1. Send the exact amount, with {e.reference} in the message so we can match it to you.</P>
           <P>2. Press the button below once it is sent. We accept it by hand, then you get a receipt by email.</P>
-          <P>3. We email you a proof of your artwork. We print once you approve it.</P>
+          {e.part_paid ? null : <P>3. We email you a proof of your artwork. We print once you approve it.</P>}
           {e.answer && !e.sent ? <Field label="Another security answer, if your bank kept one" value={own} onChangeText={setOwn} maxLength={60} autoCapitalize="none" autoCorrect={false} /> : null}
           {e.sent ? <Note kind="ok">You told us it was sent. We email your receipt when it arrives.</Note> : <Button kind="accent" title="I sent the e-Transfer" busy={send.busy} onPress={() => act('sent')} />}
         </>
@@ -162,7 +162,9 @@ export function OrderByLink({ token }: { token: string }) {
           <Screen wide onRefresh={reload}>
             <Kicker>{STATUS_LABEL[o.status] ?? o.status}</Kicker>
             <H1>Order {o.number}</H1>
-            <Note kind={p.paid ? 'ok' : o.status === 'new' ? 'warn' : 'bad'}>{p.lead}</Note>
+            <Note kind={o.status === 'cancelled' || o.status === 'refunded' ? 'bad' : o.owed_cents > 0 ? 'warn' : 'ok'}>{p.lead}</Note>
+            {o.status !== 'new' && o.owed_cents > 0 ? <P bold>Still to pay: {cad(o.owed_cents)}. The price of this order changed after you paid. The list below shows what was added.</P> : null}
+            {o.credit_cents > 0 ? <P>{cad(o.credit_cents)} comes back to you, because the price of this order went down. Our team checks it and sends it the way you paid.</P> : null}
             <Pair>
               <>
                 <Pay t={token} p={p} reload={reload} fallback={() => setOff(true)} />
@@ -179,14 +181,15 @@ export function OrderByLink({ token }: { token: string }) {
                       <Text style={{ color: c.text2, fontSize: type.small, lineHeight: 20, fontFamily: font.body }}>{[i.color, METHOD[i.print_method] ?? i.print_method, i.locations.map((l) => l.replace('_', ' ')).join(', ')].filter(Boolean).join(', ')}{'\n'}{Object.entries(i.sizes).map(([s, n]) => `${s} x ${n}`).join(', ')} ({i.quantity} pieces)</Text>
                     </View>
                   ))}
+                  <Added o={o} />
                 </Card>
                 <Card>
                   <Line label="Subtotal" value={cad(o.subtotal_cents)} />
-                  {o.discount_cents > 0 ? <Line label={`Discount${o.promo_code ? ` (${o.promo_code})` : ''}`} value={`-${cad(o.discount_cents)}`} /> : null}
+                  <Off o={o} />
                   <Line label="Shipping" value={o.shipping_cents === 0 ? 'Free' : cad(o.shipping_cents)} />
                   <Line label="Tax" value={cad(o.tax_cents)} />
                   <Line strong label="Total (CAD)" value={cad(o.total_cents)} />
-                  {o.refunded_cents > 0 ? <Line label="Refunded" value={cad(o.refunded_cents)} /> : null}
+                  <Rest o={o} />
                 </Card>
                 <Card>
                   <H2>Ships to</H2>

@@ -1,15 +1,37 @@
 "use client";
 
 import { useEffect, useState } from "react";
+import { useRouter } from "next/navigation";
 import { Problems, type LeadResult } from "@/features/forms/lead";
 import { cad } from "@/features/orders/OrderSummary";
 
 interface Totals { subtotal_cents: number; discount_cents: number; shipping_cents: number; tax_cents: number; total_cents: number }
 const EMPTY = { name: "", phone: "", line1: "", line2: "", city: "", province: "ON", postal_code: "", reason: "" };
 
+/** A closed quote, asked for again in one tap. */
+export function AskAgain({ token, asked }: { token: string; asked: boolean }) {
+  const [busy, setBusy] = useState(false);
+  const [said, setSaid] = useState<{ ok: boolean; message: string } | null>(asked ? { ok: true, message: "You asked for this quote again. We look at it and email it to you, on this same link." } : null);
+  async function ask() {
+    setBusy(true);
+    try {
+      const r = await fetch("/api/quote/again", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ token }) });
+      const d = (await r.json().catch(() => ({}))) as { ok?: boolean; message?: string };
+      setSaid({ ok: d.ok === true, message: d.message ?? "We could not send this. Try again in a minute." });
+    } catch { setSaid({ ok: false, message: "You seem to be offline. Check your connection and try again." }); }
+    setBusy(false);
+  }
+  return (
+    <div className="flex flex-col gap-3">
+      {said && <p className="font-body" role={said.ok ? "status" : "alert"}>{said.message}</p>}
+      {!said?.ok && <div><button type="button" onClick={ask} disabled={busy} title={busy ? "One moment: this is still working." : undefined} className="h-12 px-8 bg-brand-red text-white font-subheading font-semibold uppercase tracking-widest text-sm disabled:opacity-60">{busy ? "Sending" : "Ask for this quote again"}</button></div>}
+    </div>
+  );
+}
+
 /** The customer's answer to a quote: approve with a shipping address and pay, or decline with a reason. Shipping and
  *  tax follow the chosen province. What is typed is kept when something is missing. */
-export function QuoteAnswer({ token, name, provinces, eTransfer, payOnly = false }: { token: string; name: string; eTransfer: boolean; provinces: Array<{ code: string; name: string }>; payOnly?: boolean }) {
+export function QuoteAnswer({ token, version, name, provinces, eTransfer, payOnly = false }: { token: string; /** the version on screen: an older one is never approved */ version: number; name: string; eTransfer: boolean; provinces: Array<{ code: string; name: string }>; payOnly?: boolean }) {
   const [f, setF] = useState({ ...EMPTY, name });
   const [totals, setTotals] = useState<Totals | null>(null);
   const [result, setResult] = useState<LeadResult | null>(null);
@@ -24,7 +46,7 @@ export function QuoteAnswer({ token, name, provinces, eTransfer, payOnly = false
     fetch("/api/quote/totals", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ token, province: f.province }) })
       .then((r) => r.json()).then((d: { ok: boolean; totals?: Totals }) => { if (live) setTotals(d.ok ? d.totals ?? null : null); }).catch(() => { if (live) setTotals(null); });
     return () => { live = false; };
-  }, [token, f.province, payOnly]);
+  }, [token, version, f.province, payOnly]);
 
   async function post(path: string, payload: Record<string, unknown>) {
     setBusy(true); setResult(null);
@@ -37,17 +59,20 @@ export function QuoteAnswer({ token, name, provinces, eTransfer, payOnly = false
     } catch { setResult({ ok: false, message: "You seem to be offline. Check your connection and try again." }); }
     setBusy(false);
   }
-  const approve = (e: React.FormEvent) => { e.preventDefault(); void post("/api/quote/approve", payOnly ? {} : { name: f.name, phone: f.phone, address: { line1: f.line1, line2: f.line2, city: f.city, province: f.province, postal_code: f.postal_code } }); };
+  const approve = (e: React.FormEvent) => { e.preventDefault(); void post("/api/quote/approve", payOnly ? { version } : { version, name: f.name, phone: f.phone, address: { line1: f.line1, line2: f.line2, city: f.city, province: f.province, postal_code: f.postal_code } }); };
+  // the price changed while this page was open: one press shows the new one, and what was typed stays
+  const router = useRouter();
+  const changed = result && !result.ok && /changed|no longer open/.test(result.message ?? "") ? <div><button type="button" onClick={() => { setResult(null); router.refresh(); }} className="h-12 px-6 border border-brand-black font-subheading font-semibold uppercase tracking-widest text-sm">Show the quote as it is now</button></div> : null;
   const decline = (e: React.FormEvent) => { e.preventDefault(); void post("/api/quote/decline", { reason: f.reason }); };
 
   const field = "w-full h-11 px-3 border border-brand-grey-dark font-body text-base text-brand-black bg-white";
   const lab = "block label-red mb-1";
   const primary = "h-12 px-8 bg-brand-red text-white font-subheading font-semibold uppercase tracking-widest text-sm disabled:opacity-60";
-  if (declined) return <p className="font-body" role="status">Thank you for telling us. The quote is closed. You can ask for a new one at any time.</p>;
+  if (declined) return <p className="font-body" role="status">Thank you for telling us. The quote is closed. If you change your mind, open this link again.</p>;
   if (payOnly) return (
     <form translate="no" onSubmit={approve} className="flex flex-col gap-3">
       <p className="font-body" role="status">You approved this quote. The order is waiting for payment.</p>
-      <Problems result={result} />
+      <Problems result={result} />{changed}
       <div><button type="submit" disabled={busy} title={busy ? 'One moment: this is still working.' : undefined} className={primary}>{busy ? "Opening" : eTransfer ? "See how to pay" : "Pay now"}</button></div>
     </form>
   );
@@ -73,7 +98,7 @@ export function QuoteAnswer({ token, name, provinces, eTransfer, payOnly = false
             <div className="flex justify-between py-1 border-t border-brand-black font-semibold"><dt>Total to pay</dt><dd>{cad(totals.total_cents)}</dd></div>
           </dl>) : <p>Choose a province to see shipping, tax and the total.</p>}
         </div>
-        <Problems result={declining ? null : result} />
+        <Problems result={declining ? null : result} />{!declining && changed}
         <div className="flex flex-wrap gap-3 items-center">
           <button type="submit" disabled={busy} title={busy ? 'One moment: this is still working.' : undefined} className={primary}>{busy ? "One moment" : eTransfer ? "Approve the quote" : "Approve and pay"}</button>
           {!declining && <button type="button" onClick={() => { setDeclining(true); setResult(null); }} className="h-12 px-4 underline font-body text-sm">Decline this quote</button>}

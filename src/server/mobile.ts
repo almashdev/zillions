@@ -1,6 +1,9 @@
 import 'server-only';
+import { owedTotal } from '@almash/kit/payments/owed';
 import { linePicture } from '@/lib/editor/sides';
 import { call, dbMessage } from './db';
+import { owedRows } from './owed';
+import { currentTenant } from './tenant';
 import { glanceCard, glanceForget, glanceOpen } from './glance';
 import { queueEmail } from './email';
 import { env } from './env';
@@ -86,9 +89,13 @@ const HANDLERS: Record<string, Handler> = {
     // the roles decide which portals the app shows: a shop member is a customer whose email is on a shop's member list (app.shop_of)
     return ok({ id: me!.id, name: me!.name, email: me!.email, unread: n.unread ?? 0, terms, data_checks: checks, roles: shop ? ['customer', 'shop'] : ['customer'] });
   },
-  'GET /orders': async ({ me }) => ok({ rows: await call<unknown[]>('customer_orders', me!.id, null) }),
+  'GET /orders': async ({ me }) => {
+    const tenant = (await currentTenant())?.id;
+    const [rows, owed] = await Promise.all([call<unknown[]>('customer_orders', me!.id, null, tenant ?? null), owedRows(me!.id, tenant)]);
+    return ok({ rows, owed: { total_cents: owedTotal(owed)?.cents ?? null, rows: owed.map((o) => ({ key: o.key, title: o.title, note: o.note ?? null, cents: o.cents, how: o.how ?? null, path: o.href! })) } });
+  },
   'GET /orders/:id': async ({ me, id }) => {
-    const [o] = await call<Array<{ items: Array<{ specs: Record<string, unknown> }> }>>('customer_orders', me!.id, id);
+    const [o] = await call<Array<{ items: Array<{ specs: Record<string, unknown> }> }>>('customer_orders', me!.id, id, (await currentTenant())?.id ?? null);
     return o ? ok({ ...o, items: o.items.map((i) => ({ ...i, ...linePicture(i.specs) })) }) : fail('not_found', 'This order is not on your account.', 404);
   },
   'GET /updates': async ({ me, url }) => {

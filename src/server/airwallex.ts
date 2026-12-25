@@ -33,23 +33,30 @@ interface CardFacts { status: string; due_cents: number; intent_id: string | nul
  *  to pay. The one it replaces is closed by the next checkCardForms. */
 export async function orderIntent(a: AirwallexAdapter, o: PayOrder): Promise<Intent | null> {
   let f = await call<CardFacts | null>('order_card', o.id);
-  if (!f || f.status !== 'new' || f.due_cents <= 0) return null;
+  if (!f || f.due_cents <= 0) return null;
   const cur = f.intent_id ? await a.retrieveIntent(f.intent_id).catch(() => null) : null;
   if (cur?.status === 'succeeded') {
     await applyIntent(cur);
     // money that did not settle the order (an old amount) went to Finance: the order still needs its own payment
     const now = await call<CardFacts | null>('order_card', o.id);
-    if (!now || now.status !== 'new' || now.due_cents <= 0) return cur;
+    if (!now || now.due_cents <= 0) return cur;
     f = now;
   } else if (cur?.status === 'processing' || (cur?.clientSecret && cur.amountCents === f.due_cents)) return cur;
-  const due = f.due_cents, spent = f.intent_id, key = `order:${o.id}:${due}`;
+  const due = f.due_cents, spent = f.intent_id;
   const make = (idempotencyKey: string) => a.createIntent({ amountCents: due, customerId: '', capture: 'automatic', saveCard: false, description: `Zillions order ${o.number}`,
     metadata: { order_id: o.id, order_number: o.number }, idempotencyKey });
-  let i = await make(key);
-  // that amount had a payment before and it was closed or used: a new one follows it
-  if (i.status === 'canceled' || (i.status === 'succeeded' && i.id === spent)) i = await make(`${key}:after:${spent ?? Math.floor(Date.now() / 2_400_000)}`);
+  let i = await make(`order:${o.id}:${due}`);
+  // that amount had a payment before (closed, or used for an earlier part of this order): the next one follows it. Two people who
+  // press at the same moment follow the same one, so they get the same new payment.
+  for (let n = 0; n < 12 && (i.status === 'canceled' || i.status === 'succeeded'); n++) {
+    if (i.status === 'succeeded') {
+      if (i.id !== spent) await applyIntent(i);
+      const now = await call<CardFacts | null>('order_card', o.id);
+      if (!now || now.due_cents !== due) return i;   // it was the payment of this amount: the page reads the order again
+    }
+    i = await make(`order:${o.id}:${due}:after:${i.id}`);
+  }
   if (i.id !== spent) await call('order_set_session', o.id, i.id);
-  if (i.status === 'succeeded') await applyIntent(i);
   return i;
 }
 
@@ -110,16 +117,16 @@ export async function checkCardForms(orderId: string | null = null): Promise<{ r
   return { read: due.length, lastError };
 }
 
-/** After a staff action that ends an order's card payment (paid by e-Transfer, cancelled), its form closes at once; the
+/** After a staff action that ends an order's card payment (paid by e-Transfer, another price, cancelled), its form closes at once; the
  *  tick does it when Airwallex does not answer now. */
 export async function afterStaffAction(name: string, p: Record<string, unknown>): Promise<void> {
-  if ((name === 'order_payment' || (name === 'order_status' && p.status === 'cancelled')) && typeof p.id === 'string') await checkCardForms(p.id).catch(() => {});
+  if ((name === 'order_payment' || name === 'order_charge' || (name === 'order_status' && p.status === 'cancelled')) && typeof p.id === 'string') await checkCardForms(p.id).catch(() => {});
 }
 
-/** The card window did not open in the customer's browser: staff hear of it once an order, while the order is not paid. */
+/** The card window did not open in the customer's browser: staff hear of it once an order, while something is owed on it. */
 export async function orderCardTrouble(token: string, what: string): Promise<void> {
   const o = /^[0-9a-f]{48}$/.test(token) ? await call<Order | null>('order_by_token', token) : null;
-  if (o?.status === 'new') await cardTroubleAlert(cardRefused, what, { reference: o.number });
+  if (o && o.owed_cents > 0) await cardTroubleAlert(cardRefused, what, { reference: o.number });
 }
 
 /** After the payment form says yes: read the payment again (the browser's word is never taken) and settle the order. */
@@ -129,7 +136,7 @@ export async function settleOrderCard(token: string): Promise<{ ok: boolean; mes
   const o = /^[0-9a-f]{48}$/.test(token) ? await read() : null;
   if (!o) return { ok: false, message: 'This order was not found.' };
   const r = await checkCardForms(o.id);
-  const status = (await read())?.status;
-  if (status === 'cancelled') return { ok: false, message: 'This order was cancelled. If your card was charged, our team has been told and gives it back.' };
-  return status !== 'new' ? { ok: true } : { ok: false, message: r.lastError ?? 'The payment is not confirmed yet. This page updates when it is.' };
+  const now = await read();
+  if (now?.status === 'cancelled') return { ok: false, message: 'This order was cancelled. If your card was charged, our team has been told and gives it back.' };
+  return now && now.owed_cents <= 0 ? { ok: true } : { ok: false, message: r.lastError ?? 'The payment is not confirmed yet. This page updates when it is.' };
 }

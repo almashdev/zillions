@@ -8,7 +8,7 @@ import { Button, Card, Field, H1, Kicker, H2, Note, P, Screen, Pair } from '../u
 const METHOD: Record<string, string> = { screen_print: 'Screen printing', embroidery: 'Embroidery', dtf: 'DTF transfer', dtg: 'DTG print' };
 const emptyAddress: Buyer['address'] = { line1: '', line2: '', city: '', province: 'ON', postal_code: '' };
 
-function Answer({ q, t, provinces, payOnly, off }: { q: PublicQuote; t: string; provinces: Array<{ code: string; name: string }>; payOnly: boolean; off: boolean }) {
+function Answer({ q, t, provinces, payOnly, off, reload }: { q: PublicQuote; t: string; provinces: Array<{ code: string; name: string }>; payOnly: boolean; off: boolean; reload: () => void }) {
   const go = useGo();
   const [f, setF] = useState({ name: q.customer_name, phone: '', reason: '' }); const [a, setA] = useState(emptyAddress);
   const [totals, setTotals] = useState<Totals | null>(null); const [declining, setDeclining] = useState(false); const [declined, setDeclined] = useState(false);
@@ -18,13 +18,15 @@ function Answer({ q, t, provinces, payOnly, off }: { q: PublicQuote; t: string; 
     let live = true;
     shop.quoteTotals(t, a.province).then((r) => { if (live) setTotals(r.ok ? r.data.totals : null); });
     return () => { live = false; };
-  }, [t, a.province, payOnly]);
-  const approve = () => send.run(() => shop.quoteApprove(t, { name: f.name, phone: f.phone, address: a }), (d) => go(d.order_token ? `/order/${d.order_token}` : '/'));
-  if (declined) return <P>Thank you for telling us. The quote is closed. You can ask for a new one at any time.</P>;
+  }, [t, q.version, a.province, payOnly]);
+  const approve = () => send.run(() => shop.quoteApprove(t, { version: q.version, name: f.name, phone: f.phone, address: a }), (d) => go(d.order_token ? `/order/${d.order_token}` : '/'));
+  if (declined) return <P>Thank you for telling us. The quote is closed. If you change your mind, open this link again.</P>;
+  // the price changed while this page was open: one press shows the new one, and what was typed stays
+  const changed = send.msg?.kind === 'bad' && /changed|no longer open/.test(send.msg.text) ? <Button kind="quiet" title="Show the quote as it is now" onPress={() => { send.setMsg(null); reload(); }} /> : null;
   if (payOnly) return (
     <Card>
       <P>You approved this quote. The order is waiting for payment.</P>
-      {send.msg ? <Note kind={send.msg.kind}>{send.msg.text}</Note> : null}
+      {send.msg ? <Note kind={send.msg.kind}>{send.msg.text}</Note> : null}{changed}
       <Button kind="accent" title={off ? 'See how to pay' : 'Pay now'} busy={send.busy} onPress={approve} />
     </Card>
   );
@@ -47,7 +49,7 @@ function Answer({ q, t, provinces, payOnly, off }: { q: PublicQuote; t: string; 
             <Line strong label="Total (CAD)" value={cad(totals.total_cents)} />
           </>
         ) : null}
-        {send.msg && !declining ? <Note kind={send.msg.kind}>{send.msg.text}</Note> : null}
+        {send.msg && !declining ? <Note kind={send.msg.kind}>{send.msg.text}</Note> : null}{declining ? null : changed}
         <Button kind="accent" title={off ? 'Approve the quote' : 'Approve and pay'} busy={send.busy && !declining} onPress={approve} />
       </Card>
       <Card>
@@ -61,6 +63,13 @@ function Answer({ q, t, provinces, payOnly, off }: { q: PublicQuote; t: string; 
       </Card>
     </>
   );
+}
+
+/** A closed quote, asked for again in one tap. */
+function Again({ t, asked }: { t: string; asked: boolean }) {
+  const send = useSend(); const [said, setSaid] = useState(asked ? 'You asked for this quote again. We look at it and email it to you, on this same link.' : null);
+  if (said) return <Note kind="ok">{said}</Note>;
+  return <>{send.msg ? <Note kind={send.msg.kind}>{send.msg.text}</Note> : null}<Button kind="accent" title="Ask for this quote again" busy={send.busy} onPress={() => send.run(() => shop.quoteAgain(t), (d) => setSaid(d.message))} /></>;
 }
 
 /** One line of the quote: the team fills in its sizes by link, or the list that is already running opens. */
@@ -82,11 +91,6 @@ export function QuoteView({ token }: { token: string }) {
   const go = useGo();
   const { data, err, busy, reload } = useLoad(() => shop.quote(token), [token]);
   const q = data?.quote;
-  const closed: Record<string, string> = q ? {
-    expired: `This quote expired on ${day(q.expires_at)}. Prices may have changed since. Ask us for a new one and we will send it.`,
-    declined: 'You declined this quote. If you change your mind, ask us for a new one.',
-    withdrawn: 'We withdrew this quote. Ask us for a new one, or reply to our email.'
-  } : {};
   return (
     <Loaded busy={busy} err={err} hasData={!!data} retry={reload}>
       {data && q ? (
@@ -111,10 +115,10 @@ export function QuoteView({ token }: { token: string }) {
             </>
             <>
               {q.note ? <Card><P>{q.note}</P></Card> : null}
-              {q.status === 'sent' ? <Answer q={q} t={token} provinces={data.provinces} payOnly={false} off={data.etransfer} /> : null}
-              {q.status === 'approved' && q.order_paid && q.order_token ? <><P>You approved and paid this quote.</P><Button title="Follow your order" onPress={() => go(`/order/${q.order_token}`)} /></> : null}
-              {q.status === 'approved' && !q.order_paid ? <Answer q={q} t={token} provinces={[]} payOnly off={data.etransfer} /> : null}
-              {closed[q.status] ? <><P>{closed[q.status]}</P><Button kind="quiet" title="Ask for a quote" onPress={() => go('/quote')} /></> : null}
+              {q.status === 'sent' ? <Answer q={q} t={token} provinces={data.provinces} payOnly={false} off={data.etransfer} reload={reload} /> : null}
+              {!data.closed && q.status === 'approved' && q.order_paid && q.order_token ? <><P>You approved and paid this quote.{q.order_due_cents ? ' The price changed since.' : ''}</P><Button title={q.order_due_cents ? `See your order and pay ${cad(q.order_due_cents)}` : 'Follow your order'} onPress={() => go(`/order/${q.order_token}`)} /></> : null}
+              {!data.closed && q.status === 'approved' && !q.order_paid ? <Answer q={q} t={token} provinces={[]} payOnly off={data.etransfer} reload={reload} /> : null}
+              {data.closed ? <><P>{data.closed}</P><Again t={token} asked={q.asked_again} /><Button kind="quiet" title="Ask for a new quote" onPress={() => go('/quote')} /></> : null}
             </>
           </Pair>
         </Screen>

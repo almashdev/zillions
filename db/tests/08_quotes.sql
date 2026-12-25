@@ -24,7 +24,8 @@ begin
   perform test.eq('sending opens it for the set days', (select (expires_at::date - sent_at::date) from zil.quotes where id = qid), 10);
   perform test.eq('the customer is emailed the link', (select count(*) from zil.email_jobs where template = 'customer_quote_ready' and to_address = 'rae@example.test' and vars ->> 'quote_token' = tok), 1::bigint);
   perform test.eq('the lead is marked contacted', (select status from app.lead where id = v_lead), 'contacted');
-  perform test.throws('a sent quote cannot be changed', format('select app.door(%L, ''aal2'', ''staff_do'', ''quote_save'', %L)', sal, jsonb_build_object('id', qid, 'lines', v_lines)), 'cannot be changed');
+  -- 0147: a sent quote changes in place (db/tests/99_zzzzzzzz_owed.sql has the rules); the same words again change nothing
+  perform test.eq('a sent quote saved without a change stays as it is', app.door(sal, 'aal2', 'staff_do', 'quote_save', jsonb_build_object('id', qid, 'lines', v_lines, 'discount_cents', 4000, 'valid_days', 10)) ->> 'message', 'Nothing changed, so nothing was sent.');
   r := app.quote_by_token(tok);
   perform test.eq('the customer sees the quote', r ->> 'status', 'sent');
   perform test.ok('without internal fields', not (r ? 'id') and not (r ? 'email') and not (r ? 'lead_id'));
@@ -74,7 +75,7 @@ begin
   perform app.door(sal, 'aal2', 'staff_do', 'quote_send', jsonb_build_object('id', q2));
   perform app.door(sal, 'aal2', 'staff_do', 'quote_withdraw', jsonb_build_object('id', q2, 'reason', 'Price list changed.'));
   perform test.eq('staff withdraw an open quote and the customer is told', (select count(*) from zil.email_jobs where template = 'customer_quote_withdrawn' and to_address = 'sol@example.test'), 1::bigint);
-  perform test.throws('a closed quote cannot be sent', format('select app.door(%L, ''aal2'', ''staff_do'', ''quote_send'', %L)', sal, jsonb_build_object('id', q2)), 'closed');
+  perform test.throws('an approved quote is not sent again: its order goes on', format('select app.door(%L, ''aal2'', ''staff_do'', ''quote_send'', %L)', sal, jsonb_build_object('id', qid)), 'Go on with its order');
   perform test.eq('staff list the quotes of a lead, newest first', jsonb_array_length(app.door(sal, 'aal2', 'staff_read', 'quotes', jsonb_build_object('lead', v_lead2)) -> 'rows'), 3);
   perform test.eq('and filter by status', jsonb_array_length(app.door(sal, 'aal2', 'staff_read', 'quotes', '{"status": "approved"}') -> 'rows'), 1);
 end $$;

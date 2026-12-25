@@ -43,6 +43,7 @@ export const COMMERCE_ROUTES: readonly MobileRoute[] = [
   { method: 'POST', path: '/quote-link/totals', auth: 'public', perMinute: 30, what: 'Shipping, tax and total of an open quote for a province' },
   { method: 'POST', path: '/quote-link/approve', auth: 'public', perMinute: 6, what: 'Approve a quote with a shipping address; the order waits for payment' },
   { method: 'POST', path: '/quote-link/decline', auth: 'public', perMinute: 6, what: 'Decline a quote with a reason' },
+  { method: 'POST', path: '/quote-link/again', auth: 'public', perMinute: 5, what: 'Ask for a closed quote again: one To do for the person who made it' },
   { method: 'GET', path: '/purchase-order', auth: 'public', perMinute: 30, what: 'A purchase order by its link (the site\'s /po/[token])' },
   { method: 'POST', path: '/purchase-order', auth: 'public', perMinute: 10, what: 'The provider confirms, ships or reports a problem' },
   { method: 'GET', path: '/proof', auth: 'public', perMinute: 30, what: 'A proof approval by its sign link (the site\'s /sign/[token])' },
@@ -78,10 +79,10 @@ export function readCatalogQuery(sp: URLSearchParams, types: readonly string[], 
 export const PO_STEPS = ['confirm', 'shipped', 'problem'] as const;
 export const isPoStep = (v: unknown): v is (typeof PO_STEPS)[number] => typeof v === 'string' && (PO_STEPS as readonly string[]).includes(v);
 
-/** Pay modes of an unpaid order, in the words of the app: what the screen shows. */
+/** Pay modes of an order, in the words of the app: what the screen shows. A paid order whose price went up owes money again. */
 export type PayMode = 'card' | 'etransfer' | 'test' | 'paid' | 'closed';
-export function payMode(o: { status: string }, provider: 'airwallex' | 'fake' | 'off' | string): PayMode {
+export function payMode(o: { status: string; owed_cents: number }, provider: 'airwallex' | 'fake' | 'off' | string): PayMode {
   if (o.status === 'cancelled' || o.status === 'refunded') return 'closed';
-  if (o.status !== 'new') return 'paid';
+  if (o.owed_cents <= 0) return 'paid';
   return provider === 'airwallex' ? 'card' : provider === 'fake' ? 'test' : 'etransfer';
 }

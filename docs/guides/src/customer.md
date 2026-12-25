@@ -50,6 +50,15 @@ Signed in? Checkout opens with your name, email and phone, and the address of yo
 3. Once it is sent, say so with the red button on the order page. We accept it by hand and email you a receipt when the whole amount is in.
 4. Your prices are kept on the order. Changed your mind? You can cancel the order on the same page while nothing is paid.
 
+## If something is still to pay {#still-to-pay}
+> blurb: The price changed, or an order waits for its payment.
+
+1. **Your orders** starts with **Still to pay**: each open amount, what it is for and a button to pay it.
+2. We changed the price after you paid? You get one email that says what changed, the new total and what is left. Pay it on the order page. Your order goes on.
+3. The price went down? The order says how much comes back. We check it and send it the way you paid.
+
+> Tip: The amount on the page is always the newest one. An older payment page stops working when the price changes, so nobody pays twice.
+
 ## Ask for a quote {#quote}
 > blurb: Bulk orders, embroidery and anything special.
 
@@ -57,7 +66,8 @@ Signed in? Checkout opens with your name, email and phone, and the address of yo
 2. Fill in **Your Info** and any notes, then press **Submit Quote Request**.
 3. We email you a link to your quote. Open it to see each line, the setup fees and the total.
 4. To go ahead, tell us where to ship and press **Approve and pay**. Shipping and tax are added for your province, then you pay on the secure page.
-5. Not for you? Press **Decline this quote** and tell us what would have made it work.
+5. Did we change the quote? Your link stays the same and shows the new price.
+6. Not for you? Press **Decline this quote** and tell us what would have made it work.
 
 > Tip: An Apple Hide My Email address may not get our messages. Use your real email address so your quote and proof reach you.
 
@@ -129,4 +139,4 @@ We answer in one of three ways: a reprint of the pieces at no cost to you (with 
 | "Add a photo of the problem so we can fix it fast." | Add at least one photo to the report, then send it again |
 | "This order already has an open report." | We are on the first one; reply to its email to add details |
 | "You seem to be offline" | Check your connection; what you typed is kept |
-| Your quote was withdrawn | Ask us for a new one, or reply to our email |
+| Your quote expired or was withdrawn | Open its link and press **Ask for this quote again** |

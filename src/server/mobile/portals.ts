@@ -13,6 +13,7 @@ import customerGuide from '../../../docs/guides/content/customer.json';
 import printShopGuide from '../../../docs/guides/content/print-shop.json';
 import { call, dbMessage } from '../db';
 import { env } from '../env';
+import { currentTenant } from '../tenant';
 import { freshProofLink, askChanges, proofForSign, sign, signFacts } from '../proofs';
 import { lineFiles } from '@/lib/editor/sides';
 import { qcPhotoFile, shopHome, shopJob, shopJobFile, shopPayoutRefresh, shopPayoutSetup, startShopAgreement, type ShopHome } from '../fulfilment';
@@ -55,7 +56,7 @@ const said = (r: { ok: boolean; message: string }, status = 400) => (r.ok ? ok({
 
 async function order(me: Customer, id: string | null) {
   if (!id || !ORDER.test(id)) return null;
-  return (await call<Array<{ id: string; number: string; token: string | null; status: string; items: Array<{ sizes?: Record<string, number> }> }>>('customer_orders', me.id, id))[0] ?? null;
+  return (await call<Array<{ id: string; number: string; token: string | null; status: string; items: Array<{ sizes?: Record<string, number> }> }>>('customer_orders', me.id, id, (await currentTenant())?.id ?? null))[0] ?? null;
 }
 
 // ---------------------------------------------------------------- guides (docs/guides/content, as the site's /account/guide and /shop/guide)

@@ -29,7 +29,7 @@
           ]
         },
         {
-          "caption": "A sent quote cannot be changed: withdraw it and make a new one. Shipping and tax are added when the customer approves."
+          "caption": "You can change a sent quote: the customer keeps the link and gets the new price by email. Shipping and tax are added when the customer approves."
         },
         {
           "caption": "In a hurry? Send the Rush Orders page: it shows the days and the cost. We never promise the same day. A date that rush cannot meet goes in a quote request.",
@@ -50,7 +50,7 @@
           "caption": "On a sent quote the customer makes a size list and shares one link. The sizes land on the quote when the pieces match."
         },
         {
-          "caption": "The customer has more or fewer people than the quote? Send a new quote with the new number of pieces."
+          "caption": "The customer has more or fewer people than the quote? Change the pieces on the quote."
         }
       ]
     },
@@ -88,11 +88,11 @@
           "visual": {
             "kind": "dodont",
             "heading": "Sent quotes",
-            "alt": "Do withdraw a sent quote and make a new one; do not promise shipping and tax in the lines",
+            "alt": "Do change the sent quote itself; do not promise shipping and tax in the lines",
             "pairs": [
               {
-                "do": "Withdraw it and make a new one",
-                "dont": "Edit a sent quote"
+                "do": "Change the sent quote and save it",
+                "dont": "Send a second quote beside it"
               },
               {
                 "do": "Let shipping and tax be added on approval",
@@ -156,12 +156,12 @@
     {
       "prompt": "A customer wants a change to a sent quote. What do you do?",
       "options": [
-        "Withdraw the quote and make a new one",
-        "Edit the sent quote",
+        "Change the quote and save it: the link stays the same",
+        "Send a second quote beside it",
         "Tell them to pay anyway"
       ],
       "answer": 0,
-      "explain": "A sent quote cannot be changed."
+      "explain": "The customer gets the new price by email, and nobody can approve the old one."
     },
     {
       "prompt": "How long does a quote stay open unless you change it?",

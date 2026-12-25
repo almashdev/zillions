@@ -3,7 +3,8 @@ import { requestHubCall } from '@almash/kit/comms';
 import { call } from '../db';
 import { env } from '../env';
 import { door, type Staff } from '../session';
-import { quotePayload } from '../quote-payload';
+import { quotePayload, SAVED, savedAs } from '../quote-payload';
+import { checkCardForms } from '../airwallex';
 import { ADMIN_CUSTOM } from './admin-custom';
 import { DESK_CUSTOM } from './desk-custom';
 import { catalogueImport, customersImport } from '../csv-imports';
@@ -27,11 +28,12 @@ export const CUSTOM: Record<string, Custom> = {
   async quote_save(staff, f) {
     let rows: Array<Record<string, string>> = [];
     try { rows = JSON.parse(f.lines || '[]') as typeof rows; } catch { throw new Error('The lines could not be read. Try again.'); }
-    const lines = rows.map((l) => ({ description: String(l.description ?? ''), print_method: String(l.print_method ?? 'screen_print'), quantity: String(l.quantity ?? '').trim(), unit_cents: String(toCents(l.unit || '0') || 0), setup_cents: String(toCents(l.setup || '0') || 0) }));
+    const lines = rows.map((l) => ({ description: String(l.description ?? ''), print_method: String(l.print_method ?? 'screen_print'), quantity: String(l.quantity ?? '').trim(), unit_cents: String(toCents(l.unit || '0') || 0), setup_cents: String(toCents(l.setup || '0') || 0), ...('was' in l || f.tell ? { was: String(l.was ?? '') } : {}) }));
     const q = quotePayload((k) => (k === 'lines' ? JSON.stringify(lines) : f[k]));
     if (!q.ok) throw new Error(q.message);
-    const r = await door<{ id: string }>(staff, 'staff_do', 'quote_save', q.p);
-    return { message: 'Saved.', path: `/staff/quotes/${r.id}` };
+    const r = await door<{ id: string; message?: string; version?: number; order_id?: string | null }>(staff, 'staff_do', 'quote_save', q.p);
+    if (r.order_id) await checkCardForms(r.order_id).catch(() => {});   // a card form of the old amount closes at once
+    return { message: SAVED[savedAs(r, q.p.tell !== 'off')], path: `/staff/quotes/${r.id}` };
   },
   // /staff/notifications (saveNotify as staff)
   async staff_notify_save(staff, f) { await call('staff_notify', staff.id, f); return { message: 'Saved.' }; },

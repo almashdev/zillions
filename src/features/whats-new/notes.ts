@@ -2,6 +2,14 @@ import type { ReleaseNote } from '@almash/kit/whatsnew';
 
 // What staff see once after a release (newest by date). Add a note when a release changes what staff do; the release name is unique.
 export const STAFF_NOTES: ReleaseNote[] = [
+  { release: 'p2026-12-25l', date: '2026-12-25', summary: 'Change the price of a sent quote or a paid order, and customers see what is still to pay.',
+    items: [
+      'Sales and Support: change a quote after you sent it. The customer keeps the link and gets the new price by email.',
+      'An order has a new part, Price. Add a charge or take money off, also after it was paid. The customer gets a Pay button for the rest.',
+      'Finance: when a paid order gets cheaper, one To do says how much goes back. Nothing is refunded by itself.',
+      'Turn off Tell the customer by email for a quiet change. You can still send it later.',
+      'Customers see everything still to pay on the first page of their account, and can ask for a closed quote again in one tap.'
+    ] },
   { release: 'p2026-12-25k', date: '2026-12-25', summary: 'Files send in the background, so you can go on to the next order.',
     items: [
       'Send proof no longer holds you on the order: the file goes in the background, on the site and in the app.',

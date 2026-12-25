@@ -20,14 +20,16 @@ interface Proof { id: string; version: number; status: string; note: string | nu
   signed_document_id: string | null; signed_at: string | null; signed_name: string | null; created_by_name: string | null; opened_at: string | null; link_status: string | null }
 type Detail = Order & {
   customer_phone: string | null; data_checks: unknown; customer_id: string; next: string[]; events: Array<{ at: string; kind: string; to: string | null; note: string | null; by: string | null }>;
-  proofs: Proof[]; proof_required: boolean; documents: Array<{ id: string; kind: string; filename: string | null; created_at: string }>;
+  proofs: Proof[]; proof_required: boolean; untold: boolean; price_open: boolean; documents: Array<{ id: string; kind: string; filename: string | null; created_at: string }>;
   payments: Array<{ kind: string; amount_cents: number; method: string; at: string }>; etransfer_cents: number; etransfer_answer?: string | null; extra_payments: Array<{ ref: string; amount_cents: number; returned_cents: number; reason: string; at: string }>; refund_suggestion: { stage: string; pct: number; cents: number } | null; designs: Array<{ item_id: string; product_name: string; design_key: string | null; render_key: string | null }>;
 };
 const input = "h-11 px-3 border border-brand-grey-dark font-body text-sm bg-white";
 const box = "bg-white border border-brand-grey-dark p-5 scroll-mt-24";
 const PROOF: Record<string, string> = { draft: "Not sent", sent: "Waiting for the customer", approved: "Approved", changes: "Changes asked", replaced: "Replaced" };
 interface Job { id: string; number: string; status: string; issue: string | null; item: string; shop_name: string | null; provider_name: string | null; ship_due: string | null; tracking: string | null; carrier: string | null; late: boolean }
-const SECTIONS = [["items", "Items and artwork"], ["proofs", "Proofs"], ["fulfilment", "Print shops"], ["payment", "Payment"], ["shipping", "Shipping"], ["messages", "Messages"]] as const;
+const SECTIONS = [["items", "Items and artwork"], ["proofs", "Proofs"], ["fulfilment", "Print shops"], ["price", "Price"], ["payment", "Payment"], ["shipping", "Shipping"], ["messages", "Messages"]] as const;
+
+const Tell = () => <label className="font-body text-sm">Tell the customer by email<br /><select name="tell" defaultValue="on" className={input}><option value="on">On</option><option value="off">Off: no email about this change</option></select></label>;
 
 const PayFields = ({ amount }: { amount: string }) => (<>
   <label className="font-body text-sm">{amount}<br /><input name="amount" inputMode="decimal" autoComplete="off" required maxLength={12} className={`${input} w-40`} /></label>
@@ -43,6 +45,7 @@ export default async function StaffOrder({ params }: { params: Promise<{ id: str
   if (!o) notFound();
   const mayMove = staff.role === "admin" || staff.role === "production";
   const mayPay = staff.role === "admin" || staff.role === "finance";
+  const mayPrice = ["admin", "sales", "support"].includes(staff.role);
   const mayProof = staff.role !== "finance" && ["new", "paid", "in_production"].includes(o.status);
   const file = (doc: string) => `/staff/orders/${o.id}/files/${doc}`;
   const waitingProof = o.proof_required && o.next.includes("in_production") && !o.proofs.some((p) => p.status === "approved");
@@ -96,9 +99,32 @@ export default async function StaffOrder({ params }: { params: Promise<{ id: str
               </ul>
             )}
           </section>
+          <section id="price" className={box} aria-labelledby="h-price">
+            <h2 id="h-price" className="text-xl mb-3">Price</h2>
+            {o.charges.length === 0 ? <p className="font-body text-sm">Nothing was added or taken off after the order was made.</p> : (
+              <ul className="flex flex-col gap-3 font-body text-sm" data-testid="order-charges">
+                {o.charges.map((c) => (
+                  <li key={c.id} className="border-t border-brand-grey-dark pt-3 flex flex-col gap-2">
+                    <p className="flex justify-between gap-4"><span className="min-w-0 break-words"><strong>{c.what}</strong><br /><span className="text-brand-black/70">{when(c.at)}, before tax</span></span><span className="whitespace-nowrap">{c.amount_cents < 0 ? "-" : ""}{cad(Math.abs(c.amount_cents))}</span></p>
+                    {mayPrice && o.price_open && <Act action="order_charge" label="Take it back" tone="plain" fields={{ id: o.id, do: "remove", charge: c.id }} done="Taken back. The order has its old price for this again."><Tell /></Act>}
+                  </li>))}
+              </ul>
+            )}
+            {o.untold && <div className="mt-4"><p role="note" className="font-body text-sm mb-2">The customer was not emailed about the last change of price.</p>{mayPrice && <Act action="order_charge" label="Email the new price now" fields={{ id: o.id, do: "tell" }} done="Sent. The customer has the new price by email." />}</div>}
+            {mayPrice && (o.price_open ? <div className="mt-4 border-t border-brand-grey-dark pt-4" data-testid="change-price">
+              <Act action="order_charge" guide="order-price-change" label="Change the price" fields={{ id: o.id }} done="The order has its new price.">
+                <label className="font-body text-sm">What changes<br /><select name="do" defaultValue="add" className={input}><option value="add">Add a charge</option><option value="less">Take money off</option></select></label>
+                <label className="font-body text-sm">Amount before tax ($)<br /><input name="amount" inputMode="decimal" autoComplete="off" required maxLength={12} className={`${input} w-40`} /></label>
+                <label className="font-body text-sm basis-full">What it is for (the customer reads it)<br /><input name="what" required minLength={3} maxLength={200} autoComplete="off" placeholder="Back print added on 24 pieces" className={`${input} w-full`} /></label>
+                <label className="font-body text-sm basis-full">Message in the email (optional)<br /><textarea name="message" maxLength={1000} className={`${input} w-full h-20 py-2`} /></label>
+                <Tell />
+              </Act>
+              <p className="font-body text-sm mt-3 text-brand-black/70">Tax follows the amount. What the customer still owes gets a Pay button on their order. Money that comes back waits as a To do for Finance: nothing is refunded by itself.</p>
+            </div> : <p className="font-body text-sm mt-3">{["cancelled", "refunded"].includes(o.status) ? "This order is closed, so its price stays as it is." : "A print shop's own store sold this order. Change its quote while it is not paid, or make a new quote."}</p>)}
+          </section>
           <section id="payment" className={box} aria-labelledby="h-payment">
             <h2 id="h-payment" className="text-xl mb-3">Payment</h2>
-            <p className="font-body text-sm mb-3">Total {cad(o.total_cents)}. Paid {cad(o.paid_cents)}{o.refunded_cents > 0 ? `. Refunded ${cad(o.refunded_cents)}` : ""}.{o.status === "new" ? " Waiting for payment." : ""}</p>
+            <p className="font-body text-sm mb-3">Total {cad(o.total_cents)}. Paid {cad(o.paid_cents)}{o.refunded_cents > 0 ? `. Refunded ${cad(o.refunded_cents)}` : ""}.{o.status === "new" ? " Waiting for payment." : ""}{o.status !== "new" && o.owed_cents > 0 ? ` Still to pay: ${cad(o.owed_cents)}.` : ""}{o.credit_cents > 0 ? ` ${cad(o.credit_cents)} goes back to the customer: it waits as a To do for Finance.` : ""}</p>
             {o.refund_suggestion && o.paid_cents > o.refunded_cents && !["cancelled", "refunded"].includes(o.status) && <p className="font-body text-sm mb-3" data-testid="refund-suggestion">If the customer cancels now ({o.refund_suggestion.stage.replace("_", " ")}), the refund settings suggest giving back {o.refund_suggestion.pct}%: {cad(o.refund_suggestion.cents)}. A printing fault is a problem report instead (a reprint or a full refund).</p>}
             {o.payments.length === 0 ? <p className="font-body text-sm">No payment yet.</p> : (
               <table className="w-full font-body text-sm"><caption className="sr-only">Payments and refunds</caption>
@@ -107,7 +133,7 @@ export default async function StaffOrder({ params }: { params: Promise<{ id: str
               </table>
             )}
             {o.extra_payments.map((x) => <p key={x.ref} className="font-body text-sm mt-3 text-brand-red" data-testid="extra-payment">{extraWords(x)}</p>)}
-            {mayPay && o.status === "new" && <div className="mt-4" data-testid="record-payment">{o.etransfer_answer && <p className="font-body text-sm mb-3">Security answer to accept the e-Transfer: <strong className="break-words" data-testid="etransfer-answer">{o.etransfer_answer}</strong></p>}<Act action="order_payment" guide="order-payment-record" label="Record an e-Transfer" fields={{ id: o.id, do: "payment" }} done="Payment recorded."><PayFields amount={`Amount received ($), ${cad(o.total_cents - o.paid_cents)} is owed`} /><label className="font-body text-sm flex items-center gap-2 min-h-11 basis-full"><input type="checkbox" name="accepted" required className="w-5 h-5" />I accepted it and the money is in the bank account</label></Act></div>}
+            {mayPay && o.owed_cents > 0 && <div className="mt-4" data-testid="record-payment">{o.etransfer_answer && <p className="font-body text-sm mb-3">Security answer to accept the e-Transfer: <strong className="break-words" data-testid="etransfer-answer">{o.etransfer_answer}</strong></p>}<Act action="order_payment" guide="order-payment-record" label="Record an e-Transfer" fields={{ id: o.id, do: "payment" }} done="Payment recorded."><PayFields amount={`Amount received ($), ${cad(o.owed_cents)} is owed`} /><label className="font-body text-sm flex items-center gap-2 min-h-11 basis-full"><input type="checkbox" name="accepted" required className="w-5 h-5" />I accepted it and the money is in the bank account</label></Act></div>}
             {mayPay && o.status !== "new" && o.etransfer_cents > 0 && <div className="mt-4" data-testid="record-refund"><Act action="order_payment" guide="order-refund-record" label="Record a refund sent" tone="plain" fields={{ id: o.id, do: "refund" }} done="Refund recorded."><PayFields amount={`Amount sent back ($), at most ${cad(o.etransfer_cents)}`} /></Act></div>}
             <p className="font-body text-sm mt-3 text-brand-black/70">{PAY_WORDS}</p>
           </section>
