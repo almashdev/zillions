@@ -50,6 +50,7 @@ On a computer, with made-up people and a throwaway database (`scripts/preview`):
 2. `npm install --no-save react-dom@19.3.0 react-native-web @expo/metro-runtime`, then `ZIL_TEST_SITE=http://localhost:4600 npx expo export --platform web --output-dir <web>`.
 3. `server.mjs --site <site> --web <web>` serves it on port 4600; `look.mjs` opens every page at every size and names what is cut,
    covered, off the edge or too small to tap; `fold.mjs` folds in the middle of typing, scrolling and an open sheet.
+   `taps.mjs` presses every control and names the ones that do nothing; it writes, so run it last and on a throwaway database.
 
 On real Simulators and emulators: the workflow `apps-sim` (by hand, no secrets, nothing goes to a store). Its pictures are the
 artifacts `web-preview`, `ios-pictures` and `android-pictures`.
