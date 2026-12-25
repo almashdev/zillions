@@ -16,7 +16,7 @@ export function Art({ product, placement: place, method, className, small }: Art
   const stitched = method === "embroidery";
   return (
     <div className={className}>
-      <GarmentFile type={product} colour="#FFFFFF" side={side} label={small ? undefined : label}>
+      <GarmentFile type={product} colour="#FFFFFF" side={side} label={small ? undefined : label} place={placement}>
         {b ? <g transform={b.turn ? `rotate(${b.turn} ${b.x + b.w / 2} ${b.y + b.h / 2})` : undefined}>
           <rect x={b.x} y={b.y} width={b.w} height={b.h} rx="4" fill="#cc0000" fillOpacity={stitched ? 0.2 : 0.85} stroke="#cc0000" strokeWidth="4" strokeDasharray={stitched ? "8 5" : undefined} />
           {stitched ? Array.from({ length: Math.floor(b.w / 9) }, (_, i) => <line key={i} x1={b.x + 4 + i * 9} x2={b.x + 9 + i * 9} y1={b.y + b.h - 5} y2={b.y + 5} stroke="#cc0000" strokeWidth="3" />) : null}

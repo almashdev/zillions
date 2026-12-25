@@ -6,7 +6,7 @@ import { needStaff, read } from "@/features/staff/need";
 import { cad } from "@/features/orders/OrderSummary";
 import { ActionForm } from "@/features/investors/ActionForm";
 import { investmentSendAction, investorSaveAction } from "@/server/investor-actions";
-import { STATUS, type Investment } from "@/server/investors";
+import { dueOn, STATUS, type Investment } from "@/server/investors";
 
 export const metadata = { title: "Investor" };
 export const dynamic = "force-dynamic";
@@ -48,7 +48,7 @@ export default async function InvestorPage({ params }: { params: Promise<{ id: s
                   <thead><tr className="text-left"><th scope="col" className="p-2">Month</th><th scope="col" className="p-2 text-right">At start</th><th scope="col" className="p-2 text-right">Return</th><th scope="col" className="p-2">How</th></tr></thead>
                   <tbody>{i.returns.map((r) => <tr key={r.month} className="border-t border-brand-grey-dark"><td data-l="Month" className="p-2">{r.month.slice(0, 7)}{r.days < r.days_in_month ? ` (${r.days} days)` : ""}</td>
                     <td data-l="At start" className="p-2 text-right">{cad(r.opening_cents)}</td><td data-l="Return" className="p-2 text-right">{cad(r.return_cents)}</td>
-                    <td data-l="How" className="p-2">{r.mode === "reinvest" ? "Reinvested" : r.paid_at ? "Paid" : `Due ${r.payment_date}`}</td></tr>)}</tbody>
+                    <td data-l="How" className="p-2">{r.mode === "reinvest" ? "Reinvested" : r.paid_at ? "Paid" : dueOn(r.payment_date, "Due")}</td></tr>)}</tbody>
                 </table></div>}
             </Card>
           ))}

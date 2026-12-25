@@ -31,7 +31,7 @@ export const order: Builder = async ({ staff, path, segs }) => {
   if (!UUID.test(id)) return null;
   const [o, jobs, replies] = await Promise.all([read<Detail>(staff, 'staff_read', 'order', { id }), read<Job[]>(staff, 'staff_read', 'order_fulfilment', { id }), read<Replies>(staff, 'staff_read', 'replies')]);
   if (!o) return null;
-  const mayMove = staff.role === 'admin' || staff.role === 'production', mayPay = staff.role === 'admin' || staff.role === 'finance';
+  const mayMove = staff.role === 'admin' || staff.role === 'production', mayPay = staff.role === 'admin' || staff.role === 'finance', mayText = !!o.customer_phone && !['delivered', 'cancelled', 'refunded'].includes(o.status);
   const mayProof = staff.role !== 'finance' && ['new', 'paid', 'in_production'].includes(o.status);
   const texts = (await read<Array<{ id: string; body: string; signer: string; status: string; created_at: string }>>(staff, 'staff_read', 'texts', { kind: 'order', id })) ?? [];
   const waitingProof = o.proof_required && o.next.includes('in_production') && !o.proofs.some((p) => p.status === 'approved');
@@ -67,8 +67,8 @@ export const order: Builder = async ({ staff, path, segs }) => {
     { t: 'card', title: 'Shipping', blocks: [text([a.line1, a.line2, a.city, a.province, a.postal_code].filter(Boolean).join(', ')), ...(o.tracking ? [text(`Tracking: ${o.tracking}`)] : []),
       ...(o.documents.length ? [{ t: 'links' as const, items: o.documents.map((d) => ({ label: `${d.filename ?? d.kind} ${when(d.created_at)}`, file: 'order_document', query: { order_id: o.id, id: d.id } })) }] : [])] },
     { t: 'card', title: 'Move the order', blocks: !mayMove ? [text('Production and Admin move orders along. You can add notes.', true)] : o.next.length === 0 ? [text('This order is at the end of its flow.', true)] : [{ t: 'buttons', acts: moves }] },
-    { t: 'thread', title: 'Text', lines: texts.map((t) => ({ who: `${t.signer}, ${t.status}`, text: t.body, at: when(t.created_at), mine: true })), reply: o.customer_phone ? act('text_send', 'Send text', { fields: { order: o.id }, done: 'The text is on its way.', inputs: [input('body', 'Message (signed with your first name)', { kind: 'long', required: true, max: 480 })] }) : undefined },
-    ...(o.customer_phone ? replyActs(replies, 'order', o.id, o.customer_name, o.number) : []),
+    { t: 'thread', title: 'Text', lines: texts.map((t) => ({ who: `${t.signer}, ${t.status}`, text: t.body, at: when(t.created_at), mine: true })), reply: mayText ? act('text_send', 'Send text', { fields: { order: o.id }, done: 'The text is on its way.', inputs: [input('body', 'Message (signed with your first name)', { kind: 'long', required: true, max: 480 })] }) : undefined },
+    ...(mayText ? replyActs(replies, 'order', o.id, o.customer_name, o.number) : o.customer_phone ? [text('This order is closed, so no text can be sent about it.', true)] : []),
     { t: 'card', title: 'Notes and history', blocks: [{ t: 'buttons', acts: [act('order_note', 'Add note', { fields: { id: o.id }, done: 'Note added.', inputs: [input('note', 'Note', { kind: 'long', required: true, max: 2000 })] })] },
       { t: 'table', head: ['When', 'What'], rows: o.events.map((e) => [`${when(e.at)}${e.by ? `, ${e.by}` : ''}`, e.kind === 'note' ? (e.note ?? '') : `${e.kind.replace(/_/g, ' ')}${e.to ? `: ${STATUS_LABEL[e.to] ?? e.to}` : ''}${e.note ? ` (${e.note})` : ''}`]) }] }
   ];

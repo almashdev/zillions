@@ -1,17 +1,21 @@
 import 'server-only';
 import { BUG_SEVERITY_LABEL, BUG_STATUS_LABEL } from '@almash/kit/bug-report';
+import { learnError, type Scene, type Visual } from '@almash/kit/learn';
 import { learn } from '@/features/learn/server';
+import type { Block } from '@/features/mobile/blocks';
+import { htmlToBlocks } from '@/features/mobile/screens';
+import { env } from '../../env';
 import type { DBlock } from '@/features/mobile/desk';
 import { call } from '../../db';
 import { staffChatDb } from '../../chat';
 import type { Builder } from './kit';
-import { act, input, row, text, tone, words } from './kit';
+import { act, count, input, row, sentences, text, tone, words } from './kit';
 
 // Live chat, bug reports, guides, the academy and the sign-in problem page.
 const UUID = /^[0-9a-f-]{36}$/;
 const at = (s: string) => new Date(s).toLocaleString('en-CA', { timeZone: 'America/Toronto', dateStyle: 'medium', timeStyle: 'short' });
-/** The kit's guide and lesson text is small HTML: the app shows it as plain paragraphs. */
-const plain = (h: string) => h.replace(/<\/(p|li|h[1-6]|div|tr)>/gi, '\n').replace(/<br\s*\/?>/gi, '\n').replace(/<[^>]+>/g, '').replace(/&nbsp;/g, ' ').replace(/&amp;/g, '&').replace(/&lt;/g, '<').replace(/&gt;/g, '>').replace(/&quot;/g, '"').replace(/&#39;/g, "'").replace(/\n{3,}/g, '\n\n').trim();
+/** The kit's guides are HTML: the same reader as the site's pages turns them into the app's own pieces. */
+const page = (html: string): DBlock => ({ t: 'page', blocks: htmlToBlocks(`<html><body><main>${html}</main></body></html>`, env.origin).blocks });
 
 // ---- live chat (src/app/staff/chat/page.tsx; the same chat_* database functions as the kit's inbox)
 type ChatRow = { id: string; number: string; status: string; name: string | null; email: string | null; last_body: string | null; unread: number; needs_reply: boolean };
@@ -66,23 +70,41 @@ export const guides: Builder = async ({ staff, path, query }) => {
   const list = (await learn.guides(staff.id)) as Array<{ portal: string; title: string; blurb: string; sections: Array<{ slug: string; title: string; blurb: string; html: string }> }>;
   const portal = query.get('portal');
   const one = portal ? list.find((g) => g.portal === portal) : null;
-  if (one) return { path, title: one.title, purpose: one.blurb, up: '/staff/guides', blocks: one.sections.map((s): DBlock => ({ t: 'card', title: s.title, blocks: [text(plain(s.html))] })) };
+  if (one) return { path, title: one.title, purpose: one.blurb, up: '/staff/guides', blocks: one.sections.map((s): DBlock => ({ t: 'card', title: s.title, blocks: [page(s.html)] })) };
   return { path, title: 'Guide', purpose: 'How each part of the staff portal works.', up: '/staff', blocks: [{ t: 'list', search: true, empty: 'No guides yet.', rows: list.map((g) => row(g.portal, g.title, { path: `/staff/guides?portal=${encodeURIComponent(g.portal)}`, detail: g.blurb })) }] };
 };
 
 export const academy: Builder = async ({ staff, path }) => {
   const h = await learn.home(staff.id);
   return { path, title: 'Academy', purpose: `Lessons and short quizzes. A pass is ${Math.round(h.pass_bps / 100)} percent.`, up: '/staff', blocks: h.paths.map((p): DBlock => ({ t: 'card', title: `${p.title}${p.mine ? ' (yours)' : ''}`, blocks: [text(p.blurb, true),
-    { t: 'list', empty: '', rows: p.sections.map((s) => row(s.slug, s.title, { path: `/staff/academy/${s.slug}`, detail: `${s.blurb}. ${s.lessons} lessons, ${s.questions} questions.`, trailing: s.best_bps === null ? undefined : `${Math.round(s.best_bps / 100)}%`, badge: { text: words(String(s.status)), tone: tone(String(s.status)) } })) }] })) };
+    { t: 'list', empty: '', rows: p.sections.map((s) => row(s.slug, s.title, { path: `/staff/academy/${s.slug}`, detail: sentences(s.blurb, `${count(s.lessons, 'lesson')}, ${count(s.questions, 'question')}`), trailing: s.best_bps === null ? undefined : `${Math.round(s.best_bps / 100)}%`, badge: { text: words(String(s.status)), tone: tone(String(s.status)) } })) }] })) };
 };
+
+const words1 = (t: string, bold = false): Block => ({ t: 'p', runs: [{ text: t, ...(bold ? { bold: true } : {}) }] });
+const listOf = (items: string[], ordered = false): Block => ({ t: 'list', ordered, items: items.map((x) => [{ text: x }]) });
+/** A picture of a lesson in words the app can draw: steps in order, what to do and what not, or the screen with its numbered parts. */
+function lookAt(v: Visual): Block[] {
+  const top: Block = { t: 'h', level: 3, text: v.heading };
+  if (v.kind === 'flow') return [top, listOf(v.steps.map((s) => s.label), true)];
+  if (v.kind === 'dodont') return [top, words1('Do', true), listOf(v.pairs.map((p) => p.do)), words1('Do not', true), listOf(v.pairs.map((p) => p.dont))];
+  if (v.kind === 'icons') return [top, listOf(v.items.map((x) => x.text))];
+  return [top, { t: 'img', src: v.src.startsWith('/') ? `${env.origin}${v.src}` : v.src, alt: v.alt }, ...(v.pins?.length ? [listOf([...v.pins].sort((a, b) => a.n - b.n).map((p) => p.label), true)] : []), ...(v.text ? [words1(v.text)] : [])];
+}
+/** One scene of a lesson: what the site's lesson shows (the kit's StudyView), in the same order. */
+export const sceneBlocks = (s: Scene): Block[] => [words1(s.caption, true), ...(s.say && s.say !== s.caption ? [words1(s.say)] : []), ...(s.points?.length ? [listOf(s.points)] : []),
+  ...(s.image ? [{ t: 'img' as const, src: s.image.src.startsWith('/') ? `${env.origin}${s.image.src}` : s.image.src, alt: s.image.alt }] : []), ...(s.visual ? lookAt(s.visual) : [])];
 
 export const academySection: Builder = async ({ staff, path, segs }) => {
   let s;
-  try { s = await learn.section(staff.id, segs[0]!); } catch { return null; }
+  try { s = await learn.section(staff.id, segs[0]!); } catch (e) { return { path, title: 'Academy', up: '/staff/academy', blocks: [text(learnError(e), false, 'warn')] }; }
+  const pass = `${Math.round(s.pass_bps / 100)} percent`, last = s.last;
   return { path, title: s.title, purpose: s.blurb, up: '/staff/academy', blocks: [
-    ...s.lessons.map((l): DBlock => ({ t: 'card', title: `${l.title}${l.seen ? ' (seen)' : ''}`, blocks: [text(JSON.stringify(l.scenes.map((x) => (x as { text?: string; title?: string }).text ?? (x as { title?: string }).title ?? '').filter(Boolean)).replace(/^\["|"\]$/g, '').replace(/","/g, '\n\n'))] })),
-    ...(s.last ? [text(`Last try: ${s.last.correct} of ${s.last.total}, ${s.last.passed ? 'passed' : 'not passed'}.`, false, s.last.passed ? 'ok' : 'warn')] : []),
-    ...(s.questions.length ? [{ t: 'form' as const, title: 'Quiz', act: act('academy_quiz', 'Submit the answers', { fields: { slug: s.slug, total: String(s.questions.length) }, inputs: s.questions.map((q, n) => input(`q${n}`, q.prompt, { kind: 'select', required: true, options: q.options.map((o, i) => ({ value: String(i), label: o })) })) }) }] : [])] };
+    ...s.lessons.map((l, n): DBlock => ({ t: 'card', title: `Lesson ${n + 1}: ${l.title}`, blocks: [{ t: 'page', blocks: l.scenes.flatMap(sceneBlocks) },
+      l.seen ? text('You read this lesson.', true) : { t: 'buttons', acts: [act('academy_seen', 'Mark as read', { fields: { lesson: l.id }, quiet: true, done: 'Marked as read.' })] }] })),
+    { t: 'card', title: 'Quiz', blocks: s.questions.length === 0 ? [text('This section has no quiz yet.', true)] : [
+      last ? text(`Your last try: ${last.correct} of ${last.total} right. ${last.passed ? 'Passed.' : `The pass mark is ${pass}: read the lessons again and retake the quiz.`}`, false, last.passed ? 'ok' : 'warn') : text(`${s.questions.length} questions. The pass mark is ${pass}.`, true),
+      ...(last && !last.passed ? [{ t: 'page' as const, blocks: s.questions.flatMap((q, n): Block[] => { const r = last.results[n]; return r && !r.right ? [words1(`${n + 1}. ${q.prompt}`, true), words1(`Wrong last time.${r.explain ? ` ${r.explain}` : ''}`)] : []; }) }] : []),
+      { t: 'form', act: act('academy_quiz', last ? 'Take the quiz again' : 'Take the quiz', { fields: { slug: s.slug, total: String(s.questions.length) }, inputs: s.questions.map((q, n) => input(`q${n}`, `${n + 1}. ${q.prompt}`, { kind: 'select', required: true, options: q.options.map((o, i) => ({ value: String(i), label: o })) })) }) }] }] };
 };
 
 // ---- the sign-in problem page (src/app/staff/no-access/page.tsx): the app shows the same words at its own sign-in

@@ -37,12 +37,12 @@ function Palette({ value, onPick, label }: { value: string; onPick: (hex: string
 // The site's /product/[id] designer on the phone: colour, sizes and quantities, print method, size and speed with
 // the live price from the same pricing code as the site (POST /shop/price), artwork from the camera, photos or files, text
 // and clipart on each side of a proof preview (only the sides that carry artwork are printed and priced), then Add to cart. Same words and order as the site's editor.
-export function Product({ id }: { id: string }) {
+export function Product({ id, q_color, q_qty, q_method }: { id: string; q_color?: string; q_qty?: string; q_method?: string }) {
   const fontsReady = useDesignFonts();
   const { data: full, err, busy, reload } = useLoad(() => shop.product(id), [id]);
   return (
     <Loaded busy={busy} err={err} hasData={!!full} retry={reload} skeleton={6}>
-      {full ? <Designer full={full} fontsReady={fontsReady} /> : null}
+      {full ? <Designer full={full} fontsReady={fontsReady} link={{ color: q_color, method: q_method, quantity: Number(q_qty) }} /> : null}
     </Loaded>
   );
 }
@@ -58,12 +58,13 @@ function Upsold({ p, color, art }: { p: ProductCard; color: string; art?: string
   );
 }
 
-function Designer({ full, fontsReady }: { full: ProductFull; fontsReady: boolean }) {
+function Designer({ full, fontsReady, link }: { full: ProductFull; fontsReady: boolean; /** the choices the address carries */ link: { color?: string; method?: string; quantity: number } }) {
   const { c } = useTheme(); const go = useGo();
   const { product } = full; const { pair, height } = useFrame();
   const areas = useMemo(() => orderSides(full.print_areas), [full.print_areas]);
-  const first = product.variants[0];
-  const [f, setF] = useState<Fields>({ color: first?.color ?? '', sizes: initialBreakdown(first), method: product.methods[0] as PrintMethod ?? 'screen_print', colorCount: 1, stitchCount: 8000, threadColors: 2, printSize: product.methods[0] === 'embroidery' ? 'medium' : 'large', speed: 'economy' }); // stitching opens at the 8,000 stitches our prices are for
+  const first = product.variants.find((v) => v.color === link.color) ?? product.variants[0];
+  const opens = (product.methods.find((m) => m === link.method) ?? product.methods[0] ?? 'screen_print') as PrintMethod;
+  const [f, setF] = useState<Fields>({ color: first?.color ?? '', sizes: initialBreakdown(first, link.quantity), method: opens, colorCount: 1, stitchCount: 8000, threadColors: 2, printSize: opens === 'embroidery' ? 'medium' : 'large', speed: 'economy' }); // stitching opens at the 8,000 stitches our prices are for
   const set = (p: Partial<Fields>) => setF((x) => ({ ...x, ...p }));
   const [side, setSide] = useState(areas[0]?.location ?? 'front');
   const variant = product.variants.find((v) => v.color === f.color);
@@ -268,7 +269,7 @@ function Designer({ full, fontsReady }: { full: ProductFull; fontsReady: boolean
               <Line strong label="Subtotal" value={cad(price.line_total_cents)} />
               <P quiet>{cad(price.unit_cents)}/pc (incl. decoration). Est. delivery: {minD} to {maxD} business days</P>
               <P quiet>{price.shipping.free ? 'Free shipping unlocked!' : `${cad(price.shipping.until_free_cents)} more for free shipping`} ({cad(price.shipping.threshold_cents)} threshold)</P>
-              <Bar pct={price.shipping.progress_pct} />
+              <Bar still pct={price.shipping.progress_pct} />
             </>
           ) : pricing ? <Skeleton rows={4} /> : <Note kind="bad">{priceErr?.text ?? 'The price could not load.'}</Note>}
         </Card>

@@ -37,7 +37,7 @@ export function ShopJob({ id }: { id: string }) {
               <>
                 <Card>
                   <H2>What to print</H2>
-                  <P>Product: {j.product_name}, {j.color}{'\n'}Method: {METHOD[j.print_method] ?? j.print_method}{'\n'}Locations: {j.locations.map((l) => l.replace(/_/g, ' ')).join(', ')}{'\n'}Sizes: {j.sizes.map((z) => `${z.size} ${z.qty}`).join(', ')}{'\n'}Pieces: {j.quantity}{'\n'}Print by: {longDay(j.print_due)}{'\n'}Ship by: {longDay(j.ship_due)}</P>
+                  <P>Product: {[j.product_name, j.color].filter(Boolean).join(', ')}{'\n'}Method: {METHOD[j.print_method] ?? j.print_method}{'\n'}Locations: {j.locations.map((l) => l.replace(/_/g, ' ')).join(', ')}{'\n'}Sizes: {j.sizes.map((z) => `${z.size} ${z.qty}`).join(', ')}{'\n'}Pieces: {j.quantity}{'\n'}Print by: {longDay(j.print_due)}{'\n'}Ship by: {longDay(j.ship_due)}</P>
                   {j.ready_to_print ? (
                     <>
                       {j.proof ? <Button kind="quiet" title={`Approved proof ${j.proof.version}`} onPress={() => download('proof', `proof-${j.number}`)} /> : null}
@@ -62,12 +62,12 @@ export function ShopJob({ id }: { id: string }) {
               <>
                 {t ? <Card><H2>Ship to</H2><P>{[t.name, t.line1, t.line2, t.city, t.province, t.postal_code].filter(Boolean).join(', ')}</P><P quiet>Plain packaging: no flyers, prices or other branding in the box.</P></Card> : null}
                 <Card><H2>History</H2>{(j.events ?? []).filter((e) => !(e.kind.startsWith('issue:') && isSourcing(e.kind.slice(6)))).map((e, i) => <P key={i} quiet>{longDay(e.at)} {e.kind.replace(/[_:]/g, ' ')}{e.note ? `: ${e.note}` : ''}</P>)}</Card>
-                <Card>
+                {j.status === 'cancelled' ? null : <Card>
                   <H2>You are paid</H2>
                   <H1>{money(j.payout_cents)}</H1>
                   {j.white_label && j.revenue_cents !== undefined ? <P quiet>Your store sold it for {money(j.revenue_cents)}. Blanks {money(j.blanks_cost_cents ?? 0)}. Platform fee {money(j.platform_fee_cents ?? 0)}.</P> : null}
-                  <P quiet>Scheduled when you mark it shipped.</P>
-                </Card>
+                  {done ? null : <P quiet>Scheduled when you mark it shipped.</P>}
+                </Card>}
                 {!done && next ? (
                   <Card>
                     <H2>Next step</H2>

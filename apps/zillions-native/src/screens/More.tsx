@@ -5,7 +5,7 @@ import { Button, Card, Cols, H1, H2, P, Row, Screen } from '../ui';
 
 // Everything the site's menu and footer lead to that is not a tab.
 const GROUPS: Array<[string, Array<[string, string]>]> = [
-  ['Services', [['Screen printing', '/services/screen-printing'], ['Embroidery', '/services/embroidery'], ['DTF printing', '/services/dtf'], ['DTG printing', '/services/dtg'], ['Compare methods', '/services'], ['Bundles', '/bundles'], ['Price guides', '/cost'], ['How it works', '/how-it-works']]],
+  ['Services', [['Screen printing', '/services/screen-printing'], ['Embroidery', '/services/embroidery'], ['DTF printing', '/services/dtf'], ['DTG printing', '/services/dtg'], ['Compare methods', '/services'], ['Bundles', '/bundles'], ['Price guides', '/cost'], ['Free tools', '/tools'], ['How it works', '/how-it-works']]],
   ['Help', [['Contact us', '/contact'], ['Questions and answers', '/faq'], ['Shipping', '/shipping'], ['Cancellations', '/cancellations'], ['Design placement', '/placement'], ['Decoration glossary', '/decoration'], ['Guides', '/guides']]],
   ['Zillions', [['About', '/about'], ['Reviews', '/reviews'], ['Blog', '/blog'], ['Merch by use case', '/for'], ['Apparel brands', '/brands'], ['Careers', '/careers'], ['For print shops', '/for-print-shops'], ['Print shops near you', '/shops']]],
   ['Legal', [['Privacy', '/privacy'], ['Terms', '/terms']]]

@@ -24,7 +24,7 @@ export default async function Listings({ searchParams }: { searchParams: Promise
   return (
     <>
       <PageHead title="Listings" purpose="Choose an area, get one listing for each print service, copy it to the marketplace, then mark it posted. Each link counts its leads." />
-      <p className="font-body text-sm mb-4">Active print shops: {v.shops.length ? v.shops.map((s) => `${s.province} ${s.active}`).join(", ") : "none yet"}. Recruit where there are few.</p>
+      <p className="font-body text-sm mb-4">Active print shops: {v.shops.length ? v.shops.map((s) => `${s.province ?? 'no province set'} ${s.active}`).join(", ") : "none yet"}. Recruit where there are few.</p>
       <section className="bg-white border border-brand-grey-dark p-4 mb-6" aria-label="New listing">
         <Act action="listing_act" label="Write the set" fields={{ what: "set" }} done="Written. Check them below.">
           <label className="font-body text-sm">For<br /><select name="kind" className={input}><option value="print_shop">Print shops wanted</option><option value="customer">Customers</option></select></label>

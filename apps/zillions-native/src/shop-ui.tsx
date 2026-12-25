@@ -46,14 +46,14 @@ export function Toggles({ options, value, onToggle, label, hint }: { options: Ar
 }
 
 /** A quantity: minus, the number (type it for a big order), plus. */
-export function Stepper({ label, value, onChange, step = 1 }: { label: string; value: number; onChange: (n: number) => void; step?: number }) {
+export function Stepper({ label, value, onChange, step = 1, least = 0 }: { label: string; value: number; onChange: (n: number) => void; step?: number; /** it stops here */ least?: number }) {
   const { c } = useTheme();
   const box = { minHeight: HIT, borderWidth: 1, borderColor: c.line, backgroundColor: c.card, alignItems: 'center', justifyContent: 'center' } as const;
   const side = (sign: string, what: string, n: number) => <Pressable accessibilityRole="button" accessibilityLabel={`${what} ${label}`} disabled={n < 0} onPress={() => onChange(n)} style={[box, { width: 52, opacity: n < 0 ? 0.4 : 1 }]}><Text style={{ fontSize: 20, color: c.text, fontFamily: font.sub }}>{sign}</Text></Pressable>;
   return (
     <View style={{ flexDirection: 'row', alignItems: 'center', gap: space.s }}>
       <Text style={{ flex: 1, fontSize: type.body, fontFamily: font.bodyBold, color: c.text }}>{label}</Text>
-      {side('-', 'Fewer', value === 0 ? -1 : Math.max(0, value - step))}
+      {side('-', 'Fewer', value <= least ? -1 : Math.max(least, value - step))}
       <TextInput accessibilityLabel={`${label} quantity`} value={value ? String(value) : ''} placeholder="0" placeholderTextColor={c.text2} selectTextOnFocus keyboardType="number-pad" maxLength={5} onChangeText={(t) => onChange(parseInt(t.replace(/\D/g, ''), 10) || 0)}
         style={[box, { width: 76, textAlign: 'center', fontSize: type.input, fontFamily: font.body, color: c.text }]} />
       {side('+', 'More', value + step)}
@@ -94,10 +94,10 @@ export function Steps({ steps, at }: { steps: string[]; at: number }) {
   );
 }
 
-/** A progress bar to free shipping. */
-export function Bar({ pct }: { pct: number }) {
+/** How far along something is: a progress bar, or with `still` a bar of a chart whose words stand beside it. */
+export function Bar({ pct, still }: { pct: number; still?: boolean }) {
   const { c } = useTheme();
-  return <View accessibilityRole="progressbar" accessibilityValue={{ min: 0, max: 100, now: Math.round(pct) }} style={{ height: 6, backgroundColor: c.surface, overflow: 'hidden' }}><View style={{ width: `${Math.min(100, Math.max(0, pct))}%`, height: 6, backgroundColor: c.accent }} /></View>;
+  return <View {...(still ? {} : { accessibilityRole: 'progressbar' as const, accessibilityValue: { min: 0, max: 100, now: Math.round(pct) } })} style={{ height: 6, backgroundColor: c.surface, overflow: 'hidden' }}><View style={{ width: `${Math.min(100, Math.max(0, pct))}%`, height: 6, backgroundColor: c.accent }} /></View>;
 }
 
 /** The loading, error and empty states of a screen that loads one thing. */

@@ -1,4 +1,4 @@
-// The artwork checker: what a customer's file can be printed at. The file never leaves the browser; only its name, size
+// The artwork checker: what a customer's file can be printed at. The file never leaves the device; only its name, size
 // and pixel size are read. 300 dots an inch prints sharp, 150 is the least we suggest for a photo.
 export type Verdict = "good" | "ok" | "low" | "unknown";
 export interface ArtCheck { verdict: Verdict; title: string; detail: string; sharpIn: number | null }
@@ -7,7 +7,7 @@ export const isVector = (name: string) => VECTOR.test(name);
 export function checkArtwork(name: string, width: number | null, height: number | null, printIn: number): ArtCheck {
   if (VECTOR.test(name)) return { verdict: "good", title: "Good to print at any size", detail: "A vector file scales without losing sharpness. Turn text into outlines before you send it, so the font cannot change.", sharpIn: null };
   if (!RASTER.test(name)) return { verdict: "unknown", title: "We cannot read this file type here", detail: "Send a PNG, SVG, PDF, AI or EPS file. Attach what you have to your quote and a person looks at it.", sharpIn: null };
-  if (!width || !height) return { verdict: "unknown", title: "This browser cannot read the size of the picture", detail: "Send it with your order: we check every file before the proof.", sharpIn: null };
+  if (!width || !height) return { verdict: "unknown", title: "We cannot read the size of this picture here", detail: "Send it with your order: we check every file before the proof.", sharpIn: null };
   const dpi = Math.round(width / printIn); const sharpIn = Math.floor((width / 300) * 10) / 10;
   if (dpi >= 300) return { verdict: "good", title: `Sharp at ${printIn} inches wide`, detail: `The picture is ${width} by ${height} pixels, ${dpi} dots an inch at that size. It stays sharp up to ${sharpIn} inches wide.`, sharpIn };
   if (dpi >= 150) return { verdict: "ok", title: `Usable at ${printIn} inches wide`, detail: `The picture is ${width} by ${height} pixels, ${dpi} dots an inch at that size. Fine for a photo; small text looks better at 300. It is sharp up to ${sharpIn} inches wide.`, sharpIn };

@@ -26,6 +26,8 @@ export async function chooseFile(): Promise<Picked | null> {
   const a = r.canceled ? null : r.assets[0];
   return a && ok(a.size) ? { uri: a.uri, name: a.name, type: a.mimeType ?? 'application/octet-stream' } : null;
 }
+/** The pixel size of a picture on the phone, or null when the phone cannot read it. */
+export const pixelsOf = (uri: string) => new Promise<{ w: number; h: number } | null>((res) => Image.getSize(uri, (w, h) => res(w > 0 ? { w, h } : null), () => res(null)));
 /** The width over height of a picture on the phone (1 when it cannot be read). */
-export const ratioOf = (uri: string) => new Promise<number>((res) => Image.getSize(uri, (w, h) => res(h > 0 ? w / h : 1), () => res(1)));
+export const ratioOf = async (uri: string) => { const s = await pixelsOf(uri); return s && s.h > 0 ? s.w / s.h : 1; };
 export const previewable = (type: string) => type === 'image/png' || type === 'image/jpeg';

@@ -1,6 +1,7 @@
 import 'server-only';
 import { call, cached } from './db';
 import { applyPricing, type PricingSettings } from '@/lib/pricing/matrices';
+import type { HomeProduct } from '@/lib/tool-answers';
 import { applyShipCountries } from '@/lib/ship-countries';
 
 export interface TaxRow { province: string; name: string; rate_bps: number; ships: boolean }
@@ -20,6 +21,9 @@ export async function siteData(): Promise<SiteData> {
   applyShipCountries(d.settings.shipping.countries);
   return d;
 }
+
+/** The garments the home page opens with, cached for a minute. */
+export const homeProducts = () => cached('home_products', 60_000, () => call<HomeProduct[]>('home_products'));
 
 /** A private setting (email sender, careers feed, lead timings), cached for a minute. */
 export function setting<T = Record<string, unknown>>(key: string): Promise<T> {

@@ -22,7 +22,7 @@ export async function submitClaim(me: string, req: Request, order?: string): Pro
     photos.push({ key: saved.key, content_type: saved.contentType });
   }
   const sizes: Record<string, string> = {};
-  for (const [k, v] of form.entries()) if (/^size_[A-Za-z0-9]{1,8}$/.test(k) && typeof v === 'string' && v.trim()) sizes[k.slice(5)] = v.trim().slice(0, 5);
+  for (const [k, v] of form.entries()) if (/^size_[A-Za-z0-9 /-]{1,8}$/.test(k) && typeof v === 'string' && v.trim()) sizes[k.slice(5)] = v.trim().slice(0, 5);
   try {
     const r = await call<{ number: string }>('customer_claim_submit', me, number, { kind: String(form.get('kind') ?? ''), note: String(form.get('note') ?? '').slice(0, 2000), sizes, photos });
     return { ok: true, message: `Thanks. Report ${r.number} is with our team and we reply within one business day.`, status: 200 };

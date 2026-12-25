@@ -100,7 +100,7 @@ export default function ForPrintShopsPage() {
           {/* Free */}
           <div className="border border-brand-grey-dark p-8">
             <div className="mb-6">
-              <p className="font-display text-5xl tracking-widest">Jobs</p>
+              <h3 className="font-display text-5xl tracking-widest">Jobs</h3>
               <p className="font-body text-brand-black/60 text-sm mt-1">Free to join</p>
             </div>
             <ul className="space-y-3">
@@ -115,13 +115,13 @@ export default function ForPrintShopsPage() {
 
           {/* Paid */}
           <div className="border-2 border-brand-red p-8 relative">
-            <div className="absolute -top-3 left-6 bg-brand-red px-3 py-0.5">
+            <div data-app="skip" className="absolute -top-3 left-6 bg-brand-red px-3 py-0.5">
               <span className="font-subheading text-xs font-semibold uppercase tracking-widest text-white">
                 Included
               </span>
             </div>
             <div className="mb-6">
-              <p className="font-display text-5xl tracking-widest">Your store</p>
+              <h3 className="font-display text-5xl tracking-widest">Your store</h3>
               <p className="font-body text-brand-black/60 text-sm mt-1">No monthly fee</p>
             </div>
             <ul className="space-y-3">
@@ -147,7 +147,7 @@ export default function ForPrintShopsPage() {
             </p>
           </div>
 
-          <form noValidate onSubmit={handleSubmit} className="flex flex-col gap-4">
+          <form data-app-tool="shop-form" noValidate onSubmit={handleSubmit} className="flex flex-col gap-4">
             <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
               <div>
                 <label htmlFor="shop-business-name" className="block label-red mb-1.5">Business Name *</label>

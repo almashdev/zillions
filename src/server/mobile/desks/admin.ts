@@ -19,7 +19,7 @@ import { investorDeps } from '../../investor';
 import { adminRead, longDate, shownKinds, versionLine } from '@almash/kit/investor';
 import { settingFields, settingTitle } from '@/features/staff/setting-fields';
 import type { Builder } from './kit';
-import { act, cad, input, read, row, text, tone, when, whenEnd, words } from './kit';
+import { act, cad, count, input, join, read, row, sentences, startCase, text, tone, when, whenEnd, words } from './kit';
 
 // The Admin pages (src/app/admin/<name>/page.tsx), each read the way its site page reads (the same admin_read names and the
 // same words) and described as a desk. The desk router answers every role but Admin the closed page, as the site's
@@ -34,12 +34,15 @@ export const adminHome: Builder = async ({ staff, path }) => ({
 });
 
 // ---- audit log
+/** A code the database keeps, in plain words: "todo.later" to "todo later". An address or a number stays as it is. */
+const codeWords = (s: string) => (/^[a-z][a-z_.]*$/.test(s) ? words(s.replaceAll('.', ' ')) : s);
 export const audit: Builder = async ({ staff, path, query }) => {
   const actor = query.get('actor') ?? '';
   const rows = await read<Array<{ at: string; actor: string; action: string; subject: string | null }>>(staff, 'admin_read', 'audit', { actor: UUID.test(actor) ? actor : '' });
   if (!rows) return denied(path, 'Audit log', 'The audit log is for administrators.');
   return { path, title: 'Audit log', kicker: 'Admin', purpose: 'Every sensitive change and sign-in, newest first. It cannot be edited.', up: '/admin',
-    blocks: [{ t: 'list', search: true, empty: 'Nothing recorded yet.', rows: rows.map((r, i) => row(String(i), r.action, { detail: `${r.actor}${r.subject ? `, on ${r.subject}` : ''}, ${when(r.at)}` })) }] };
+    blocks: [{ t: 'list', search: true, empty: 'Nothing recorded yet.', rows: rows.map((r, i) => { const on = r.subject && !/[0-9a-f]{8}-[0-9a-f]{4}-/.test(r.subject) ? codeWords(r.subject) : '', does = /^(staff|admin|ops|finance)_do$/.test(r.action) && on;   // a door's name says less than what it did
+      return row(String(i), startCase(does || codeWords(r.action)), { detail: join(r.actor, !does && on, when(r.at)), search: `${r.action} ${r.subject ?? ''}` }); }) }] };
 };
 
 // ---- company documents
@@ -58,7 +61,7 @@ export const companyDocuments: Builder = async ({ staff, path }) => {
   blocks.push({ t: 'card', title: 'Add a document', blocks: [{ t: 'form', act: act('company_document_save', 'Add document', { done: 'Added. Now add its file.', inputs: [input('title', 'Title', { required: true, max: 120 }), input('kind', 'Kind', { kind: 'select', value: 'articles', options: kinds }), input('expires_on', 'Ends on (optional)', { kind: 'date' }), input('notes', 'Notes (optional)', { max: 2000 })] }) }] });
   if (d.rows.length === 0) blocks.push(text('No company documents yet.'));
   for (const r of d.rows) {
-    const left = r.expires_on && r.days_left !== null && r.days_left <= 30 ? (r.days_left < 0 ? ` (ended ${-r.days_left} days ago)` : r.days_left === 0 ? ' (today)' : ` (${r.days_left} days left)`) : '';
+    const left = r.expires_on && r.days_left !== null && r.days_left <= 30 ? (r.days_left < 0 ? ` (ended ${count(-r.days_left, 'day')} ago)` : r.days_left === 0 ? ' (today)' : ` (${count(r.days_left, 'day')} left)`) : '';
     blocks.push({ t: 'card', title: `${r.title} (${label(r.kind)})${r.archived ? ', archived' : ''}`, blocks: [
       text(`${r.version === 0 ? 'No file yet.' : `Version ${r.version}, added ${r.current ? when(r.current.created_at) : ''}.`}${r.expires_on ? ` Ends ${r.expires_on}${left}.` : ''}${r.notes ? ` ${r.notes}` : ''}`),
       ...(r.archived ? [] : [{ t: 'buttons' as const, acts: [act('company_document_add', 'Add as new version', { fields: { document: r.id }, done: 'Saved as the new version.', inputs: [input('file', 'A PDF, PNG or JPEG file', { kind: 'file', required: true }), input('note', 'What changed (optional)', { max: 500 })] })] }]),
@@ -110,7 +113,7 @@ export const academySetup: Builder = async ({ staff, path }) => {
     { t: 'card', title: 'Pass mark and gate', blocks: [{ t: 'form', act: act('academy_setup', 'Save settings', { fields: { op: 'settings' }, done: 'Saved.', inputs: [
       input('pass_pct', 'Pass mark (%)', { kind: 'number', required: true, value: String(Math.round(d.settings.pass_bps / 100)) }),
       input('gate', 'Gate: staff open only the academy and the guide until they pass their path', { kind: 'check', value: String(d.settings.gate) })] }) }] },
-    { t: 'card', title: 'Progress', blocks: [{ t: 'list', empty: 'No staff yet.', rows: d.progress.map((p) => row(p.staff_id, p.name, { detail: `${p.role}. Passed ${p.passed} of ${p.total}, ${p.attempts} attempts${p.last_at ? `, last try ${p.last_at.slice(0, 10)}` : ''}` })) }] },
+    { t: 'card', title: 'Progress', blocks: [{ t: 'list', empty: 'No staff yet.', rows: d.progress.map((p) => row(p.staff_id, p.name, { detail: `${startCase(p.role)}. Passed ${p.passed} of ${p.total}, ${count(p.attempts, 'attempt')}${p.last_at ? `, last try ${p.last_at.slice(0, 10)}` : ''}` })) }] },
     { t: 'card', title: 'Paths', blocks: [{ t: 'list', empty: 'No path yet. Paths come from docs/academy/paths.json.', rows: d.paths.map((p) => row(p.code, p.title, { detail: `For ${p.roles.join(', ')}: ${p.sections.length ? p.sections.join(', ') : 'no sections yet'}` })) }] },
     ...d.sections.map((s): DBlock => ({ t: 'card', title: `${s.title}${s.edited ? ' (Edited here)' : ''}`, blocks: [
       { t: 'buttons', acts: [act('academy_setup', 'Save section', { fields: { op: 'section', slug: s.slug }, quiet: true, done: 'Saved.', inputs: [input('title', 'Title', { required: true, value: s.title, max: 100 }), input('blurb', 'Blurb', { value: s.blurb, max: 400 })] })] },
@@ -154,6 +157,8 @@ interface Ops {
   jobs: Array<{ name: string; at: string; ok: boolean; ms: number; error: string | null }>;
 }
 const HEARTBEAT: Record<string, string> = { backup: 'Nightly backup', backup_offsite: 'Copy of the backup off the server', restore_test: 'Weekly restore test', disk: 'Disk space', deploy: 'Last deploy', watchdog: 'Watchdog' };
+/** What a report says about itself, by the key the server sends. */
+const REPORT: Record<string, (v: string) => string> = { age_hours: (v) => `${count(Number(v), 'hour')} old`, age_days: (v) => `${count(Number(v), 'day')} old`, bytes: (v) => mb(Number(v)), used_pct: (v) => `${v}% used`, health_fails: (v) => `${count(Number(v), 'failed check')} in a row`, error: (v) => v };
 const mb = (b: number) => `${(b / 1048576).toFixed(1)} MB`;
 export const ops: Builder = async ({ staff, path }) => {
   const d = await read<Ops>(staff, 'admin_read', 'ops');
@@ -162,7 +167,7 @@ export const ops: Builder = async ({ staff, path }) => {
   return { path, title: 'Server', kicker: 'Admin', purpose: 'Backups, the restore test, disk space, timed jobs and daily usage. A missing or failed report emails the team.', live: ['alerts'], up: '/admin', blocks: [
     { t: 'card', title: 'Problems now', blocks: problems.length === 0 ? [text('Nothing is wrong right now.', true)] : problems.map((p) => text(`${p.message} Since ${whenEnd(p.since)}`, false, 'warn')) },
     { t: 'card', title: `Reports from the server: database schema ${String(d.schema).padStart(4, '0')}`, blocks: d.heartbeats.length === 0 ? [text('No report yet. The server sends them once it is set up (docs/hosting).', true)] : [{ t: 'list', empty: '', rows: d.heartbeats.map((h) => row(h.name, HEARTBEAT[h.name] ?? h.name,
-      { detail: `${whenEnd(h.at)} ${Object.entries(h.detail).map(([k, v]) => `${k.replace(/_/g, ' ')}: ${String(v)}`).join(', ')}`, badge: { text: h.ok ? 'ok' : 'failed', tone: h.ok ? 'ok' : 'bad' } })) }] },
+      { detail: `${whenEnd(h.at)} ${sentences(...Object.entries(h.detail).map(([k, v]) => (REPORT[k] ?? ((x) => `${startCase(words(k))}: ${x}`))(String(v))))}`, badge: { text: h.ok ? 'ok' : 'failed', tone: h.ok ? 'ok' : 'bad' } })) }] },
     { t: 'card', title: 'Usage by day', blocks: d.usage.length === 0 ? [text('The first day is recorded tonight.', true)] : [{ t: 'table', head: ['Day', 'Orders', 'Paid', 'Leads', 'Visitors', 'Emails', 'Texts', 'Database'],
       rows: d.usage.map((u) => [u.day, String(u.orders), cad(u.paid_cents), String(u.leads), String(u.visitors), String(u.emails_sent), String(u.texts_sent), mb(u.db_bytes)]) }] },
     { t: 'card', title: 'Timed jobs: failures and the daily run', blocks: d.jobs.length === 0 ? [text('No failure recorded in the last 30 days.', true)] : [{ t: 'kv', rows: d.jobs.map((j, i) => [`${when(j.at)} ${j.name} (${i + 1})`, j.ok ? `ok, ${j.ms} ms` : `failed: ${j.error ?? 'error'}`]) }] }
@@ -230,7 +235,7 @@ export const selfHealing: Builder = async ({ staff, path }) => {
     { t: 'card', title: 'Fix library', blocks: [{ t: 'list', empty: '', rows: s.playbooks.map((p) => row(p.id, p.title, { detail: `${p.action_label}; ${p.successes} fixed, ${p.failures} failed${p.disabled_reason ? `; ${p.disabled_reason}` : ''}`,
       acts: [act('heal_do', p.enabled ? 'Switch off' : 'Switch on', { fields: { what: 'toggle', id: p.id, enabled: p.enabled ? 'false' : 'true' }, quiet: true, done: p.enabled ? 'Switched off.' : 'Switched on.' })] })) }] },
     ...(s.crawlers ? [{ t: 'card' as const, title: 'Search engine crawlers (24 hours)', blocks: [text(crawlerVerdict(s.crawlers), true),
-      ...s.crawlers.day.map((x) => text(`${x.engine === 'google' ? 'Googlebot' : 'Bingbot'}: ${x.hits} visits, ${x.avg_ms} ms on average, ${x.e5xx} server errors, ${x.slow} slow`)),
+      ...s.crawlers.day.map((x) => text(`${x.engine === 'google' ? 'Googlebot' : 'Bingbot'}: ${count(x.hits, 'visit')}, ${x.avg_ms} ms on average, ${x.e5xx} server errors, ${x.slow} slow`)),
       ...s.crawlers.failing.map((f) => text(`${f.path}: ${f.count} answers ${f.status}, last ${at(f.last)}`)),
       ...(s.crawlers.days.length ? [text(`Googlebot by day: ${s.crawlers.days.map((x) => `${x.day} ${x.hits} visits, ${x.e5xx} errors`).join('; ')}`, true)] : []),
       text('Counted at the server for crawlers verified by their address. Answers Cloudflare served from its cache do not reach the server.', true)] }] : []),
@@ -328,7 +333,7 @@ type LensOverview = { totals: { views: number; sessions: number; rage: number; d
 export const lens: Builder = async ({ path, staff }) => {
   const d = await call<LensOverview>('lens_read', staff.id, 'aal2', 'lens_overview', { days: 7 });
   return { path, title: 'Lens', kicker: 'Admin', up: '/admin', purpose: "Where people click, where they get stuck and how far they read on the public pages. Replays and the Watch page are on the website.", blocks: [
-    { t: 'card', title: 'Last 7 days', blocks: [text(`${d.totals.views} page views in ${d.totals.sessions} visits, read ${d.totals.avg_depth}% on average`), text(`${d.totals.rage} rage clicks, ${d.totals.dead} dead clicks`, true)] },
+    { t: 'card', title: 'Last 7 days', blocks: [text(`${count(d.totals.views, 'page view')} in ${count(d.totals.sessions, 'visit')}, read ${d.totals.avg_depth}% on average`), text(`${count(d.totals.rage, 'rage click')}, ${count(d.totals.dead, 'dead click')}`, true)] },
     { t: 'list', empty: 'No page has a stuck click yet.', rows: d.pages.map((p) => row(`${p.path}|${p.device}`, pageName(p), { badge: { text: `${p.rage} rage, ${p.dead} dead`, tone: 'warn' }, detail: `${p.views} views` })) },
     { t: 'card', title: 'Where visits came from', blocks: d.channels.length ? d.channels.map((c) => text(`${CHANNEL_LABEL[c.channel] ?? c.channel}: ${c.sessions}${c.group === 'ai' ? ' (AI answer engine)' : ''}`)) : [text('No visits kept yet.', true)] }
   ] };

@@ -6,7 +6,7 @@ import { STATUS_LABEL } from '@/features/orders/OrderSummary';
 import { call } from '@/server/db';
 import type { DAct, DBlock } from '@/features/mobile/desk';
 import type { Builder } from './kit';
-import { act, cad, closed, input, join, read, row, text, tone, when, whenEnd, words } from './kit';
+import { act, cad, closed, count, input, join, read, row, text, tone, when, whenEnd, words } from './kit';
 
 // Staff pages that are lists with a few actions: orders, invoices, payouts, stores, blanks, social, listings, evidence,
 // data checks, reports, visitors. Each cites the site page it follows (src/app/staff/<name>/page.tsx).
@@ -32,7 +32,7 @@ export const orders: Builder = async ({ staff, path, query }) => {
     path, title: 'Orders', purpose: 'Newest first.', live: ['orders'], up: '/staff',
     chips,
     blocks: [{ t: 'list', search: true, empty: 'No orders here yet.', rows: r.rows.map((o) => row(o.id, `${o.number}${o.speed_tier === 'rush' ? ' (Rush)' : ''}`, {
-      detail: `${o.customer_name}, ${o.pieces ?? 0} pieces, placed ${when(o.created_at)}`, trailing: cad(o.total_cents), badge: { text: STATUS_LABEL[o.status] ?? o.status, tone: STATUS_TONE(o.status) }, path: `/staff/orders/${o.id}` })) }]
+      detail: `${o.customer_name}, ${count(o.pieces ?? 0, 'piece')}, placed ${when(o.created_at)}`, trailing: cad(o.total_cents), badge: { text: STATUS_LABEL[o.status] ?? o.status, tone: STATUS_TONE(o.status) }, path: `/staff/orders/${o.id}` })) }]
   };
 };
 
@@ -83,7 +83,7 @@ export const stores: Builder = async ({ staff, path }) => {
       text(`Pro opens a store on the shop's own web address, for ${cad(price)} a month. A new price is for shops that choose Pro from then on: a plan that runs keeps its price.`, true),
       ...(admin ? [{ t: 'form', act: act('shop_plan_price', 'Save the price', { inputs: [input('price', 'Price a month, in dollars', { required: true, value: (price / 100).toFixed(2) })], done: 'Saved.', quiet: true }) } satisfies DBlock] : [])] },
       { t: 'list', search: true, empty: 'No store yet. A print shop opens one from its portal.', rows: rows.map((s) => row(s.id, `${s.name}${s.is_active ? '' : ' (Off)'}`, {
-      detail: join(s.shop_name ?? 'No shop', `${s.orders} orders, ${cad(s.sales_cents)}`, `${s.platform_fee_pct}% fee, ${s.markup_pct}% markup`, s.custom_domain ? `${s.custom_domain}: ${s.domain_live ? 'served' : 'not served'}` : 'Free address only', planState(s)),
+      detail: join(s.shop_name ?? 'No shop', `${count(s.orders, 'order')}, ${cad(s.sales_cents)}`, `${s.platform_fee_pct}% fee, ${s.markup_pct}% markup`, s.custom_domain ? `${s.custom_domain}: ${s.domain_live ? 'served' : 'not served'}` : 'Free address only', planState(s)),
       badge: s.custom_domain ? { text: words(s.domain_status), tone: tone(s.domain_status) } : undefined, path: s.print_shop_id ? `/staff/print-shops/${s.print_shop_id}` : undefined,
       acts: admin ? [
         act('store_set', 'Set fee', { fields: { id: s.id }, inputs: [input('platform_fee_pct', 'Platform fee percent', { kind: 'number', required: true, value: String(s.platform_fee_pct) })], done: 'Saved.', quiet: true }),
@@ -100,7 +100,7 @@ export const blanks: Builder = async ({ staff, path }) => {
   const rows = (await read<Provider[]>(staff, 'staff_read', 'providers'))!;
   const admin = staff.role === 'admin';
   const blocks: DBlock[] = rows.length === 0 ? [text('No provider yet. Add the first one below.')] : rows.map((p): DBlock => ({ t: 'card', title: `${p.name}${p.active ? '' : ' (off)'}`, blocks: [
-    text(`${p.skus} items, ${p.in_stock} in stock or confirmed per order. Orders go to ${p.order_email}. Ships in about ${p.lead_days} days.${p.stock_at ? ` Stock from ${whenEnd(p.stock_at)}` : ''}${p.api_kind ? ` Feed: ${p.api_kind}.` : ''}`),
+    text(`${count(p.skus, 'item')}, ${p.in_stock} in stock or confirmed per order. Orders go to ${p.order_email}. Ships in about ${count(p.lead_days, 'day')}.${p.stock_at ? ` Stock from ${whenEnd(p.stock_at)}` : ''}${p.api_kind ? ` Feed: ${p.api_kind}.` : ''}`),
     ...(admin ? [{ t: 'buttons' as const, acts: [
       act('provider_save', 'Save', { fields: { id: p.id }, quiet: true, done: 'Saved.', inputs: [input('order_email', 'Order email', { kind: 'email', value: p.order_email }), input('lead_days', 'Days to ship', { kind: 'number', value: String(p.lead_days) }),
         { name: 'active', label: 'In use', kind: 'select', value: String(p.active), options: [{ value: 'true', label: 'Yes' }, { value: 'false', label: 'No' }] }] }),
@@ -149,10 +149,10 @@ export const listings: Builder = async ({ staff, path, query }) => {
     path, title: 'Listings', purpose: 'Choose an area, get one listing for each print service, copy it to the marketplace, then mark it posted. Each link counts its leads.', up: '/staff',
     chips: [['', 'To post'], ['posted', 'Posted'], ['ended', 'Ended']].map(([k, label]) => ({ label: label!, path: k ? `/staff/listings?show=${k}` : '/staff/listings', on: k === show })),
     blocks: [
-      text(`Active print shops: ${v.shops.length ? v.shops.map((s) => `${s.province} ${s.active}`).join(', ') : 'none yet'}. Recruit where there are few.`, true),
+      text(`Active print shops: ${v.shops.length ? v.shops.map((s) => `${s.province ?? 'no province set'} ${s.active}`).join(', ') : 'none yet'}. Recruit where there are few.`, true),
       { t: 'buttons', acts: [draft] },
       { t: 'list', search: true, empty: show ? 'None here yet.' : 'Nothing to post. Write a set above.', rows: v.rows.filter((l) => l.status === (show || 'draft')).map((l) => row(l.id, l.title, {
-        detail: `${l.service ? `${SERVICE[l.service]}, ` : ''}${LKIND[l.kind]}, ${l.channel}, ${l.area}. ${when(l.posted_at ?? l.created_at)}${l.by ? `, ${l.by}` : ''}. ${l.leads} ${l.leads === 1 ? 'lead' : 'leads'}, ${l.won} won. ${l.body}`,
+        detail: `${l.service ? `${SERVICE[l.service]}, ` : ''}${LKIND[l.kind]}, ${l.channel}, ${l.area}. ${when(l.posted_at ?? l.created_at)}${l.by ? `, ${l.by}` : ''}. ${count(l.leads, 'lead')}, ${l.won} won. ${l.body}`,
         badge: { text: l.status === 'posted' ? 'Posted' : l.status === 'ended' ? 'Ended' : 'Draft', tone: l.status === 'posted' ? 'ok' : 'warn' },
         acts: [
           ...(l.status === 'draft' ? [act('listing_act', 'Edit and save', { fields: { what: 'save', id: l.id }, done: 'Saved.', inputs: [input('title', 'Title', { required: true, value: l.title, max: 120 }), input('body', 'Text', { kind: 'long', required: true, value: l.body })] })] : []),
@@ -222,7 +222,7 @@ export const reports: Builder = async ({ staff, path }) => {
     blocks: [
       { t: 'card', title: 'Paid orders, last 8 weeks (weeks start Monday)', blocks: [{ t: 'table', head: r.money ? ['Week of', 'Orders', 'Paid'] : ['Week of', 'Orders'], rows: r.weeks.length ? r.weeks.map((w) => r.money ? [w.week, String(w.orders), cad(w.paid_cents ?? 0)] : [w.week, String(w.orders)]) : [['Nothing to show yet.']] }] },
       { t: 'card', title: 'Orders by status', blocks: [{ t: 'table', head: ['Status', 'Orders'], rows: r.statuses.length ? r.statuses.map((s) => [s.status.replace('_', ' '), String(s.orders)]) : [['Nothing to show yet.']] }] },
-      { t: 'card', title: 'Leads by source, last 30 days', blocks: [{ t: 'table', head: ['Source', 'Leads', 'Won'], rows: r.sources.length ? r.sources.map((s) => [s.source, `${s.leads} leads`, `${s.won} won`]) : [['Nothing to show yet.']] }] }
+      { t: 'card', title: 'Leads by source, last 30 days', blocks: [{ t: 'table', head: ['Source', 'Leads', 'Won'], rows: r.sources.length ? r.sources.map((s) => [s.source, String(s.leads), String(s.won)]) : [['Nothing to show yet.']] }] }
     ]
   };
 };

@@ -36,7 +36,7 @@ export default async function ShopJobPage({ params }: { params: Promise<{ id: st
       <div className="grid grid-cols-1 lg:grid-cols-3 gap-6 mt-4">
         <div className="lg:col-span-2 flex flex-col gap-6">
           <Card title="What to print">
-            <Kv rows={[["Product", `${j.product_name}, ${j.color}`], ["Method", METHOD[j.print_method] ?? j.print_method], ["Locations", j.locations.map((l) => l.replace(/_/g, " ")).join(", ")],
+            <Kv rows={[["Product", [j.product_name, j.color].filter(Boolean).join(", ")], ["Method", METHOD[j.print_method] ?? j.print_method], ["Locations", j.locations.map((l) => l.replace(/_/g, " ")).join(", ")],
               ["Sizes", j.sizes.map((z) => `${z.size} ${z.qty}`).join(", ")], ["Pieces", String(j.quantity)], ["Print by", j.print_due ? longDay(j.print_due) : ""], ["Ship by", j.ship_due ? longDay(j.ship_due) : ""]]} />
             {j.ready_to_print ? (
               <p className="font-body text-sm mt-4 flex flex-wrap gap-4">
@@ -57,11 +57,11 @@ export default async function ShopJobPage({ params }: { params: Promise<{ id: st
           <Card title="History"><ol className="font-body text-sm flex flex-col gap-1">{(j.events ?? []).filter((e) => !(e.kind.startsWith("issue:") && isSourcing(e.kind.slice(6)))).map((e, i) => <li key={i}><span className="text-brand-black/70">{dayClock(e.at)}</span> {e.kind.replace(/[_:]/g, " ")}{e.note ? `: ${e.note}` : ""}</li>)}</ol></Card>
         </div>
         <aside className="flex flex-col gap-6">
-          <Card title="You are paid">
+          {j.status !== "cancelled" && <Card title="You are paid">
             <p className="font-body text-2xl font-semibold">{cad(j.payout_cents)}</p>
             {j.white_label && j.revenue_cents !== undefined && <Kv rows={[["Your store sold it for", cad(j.revenue_cents)], ["Blanks", cad(j.blanks_cost_cents ?? 0)], ["Platform fee", cad(j.platform_fee_cents ?? 0)]]} />}
-            <p className="font-body text-sm mt-2">Scheduled when you mark it shipped.</p>
-          </Card>
+            {!done && <p className="font-body text-sm mt-2">Scheduled when you mark it shipped.</p>}
+          </Card>}
           {!done && next && (
             <Card title="Next step" tone="next">
               <ShopAct id={j.id} step={next.to} label={next.label}>

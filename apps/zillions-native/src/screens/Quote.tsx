@@ -13,14 +13,16 @@ const METHODS: PrintMethod[] = ['screen_print', 'embroidery', 'dtf', 'dtg'];
 const SPEEDS: Array<{ value: SpeedTier; label: string }> = [{ value: 'economy', label: 'Economy (-5%)' }, { value: 'standard', label: 'Standard' }, { value: 'rush', label: 'Rush (+20%)' }];
 
 // The site's /quote: contact info, one or more products with method, locations and speed, a live estimate range, notes,
-// then Submit Quote Request. A bundle from /bundles pre-fills the items (?bundle=).
-export function Quote({ q_bundle }: { q_bundle?: string }) {
-  const form = useLoad(() => shop.quoteForm(q_bundle), [q_bundle]);
+// then Submit Quote Request. A bundle from /bundles pre-fills the items (?bundle=), and a link from a price, brand or
+// service page the product, method and quantity it was about (the site reads both).
+export function Quote({ q_bundle, q_product, q_method, q_qty, q_colours, q_style }: Record<`q_${'bundle' | 'product' | 'method' | 'qty' | 'colours' | 'style'}`, string | undefined>) {
+  const from = JSON.stringify({ bundle: q_bundle, product: q_product, method: q_method, qty: q_qty, colours: q_colours, style: q_style });   // what the link was about
+  const form = useLoad(() => shop.quoteForm(JSON.parse(from) as Record<string, string>), [from]);
   const [items, setItems] = useState<Item[]>([makeItem()]); const [filled, setFilled] = useState(false);
   const [contact, setContact] = useState({ name: '', email: '', phone: '', notes: '' });
   const [est, setEst] = useState<Array<{ low_cents: number; high_cents: number } | null>>([]);
   const [sent, setSent] = useState(false); const send = useSend();
-  useEffect(() => { const p = form.data?.prefill; if (p && !filled) { setItems(p.map((x) => ({ ...makeItem(), ...x, productStyle: x.productStyle, colorCount: x.colorCount ?? 1, stitchCount: x.stitchCount ?? 8000, threadColors: x.threadColors ?? 2 }))); setFilled(true); } }, [form.data, filled]);
+  useEffect(() => { const p = form.data?.prefill; if (p && !filled) { setItems(p.map((x) => ({ ...makeItem(), ...x, productStyle: x.productStyle, colorCount: x.colorCount ?? 1, stitchCount: x.stitchCount ?? 8000, threadColors: x.threadColors ?? 2 }))); setFilled(true); } else if (form.data?.first && !filled) { setItems([{ ...makeItem(), ...form.data.first }]); setFilled(true); } }, [form.data, filled]);
   const key = JSON.stringify(items.map((i) => [i.productType, i.quantity, i.method, i.locations, i.colorCount, i.stitchCount, i.threadColors, i.speedTier]));
   useEffect(() => {
     const t = setTimeout(async () => {

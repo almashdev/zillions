@@ -1,11 +1,12 @@
 #!/usr/bin/env node
 // Walk the app's web preview screen by screen on iPhone Duo (closed, open, turned, half), an iPhone and an iPad, with their safe areas.
 // Each screen is opened once and then folded, turned and resized in place, so the walk also proves that a fold keeps the page.
-//   node scripts/preview/look.mjs --screens /tmp/screens.json --base http://localhost:4600 --out /tmp/look [--who shop,admin] [--size closed,open] [--dark] [--grow 1.5] [--tall] [--match text]
+//   node scripts/preview/look.mjs --screens /tmp/screens.json --base http://localhost:4600 --out /tmp/look [--who shop,admin] [--size closed,open] [--dark] [--grow 1.5] [--tall] [--match pattern]
 // Writes <out>/<size>/<number>-<who>-<page>.jpg and <out>/faults.json; ends with 1 when a fault was found.
 import { mkdirSync, readFileSync, writeFileSync } from 'node:fs';
 import path from 'node:path';
 import { chromium } from 'playwright';
+import { emptyWords } from '../../../../scripts/app-words.mjs';
 
 const has = (k) => process.argv.includes(`--${k}`);
 const arg = (k, d) => { const i = process.argv.indexOf(`--${k}`); return i > 0 ? process.argv[i + 1] : d; };
@@ -18,12 +19,12 @@ const SIZES = {
 };
 const sizes = arg('size', 'closed,open,turned,half,phone,side,pad,padside').split(',');
 const KEYS = { customer: 'zillions.token', staff: 'zillions.staff.token', investor: 'zillions.investor', cart: 'zillions-cart' };
-const screens = JSON.parse(readFileSync(arg('screens'), 'utf8')).map((s, n) => ({ ...s, n })).filter((s) => (!WHO || WHO.includes(s.who)) && (!MATCH || s.path.includes(MATCH)));
+const screens = JSON.parse(readFileSync(arg('screens'), 'utf8')).map((s, n) => ({ ...s, n })).filter((s) => (!WHO || WHO.includes(s.who)) && (!MATCH || new RegExp(MATCH).test(s.path)));
 for (const s of sizes) mkdirSync(path.join(OUT, s), { recursive: true });
 const faults = [], fault = (s, size, what) => { faults.push({ who: s.who, path: s.path, size, what }); console.log(`${s.who} ${s.path} [${size}] ${what}`); };
 
 /** In the page: what is cut, off the edge, under a safe area, on top of something else or too small to tap. */
-const check = ({ w, h, top, right, bottom, left }) => {
+const check = ({ w, h, top, right, bottom, left, signedIn }) => {
   const out = [], seen = new Set();
   const say = (kind, el, more = '') => { const t = (el.textContent || el.getAttribute('aria-label') || '').trim().slice(0, 50); const k = `${kind}: "${t}"${more}`; if (!seen.has(k)) { seen.add(k); out.push(k); } };
   const slides = (el) => { for (let p = el.parentElement; p; p = p.parentElement) { const o = getComputedStyle(p); if (/auto|scroll/.test(o.overflowX) && p.scrollWidth > p.clientWidth + 1) return true; } return false; };
@@ -57,6 +58,7 @@ const check = ({ w, h, top, right, bottom, left }) => {
     if (x > 3 && y > 6) say('on top of each other', a.el, ` and "${b.el.textContent.trim().slice(0, 30)}"`);
   }
   if (words.length < 2) out.push('the page is empty');
+  if (signedIn && words.some(({ el }) => /^(Sign in|Try again)$/i.test(el.textContent.trim()))) out.push('a signed-in person is asked to sign in or to try again');
   return out;
 };
 const grow = (x) => { for (const el of document.querySelectorAll('div,span,input,textarea,h1,h2')) { if (el.dataset.grown || !(el.tagName === 'INPUT' || el.tagName === 'TEXTAREA' || [...el.childNodes].some((n) => n.nodeType === 3))) continue; el.dataset.grown = '1'; const s = getComputedStyle(el), k = Math.min(x, el.closest('[role=tablist]') ? 1.2 : parseFloat(s.fontSize) > 22 ? 1.6 : x); const f = parseFloat(s.fontSize) * k, l = parseFloat(s.lineHeight) * k; el.style.fontSize = `${f}px`; if (l) el.style.lineHeight = `${l}px`; } };
@@ -87,7 +89,8 @@ for (const s of screens) {
     }
     await page.waitForTimeout(250);
     if (GROW > 1) { await page.evaluate(grow, GROW); await page.waitForTimeout(80); }
-    for (const f of await page.evaluate(check, { ...q, h: tall })) fault(s, z, f);
+    for (const f of await page.evaluate(check, { ...q, h: tall, signedIn: !!s.tokens.staff })) fault(s, z, f);
+    for (const t of new Set(await page.evaluate(() => [...document.querySelectorAll('div[dir]')].map((e) => e.textContent)))) { const e = emptyWords(t); if (e) fault(s, z, `an empty value: "${e}"`); }
     if (/(This|This page|The catalogue) did not load|You are offline/i.test(await page.innerText('body'))) fault(s, z, 'the page did not load');
     await page.screenshot({ path: path.join(OUT, z, `${String(s.n).padStart(3, '0')}-${s.who}-${s.path.slice(1).replace(/[^a-z0-9]+/gi, '_').slice(0, 40)}.jpg`), type: 'jpeg', quality: 70 });
   }

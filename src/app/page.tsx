@@ -4,7 +4,7 @@ import { notFound } from "next/navigation";
 import { ArrowRight, BadgeCheck, Printer, RotateCcw, Truck, Zap } from "lucide-react";
 import { StorefrontLayout } from "@/features/layout/StorefrontLayout";
 import { BundleCard } from "@/features/home/BundleCard";
-import { LivePrice, type HomeProduct } from "@/features/home/LivePrice";
+import { LivePrice } from "@/features/home/LivePrice";
 import { PrintedGarment } from "@/features/garment/PrintedGarment";
 import { CurrencyPrice } from "@/features/ui/CurrencyPrice";
 import { bundleList } from "@/lib/bundles";
@@ -14,8 +14,8 @@ import { getExpectedDeliveryRange } from "@/lib/pricing/engine";
 import { fromPriceCents } from "@/lib/pricing/line";
 import { FREE_SHIPPING_THRESHOLD } from "@/lib/pricing/matrices";
 import { PRODUCT_TYPES } from "@/lib/site-seo";
-import { call, cached } from "@/server/db";
-import { siteData } from "@/server/settings";
+import { call } from "@/server/db";
+import { homeProducts, siteData } from "@/server/settings";
 import { forStore } from "@/server/store-meta";
 import { currentTenant } from "@/server/tenant";
 
@@ -76,7 +76,7 @@ const BIG = "inline-flex min-h-14 items-center justify-center gap-2 px-8 font-su
 export default async function HomePage() {
   const tenant = await currentTenant();
   if (!tenant) notFound();
-  const [data, products, reviews] = await Promise.all([siteData().catch(() => null), cached("home_products", 60_000, () => call<HomeProduct[]>("home_products")).catch(() => [] as HomeProduct[]),
+  const [data, products, reviews] = await Promise.all([siteData().catch(() => null), homeProducts().catch(() => []),
     tenant.is_platform ? call<Review[]>("reviews_published", 12).catch(() => []) : Promise.resolve([])]);
   const own = tenant.is_platform;
   const rush = getExpectedDeliveryRange("rush"), standard = getExpectedDeliveryRange("standard");

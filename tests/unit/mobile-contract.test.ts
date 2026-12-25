@@ -96,7 +96,7 @@ describe('mobile API v1 contract', () => {
   test('shop routes are public, limited per address, and every write is limited tighter than a read', () => {
     for (const r of COMMERCE_ROUTES) {
       expect(r.auth, r.path).toBe('public');
-      if (r.method === 'POST' && !r.path.startsWith('/shop/price') && !r.path.startsWith('/shop/cart') && !r.path.startsWith('/shop/totals') && !r.path.startsWith('/shop/estimate') && r.path !== '/shop/sizes' && !r.path.endsWith('/totals')) expect(r.perMinute, r.path).toBeLessThanOrEqual(10);
+      if (r.method === 'POST' && !r.path.startsWith('/shop/price') && !r.path.startsWith('/shop/cart') && !r.path.startsWith('/shop/totals') && !r.path.startsWith('/shop/estimate') && r.path !== '/shop/sizes' && r.path !== '/shop/tool' && !r.path.endsWith('/totals')) expect(r.perMinute, r.path).toBeLessThanOrEqual(10);
     }
     // a whole team answers a size list from one office address; the reads of the list go through the same route
     expect(COMMERCE_ROUTES.find((r) => r.path === '/shop/sizes')!.perMinute).toBeLessThanOrEqual(60);

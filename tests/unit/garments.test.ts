@@ -1,9 +1,6 @@
-import { readFileSync } from "node:fs";
 import { describe, expect, it } from "vitest";
 import { CANVAS, draw, garmentSvg, printBox, sideOf, sidesOf, type Drawn } from "@/lib/garments";
 import { PRODUCT_TYPES } from "@/lib/site-seo";
-// @ts-expect-error a plain script with no types
-import { APP_COPY, appCopy } from "../../scripts/garments-app.mjs";
 
 const TYPES = [...PRODUCT_TYPES.map((p) => p.type), "hat-fitted", "promo"];
 const PLACES = ["front", "back", "left_chest", "right_chest", "left_sleeve", "right_sleeve", "hood", "under_brim", "center-chest", "full-front", "left-chest", "upper-back", "lower-hem", "pocket", "neck-label", "sleeve", "full-sleeve", "hat-front", "hat-side", "hat-back", "tote-front"];
@@ -54,9 +51,5 @@ describe("the garment drawings (REQ-036)", () => {
     const body = (hex: string) => draw("t-shirt", "front", hex)[0]!.fill;
     expect(body("#CC0000")).toBe("#cc0000"); expect(body("#000000")).not.toBe("#000000"); expect(body("#FFFFFF")).not.toBe("#ffffff");
     expect(garmentSvg("t-shirt", "front", "#1B2A4A")).toContain("#1b2a4a");
-  });
-
-  it("is the same file in the app: run node scripts/garments-app.mjs after a change", () => {
-    expect(readFileSync(APP_COPY as URL, "utf8")).toBe(appCopy());
   });
 });

@@ -10,7 +10,7 @@ export function BrandFinder({ brands }: { brands: Array<[slug: string, name: str
   const by = new Map<string, Array<[string, string]>>();
   for (const b of hit) { const c = b[1].charAt(0).toUpperCase(); const k = /[A-Z]/.test(c) ? c : "0 to 9"; by.set(k, [...(by.get(k) ?? []), b]); }
   return (
-    <section className="mt-10" aria-labelledby="all-brands">
+    <section className="mt-10" aria-labelledby="all-brands" data-app-tool="brands" data-app-with={JSON.stringify({ brands })}>
       <h2 id="all-brands" className="text-3xl mb-3">All {brands.length} brands</h2>
       <label htmlFor="bf" className="block font-subheading text-xs font-semibold uppercase tracking-widest mb-1">Find a brand</label>
       <input id="bf" type="search" value={q} onChange={(e) => setQ(e.target.value)} placeholder="Gildan, Carhartt, New Era" className="min-h-12 w-full max-w-md border border-brand-black px-3 text-base" />

@@ -26,6 +26,10 @@ export const input = (name: string, label: string, o: Partial<DField> = {}): DFi
 export const act = (action: string, label: string, o: Partial<DAct> = {}): DAct => ({ action, label, ...o });
 export const row = (id: string, title: string, o: Partial<DRow> = {}): DRow => ({ id, title, ...o });
 export const join = (...p: Array<string | null | undefined | false>) => p.filter(Boolean).join(', ');
+/** Parts that hold something as sentences: one full stop after each, none after an empty one. */
+export const sentences = (...p: Array<string | null | undefined | false>) => p.map((x) => (x || '').trim()).filter(Boolean).map((x) => (/[.!?]$/.test(x) ? x : `${x}.`)).join(' ');
+/** A number with its word: "1 lesson", "3 lessons". */
+export const count = (n: number, one: string, many = `${one}s`) => `${n.toLocaleString('en-CA')} ${n === 1 ? one : many}`;
 /** The status words and tones the site's badges use. */
 export function tone(status: string): Tone {
   if (['paid', 'ok', 'delivered', 'won', 'approved', 'verified', 'posted', 'shipped', 'final', 'signed', 'done', 'active'].includes(status)) return 'ok';
@@ -34,6 +38,7 @@ export function tone(status: string): Tone {
   return 'accent';
 }
 export const words = (s: string) => s.replace(/_/g, ' ');
+export const startCase = (s: string) => s.charAt(0).toUpperCase() + s.slice(1);
 /** Month label as the site shows it. */
 export const monthLabel = (m: string) => new Date(`${m}T12:00:00`).toLocaleDateString('en-CA', { month: 'long', year: 'numeric' });
 export const num = (v: unknown) => String(Number(v) || 0);
