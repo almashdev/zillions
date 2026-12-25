@@ -1,7 +1,7 @@
 import 'server-only';
 import { cookieName } from '@almash/kit/sso';
 import { visitSeen, type VisitEvent } from '@almash/kit/live-map/beacon';
-import { createLiveMapRead, type LiveMapRpc } from '@almash/kit/live-map/server';
+import { createLiveMapNow, createLiveMapRead, type LiveMapRpc } from '@almash/kit/live-map/server';
 import type { LiveData } from '@almash/kit/live-map';
 import { callNamed } from './db';
 import { env } from './env';
@@ -21,18 +21,19 @@ export async function seeVisit(req: Request, event: VisitEvent, v: { sid?: unkno
   }, { skip: PRIVATE, host: new URL(req.url).hostname, allowHeadless: !env.isProduction });
 }
 
-const read = createLiveMapRead({ rpc });
+const read = createLiveMapRead({ rpc }), readNow = createLiveMapNow({ rpc });
 // one answer is shared by everyone of a role, but a salesperson's own: the links to other people's leads are left out of it
 const viewer = (s: Staff) => ({ id: s.id, aal: s.aal, role: s.role === 'sales' ? `sales:${s.id}` : s.role });
 const json = (b: unknown, status = 200) => new Response(JSON.stringify(b), { status, headers: { 'content-type': 'application/json', 'cache-control': 'private, no-store' } });
 export const liveMap = {
-  /** GET of /api/staff/live-map */
-  async GET(): Promise<Response> {
+  /** GET of /api/staff/live-map: everything, `?now=1` who is on the site at this moment, `?since=` after something new came in */
+  async GET(req: Request): Promise<Response> {
     const s = await currentStaff();
     if (!s) return json({ error: 'Sign in again to see the map.' }, 401);
     if (s.aal !== 'aal2') return json({ error: 'Confirm your second step to continue.' }, 403);
-    try { return json(await read(viewer(s))); } catch { return json({ error: 'The map could not be read.' }, 503); }
+    try { return json(await liveMap.part(s, new URL(req.url).searchParams)); } catch { return json({ error: 'The map could not be read.' }, 503); }
   },
+  part: async (s: Staff, q: URLSearchParams): Promise<unknown> => (q.get('now') === '1' ? (await readNow(viewer(s))) ?? { light: false } : read(viewer(s), q.get('since'))),
   /** the same answer for the page's first paint and the phone app; null when it cannot be read now */
   first: (s: Staff): Promise<LiveData | null> => read(viewer(s)).catch(() => null),
   /** everything, for the hub's signed route only */

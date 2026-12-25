@@ -1,5 +1,7 @@
 import { useState } from 'react';
-import { View, Text } from 'react-native';
+import { Platform, View, Text } from 'react-native';
+import { BugReport } from '@almash/kit/native-app/BugReport';
+import { LiveMap } from '@almash/kit/native-app/LiveMap';
 import { deskAddress, emptyWords, matches, plainDates, startCase, type DAct, type DBlock, type DLink, type DRow, type Tone } from '../desk';
 import { Badge, Button, Card, Chips, Cols, Empty, Field, H2, Note, P, Row, useTheme } from '../ui';
 import { font, HIT, space, type } from '../theme';
@@ -7,9 +9,17 @@ import { useFrame } from '../frame';
 import { useGo } from '../nav';
 import { ActButton } from './ActButton';
 import { Blocks as Page, Table } from '../screens/Page';
-import { openStaffFile } from '../staff-session';
+import { BUILD, SITE } from '../net-session';
+import { openStaffFile, staffApi } from '../staff-session';
+import { sendBug, uploads } from '../uploads';
 
 // Draws the blocks a staff page is made of, with the kit's rows, cards, buttons and sheet only.
+const BUGS = '/staff/bug-reports';
+let about = '/staff';
+/** The page a bug report is about: the last one that is not a bug report itself. */
+export const onPage = (path: string) => { if (!path.startsWith(BUGS)) about = path; };
+/** The map's own question every few seconds. A status it knows: 401 signed out, 403 no longer allowed, else not now. */
+const askMap = async (query: string) => { const r = await staffApi.liveMap(query); return r.ok ? { status: 200, body: r.data } : { status: r.code === 'auth' ? 401 : r.code === 'suspended' ? 403 : 503, body: { error: r.error } }; };
 type Ctx = { path: string; done: (message: string) => void; search: string; /** the page has its own search field */ hasSearch: boolean; inCard?: boolean };
 const acts = { flexDirection: 'row', flexWrap: 'wrap', alignItems: 'flex-start', gap: space.s } as const;
 const kind = (t: Tone | undefined): 'ok' | 'warn' | 'bad' | 'accent' => t ?? 'accent';
@@ -71,6 +81,10 @@ export function BlockView({ b, ctx }: { b: DBlock; ctx: Ctx }) {
       return <View style={acts}>{b.items.map((l) => <LinkButton key={l.label + (l.file ?? '') + JSON.stringify(l.query ?? {})} l={l} />)}</View>;
     case 'table':
       return <Table b={{ t: 'table', head: b.head, rows: b.rows.map((r) => r.map((v, j) => (j ? plainDates(v ?? '') : startCase(plainDates(v ?? ''))))) }} />;
+    case 'map':
+      return <LiveMap site={SITE} data={b.data} ask={askMap} area="Ontario" onOpen={go} words={{ lead: 'Lead', order: 'Order' }} />;
+    case 'bug':
+      return <View style={{ maxWidth: max }}><BugReport portal="staff" page={about} send={sendBug} uploads={uploads} context={{ app: `build ${BUILD}`, phone: `${Platform.OS} ${Platform.Version}` }} onMine={() => go(BUGS)} mineHref={BUGS} /></View>;
     case 'thread':
       return (
         <View style={{ gap: space.s }}>

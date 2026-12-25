@@ -24,6 +24,10 @@ export type DBlock =
   | { t: 'buttons'; acts: DAct[] }
   | { t: 'links'; items: DLink[] }
   | { t: 'table'; head: string[]; rows: string[][] }
+  /** the Live map: the answer of GET /staff/live-map, which the app then keeps new by itself */
+  | { t: 'map'; data: unknown }
+  /** the form of Report a bug */
+  | { t: 'bug' }
   | { t: 'thread'; title?: string; lines: Array<{ who: string; text: string; at: string; mine?: boolean }>; reply?: DAct };
 export interface Desk { path: string; title: string; kicker?: string; purpose?: string; live?: string[]; up?: string; blocks: DBlock[]; chips?: Array<{ label: string; path: string; on?: boolean }> }
 // desk-types:end
