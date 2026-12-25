@@ -23,7 +23,7 @@ export const deck: Deck = {
       "Portals for customers, print shops and staff (Sales, Support, Production, Finance, Admin).",
       "A phone app for customers, print shops and staff, with layouts for iPhone, iPhone Duo, iPad and Android.",
       "Orders go to partner print shops with a job board, quality check photos, payouts and statements."
-    ], note: "The phone app is built. The store accounts are open." },
+    ], note: "The phone app is built. It is not in the App Store or on Google Play yet." },
     { kind: "figures", title: "Catalogue and reach", figures: [
       { label: "Products available from the supplier catalogue", value: "Counted live once the supplier feed is connected", source: "docs/integrations/sanmar-canada.md" },
       { label: "Clothing and hat brands with their own pages", value: "302", source: "src/lib/seo/brands.ts" },
