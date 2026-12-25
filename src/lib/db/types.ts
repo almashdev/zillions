@@ -3368,6 +3368,7 @@ export const APP_FUNCTIONS = {
   plan_row: "(p_key text) => jsonb",
   plan_settle: "(p_number text) => jsonb",
   plan_start: "(p jsonb) => jsonb",
+  plan_store_stop: "(p_tenant uuid, p_now boolean) => void",
   plan_sweep: "() => jsonb",
   plan_tell: "(p jsonb) => void",
   plan_view: "(p_subject uuid, p_family text) => jsonb",
