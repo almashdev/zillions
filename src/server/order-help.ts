@@ -2,7 +2,7 @@ import 'server-only';
 import { call } from './db';
 import { str } from './http';
 import type { Product } from '@/types/database';
-import { drawnSides } from '@/lib/editor/sides';
+import { cartSides } from '@/lib/editor/sides';
 
 // What a buyer can do on their own order page with its link: say the e-Transfer was sent, cancel an order nothing was paid
 // on, add the artwork of a line, and take the items into a new cart. The site's /api/order and the app both call this; the database
@@ -35,8 +35,9 @@ export async function orderDo(what: string, b: Record<string, unknown>): Promise
     if (!r || items.length === 0) return { ok: false, message: 'These items cannot be put in the cart. Ask us for a quote and we will set it up.' };
     return { ok: true, left_out: r.left_out + r.items.length - items.length, items: items.map((i) => ({ productId: i.product_id, sanmarStyle: i.style, productName: i.name, productType: i.type, color: i.color, sizeBreakdown: i.sizes, quantity: i.quantity,
       printMethod: i.print_method, locations: i.locations, specs: { print_size: 'medium', ...plain(i.specs) }, garmentUnitPrice: i.garment_unit_cents / 100, decorationPricePerPiece: i.decoration_unit_cents / 100, setupFees: i.setup_cents / 100,
-      unitPrice: i.unit_cents / 100, lineTotal: i.line_total_cents / 100, speedTier: i.specs.speed_tier ?? 'standard', designFileUrl: i.design_key ? `/files/${i.design_key}` : null, canvasRenderUrl: i.render_key ? `/files/${i.render_key}` : null,
-      sides: drawnSides(i.specs), ...(typeof i.specs.color_hex === 'string' ? { colorHex: i.specs.color_hex } : {}) })) };
+      unitPrice: i.unit_cents / 100, lineTotal: i.line_total_cents / 100, speedTier: i.specs.speed_tier ?? 'standard', designFileUrl: i.design_key ? `/files/${i.design_key}` : null, canvasRenderUrl: i.render_key && !i.specs.new_artwork ? `/files/${i.render_key}` : null,
+      // every file goes along; the pictures of a design that new artwork replaced do not
+      sides: cartSides(i.specs).map((s) => (i.specs.new_artwork ? { ...s, render: null } : s)), ...(typeof i.specs.color_hex === 'string' ? { colorHex: i.specs.color_hex } : {}) })) };
   }
   return { ok: false, message: 'That is not something this order can do.' };
 }

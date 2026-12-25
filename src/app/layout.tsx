@@ -103,6 +103,8 @@ export default async function RootLayout({ children }: { children: React.ReactNo
         <MotionRuntime hooks={MOTION_HOOKS} />
         <ButtonMotion />
         <EmailsAsWritten mark="/email_off" />
+        {/* what a portal page sends after its loading picture comes after the body's end: it stays as written too */}
+        <EmailsAsWritten mark="email_off" />
       </body>
     </html>
   );
