@@ -488,7 +488,7 @@ REQ-028 addendum, Dec 5 15:49 and 15:49 Toronto. Owner: "How is it that few when
 
 ### REQ-044 The phone shows what matters outside the app (platform REQ-120)
 - Status: in progress
-- Proof: db/migrations/0123_glance.sql, db/migrations/0124_phone_events.sql, src/features/mobile/glance-view.ts, src/server/glance.ts, apps/zillions-native/src/glance.ts, apps/zillions-native/src/quick.ts, docs/notifications/map.json
+- Proof: db/migrations/0123_glance.sql, db/migrations/0124_phone_events.sql, db/migrations/0126_glance_sign_out.sql, src/features/mobile/glance-view.ts, src/server/glance.ts, apps/zillions-native/src/glance.ts, apps/zillions-native/src/quick.ts, docs/notifications/map.json
 - Test: db/tests/99_glance.sql, db/tests/13_apps_push.sql, tests/unit/glance.test.ts, apps/zillions-native/src/quick.test.ts, `npx almash-notification-map`, .github/workflows/widget-shots.yml
 - Asked: Dec 24 2026, relayed by the platform's iPhone features thread: these are its words, not a quote of the owner
 - Owner: no quote. Platform thread: every brand app gets the widget, the Lock Screen and Dynamic Island card, the icon menu, and an alert that opens its page for every event of every role.

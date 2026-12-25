@@ -40,9 +40,12 @@ select test.ok('a job for today is in the list however many are late', app.glanc
 insert into zil.customer_sessions (token_hash, customer_id, expires_at) values (md5('gl-a') || md5('gl-b'), test.id('gl:s'), now() + interval '1 day');
 select app.glance_open(jsonb_build_object('customer_id', test.id('gl:s'), 'session', md5('gl-a') || md5('gl-b'), 'token', repeat('w', 40), 'platform', 'ios', 'app', '1.1.0', 'start', repeat('ab', 32)));
 select test.eq('a signed-in phone is looked at', (select count(*) from jsonb_array_elements(app.glance_due(10)) x where x ->> 'token' = repeat('w', 40)), 1::bigint);
+select app.glance_card_put(jsonb_build_object('who', 'customer:' || test.id('gl:s'), 'token', repeat('w', 40), 'key', 'ship:job-1', 'activity', 'A1', 'live', repeat('ab', 32)));
 select app.session_end(md5('gl-a') || md5('gl-b'));
-select app.glance_due(10);
-select test.eq('its sign-in ended elsewhere: the phone is forgotten', (select count(*) from app.glance_phone where token = repeat('w', 40)), 0::bigint);
+create temp table w as select x from jsonb_array_elements(app.glance_due(10)) x where x ->> 'token' = repeat('w', 40);
+select test.eq('its sign-in ended elsewhere: the phone is nobody''s and is looked at at once, so its card goes', (select app.glance_facts(x ->> 'who') from w), '{"kind": "none"}'::jsonb);
+select app.glance_result(jsonb_build_array(jsonb_build_object('token', repeat('w', 40), 'event', 'end', 'key', 'ship:job-1', 'outcome', 'sent')));
+select test.ok('and no later card is started on it', (select who like 'none:%' and key is null from app.glance_phone where token = repeat('w', 40)));
 
 create temp table t as select app.glance_open(jsonb_build_object('staff_id', :'gil', 'token', repeat('s', 40), 'platform', 'ios', 'app', '1.1.0', 'start', repeat('ab', 32))) v;
 select test.ok('staff see the queues of their own function', (select v -> 'facts' ->> 'kind' = 'staff' and (v -> 'facts' -> 'queues')::text !~ 'Leads|Refunds|Payouts' from t));
