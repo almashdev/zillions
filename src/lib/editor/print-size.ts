@@ -1,7 +1,7 @@
 // The print sizes a printed side takes, and the one in force: shown, priced and saved with the line. The app's src/design.ts
 // holds the same rules (tests/unit/print-size.test.ts compares the two).
-import type { PrintSize } from "@/lib/pricing/types";
-import type { ProductPrintArea } from "@/types/database";
+import type { PrintSize } from "../pricing/types";
+import type { ProductPrintArea } from "../../types/database";
 
 type Area = Pick<ProductPrintArea, "max_width_inches" | "max_height_inches">;
 const ALL_SIZES: { value: PrintSize; label: string; desc: string; maxW: number; maxH: number }[] = [
