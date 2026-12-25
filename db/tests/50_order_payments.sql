@@ -53,6 +53,11 @@ begin
   perform test.eq('Finance has one To do', (select count(*) from app.todo where source like 'extra_payment:%' and object_id = oid::text and done_at is null and role = 'finance'), 1::bigint);
   perform app.stripe_event_apply(jsonb_build_object('id', v_ev || '1b', 'type', 'payment_intent.succeeded', 'reference', oid, 'payment_intent', 'int_op_old', 'amount_cents', tot));
   perform test.eq('told again, still one', (select count(*) from zil.extra_payments where order_id = oid), 1::bigint);
+  -- a dispute of the second payment reaches the desk with its order; a payment nobody here has does not (the card account is shared)
+  perform app.dispute_event(jsonb_build_object('dispute_id', 'dp_op_old', 'intent_id', 'int_op_old', 'status', 'needs_response', 'amount', tot));
+  perform app.dispute_event(jsonb_build_object('dispute_id', 'dp_op_none', 'intent_id', 'int_op_other_site', 'status', 'needs_response', 'amount', 100));
+  perform test.ok('a dispute of a second payment is kept with its order, one of another site is not', (select app.dispute_order(d) = oid from app.payment_dispute d where d.dispute_id = 'dp_op_old')
+    and not exists (select 1 from app.payment_dispute where dispute_id = 'dp_op_none'));
   perform test.eq('its form is closed', jsonb_array_length(app.card_forms_due(oid)), 0);
   r := app.stripe_event_apply(jsonb_build_object('id', v_ev || '2', 'type', 'charge.refunded', 'payment_intent', 'int_op_old', 'amount_cents', tot));
   perform test.ok('given back: the To do closes and the order keeps its money', (r ->> 'extra')::boolean and not exists (select 1 from app.todo where source like 'extra_payment:%' and object_id = oid::text and done_at is null)

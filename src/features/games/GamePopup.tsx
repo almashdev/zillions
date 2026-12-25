@@ -18,7 +18,7 @@ const Wheel = dynamic(() => import("./games/Wheel"));
 // The discount game for visitors who browse (ported, see db/migrations/0009_leads_games.sql). The prize is drawn by the database before
 // the game shows; the game only reveals it. Six games, one chosen per visitor: spin the wheel, scratch the card, pick
 // a cup, flip the coin, roll the dice, guess the cookies in the jar. Claiming needs a first name and an email; the marketing box starts unticked. Shown once a day after three page
-// views, never on the cart, checkout or account pages, and it can always be closed.
+// views as one small line; the game opens when the visitor presses Play. Never on the cart, checkout or account pages, and it can always be closed.
 interface Play { ok: boolean; token?: string; kind?: GameKind; prize?: { label: string }; prizes?: string[]; valid_days?: number }
 // REQ-092: the games take turns. The server picks the prize; which game shows it is this browser's next one, never the same twice in a row.
 const LAST_KEY = "zil-game-last";
@@ -30,7 +30,7 @@ const today = () => new Date().toISOString().slice(0, 10);
 export function GamePopup() {
   const pathname = usePathname();
   const [play, setPlay] = useState<Play | null>(null);
-  const [stage, setStage] = useState<"closed" | "invite" | "playing" | "won" | "claimed">("closed");
+  const [stage, setStage] = useState<"closed" | "offer" | "invite" | "playing" | "won" | "claimed">("closed");
   const [form, setForm] = useState({ first_name: "", email: "", phone: "", marketing: false });
   const [result, setResult] = useState<LeadResult | null>(null);
   const [claim, setClaim] = useState<{ code: string; prize: string; expires: string } | null>(null);
@@ -46,13 +46,13 @@ export function GamePopup() {
     const t = setTimeout(() => {
       fetch("/api/game", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ action: "start", path: pathname }) })
         .then((r) => r.json())
-        .then((d: Play) => { if (d.ok && d.token) { setPlay({ ...d, kind: nextKind() }); setStage("invite"); } else { try { localStorage.setItem(SEEN_KEY, today()); } catch { /* storage off */ } } })
+        .then((d: Play) => { if (d.ok && d.token) { setPlay({ ...d, kind: nextKind() }); setStage("offer"); } else { try { localStorage.setItem(SEEN_KEY, today()); } catch { /* storage off */ } } })
         .catch(() => {});
     }, 4000);
     return () => clearTimeout(t);
   }, [pathname, stage]);
 
-  useEffect(() => { if (stage !== "closed") dialog.current?.focus(); }, [stage]);
+  useEffect(() => { if (stage !== "closed" && stage !== "offer") dialog.current?.focus(); }, [stage]);
   // the win: a sound, a short buzz and a burst of confetti (kit fx: muted with the sound switch, none with reduced motion)
   useEffect(() => { if (stage === "won") { sfx("reveal"); buzz(24); confetti({ colors: ["#cc0000", "#ff4d4d", "#ffffff", "#0a0a0a"], count: 80, y: 0.55 }); } }, [stage]);
 
@@ -76,19 +76,28 @@ export function GamePopup() {
   if (stage === "closed" || !play) return null;
   const reduced = typeof window !== "undefined" && (window.matchMedia("(prefers-reduced-motion: reduce)").matches || document.documentElement.dataset.motion === "reduced");
   const input = "w-full h-11 px-3 border border-brand-grey-dark font-body text-base text-brand-black";
+  if (stage === "offer") return (
+    <section data-ak-card="" data-ak-kind="game" aria-label="Discount game" onKeyDown={(e) => { if (e.key === "Escape") close(); }} className="flex w-[min(24rem,calc(100vw-2rem))] items-center gap-2 border-l-4 border-brand-red bg-white py-2 pl-4 pr-1 shadow-xl">
+      <p className="min-w-0 flex-1 font-body text-sm text-brand-black"><b>Win a discount.</b> One play, every play wins.</p>
+      <button type="button" data-bm="primary" onClick={() => { sfx("tap"); setStage("invite"); }} className="h-11 px-5 bg-brand-red text-white font-subheading font-semibold uppercase tracking-widest text-sm">Play</button>
+      <button type="button" onClick={close} aria-label="No thanks, hide the game" className="h-11 w-11 flex-shrink-0 text-2xl leading-none">&times;</button>
+    </section>
+  );
+  // a phone held sideways is short: the words stand beside the game, so its buttons are on the screen
+  const side = play.kind && (stage === "invite" || stage === "playing") ? "short:grid short:grid-cols-[minmax(0,1fr)_minmax(0,1.3fr)] short:items-center short:gap-x-6" : "";
   return (
-    <div data-ak-card="" data-ak-kind="game" className="w-[min(28rem,calc(100vw-2rem))]" onKeyDown={(e) => { if (e.key === "Escape") close(); }}>
-      <div onClickCapture={(e) => { if ((e.target as HTMLElement).closest("button:not([aria-label])")) { sfx("tap"); buzz(8); } }} ref={dialog} role="dialog" aria-modal="false" aria-labelledby="game-title" tabIndex={-1} className="bg-white w-full p-6 relative outline-none max-h-[calc(100dvh-6rem)] overflow-y-auto shadow-xl">
+    <div data-ak-card="" data-ak-kind="game" className="w-[min(28rem,calc(100vw-2rem))] short:w-[min(42rem,calc(100vw-2rem))]" onKeyDown={(e) => { if (e.key === "Escape") close(); }}>
+      <div onClickCapture={(e) => { if ((e.target as HTMLElement).closest("button:not([aria-label])")) { sfx("tap"); buzz(8); } }} ref={dialog} role="dialog" aria-modal="false" aria-labelledby="game-title" tabIndex={-1} className={`bg-white w-full p-6 tight:p-4 relative outline-none max-h-[calc(100dvh-6rem)] short:max-h-[calc(100dvh-1.5rem)] overflow-y-auto shadow-xl ${side}`}>
         <div className="absolute top-2 right-2 flex items-center gap-1"><MuteButton />
           <button onClick={close} aria-label="Close the game" className="w-11 h-11 text-2xl leading-none">&times;</button></div>
-        <p className="label-red mb-5">Every play wins</p>
-        <h2 id="game-title" className="font-display text-4xl tracking-widest mb-3">
+        <div><p className="label-red mb-5 short:mb-1">Every play wins</p>
+        <h2 id="game-title" className="font-display text-4xl tight:text-3xl tracking-widest mb-3 tight:mb-1">
           {stage === "claimed" ? "Your code" : stage === "won" ? "You won" : GAME_TITLE[play.kind ?? "wheel"]}
         </h2>
+        {(stage === "invite" || stage === "playing") && <p className="font-body text-sm mb-4 tight:mb-2">Play once for a discount on your first order. Prizes: {play.prizes?.join("; ")}.</p>}</div>
 
         {(stage === "invite" || stage === "playing") && (
-          <>
-            <p className="font-body text-sm mb-4">Play once for a discount on your first order. Prizes: {play.prizes?.join("; ")}.</p>
+          <div className={`min-w-0 short:pt-10 ${play.kind === "wheel" || play.kind === "jar" ? "tight:[zoom:0.75]" : ""}`}>
             {play.kind === "wheel" && <Wheel prize={play.prize?.label ?? ""} prizes={play.prizes} reduced={reduced} onReveal={() => setStage("won")} />}
             {play.kind === "scratch" && <Scratch prize={play.prize?.label ?? ""} reduced={reduced} onReveal={() => setStage("won")} />}
             {play.kind === "coin" && <Coin prize={play.prize?.label ?? ""} reduced={reduced} onReveal={() => setStage("won")} />}
@@ -101,7 +110,7 @@ export function GamePopup() {
                 ))}
               </div>
             )}
-          </>
+          </div>
         )}
 
         {stage === "won" && (

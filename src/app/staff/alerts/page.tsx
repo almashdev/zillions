@@ -14,11 +14,12 @@ export default async function StaffAlerts({ searchParams }: { searchParams: Prom
   const staff = await needStaff();
   const show = (await searchParams).show === "all" ? "all" : "unread";
   const d = (await read<{ unread: number; urgent: number; rows: Row[] }>(staff, "staff_read", "alerts_desk", { show }))!;
+  const back = show === "all" ? { href: "/staff/alerts" } : {};   // the counts lead to the unread list, not to the page they stand on
   return (
     <>
       <Live topics={["alerts"]} />
       <PageHead title="Alerts" purpose="Everything the system raised for you, newest first. Urgent ones also reach your phone. It updates by itself." />
-      <Tiles items={[{ k: "Unread", v: String(d.unread), href: "/staff/alerts" }, { k: "Urgent and unread", v: String(d.urgent), href: "/staff/alerts", warn: d.urgent > 0 }]} />
+      <Tiles items={[{ k: "Unread", v: String(d.unread), ...back }, { k: "Urgent and unread", v: String(d.urgent), ...back, warn: d.urgent > 0 }]} />
       <nav aria-label="Alert filter" className="flex flex-wrap items-center gap-2 mb-4 font-subheading text-xs uppercase tracking-widest">
         {(["unread", "all"] as const).map((f) => <Link key={f} href={f === "all" ? "/staff/alerts?show=all" : "/staff/alerts"} aria-current={f === show ? "page" : undefined} className={`px-3 py-2 border ${f === show ? "bg-brand-black text-white" : "bg-white"}`}>{f === "all" ? "All" : "Unread"}</Link>)}
         {d.unread > 0 && <span className="ml-auto"><Act action="alert_read_all" label="Mark all as read" tone="plain" done="All marked as read." /></span>}

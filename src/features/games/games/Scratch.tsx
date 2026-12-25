@@ -56,7 +56,7 @@ export default function Scratch({ prize, reduced, onReveal }: GameProps) {
   }
   return (
     <div className="flex flex-col items-center gap-3">
-      <div className="relative w-full h-36 select-none touch-none overflow-hidden border-2 border-brand-black bg-brand-grey grid place-items-center text-center">
+      <div className="relative w-full h-36 tight:h-28 select-none touch-none overflow-hidden border-2 border-brand-black bg-brand-grey grid place-items-center text-center">
         <p className="font-display text-4xl tracking-widest text-brand-red m-0 px-2" aria-hidden={!gone}>{prize}</p>
         <canvas ref={canvas} aria-hidden="true" className={`absolute inset-0 w-full h-full cursor-crosshair transition-opacity duration-300 ${gone ? "opacity-0 pointer-events-none" : ""}`}
           onPointerDown={(e) => { down.current = true; last.current = null; e.currentTarget.setPointerCapture(e.pointerId); scratch(e); }}

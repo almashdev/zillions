@@ -136,6 +136,20 @@
     ]
   },
   {
+    "id": "live-walk-dec25",
+    "title": "What the walk of the live site found",
+    "date": "2026-12-25",
+    "summary": "Built 2026-12-25. Schema marker 0118. Change record: docs/changes/2026-12-25-0118_guides_and_disputes.md.",
+    "points": [
+      "The discount game starts as one small line with a Play button. It opens only when asked, and every game fits a small phone and a phone held sideways.",
+      "The blog has four guides: artwork, sizes, an event date, screen printing or DTF.",
+      "A missing page keeps the menu, the search and the footer.",
+      "Price, method and place pages fill each row on a wide screen (kit 0.60.4). The notes pages stand in the middle again.",
+      "Finance: a card dispute now gives a To do and an email 7, 3 and 1 day before the answer is due. Airwallex uses another word for it than the desk knew.",
+      "The counts on Alerts lead to the unread list only from the full list. On the unread list they were buttons that did nothing."
+    ]
+  },
+  {
     "id": "garments-app-dec25",
     "title": "Garments, the new home page, Pro and the phone app",
     "date": "2026-12-25",

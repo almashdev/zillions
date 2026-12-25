@@ -22,6 +22,8 @@ function look(l) {
 }
 function shot(file) {
   if (DUO) { duo('screenshot', file); return; }
+  // an iPhone Duo has two screens and wants to know which: both are taken, the one that is off is black
+  if (IOS && NAME === 'duo') { for (const [k, d] of [['outer', 1], ['inner', 3]]) simctl('io', IOS, 'screenshot', `--display=${d}`, '--type=png', file.replace('.png', `-${k}.png`)); return; }
   if (IOS) { simctl('io', IOS, 'screenshot', '--type=png', file); return; }
   adb('shell', 'screencap', '-p', '/sdcard/shot.png'); adb('pull', '/sdcard/shot.png', file);
 }

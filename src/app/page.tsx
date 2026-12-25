@@ -99,7 +99,7 @@ export default async function HomePage() {
         <div className="max-w-7xl mx-auto">
           <LivePrice products={products}>
             <p className="label-red !text-brand-red-on-dark mb-3">{own ? "Custom merch, made to order in Ontario" : tenant.tagline || "Custom merch, made to order"}</p>
-            <h1 className="font-display text-5xl sm:text-6xl xl:text-7xl tracking-wide leading-[0.95] text-balance">{own ? <><span className="block">Your logo on it.</span> <span className="block">The price before you ask.</span></> : tenant.name}</h1>
+            <h1 className="font-display text-5xl sm:text-6xl xl:text-7xl tracking-wide leading-[0.95] text-balance break-words">{own ? <><span className="block">Your logo on it.</span> <span className="block">The price before you ask.</span></> : tenant.name}</h1>
             <p className="font-body text-lg text-white/80 mt-4 max-w-xl">Pick a product and a quantity, and see what you pay. {own ? "From one piece to thousands." : ""}</p>
           </LivePrice>
         </div>
@@ -121,7 +121,7 @@ export default async function HomePage() {
               { title: "Approve the proof", text: "Pay online, then we send you a picture of the finished piece. Ask for changes until it is right.", art: <><PrintedGarment type="hoodie" colour="#2D5A27" /><span className="absolute right-2 bottom-2 sm:right-3 sm:bottom-3 grid place-items-center w-9 h-9 sm:w-14 sm:h-14 rounded-full bg-brand-red text-white"><BadgeCheck className="w-5 h-5 sm:w-8 sm:h-8" aria-hidden="true" /></span></> },
               { title: "Get it delivered", text: "Your order is made, checked and shipped with tracking, anywhere in Canada.", art: <><div className="absolute inset-0 p-3 sm:p-6 -translate-x-3 translate-y-2"><PrintedGarment type="hoodie" colour="#1F2B5E" /></div><div className="absolute inset-0 p-3 sm:p-6 translate-x-3 -translate-y-1"><PrintedGarment type="hoodie" colour="#2D5A27" /></div></> },
             ].map((s, i) => (
-              <li key={s.title} className="grid grid-cols-[8.5rem_minmax(0,1fr)] gap-x-4 items-center sm:block">
+              <li key={s.title} className="grid grid-cols-[min(8.5rem,36%)_minmax(0,1fr)] gap-x-4 items-center sm:block">
                 <div className="relative aspect-square bg-brand-grey p-2 sm:p-5 sm:mb-4">{s.art}</div>
                 <div>
                 <h3 className="font-subheading text-2xl font-semibold leading-tight"><span className="text-brand-red">{i + 1}.</span> {s.title}</h3>
@@ -136,7 +136,7 @@ export default async function HomePage() {
         <section className="bg-brand-grey px-4 sm:px-6 lg:px-8 py-16 lg:py-24">
           <div className="max-w-7xl mx-auto">
             <Head kicker="The catalogue" title="What do you want to print on?">Prices are for one piece in an order of 24, with a one-colour logo and setup included.</Head>
-            <ul className="grid grid-cols-2 md:grid-cols-4 gap-3 sm:gap-5">
+            <ul className="grid grid-cols-[repeat(auto-fill,minmax(min(100%,8.5rem),1fr))] md:grid-cols-4 gap-3 sm:gap-5">
               {kinds.slice(0, 8).map((k) => (
                 <li key={k.type}><Link href={`/catalog?type=${k.type}`} className="group block h-full bg-white border border-brand-grey-dark hover:border-brand-red transition-colors p-3 sm:p-5">
                   <PrintedGarment type={k.type} colour={k.colour.color_hex} ink={inkOn(k.colour.color_hex, "#FFFFFF")} />

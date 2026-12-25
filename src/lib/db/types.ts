@@ -3305,6 +3305,7 @@ export const APP_FUNCTIONS = {
   payment_customer_set: "(p_party uuid, p_customer text) => void",
   payment_event_once: "(p_id text, p_type text) => boolean",
   payment_intent_event: "(p jsonb) => jsonb",
+  payment_order: "(p_intent text) => uuid",
   payment_record: "(p jsonb) => uuid",
   payment_status_of: "(p_kind text, p_intent jsonb) => text",
   payment_unlinked_list: "() => jsonb",

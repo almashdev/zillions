@@ -22,7 +22,7 @@ export function PrintMethodSelector({ availableMethods, selected, onChange }: Pr
       <p className="font-subheading text-xs font-semibold uppercase tracking-widest text-brand-black/60 mb-2">
         Print Method
       </p>
-      <div className="grid grid-cols-2 gap-2">
+      <div className="grid grid-cols-[repeat(auto-fill,minmax(min(100%,max(8.5rem,calc(50%-0.5rem))),1fr))] gap-2">
         {availableMethods.map((method) => {
           const { label, desc } = METHOD_LABELS[method];
           return (
