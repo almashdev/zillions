@@ -135,7 +135,7 @@ export function Blocks({ blocks, address = '' }: { blocks: Block[]; address?: st
   return (
     <View style={{ gap: space.m }}>
       {out.map((g, i) => g.kind === 'links' ? (
-        <View key={i} style={{ flexDirection: 'row', flexWrap: 'wrap', columnGap: space.xl }}>{g.items.map((b, j) => <View key={j} style={{ flexBasis: room < 600 ? '100%' : '45%', flexGrow: 1 }}><BlockView b={b} address={address} /></View>)}</View>
+        <View key={i} style={{ flexDirection: 'row', flexWrap: 'wrap', columnGap: space.xl }}>{g.items.map((b, j) => <View key={j} style={{ flexBasis: room < 600 || max / grow < 500 ? '100%' : '45%', flexGrow: 1 }}><BlockView b={b} address={address} /></View>)}</View>
       ) : g.kind === 'facts' && g.items.length > 3 ? (
         <View key={i} style={{ flexDirection: 'row', flexWrap: 'wrap', backgroundColor: c.surface, padding: space.m, rowGap: space.m }}>{g.items.map((b, j) => <Text key={j} style={{ width: factWidth(g.items.map((x) => (x.t === 'p' ? x.runs[0]!.text : '')), 8.6, { room, max, grow }), paddingHorizontal: space.xs, textAlign: 'center', fontFamily: font.sub, fontSize: type.label, letterSpacing: 0.6, textTransform: 'uppercase', color: c.text }}>{b.t === 'p' ? b.runs[0]!.text : ''}</Text>)}</View>
       ) : g.items.map((b, j) => <BlockView key={`${i}.${j}`} b={b} address={address} />))}
