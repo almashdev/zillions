@@ -198,7 +198,7 @@ The number comes from the record. If the box says there is no mobile number, add
 1. In the Zillions app, open the staff home page and press **Turn alerts on** under Alerts on this phone. Choose the topics: new leads, orders, hot visitors, urgent alerts. **Send a test alert** checks it works.
    - What used to come only as an email now reaches the phone of the roles it is for as well: a new lead, a paid order, a payment that did not go through, a dispute due, a signed print shop agreement and more. Tap the alert to open the page.
    - Alerts wait from 9 at night to 8 in the morning. Only urgent ones come at once, such as a site alert or a dispute due.
-   - The Zillions widget for the Home Screen and Lock Screen shows the queues of your role, the most pressing first, with counts only. Hold the app icon for a short menu of the pages your role uses most.
+   - The Zillions widget for the Home Screen and Lock Screen shows the queues of your role, the most pressing first, with counts only. A small label in the corner says how many orders are late. An Admin on an iPhone can hold the widget, tap Edit Widget and pick Sales, Production or Money under Show. Hold the app icon for a short menu of the pages your role uses most.
 2. Customers get every update by email and in their account, as an app alert, and by text only for urgent ones (proof waiting, payment failed, quote ending, new sign-in). If a customer asks about a text, the same words are on their updates page.
 3. A customer who asks to delete their account makes a to-do for Support ("Account deletion asked"). Finish their open orders first, then remove the account within 30 days.
 

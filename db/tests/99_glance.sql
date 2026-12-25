@@ -52,6 +52,7 @@ select test.ok('and no later card is started on it', (select who like 'none:%' a
 
 create temp table t as select app.glance_open(jsonb_build_object('staff_id', :'gil', 'token', repeat('s', 40), 'platform', 'ios', 'app', '1.1.0', 'start', repeat('ab', 32))) v;
 select test.ok('staff see the queues of their own function', (select v -> 'facts' ->> 'kind' = 'staff' and (v -> 'facts' -> 'queues')::text !~ 'Leads|Refunds|Payouts' from t));
+select test.eq('and the role they have now', (select v -> 'facts' ->> 'role' from t), 'production');
 select test.ok('and a staff phone is never given a card', (select start_token is null from app.glance_phone where token = repeat('s', 40)));
 update app.staff set suspended_at = now() where id = :'gil';
 select test.eq('a paused staff member''s phone shows nothing', app.glance_facts('staff:' || :'gil'), '{"kind": "none"}'::jsonb);

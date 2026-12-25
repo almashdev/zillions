@@ -2,6 +2,11 @@ import type { ReleaseNote } from '@almash/kit/whatsnew';
 
 // What staff see once after a release (newest by date). Add a note when a release changes what staff do; the release name is unique.
 export const STAFF_NOTES: ReleaseNote[] = [
+  { release: 'p2026-12-25i', date: '2026-12-25', summary: 'Choose what the Zillions widget shows.',
+    items: [
+      'Admins with an iPhone: hold the widget, tap Edit Widget and pick Sales, Production or Money.',
+      'A small label in the corner of the widget says how many orders are late.'
+    ] },
   { release: 'p2026-12-25h', date: '2026-12-25', summary: 'Promos for holidays and events, and picture tools for customers.',
     items: [
       'Admin: plan a discount code ahead under Promos. It starts and ends by itself, and the page counts its orders.',

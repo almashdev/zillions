@@ -1,6 +1,6 @@
 import { readdirSync, readFileSync } from 'node:fs';
 import { expect, test } from 'vitest';
-import { glanceView, LOOK, QUEUES, readCard, readPhone, type GlanceFacts } from '@/features/mobile/glance-view';
+import { AREAS, glanceView, LOOK, QUEUES, readCard, readPhone, type GlanceFacts } from '@/features/mobile/glance-view';
 import { matchRoute } from '@/features/mobile/contract';
 
 const NOON = Date.parse('2027-01-13T17:00:00Z'), NIGHT = Date.parse('2027-01-13T05:30:00Z');   // 12:00 and 00:30 in Toronto
@@ -48,6 +48,24 @@ test('staff read the queues that cannot wait first; an ended person reads nothin
   expect(v.board?.rows.map((r) => r.title)).toEqual(['Proofs to send', 'To dos']);
   expect(see({ kind: 'staff', todos: 0, queues: [] }).board?.lead.value).toBe('All clear');
   expect(see({ kind: 'none' })).toMatchObject({ board: null, live: [] });
+});
+test('the chip says what else needs somebody, never what the first line already says', () => {
+  const two = see({ kind: 'customer', orders: [order(1, 'paid', null, true), order(3, 'new', null)], quotes: [] });
+  expect(two.board?.chip).toEqual({ text: '2 to do', tone: 'warn' });
+  expect(see({ kind: 'customer', orders: [order(1, 'paid', null, true), order(2, 'paid', null)], quotes: [] }).board).not.toHaveProperty('chip.text');
+  const job = (n: number, status: string, due: string | null) => ({ id: `j-${n}`, number: `J-${n}`, status, due });
+  expect(see({ kind: 'shop', late: 1, jobs: [job(1, 'printing', '2027-01-12'), job(2, 'routed', '2027-01-15')] }).board?.chip?.text).toBe('New job');
+  expect(see({ kind: 'shop', late: 0, jobs: [job(2, 'routed', '2027-01-15')] }).board?.chip).toBeUndefined();
+  const q = (k: string, n: number, now: boolean) => ({ k, n, url: '/staff/orders', now });
+  expect(see({ kind: 'staff', todos: 0, queues: [q('Chats waiting', 1, true), q('Late orders', 2, true)] }).board?.chip).toEqual({ text: '2 late', tone: 'bad' });
+  expect(see({ kind: 'staff', todos: 0, queues: [q('Late orders', 2, true)] }).board?.chip).toBeUndefined();
+});
+test('an Admin picks a board of one function; every queue is on one of them; other roles have nothing to pick', () => {
+  const queues = [{ k: 'Chats waiting', n: 1, url: '/staff/chat', now: true }, { k: 'Late orders', n: 2, url: '/staff/orders?view=board', now: true }];
+  const v = see({ kind: 'staff', role: 'admin', todos: 1, queues });
+  expect(v.more?.map((m) => `${m.name}|${m.board.lead.value}|${m.board.lead.label}`)).toEqual(['Sales|1|Chats waiting', 'Production|2|Late orders', 'Money|All clear|Nothing is waiting']);
+  expect(see({ kind: 'staff', role: 'production', todos: 0, queues }).more).toEqual([]);
+  expect(AREAS.flatMap((a) => a.queues).sort()).toEqual([...QUEUES].sort());
 });
 test('every queue the database names has its words here', () => {
   const dir = 'db/migrations/', sql = readdirSync(dir).sort().map((f) => readFileSync(dir + f, 'utf8')).filter((s) => /function app\.staff_today\(/.test(s) && /'k',/.test(s)).at(-1)!;
