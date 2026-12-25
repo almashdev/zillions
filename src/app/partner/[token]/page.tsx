@@ -38,9 +38,9 @@ export default async function PartnerPage({ params }: { params: Promise<{ token:
         <h2 className="font-display text-3xl tracking-widest mb-3">Orders you brought</h2>
         {p.commissions.length === 0 ? <p>No orders yet. They appear here the day they are paid.</p> : (
           <div role="region" aria-label="Orders you brought" tabIndex={0} className="overflow-x-auto bg-white border border-brand-grey-dark">
-            <table className="w-full text-sm"><caption className="sr-only">Orders, newest first</caption>
+            <table className="stack-table w-full text-sm"><caption className="sr-only">Orders, newest first</caption>
               <thead><tr className="text-left bg-brand-grey"><th scope="col" className="p-3">Order</th><th scope="col" className="p-3">Date</th><th scope="col" className="p-3">Commission</th><th scope="col" className="p-3">Status</th></tr></thead>
-              <tbody>{p.commissions.map((c) => <tr key={c.order_number} className="border-t border-brand-grey-dark"><th scope="row" className="p-3 text-left">{c.order_number}</th><td className="p-3">{longDay(c.on)}</td><td className="p-3">{cad(c.amount_cents)}</td><td className="p-3">{STATUS[c.status] ?? c.status}</td></tr>)}</tbody>
+              <tbody>{p.commissions.map((c) => <tr key={c.order_number} className="border-t border-brand-grey-dark"><th scope="row" className="p-3 text-left">{c.order_number}</th><td data-l="Date" className="p-3">{longDay(c.on)}</td><td data-l="Commission" className="p-3">{cad(c.amount_cents)}</td><td data-l="Status" className="p-3">{STATUS[c.status] ?? c.status}</td></tr>)}</tbody>
             </table>
           </div>
         )}

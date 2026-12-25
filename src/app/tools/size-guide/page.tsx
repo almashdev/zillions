@@ -22,9 +22,9 @@ export default function SizeGuide() {
             </li>); })}</ul></section>
       ))}
       <h2 className="text-3xl mt-12 mb-4">All sizes in one table</h2>
-      <div role="region" aria-label="Print sizes by placement" tabIndex={0} className="overflow-x-auto"><table className="w-full min-w-[40rem] border-collapse font-body text-sm">
+      <div role="region" aria-label="Print sizes by placement" tabIndex={0} className="overflow-x-auto"><table className="stack-table w-full md:min-w-[40rem] border-collapse font-body text-sm">
         <thead><tr className="bg-brand-black text-white text-left"><th scope="col" className="p-3">Placement</th><th scope="col" className="p-3">Usual size</th><th scope="col" className="p-3">Methods that suit it</th></tr></thead>
-        <tbody>{LOCATIONS.map((l) => <tr key={l.slug} className="border-b border-brand-grey-dark"><th scope="row" className="p-3 text-left">{l.name}</th><td className="p-3">{l.typical.replace(/^Usually /, "").replace(/\.$/, "").replace(/^./, (c) => c.toUpperCase())}</td><td className="p-3">{l.suits.map((s) => methodBySlug(s)!.short).join(", ")}</td></tr>)}</tbody>
+        <tbody>{LOCATIONS.map((l) => <tr key={l.slug} className="border-b border-brand-grey-dark"><th scope="row" className="p-3 text-left">{l.name}</th><td data-l="Usual size" className="p-3">{l.typical.replace(/^Usually /, "").replace(/\.$/, "").replace(/^./, (c) => c.toUpperCase())}</td><td data-l="Methods" className="p-3">{l.suits.map((s) => methodBySlug(s)!.short).join(", ")}</td></tr>)}</tbody>
       </table></div>
     </ToolPage>
   );

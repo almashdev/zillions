@@ -42,7 +42,7 @@ export default async function ShopPayouts({ searchParams }: { searchParams: Prom
           <thead><tr className="text-left bg-brand-grey"><th scope="col" className="p-3">Job</th><th scope="col" className="p-3 text-right">Amount</th><th scope="col" className="p-3">Status</th><th scope="col" className="p-3">Date</th></tr></thead>
           <tbody>
             {home.payouts.length === 0 && <tr><td colSpan={4} className="p-6 text-center">No payments yet.</td></tr>}
-            {home.payouts.map((p) => <tr key={p.reference} className="border-t border-brand-grey-dark"><th scope="row" className="p-3 text-left">{p.reference}</th><td className="p-3 text-right">{cad(p.amount_cents)}</td><td className="p-3"><Badge s={p.status}>{PAYOUT_STATUS[p.status] ?? p.status}</Badge></td><td className="p-3">{dayClock(p.sent_at ?? p.eligible_at)}</td></tr>)}
+            {home.payouts.map((p) => <tr key={p.reference} className="border-t border-brand-grey-dark"><th scope="row" data-l="Job" className="p-3 text-left">{p.reference}</th><td data-l="Amount" className="p-3 text-right">{cad(p.amount_cents)}</td><td data-l="Status" className="p-3"><Badge s={p.status}>{PAYOUT_STATUS[p.status] ?? p.status}</Badge></td><td data-l="Date" className="p-3">{dayClock(p.sent_at ?? p.eligible_at)}</td></tr>)}
           </tbody>
         </table>
       </div>

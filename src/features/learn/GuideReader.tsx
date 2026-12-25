@@ -33,9 +33,9 @@ export function GuideReader({ guides, portal, base }: { guides: GuideRead[]; por
       <div ref={list}>
         {found.map((s) => (
           <details key={s.slug} id={s.slug} open={searching || open.has(s.slug)} className="lr-guide bg-white border border-brand-grey-dark mb-2 scroll-mt-4">
-            <summary className="cursor-pointer min-h-14 px-4 py-3" onClick={(e) => { e.preventDefault(); if (!searching) setOpen((o) => { const n = new Set(o); if (!n.delete(s.slug)) n.add(s.slug); return n; }); }}>
-              <h2 className="inline font-subheading text-xl font-semibold normal-case tracking-normal">{s.title}</h2>
-              {s.blurb ? <span className="block lr-muted font-body text-sm mt-0.5">{s.blurb}</span> : null}
+            <summary className="cursor-pointer min-h-14 px-4 py-3 flex-wrap !gap-y-0" onClick={(e) => { e.preventDefault(); if (!searching) setOpen((o) => { const n = new Set(o); if (!n.delete(s.slug)) n.add(s.slug); return n; }); }}>
+              <h2 className="inline flex-1 font-subheading text-xl font-semibold normal-case tracking-normal">{s.title}</h2>
+              {s.blurb ? <span className="block basis-full lr-muted font-body text-sm mt-0.5">{s.blurb}</span> : null}
             </summary>
             {/* the HTML is made by the kit's guide Markdown, which escapes everything the author typed */}
             <div className="gd px-4 pb-4" dangerouslySetInnerHTML={{ __html: s.html }} />

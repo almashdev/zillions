@@ -6,4 +6,5 @@ Built 2026-12-25. Schema marker `0137`. Change records: `docs/changes/2026-12-25
 - A page of the phone app runs under the iPhone's home bar instead of stopping above it.
 - Self-healing clears old rate limits again.
 - The iPhone widget: an Admin holds it, taps Edit Widget and picks Sales, Production or Money. A small label in the corner says what else needs somebody, such as 2 late.
-- Kit 0.71.0.
+- The method, price and size tables of the public site are blocks on a phone, so nothing runs off the screen.
+- Kit 0.71.2.
