@@ -22,7 +22,7 @@ export default function About() {
       <h2>Prices you can see</h2>
       <p>Every price on the site comes from the same pricing our checkout uses: the garment, the decoration, any setup and the quantity break. Our <Link href="/cost">price guides</Link> show what common orders cost from 12 to 1,000 pieces, so you can plan a budget before you ask.</p>
       <h2>Who we are</h2>
-      <p>Zillions is part of Almash Corp, a company in Ontario. Questions about an order, artwork or a large run? <Link href="/contact">Send us a message</Link> and a person replies within one business day. Answers to common questions are on the <Link href="/faq">FAQ</Link>.</p>
+      <p>Zillions is part of Almash Corp, a company in Toronto, Ontario. Questions about an order, artwork or a large run? <Link href="/contact">Send us a message</Link> and a person replies within one business day. Answers to common questions are on the <Link href="/faq">FAQ</Link>.</p>
     </ContentPage>
   );
 }

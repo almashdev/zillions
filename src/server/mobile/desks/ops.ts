@@ -22,7 +22,7 @@ interface Proof { id: string; version: number; status: string; note: string | nu
 type Detail = Order & { data_checks?: Issue[]; customer_id: string;
   customer_phone: string | null; next: string[]; events: Array<{ at: string; kind: string; to: string | null; note: string | null; by: string | null }>;
   proofs: Proof[]; proof_required: boolean; documents: Array<{ id: string; kind: string; filename: string | null; created_at: string }>;
-  payments: Array<{ kind: string; amount_cents: number; method: string; at: string }>; etransfer_cents: number; extra_payments: Array<{ ref: string; amount_cents: number; returned_cents: number; reason: string; at: string }>; refund_suggestion: { stage: string; pct: number; cents: number } | null; designs: Array<{ item_id: string; product_name: string; design_key: string | null; render_key: string | null }>;
+  payments: Array<{ kind: string; amount_cents: number; method: string; at: string }>; etransfer_cents: number; etransfer_answer?: string | null; extra_payments: Array<{ ref: string; amount_cents: number; returned_cents: number; reason: string; at: string }>; refund_suggestion: { stage: string; pct: number; cents: number } | null; designs: Array<{ item_id: string; product_name: string; design_key: string | null; render_key: string | null }>;
 };
 const PROOF: Record<string, string> = { draft: 'Not sent', sent: 'Waiting for the customer', approved: 'Approved', changes: 'Changes asked', replaced: 'Replaced' };
 interface Job { id: string; number: string; status: string; issue: string | null; item: string; shop_name: string | null; provider_name: string | null; ship_due: string | null; tracking: string | null; carrier: string | null; late: boolean }
@@ -59,8 +59,9 @@ export const order: Builder = async ({ staff, path, segs }) => {
       ...(o.refund_suggestion && o.paid_cents > o.refunded_cents && !['cancelled', 'refunded'].includes(o.status) ? [text(`If the customer cancels now (${o.refund_suggestion.stage.replace('_', ' ')}), the refund settings suggest giving back ${o.refund_suggestion.pct}%: ${cad(o.refund_suggestion.cents)}. A printing fault is a problem report instead (a reprint or a full refund).`, true)] : []),
       ...(o.payments.length === 0 ? [text('No payment yet.', true)] : [{ t: 'table' as const, head: ['When', 'What', 'Amount'], rows: o.payments.map((p) => [when(p.at), `${p.kind === 'refund' ? 'Refund' : 'Payment'}, ${p.method}`, `${p.kind === 'refund' ? '-' : ''}${cad(p.amount_cents)}`]) }]),
       ...o.extra_payments.map((x) => text(extraWords(x))),
+      ...(mayPay && o.status === 'new' && o.etransfer_answer ? [text(`Security answer to accept the e-Transfer: ${o.etransfer_answer}`)] : []),
       ...(mayPay && o.status === 'new' ? [{ t: 'buttons' as const, acts: [act('order_payment', 'Record an e-Transfer', { fields: { id: o.id, do: 'payment' }, done: 'Payment recorded.',
-        inputs: [input('amount', `Amount received ($), ${cad(o.total_cents - o.paid_cents)} is owed`, { required: true }), input('reference', 'e-Transfer reference', { required: true })] })] }] : []),
+        inputs: [input('amount', `Amount received ($), ${cad(o.total_cents - o.paid_cents)} is owed`, { required: true }), input('reference', 'e-Transfer reference', { required: true }), input('accepted', 'I accepted it and the money is in the bank account', { kind: 'check', required: true })] })] }] : []),
       ...(mayPay && o.etransfer_cents > 0 && o.status !== 'new' ? [{ t: 'buttons' as const, acts: [act('order_payment', 'Record a refund sent', { fields: { id: o.id, do: 'refund' }, quiet: true, done: 'Refund recorded.',
         inputs: [input('amount', `Amount sent back ($), at most ${cad(o.etransfer_cents)}`, { required: true }), input('reference', 'e-Transfer reference', { required: true })] })] }] : []),
       text(PAY_WORDS, true)] },

@@ -10,7 +10,8 @@ import {
   getExpectedDeliveryRange,
 } from "@/lib/pricing/engine";
 import { effectiveSize, STITCH_BY_SIZE } from "@/lib/editor/print-size";
-import { decorationConfig, DESIGN_START, startSize, usualMethod, withMarkup } from "@/lib/pricing/line";
+import { isBigSize } from "@/lib/sizes";
+import { bigSizeExtra, decorationConfig, DESIGN_START, sizeExtraCents, startSize, usualMethod, withMarkup } from "@/lib/pricing/line";
 import { useTenant } from "@/features/providers/TenantProvider";
 import { inkOn, orderPlaces, placesWithArt } from "@/lib/editor/sides";
 import { printBox, sideOf } from "@/lib/garments";
@@ -110,6 +111,8 @@ export function CanvasEditor({ product, printAreas, tenantPricing, start }: Canv
     tenantPricing ?? undefined
   ), markupPct, quantity);
 
+  const sizeExtra = sizeExtraCents(sizeBreakdown, markupPct) / 100, lineTotal = Math.round((priceBreakdown.lineTotal + sizeExtra) * 100) / 100;
+
   const qtyNudge = getQtyNudge(
     quantity,
     product.product_type,
@@ -119,7 +122,7 @@ export function CanvasEditor({ product, printAreas, tenantPricing, start }: Canv
     (b, q) => withMarkup(b, markupPct, q)
   );
 
-  const shippingStatus = getShippingStatus(priceBreakdown.subtotal);
+  const shippingStatus = getShippingStatus(lineTotal);
   const [minDays, maxDays] = getExpectedDeliveryRange(speedTier);
 
   // Sync size breakdown when selected color changes (different colors may have different sizes)
@@ -160,9 +163,10 @@ export function CanvasEditor({ product, printAreas, tenantPricing, start }: Canv
         },
         garmentUnitPrice: priceBreakdown.garmentUnitPrice,
         decorationPricePerPiece: priceBreakdown.decorationPricePerPiece,
-        setupFees: priceBreakdown.setupFees,
+        setupFees: Math.round((lineTotal - priceBreakdown.unitPrice * quantity) * 100) / 100,
+        sizeExtra,
         unitPrice: priceBreakdown.unitPrice,
-        lineTotal: priceBreakdown.lineTotal,
+        lineTotal,
         speedTier,
         designFileUrl: sides.find((x) => x.files.length)?.files[0] ?? null,
         canvasRenderUrl: sides[0]?.render ?? null,
@@ -274,6 +278,7 @@ export function CanvasEditor({ product, printAreas, tenantPricing, start }: Canv
                   );
                 })}
               </div>
+              {(variant?.sizes ?? []).some(isBigSize) && <p className="font-body text-xs text-brand-black/70 mt-2" data-testid="big-sizes">2XL and larger: {formatPrice(bigSizeExtra(markupPct))} more a piece.</p>}
             </div>
           )}
 
@@ -343,6 +348,7 @@ export function CanvasEditor({ product, printAreas, tenantPricing, start }: Canv
           {/* Price breakdown */}
           <PriceBreakdownPanel
             breakdown={priceBreakdown}
+            sizeExtra={sizeExtra}
             quantity={quantity}
             shippingStatus={shippingStatus}
             minDays={minDays}
@@ -358,7 +364,7 @@ export function CanvasEditor({ product, printAreas, tenantPricing, start }: Canv
             <ShoppingCart className="w-5 h-5" />
             {isAddingToCart
               ? "Adding..."
-              : pieces === 0 ? "Enter your sizes" : `Add to Cart (${formatPrice(priceBreakdown.lineTotal)})`}
+              : pieces === 0 ? "Enter your sizes" : `Add to Cart (${formatPrice(lineTotal)})`}
           </button>
 
           {!hasArt && (

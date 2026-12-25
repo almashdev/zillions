@@ -42,7 +42,7 @@ export const STATIC_PAGES: StaticPage[] = [
   { path: '/tools/method-picker', label: 'Method picker', section: 'guides', title: 'Which Printing Method Should I Pick?', description: 'Three questions about the garment, the artwork and the quantity lead to one decoration method, with the reason and the price for your order.' },
   { path: '/tools/size-guide', label: 'Size and placement guide', section: 'guides', title: 'Print Size and Placement Guide', description: 'How large to print and where: left chest, full front, back, sleeve, hood, hat and tote, each drawn on the garment with its usual size in inches.' },
   { path: '/tools/artwork-checklist', label: 'Artwork checklist', section: 'guides', title: 'Artwork File Checklist for Printing', description: 'Check on your own device whether a picture is large enough to print sharp, then go through the list of file, background, colour and lettering checks.' },
-  { path: '/careers', label: 'Careers', section: 'company', title: "Careers and Open Roles at Zillions", description: 'Open roles at Zillions, the custom merch company in Ontario, Canada. See what we are hiring for and apply through the Almash careers application.' }
+  { path: '/careers', label: 'Careers', section: 'company', title: "Careers and Open Roles at Zillions", description: 'Open roles at Zillions, the custom merch company in Toronto, Ontario. See what we are hiring for and apply through the Almash careers application.' }
 ];
 const BY_PATH = new Map(STATIC_PAGES.map((p) => [p.path, p]));
 

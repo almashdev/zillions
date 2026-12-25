@@ -42,7 +42,7 @@ const orderLink = (v: V, c: Ctx) => `${c.origin}/order/${s(v.order_token)}`;
 /** How to pay by Interac e-Transfer: the same facts as the order page. A partner store has no address of ours, so it says who to write to. */
 const etransferBlocks = (v: V): Block[] => s(v.etransfer_email)
   ? [{ kind: 'table', rows: [['Amount', s(v.amount)], ['Send to', s(v.etransfer_email)], ['Message', s(v.order_number)]] },
-    steps('Open your bank app and choose Interac e-Transfer.', 'Send the exact amount to the address above.', 'Put the order number in the message, so we match it to you.'), p('We email your receipt as soon as it arrives.')]
+    steps('Open your bank app and choose Interac e-Transfer.', 'Send the exact amount to the address above.', 'Put the order number in the message, so we match it to you.', 'If your bank asks for a security question, use the question and answer on your order page. Keep the answer out of the message.', 'Press I sent the e-Transfer on your order page.'), p('We accept it by hand and then email your receipt.')]
   : [p(`Write to ${s(v.contact, 'us')} with order ${s(v.order_number)} and we will tell you how to pay. Nothing has been charged.`)];
 const leadLink = (v: V, c: Ctx) => `${c.origin}/staff/leads/${s(v.lead_id)}`;
 

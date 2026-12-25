@@ -32,7 +32,7 @@ export function BundleCard({ bundle: b, level = 2 }: { bundle: Bundle; level?: 2
         </ul>
         <div className="mt-auto">
           <p className="flex flex-wrap items-baseline gap-x-3"><CurrencyPrice amount={b.price} className="font-subheading font-bold text-4xl leading-none tabular-nums" /><span className="font-body text-sm"><CurrencyPrice amount={b.perPiece} /> each{b.best ? <strong className="text-brand-red">, our lowest</strong> : null}</span></p>
-          {b.apart > b.price && <p className="font-body text-sm text-brand-black/75 mt-1.5">The same items bought one by one: <CurrencyPrice amount={b.apart} /></p>}
+          {b.apart > b.price && <p className="font-body text-sm text-brand-black/75 mt-1.5"><strong className="text-brand-black" data-testid="saving">You save <CurrencyPrice amount={b.apart - b.price} /></strong> on the same items bought one by one (<CurrencyPrice amount={b.apart} />)</p>}
           <a data-bm="primary" href={`/quote?bundle=${b.id}`} className="mt-4 flex min-h-12 items-center justify-center gap-2 px-4 bg-brand-red text-white font-subheading font-semibold uppercase tracking-widest text-sm hover:bg-brand-red-dark transition-colors">Order the {b.name} <ArrowRight className="w-4 h-4" aria-hidden="true" /></a>
         </div>
       </div>

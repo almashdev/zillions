@@ -4,7 +4,7 @@ import { call } from '@/server/db';
 import { faqItems } from '@/features/site/faq';
 import { PRODUCT_TYPES, METHOD_LABEL } from '@/lib/site-seo';
 import { money, priceAt, shippingFacts, speedDays } from '@/lib/seo-pages';
-import { RUSH_MINIMUM_SURCHARGE, SPEED_MULTIPLIERS } from '@/lib/pricing/matrices';
+import { BIG_SIZE_EXTRA, RUSH_MINIMUM_SURCHARGE, SPEED_MULTIPLIERS } from '@/lib/pricing/matrices';
 import type { PrintMethod } from '@/types/database';
 import { HOLD } from './topics';
 
@@ -45,7 +45,7 @@ const faqs = (): Faq[] => faqItems().flatMap((q) => ASKED.filter(([question]) =>
 
 export const zillionsChat: BrandChat = {
   brand: 'Zillions',
-  about: 'the assistant in the live chat of zillions.ink, a custom merch company in Ontario, Canada that screen prints, embroiders, and prints DTF and DTG on T-shirts, hoodies, hats, totes and more, and ships across Canada.',
+  about: 'the assistant in the live chat of zillions.ink, a custom merch company in Toronto, Ontario that screen prints, embroiders, and prints DTF and DTG on T-shirts, hoodies, hats, totes and more, and ships across Canada.',
   facts() {
     const ship = shippingFacts();
     const speeds = speedDays().map((s) => `${s.label}: ${s.days[0]} to ${s.days[1]} business days`).join('; ');
@@ -53,6 +53,7 @@ export const zillionsChat: BrandChat = {
       `Products: ${PRODUCT_TYPES.map((p) => p.plural).join(', ')}.`,
       `Methods: ${METHODS.map((m) => METHOD_LABEL[m]).join(', ')}.`,
       `Shipping in Canada is ${money(ship.flat)} flat per order and free from ${money(ship.freeFrom)}. Expected delivery, counted from the day of the order: ${speeds}.`,
+      `Sizes 2XL and larger add ${money(BIG_SIZE_EXTRA)} a piece.`,
       'There is no minimum order. A digital proof is sent before anything is printed, and the order is printed after the customer approves it.',
       'Cancelling is free until the proof is approved. A misprint or damage on our side is reprinted or refunded when reported within 14 days with a photo.',
       'Payment is in Canadian dollars. Prices come from the estimate tool; a person confirms a quote within one business day.',
@@ -61,7 +62,7 @@ export const zillionsChat: BrandChat = {
   },
   allowed() {
     const ship = shippingFacts();
-    return { cents: [cents(ship.flat), cents(ship.freeFrom), cents(RUSH_MINIMUM_SURCHARGE)], percents: [Math.round((SPEED_MULTIPLIERS.rush! - 1) * 100)] };
+    return { cents: [cents(ship.flat), cents(ship.freeFrom), cents(RUSH_MINIMUM_SURCHARGE), cents(BIG_SIZE_EXTRA)], percents: [Math.round((SPEED_MULTIPLIERS.rush! - 1) * 100)] };
   },
   neverSay: ['discount', 'promo code', 'guarantee a delivery date'],
   // Instant reply (REQ-103): a damage, misprint or payment question reads a fixed answer at once, then a person replies.

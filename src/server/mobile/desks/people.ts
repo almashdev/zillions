@@ -98,7 +98,7 @@ export const quotes: Builder = async ({ staff, path, query }) => {
 
 const METHODS = [{ value: 'screen_print', label: 'Screen printing' }, { value: 'embroidery', label: 'Embroidery' }, { value: 'dtf', label: 'DTF transfer' }, { value: 'dtg', label: 'DTG print' }];
 const lineCols: DField[] = [input('description', 'Item', { required: true, max: 200, hint: 'Heavy hoodie, left chest logo' }), { name: 'print_method', label: 'Print method', kind: 'select', value: 'screen_print', options: METHODS },
-  input('quantity', 'Pieces', { kind: 'number', required: true }), input('unit', 'Price each ($)', { kind: 'number', required: true }), input('setup', 'Setup fee ($)', { kind: 'number' })];
+  input('quantity', 'Pieces', { kind: 'number', required: true }), input('unit', 'Price each ($), 2XL extra counted in', { kind: 'number', required: true }), input('setup', 'Setup fee ($)', { kind: 'number' })];
 const quoteInputs = (o: { lines?: string; discount?: string; valid_days: number; note?: string | null; speed?: string; who?: boolean; name?: string | null; email?: string; phone?: string | null }): DField[] => [
   ...(o.who ? [input('customer_name', 'Name', { required: true, max: 120, value: o.name ?? '' }), input('customer_email', 'Email', { kind: 'email', required: true, max: 200, value: o.email ?? '' }), input('customer_phone', 'Mobile', { max: 40, value: o.phone ?? '' })] : []),
   { name: 'lines', label: 'Lines', kind: 'rows', required: true, cols: lineCols, value: o.lines ?? '[]' }, input('discount', 'Discount ($)', { kind: 'number', value: o.discount ?? '' }), input('valid_days', 'Open for (days)', { kind: 'number', value: String(o.valid_days) }),

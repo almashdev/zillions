@@ -7,7 +7,8 @@ import { JsonLd } from "@/features/seo/JsonLd";
 import { bundleList } from "@/lib/bundles";
 import { staticMeta } from "@/lib/pages";
 import { getExpectedDeliveryRange } from "@/lib/pricing/engine";
-import { FREE_SHIPPING_THRESHOLD } from "@/lib/pricing/matrices";
+import { BIG_SIZE_EXTRA, FREE_SHIPPING_THRESHOLD } from "@/lib/pricing/matrices";
+import { money } from "@/lib/seo-pages";
 import { siteData } from "@/server/settings";
 
 export const metadata = staticMeta("/bundles");
@@ -21,7 +22,7 @@ export default async function BundlesPage() {
     "The garments, the printing and the stitching",
     "Screen and embroidery setup",
     "A proof to approve before anything is made",
-    "Any mix of sizes in each product",
+    `Any mix of sizes in each product (2XL and larger add ${money(BIG_SIZE_EXTRA)} a piece)`,
     `Standard delivery in ${days("standard")} business days, or rush in ${days("rush")} for a little more`,
     ...(bundles.every((b) => b.price >= FREE_SHIPPING_THRESHOLD) ? ["Free shipping in Canada"] : []),
   ];

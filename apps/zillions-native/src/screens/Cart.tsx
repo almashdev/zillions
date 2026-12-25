@@ -33,7 +33,7 @@ export function Cart() {
             <>
               {items.map((i, n) => {
                 const l = s?.lines[n];
-                const line = l?.line_total_cents ?? i.line_total_cents, setup = l?.setup_cents ?? i.setup_cents, unit = l?.unit_cents ?? i.unit_cents;
+                const line = l?.line_total_cents ?? i.line_total_cents, setup = l?.setup_cents ?? i.setup_cents, unit = l?.unit_cents ?? i.unit_cents, big = l ? Number(l.specs.size_extra_cents ?? 0) : i.size_extra_cents ?? 0;
                 return (
                   <Enter key={i.id} index={n}>
                     <Card>
@@ -51,7 +51,8 @@ export function Cart() {
                         </View>
                       </View>
                       <Line label={`${i.quantity} pcs total`} value={cad(line)} strong />
-                      {setup > 0 ? <P quiet>incl. {cad(setup)} setup</P> : null}
+                      {setup > big ? <P quiet>incl. {cad(setup - big)} setup</P> : null}
+                      {big > 0 ? <P quiet>incl. {cad(big)} for 2XL and larger</P> : null}
                       <P quiet>{cad(unit)}/pc</P>
                       <LineTools item={i} offered={s?.offered?.[n] ?? []} />
                       <Button kind="quiet" title={`Remove ${i.productName}`} onPress={() => cart.remove(i.id)} />

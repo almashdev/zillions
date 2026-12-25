@@ -1,7 +1,9 @@
 // One implementation of "a cart line to a price": the editor shows it and the server charges it. Money leaves here in
-// integer cents. The rush minimum of the engine is carried in setupCents, so lineTotal = unit x quantity + setup always holds.
+// integer cents. The rush minimum of the engine and the extra for 2XL and larger are carried in setupCents, so lineTotal = unit x quantity + setup always holds.
 import { calculateLineItemPrice, getExpectedDeliveryRange } from "./engine";
+import { BIG_SIZE_EXTRA } from "./matrices";
 import type { DecorationConfig, PrintSize } from "./types";
+import { bigPieces } from "@/lib/sizes";
 import type { PrintLocation, PrintMethod, Product, SpeedTier } from "@/types/database";
 
 export interface LineInput {
@@ -15,7 +17,7 @@ export interface LineInput {
   threadColors?: number;
   speedTier: SpeedTier;
 }
-export interface PricedLine { quantity: number; garmentUnitCents: number; decorationUnitCents: number; unitCents: number; setupCents: number; lineTotalCents: number }
+export interface PricedLine { quantity: number; garmentUnitCents: number; decorationUnitCents: number; unitCents: number; setupCents: number; sizeExtraCents: number; lineTotalCents: number }
 
 /** What the designer opens with. The home page's live price is for the same choices, so the two figures are one. */
 export const DESIGN_START = { printSize: "large", colorCount: 1, stitchCount: 8000, threadColors: 2, speedTier: "economy" } as const satisfies Partial<LineInput>;
@@ -23,6 +25,11 @@ export const DESIGN_START = { printSize: "large", colorCount: 1, stitchCount: 80
 export const startSize = (method: string) => (method === "embroidery" ? "medium" : DESIGN_START.printSize);
 
 const cents = (dollars: number) => Math.round(dollars * 100);
+
+/** What one piece of 2XL or larger adds, in dollars; a store's markup raises it like every other part of the price. */
+export const bigSizeExtra = (markupPct = 0): number => cents(BIG_SIZE_EXTRA * (1 + (markupPct > 0 ? markupPct : 0) / 100)) / 100;
+/** The extra of a whole line, in cents. */
+export const sizeExtraCents = (sizes: Record<string, number>, markupPct = 0): number => bigPieces(sizes) * cents(bigSizeExtra(markupPct));
 
 /** Light or coloured garment for DTG, from the variant colour (relative luminance above 0.4 is light). */
 export function dtgShirtType(hex: string | undefined): "light" | "colored" {
@@ -44,8 +51,8 @@ export function priceLine(product: Pick<Product, "variants" | "product_type">, l
   const b = withMarkup(calculateLineItemPrice(product.product_type, decorationConfig(product, l, quantity), l.speedTier), markupPct, quantity);
   const garmentUnitCents = cents(b.garmentUnitPrice), decorationUnitCents = cents(b.decorationPricePerPiece);
   const unitCents = garmentUnitCents + decorationUnitCents;
-  const lineTotalCents = Math.max(cents(b.lineTotal), unitCents * quantity);
-  return { quantity, garmentUnitCents, decorationUnitCents, unitCents, setupCents: lineTotalCents - unitCents * quantity, lineTotalCents };
+  const extra = sizeExtraCents(l.sizes, markupPct), lineTotalCents = Math.max(cents(b.lineTotal), unitCents * quantity) + extra;
+  return { quantity, garmentUnitCents, decorationUnitCents, unitCents, setupCents: lineTotalCents - unitCents * quantity, sizeExtraCents: extra, lineTotalCents };
 }
 
 /** A print shop store's price: the Zillions price (the floor) raised by the store's markup, every part in whole cents.

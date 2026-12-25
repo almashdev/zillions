@@ -145,7 +145,7 @@ function Designer({ full, fontsReady, link }: { full: ProductFull; fontsReady: b
     if (views.some((v) => !renders[v])) { setAdding(false); setMsg({ kind: 'bad', text: 'Your design could not be saved. Check your connection and try again.' }); return; }
     const sides = printed.map((location) => ({ location, files: [files[location]?.url, prints[location]].filter((u) => !!u) as string[], render: renders[viewOf(location)]! }));
     cart.add({ ...spec, sides, hex, designFileUrl: sides.find((x) => x.files.length)?.files[0] ?? null, canvasRenderUrl: sides[0]!.render, productName: product.name, productType: product.product_type, image: variant?.images[0] ?? product.image,
-      unit_cents: price.unit_cents, setup_cents: price.setup_cents, line_total_cents: price.line_total_cents });
+      unit_cents: price.unit_cents, setup_cents: price.setup_cents, size_extra_cents: price.size_extra_cents, line_total_cents: price.line_total_cents });
     setAdding(false); setAdded(true); success();
     setMsg({ kind: 'ok', text: `${product.name} added to cart!` });
   }
@@ -245,6 +245,7 @@ function Designer({ full, fontsReady, link }: { full: ProductFull; fontsReady: b
           <View style={{ gap: space.s }}>
             <View style={{ flexDirection: 'row', justifyContent: 'space-between' }}><Text style={{ fontSize: type.small, fontFamily: font.bodyBold, color: c.text2 }}>Sizes & Quantities</Text><Text style={{ fontSize: type.small, fontFamily: font.bodyBold, color: c.text }}>Total: {qty} pcs</Text></View>
             {variant.sizes.map((s) => <Stepper key={s} label={s} value={f.sizes[s] ?? 0} onChange={(n) => set({ sizes: { ...f.sizes, [s]: n } })} />)}
+            {full.big_size_extra_cents ? <P quiet>2XL and larger: {cad(full.big_size_extra_cents)} more a piece.</P> : null}
           </View>
         ) : null}
 
@@ -269,7 +270,8 @@ function Designer({ full, fontsReady, link }: { full: ProductFull; fontsReady: b
             <>
               <Line label={`Garment (${price.quantity} x ${cad(price.garment_unit_cents)})`} value={cad(price.garment_unit_cents * price.quantity)} />
               <Line label={`Decoration (${price.quantity} x ${cad(price.decoration_unit_cents)})${price.speed_multiplier > 1 ? `, incl. +${Math.round((price.speed_multiplier - 1) * 100)}% rush` : price.speed_multiplier < 1 ? `, incl. -${Math.round((1 - price.speed_multiplier) * 100)}% economy` : ''}`} value={cad(price.decoration_unit_cents * price.quantity)} />
-              {price.setup_cents > 0 ? <Line label="Setup fees" value={cad(price.setup_cents)} /> : null}
+              {price.setup_cents > (price.size_extra_cents ?? 0) ? <Line label="Setup fees" value={cad(price.setup_cents - (price.size_extra_cents ?? 0))} /> : null}
+              {price.size_extra_cents ? <Line label="2XL and larger" value={cad(price.size_extra_cents)} /> : null}
               <Line strong label="Subtotal" value={cad(price.line_total_cents)} />
               <P quiet>{cad(price.unit_cents)}/pc (incl. decoration). Est. delivery: {minD} to {maxD} business days</P>
               <P quiet>{price.shipping.free ? 'Free shipping unlocked!' : `${cad(price.shipping.until_free_cents)} more for free shipping`} ({cad(price.shipping.threshold_cents)} threshold)</P>

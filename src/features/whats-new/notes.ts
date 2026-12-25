@@ -2,6 +2,14 @@ import type { ReleaseNote } from '@almash/kit/whatsnew';
 
 // What staff see once after a release (newest by date). Add a note when a release changes what staff do; the release name is unique.
 export const STAFF_NOTES: ReleaseNote[] = [
+  { release: 'p2026-12-25g', date: '2026-12-25', summary: 'New bundle prices, an extra for 2XL and larger, and e-Transfers with a To do.',
+    items: [
+      'The six bundles have new prices, still 27% to 42% under the calculator. Each card shows the saving.',
+      'A request that names a bundle shows the price of the day they asked. Quote that price.',
+      'Sizes 2XL and larger add $3 a piece on new orders. The designer, the cart and the invoice show it on its own line.',
+      'Quotes already sent and orders already placed keep their price.',
+      'Finance: each e-Transfer to accept is a To do. The order shows the security answer. Record it once the money is in the bank account.'
+    ] },
   { release: 'p2026-12-25f', date: '2026-12-25', summary: 'A form somebody began and left is now a lead.',
     items: [
       'When a person leaves their email or phone in a form or at the checkout and goes, Leads shows it as Unfinished, with the name of the form.',

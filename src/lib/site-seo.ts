@@ -3,8 +3,8 @@ import type { SiteSeo } from '@almash/kit/seo';
 // The facts the SEO kit builds from. The origin is a setting (zil.settings 'site'); this is the build-time default.
 export const ORIGIN = (process.env.SITE_ORIGIN ?? 'https://zillions.ink').replace(/\/$/, '');
 export const SITE: SiteSeo = { origin: ORIGIN, name: 'Zillions', titleSuffix: ' | Zillions', locale: 'en-CA', defaultImage: '/og?title=Custom%20merch%2C%20made%20to%20order', logo: '/Icon.png' };
-// no city: the exact address is not settled, so the site says Ontario
-export const ORG = { description: 'Zillions is a custom merch company in Ontario, Canada: screen printing, embroidery, DTF and DTG on T-shirts, hoodies, hats and totes, with live prices and online ordering.',
+// the city is Toronto (owner, Dec 25 2026); the street address is a setting and never in this public repository
+export const ORG = { description: 'Zillions is a custom merch company in Toronto, Ontario: screen printing, embroidery, DTF and DTG on T-shirts, hoodies, hats and totes, with live prices and online ordering.',
   email: 'hello@zillions.ink', foundingYear: 2017, address: { city: '', region: 'ON', country: 'CA' } };
 
 export const METHOD_LABEL: Record<string, string> = { screen_print: 'screen printing', embroidery: 'embroidery', dtf: 'DTF printing', dtg: 'DTG printing' };

@@ -53,7 +53,7 @@ export function QuoteForm({ id, lead, initial, defaults, askWho = false, who, fi
           </li>
         ))}
       </ol>
-      <div><button type="button" onClick={() => setLines((ls) => [...ls, { ...BLANK }])} className="h-11 px-4 border border-brand-black font-subheading font-semibold uppercase tracking-widest text-xs">Add a line</button></div>
+      <div><button type="button" onClick={() => setLines((ls) => [...ls, { ...BLANK }])} className="h-11 px-4 border border-brand-black font-subheading font-semibold uppercase tracking-widest text-xs">Add a line</button><p className="font-body text-sm mt-3">The price each covers every size. When some pieces are 2XL or larger, count their extra in it.</p></div>
       <div className="grid grid-cols-1 sm:grid-cols-3 gap-4 max-w-3xl">
         <label className="font-body text-sm">Discount ($)<input className={input} name="discount" inputMode="decimal" value={discount} onChange={(e) => setDiscount(e.target.value)} /></label>
         <label className="font-body text-sm">Open for (days)<input className={input} name="valid_days" inputMode="numeric" defaultValue={initial?.valid_days ?? defaults.valid_days} /></label>

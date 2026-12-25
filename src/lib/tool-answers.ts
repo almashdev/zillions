@@ -5,7 +5,7 @@ import { inkOn } from "@/lib/editor/sides";
 import { ARTS, GARMENTS, pickMethod, type Art, type Garment } from "@/lib/method-picker";
 import { clampQty, compareMethods, defaultSpec, deliveryDays, FULL_COLOUR, methodsOf, nextBreak, shippingFor, SIZE_TEXT, type DesignSize, type Spec } from "@/lib/price-options";
 import { getExpectedDeliveryRange } from "@/lib/pricing/engine";
-import { DESIGN_START, priceLine, startSize } from "@/lib/pricing/line";
+import { bigSizeExtra, DESIGN_START, priceLine, startSize } from "@/lib/pricing/line";
 import { METHOD_LABEL, METHOD_SLUG, PRODUCT_TYPES } from "@/lib/site-seo";
 import type { PrintMethod, ProductType, SpeedTier } from "@/types/database";
 
@@ -33,7 +33,7 @@ export function priceAnswer(spec: Spec, chosen: PrintMethod, brand?: string) {
   return {
     method: cur.method, each: dollars(cur.each), total: dollars(cur.total), what: `${count(spec.quantity)} ${spec.quantity === 1 ? p.singular : p.plural} with ${METHOD_LABEL[cur.method]}`,
     setup: cur.setup > 0 ? `, with ${dollars(cur.setup)} setup included` : ", no setup fee",
-    delivery: `Delivery in ${d0} to ${d1} business days. ${ship ? `Shipping in Canada is ${dollars(ship)}.` : "Ships free in Canada."}`,
+    delivery: `Delivery in ${d0} to ${d1} business days. ${ship ? `Shipping in Canada is ${dollars(ship)}.` : "Ships free in Canada."}${/^(hat-|tote-bag$|promo$)/.test(spec.type) ? "" : ` 2XL and larger add ${dollars(bigSizeExtra())} a piece.`}`,
     rows: all.map((r, i) => ({ method: r.method, label: cap(METHOD_LABEL[r.method]!), each: dollars(r.each), pct: Math.max(4, Math.round((100 * r.each) / top)), lowest: i === 0 && all.length > 1 })),
     left_out: methodsOf(spec.type).includes("screen_print") && spec.colours > 6 ? "Screen printing goes up to 6 ink colours, so it is left out." : null,
     next: next ? `Order ${count(next.quantity)} and a piece costs ${dollars(next.each)}, ${dollars(cur.each - next.each)} less.` : null,

@@ -19,6 +19,9 @@ test('required inputs are listed by label', () => {
   const inputs = [{ name: 'note', label: 'Note', kind: 'long' as const, required: true }, { name: 'tag', label: 'Tag', kind: 'text' as const }];
   assert.deepEqual(missing(inputs, { note: '  ' }), ['Note']);
   assert.deepEqual(missing(inputs, { note: 'x' }), []);
+  const tick = [{ name: 'accepted', label: 'The money is in the bank', kind: 'check' as const, required: true }];
+  assert.deepEqual(missing(tick, {}), ['The money is in the bank']);
+  assert.deepEqual(missing(tick, { accepted: 'true' }), []);
 });
 test('an action sends its fixed fields and what was typed; a check is on or absent', () => {
   const a: DAct = { action: 'x', label: 'X', fields: { id: '7' }, inputs: [{ name: 'note', label: 'Note', kind: 'text' }, { name: 'all', label: 'All', kind: 'check' }, { name: 'n', label: 'N', kind: 'number', value: '3' }] };

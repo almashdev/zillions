@@ -101,9 +101,14 @@ export default function CartPage() {
                     <p className="font-subheading text-sm font-semibold">
                       {formatPrice(item.lineTotal)}
                     </p>
-                    {item.setupFees > 0 && (
+                    {item.setupFees - (item.sizeExtra ?? 0) >= 0.01 && (
                       <p className="font-body text-xs text-brand-black/60 mt-0.5">
-                        incl. {formatPrice(item.setupFees)} setup
+                        incl. {formatPrice(item.setupFees - (item.sizeExtra ?? 0))} setup
+                      </p>
+                    )}
+                    {!!item.sizeExtra && (
+                      <p className="font-body text-xs text-brand-black/60 mt-0.5" data-testid="size-extra">
+                        incl. {formatPrice(item.sizeExtra)} for 2XL and larger
                       </p>
                     )}
                     <p className="font-body text-xs text-brand-black/60 mt-0.5">

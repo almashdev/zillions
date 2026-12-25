@@ -18,25 +18,25 @@ begin
   perform test.ok('a wrong token says nothing', app.order_pay_facts('short') is null and app.order_pay_facts(repeat('0', 48)) is null);
 
   -- Finance records an e-Transfer, in parts
-  perform test.throws('Sales cannot record money', format('select app.door(%L, ''aal2'', ''staff_do'', ''order_payment'', %L)', sal, jsonb_build_object('id', oid, 'amount', '10', 'reference', 'CA111')), 'Finance and Admin');
-  perform test.throws('an amount is dollars', format('select app.door(%L, ''aal2'', ''staff_do'', ''order_payment'', %L)', fin, jsonb_build_object('id', oid, 'amount', '-5', 'reference', 'CA111')), 'in dollars');
-  perform test.throws('a reference is needed', format('select app.door(%L, ''aal2'', ''staff_do'', ''order_payment'', %L)', fin, jsonb_build_object('id', oid, 'amount', '5', 'reference', '')), 'reference');
-  perform test.throws('never more than it owes', format('select app.door(%L, ''aal2'', ''staff_do'', ''order_payment'', %L)', fin, jsonb_build_object('id', oid, 'amount', '99999', 'reference', 'CA111')), 'owes');
-  r := app.door(fin, 'aal2', 'staff_do', 'order_payment', jsonb_build_object('id', oid, 'amount', '100', 'reference', 'CA 111'));
+  perform test.throws('Sales cannot record money', format('select app.door(%L, ''aal2'', ''staff_do'', ''order_payment'', %L)', sal, jsonb_build_object('id', oid, 'accepted', 'on', 'amount', '10', 'reference', 'CA111')), 'Finance and Admin');
+  perform test.throws('an amount is dollars', format('select app.door(%L, ''aal2'', ''staff_do'', ''order_payment'', %L)', fin, jsonb_build_object('id', oid, 'accepted', 'on', 'amount', '-5', 'reference', 'CA111')), 'in dollars');
+  perform test.throws('a reference is needed', format('select app.door(%L, ''aal2'', ''staff_do'', ''order_payment'', %L)', fin, jsonb_build_object('id', oid, 'accepted', 'on', 'amount', '5', 'reference', '')), 'reference');
+  perform test.throws('never more than it owes', format('select app.door(%L, ''aal2'', ''staff_do'', ''order_payment'', %L)', fin, jsonb_build_object('id', oid, 'accepted', 'on', 'amount', '99999', 'reference', 'CA111')), 'owes');
+  r := app.door(fin, 'aal2', 'staff_do', 'order_payment', jsonb_build_object('id', oid, 'accepted', 'on', 'amount', '100', 'reference', 'CA 111'));
   perform test.eq('a part leaves the order waiting', r ->> 'status', 'new');
   perform test.eq('for the rest', (app.order_pay_facts(o ->> 'token') ->> 'balance_cents')::bigint, tot - 10000);
-  perform test.throws('one e-Transfer is recorded once', format('select app.door(%L, ''aal2'', ''staff_do'', ''order_payment'', %L)', fin, jsonb_build_object('id', oid, 'amount', '100', 'reference', 'ca111')), 'already recorded');
+  perform test.throws('one e-Transfer is recorded once', format('select app.door(%L, ''aal2'', ''staff_do'', ''order_payment'', %L)', fin, jsonb_build_object('id', oid, 'accepted', 'on', 'amount', '100', 'reference', 'ca111')), 'already recorded');
   -- a part sent back is owed again
   r := app.door(fin, 'aal2', 'staff_do', 'order_payment', jsonb_build_object('id', oid, 'do', 'refund', 'amount', '40', 'reference', 'OUT0'));
   perform test.ok('a part given back is owed again', r ->> 'status' = 'new' and (app.order_pay_facts(o ->> 'token') ->> 'balance_cents')::bigint = tot - 6000 and (app.order_card(oid) ->> 'due_cents')::bigint = tot - 6000);
-  perform app.door(fin, 'aal2', 'staff_do', 'order_payment', jsonb_build_object('id', oid, 'amount', '40', 'reference', 'CA111B'));
+  perform app.door(fin, 'aal2', 'staff_do', 'order_payment', jsonb_build_object('id', oid, 'accepted', 'on', 'amount', '40', 'reference', 'CA111B'));
   -- the buyer can say it was sent again for the rest, and Finance hears it each time
   perform app.order_etransfer_sent(o ->> 'token');
   perform test.ok('the rest can be announced', app.order_progress(o ->> 'token') ->> 'etransfer_sent_at' is not null);
   perform test.throws('a part-paid order is not cancelled by its buyer', format('select app.order_cancel_unpaid(%L)', o ->> 'token'), 'is paid');
   -- a card form open for the rest is left behind when the order is paid by e-Transfer
   perform app.order_set_session(oid, 'int_op_old');
-  r := app.door(fin, 'aal2', 'staff_do', 'order_payment', jsonb_build_object('id', oid, 'amount', ((tot - 10000) / 100.0)::numeric(12, 2)::text, 'reference', 'CA112'));
+  r := app.door(fin, 'aal2', 'staff_do', 'order_payment', jsonb_build_object('id', oid, 'accepted', 'on', 'amount', ((tot - 10000) / 100.0)::numeric(12, 2)::text, 'reference', 'CA112'));
   perform test.eq('the last part pays it', r ->> 'status', 'paid');
   perform test.eq('paid in full', (select paid_cents from zil.orders where id = oid), tot);
   perform test.ok('the customer gets a receipt', exists (select 1 from zil.email_jobs where dedupe_key = 'receipt:' || oid));
@@ -66,7 +66,7 @@ begin
   -- cancelled after payment: Finance is told how much to send back, and records it
   perform app.order_status_set(oid, 'cancelled', pro);
   perform test.eq('the refund to make is a To do', (select count(*) from app.todo where source = 'order_refund:' || oid and done_at is null and title like 'Refund ' || app.money(tot) || ' on %'), 1::bigint);
-  perform test.throws('a cancelled order takes no payment', format('select app.door(%L, ''aal2'', ''staff_do'', ''order_payment'', %L)', fin, jsonb_build_object('id', oid, 'amount', '5', 'reference', 'CA113')), 'cancelled');
+  perform test.throws('a cancelled order takes no payment', format('select app.door(%L, ''aal2'', ''staff_do'', ''order_payment'', %L)', fin, jsonb_build_object('id', oid, 'accepted', 'on', 'amount', '5', 'reference', 'CA113')), 'cancelled');
   r := app.stripe_event_apply(jsonb_build_object('id', v_ev || '3', 'type', 'payment_intent.succeeded', 'reference', oid, 'payment_intent', 'int_op_late', 'amount_cents', tot));
   perform test.eq('a card payment on a cancelled order is kept to give back', (select reason from zil.extra_payments where stripe_ref = 'int_op_late'), 'cancelled');
   perform test.throws('no more than came in', format('select app.door(%L, ''aal2'', ''staff_do'', ''order_payment'', %L)', fin, jsonb_build_object('id', oid, 'do', 'refund', 'amount', '99999', 'reference', 'OUT1')), 'At most');

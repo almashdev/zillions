@@ -95,8 +95,8 @@ begin
   r := app.order_create(base);
   select * into o3 from zil.orders where id = (r ->> 'id')::uuid;
   perform app.order_partner_set(o3.id, 'books');
-  perform app.door(fin, 'aal2', 'staff_do', 'order_payment', jsonb_build_object('id', o3.id, 'amount', '20', 'reference', 'B52-1'));
-  perform app.door(fin, 'aal2', 'staff_do', 'order_payment', jsonb_build_object('id', o3.id, 'amount', ((o3.total_cents - 2000) / 100.0)::numeric(12, 2)::text, 'reference', 'B52-2'));
+  perform app.door(fin, 'aal2', 'staff_do', 'order_payment', jsonb_build_object('id', o3.id, 'accepted', 'on', 'amount', '20', 'reference', 'B52-1'));
+  perform app.door(fin, 'aal2', 'staff_do', 'order_payment', jsonb_build_object('id', o3.id, 'accepted', 'on', 'amount', ((o3.total_cents - 2000) / 100.0)::numeric(12, 2)::text, 'reference', 'B52-2'));
   update zil.partner_commissions set status = 'approved', approved_at = now() where order_id = o3.id;
   perform app.ledger_sweep(100000);
   perform test.eq('two e-Transfers reached the bank', (select sum(pg_temp.jl('pay:' || y.id, '1010')) from zil.payments y where y.order_id = o3.id), o3.total_cents::numeric);
