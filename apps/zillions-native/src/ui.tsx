@@ -145,7 +145,7 @@ export function Empty({ title, body }: { title: string; body?: string }) {
 
 export function Switch(p: { value: boolean; onValueChange: (v: boolean) => void; disabled?: boolean; accessibilityLabel: string }) {
   const { c } = useTheme();
-  return <RNSwitch {...p} trackColor={{ true: brand.red, false: c.line }} thumbColor={brand.white} ios_backgroundColor={c.line} style={p.disabled ? { opacity: 0.5 } : undefined} />;
+  return <RNSwitch {...p} trackColor={{ true: brand.red, false: c.line }} thumbColor={brand.white} ios_backgroundColor={c.line} style={{ alignSelf: 'center', opacity: p.disabled ? 0.5 : 1 }} />;
 }
 
 /** A bottom sheet. What is in it scrolls, stays above the keyboard and clear of the home bar and the side bar, and is never
