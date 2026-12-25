@@ -5,7 +5,7 @@ import { checkPage, signInAs } from './helpers';
 const DB = `${(process.env.ZIL_PGURL ?? '').replace(/\/[^/]*$/, '')}/${process.env.ZIL_E2E_DB ?? 'zillions_e2e'}`;
 const sql = (q: string) => { const r = spawnSync('psql', ['-X', '-q', '-At', DB, '-c', q], { encoding: 'utf8' }); if (r.status !== 0) throw new Error(r.stderr); return r.stdout.trim(); };
 
-// 0147: near the day printing must start, a proof nobody approved is on the board, on the order, in the To dos and on the customer's page.
+// 0149: near the day printing must start, a proof nobody approved is on the board, on the order, in the To dos and on the customer's page.
 test('a proof that waits near the print day is said to staff and to the customer', async ({ page }) => {
   const w = page.viewportSize()!.width;
   const [pid, color] = sql(`select id || '|' || (app.product_get(id::text) -> 'product' -> 'variants' -> 0 ->> 'color') from zil.products where sanmar_style = 'PC61'`).split('|');

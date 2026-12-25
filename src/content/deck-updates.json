@@ -14,6 +14,19 @@
     ]
   },
   {
+    "id": "todo-rules-dec25",
+    "title": "To dos that close by themselves",
+    "date": "2026-12-25",
+    "summary": "Staff contact each person once for everything that waits, and finished work leaves the list by itself.",
+    "points": [
+      "Two reasons to contact the same person now make one To do. The other reason shows after \"Also:\". Do them all in one contact.",
+      "Work an agent handed back closes by itself once somebody answered the person.",
+      "A To do goes to the role that can do it. An Admin only gets what no other role may do.",
+      "Admins: a bug report opens again if the fault comes back after the fix.",
+      "Change record: docs/changes/2026-12-25-0147_todo_rules.md."
+    ]
+  },
+  {
     "id": "support-every-question-dec25",
     "title": "Support answers every part of a message",
     "date": "2026-12-25",
@@ -175,7 +188,7 @@
     "id": "proof-watch-dec25",
     "title": "A proof nobody approved is chased before it costs the delivery date",
     "date": "2026-12-25",
-    "summary": "Built 2026-12-25. Change record: docs/changes/2026-12-25-0147_proof_watch.md.",
+    "summary": "Built 2026-12-25. Change record: docs/changes/2026-12-25-0149_proof_watch.md.",
     "points": [
       "The customer is reminded with the day we need the answer by. Staff get a To do and an alert that comes back until somebody takes it.",
       "Orders, By step and the order page show the day printing must start. The same in the app."
