@@ -9,9 +9,10 @@ on:
       platform: { description: 'web walks the web preview only; ios and android add the devices', required: true, default: all, type: choice, options: [all, ios, android, web] }
       looks: { description: 'light, dark and large (larger text), in this order; the first one gets every page', required: true, default: 'light,dark,large' }
       fold: { description: 'fold, open and turn the iPhone Duo with duoctl (an outside tool); off shows it as it starts', required: false, default: false, type: boolean }
+      intel: { description: 'only the iPhone, on an Intel Mac: for a day when GitHub has no free Apple silicon Macs', required: false, default: false, type: boolean }
 permissions:
   contents: read
-concurrency: { group: 'apps-sim-${{ inputs.platform }}', cancel-in-progress: true }
+concurrency: { group: 'apps-sim-${{ inputs.platform }}-${{ inputs.intel }}', cancel-in-progress: true }
 env:
   NEXT_TELEMETRY_DISABLED: '1'
   ZIL_TEST_SITE: http://localhost:4600
@@ -69,7 +70,7 @@ jobs:
     needs: pages
     if: ${{ !cancelled() && contains(fromJSON('["all","ios"]'), inputs.platform) }}
     # iPhone Duo needs the newest Xcode, and those Macs are few; the iPhone and the iPad run beside it on the common ones
-    strategy: { fail-fast: false, matrix: { include: [{ device: duo, mac: xcode-27 }, { device: iphone, mac: macos-26 }, { device: ipad, mac: macos-26 }] } }
+    strategy: { fail-fast: false, matrix: { include: "${{ fromJSON(inputs.intel && '[{\"device\":\"iphone\",\"mac\":\"macos-26-intel\",\"arch\":\"x86_64\"}]' || '[{\"device\":\"duo\",\"mac\":\"xcode-27\",\"arch\":\"arm64\"},{\"device\":\"iphone\",\"mac\":\"macos-26\",\"arch\":\"arm64\"},{\"device\":\"ipad\",\"mac\":\"macos-26\",\"arch\":\"arm64\"}]') }}" } }
     name: ios (${{ matrix.device }})
     runs-on: ${{ matrix.mac }}
     timeout-minutes: 120
@@ -91,7 +92,7 @@ jobs:
           npx expo prebuild --platform ios --clean
           ws=$(ls -d ios/*.xcworkspace | head -1)
           xcodebuild -workspace "$ws" -scheme "$(basename "$ws" .xcworkspace)" -configuration Release -sdk iphonesimulator \
-            -destination 'generic/platform=iOS Simulator' -derivedDataPath build/sim CODE_SIGN_IDENTITY=- ARCHS=arm64 ONLY_ACTIVE_ARCH=NO -quiet
+            -destination 'generic/platform=iOS Simulator' -derivedDataPath build/sim CODE_SIGN_IDENTITY=- ARCHS=${{ matrix.arch }} ONLY_ACTIVE_ARCH=NO -quiet
       # folds and turns the Simulator from a script; read before it was pinned (MIT, no network), used only here where there is no secret
       - name: duoctl
         if: ${{ inputs.fold && matrix.device == 'duo' }}
