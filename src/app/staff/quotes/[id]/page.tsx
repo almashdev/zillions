@@ -5,6 +5,7 @@ import { Act } from "@/features/staff/Act";
 import { Live } from "@/features/staff/Live";
 import { Badge, Card, Kv, PageHead } from "@/features/staff/kit";
 import { needStaff, read, when } from "@/features/staff/need";
+import { phoneWords } from "@/features/staff/leads";
 import { cad } from "@/features/orders/OrderSummary";
 import type { StaffQuote } from "@/server/quotes";
 
@@ -21,7 +22,7 @@ export default async function StaffQuote({ params }: { params: Promise<{ id: str
     <>
       <Live topics={["quotes", "orders"]} />
       <p className="font-body text-sm mb-3"><Link href="/staff/quotes" className="underline">All quotes</Link>{q.lead_id && <> · <Link href={`/staff/leads/${q.lead_id}`} className="underline">The lead</Link></>}</p>
-      <PageHead title={`Quote ${q.number}`} kicker={<Badge s={q.status} />} purpose={`${q.customer_name}, ${q.email}${q.phone ? `, ${q.phone}` : ""}`}>
+      <PageHead title={`Quote ${q.number}`} kicker={<Badge s={q.status} />} purpose={`${q.customer_name}, ${q.email}${q.phone ? `, ${phoneWords(q.phone)}` : ""}`}>
         {/* one form for both states, so its answer ("Sent...") stays on screen when the page refreshes to the sent state */}
         {open && <Act action="quote_send" guide="quote-send" label={q.status === "draft" ? "Send to the customer" : "Send the email again"} tone={q.status === "draft" ? "red" : "plain"} fields={{ id: q.id }} done={q.status === "draft" ? "Sent. The customer has the link by email." : "Sent again."} />}
       </PageHead>
