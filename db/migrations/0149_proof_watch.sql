@@ -7,7 +7,7 @@ begin
   execute replace(d, p_old, p_new);
 end $$;
 
--- ---------------------------------------------------------------- @almash/kit 0.75.0 sql/start-watch.sql.tmpl, the watch part
+-- ---------------------------------------------------------------- @almash/kit 0.80.0 sql/start-watch.sql.tmpl, the watch part
 -- (the server's role gets no table here: it reaches tables only through functions)
 create table app.watch_open (
   kind       text not null,
@@ -57,6 +57,9 @@ begin
       continue;   -- somebody took it
     else
       update app.todo set title = left(x ->> 'title', 300) where id = w.todo_id and title is distinct from left(x ->> 'title', 300);
+      if x ->> 'detail' is not null and exists (select 1 from pg_attribute where attrelid = 'app.todo'::regclass and attname = 'detail' and not attisdropped) then
+        execute 'update app.todo set detail = $2 where id = $1 and detail is distinct from $2' using w.todo_id, left(x ->> 'detail', 1000);
+      end if;
     end if;
     continue when coalesce((x ->> 'quiet')::boolean, false) or w.alerts >= coalesce((x ->> 'max')::integer, 12)
       or exists (select 1 from app.todo t where t.id = w.todo_id and t.snoozed_until > p_now)
@@ -106,7 +109,9 @@ begin
   for x in select o.id, o as ord, o.number, o.customer_name, o.expected_to, b.print_by, f.id as proof_id, f.version, f.status, f.sent_at, f.reminded_at, (select email from zil.customers c where c.id = o.customer_id) as email
       from zil.orders o cross join lateral (select app.proof_print_by(o) as print_by) b
       left join lateral (select p.* from zil.order_proofs p where p.order_id = o.id and p.status <> 'replaced' order by p.version desc limit 1) f on true
-      where o.status = 'paid' and b.print_by <= v_day + greatest(coalesce((s ->> 'warn_days')::integer, 3), 0) and f.status is distinct from 'approved' order by b.print_by limit 200 loop
+      where o.status = 'paid' and b.print_by <= v_day + greatest(coalesce((s ->> 'warn_days')::integer, 3), 0) and f.status is distinct from 'approved'
+        and b.print_by >= '2026-12-25'  -- an order from before this rule is not chased
+        order by b.print_by limit 200 loop
     v_late := x.print_by <= v_day; v_us := x.status is distinct from 'sent';
     v_what := case when x.status = 'sent' then 'Proof ' || x.version || ' waits for the customer since ' || to_char(x.sent_at at time zone 'America/Toronto', 'FMMonth FMDD') || '. Call or text them.'
       when x.status = 'changes' then 'The customer asked for changes. Send the new proof.' else 'No proof was sent yet. Send it.' end;

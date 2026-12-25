@@ -21,6 +21,9 @@ begin
   perform test.ok('nor one with days to spare', not exists (select 1 from app.todo where url like '%' || oid || '%'));
   perform test.eq('the customer page knows the day', app.order_progress(o ->> 'token') ->> 'print_by', (v_day + 8)::text);
 
+  update zil.orders set expected_to = '2026-12-20' where id = oid;
+  perform app.proofs_watch(n0);
+  perform test.ok('nor one from before the rule', not exists (select 1 from app.todo where url like '%' || oid || '%'));
   -- no proof sent: our turn
   update zil.orders set expected_to = v_day + 9 where id = oid;
   perform app.proofs_watch(n0 - interval '6 hours');
