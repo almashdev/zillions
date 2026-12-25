@@ -5,7 +5,7 @@ import type { Staff } from '../../session';
 import { firstStep } from '@/features/staff/first-step';
 import { closed, text, type Builder } from './kit';
 
-import { adminHome, audit, companyDocuments, deckPage, academySetup, investorsAdmin, ops, adminPayouts, replyChannels, lens, rewards, selfHealing, seo, settings, staffAccess, terms } from './admin';
+import { adminHome, audit, companyDocuments, deckPage, academySetup, investorsAdmin, ops, adminPayouts, replyChannels, lens, rewards, promos, selfHealing, seo, settings, staffAccess, terms } from './admin';
 import { agents } from './agents';
 import { today } from './today';
 import { alerts } from './alerts';
@@ -41,7 +41,7 @@ export const DESKS: ReadonlyArray<{ pattern: string; build: Builder }> = [
   // the Admin pages (src/app/admin/**/page.tsx), for the Admin role only (see buildDesk)
   { pattern: '/admin', build: adminHome }, { pattern: '/admin/academy', build: academySetup }, { pattern: '/admin/audit', build: audit }, { pattern: '/admin/company-documents', build: companyDocuments },
   { pattern: '/admin/deck', build: deckPage }, { pattern: '/admin/investors', build: investorsAdmin }, { pattern: '/admin/ops', build: ops }, { pattern: '/admin/payouts', build: adminPayouts },
-  { pattern: '/admin/agents', build: agents }, { pattern: '/admin/reply-channels', build: replyChannels }, { pattern: '/admin/lens', build: lens }, { pattern: '/admin/rewards', build: rewards }, { pattern: '/admin/self-healing', build: selfHealing }, { pattern: '/admin/seo', build: seo }, { pattern: '/admin/settings', build: settings },
+  { pattern: '/admin/agents', build: agents }, { pattern: '/admin/reply-channels', build: replyChannels }, { pattern: '/admin/lens', build: lens }, { pattern: '/admin/rewards', build: rewards }, { pattern: '/admin/promos', build: promos }, { pattern: '/admin/self-healing', build: selfHealing }, { pattern: '/admin/seo', build: seo }, { pattern: '/admin/settings', build: settings },
   { pattern: '/admin/staff-access', build: staffAccess }, { pattern: '/admin/terms', build: terms }
 ];
 

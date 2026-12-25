@@ -5,23 +5,26 @@ import type { Canvas, FabricImage, FabricObject, PathProps } from "fabric";
 import { CANVAS, garmentSvg, printBox, sideOf, type PrintBox } from "@/lib/garments";
 import { fontStack, type Clip } from "@/lib/editor/assets";
 import type { CartSide } from "@/lib/cart/cartStore";
+import { hasLightBox, type Box, type Edit } from "@/lib/artwork-pixels";
+import { sideList } from "@/lib/editor/sides";
 import type { PrintLocation } from "@/types/database";
+import { loadPicture, makePicture, readPicture, REFUSED, toBlob, type Source } from "./picture";
 import "./fonts/fonts.css";
 
 // The artwork layer of the designer. The garment is drawn by GarmentPicture under a clear Fabric canvas; the canvas holds only
 // what the customer put on it. Every object knows the place it is printed on and stays on that place: another side hides it,
 // never removes it. All positions are the middle of an object, in the 500 units of the garment drawing, and say so (originX and
 // originY), so the default of the library can change without moving anyone's design.
-export interface ArtInfo { place: PrintLocation; kind: "image" | "file" | "text" | "clip"; url?: string; name?: string; line?: boolean; /** Painted in the ink that shows on the garment, until someone picks a colour. */ auto?: boolean }
+export interface ArtInfo { place: PrintLocation; kind: "image" | "file" | "text" | "clip"; url?: string; name?: string; line?: boolean; /** Painted in the ink that shows on the garment, until someone picks a colour. */ auto?: boolean; /** A white box around the picture. */ lightBox?: boolean; /** What the picture tools did. `url` stays the file as it was sent. */ edit?: Edit; /** The part of that file that shows, in its own pixels. */ crop?: Box }
 type Art = FabricObject & { art: ArtInfo };
 /** `picture` is what the browser draws: the address of an SVG or a photo on this page, not the stored file. */
 export type OnCanvas = ArtInfo & { picture?: string };
-export interface Picked { place: PrintLocation; kind: ArtInfo["kind"]; text?: string; font?: string; colour?: string }
+export interface Picked { place: PrintLocation; kind: ArtInfo["kind"]; text?: string; font?: string; colour?: string; url?: string; /** A picture whose pixels can be changed. */ editable?: boolean; lightBox?: boolean; edit?: Edit }
 
 const MIDDLE = { originX: "center", originY: "center" } as const;
 const KEEP = ["art"];
 const HISTORY = 40, PREVIEW_PX = 1000, PRINT_PX = 2400;
-const loadPicture = (src: string) => new Promise<HTMLImageElement>((ok, no) => { const i = new Image(); i.onload = () => ok(i); i.onerror = () => no(new Error("picture")); i.src = src; });
+const RASTER = /\.(png|jpg)$/;
 const svgUrl = (svg: string) => `data:image/svg+xml;charset=utf-8,${encodeURIComponent(svg)}`;
 const esc = (s: string) => s.replace(/[<>&"]/g, (c) => `&#${c.charCodeAt(0)};`);
 /** The card that stands for a file a browser cannot draw (AI, EPS, PDF, PSD). The file itself is kept as it was sent. */
@@ -35,7 +38,6 @@ async function send(blob: Blob, name: string, kind: "design" | "render"): Promis
   if (!r.ok || !j.url) throw new Error(j.message ?? "The picture of your design could not be saved.");
   return j.url;
 }
-const toBlob = (el: HTMLCanvasElement) => new Promise<Blob>((ok, no) => el.toBlob((b) => (b ? ok(b) : no(new Error("The picture of your design could not be made."))), "image/png"));
 
 /** A text whose words were all deleted: it prints nothing, so its side is not priced, and it goes when it is let go. */
 const noWords = (o: Art & { text?: string }) => o.art?.kind === "text" && !o.text?.trim();
@@ -48,6 +50,11 @@ export function useDesigner(type: string, first: PrintLocation, ink: string) {
   const [picked, setPicked] = useState<Picked | null>(null);
   const [canUndo, setCanUndo] = useState(false), [ready, setReady] = useState(false);
 
+  // edited pictures live on this page until the design goes in the cart; only then are they sent
+  const made = useRef(new Map<string, { blob: Blob; sent?: Promise<string> }>()), source = useRef<Source | null>(null), runs = useRef(0), wanted = useRef<{ of: Art; edit: Edit } | null>(null), busy = useRef<Promise<void>>(Promise.resolve());
+  const [working, setWorking] = useState(false), [refused, setRefused] = useState<{ url: string; text: string } | null>(null);
+  useEffect(() => { const kept = made.current; return () => { for (const u of kept.keys()) URL.revokeObjectURL(u); kept.clear(); }; }, []);
+
   const objects = () => (canvas.current?.getObjects() ?? []) as Art[];
   const boxOf = useCallback((p: PrintLocation): PrintBox => printBox(type, p) ?? { x: 150, y: 150, w: 200, h: 200 }, [type]);
 
@@ -55,7 +62,8 @@ export function useDesigner(type: string, first: PrintLocation, ink: string) {
     const o = canvas.current?.getActiveObject() as (Art & { text?: string; fontFamily?: string }) | undefined;
     if (!o?.art) { setPicked(null); return; }
     placeRef.current = o.art.place; setPlaceState(o.art.place);
-    setPicked({ place: o.art.place, kind: o.art.kind, text: o.text, font: o.fontFamily?.split(",")[0], colour: String((o.art.line ? o.stroke : o.fill) ?? "") });
+    setPicked({ place: o.art.place, kind: o.art.kind, text: o.text, font: o.fontFamily?.split(",")[0], colour: String((o.art.line ? o.stroke : o.fill) ?? ""),
+      url: o.art.url, editable: o.art.kind === "image" && RASTER.test(o.art.url ?? ""), lightBox: o.art.lightBox, edit: o.art.edit });
   }, []);
   /** After every change: what is on which side, and one step of undo. */
   const changed = useCallback((keep = true) => {
@@ -134,12 +142,44 @@ export function useDesigner(type: string, first: PrintLocation, ink: string) {
   /** An uploaded file: its picture when a browser can draw it, else a card with its name. Either way the original is what is kept. */
   const addUpload = useCallback(async (file: File, url: string) => {
     const { FabricImage } = await import("fabric");
-    const drawable = /\.(png|jpg)$/.test(url) ? url : /\.svg$/i.test(file.name) ? svgUrl(await file.text()) : null;
+    const drawable = RASTER.test(url) ? url : /\.svg$/i.test(file.name) ? svgUrl(await file.text()) : null;
     const image = drawable ? await FabricImage.fromURL(drawable).catch(() => null) : null, shown = image && image.width > 0 && image.height > 0 ? image : null;
-    await put(shown ?? (await FabricImage.fromURL(fileCard(file.name))), { kind: shown ? "image" : "file", url, name: file.name }, 0.8);
+    const lightBox = !!shown && drawable === url && (await readPicture(url, 400).then((p) => hasLightBox(p.pixels)).catch(() => false));
+    await put(shown ?? (await FabricImage.fromURL(fileCard(file.name))), { kind: shown ? "image" : "file", url, name: file.name, ...(lightBox ? { lightBox } : {}) }, 0.8);
   }, [put]);
 
   const active = () => canvas.current?.getActiveObject() as Art | undefined;
+  /** The picked picture with these changes, worked out from the original; none gives the original back. What is left keeps its place and size on the garment.
+   *  A change starts from the last one asked for, also while that one is still being made, so quick taps add up. */
+  const editPicture = useCallback((change: (was: Edit) => Edit, wait = 0): Promise<void> => {
+    const o = active() as (Art & FabricImage) | undefined, url = o?.art.url; if (!o || !url) return Promise.resolve();
+    const next = change(wanted.current?.of === o ? wanted.current.edit : o.art.edit ?? {}); wanted.current = { of: o, edit: next };
+    const run = ++runs.current, stale = () => runs.current !== run || !objects().includes(o), asked = !!(next.clear || next.trim || next.ink);
+    const work = async () => {
+      if (wait) await new Promise((r) => setTimeout(r, wait));
+      if (stale()) return;
+      setWorking(true); setRefused(null);
+      let src = url, crop: Box | undefined;
+      if (asked) {
+        if (source.current?.src !== url) source.current = await readPicture(url);
+        const m = await makePicture(source.current, next, stale); if (!m || stale()) return;
+        const why = !m.ok ? m.why : next.trim && !o.art.edit?.trim && m.full ? "full" : null;
+        if (!m.ok || why) { setRefused({ url, text: REFUSED[why ?? "unread"] }); return; }
+        crop = m.crop; src = URL.createObjectURL(m.blob); made.current.set(src, { blob: m.blob });
+      }
+      const image = await loadPicture(src); if (stale()) return;
+      const was = o.art.crop ?? { x: 0, y: 0, w: o.width, h: o.height }, size = { x: (o.scaleX * o.width) / was.w, y: (o.scaleY * o.height) / was.h }, a = (o.angle * Math.PI) / 180;
+      o.setElement(image);
+      const now = crop ?? { x: 0, y: 0, w: o.width, h: o.height };
+      const x = (now.x + now.w / 2 - was.x - was.w / 2) * size.x * (o.flipX ? -1 : 1), y = (now.y + now.h / 2 - was.y - was.h / 2) * size.y * (o.flipY ? -1 : 1);
+      o.set({ scaleX: (size.x * now.w) / o.width, scaleY: (size.y * now.h) / o.height, left: o.left + x * Math.cos(a) - y * Math.sin(a), top: o.top + x * Math.sin(a) + y * Math.cos(a) });
+      o.art = { ...o.art, edit: asked ? next : undefined, crop };
+      o.setCoords(); canvas.current?.requestRenderAll(); readPicked(); changed();
+      // a picture no step of undo needs any more frees its memory
+      for (const u of made.current.keys()) if (u !== src && !history.current.some((h) => h.includes(u))) { URL.revokeObjectURL(u); made.current.delete(u); }
+    };
+    return (busy.current = work().catch(() => setRefused({ url, text: REFUSED.unread })).finally(() => { if (runs.current === run) { wanted.current = null; setWorking(false); } }));
+  }, [changed, readPicked]);
   const update = useCallback(async (p: { text?: string; font?: string; colour?: string }) => {
     const o = active(); if (!o?.art) return;
     if (p.font) await document.fonts.load(`36px ${fontStack(p.font)}`).catch(() => []);
@@ -182,6 +222,7 @@ export function useDesigner(type: string, first: PrintLocation, ink: string) {
 
   /** What the order keeps: for every side with artwork its original files, a print picture of the text and clipart on it, and one preview of the garment with the art. */
   const save = useCallback(async (places: PrintLocation[], colour: string): Promise<CartSide[]> => {
+    await busy.current;
     const c = canvas.current; if (!c) throw new Error("The designer is still loading.");
     c.discardActiveObject(); setPicked(null);
     const picture = (show: (o: Art) => boolean, px: number, crop: PrintBox): HTMLCanvasElement => {
@@ -193,6 +234,11 @@ export function useDesigner(type: string, first: PrintLocation, ink: string) {
       const out = document.createElement("canvas"), g = (out.width = Math.round(crop.w * up), out.height = Math.round(crop.h * up), out.getContext("2d")!);
       g.translate(out.width / 2, out.height / 2); g.rotate(-a); g.drawImage(raw, -raw.width / 2, -raw.height / 2);   // a sleeve print is saved upright
       return out;
+    };
+    /** An edited picture is sent once, by the same way in as every file. */
+    const sent = (o: Art): Promise<string> => {
+      const m = made.current.get((o as unknown as FabricImage).getSrc()); if (!m) return Promise.reject(new Error("Your picture could not be saved. Press Use the original and try again."));
+      return (m.sent ??= send(m.blob, "picture.png", "render").catch((e: unknown) => { m.sent = undefined; throw e; }));
     };
     const renders = new Map<string, Promise<string>>();
     const preview = (p: PrintLocation) => {
@@ -209,13 +255,14 @@ export function useDesigner(type: string, first: PrintLocation, ink: string) {
     const out = places.map(async (location): Promise<CartSide> => {
       const mine = objects().filter((o) => o.art.place === location), drawn = mine.some((o) => o.art.kind === "text" || o.art.kind === "clip");
       const sheet = drawn ? picture((o) => o.art.place === location, PRINT_PX, boxOf(location)) : null;
-      const [render, print] = await Promise.all([preview(location), sheet ? toBlob(sheet).then((b) => send(b, "print.png", "design")) : null]);
-      return { location, files: [...new Set([...mine.flatMap((o) => (o.art.url ? [o.art.url] : [])), ...(print ? [print] : [])])], render };
+      const edited = mine.filter((o) => o.art.edit), asSent = (from: Art[]) => from.flatMap((o) => (o.art.url ? [o.art.url] : []));
+      const [render, print, ...pictures] = await Promise.all([preview(location), sheet ? toBlob(sheet).then((b) => send(b, "print.png", "design")) : null, ...edited.map(sent)]);
+      return { location, files: sideList([...asSent(mine.filter((o) => !o.art.edit)), ...(print ? [print] : [])], pictures as string[], asSent(edited)), render };
     });
     c.requestRenderAll();
     return Promise.all(out);
   }, [boxOf, type]);
 
-  return [holder, { ready, place, setPlace, art, picked, canUndo, addText, addClip, addUpload, update, remove, centre, layer, undo, save }] as const;
+  return [holder, { ready, place, setPlace, art, picked, canUndo, addText, addClip, addUpload, editPicture, working, refused, update, remove, centre, layer, undo, save }] as const;
 }
 export type Designer = ReturnType<typeof useDesigner>[1];

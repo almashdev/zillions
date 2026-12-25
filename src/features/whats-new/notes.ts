@@ -2,6 +2,13 @@ import type { ReleaseNote } from '@almash/kit/whatsnew';
 
 // What staff see once after a release (newest by date). Add a note when a release changes what staff do; the release name is unique.
 export const STAFF_NOTES: ReleaseNote[] = [
+  { release: 'p2026-12-25h', date: '2026-12-25', summary: 'Promos for holidays and events, and picture tools for customers.',
+    items: [
+      'Admin: plan a discount code ahead under Promos. It starts and ends by itself, and the page counts its orders.',
+      'While a promo runs, the site and the app show it, and checkout has a button for the code. Each person can use it once.',
+      'Customers can remove a background, trim a picture or make it one ink colour in the designer.',
+      'An order with a changed picture also holds the original. It says "Original before edits, do not print".'
+    ] },
   { release: 'p2026-12-25g', date: '2026-12-25', summary: 'New bundle prices, an extra for 2XL and larger, and e-Transfers with a To do.',
     items: [
       'The six bundles have new prices, still 27% to 42% under the calculator. Each card shows the saving.',

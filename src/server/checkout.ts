@@ -30,7 +30,7 @@ function readSides(v: unknown): SideFiles[] {
   const out = new Map<PrintLocation, SideFiles>();
   for (const x of v.slice(0, LOCATIONS.length) as Raw[]) {
     if (!x || !LOCATIONS.includes(x.location as PrintLocation)) continue;
-    const files = (Array.isArray(x.files) ? x.files : []).slice(0, 10).map(keyOf).filter((k): k is string => !!k), render = keyOf(x.render);
+    const files = (Array.isArray(x.files) ? x.files : []).slice(0, 30).map(keyOf).filter((k): k is string => !!k), render = keyOf(x.render);
     if (files.length || render) out.set(x.location as PrintLocation, { location: x.location as PrintLocation, files: [...new Set(files)], render });
   }
   return [...out.values()];

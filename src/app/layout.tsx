@@ -94,7 +94,7 @@ export default async function RootLayout({ children }: { children: React.ReactNo
           <script type="application/ld+json" nonce={nonce} dangerouslySetInnerHTML={{ __html: jsonLdScript(graph([organization(SITE, ORG), website(SITE)])) }} />
         )}
         {tenant.is_platform && <AppShellMount />}
-        <TenantProvider tenant={tenant} pricing={data?.settings.pricing ?? null}>
+        <TenantProvider tenant={tenant} pricing={data?.settings.pricing ?? null} promo={tenant.is_platform ? data?.promo ?? null : null}>
           <UnsentForms />
           <CurrencyProvider rate={currency ? (currency.rate ?? currency.fallback_rate) * (1 - currency.usd_markup_pct / 100) : null}>
             {children}

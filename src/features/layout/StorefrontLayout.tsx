@@ -2,6 +2,7 @@
 
 import { Header } from "./Header";
 import { Footer } from "./Footer";
+import { PromoStrip } from "./PromoStrip";
 import { Beacon } from "@/features/track/Beacon";
 import { GamePopup } from "@/features/games/GamePopup";
 import { usePathname } from "next/navigation";
@@ -17,6 +18,7 @@ export function StorefrontLayout({ children }: { children: React.ReactNode }) {
   return (
     <div className="min-h-screen flex flex-col">
       <Header />
+      <PromoStrip />
       <main className="flex-1">{children}</main>
       <Footer tenant={tenant} />
       <Beacon />

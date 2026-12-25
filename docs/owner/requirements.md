@@ -114,9 +114,9 @@ Each item: ID (REQ-###), Status, Proof, Test, Asked, Owner (his words, or record
 - Done when: each tool works in this build for a test person in every staff role it applies to.
 
 ### REQ-009 Growth: Growth operator role, backlinks, ChatGPT profile, social content calendar, holiday promos
-- Status: not started
-- Proof: none yet
-- Test: GAP
+- Status: in progress (waits on the social accounts, platform REQ-008)
+- Proof: the Growth role, the backlink tracker, the ChatGPT profile check and the content and promo calendar run in the Almash hub for every brand (platform REQ-047). Here: promo codes with dates, shown on the site and in the app and taken at checkout (db/migrations/0133_promos.sql, src/app/admin/promos/page.tsx, src/features/layout/PromoStrip.tsx)
+- Test: db/tests/99_promos.sql, tests/e2e/promos.spec.ts, tests/unit/promo.test.ts
 - Asked: Nov 18, Nov 20, Nov 29, Nov 30, Dec 2
 - Owner: "This will have to get done across all businesses." (backlinks, Nov 30) / Growth operator: "Roll it out to every Almash business" (Nov 30) / "an auto-generated CONTENT CALENDAR per business, approved by staff before anything goes live" (Nov 20)
 - Rule: Zillions gets a Growth operator portal (marketing, ads, SEO, backlinks, promos, campaigns, reviews), a repeatable backlink and listings tracker, a claimed ChatGPT business profile checked weekly, a monthly social content calendar per channel that staff approve before anything posts, and promos scheduled ahead of every holiday and event.
@@ -255,9 +255,9 @@ Each item: ID (REQ-###), Status, Proof, Test, Asked, Owner (his words, or record
 - Done when: an Almash admin sees every grouped business from one portal; PiggyBank is separate.
 
 ### REQ-022 Rewards, photo editor and other CarmaCars changes go to every site
-- Status: not started
-- Proof: not started
-- Test: to be added with the work
+- Status: done
+- Proof: Rewards with tiers and birthday and holiday discounts (src/app/account/(skeleton)/rewards, src/app/admin/rewards); picture tools in the designer: remove background, trim, one ink colour (src/features/editor/PictureTools.tsx, src/lib/artwork-pixels.ts)
+- Test: tests/e2e/rewards.spec.ts, tests/unit/artwork-pixels.test.ts, tests/e2e/artwork-tools.spec.ts
 - Asked: Nov 15 (recorded Dec 4 from the chat audit)
 - Owner: "make sure these changes go across all of the websites too and all of those sites are ready to deploy" / "And did you build this photo editing stuff for all of the websites as well?"
 - Rule: Rewards (tiers, birthday and holiday discounts) and the photo editor are ported to every site that sells to the public or shows products; every site stays deploy-ready.
@@ -505,7 +505,7 @@ REQ-028 addendum, Dec 5 15:49 and 15:49 Toronto. Owner: "How is it that few when
 - Done when: live, the Simulator pictures were looked at, and a phone with a store build showed the widget and the card.
 
 ### REQ-046 Bundle prices that hold, and an extra for 2XL and larger
-- Status: in progress
+- Status: done
 - Proof: db/migrations/0130_bundle_prices.sql, src/lib/sizes.ts, src/lib/pricing/line.ts, src/server/leads.ts, docs/changes/2026-12-25-0130_bundle_prices.md
 - Test: tests/unit/big-sizes.test.ts, tests/e2e/big-sizes.spec.ts, db/tests/99_bundle_prices.sql
 - Asked: Dec 25 2026, after four questions of this thread. The figures were picked by the project's coordinator, not by the owner.

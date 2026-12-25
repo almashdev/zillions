@@ -8,6 +8,8 @@ import { useCartItems, useCartReady } from "@/lib/cart/cartStore";
 import { EMPTY, filled, keepDraft, openDraft, type Known } from "@/lib/cart/checkout-draft";
 import { ORDERED_KEY } from "@/lib/cart/ordered";
 import { sizeText } from "@/lib/sizes";
+import { usePromo } from "@/features/providers/TenantProvider";
+import { promoWords } from "@/lib/promo";
 import { Problems, type LeadResult } from "@/features/forms/lead";
 import { botToken } from "@/features/forms/bot-check";
 
@@ -20,7 +22,7 @@ const DRAFT_KEY = "zillions-checkout";
  *  priced again by the pricing engine, shipping and tax are added for the chosen province. What is typed is kept in the
  *  browser, so a refusal or a reload loses nothing. */
 export function CheckoutForm({ provinces, eTransfer, known = null }: { known?: Known | null; provinces: Array<{ code: string; name: string }>; eTransfer: boolean }) {
-  const items = useCartItems(), cartReady = useCartReady();
+  const items = useCartItems(), cartReady = useCartReady(), promo = usePromo();
   const [f, setF] = useState(() => filled(known));
   const [totals, setTotals] = useState<Totals | null>(null);
   const [promoNote, setPromoNote] = useState<string | null>(null);
@@ -110,6 +112,7 @@ export function CheckoutForm({ provinces, eTransfer, known = null }: { known?: K
           {items.map((it) => <li key={it.id} className="py-2 flex justify-between gap-3"><span className="min-w-0"><span className="block">{it.quantity} x {it.productName}</span><span className="block text-brand-black/70">{[it.color, sizeText(it.sizeBreakdown)].filter(Boolean).join(", ")}</span></span></li>)}
         </ul>
         <label className="block"><span className="block label-red mb-1.5">Discount code</span><input className={field} name="promo" value={f.promoCode} onChange={set("promoCode")} maxLength={20} autoCapitalize="characters" /></label>
+        {promo && !f.promoCode.trim() && <p className="font-body text-sm" data-testid="promo">{promoWords(promo)}<br /><button type="button" data-bm="sm" className="underline min-h-11" onClick={() => setF({ ...f, promoCode: promo.code })}>Use {promo.code}</button></p>}
         {promoNote && <p className="font-body text-sm" role="status">{promoNote}</p>}
         <dl className="font-body text-sm flex flex-col gap-1.5 border-t border-brand-grey-dark pt-3" aria-live="polite">
           <div className="flex justify-between"><dt>Subtotal</dt><dd>{totals ? cad(totals.subtotal_cents) : "..."}</dd></div>

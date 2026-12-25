@@ -15,7 +15,16 @@ sort: 10
 5. Press **Continue to payment**, fill in your contact details and where to ship, and pay on the secure page. We never see your card number.
 6. Your order page and the receipt in your email show what happens next.
 
-> Tip: A **Discount code** goes in at checkout before you press **Continue to payment**.
+> Tip: A **Discount code** goes in at checkout before you press **Continue to payment**. While a promo runs, checkout shows a button that fills in its code.
+
+A logo on a white box prints with the box. Tap your picture in the designer to open **Picture tools**:
+
+- **Remove background** takes away an even background. Move **How much** until it looks right, and tick **Also inside the letters** for the holes in letters like O.
+- **Trim** cuts away the empty margin around the picture.
+- **One colour** turns the picture into one ink colour. Pick it beside the words Ink colour.
+- **Undo** takes back the last step, and **Use the original** gives you the picture as you sent it.
+
+We keep your original file with the order. If the background is busy, send the picture as it is and we clean it for the proof.
 
 In a hurry? Choose **Rush** as the production speed. The Rush Orders page shows the days, what it adds to the price and an example for each product.
 
