@@ -2,6 +2,11 @@ import type { ReleaseNote } from '@almash/kit/whatsnew';
 
 // What staff see once after a release (newest by date). Add a note when a release changes what staff do; the release name is unique.
 export const STAFF_NOTES: ReleaseNote[] = [
+  { release: 'p2026-12-25n', date: '2026-12-25', summary: 'Customers see what is still to pay, and a phone alert that cannot go out tells an Admin.',
+    items: [
+      'A signed-in customer sees "Still to pay" at the top of Your orders, with a Pay button for each order. It is on the site and in the app.',
+      'Admins: when Apple or Google refuses our phone alerts, you get one alert and one To do that says which key to check.'
+    ] },
   { release: 'p2026-12-25m', date: '2026-12-25', summary: 'A quicker visitor map, also in the app, and bug reports with pictures from your phone.',
     items: [
       'Visitors: a new person is on the map within a few seconds.',
