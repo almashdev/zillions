@@ -45,6 +45,24 @@ select app.push_result(jsonb_build_object('results', (select jsonb_agg(jsonb_bui
 select test.ok('sent alerts are marked and the phone remembers', (select count(*) from zil.push_outbox where status = 'sent') >= 2 and (select last_sent_at is not null from zil.push_device where customer_id = :'seller'));
 select test.eq('a phone whose app was removed is forgotten', (select count(*) from zil.push_device where customer_id = :'other'), 0::bigint);
 select test.eq('another person cannot remove a phone that is not theirs', (app.push_unregister(jsonb_build_object('customer_id', :'seller', 'token', 'tok-staff-ios-aaaaaaaaaaaaa')) ->> 'n')::integer, 0);
+-- the same phone, another person: what waited for the first person is never sent to the second
+select app.push_test(jsonb_build_object('customer_id', :'seller'));
+select app.push_register(jsonb_build_object('customer_id', :'seller', 'platform', 'ios', 'token', 'tok-seller-ios-aaaaaaaaaaaa'));
+select test.ok('the same person opening the app again keeps the waiting alerts', exists (select 1 from zil.push_outbox o join zil.push_device d on d.id = o.device_id where d.token = 'tok-seller-ios-aaaaaaaaaaaa' and o.status = 'queued'));
+select app.push_register(jsonb_build_object('customer_id', :'other', 'platform', 'ios', 'token', 'tok-seller-ios-aaaaaaaaaaaa'));
+select test.eq('another person signing in on the phone gets none of the alerts that waited', (select count(*) from zil.push_outbox o join zil.push_device d on d.id = o.device_id where d.token = 'tok-seller-ios-aaaaaaaaaaaa' and o.status = 'queued'), 0::bigint);
+select app.push_test(jsonb_build_object('customer_id', :'other'));
+select app.push_register(jsonb_build_object('staff_id', :'sales', 'platform', 'ios', 'token', 'tok-seller-ios-aaaaaaaaaaaa'));
+select test.eq('nor does a staff person who signs in after a customer', (select count(*) from zil.push_outbox o join zil.push_device d on d.id = o.device_id where d.token = 'tok-seller-ios-aaaaaaaaaaaa' and o.status = 'queued'), 0::bigint);
+-- cleaning goes by the time an alert was due
+select app.push_test(jsonb_build_object('staff_id', :'sales'));
+update zil.push_outbox set created_at = now() - interval '20 days', send_after = now() + interval '1 hour' where id = (select max(id) from zil.push_outbox);
+select app.push_result('{"results": []}');
+select test.ok('an old alert that is due later is kept', exists (select 1 from zil.push_outbox where created_at < now() - interval '19 days'));
+update zil.push_outbox set send_after = now() - interval '15 days' where created_at < now() - interval '19 days';
+select app.push_result('{"results": []}');
+select test.ok('an alert that was due two weeks ago is cleaned', not exists (select 1 from zil.push_outbox where created_at < now() - interval '19 days'));
+select app.push_register(jsonb_build_object('customer_id', :'seller', 'platform', 'ios', 'token', 'tok-seller-ios-aaaaaaaaaaaa'));
 select test.eq('turning alerts off removes the phone', (app.push_unregister(jsonb_build_object('customer_id', :'seller', 'token', 'tok-seller-ios-aaaaaaaaaaaa')) ->> 'n')::integer, 1);
 select test.ok('the server role cannot read phone tokens directly', not has_table_privilege('service_role', 'zil.push_device', 'select'));
 

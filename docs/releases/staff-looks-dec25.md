@@ -1,7 +1,8 @@
 # The staff and print shop portals, page by page
 
-Built 2026-12-25. Schema marker `0121` (the print shop guide only). Change record: `docs/changes/2026-12-25-0121_learn_content.md`.
+Built 2026-12-25. Schema marker `0122`. Change records: `docs/changes/2026-12-25-0121_learn_content.md`, `docs/changes/2026-12-25-0122_push_new_owner.md`.
 
+- Phone alerts: when another person signs in on a phone, alerts that still waited for the person before are deleted. Before, they went to the new person.
 - Every staff and admin page was looked at on a phone (375) and a desktop (1440), 51 pages.
 - Page titles, card titles and tile figures use the Zillions display font again. The shared style had put them back to the text font.
 - Two tiles share the row on a phone, so "None yet" on Reviews stays in one piece.
