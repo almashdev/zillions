@@ -4,7 +4,7 @@ export type Fabric = "cotton" | "blend" | "poly";
 export type Tier = "value" | "mid" | "premium";
 export interface Brand { slug: string; name: string; products: string[]; fabrics: Fabric[]; tier: Tier; note: string; generic: boolean }
 
-const P: Record<string, string> = { t: "t-shirts", h: "hoodies", c: "crewnecks", l: "long-sleeve-shirts", p: "polos", j: "jackets", s: "snapback-hats", d: "dad-hats", b: "tote-bags" };
+const P: Record<string, string> = { t: "t-shirts", h: "hoodies", c: "crewnecks", l: "long-sleeve-shirts", p: "polos", j: "jackets", s: "snapback-hats", f: "fitted-hats", d: "dad-hats", b: "tote-bags" };
 const F: Record<string, Fabric> = { c: "cotton", b: "blend", p: "poly" };
 const T: Record<string, Tier> = { v: "value", m: "mid", p: "premium" };
 const slugify = (n: string) => n.toLowerCase().replace(/&/g, "and").replace(/\+/g, "-plus-").replace(/[^a-z0-9]+/g, "-").replace(/^-|-$/g, "");
@@ -48,7 +48,7 @@ Delta Apparel|thc|cb|v|makes cotton and cotton-blend tees and fleece for teams a
 Dickies|tpj|b|m|makes durable workwear: work shirts, polos and jackets
 District|thclp|cb|m|makes fashion-forward tees, fleece and soft blends
 Eddie Bauer|jph|pb|p|makes outdoor-inspired jackets, fleece and polos
-Flexfit|sd|b|m|makes stretch-fit caps
+Flexfit|sfd|b|m|makes stretch-fit caps
 Fruit of the Loom|thclp|cb|v|makes affordable cotton and cotton-blend tees and fleece
 Gildan|thclp|cb|v|is a Montreal company and one of the largest makers of blank tees and fleece
 Hanes|thclp|cb|v|makes affordable cotton and blend tees, fleece and polos
@@ -60,7 +60,7 @@ LAT Apparel|thcl|cb|m|makes fitted tees and fleece for fashion and retail brands
 Liberty Bags|b|c|v|makes canvas and cotton tote bags
 Mega Cap|sd|b|v|makes blank caps in many styles
 Mercer+Mettle|pjhlc|pb|p|makes polished corporate polos, jackets and knits
-New Era|sd|bc|m|makes fitted and snapback caps
+New Era|sfd|bc|m|makes fitted and snapback caps
 Next Level Apparel|thcl|cb|m|makes fitted, soft tees and fleece in cotton and blends
 Nike|thpjsd|pbc|p|makes performance polos, tees, jackets and caps
 OGIO|bjp|p|p|makes bags and performance apparel

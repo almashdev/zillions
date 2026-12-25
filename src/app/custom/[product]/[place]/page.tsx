@@ -2,6 +2,7 @@ import type { Metadata } from "next";
 import { notFound } from "next/navigation";
 import { faq as faqLd } from "@almash/kit/seo";
 import { StorefrontLayout } from "@/features/layout/StorefrontLayout";
+import { OfferBand } from "@/features/seo/OfferBand";
 import { JsonLd, Crumbs } from "@/features/seo/JsonLd";
 import "@/features/seo/viz";
 import { MethodChart } from "@/features/tools/MethodChart";
@@ -73,6 +74,7 @@ export default async function CustomPlace({ params }: Props) {
           <ul className="mt-4 grid grid-cols-1 sm:grid-cols-2 gap-4">{p.methods.map((m) => <li key={m}><a href={`/cost/${costSlug(p)}/${METHOD_SLUG[m]}/50`} className="block h-full border border-brand-grey-dark p-4 hover:border-brand-red"><span className="block font-subheading text-xl font-semibold">{METHOD_LABEL[m]!.replace(/^./, (c) => c.toUpperCase())}</span><span className="block font-body text-sm text-brand-black/80 mt-1">{METHOD_NOTES[m].best} {METHOD_NOTES[m].setup}</span><span className="block font-body text-sm underline underline-offset-2 mt-2">Price guide for {p.plural}</span></a></li>)}</ul></section>
         <p className="my-8"><a data-bm="primary" href={`/catalog?type=${p.type}`} className="inline-flex h-12 items-center px-6 bg-brand-red text-white font-subheading font-semibold uppercase tracking-widest text-sm hover:bg-brand-red-dark">Design your {p.plural}</a></p>
         <VizFaq items={faqs} />
+        <OfferBand />
       </div>
     </StorefrontLayout>
   );

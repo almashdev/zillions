@@ -10,7 +10,7 @@ const ctx = { origin: "https://zillions.example.test" };
 const text = (code: string) => JSON.stringify(TEMPLATES[code]!.build(vars, ctx));
 const body = /\$t\$([\s\S]*?)\$t\$/.exec(readFileSync(new URL("../../db/migrations/0021_proofs.sql", import.meta.url), "utf8"))![1]!;
 // the keys app.proof_fields returns
-const fields = { order_number: "Z-10001", proof_version: "2", customer_name: "Pam Example", proof_sha256: "c".repeat(64), items: "24 x Essential T-Shirt (Navy), screen print" };
+const fields = { order_number: "Z-10001", proof_version: "2", customer_name: "Pam Example", proof_sha256: "c".repeat(64), items: "24 x Essential T-Shirt (Navy), screen printing" };
 
 describe("artwork approval", () => {
   test("every field of the published text is one the database fills", () => {

@@ -2,6 +2,7 @@ import type { Metadata } from "next";
 import { notFound } from "next/navigation";
 import { faq as faqLd } from "@almash/kit/seo";
 import { StorefrontLayout } from "@/features/layout/StorefrontLayout";
+import { OfferBand } from "@/features/seo/OfferBand";
 import { JsonLd, Crumbs } from "@/features/seo/JsonLd";
 import { Art } from "@/features/seo/Art";
 import { PriceCalc } from "@/features/tools/PriceCalc";
@@ -87,6 +88,7 @@ export default async function CostPage({ params }: Props) {
           linkSection("ways", `Other ways to decorate ${p.plural}`, [...p.methods.filter((m) => m !== method).map((m) => ({ href: `/cost/${costSlug(p)}/${METHOD_SLUG[m]}/${qty}`, label: `${qty} ${p.plural} with ${METHOD_LABEL[m]}` })),
             { href: `/custom/${p.slug}`, label: `Custom ${p.plural}: overview` }, { href: `/services/${METHOD_SLUG[method]}`, label: `About ${label}` }])
         ]} /></div>
+        <OfferBand />
       </article>
     </StorefrontLayout>
   );

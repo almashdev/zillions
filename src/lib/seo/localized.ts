@@ -58,7 +58,7 @@ export function ucPage(u: UseCase): SeoPage {
       { h: "Where to put the design", p: [`The usual places are ${list(u.placements.map((s) => LOCATIONS.find((l) => l.slug === s)!.name.toLowerCase()))}.`] }
     ],
     faqs: [{ question: `How many pieces should ${u.audience} order?`, answer: `Most orders are ${u.qty}. ${u.tips[0]}` }, { question: `Which decoration is best for ${u.audience}?`, answer: `${cap(methodBySlug(u.methods[0]!)!.short)} is the usual choice. ${methodBySlug(u.methods[0]!)!.best[0]}.` }],
-    links: [{ title: `What ${u.audience} order`, links: ps.map((p) => ({ href: `${path}/${p.slug}`, label: `${cap(p.plural)} for ${u.audience}` })) }, { title: "Other use cases", links: USE_CASES.filter((o) => o.slug !== u.slug).map((o) => ({ href: `/for/${o.slug}`, label: o.name })) }],
+    links: [{ title: `What ${u.audience} order`, links: ps.map((p) => ({ href: `${path}/${p.slug}`, label: `${cap(p.plural)} for ${u.audience}` })) }, ...(u.slug === "corporate-merch" ? [{ title: "Ready to order", links: [{ href: "/bundles", label: "Corporate Gift Set and other bundles" }] }] : []), { title: "Other use cases", links: USE_CASES.filter((o) => o.slug !== u.slug).map((o) => ({ href: `/for/${o.slug}`, label: o.name })) }],
     cta: { label: "Get a quote", href: `/quote?product=${ps[0]!.type}` }, calc: first ? { type: first.p.type, method: first.via } : undefined, art: { product: ps[0]!.type, placement: u.placements[0], method: first?.via }, facts: 12, price: first?.x.total ?? 0
   };
 }
@@ -98,7 +98,7 @@ const hubPrice = () => { const [t, h] = [fromPrice(PRODUCT_TYPES[0]!, 50), fromP
 export function placePage(p: Place): SeoPage {
   const idx = placeIndex(); const label = placeLabel(p); const sw = shipWords(p, label); const near = idx.nearby(p, 12); const kids = idx.children(p, 24); const around = idx.around(p, 12).filter((a) => a.km <= 40);
   const ships = shipsTo(p); const path = `/in/${p.slug}`;
-  const topBases = ["/brands/gildan/hoodies", "/brands/gildan/t-shirts", "/decoration/screen-printing", "/decoration/embroidery", "/decoration/dtf", "/decoration/dtg", "/placement/left-chest", "/placement/back", "/for/team-uniforms", "/for/corporate-merch", "/for/events", "/for/school-spirit"];
+  const topBases = ["/brands/gildan/hoodies", "/brands/gildan/t-shirts", "/decoration/screen-printing", "/decoration/embroidery", "/decoration/dtf", "/decoration/dtg", "/placement/left-chest", "/placement/back", "/for/team-uniforms", "/for/corporate-merch", "/for/events", "/for/school-spirit", "/decoration/embroidery/polos", "/decoration/embroidery/snapback-hats", "/decoration/embroidery/fitted-hats", "/decoration/embroidery/jackets", "/decoration/screen-printing/crewnecks", "/decoration/screen-printing/long-sleeve-shirts", "/decoration/screen-printing/tote-bags"];
   const trail: SeoPage["trail"] = [["Home", "/"], ["Places", "/in"], ...((p.kind === "city" || p.kind === "neighbourhood") && p.parent ? [[placeBySlug(p.parent)?.name ?? p.regionName, `/in/${p.parent}`] as [string, string]] : []), [p.name]];
   return {
     path, title: titleIn("Custom Apparel and Merch", p.name, p.regionCode || undefined), h1: `Custom apparel and merch in ${label}`, trail,

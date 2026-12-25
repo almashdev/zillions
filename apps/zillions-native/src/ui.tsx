@@ -56,12 +56,13 @@ const GROW = 1.6;
 
 /** A page of the app: it scrolls, keeps the field in use above the keyboard and, with `onRefresh`, refreshes on a pull.
  *  `wide` is for a page whose parts stand side by side where there is room (Pair, Cols). */
-export function Screen({ children, wide = false, onRefresh, list, onY }: { children: ReactNode; wide?: boolean; onRefresh?: () => Promise<unknown> | void; list?: Ref<ComponentRef<typeof ScrollView>>; onY?: (y: number) => void }) {
+export function Screen({ children, wide = false, bleed = false, onRefresh, list, onY }: { children: ReactNode; wide?: boolean; /** the page reaches under the strips the phone keeps free at its sides; what it holds stays clear of them */ bleed?: boolean; onRefresh?: () => Promise<unknown> | void; list?: Ref<ComponentRef<typeof ScrollView>>; onY?: (y: number) => void }) {
   const { c } = useTheme(); const f = useFrame();
   const [busy, setBusy] = useState(false);
+  const left = bleed ? f.left : 0, right = bleed ? f.right : 0;
   const Scroll = onY ? ScrollView : StayScroll;   // a page that asks for its place keeps it itself (Product)
   return (
-    <Scroll ref={list} onScroll={onY ? (e) => onY(e.nativeEvent.contentOffset.y) : undefined} scrollEventThrottle={32} style={{ flex: 1, backgroundColor: c.bg }} contentContainerStyle={{ padding: space.l, paddingBottom: space.xxl, gap: space.m, width: '100%', maxWidth: wide ? f.wide : f.max, alignSelf: 'center' }} keyboardShouldPersistTaps="handled" keyboardDismissMode="on-drag" automaticallyAdjustKeyboardInsets
+    <Scroll ref={list} onScroll={onY ? (e) => onY(e.nativeEvent.contentOffset.y) : undefined} scrollEventThrottle={32} style={{ flex: 1, backgroundColor: c.bg, marginLeft: -left, marginRight: -right }} contentContainerStyle={{ padding: space.l, paddingLeft: left + space.l, paddingRight: right + space.l, paddingBottom: space.xxl, gap: space.m, width: '100%', maxWidth: (wide ? f.wide : f.max) + left + right, alignSelf: 'center' }} keyboardShouldPersistTaps="handled" keyboardDismissMode="on-drag" automaticallyAdjustKeyboardInsets
       refreshControl={onRefresh ? <RefreshControl refreshing={busy} tintColor={c.accent} colors={[brand.red]} onRefresh={async () => { setBusy(true); try { await onRefresh(); } finally { setBusy(false); } }} /> : undefined}>{children}</Scroll>
   );
 }

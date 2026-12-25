@@ -1,14 +1,17 @@
-import { useEffect, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { toLines } from '../cart';
+import { onAuth } from '../auth-state';
 import { cad, cart, shop, useCartItems, useLoad } from '../shop-session';
 import type { Buyer, Totals } from '../shop-api';
-import { useGo } from '../nav';
+import { useGo, useSignedIn } from '../nav';
+import { portal } from '../portal-session';
 import { Choices, Line, useSend } from '../shop-ui';
 import { Button, Card, Empty, Field, H1, Kicker, H2, Note, P, Screen, Skeleton, Pair } from '../ui';
 import { APPLE_RELAY_NOTE, isAppleRelay } from '@almash/kit/forms/apple-relay';
 
 const EMPTY: Buyer = { name: '', email: '', phone: '', notes: '', promoCode: '', address: { line1: '', line2: '', city: '', province: 'ON', postal_code: '' } };
 let draft: Buyer = EMPTY;   // what was typed is kept while the app is open, so a refusal or a trip back loses nothing
+onAuth((signedIn) => { if (!signedIn) draft = EMPTY; });   // never shown to the next person on this phone
 
 // The site's /checkout: contact and shipping details, a discount code, the totals from the server (the lines are priced
 // again, shipping and tax added for the province), then on to payment on the order page, in the provider's own card sheet.
@@ -19,6 +22,21 @@ export function Checkout() {
   const info = useLoad(() => shop.checkoutInfo(), []);
   const send = useSend(); const off = info.data?.provider === 'off';
   useEffect(() => { draft = b; }, [b]);
+  const signedIn = useSignedIn();
+  const was = useRef(signedIn);
+  useEffect(() => {   // a signed-in customer finds the form filled in: the profile, and where the last paid order went. What was typed stays.
+    if (was.current && !signedIn) setB(EMPTY);
+    was.current = signedIn;
+    if (!signedIn) return;
+    let live = true;
+    void portal.profile().then((r) => {
+      if (!live || !r.ok) return;
+      const p = r.data, a = p.address;
+      setB((x) => ({ ...x, name: x.name || (p.name ?? ''), email: x.email || p.email, phone: x.phone || (p.phone ?? ''),
+        address: a?.line1 && !(x.address.line1 || x.address.city || x.address.postal_code) ? { line1: a.line1, line2: a.line2 ?? '', city: a.city ?? '', province: a.province ?? 'ON', postal_code: a.postal_code ?? '' } : x.address }));
+    });
+    return () => { live = false; };
+  }, [signedIn]);
   const codeEmail = b.promoCode.trim() ? b.email.trim() : ''; // a rewards or friend code is checked with its email
   const lines = JSON.stringify(toLines(items));
   useEffect(() => {

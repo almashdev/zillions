@@ -3,13 +3,13 @@
 export interface UseCase {
   slug: string; name: string; audience: string; qty: string; products: string[]; methods: string[]; placements: string[]; tips: string[]; plan: string;
 }
-const T = ["t-shirts", "hoodies", "crewnecks", "long-sleeve-shirts", "polos", "jackets", "snapback-hats", "dad-hats", "tote-bags"];
+const T = ["t-shirts", "hoodies", "crewnecks", "long-sleeve-shirts", "polos", "jackets", "snapback-hats", "fitted-hats", "dad-hats", "tote-bags"];
 const pick = (...s: string[]) => s;
 export const USE_CASES: UseCase[] = [
   { slug: "team-uniforms", name: "Team uniforms", audience: "sports teams", qty: "12 to 50 pieces", products: pick("t-shirts", "hoodies", "long-sleeve-shirts", "polos", "jackets", "snapback-hats"), methods: pick("screen-printing", "dtf", "vinyl", "embroidery"), placements: pick("center-chest", "back", "left-chest", "sleeve"),
     tips: ["Order two or three spares in common sizes, because rosters change.", "Names and numbers on the back are easiest in vinyl or DTF.", "Pick one ink colour per garment colour so every player matches."], plan: "A team order usually combines a front logo with a name and number on the back, one piece per player." },
-  { slug: "corporate-merch", name: "Corporate merch", audience: "companies", qty: "25 to 250 pieces", products: pick("polos", "t-shirts", "hoodies", "jackets", "dad-hats", "tote-bags"), methods: pick("embroidery", "screen-printing", "dtf"), placements: pick("left-chest", "center-chest", "upper-back"),
-    tips: ["Embroider polos and jackets for a premium look.", "Keep one logo file in vector form for every order.", "Order spares in common sizes so new hires are covered."], plan: "Corporate orders favour a small left chest logo, consistent colours and a repeat order of the same files." },
+  { slug: "corporate-merch", name: "Corporate swag and gifts", audience: "companies", qty: "25 to 250 pieces", products: pick("polos", "t-shirts", "hoodies", "jackets", "dad-hats", "tote-bags"), methods: pick("embroidery", "screen-printing", "dtf"), placements: pick("left-chest", "center-chest", "upper-back"),
+    tips: ["Embroider polos and jackets for a premium look.", "Keep one logo file in vector form for every order.", "Order spares in common sizes so new hires are covered.", "For client gifts, one embroidered polo or hat a person keeps the size list short."], plan: "Company swag, staff wear and client gifts favour a small left chest logo, consistent colours and a repeat order of the same files." },
   { slug: "events", name: "Events", audience: "event organizers", qty: "50 to 500 pieces", products: pick("t-shirts", "hoodies", "tote-bags", "snapback-hats", "long-sleeve-shirts"), methods: pick("screen-printing", "dtf", "dtg"), placements: pick("center-chest", "full-front", "back"),
     tips: ["Add the date on the back so the shirt works as a keepsake.", "Order for 10 percent more than your headcount.", "Choose rush production if the event is under three weeks away."], plan: "Event shirts need a fixed date, a firm headcount and a size split." },
   { slug: "school-spirit", name: "School spirit", audience: "schools and student councils", qty: "50 to 300 pieces", products: pick("t-shirts", "hoodies", "crewnecks", "snapback-hats", "tote-bags"), methods: pick("screen-printing", "embroidery", "dtf"), placements: pick("full-front", "left-chest", "back", "sleeve"),

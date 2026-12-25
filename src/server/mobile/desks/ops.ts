@@ -1,7 +1,7 @@
 import 'server-only';
 import { lineFiles } from '@/lib/editor/sides';
 import { CLAIM_FAULT, CLAIM_KIND, CLAIM_STATUS } from '@/features/shop/claims';
-import { JOB_ISSUE, JOB_STATUS, PAYOUT_STATUS, PO_STATUS } from '@/features/shop/labels';
+import { JOB_ISSUE, JOB_STATUS, METHOD, PAYOUT_STATUS, PO_STATUS } from '@/features/shop/labels';
 import { STATUS_LABEL } from '@/features/orders/OrderSummary';
 import { extraWords, PAY_WORDS } from '@/features/orders/payment-words';
 import type { Qc } from '@/server/fulfilment';
@@ -41,7 +41,7 @@ export const order: Builder = async ({ staff, path, segs }) => {
     text(`${o.customer_name}, ${o.customer_email}${o.customer_phone ? `, ${phoneWords(o.customer_phone)}` : ''}. Placed ${whenEnd(o.created_at)}`),
     ...dataCheckCard(o.data_checks, { order: o.id, customer: o.customer_id }, { subject: 'order', id: o.id }),
     { t: 'card', title: 'Items and artwork', blocks: [
-      { t: 'table', head: ['Item', 'Detail', 'Pieces', 'Total'], rows: o.items.map((i) => [i.product_name, `${i.color}, ${i.print_method.replace('_', ' ')}, ${i.locations.map((l) => l.replace('_', ' ')).join(', ')}. ${Object.entries(i.sizes).map(([s, n]) => `${s} x ${n}`).join(', ')}`, String(i.quantity), cad(i.line_total_cents)]) },
+      { t: 'table', head: ['Item', 'Detail', 'Pieces', 'Total'], rows: o.items.map((i) => [i.product_name, `${i.color}, ${METHOD[i.print_method] ?? i.print_method}, ${i.locations.map((l) => l.replace('_', ' ')).join(', ')}. ${Object.entries(i.sizes).map(([s, n]) => `${s} x ${n}`).join(', ')}`, String(i.quantity), cad(i.line_total_cents)]) },
       { t: 'kv', rows: [['Subtotal', cad(o.subtotal_cents)], ...(o.discount_cents > 0 ? [[`Discount${o.promo_code ? ` (${o.promo_code})` : ''}`, `-${cad(o.discount_cents)}`] as [string, string]] : []), ['Shipping', o.shipping_cents === 0 ? 'Free' : cad(o.shipping_cents)], ['Tax', cad(o.tax_cents)], ['Total (CAD)', cad(o.total_cents)], ...(o.refunded_cents > 0 ? [['Refunded', cad(o.refunded_cents)] as [string, string]] : [])] },
       ...(o.status !== 'new' ? [{ t: 'links' as const, items: [{ label: "Download the customer's invoice (PDF)", file: 'order_invoice', query: { id: o.id } }] }] : []),
       ...(o.notes ? [text(`Customer note: ${o.notes}`)] : []),

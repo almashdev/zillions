@@ -6,6 +6,7 @@ import { useState, useCallback, useEffect } from "react";
 import { useSearchParams } from "next/navigation";
 import { StorefrontLayout } from "@/features/layout/StorefrontLayout";
 import { useCurrency } from "@/lib/currency/context";
+import { METHOD } from "@/features/shop/labels";
 import type { PrintMethod, PrintLocation, SpeedTier } from "@/types/database";
 import type { PrintSize } from "@/lib/pricing/types";
 import { pill } from "@almash/kit/ui/pill";
@@ -137,7 +138,7 @@ function ItemForm({
       {/* Method-specific */}
       {item.method === "screen_print" && (
         <div>
-          <label className="block label-red mb-1">Ink Colors: {item.colorCount}</label>
+          <label className="block label-red mb-1">Ink colours: {item.colorCount}</label>
           <div className="flex gap-1.5">
             {[1, 2, 3, 4, 5, 6].map((n) => (
               <button key={n} type="button" onClick={() => set({ colorCount: n })}
@@ -163,7 +164,7 @@ function ItemForm({
             </div>
           </div>
           <div>
-            <label className="block label-red mb-1">Thread Colors: {item.threadColors}</label>
+            <label className="block label-red mb-1">Thread colours: {item.threadColors}</label>
             <div className="flex gap-1.5">
               {[1, 2, 3, 4, 5, 6, 7, 8].map((n) => (
                 <button key={n} type="button" onClick={() => set({ threadColors: n })}
@@ -172,7 +173,7 @@ function ItemForm({
                 </button>
               ))}
             </div>
-            <p className="font-body text-xs text-brand-black/60 mt-1">Number of thread colors in your design</p>
+            <p className="font-body text-xs text-brand-black/60 mt-1">Number of thread colours in your design</p>
           </div>
         </>
       )}
@@ -195,7 +196,7 @@ function ItemForm({
         <label htmlFor={`q${index}-notes-for-this-item`} className="block label-red mb-1">Notes for this item (optional)</label>
         <textarea id={`q${index}-notes-for-this-item`} rows={2}
           className="w-full px-3 py-2 border border-brand-grey-dark font-body text-sm focus:outline-none focus:border-brand-black resize-none"
-          placeholder="Colors, artwork details, special requirements..."
+          placeholder="Colours, artwork details, special requirements..."
           value={item.notes} onChange={(e) => set({ notes: e.target.value })} />
       </div>
 
@@ -262,13 +263,13 @@ export default function QuotePage() {
     setSubmitting(true);
     try {
       const itemSummaries = items.map((it, i) => {
-        const methodLabel = it.method.replace("_", " ");
+        const methodLabel = METHOD[it.method] ?? it.method;
         const locs = it.locations.join(", ");
         const productDesc = it.productStyle ? `${it.productType} (${it.productStyle})` : it.productType;
         const methodDetail = it.method === "screen_print"
-          ? `${methodLabel}, ${it.colorCount} color(s)`
+          ? `${methodLabel}, ${it.colorCount} ink ${it.colorCount === 1 ? "colour" : "colours"}`
           : it.method === "embroidery"
-          ? `${methodLabel}, ${(it.stitchCount / 1000).toFixed(0)}k stitches, ${it.threadColors} thread color(s)`
+          ? `${methodLabel}, ${(it.stitchCount / 1000).toFixed(0)}k stitches, ${it.threadColors} thread ${it.threadColors === 1 ? "colour" : "colours"}`
           : methodLabel;
         return `Item ${i + 1}: ${it.quantity}x ${productDesc} / ${methodDetail} / locations: ${locs} / ${it.speedTier} speed${it.notes ? ` / notes: ${it.notes}` : ""}`;
       });

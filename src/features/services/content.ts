@@ -14,7 +14,7 @@ export const SERVICES: Record<string, ServiceCopy> = {
     best: ["Hats, polos and jackets", "Company logos and uniforms", "Small marks on the left chest", "Heavier garments that hold dense stitching"],
     avoid: ["Photos, gradients and very fine lines", "Lettering under a quarter inch tall", "Thin or very stretchy fabric, which can pucker"],
     steps: [["Artwork becomes a stitch file", "This is digitizing. You pay for it once per design."], ["You approve the proof", "You see the size, the thread colours and the place on the garment."], ["The machine stitches", "Every piece is held flat in a hoop and stitched from the same file."], ["Backing is trimmed", "Loose threads and backing are cleaned up before packing."]],
-    products: ["snapback-hats", "dad-hats", "polos", "jackets", "hoodies", "tote-bags"], placements: ["left-chest", "hat-front", "hat-side", "hat-back", "sleeve"],
+    products: ["snapback-hats", "fitted-hats", "dad-hats", "polos", "jackets", "hoodies", "tote-bags"], placements: ["left-chest", "hat-front", "hat-side", "hat-back", "sleeve"],
     faqs: [{ question: "What is a digitizing fee?", answer: "Digitizing turns your artwork into the file that drives the stitching machine. It is charged once for each design and place, not for each piece." }, { question: "How many stitches is my logo?", answer: "A small logo is priced at about 5,000 stitches and a medium one at about 8,000. Solid, filled shapes use more. We confirm the count on the proof." }] },
   dtf: { method: "dtf", slug: "dtf", guide: "dtf", h1: "Custom DTF printing", product: "hoodie", garment: "hoodie",
     lead: "Direct to film: your design is printed on a film and heat-pressed onto the garment. Any artwork, almost any fabric and no setup fee.",

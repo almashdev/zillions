@@ -34,7 +34,7 @@ import { BUNDLE_PREFILLS, itemEstimate, LOCATIONS, prefillFromParams, PRODUCT_TY
 import { clampQty } from '@/lib/price-options';
 import { LIVE_QUICK, liveAnswer, liveColour, liveProducts, PICK_FORM, PRICE_FORM, priceAnswer, readPick, readSpec } from '@/lib/tool-answers';
 import { calculateLineItemPrice, calculateShipping, getExpectedDeliveryRange, getQtyNudge, getShippingStatus } from '@/lib/pricing/engine';
-import { decorationConfig, fromPriceCents, priceLine } from '@/lib/pricing/line';
+import { decorationConfig, fromPriceCents, priceLine, usualMethod } from '@/lib/pricing/line';
 import { PO_STATUS } from '@/features/shop/labels';
 import { isPoStep, PRODUCT_REF, payMode, readCatalogQuery, readToken, type TokenKind } from '@/features/mobile/commerce-contract';
 import { notifyFields, readNotify, type MobileAnswer } from '@/features/mobile/contract';
@@ -72,7 +72,7 @@ const missingText = (m: string[]) => `Before you send, please add: ${m.join(', '
 
 /** The print box of our garment drawing as shares of the picture: the app lays artwork out on the same drawing as the site. */
 const onDrawing = (a: ProductPrintArea): ProductPrintArea => { const b = printBox(a.product_type, a.location), pct = (n: number) => (n / CANVAS) * 100; return b ? { ...a, canvas_x_pct: pct(b.x), canvas_y_pct: pct(b.y), canvas_width_pct: pct(b.w), canvas_height_pct: pct(b.h) } : a; };
-const card = (p: Product) => ({ id: p.id, slug: p.slug, name: p.name, brand: p.brand, product_type: p.product_type, base_price_cents: dollarsToCents(p.base_price), methods: p.available_methods,
+const card = (p: Product) => ({ id: p.id, slug: p.slug, name: p.name, brand: p.brand, product_type: p.product_type, base_price_cents: dollarsToCents(p.base_price), methods: p.available_methods, usual_method: usualMethod(p.product_type, p.available_methods),
   colors: p.variants.map((v) => ({ color: v.color, hex: v.color_hex })), image: abs(p.variants[0]?.images?.[0]) });
 
 /** One designed line priced by the editor's own code (the pricing engine and priceLine): what the site shows beside the canvas, in cents. */

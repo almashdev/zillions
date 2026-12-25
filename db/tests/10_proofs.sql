@@ -23,7 +23,7 @@ begin
   r := app.door(pro, 'aal2', 'staff_do', 'proof_add', v_proof); f1 := (r ->> 'id')::uuid;
   perform test.eq('the first proof is version 1', (r ->> 'version')::int, 1);
   perform test.eq('the proof file is in the document store for the order', (select count(*) from app.document where subject = 'order:' || oid and kind = 'proof'), 1::bigint);
-  perform test.ok('the approval text gets the file fingerprint and the items', r #>> '{fields,proof_sha256}' = repeat('a', 64) and r #>> '{fields,items}' like '24 x % (Navy), screen print');
+  perform test.ok('the approval text gets the file fingerprint and the items', r #>> '{fields,proof_sha256}' = repeat('a', 64) and r #>> '{fields,items}' like '24 x % (Navy), screen printing');
   perform test.eq('the signer is the customer', r ->> 'signer_email', 'pam@example.test');
   q1 := app.sign_request_create(pro, jsonb_build_object('token_sha256', app.sha256_hex(tok1), 'kind', 'artwork_approval', 'subject', 'order:' || oid, 'party_id', o ->> 'customer_id',
     'signer_name', 'Pam Proof', 'signer_email', 'pam@example.test', 'fields', r -> 'fields', 'content_sha256', csha));

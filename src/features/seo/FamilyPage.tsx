@@ -4,6 +4,7 @@ import { StorefrontLayout } from "@/features/layout/StorefrontLayout";
 import { JsonLd, Crumbs } from "@/features/seo/JsonLd";
 import { gridSection, linkSection, priceSection, textSection } from "@/features/seo/viz";
 import { PriceCalc } from "@/features/tools/PriceCalc";
+import { OfferBand } from "./OfferBand";
 import { Art } from "./Art";
 import { siteService } from "./nodes";
 import type { SeoPage } from "@/lib/seo/families";
@@ -50,6 +51,7 @@ export function FamilyPage({ page: d }: { page: SeoPage }) {
         <p className="my-8 flex flex-wrap gap-3"><a data-bm="primary" href={d.cta.href} className={`${btn} bg-brand-red text-white hover:bg-brand-red-dark`}>{d.cta.label}</a><a href="/tools/size-guide" className={`${btn} border border-brand-black hover:border-brand-red hover:text-brand-red`}>See the size guide</a></p>
         <VizFaq items={d.faqs} />
         <div className="mt-8"><VizBoard idPrefix="vzl" sections={d.links.filter((g) => g.links.length).map((g, i) => linkSection(`l${i}`, g.title, g.links))} /></div>
+        <OfferBand />
       </article>
     </StorefrontLayout>
   );

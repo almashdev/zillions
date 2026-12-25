@@ -1,4 +1,5 @@
 import { StorefrontLayout } from "@/features/layout/StorefrontLayout";
+import { OfferBand } from "@/features/seo/OfferBand";
 import { JsonLd, Crumbs } from "@/features/seo/JsonLd";
 import { linkSection } from "@/features/seo/viz";
 import { VizBoard } from "@almash/kit/seo-viz";
@@ -28,6 +29,7 @@ export default async function ShippingHub() {
             table: { head: ["Province or territory", "Tax charged"], rows: rows.map((t) => [t.name, `${t.rate_bps / 100}%`]) } }; })(),
           ...(places.some((p) => p.has_carrier && p.has_facts) ? [linkSection("cities", "Shipping by city", places.filter((p) => p.has_carrier && p.has_facts).map((p) => ({ href: `/shipping/${p.slug}`, label: `Shipping to ${p.name}` })))] : [])
         ]} />
+        <OfferBand />
       </div>
     </StorefrontLayout>
   );
