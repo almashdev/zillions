@@ -258,6 +258,15 @@
     ]
   },
   {
+    "id": "chat-asks-person-dec25",
+    "title": "A visitor who asks for a person is always picked up",
+    "date": "2026-12-25",
+    "summary": "Built 2026-12-25. Schema marker 0140. Change record: docs/changes/2026-12-25-0140_chat_asks_person.md.",
+    "points": [
+      "A visitor who got an automatic answer and then taps \"Talk to a person\" waits again. A person has ten minutes, then the Support agent answers and a To do is opened."
+    ]
+  },
+  {
     "id": "bundle-prices-dec25",
     "title": "Bundle prices, 2XL and larger, and e-Transfers accepted by hand",
     "date": "2026-12-25",
