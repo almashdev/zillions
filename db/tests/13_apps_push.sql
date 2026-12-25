@@ -81,3 +81,15 @@ select test.eq('asking twice is still one to-do', (select count(*)::int from app
 select app.customer_deletion(:'seller', 'withdraw');
 select test.ok('taking it back closes the to-do', (select deletion_requested_at is null from zil.customers where id = :'seller') and not exists (select 1 from app.todo where source = 'deletion:' || :'seller' and done_at is null));
 select test.throws('an unknown person cannot ask', $$select app.customer_deletion(gen_random_uuid(), 'request')$$, 'Sign in');
+
+-- 0124: events that only sent an email now reach the phone too, each on a page that opens
+select app.push_register(jsonb_build_object('staff_id', :'sales', 'platform', 'ios', 'token', 'tok-events-ios-aaaaaaaaaaaaa'));
+select app.lead_create('{"kind": "contact", "name": "Lena Lead", "email": "lena.lead@example.test", "message": "Do you print caps?"}') ->> 'id' as lead \gset
+select test.eq('a new lead reaches Sales on the lead''s own page', (select url from app.alert where staff_id = :'sales' and code = 'lead_new' order by created_at desc limit 1), '/staff/leads/' || :'lead');
+select test.ok('with no name on the Lock Screen', not exists (select 1 from zil.push_outbox where payload ->> 'tag' = 'lead_new' and payload::text ~ 'Lena'));
+select test.ok('and at night it waits for the morning', (select bool_and(o.send_after = coalesce(app.quiet_end('staff'), o.created_at)) from zil.push_outbox o join zil.push_device d on d.id = o.device_id where d.staff_id = :'sales' and o.payload ->> 'tag' = 'lead_new'));
+select app.email_staff('staff_quote_request_new', jsonb_build_object('lead_id', :'lead'), 'lead_new:' || :'lead');
+select test.eq('the same event is one alert', (select count(*) from app.alert where staff_id = :'sales' and url = '/staff/leads/' || :'lead' and code = 'lead_new'), 1::bigint);
+select test.ok('every page a staff alert opens is filled in', not exists (select 1 from app.alert where url ~ '[{}]' or url ~ '//'));
+select app.email_enqueue('shop_job_cancelled', 'pushseller@example.test', '{"shop_name": "Pia", "job_number": "J-7001"}', 'transactional', 'push-cancel-1');
+select test.ok('a cancelled job stops the print shop at once', exists (select 1 from zil.customer_notice where customer_id = :'seller' and template = 'shop_job_cancelled' and urgent and title = 'Job J-7001 was cancelled'));
