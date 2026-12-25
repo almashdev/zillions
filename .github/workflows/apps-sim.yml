@@ -16,22 +16,23 @@ env:
   NEXT_TELEMETRY_DISABLED: '1'
   ZIL_TEST_SITE: http://localhost:4600
 jobs:
-  # the site, its database and the web preview: every page of every person, and the answers the phones read later
+  # the site, its database and the web preview: one look at every page of every person, and the answers the phones read later
   pages:
     runs-on: ${{ vars.RUNNER || 'ubuntu-24.04' }}
-    timeout-minutes: 180
-    services:
+    timeout-minutes: 120
+    strategy: { fail-fast: false, matrix: { part: [kept] } }
+    services: &services
       postgres:
         image: postgres:17
         env: { POSTGRES_PASSWORD: postgres }
         ports: ['5432:5432']
         options: >-
           --health-cmd "pg_isready -U postgres" --health-interval 5s --health-timeout 5s --health-retries 20
-    env:
+    env: &env
       ZIL_PGURL: postgresql://postgres:postgres@localhost:5432/postgres
       PORT: '3102'
       LOCAL_FILES_DIR: ${{ github.workspace }}/.walk/files
-    steps:
+    steps: &walk
       - uses: actions/checkout@v4
         with: { persist-credentials: false }
       - uses: actions/setup-node@v4
@@ -46,32 +47,23 @@ jobs:
           npm ci --no-audit --no-fund
           npm install --no-save --no-audit --no-fund react-dom@19.3.0 react-native-web @expo/metro-runtime
           npx expo export --platform web --output-dir "$GITHUB_WORKSPACE/.walk/web"
-      - name: Every page at every size
-        run: |
-          W="$GITHUB_WORKSPACE/.walk"; P=apps/zillions-native/scripts/preview
-          DATABASE_URL="postgresql://zil_app:walk-only@localhost:5432/zillions_walk" nohup node --experimental-strip-types --no-warnings scripts/e2e-server.mjs > "$W/site.log" 2>&1 &
-          for _ in $(seq 1 60); do curl -fsS http://127.0.0.1:3102/api/health >/dev/null 2>&1 && break; sleep 1; done
-          node --experimental-strip-types --no-warnings $P/people.mjs --db "${ZIL_PGURL%/*}/zillions_walk" --site http://127.0.0.1:3102 --out "$W/screens.json"
-          nohup node $P/server.mjs --site http://127.0.0.1:3102 --web "$W/web" --record "$W/kept" > "$W/server.log" 2>&1 &
-          sleep 2
-          bad=0
-          node $P/look.mjs --screens "$W/screens.json" --out "$W/look/light" || bad=1
-          node $P/look.mjs --screens "$W/screens.json" --out "$W/look/dark" --dark --size closed,open --who visitor,customer,shop,investor,admin || bad=1
-          node $P/look.mjs --screens "$W/screens.json" --out "$W/look/large" --grow 1.5 --size closed,open,phone || bad=1
-          node $P/fold.mjs --screens "$W/screens.json" --out "$W/look/fold" || bad=1
-          # last, because it really presses: every control of every role, two at a time. The phones are shown the answers kept before it.
-          cp -r "$W/kept" "$W/kept-before"
-          node $P/taps.mjs --screens "$W/screens.json" --out "$W/look/taps" --who visitor --size closed & a=$!
-          node $P/taps.mjs --screens "$W/screens.json" --out "$W/look/taps" --who customer,shop,investor,admin,sales,support,production,finance || bad=1
-          wait $a || bad=1
-          rm -rf "$W/kept"; mv "$W/kept-before" "$W/kept"
-          exit $bad
+      - name: Walk the pages
+        run: bash apps/zillions-native/scripts/preview/walk.sh "${{ matrix.part }}"
       - uses: actions/upload-artifact@v4
         if: always()
-        with: { name: web-preview, path: '.walk/look', include-hidden-files: true, retention-days: 7 }
+        with: { name: "web-${{ matrix.part }}", path: '.walk/look', include-hidden-files: true, retention-days: 7 }
       - uses: actions/upload-artifact@v4
-        if: always()
+        if: ${{ always() && matrix.part == 'kept' }}
         with: { name: kept, path: "${{ github.workspace }}/.walk/kept\n${{ github.workspace }}/.walk/screens.json", include-hidden-files: true, retention-days: 3 }
+
+  # the same pages at every size, in dark, with large text, folded, and every control pressed: side by side, the phones do not wait for them
+  looks:
+    runs-on: ${{ vars.RUNNER || 'ubuntu-24.04' }}
+    timeout-minutes: 150
+    strategy: { fail-fast: false, matrix: { part: [light-visitor, light-people, dark, large, fold, taps-visitor, taps-people, taps-staff] } }
+    services: *services
+    env: *env
+    steps: *walk
 
   ios:
     needs: pages
