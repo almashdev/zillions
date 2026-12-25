@@ -24,6 +24,8 @@ A logo on a white box prints with the box. Tap your picture in the designer to o
 - **One colour** turns the picture into one ink colour. Pick it beside the words Ink colour.
 - **Undo** takes back the last step, and **Use the original** gives you the picture as you sent it.
 
+Your file stands on the product at once and goes to us in the background, so carry on designing.
+
 We keep your original file with the order. If the background is busy, send the picture as it is and we clean it for the proof.
 
 In a hurry? Choose **Rush** as the production speed. The Rush Orders page shows the days, what it adds to the price and an example for each product.
@@ -110,8 +112,8 @@ Every delivered order earns a point for each dollar of products (before tax and 
 Every order is checked and photographed by the print shop before it ships. If something is still not right:
 
 1. Open **Your orders**, then the order. Once it has shipped, **Something not right?** appears at the foot of the page.
-2. Choose what went wrong, enter the pieces affected by size (or leave them empty for the whole order), say what happened and add up to 6 photos. A photo is needed for a print problem, damage or a wrong item.
-3. Press **Send report**. You get an email at once and a reply within one business day.
+2. Choose what went wrong, enter the pieces affected by size (or leave them empty for the whole order), say what happened and add up to 6 photos. Choose several at once from your camera roll. A photo is needed for a print problem, damage or a wrong item.
+3. Press **Send report**. If photos are still on their way you can leave the page: the report goes when they arrive. You get an email at once and a reply within one business day.
 
 We answer in one of three ways: a reprint of the pieces at no cost to you (with tracking when it ships), a refund the way you paid, or an explanation when the order matches the proof you approved. Reports are open for 30 days after delivery, one at a time per order. Keep the pieces until we reply.
 

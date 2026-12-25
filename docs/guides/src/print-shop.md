@@ -52,7 +52,7 @@ When a customer reports a problem after delivery, our team compares their photos
 
 ### Your quality check photos
 
-Photos are taken with your phone from the job page (the camera opens in the app). Add or replace them any time before the job is delivered. They protect you: a clear photo of a good print settles most questions without a reprint.
+Open the job on your phone or computer. Press **Add the missing photos** to choose them all at once from your camera roll, in the order of the list, or add each one by itself: choose a photo or take one. The photos send in the background, so go on with the next step or another job. A step you mark while its photos are still on their way is saved when they arrive; the line at the bottom of the page says so. Add or replace photos any time before the job is delivered. They protect you: a clear photo of a good print settles most questions without a reprint.
 
 ## Payments {#payments}
 > blurb: What you are paid and when.

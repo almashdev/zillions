@@ -19,7 +19,7 @@ test('customer, investor and link calls carry the right token', async () => {
 test('uploads are multipart and never set a JSON content type', async () => {
   const seen: Seen[] = [];
   const api = createPortalApi('https://x.test', 1, tokens, fake({ ok: true, data: {} }, seen));
-  await api.shopQc('job-1', 'before_print', { uri: 'file:///p.jpg', name: 'p.jpg', type: 'image/jpeg' });
+  await api.saveStore({ name: 'Test' }, { uri: 'file:///p.jpg', name: 'p.jpg', type: 'image/jpeg' });
   assert.ok(seen[0]!.body instanceof FormData);
   assert.equal(seen[0]!.headers['content-type'], undefined);
 });

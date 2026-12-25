@@ -140,9 +140,18 @@ test('a buyer collects sizes, gets approval, orders, signs a proof and follows t
   await checkPage(buyer, 'my order');
   await buyer.getByLabel('What went wrong').selectOption({ index: 1 });
   await buyer.getByLabel('What happened').fill('The print on two shirts is off centre.');
-  await buyer.locator('input[name=photos]').setInputFiles({ name: 'photo.png', mimeType: 'image/png', buffer: PNG });
+  // three photos in one pick on a slow line: the report is sent, the buyer goes to another page and all of it arrives
+  await buyer.route('**/api/account/claim-photo', async (r) => { await new Promise((ok) => setTimeout(ok, 2500)); await r.continue(); });
+  await buyer.getByTestId('claim-photos-input').setInputFiles([1, 2, 3].map((n) => ({ name: `photo-${n}.png`, mimeType: 'image/png', buffer: PNG })));
+  await checkPage(buyer, 'a report with photos on their way');
   await buyer.getByRole('button', { name: 'Send report' }).click();
-  await expect(buyer.getByText(/^Report /).first()).toBeVisible();
+  await expect(buyer.getByText(/Your report goes to us when its photos arrive/)).toBeVisible();
+  await buyer.locator('a[href="/account/orders"]:visible').first().click();
+  await expect(buyer).toHaveURL(/\/account\/orders$/);
+  await expect(buyer.locator('.akup-tray')).toContainText('Report for order');
+  const claimed = () => sql(`select count(*) from zil.claim_photos p join zil.order_claims c on c.id = p.claim_id where c.order_id = '${id}'`);
+  await expect.poll(claimed, { timeout: 20_000 }).toBe('3');
+  await expect(buyer.locator('.akup-tray')).toHaveCount(0);
   // a used sign-in link says so and does not sign in
   const late = await other();
   await late.goto(base + signIn);

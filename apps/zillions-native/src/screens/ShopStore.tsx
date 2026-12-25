@@ -1,7 +1,7 @@
 import { useEffect, useState } from 'react';
 import { Alert, Linking, View } from 'react-native';
 import { money, statusWords } from '../api';
-import { portal, takePhoto } from '../portal-session';
+import { choosePicture, portal } from '../portal-session';
 import { DOMAIN_DNS } from '../portal-labels';
 import { Loaded, longDay, Msg, Pull, useAct, useLoad } from '../portal-ui';
 import { useCallback } from 'react';
@@ -20,7 +20,7 @@ export function ShopStore() {
   const fn = useCallback(() => portal.shopStore(), []);
   const { data: r, err, load } = useLoad(fn);
   const [v, setV] = useState({ slug: '', name: '', tagline: '', primary: brand.red as string, secondary: brand.black as string, markup_pct: '', contact_email: '', contact_phone: '', custom_domain: '' });
-  const [logo, setLogo] = useState<{ uri: string; name: string; type: string } | null>(null); const [pic, setPic] = useState<string | null>(null);
+  const [logo, setLogo] = useState<{ uri: string; name: string; type: string } | null>(null);
   const s = r?.store;
   useEffect(() => {
     if (!r) return;
@@ -60,8 +60,7 @@ export function ShopStore() {
                   <Field label="Main colour" value={v.primary} onChangeText={set('primary')} autoCapitalize="none" />
                   <Field label="Second colour" value={v.secondary} onChangeText={set('secondary')} autoCapitalize="none" />
                   <P quiet>Logo (PNG or JPEG, up to 2 MB){logo ? ': chosen' : s?.logo_url ? ': on file' : ''}</P>
-                  {pic ? <Note kind="bad">{pic}</Note> : null}
-                  <Button kind="quiet" title={logo ? 'Choose another logo' : 'Choose a logo'} onPress={async () => { const x = await takePhoto({ library: true }); setPic(x.problem); if (x.upload) setLogo(x.upload); }} />
+                  <Button kind="quiet" title={logo ? 'Choose another logo' : 'Choose a logo'} onPress={async () => { const x = await choosePicture(); if (x) setLogo(x); }} />
                   <Field label={`Your markup over our price, in percent (0 to ${r.defaults.markup_max_pct})`} value={v.markup_pct} onChangeText={set('markup_pct')} keyboardType="decimal-pad" />
                   <Field label="Customer email for your store" value={v.contact_email} onChangeText={set('contact_email')} keyboardType="email-address" autoCapitalize="none" />
                   {isAppleRelay(v.contact_email) ? <Note kind="warn">{APPLE_RELAY_NOTE}</Note> : null}

@@ -28,6 +28,7 @@ import { purchaseOrderAction } from '../shop-actions';
 import { settleOrderPayment } from '../pay-actions';
 import { settleTestPayment } from '../test-pay';
 import { saveUpload } from '../uploads';
+import { uploadKey } from '@almash/kit/uploads/server';
 import { upsellFor } from '../upsell';
 import { clientIp } from '@/lib/client-ip';
 import { CATALOG_PAGE_SIZE, METHODS, PRODUCT_TYPES } from '@/lib/catalog-filters';
@@ -205,7 +206,7 @@ export const COMMERCE_HANDLERS: Record<string, Handler> = {
   },
   'POST /shop/order/do': async ({ req }) => {
     const b = await readJson(req);
-    const r = await orderDo(text(b.do, 20), { ...b, token: b.t });
+    const r = await orderDo(text(b.do, 20), { ...b, token: b.t }, uploadKey(req.headers));
     return r.ok ? ok({ message: r.message ?? '', items: r.items ?? null, left_out: r.left_out ?? 0 }) : fail('refused', r.message ?? 'That did not go through. Try again.', 422);
   },
   'POST /shop/sizes': async ({ req }) => {

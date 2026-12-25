@@ -22,56 +22,23 @@ interface DesignUploaderProps {
   side: string;
   /** The files already on that side. */
   files: Array<{ url: string; name: string }>;
-  onUploaded: (file: File, url: string) => Promise<void>;
+  onUploaded: (file: File) => Promise<{ sent: Promise<void> }>;
   onRemove: (url: string) => void;
 }
 
 export function DesignUploader({ side, files, onUploaded, onRemove }: DesignUploaderProps) {
-  const [uploading, setUploading] = useState(false);
-  const [progress, setProgress] = useState(0);
+  const [going, setGoing] = useState(0);
 
   const onDrop = useCallback(
     async (acceptedFiles: File[]) => {
       const file = acceptedFiles[0];
       if (!file) return;
-
-      if (file.size > MAX_FILE_SIZE_MB * 1024 * 1024) {
-        pill.error(`File too large. Max ${MAX_FILE_SIZE_MB}MB.`);
-        return;
-      }
-
-      setUploading(true);
-      setProgress(10);
-
-      try {
-        const formData = new FormData();
-        formData.append("file", file);
-
-        setProgress(30);
-
-        const res = await fetch("/api/upload", {
-          method: "POST",
-          body: formData,
-        });
-
-        setProgress(80);
-
-        if (!res.ok) {
-          const error = await res.json();
-          throw new Error(error.message ?? "Upload failed");
-        }
-
-        const { url } = await res.json();
-        setProgress(100);
-        await onUploaded(file, url);
-        pill.ok("Design uploaded!");
-      } catch (err) {
-        const msg = err instanceof Error ? err.message : "Upload failed";
-        pill.error(msg);
-      } finally {
-        setUploading(false);
-        setProgress(0);
-      }
+      if (file.size > MAX_FILE_SIZE_MB * 1024 * 1024) { pill.error(`File too large. Max ${MAX_FILE_SIZE_MB}MB.`); return; }
+      // on the garment at once; the file goes in the background and the cart waits for it, not the person
+      setGoing((n) => n + 1);
+      try { await (await onUploaded(file)).sent; pill.ok("Design uploaded!"); }
+      catch (err) { if ((err as { refused?: boolean }).refused) pill.error((err as Error).message); else pill.error("The connection was lost. Your design is sent when you add it to the cart."); }
+      finally { setGoing((n) => n - 1); }
     },
     [onUploaded]
   );
@@ -80,7 +47,6 @@ export function DesignUploader({ side, files, onUploaded, onRemove }: DesignUplo
     onDrop,
     accept: ACCEPTED_TYPES,
     maxFiles: 1,
-    disabled: uploading,
   });
 
   return (
@@ -106,23 +72,18 @@ export function DesignUploader({ side, files, onUploaded, onRemove }: DesignUplo
         {...getRootProps()}
         className={`border-2 border-dashed text-center cursor-pointer transition-colors ${files.length ? "p-3" : "p-6"} ${
           isDragActive ? "border-brand-red bg-brand-red/5" : "border-brand-grey-dark hover:border-brand-red"
-        } ${uploading ? "opacity-50 cursor-not-allowed" : ""}`}
+        }`}
       >
         <input {...getInputProps({ "aria-label": "Upload your design" })} />
         {files.length === 0 && <Upload className="w-8 h-8 mx-auto mb-3 text-brand-black/60" aria-hidden />}
         <p className="font-subheading text-sm font-semibold uppercase tracking-wide text-brand-black/70">
-          {uploading ? "Uploading..." : isDragActive ? "Drop it here" : files.length ? "Add another file" : "Upload Your Design"}
+          {isDragActive ? "Drop it here" : files.length ? "Add another file" : "Upload Your Design"}
         </p>
         <p className="font-body text-xs text-brand-black/60 mt-1">
           .ai .eps .pdf .png .svg .jpg .jpeg .psd, max {MAX_FILE_SIZE_MB}MB
         </p>
-
-        {uploading && progress > 0 && (
-          <div className="mt-3 h-1 bg-brand-grey-dark rounded-full overflow-hidden">
-            <div className="h-full bg-brand-red transition-all duration-300" style={{ width: `${progress}%` }} />
-          </div>
-        )}
       </div>
+      {going > 0 && <p role="status" className="font-body text-xs text-brand-black/70 mt-2">Saving {going === 1 ? "your file" : `${going} files`}. You can carry on.</p>}
     </div>
   );
 }

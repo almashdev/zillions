@@ -1,4 +1,6 @@
 import type { Metadata } from "next";
+import { StaffTray } from "@/features/uploads/Trays";
+import { SignOutForm } from "@/features/uploads/SignOutForm";
 import Link from "next/link";
 import { Suspense } from "react";
 import { headers } from "next/headers";
@@ -44,13 +46,14 @@ export default async function StaffLayout({ children }: { children: React.ReactN
           <StaffMenu {...staffMenu(staff.role)} who={`${staff.name} (${staff.role})`} />
           <div className="w-full flex flex-wrap items-center justify-between gap-3 border-t border-white/15 pt-1">
             <span className="flex flex-wrap items-center gap-2"><StaffSearch /><WhatsNew staffId={staff.id} /><StaffHelp role={staff.role} /></span>
-            <form action="/sso/logout" method="post" className="hidden sm:flex items-center gap-3 font-body text-sm min-w-0"><span className="truncate">{staff.name} ({staff.role})</span><button className="underline min-h-11 whitespace-nowrap">Sign out</button></form>
+            <SignOutForm action="/sso/logout" className="hidden sm:flex items-center gap-3 font-body text-sm min-w-0"><span className="truncate">{staff.name} ({staff.role})</span><button className="underline min-h-11 whitespace-nowrap">Sign out</button></SignOutForm>
           </div>
         </div>
       </header>
       <main className="adm zil-portal max-w-7xl mx-auto px-4 py-8">{children}</main>
       <Suspense fallback={null}><PageSeen seen={seeAlerts} /></Suspense>
       <TermsPopup terms={terms} />
+      <StaffTray user={staff.id} />
       <VoiceEnhancer buttonClass="underline py-2" />
     </div>
   );

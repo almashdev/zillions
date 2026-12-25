@@ -9,7 +9,7 @@ import { customerFetch, getToken } from './session';
 import { setInvestorIn } from './investor-state';
 
 // The portals' side of the phone: the investor's own token (a separate session from the customer's, in the Keychain or
-// Keystore only), the file download and share sheet, and the camera.
+// Keystore only), the file download and share sheet, and the picture picker.
 const KEY = 'zillions.investor';
 const opts: SecureStore.SecureStoreOptions = { keychainAccessible: SecureStore.WHEN_UNLOCKED_THIS_DEVICE_ONLY };
 let cached: string | null | undefined;
@@ -50,15 +50,11 @@ export async function openFile(f: FileRef | { url: string }, name: string): Prom
   } catch { return 'No connection. Check your signal and try again.'; }
 }
 
-/** A photo from the camera (or the library when asked): a file the upload reads, or null when the person cancels. */
-export async function takePhoto(o: { library?: boolean } = {}): Promise<{ upload: Upload | null; problem: string | null }> {
-  const perm = o.library ? await ImagePicker.requestMediaLibraryPermissionsAsync() : await ImagePicker.requestCameraPermissionsAsync();
-  if (!perm.granted) return { upload: null, problem: o.library ? 'Allow photo access in Settings to choose a picture.' : 'Allow the camera in Settings to take a photo.' };
-  const r = o.library
-    ? await ImagePicker.launchImageLibraryAsync({ mediaTypes: ['images'], quality: 0.8 })
-    : await ImagePicker.launchCameraAsync({ mediaTypes: ['images'], quality: 0.8 });
+/** A picture from the library: a file the upload reads, or null when the person cancels. */
+export async function choosePicture(): Promise<Upload | null> {
+  const r = await ImagePicker.launchImageLibraryAsync({ mediaTypes: ['images'], quality: 0.8 });
   const a = r.canceled ? null : r.assets[0];
-  if (!a) return { upload: null, problem: null };
+  if (!a) return null;
   const type = a.mimeType === 'image/png' ? 'image/png' : 'image/jpeg';
-  return { upload: { uri: a.uri, name: `photo.${type === 'image/png' ? 'png' : 'jpg'}`, type }, problem: null };
+  return { uri: a.uri, name: `photo.${type === 'image/png' ? 'png' : 'jpg'}`, type };
 }

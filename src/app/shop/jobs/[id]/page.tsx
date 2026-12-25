@@ -64,17 +64,17 @@ export default async function ShopJobPage({ params }: { params: Promise<{ id: st
           </Card>}
           {!done && next && (
             <Card title="Next step" tone="next">
-              <ShopAct id={j.id} step={next.to} label={next.label}>
+              <ShopAct id={j.id} number={j.number} step={next.to} label={next.label}>
                 {next.to === "printed" && j.qc?.enabled && !j.qc.checked_at && <fieldset className="basis-full font-body text-sm flex flex-col gap-2"><legend className="font-semibold mb-1">Quality check</legend>
                   {j.qc.checks.map((c) => <label key={c.code} className="flex gap-2 items-start"><input type="checkbox" name="checks" value={c.code} className="mt-1" />{c.label.charAt(0).toUpperCase() + c.label.slice(1)}</label>)}</fieldset>}
                 {next.to === "shipped" && <><label className="font-body text-sm">Carrier<br /><input name="carrier" required className={input} /></label><label className="font-body text-sm">Tracking number<br /><input name="tracking" required className={input} /></label></>}
               </ShopAct>
             </Card>
           )}
-          {j.status === "shipped" && <Card title="Delivered?"><ShopAct id={j.id} step="delivered" label="Mark delivered" tone="plain" /></Card>}
+          {j.status === "shipped" && <Card title="Delivered?"><ShopAct id={j.id} number={j.number} step="delivered" label="Mark delivered" tone="plain" /></Card>}
           {!done && (
             <Card title="Report a problem">
-              <ShopAct id={j.id} step="issue" label="Send to Zillions" tone="plain">
+              <ShopAct id={j.id} number={j.number} step="issue" label="Send to Zillions" tone="plain">
                 <label className="font-body text-sm">What went wrong<br /><select name="kind" className={input}>{ISSUES.map((k) => <option key={k} value={k}>{JOB_ISSUE[k]}</option>)}</select></label>
                 <label className="font-body text-sm basis-full">Details (and a new date if late)<br /><textarea name="note" className={`${input} w-full h-24 py-2`} maxLength={2000} /></label>
               </ShopAct>

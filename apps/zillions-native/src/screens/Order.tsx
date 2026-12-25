@@ -2,7 +2,11 @@ import { useCallback, useState } from 'react';
 import { Share, View } from 'react-native';
 import { money, statusWords } from '../api';
 import type { Claim, OrderExtras, OrderFull, Proof } from '../portal-api';
-import { openFile, portal, takePhoto } from '../portal-session';
+import { openFile, portal } from '../portal-session';
+import { MultiPhoto } from '@almash/kit/native-app/upload-parts';
+import { useUploads, type Result } from '@almash/kit/uploads';
+import { randomUUID } from 'expo-crypto';
+import { sendClaim, uploads, useSaved } from '../uploads';
 import { DesignPictures } from '../design/Garment';
 import { useGo } from '../nav';
 import { CLAIM_KIND, CLAIM_STATUS, METHOD, ORDER_STEPS, PROOF_STATE } from '../portal-labels';
@@ -40,7 +44,7 @@ export function Order({ number }: { number: string }) {
             {o?.token ? <Button title={o.status === 'new' ? 'See how to pay' : 'Timeline, artwork and order again'} onPress={() => go(`/order/${o.token}`)} /> : null}
             {x?.invoice ? <Button kind="quiet" title="Download your invoice (PDF)" onPress={() => open(portal.invoice(number), `invoice-${number}.pdf`)} /> : null}
             {x && x.proofs.length > 0 ? <Proofs number={number} proofs={x.proofs} open={open} reload={load} /> : null}
-            {x?.shipped ? <Problems number={number} x={x} reload={load} /> : null}
+            {o && x?.shipped ? <Problems id={o.id} number={number} x={x} reload={load} /> : null}
             <Button kind="quiet" title="Share this order" onPress={() => Share.share({ message: `Zillions order ${number}: ${SITE}/account/orders/${encodeURIComponent(number)}` })} />
             <Button kind="quiet" title="Your orders" onPress={() => go('/account/orders')} />
           </>
@@ -101,23 +105,25 @@ function Proofs({ number, proofs, open, reload }: { number: string; proofs: Proo
   );
 }
 
-function Problems({ number, x, reload }: { number: string; x: OrderExtras; reload: () => void }) {
+function Problems({ id, number, x, reload }: { id: string; number: string; x: OrderExtras; reload: () => void }) {
   const act = useAct();
   const [kind, setKind] = useState(''); const [note, setNote] = useState(''); const [sizes, setSizes] = useState<Record<string, string>>({});
-  const [photos, setPhotos] = useState<Array<{ uri: string; name: string; type: string }>>([]); const [pic, setPic] = useState<string | null>(null);
-  async function add(library: boolean) {
-    if (photos.length >= 6) { setPic('Add up to 6 photos.'); return; }
-    const r = await takePhoto({ library });
-    setPic(r.problem);
-    if (r.upload) setPhotos((p) => [...p, r.upload!]);
-  }
+  const group = `claim:${id}`;
+  useUploads(uploads); useSaved(group, reload);
+  const waiting = uploads.finishes.some((f) => f.group === group);
   async function send() {
     if (!kind) { act.setMsg({ kind: 'bad', text: 'Choose what went wrong.' }); return; }
     if (note.trim().length < 10) { act.setMsg({ kind: 'bad', text: 'Tell us what happened, in a sentence or two.' }); return; }
-    const f: Record<string, string> = { kind, note };
-    for (const [z, v] of Object.entries(sizes)) if (v.trim()) f[`size_${z}`] = v.trim();
-    const r = await act.run(() => portal.claim(number, f, photos));
-    if (r.ok) { setKind(''); setNote(''); setSizes({}); setPhotos([]); reload(); }
+    const fields: Record<string, string> = { kind, note };
+    for (const [z, v] of Object.entries(sizes)) if (v.trim()) fields[`size_${z}`] = v.trim();
+    const save = { number, fields };
+    if (uploads.unsent(group)) {
+      act.setMsg(uploads.finishWhenSent({ group, kind: 'claim', args: save, label: `Report for order ${number}`, href: `/account/orders/${number}` }) ? null : { kind: 'bad', text: uploads.words.signIn });
+      return;
+    }
+    const r = await act.run(() => sendClaim(save, uploads.results(group), randomUUID())
+      .then((data: Result) => ({ ok: true as const, data }), (e: Error) => ({ ok: false as const, code: 'refused' as const, error: e.message.includes(' ') ? e.message : 'That did not go through. Check your connection and try again.' })));
+    if (r.ok) { uploads.clear(group); setKind(''); setNote(''); setSizes({}); reload(); }
   }
   return (
     <>
@@ -130,18 +136,15 @@ function Problems({ number, x, reload }: { number: string; x: OrderExtras; reloa
           <P quiet>Sent {longDay(c.created_at)}</P>
         </Card>
       ))}
-      {x.can_report ? (
+      {waiting ? <Note kind="ok">Your report goes to us when its photos arrive. You can carry on or leave this page.</Note> : null}
+      {x.can_report && !waiting ? (
         <Card>
           <P>If a print is off, something arrived damaged or pieces are missing, tell us here with a photo. We reply within one business day, and a print problem on our side is reprinted at no cost to you.</P>
           <Pick label="What went wrong" value={kind} options={Object.entries(CLAIM_KIND)} onChange={setKind} />
           <P quiet>Pieces affected, by size (leave empty if it is the whole order)</P>
           {x.sizes.map((z) => <Field key={z} label={z} value={sizes[z] ?? ''} onChangeText={(v) => setSizes((s) => ({ ...s, [z]: v.replace(/\D/g, '') }))} keyboardType="number-pad" />)}
           <Field label="What happened" value={note} onChangeText={setNote} multiline maxLength={2000} style={{ minHeight: 110 }} />
-          <P quiet>Photos (up to 6; needed for a print problem, damage or a wrong item): {photos.length} added</P>
-          {pic ? <Note kind="bad">{pic}</Note> : null}
-          <Button kind="quiet" title="Take a photo" onPress={() => add(false)} />
-          <Button kind="quiet" title="Choose a photo" onPress={() => add(true)} />
-          {photos.length > 0 ? <Button kind="quiet" title="Remove the last photo" onPress={() => setPhotos((p) => p.slice(0, -1))} /> : null}
+          <MultiPhoto box={uploads} group={group} sender="claim" args={{ number }} label="Photos" hint="Up to 6. Needed for a print problem, damage or a wrong item. Choose several at once." max={6} maxMb={15} />
           <Msg m={act.msg} />
           <Button title="Send report" busy={act.busy} onPress={send} />
         </Card>

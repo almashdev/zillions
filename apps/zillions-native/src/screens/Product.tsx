@@ -70,9 +70,9 @@ function Designer({ full, fontsReady, link }: { full: ProductFull; fontsReady: b
   const variant = product.variants.find((v) => v.color === f.color);
   const area = areas.find((a) => a.location === side);
   const [layers, setLayers] = useState<Layer[]>([]); const [sel, setSel] = useState<string | null>(null);
-  const [files, setFiles] = useState<Record<string, { name: string; url: string; layer: string | null }>>({});   // the uploaded artwork of each side
+  const [files, setFiles] = useState<Record<string, { name: string; /** once it is with us */ url: string | null; layer: string; file: Picked }>>({});   // the uploaded artwork of each side
   const design = files[side] ?? null;
-  const [uploading, setUploading] = useState(false); const [msg, setMsg] = useState<{ kind: 'ok' | 'bad' | 'warn'; text: string } | null>(null);
+  const [msg, setMsg] = useState<{ kind: 'ok' | 'bad' | 'warn'; text: string } | null>(null);
   const [text, setText] = useState<{ font: string; color: string | null }>({ font: 'Impact', color: null }); const [clipPick, setClipColor] = useState<string | null>(null); const [fonts, setFonts] = useState(false);
   const textColor = text.color ?? inkOn(variant?.hex), clipColor = clipPick ?? inkOn(variant?.hex);
   const [fileMsg, setFileMsg] = useState<string | null>(null);
@@ -104,17 +104,28 @@ function Designer({ full, fontsReady, link }: { full: ProductFull; fontsReady: b
   const change = useCallback((lid_: string, patch: Partial<Layer>) => setLayers((ls) => ls.map((l) => (l.id === lid_ ? { ...l, ...patch } : l))), []);
   const add = (l: Omit<Layer, 'id' | 'side' | 'x' | 'y' | 'scale' | 'rot'>) => { const n: Layer = { id: lid(), side, ...fits(product.product_type, side, l), ...l }; setLayers((ls) => [...ls, n]); setSel(n.id); return n.id; };
 
+  // the artwork stands on the garment at once and goes to us in the background; the cart waits for it, not the person
+  const going = useRef(new Map<string, Promise<string>>());
+  function send(p: Picked, at: string, layer: string): Promise<string> {
+    const g = going.current.get(p.uri) ?? shop.upload(p, 'design').then((r) => {
+      if (r.ok) { setFiles((x) => (x[at]?.layer === layer ? { ...x, [at]: { ...x[at], url: r.data.url } } : x)); return r.data.url; }
+      going.current.delete(p.uri);
+      if (r.code === 'offline' || r.code === 'rate') { setFileMsg('The connection was lost. Your design is sent when you add it to the cart.'); throw new Error('Your design could not be saved. Check your connection and try again.'); }
+      setLayers((ls) => ls.filter((l) => l.id !== layer)); setFiles(({ [at]: was, ...rest }) => (was && was.layer !== layer ? { ...rest, [at]: was } : rest)); setFileMsg(r.error);
+      throw new Error(r.error);
+    });
+    going.current.set(p.uri, g);
+    return g;
+  }
   async function upload(p: Picked | null) {
     if (!p) return;
-    setUploading(true); setFileMsg(null);
-    const r = await shop.upload(p, 'design');
-    setUploading(false);
-    if (!r.ok) { setFileMsg(r.error); return; }
+    setFileMsg(null);
     if (design?.layer) setLayers((ls) => ls.filter((l) => l.id !== design.layer));
     // a file a phone cannot draw (AI, EPS, PDF, PSD) stands on the garment as a card with its name; the file itself is kept as it was sent
-    const layer = previewable(p.type) || r.data.previewable ? add({ kind: 'image', uri: p.uri, ratio: await ratioOf(p.uri) }) : add({ kind: 'image', text: p.name });
-    setFiles((x) => ({ ...x, [side]: { name: p.name, url: r.data.url, layer } }));
+    const layer = previewable(p.type) || /\.(png|jpe?g)$/i.test(p.name) ? add({ kind: 'image', uri: p.uri, ratio: await ratioOf(p.uri) }) : add({ kind: 'image', text: p.name });
+    setFiles((x) => ({ ...x, [side]: { name: p.name, url: null, layer, file: p } }));
     success();
+    send(p, side, layer).catch(() => {});
   }
   function removeDesign() { if (design?.layer) setLayers((ls) => ls.filter((l) => l.id !== design.layer)); setFiles(({ [side]: _gone, ...rest }) => rest); setSel(null); }
 
@@ -125,6 +136,10 @@ function Designer({ full, fontsReady, link }: { full: ProductFull; fontsReady: b
     setAdding(true); setMsg(null);
     // one picture of each printed side, the art on the garment, kept on the server; the cart keeps only the addresses
     // and, for a place with words or clip art, the artwork alone at printing size
+    const arts: Record<string, string> = {};
+    try { for (const l of printed) { const a = files[l]; if (a) arts[l] = a.url ?? await send(a.file, l, a.layer); } }
+    catch (e) { setAdding(false); setMsg({ kind: 'bad', text: (e as Error).message }); return; }
+    setFileMsg(null);
     const renders: Record<string, string> = {}, prints: Record<string, string> = {};
     try {
       setSel(null); setExporting(true);
@@ -143,7 +158,7 @@ function Designer({ full, fontsReady, link }: { full: ProductFull; fontsReady: b
     setExporting(false);
     // the pictures are what the printer works from: without them the text and the placement would be lost
     if (views.some((v) => !renders[v])) { setAdding(false); setMsg({ kind: 'bad', text: 'Your design could not be saved. Check your connection and try again.' }); return; }
-    const sides = printed.map((location) => ({ location, files: [files[location]?.url, prints[location]].filter((u) => !!u) as string[], render: renders[viewOf(location)]! }));
+    const sides = printed.map((location) => ({ location, files: [arts[location], prints[location]].filter((u) => !!u) as string[], render: renders[viewOf(location)]! }));
     cart.add({ ...spec, sides, hex, designFileUrl: sides.find((x) => x.files.length)?.files[0] ?? null, canvasRenderUrl: sides[0]!.render, productName: product.name, productType: product.product_type, image: variant?.images[0] ?? product.image,
       unit_cents: price.unit_cents, setup_cents: price.setup_cents, size_extra_cents: price.size_extra_cents, line_total_cents: price.line_total_cents });
     setAdding(false); setAdded(true); success();
@@ -178,18 +193,18 @@ function Designer({ full, fontsReady, link }: { full: ProductFull; fontsReady: b
           <H2>Your design: {sideName(side)}</H2>
           {design ? (
             <>
-              <Row title={design.name} detail="Uploaded" />
+              <Row title={design.name} detail={design.url ? 'Uploaded' : 'Uploading. You can carry on.'} />
               <Button kind="quiet" title="Remove design" onPress={removeDesign} />
             </>
           ) : (
             <>
               <P quiet>AI, EPS, PDF, PNG, SVG, JPG or PSD, 50 MB at most</P>
-              <Button title="Take a photo" onPress={async () => upload(await takePhoto())} busy={uploading} />
-              <Button kind="quiet" title="Choose a photo" onPress={async () => upload(await choosePhoto())} disabled={uploading} />
-              <Button kind="quiet" title="Choose a file" onPress={async () => upload(await chooseFile())} disabled={uploading} />
-              {fileMsg ? <Note kind="bad">{fileMsg}</Note> : null}
+              <Button title="Take a photo" onPress={async () => upload(await takePhoto())} />
+              <Button kind="quiet" title="Choose a photo" onPress={async () => upload(await choosePhoto())} />
+              <Button kind="quiet" title="Choose a file" onPress={async () => upload(await chooseFile())} />
             </>
           )}
+          {fileMsg ? <Note kind="bad">{fileMsg}</Note> : null}
         </Card>
 
         <Card>

@@ -3,6 +3,8 @@ import { json, refuse } from '@/server/http';
 import { MAX_PROOF_BYTES } from '@/server/storage';
 import { sendProof } from '@/server/proofs';
 import { currentStaff } from '@/server/session';
+import { once } from '@/server/uploads';
+import { uploadKey } from '@almash/kit/uploads/server';
 
 // Staff send a proof: the file is checked by its bytes and stored privately, the database adds the proof (role and
 // order checks there), and the customer gets a sign link by email.
@@ -16,7 +18,11 @@ export async function POST(req: Request) {
   if (!/^[0-9a-f-]{36}$/.test(order)) return refuse('That order does not exist.');
   if (!(file instanceof File) || file.size === 0) return refuse('Choose the proof file.');
   try {
-    const r = await sendProof(staff, order, new Uint8Array(await file.arrayBuffer()), file.name.slice(0, 120), String(form.get('note') ?? '').slice(0, 1000));
-    return r.ok ? json({ ok: true, message: `Proof ${r.version} is on its way to the customer.` }) : refuse(r.message);
+    const bytes = new Uint8Array(await file.arrayBuffer()), name = String(form.get('name') ?? '') || file.name;
+    const r = await once<{ ok: true; version: number }>(staff.id, 'proof', uploadKey(req.headers), async () => {
+      const p = await sendProof(staff, order, bytes, name.slice(0, 120), String(form.get('note') ?? '').slice(0, 1000));
+      return p.ok ? { ok: true, version: p.version } : { ok: false, message: p.message, status: 400 };
+    });
+    return r.ok ? json({ ok: true, message: `Proof ${r.version} is on its way to the customer.` }) : refuse(r.message, r.status);
   } catch (e) { return refuse(dbMessage(e), (e as { code?: string })?.code === '42501' ? 403 : 400); }
 }

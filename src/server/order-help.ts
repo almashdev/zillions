@@ -3,6 +3,7 @@ import { call } from './db';
 import { str } from './http';
 import type { Product } from '@/types/database';
 import { cartSides } from '@/lib/editor/sides';
+import { once } from './uploads';
 
 // What a buyer can do on their own order page with its link: say the e-Transfer was sent, cancel an order nothing was paid
 // on, add the artwork of a line, and take the items into a new cart. The site's /api/order and the app both call this; the database
@@ -16,7 +17,7 @@ export interface Again { number: string; left_out: number; items: Array<{ produc
 /** The choices of a line without what the order added for its pictures: the cart keeps those beside the choices. */
 const plain = (specs: Record<string, unknown>) => { const s = { ...specs }; delete s.sides; delete s.new_artwork; delete s.color_hex; delete s.product_type; return s; };
 
-export async function orderDo(what: string, b: Record<string, unknown>): Promise<{ ok: boolean; message?: string; items?: unknown[]; left_out?: number }> {
+export async function orderDo(what: string, b: Record<string, unknown>, key: string | null = null): Promise<{ ok: boolean; message?: string; items?: unknown[]; left_out?: number }> {
   const token = str(b.token, 64) ?? '';
   if (!ORDER_TOKEN.test(token)) return { ok: false, message: 'This order could not be found. Open it again from your email.' };
   if (what === 'sent') { await call('order_etransfer_sent', token, str(b.answer, 60)); return { ok: true, message: 'Thank you. We accept it by hand and then email your receipt.' }; }
@@ -24,8 +25,8 @@ export async function orderDo(what: string, b: Record<string, unknown>): Promise
   if (what === 'artwork') {
     const item = str(b.item, 40) ?? '', url = str(b.url, 300) ?? '';
     if (!ID.test(item) || !url.startsWith('/files/')) return { ok: false, message: 'Upload the file again.' };
-    await call('order_artwork_add', token, item, url.slice(7), str(b.name, 200) ?? '');
-    return { ok: true, message: 'We have your artwork.' };
+    // sent in the background: a second try after a lost answer adds no second line and no second alert
+    return once(`order:${item}`, 'order-artwork', key, async () => { await call('order_artwork_add', token, item, url.slice(7), str(b.name, 200) ?? ''); return { ok: true as const, message: 'We have your artwork.' }; });
   }
   if (what === 'again') {
     const r = await call<Again | null>('order_again', token);

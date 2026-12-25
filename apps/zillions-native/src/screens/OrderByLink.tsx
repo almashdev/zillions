@@ -1,7 +1,9 @@
 import { useEffect, useState } from 'react';
 import { Alert, AppState, Linking, Share, Text, View } from 'react-native';
 import { fromSite } from '../cart';
-import { chooseFile } from '../design/artwork';
+import { useUploads } from '@almash/kit/uploads';
+import { chooseFile, MAX_MB } from '../design/artwork';
+import { sendFile, uploads, useSaved } from '../uploads';
 import { payByCard } from '../pay';
 import type { OrderPage } from '../shop-api';
 import { cad, cart, day, shop, siteFile, useLoad } from '../shop-session';
@@ -108,25 +110,33 @@ function Timeline({ steps }: { steps: OrderPage['timeline'] }) {
   );
 }
 
-/** What we still need to print: each item with the artwork we have, or a button to add it. */
+/** What we still need to print: each item with the artwork we have, or a button to add it. A file goes in the background, one an item. */
 function Artwork({ t, items, reload }: { t: string; items: OrderPage['order']['items']; reload: () => void }) {
-  const [busy, setBusy] = useState<string | null>(null); const [msg, setMsg] = useState<{ kind: 'ok' | 'bad'; text: string } | null>(null);
+  const [note, setNote] = useState<string | null>(null);
+  useUploads(uploads); useSaved('art:', reload);
+  const groups = items.map((i) => `art:${i.id}`).join();
+  useEffect(() => { const off = groups.split(',').map((g) => uploads.show(g)); return () => off.forEach((f) => f()); }, [groups]);
   async function add(id: string) {
     const f = await chooseFile();
-    if (!f) return;
-    setBusy(id); setMsg(null);
-    const up = await shop.upload(f, 'design');
-    const r = up.ok ? await shop.orderDo(t, 'artwork', { item: id, url: up.data.url, name: f.name }) : up;
-    setBusy(null);
-    if (r.ok) { setMsg({ kind: 'ok', text: r.data.message }); success(); reload(); } else setMsg({ kind: 'bad', text: r.error });
+    if (f) setNote(await sendFile(f, { group: `art:${id}`, sender: 'artwork', args: { t, item: id }, mb: MAX_MB }));
   }
   const missing = items.filter((i) => !i.has_design).length;
   return (
     <Card>
       <H2>Your artwork</H2>
       <P quiet>{missing ? `We need your artwork for ${missing === 1 ? '1 item' : `${missing} items`}. We make your proof from it.` : 'We have artwork for every item. You can swap a file until we send your proof.'}</P>
-      {items.map((i) => <View key={i.id} style={{ gap: space.xs }}><P>{i.product_name}: {i.has_design ? 'artwork received' : 'artwork missing'}</P><Button kind="quiet" title={i.has_design ? 'Swap the file' : 'Add artwork'} busy={busy === i.id} disabled={!!busy} onPress={() => add(i.id)} /></View>)}
-      {msg ? <Note kind={msg.kind}>{msg.text}</Note> : null}
+      {items.map((i) => {
+        const job = uploads.group(`art:${i.id}`)[0], going = !!job && job.state !== 'refused';
+        return (
+          <View key={i.id} style={{ gap: space.xs }}>
+            <P>{i.product_name}: {i.has_design ? 'artwork received' : 'artwork missing'}</P>
+            {going ? <P quiet>Sending {job.name}{job.progress ? `, ${job.progress}%` : ''}. You can carry on.</P> : null}
+            {job?.state === 'refused' ? <><Note kind="bad">{job.error ?? uploads.words.refused}</Note><Button kind="quiet" title="Try again" onPress={() => uploads.retry(job.id)} /></> : null}
+            <Button kind="quiet" title={i.has_design ? 'Swap the file' : 'Add artwork'} disabled={going} onPress={() => add(i.id)} />
+          </View>
+        );
+      })}
+      {note ? <Note kind="bad">{note}</Note> : null}
     </Card>
   );
 }
