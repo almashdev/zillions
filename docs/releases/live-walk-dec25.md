@@ -14,5 +14,8 @@ Built 2026-12-25. Schema marker `0118`. Change record: `docs/changes/2026-12-25-
 - Print shops: every tab name of the app shows whole in large text.
 
 ## Under the hood
+- Product page: the designer's place is kept while it loads, so the page no longer jumps on a laptop. Text at 200% wraps on the home page, the product page, the quote form and the header. Colour buttons stand apart.
 - Kit 0.61.1: a page that keeps failing no longer reloads itself in a loop; an open page says that the site was just updated, with a Refresh button.
 - The Android release build of the app builds the app only. The libraries' own resource check failed on the Firebase messaging manifest and stopped the build.
+
+Guide: none, the steps in the guides are the same: the dispute To do is already written there, and the discount game asks before it opens.

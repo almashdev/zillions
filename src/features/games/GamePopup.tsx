@@ -77,7 +77,7 @@ export function GamePopup() {
   const reduced = typeof window !== "undefined" && (window.matchMedia("(prefers-reduced-motion: reduce)").matches || document.documentElement.dataset.motion === "reduced");
   const input = "w-full h-11 px-3 border border-brand-grey-dark font-body text-base text-brand-black";
   if (stage === "offer") return (
-    <section data-ak-card="" data-ak-kind="game" aria-label="Discount game" className="flex w-[min(24rem,calc(100vw-2rem))] items-center gap-2 border-l-4 border-brand-red bg-white py-2 pl-4 pr-1 shadow-xl">
+    <section data-ak-card="" data-ak-kind="game" aria-label="Discount game" onKeyDown={(e) => { if (e.key === "Escape") close(); }} className="flex w-[min(24rem,calc(100vw-2rem))] items-center gap-2 border-l-4 border-brand-red bg-white py-2 pl-4 pr-1 shadow-xl">
       <p className="min-w-0 flex-1 font-body text-sm text-brand-black"><b>Win a discount.</b> One play, every play wins.</p>
       <button type="button" data-bm="primary" onClick={() => { sfx("tap"); setStage("invite"); }} className="h-11 px-5 bg-brand-red text-white font-subheading font-semibold uppercase tracking-widest text-sm">Play</button>
       <button type="button" onClick={close} aria-label="No thanks, hide the game" className="h-11 w-11 flex-shrink-0 text-2xl leading-none">&times;</button>

@@ -38,7 +38,7 @@ export function Header() {
         <div className="flex items-center justify-between h-16">
 
           {/* Logo */}
-          <Link href="/" className="flex items-center gap-3 flex-shrink-0">
+          <Link href="/" className="flex min-w-0 items-center gap-3">
             <span className="sr-only">{tenant.name} home</span>
             {tenant.logo_url ? (
               <Image
@@ -46,7 +46,7 @@ export function Header() {
                 alt={tenant.name}
                 width={140}
                 height={40}
-                className="h-10 w-auto object-contain"
+                className="h-10 w-auto min-w-0 object-contain object-left"
               />
             ) : tenant.is_platform ? (
               <Image
@@ -54,7 +54,7 @@ export function Header() {
                 alt="Zillions"
                 width={160}
                 height={40}
-                className="h-9 w-auto object-contain"
+                className="h-9 w-auto min-w-0 object-contain object-left"
               />
             ) : (
               <span className="font-display text-3xl tracking-widest text-brand-red leading-none">
@@ -116,7 +116,7 @@ export function Header() {
           </nav>
 
           {/* Mobile: cart + hamburger */}
-          <div className="flex items-center gap-3">
+          <div className="flex shrink-0 items-center gap-1.5 min-[360px]:gap-3">
             {tenant.is_platform && <SiteSearch brand="Zillions" groups={SEARCH_GROUPS} navigate={router.push} />}
             <Link href="/cart" className="relative p-2 lg:hidden">
               <ShoppingCart className="w-5 h-5" aria-hidden="true" />

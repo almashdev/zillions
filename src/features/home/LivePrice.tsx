@@ -22,7 +22,7 @@ export function LivePrice({ products, children }: { products: HomeProduct[]; chi
   const put = (n: number) => { setQty(n); setText(String(n)); };
   const chip = (on: boolean) => `min-h-11 min-w-11 px-2.5 sm:px-4 border font-subheading font-semibold text-base transition-colors ${on ? "bg-white text-brand-black border-white" : "border-white/35 text-white hover:border-white"}`;
   return (
-    <div className="grid lg:grid-cols-[minmax(0,1.1fr)_minmax(0,1fr)] lg:grid-rows-[auto_1fr] gap-x-12 items-center">
+    <div className="grid grid-cols-[minmax(0,1fr)] lg:grid-cols-[minmax(0,1.1fr)_minmax(0,1fr)] lg:grid-rows-[auto_1fr] gap-x-12 items-center">
       <div className="lg:self-end">{children}</div>
       <div className="relative mx-auto w-full max-w-[17rem] sm:max-w-sm lg:max-w-none lg:row-span-2 aspect-square">
         <div className="zh-halftone" aria-hidden="true" />
@@ -52,7 +52,7 @@ export function LivePrice({ products, children }: { products: HomeProduct[]; chi
         </div>
         <div className="mt-5 flex flex-col sm:flex-row sm:items-center gap-3 sm:gap-5">
           <Link data-bm="primary" href={a.href} data-testid="live-design"
-            className="inline-flex min-h-14 shrink-0 items-center justify-center gap-2 px-8 whitespace-nowrap bg-brand-red text-white font-subheading font-semibold uppercase tracking-widest text-base hover:bg-brand-red-dark transition-colors">{a.button} <ArrowRight className="w-4 h-4" aria-hidden="true" /></Link>
+            className="inline-flex min-h-14 shrink-0 items-center justify-center gap-2 px-8 py-2 text-center sm:whitespace-nowrap bg-brand-red text-white font-subheading font-semibold uppercase tracking-widest text-base hover:bg-brand-red-dark transition-colors">{a.button} <ArrowRight className="w-4 h-4" aria-hidden="true" /></Link>
           <p className="font-body text-sm text-white/70">{a.delivery}</p>
         </div>
       </section>

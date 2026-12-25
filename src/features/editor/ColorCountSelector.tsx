@@ -16,7 +16,7 @@ export function ColorCountSelector({ value, onChange }: ColorCountSelectorProps)
       <p className="font-subheading text-xs font-semibold uppercase tracking-widest text-brand-black/60 mb-2">
         Ink colours: <span className="text-brand-black">{value}</span>
       </p>
-      <div className="flex gap-1.5">
+      <div className="flex flex-wrap gap-1.5">
         {[1, 2, 3, 4, 5, 6].map((n) => (
           <button
             key={n}

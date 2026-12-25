@@ -21,7 +21,7 @@ export function SpeedSelector({ value, onChange }: SpeedSelectorProps) {
       <p className="font-subheading text-xs font-semibold uppercase tracking-widest text-brand-black/60 mb-2">
         Production Speed
       </p>
-      <div className="grid grid-cols-3 gap-2">
+      <div className="grid grid-cols-[repeat(auto-fit,minmax(min(100%,5.5rem),1fr))] gap-2">
         {SPEEDS.map((s) => {
           const [min, max] = getExpectedDeliveryRange(s.value);
           return (

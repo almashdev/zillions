@@ -68,7 +68,7 @@ export function DesignTools({ designer, ink }: DesignToolsProps) {
           <input type="color" aria-label="Clipart colour" value={clipColour} className="h-11 w-14 cursor-pointer border border-brand-grey-dark bg-white p-1"
             onChange={(e) => { setNext((n) => ({ ...n, clip: e.target.value })); if (onClip) void update({ colour: e.target.value }); }} />
         </div>
-        <div className="grid max-h-60 grid-cols-6 gap-1.5 overflow-y-auto sm:grid-cols-8">
+        <div className="grid max-h-60 grid-cols-[repeat(auto-fill,minmax(2.75rem,1fr))] gap-1.5 overflow-y-auto">
           {CLIPART.map((clip) => (
             <button key={clip.id} type="button" title={clip.label} aria-label={`Add ${clip.label}`} onClick={() => void addClip(clip, next.clip)}
               className="flex aspect-square min-h-11 items-center justify-center border border-brand-grey-dark p-2 text-brand-black transition-colors hover:border-brand-red hover:bg-brand-grey">

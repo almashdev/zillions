@@ -6,8 +6,22 @@ begin
   if position(p_old in d) = 0 then raise exception 'the text to change was not found in %: %', p_sig, left(p_old, 120); end if;
   execute replace(d, p_old, p_new);
 end $$;
-select pg_temp.patch_fn('app.dispute_event(jsonb)'::regprocedure, '  insert into app.payment_dispute (', $n$  if v_payment is null and not exists (select 1 from zil.orders where stripe_payment_intent = p ->> 'intent_id') then return; end if;
+-- The order a card payment is for, wherever the payment was kept: the payment that settled the order, a payment that was not needed (a second one,
+-- a cancelled order, another amount), any payment line of the order, or a card form it was opened with.
+create function app.payment_order(p_intent text) returns uuid language sql stable security definer set search_path = pg_catalog, pg_temp as $$
+  select coalesce((select o.id from zil.orders o where o.stripe_payment_intent = p_intent limit 1),
+    (select e.order_id from zil.extra_payments e where e.stripe_ref = p_intent),
+    (select y.order_id from zil.payments y where y.stripe_ref = p_intent),
+    (select f.order_id from zil.card_forms f where f.intent_id = p_intent)) $$;
+revoke all on function app.payment_order(text) from public, anon, authenticated;
+grant execute on function app.payment_order(text) to service_role;
+select pg_temp.patch_fn('app.dispute_order(app.payment_dispute)'::regprocedure, '(d.intent_id is not null and o.stripe_payment_intent = d.intent_id)', 'o.id = app.payment_order(d.intent_id)');
+select pg_temp.patch_fn('app.dispute_event(jsonb)'::regprocedure, '  insert into app.payment_dispute (', $n$  if v_payment is null and app.payment_order(p ->> 'intent_id') is null then return; end if;
   insert into app.payment_dispute ($n$);
+
+-- disputes kept before this one, in the desk's words
+update app.payment_dispute set status = case status when 'requires_response' then 'needs_response' when 'accepted' then 'lost' else 'won' end, updated_at = now()
+ where status in ('requires_response', 'accepted', 'reversed');
 
 -- Four guides for the blog, which was in the menu and empty (REQ-042). They hold no price and no number of days: those are settings, so
 -- each guide links to the page that shows today's. An Admin can change or unpublish a post; this file adds each one once.
@@ -52,7 +66,7 @@ For an event with open doors, you cannot ask. Start from what you know:
 
 - Look at a past order. The sizes that ran out and the sizes left over tell you more than any rule.
 - Order the most in the middle sizes and fewer at each end, and do not leave the ends out.
-- Check the [size guide](/tools/size-guide). A fitted cut runs smaller than a classic one, so the same crowd needs larger sizes.
+- Check the brand's own size chart for the garment you picked. A fitted cut runs smaller than a classic one, so the same crowd needs larger sizes.
 - Ask for a few spares in the sizes that went fastest last time.
 
 ## Count extras before you order
@@ -116,7 +130,7 @@ Screen printing leaves a thin layer of ink on or in the fabric, and a well-cured
 
 ## A short answer
 
-Choose screen printing for a bold design with one to three colours and a larger order. Choose DTF for full colour, for small orders and for polyester. Still not sure? The [method picker](/tools/method-picker) asks three questions and names one.$post$, '2026-12-24T12:00:00Z')
+Choose screen printing for a bold design with one to four colours and a larger order. Choose DTF for full colour, for small orders and for polyester. Still not sure? The [method picker](/tools/method-picker) asks three questions and names one.$post$, '2026-12-24T12:00:00Z')
 on conflict (slug) do nothing;
 
 update app.schema_marker set version = 118, applied_at = now();
