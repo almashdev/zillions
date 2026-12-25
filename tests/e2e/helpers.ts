@@ -7,7 +7,7 @@ export type Role = (typeof ROLES)[number];
 
 /** The fake hub signs in whoever the control address names (scripts/e2e-server.mjs). */
 export async function signInAs(page: Page, role: Role): Promise<void> {
-  const control = (JSON.parse(readFileSync('.next/e2e-control.json', 'utf8')) as { url: string }).url;
+  const control = (JSON.parse(readFileSync(process.env.E2E_CONTROL_FILE ?? '.next/e2e-control.json', 'utf8')) as { url: string }).url;
   const r = await fetch(`${control}/as/${role}`, { method: 'POST' });
   expect(r.ok, `the fake hub accepts the role ${role}`).toBe(true);
   await page.context().clearCookies();
