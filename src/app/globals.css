@@ -140,3 +140,8 @@ html:root { --bm-ledge: rgb(110 0 0 / 0.6); --bm-glow: rgb(255 255 255 / 0.28); 
 .zil-plans .akpl { --pl-text: var(--brand-black); --pl-accent: var(--brand-red); --pl-line: #d4d4d4; --pl-focus: var(--brand-red); --pl-info-bg: var(--brand-grey); --pl-muted: #525252; }
 .zil-plans .akpl-card, .zil-plans .akpl-btn, .zil-plans .akpl-note { border-radius: 0; }
 .zil-plans .akpl-btn { @apply font-subheading font-semibold uppercase tracking-widest text-xs; }
+
+/* the kit's guides (staff, print shop and customer): a step's number stands beside its words, not above them */
+.gd li:has(> .gd-n) { position: relative; list-style: none; padding-left: 2rem; }
+.gd li > .gd-n { position: absolute; left: 0; top: 0.1rem; }
+.gd ol:has(> li > .gd-n) { margin-left: 0; padding-left: 0; }

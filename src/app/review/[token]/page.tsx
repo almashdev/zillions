@@ -33,9 +33,9 @@ export default async function ReviewPage({ params }: { params: Promise<{ token: 
             <input type="hidden" name="token" value={token} />
             <fieldset className="basis-full flex flex-col gap-2">
               <legend className="font-subheading font-semibold uppercase tracking-wide mb-2">Your rating</legend>
-              <div className="flex flex-wrap gap-4">
+              <div className="grid grid-cols-5 gap-2 max-w-md">
                 {[1, 2, 3, 4, 5].map((n) => (
-                  <label key={n} className="flex items-center gap-2 min-h-11 cursor-pointer"><input type="radio" name="rating" value={n} required className="h-5 w-5" /><span aria-hidden="true" className="text-brand-red tracking-tight">{"★".repeat(n)}</span><span className="sr-only">{n} {n === 1 ? "star" : "stars"}</span></label>
+                  <label key={n} className="flex flex-col items-center justify-center gap-1 min-h-16 border border-brand-grey-dark cursor-pointer has-[:checked]:border-brand-red has-[:checked]:bg-brand-grey"><input type="radio" name="rating" value={n} required className="h-5 w-5" /><span aria-hidden="true" className="font-semibold">{n} <span className="text-brand-red">★</span></span><span className="sr-only">{n} {n === 1 ? "star" : "stars"}</span></label>
                 ))}
               </div>
             </fieldset>

@@ -2,7 +2,7 @@ import { useState } from 'react';
 import { View } from 'react-native';
 import { Button, Card, Cols, H1, H2, Note, P, Row, Screen, Skeleton } from '../ui';
 import { useGo } from '../nav';
-import { turnOffAlerts, turnOnAlerts } from '../push';
+import { leaveAlerts, turnOffAlerts, turnOnAlerts } from '../push';
 import { staffApi, staffSignOut, useStaffState, startStaffSignIn } from '../staff-session';
 import { StaffSignIn } from './DeskView';
 
@@ -40,7 +40,7 @@ export function Menu() {
       </Card>
       <View style={{ gap: 8 }}>
         <Button kind="quiet" title="Sign in again" onPress={startStaffSignIn} />
-        <Button kind="quiet" title="Sign out of staff" onPress={async () => { await turnOffAlerts(staffApi).catch(() => null); await staffSignOut(); }} />
+        <Button kind="quiet" title="Sign out of staff" onPress={async () => { await leaveAlerts(staffApi); await staffSignOut(); }} />
       </View>
     </Screen>
   );

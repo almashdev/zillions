@@ -16,7 +16,7 @@ import { linkToken } from './src/api';
 import { ThemeProvider, useTheme } from './src/ui';
 import { font } from './src/theme';
 import { api, getToken, lockAgain, onSignInLink, platform, setToken, SITE, unlock } from './src/session';
-import { openedAlerts, refreshAlerts } from './src/push';
+import { followAlerts, openedAlerts, watchAlertAddress } from './src/push';
 import { NavContext, ShownContext, useSignedIn } from './src/nav';
 import { planNav, sitePath } from './src/nav-plan';
 import { Routed } from './src/Routed';
@@ -67,7 +67,6 @@ function Root() {
   const roles = [...(signedIn ? mine : []), ...staffRoles(staff), ...(investor ? ['investor'] : [])];
   const now = useRef({ mine, at }); now.current = { mine, at };
   const waiting = useRef<string | null>(null);   // an address that came before the screens were there
-  const stopRefresh = useRef<(() => void) | null>(null);
 
   /** Open an address: a native screen on the site's own address; mail, phone and other sites go to the phone. */
   const go = useCallback((address: string) => {
@@ -92,7 +91,7 @@ function Root() {
       if (kept) setMine(kept.split(','));
       setSignedIn(true);
       void api.me().then((me) => { if (!me.ok) return; const r = me.data.roles ?? ['customer']; setMine(r); void AsyncStorage.setItem(ROLES, r.join(',')).catch(() => {}); });
-      refreshAlerts().then((stop) => { stopRefresh.current?.(); stopRefresh.current = stop; }).catch(() => {});
+      void followAlerts();
     } else setSignedIn(false);
     setState((s) => (s === 'update' ? s : 'ready'));
   }, []);
@@ -108,14 +107,15 @@ function Root() {
   const tryUnlock = useCallback(async () => { const ok = await unlock(); setLocked(!ok); if (ok) void loadStaff(); }, []);
 
   useTour(state === 'ready', check, go, setAt);
+  useEffect(() => { if (state === 'ready') void followAlerts(); }, [state, signedIn, staff]);
   useEffect(() => onInvestor(setInvestor), []);
   useEffect(() => { getInvestorToken().then((t) => setInvestorIn(!!t)); }, []);
   useEffect(() => {
     void (async () => { if (!(await unlock())) setLocked(true); await check(); await open(await Linking.getInitialURL()); })();
     const sub = Linking.addEventListener('url', ({ url }) => { void open(url); });
     onSignInLink(open);
-    const stop = openedAlerts((u) => { void open(u); });
-    return () => { sub.remove(); stop(); onSignInLink(null); stopRefresh.current?.(); };
+    const stop = openedAlerts((u) => { void open(u); }), unwatch = watchAlertAddress();
+    return () => { sub.remove(); stop(); unwatch(); onSignInLink(null); };
   }, [check, open]);
   // away for a while: ask for the face or finger again. The Face ID box itself is a short trip away and never counts.
   useEffect(() => {

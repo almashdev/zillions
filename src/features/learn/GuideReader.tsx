@@ -25,7 +25,7 @@ export function GuideReader({ guides, portal, base }: { guides: GuideRead[]; por
       {g.blurb ? <p className="lr-lead">{g.blurb}</p> : null}
       {guides.length > 1 ? <nav className="lr-tabs" aria-label="Guides">{guides.map((x) => <a key={x.portal} href={`${base}?portal=${encodeURIComponent(x.portal)}`} aria-current={x.portal === g.portal ? "page" : undefined}>{x.title}</a>)}</nav> : null}
       <div className="flex flex-wrap items-end gap-3 mb-4">
-        <label className="flex-1 min-w-[14rem] font-body text-sm font-semibold">Search this guide
+        <label className="flex-1 min-w-[min(14rem,100%)] font-body text-sm font-semibold">Search this guide
           <input type="search" value={q} onChange={(e) => setQ(e.target.value)} className="mt-1 block w-full min-h-12 border border-brand-black/40 bg-white px-3 font-normal text-base" /></label>
         {!searching && <button type="button" onClick={() => setOpen(all ? new Set() : new Set(g.sections.map((s) => s.slug)))} className="min-h-12 px-4 border border-brand-black/40 bg-white font-body text-sm font-semibold">{all ? "Close all" : "Open all"}</button>}
       </div>

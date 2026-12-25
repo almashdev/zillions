@@ -39,8 +39,8 @@ export default async function StaffLayout({ children }: { children: React.ReactN
         <div className="max-w-7xl mx-auto px-4 py-2 flex flex-wrap items-center justify-between gap-x-6 gap-y-1">
           <Link href="/staff" className="font-display text-2xl tracking-widest inline-flex items-center min-h-11">Zillions staff</Link>
           <StaffMenu {...staffMenu(staff.role)} who={`${staff.name} (${staff.role})`} />
-          <div className="w-full flex items-center justify-between gap-3 border-t border-white/15 pt-1">
-            <span className="flex items-center gap-2"><StaffSearch /><WhatsNew staffId={staff.id} /><StaffHelp role={staff.role} /></span>
+          <div className="w-full flex flex-wrap items-center justify-between gap-3 border-t border-white/15 pt-1">
+            <span className="flex flex-wrap items-center gap-2"><StaffSearch /><WhatsNew staffId={staff.id} /><StaffHelp role={staff.role} /></span>
             <form action="/sso/logout" method="post" className="hidden sm:flex items-center gap-3 font-body text-sm min-w-0"><span className="truncate">{staff.name} ({staff.role})</span><button className="underline min-h-11 whitespace-nowrap">Sign out</button></form>
           </div>
         </div>

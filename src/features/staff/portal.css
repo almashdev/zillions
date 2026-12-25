@@ -3,9 +3,14 @@
 .zil-portal {
   --red-700: #aa0000; --red-600: #cc0000; --accent: #cc0000; --accent-text: #cc0000; --focus: #cc0000;
   --ff-display: var(--font-bebas, "Bebas Neue"); --ui-r-pill: 999px; --ui-r-tile: 4px;
+  /* the kit works --font-display out at :root, where this font is not known: said again here, or titles fall back to the text font */
+  --font-display: var(--font-bebas, "Bebas Neue"), var(--font-barlow, "Barlow"), sans-serif;
 }
 .zil-portal .adm-head { display: flex; flex-wrap: wrap; align-items: flex-end; justify-content: space-between; gap: 0.75rem 1.5rem; margin-bottom: 1.5rem; }
-.zil-portal .adm-head h1 { margin: 0; text-transform: none; }
+.zil-portal .adm-head h1 { margin: 0; }
+/* the display font has one weight and tall narrow letters: no false bold, and the site's own spacing */
+.zil-portal { font-synthesis-weight: none; }
+.zil-portal :is(.adm-head h1, .pt-card__head h2, .ui-card__title, .adm-tile__v) { letter-spacing: 0.04em; }
 .zil-portal .pt-kicker { font-size: 0.75rem; font-weight: 600; letter-spacing: 0.14em; text-transform: uppercase; color: var(--accent-text); margin: 0 0 0.25rem; }
 .zil-portal .small { font-size: 0.875rem; }
 .zil-portal .muted { color: var(--text-2); }
@@ -15,11 +20,14 @@
 /* reference platform r49: one tile a row on the narrowest phones (320), where two side by side squish their labels */
 @media (max-width: 22.5rem) { .zil-portal .adm-tiles { grid-template-columns: minmax(0, 1fr); } }
 /* (reference platform b7ac4b3f, owner: "you can fit more than 2 buttons side by side on the top dash") a phone shows three Today tiles a row; a lone last tile takes the row */
-@media (max-width: 39.99rem) { .zil-portal .adm-tiles { grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 0.5rem; } .zil-portal .adm-tiles > :last-child:nth-child(3n+1) { grid-column: 1 / -1; } .zil-portal .adm-tile { padding: 0.7rem 0.5rem; overflow-wrap: break-word; hyphens: none; } }
+@media (max-width: 39.99rem) { .zil-portal .adm-tiles { grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 0.5rem; } .zil-portal .adm-tiles > :last-child:nth-child(3n+1) { grid-column: 1 / -1; } }
+/* two tiles share the row */
+.zil-portal .adm-tiles:has(> :nth-child(2):last-child) { grid-template-columns: repeat(2, minmax(0, 1fr)); }
 @media (min-width: 1024px) { .zil-portal .adm-tiles { grid-template-columns: repeat(4, minmax(0, 1fr)); } }
 /* the shop home has three tiles with money in one: two a row on a phone, the last across */
 @media (max-width: 39.99rem) { .zil-portal .shop-tiles .adm-tiles { grid-template-columns: repeat(2, minmax(0, 1fr)); } .zil-portal .shop-tiles .adm-tiles > :last-child { grid-column: 1 / -1; } }
 .zil-portal .adm-tile { display: flex; flex-direction: column; gap: 0.15rem; background: var(--white); border: 1px solid var(--line); border-radius: var(--ui-r-tile); padding: 1.1rem 1.25rem; color: var(--text); text-decoration: none; }
+@media (max-width: 39.99rem) { .zil-portal .adm-tile { padding: 0.7rem 0.6rem; overflow-wrap: break-word; hyphens: none; } }
 .zil-portal a.adm-tile:focus-visible { border-color: var(--accent); }
 @media (hover: hover) { .zil-portal a.adm-tile:hover { border-color: var(--accent); } }
 .zil-portal .adm-tile.is-warn { border-left: 4px solid var(--accent); }
@@ -65,6 +73,17 @@
 .zil-head svg { width: 18px; height: 18px; flex: none; }
 .zil-head button { min-height: 2.75rem; display: inline-flex; align-items: center; justify-content: center; gap: 0.4rem; white-space: nowrap; }
 @media (max-width: 40rem) { .zil-head button { letter-spacing: 0.04em; padding-inline: 0.6rem; } }
+/* a field is never wider than its card, whatever the text size (no weight of its own, so a narrower field keeps its width) */
+:where(.zil-portal) :where(input, select, textarea, label) { max-width: 100%; }
+:where(.zil-portal) :where(fieldset, label) { min-width: 0; }
+.zil-portal .adm-b { white-space: normal; max-width: 100%; }
+/* words for screen readers inside a table that scrolls stay inside it */
+.zil-portal .overflow-x-auto { position: relative; }
+.zil-portal .lr-form, .zil-portal .lr-form label:not(.lr-check) { grid-template-columns: minmax(0, 1fr); }
+.zil-portal .lr-figs { grid-template-columns: repeat(auto-fit, minmax(min(10rem, 100%), 1fr)); }
+.zil-portal .lr-small + section { margin-top: 1rem; }
+.zil-head .aksr-btn__kbd { color: inherit; }
+.zil-head .aksr-btn { border-radius: 0; border-color: rgb(255 255 255 / 0.6); }
 .zil-more[hidden] { display: none; }
 .zil-more { max-height: calc(100dvh - 7rem); overflow-y: auto; overscroll-behavior: contain; }
 
@@ -112,7 +131,7 @@
 /* The kit's live chat inbox: a phone column may be narrower than its longest line, and the badges keep their size. */
 .zil-portal .akch-list, .zil-portal .akch-list li, .zil-portal .akch-list li button { min-width: 0; }
 .zil-portal .akch-list li button { flex-flow: row wrap; align-items: center; gap: 0.25rem 0.5rem; }
-.zil-portal .akch-tabs [role="tab"] { border-radius: 0; }
+.zil-portal .akch-tabs [role="tab"], .zil-portal .akch-tabs > .mo-tab-ind { border-radius: 0; }
 .zil-portal .akch-list li button small { flex: 1 1 100%; min-width: 0; }
 @media (max-width: 40rem) { .zil-portal .akch-inbox { grid-template-columns: minmax(0, 1fr); min-height: 0; } }
 

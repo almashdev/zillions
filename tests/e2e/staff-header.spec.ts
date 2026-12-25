@@ -88,3 +88,13 @@ test('the voice button never covers the button that sends the text', async ({ pa
   await page.getByRole('button', { name: 'Add note' }).click();
   await expect(page.getByText('A note typed by hand.', { exact: false }).last()).toBeVisible();
 });
+
+test('/admin opens Today, and two tiles share the row on a phone with their words whole', async ({ page }) => {
+  await page.setViewportSize({ width: 375, height: 800 });
+  await signInAs(page, 'admin');
+  await page.goto('/admin');
+  await expect(page).toHaveURL(/\/staff$/);
+  await page.goto('/staff/reviews');
+  const value = page.locator('.adm-tile__v').filter({ hasText: /None yet|\d/ }).last();
+  expect((await value.evaluate((e) => e.getClientRects().length && e.scrollHeight / parseFloat(getComputedStyle(e).lineHeight)))).toBeLessThan(1.5);
+});

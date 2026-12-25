@@ -48,7 +48,7 @@ export default async function Money({ searchParams }: { searchParams: Promise<{ 
                 <thead><tr className="text-left"><th scope="col" className="p-2">Account</th><th scope="col" className="p-2">Line</th><th scope="col" className="p-2 text-right">Items</th><th scope="col" className="p-2 text-right">In</th><th scope="col" className="p-2 text-right">Out</th></tr></thead>
                 <tbody>{d.statement.lines.map((l) => (
                   <tr key={l.gl + l.label} className="border-t border-brand-grey-dark"><td data-l="Account" className="p-2">{l.gl}</td><th data-l="Line" scope="row" className="p-2 text-left font-normal">{l.label}</th><td data-l="Items" className="p-2 text-right">{l.count}</td>
-                    <td data-l="In" className="p-2 text-right">{l.side === "in" ? cad(l.cents) : l.side === "tax" ? `(${cad(l.cents)})` : ""}</td><td data-l="Out" className="p-2 text-right">{l.side === "out" ? cad(l.cents) : ""}</td></tr>
+                    <td data-l="In" className="p-2 text-right">{l.side === "in" ? cad(l.cents) : l.side === "tax" ? (l.cents ? `(${cad(l.cents)})` : cad(0)) : ""}</td><td data-l="Out" className="p-2 text-right">{l.side === "out" ? cad(l.cents) : ""}</td></tr>
                 ))}</tbody>
               </table>
             </div>

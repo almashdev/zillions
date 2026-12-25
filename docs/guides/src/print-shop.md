@@ -15,6 +15,8 @@ sort: 20
 5. **Payments**: type the name on your bank account, the institution, transit and account numbers and press **Save the bank account**. We keep the number encrypted and check it with you before payments use it; until then they come by Interac e-Transfer.
 6. Once the agreement is signed and your rates and address are in, your shop is active and jobs start to arrive.
 
+On a phone, every page and **Sign out** are behind **Menu**. On a computer, Referrals, Agreement, Guide and Notifications are under **More**.
+
 A team member of yours can sign in too: ask us to add their email. Only the owner changes the profile, the store and the bank account.
 
 ## Your jobs {#jobs}
