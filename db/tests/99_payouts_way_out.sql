@@ -1,4 +1,4 @@
--- 0104: a payout that does not go has a way out on Payouts to banks, for an Admin; a hand To do never settles a tried one (REQ-112, REQ-088).
+-- 0112: a payout that does not go has a way out on Payouts to banks, for an Admin; a hand To do never settles a tried one (REQ-112, REQ-088).
 select test.suite('payouts way out');
 select test.mk_staff('Wo Adm', 'admin') as adm \gset
 select test.mk_staff('Wo Fin', 'finance') as fin \gset

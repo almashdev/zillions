@@ -1,4 +1,4 @@
--- 0104: the Live map (REQ-112). The kit tests every case (src/sql/tests/38_live_map.sql); these are the ones that touch this site.
+-- 0112: the Live map (REQ-112). The kit tests every case (src/sql/tests/38_live_map.sql); these are the ones that touch this site.
 select test.suite('live map');
 select test.mk_staff('Lm Adm', 'admin') as adm \gset
 select test.mk_staff('Lm Sal', 'sales') as sal \gset

@@ -1,4 +1,4 @@
--- 0104: the Live map, and a way out for a payout that does not go (REQ-112, REQ-088).
+-- 0112: the Live map, and a way out for a payout that does not go (REQ-112, REQ-088).
 --   1. Staff see who is on the site now, today and in the last 7 days on a street map, with the leads and the paid orders of the
 --      week. Kit 0.54.0 sql/live-map.sql.tmpl. A place is rounded to about 1 km, no name, email or address is kept, and a visit
 --      goes after 8 days (the minute tick's live_map job). Every staff role reads Visitors, so every role reads the map; a pin of
@@ -271,4 +271,4 @@ do $$ declare f text; begin
   foreach f in array array['app.payout_awx_back(app.payout)', 'app.payout_out(uuid, jsonb, boolean)', 'app.payout_paid_by_hand(uuid, uuid)'] loop
     execute format('revoke all on function %s from public, anon, authenticated', f); end loop;
 end $$;
-update app.schema_marker set version = 104, applied_at = now();
+update app.schema_marker set version = 112, applied_at = now();

@@ -3,7 +3,7 @@ import { readFileSync } from 'node:fs';
 import { stuck, type StuckPayout } from '@/features/staff/stuck-payout';
 import { PRIVATE } from '@/server/live-map';
 
-// 0104: the Live map's private pages and beacon, and the ways out of a payout that did not go (REQ-112, REQ-088).
+// 0112: the Live map's private pages and beacon, and the ways out of a payout that did not go (REQ-112, REQ-088).
 describe('live map', () => {
   it('never stores a page that holds a private link, and does store the ones a sale goes through', () => {
     for (const p of ['/q/abc', '/order/abc', '/po/x', '/sizes/x', '/sign/x', '/investor/x', '/partner/x', '/unsubscribe']) expect(PRIVATE.test(p), p).toBe(true);

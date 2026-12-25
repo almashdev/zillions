@@ -1,4 +1,4 @@
-# 0104: the Live map, and a way out for a payout that does not go (REQ-112, REQ-088)
+# 0112: the Live map, and a way out for a payout that does not go (REQ-112, REQ-088)
 
 - Kit 0.54.0. Visitors opens with a street map of who is on the site now, today and in the last 7 days, with leads and paid orders, for every staff role (each already reads Visitors). The hub reads it at `GET /internal/v1/live-map`. New: `app.visit_live`, `visit_seen`, `live_map_pins`, `live_map_data`, `live_map`, `visit_live_purge` (tick job `live_map`, 8 days).
 - Privacy: a place is rounded to about 1 km, an order stands in the middle of its town, no name or address leaves the database, private links and staff browsers are never a visit. Sales gets no link to a lead that belongs to someone else.

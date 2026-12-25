@@ -1,6 +1,6 @@
 import { cad } from "@/features/orders/OrderSummary";
 
-/** A payout that did not go, with the ways out an Admin has (app.payout_out, migration 0104): the portal and the app say the same.
+/** A payout that did not go, with the ways out an Admin has (app.payout_out, migration 0112): the portal and the app say the same.
  *  A sent one was not approved in Airwallex, and can still be until it is cancelled there; a tried one may be there without an
  *  answer kept here, so its cancel asks for a look first. The database checks each of these again. */
 export interface StuckPayout { id: string; shop: string | null; reference: string; amount_cents: number; error: string | null; status: string; request_id: string | null; transfer_id: string | null; hand: boolean }
