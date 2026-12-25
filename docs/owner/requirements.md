@@ -422,3 +422,39 @@ REQ-028 addendum, Dec 5 15:49 and 15:49 Toronto. Owner: "How is it that few when
 - Owner: "These apps shouldn't be spotted by me. Sorry, these bugs in the app. I mean, you should be spotting them out yourself. So please do a thorough audit to actually emulate and simulate all the app builds and website builds in iPhone Duo, iPad, regular iPhone, all of the modes, so that they're all thoroughly tested and working properly. Make sure that every single app is working for iPhone Duo, by the way, because a lot of people filter apps that are optimized for iPhone Duo and they download it simply because of it."
 - Rule: a screen takes its size from the window when it is drawn, never from the device's name. Folding, opening, turning or sharing the screen keeps the page, the scroll position and typed text. A pull to refresh starts only at the top of the page.
 - Done when: every screen of every role was opened in the Simulator on iPhone Duo (closed, open, turned, half open, beside another app), a regular iPhone and an iPad, in light and dark and with larger text, the pictures were looked at, and every fault is fixed or listed. The website has no sideways scroll at the same sizes.
+
+### REQ-038 One Almash login for customers (platform REQ-114)
+- Status: in progress
+- Proof: db/migrations/0105_almash_login.sql (app.almash_signin), src/server/almash-login.ts, src/app/account/almash/, src/proxy.ts, src/app/account/login/page.tsx; docs/changes/2026-12-25-0105_almash_login.md
+- Test: db/tests/100_almash_login.sql, tests/unit/almash-login.test.ts (each refusal, against the kit's fake hub), scripts/smoke.mjs
+- Asked: Dec 24 2026, relayed by the Almash hub thread: these are its words, not a quote of the owner
+- Owner: no quote. Hub thread: "Shared customer login: the button on /account/login, shown only when the hub has switched it on."
+- Rule: a person is matched only by an email address the hub has proven. A staff address and a print shop's address are never opened by it. The button shows on zillions.ink only, never on a print shop's store, and only while the hub has it on.
+- Done when: the hub switched it on for Zillions and a customer signed in with it on the live site.
+
+### REQ-039 Free and Pro plans for print shops (platform REQ-115)
+- Status: in progress
+- Proof: db/migrations/0106_plans.sql, src/server/plans.ts, src/app/shop/(skeleton)/store/page.tsx, src/app/pay/[token], src/app/staff/stores; docs/changes/2026-12-25-0106_plans.md
+- Test: db/tests/101_plans.sql, db/tests/18_store_domain_plan.sql, tests/unit/plans.test.ts, tests/e2e/print-shop.spec.ts
+- Asked: Dec 24 2026, relayed by the Almash hub thread: these are its words, not a quote of the owner
+- Owner: no quote. Hub thread: "Free and Pro (CA$15 a month, a settings row). Never start a kit card subscription for a shop whose domain_sub_id still runs. What Pro includes must be things that exist in the code today."
+- Rule: Pro is the shop's own web address and nothing else until something else exists. The price is one setting an Admin changes; a running plan keeps the price it was bought at. A shop never pays two plans at once: the database refuses it. With cards off no pay button shows, and an Admin can include Pro.
+- Done when: cards are on in production and a shop paid for Pro, was renewed or stopped it, on the live site.
+
+### REQ-040 The phone app follows the shared style rules (platform REQ-117)
+- Status: in progress
+- Proof: `almash-native-style` runs in .github/workflows/ci.yml and scripts/check-all.sh with no finding
+- Test: node node_modules/@almash/kit/bin/native-style-check.mjs
+- Asked: Dec 24 2026, relayed by the Almash hub thread: these are its words, not a quote of the owner
+- Owner: no quote. Hub thread: "add almash-native-style to CI and fix its findings."
+- Rule: no text under the smallest size, brand colours come from the theme, a colour that is data (a garment, a swatch) is marked with its reason, and every movement stops for Reduce Motion.
+- Done when: merged and the check is green in CI.
+
+### REQ-041 Own domains are served by the server's router
+- Status: in progress
+- Proof: infra/site.caddy has no `https://` block; src/app/internal/tls-allowed/route.ts answers 503, never "not ours", when the list of stores cannot be read
+- Test: tests/unit/r48-port.test.ts, tests/unit/white-label.test.ts, scripts/smoke.mjs
+- Asked: Dec 24 2026, relayed by the Almash hub thread: these are its words, not a quote of the owner
+- Owner: no quote. Hub thread: "Remove the https:// on-demand block in infra/site.caddy: the server's new router serves customers' own domains now."
+- Rule: a site file on the server lists only its own names. Deploy this only after the server's `infra` workflow ran with the router, or a shop's own domain has no door for that time.
+- Done when: deployed after the router, and a test domain opens its store.

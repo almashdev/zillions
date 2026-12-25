@@ -129,7 +129,9 @@ describe("security checklist", () => {
     for (const f of files("src", /\.tsx?$/)) if (!f.endsWith("client-ip.ts")) expect(read(f), f).not.toMatch(/x-forwarded-for/i);
     const caddy = read("infra/site.caddy");
     expect(caddy).toContain("request_header @client_not_cf -CF-Connecting-IP"); expect(caddy).toContain("request_header X-Real-IP {remote_host}");
-    expect(caddy.match(/import zil_client_ip/g)?.length).toBe(2);
+    expect(caddy.match(/import zil_client_ip/g)?.length).toBe(1);
+    // own domains belong to the server's router (REQ-041): a second https:// block here would take them from it
+    expect(caddy).not.toMatch(/^\s*(https:\/\/|:443)\s*\{|on_demand/m);
   });
   test("13: no token, code or key on the server is made with Math.random", () => { for (const f of src) expect(read(f), f).not.toMatch(/Math\.random/); });
   test("14: secrets are compared in constant time", () => {

@@ -4,8 +4,8 @@ import { call, clearCache } from './db';
 import { subscriptions } from '@/integrations/subscriptions';
 
 // The tick checks the own domains print shop stores asked for: a CNAME to the setting's target, or the TXT record with
-// the store's token. A verified domain enters the host map once its plan is paid (0038), so Caddy's on-demand TLS gets
-// its certificate on the first visit.
+// the store's token. A verified domain enters the host map once its plan is paid (0038), so the server's own-domain
+// router gets its certificate on the first visit.
 export interface DomainCheck { id: string; domain: string; token: string }
 export type Resolver = { cname: (d: string) => Promise<string[]>; txt: (d: string) => Promise<string[][]> };
 const dns: Resolver = { cname: (d) => resolveCname(d), txt: (d) => resolveTxt(d) };

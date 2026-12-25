@@ -26,8 +26,10 @@ export function tenantForHost(host: string, map: readonly TenantRow[]): TenantRo
   return map.find((t) => t.custom_domain === h && t.is_active) ?? null;
 }
 
+/** Every storefront the site serves; throws when the list was never read and the database does not answer. */
+export const tenantRows = (): Promise<TenantRow[]> => cached('tenant_map', 60_000, () => call<TenantRow[]>('tenant_map'));
 export async function tenantMap(): Promise<TenantRow[]> {
-  try { return await cached('tenant_map', 60_000, () => call<TenantRow[]>('tenant_map')); } catch { return [FALLBACK]; }
+  try { return await tenantRows(); } catch { return [FALLBACK]; }
 }
 
 /** The storefront of this request, or null when the host is not a known storefront (the page answers 404). */
