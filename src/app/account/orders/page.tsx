@@ -3,6 +3,7 @@ import { SignOutForm } from "@/features/uploads/SignOutForm";
 import { forStore } from "@/server/store-meta";
 import type { Metadata } from "next";
 import Link from "next/link";
+import { OwedList } from "@almash/kit/payments/OwedList";
 import { AccountHelp } from "@/features/guide-me/StaffHelp";
 import { redirect } from "next/navigation";
 import { StorefrontLayout } from "@/features/layout/StorefrontLayout";
@@ -16,6 +17,10 @@ import type { Order } from "@/types/database";
 
 export function generateMetadata(): Promise<Metadata> { return forStore(privateMeta("Your orders")); }
 
+const OWED = { box: "mb-8 border-2 border-brand-red p-4", head: "flex flex-wrap items-baseline justify-between gap-x-4 mb-3", title: "font-display text-3xl tracking-widest", total: "font-subheading font-semibold", list: "flex flex-col gap-4",
+  row: "flex flex-wrap items-center justify-between gap-3", text: "min-w-0", name: "font-body font-semibold", note: "font-body text-sm text-brand-black/70",
+  pay: "inline-flex items-center h-12 px-6 bg-brand-red text-white font-subheading font-semibold uppercase tracking-widest text-sm hover:bg-brand-red-dark" };
+
 export default async function AccountOrders() {
   const me = await currentCustomer();
   if (!me) redirect("/account/login?next=/account/orders");
@@ -27,6 +32,7 @@ export default async function AccountOrders() {
         <p className="label-red mb-2">{me.email}</p>
         <h1 className="font-display text-5xl tracking-widest mb-8">Your orders</h1>
         <p className="font-body mb-6"><Link href="/account/updates" className="underline hover:text-brand-red">{notices.unread ? `You have ${notices.unread} new ${notices.unread === 1 ? "update" : "updates"}` : "All updates and phone alerts"}</Link>{" · "}<Link href="/account/notifications" className="underline hover:text-brand-red">Notifications</Link>{" · "}<Link href="/account/rewards" className="underline hover:text-brand-red">Zillions Rewards</Link>{" · "}<AccountHelp /></p>
+        <OwedList money={cad} day={day} look={OWED} rows={orders.filter((o) => o.status === "new" && o.token).map((o) => ({ key: o.number, title: `Order ${o.number}`, note: "We start on it once it is paid.", cents: o.total_cents, href: `/order/${o.token}` }))} />
         {orders.length === 0 ? (
           <p className="font-body">You have no orders yet. <Link href="/catalog" className="underline hover:text-brand-red">Browse the catalogue</Link> to start one.</p>
         ) : (

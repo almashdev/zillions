@@ -135,6 +135,15 @@ test('a buyer collects sizes, gets approval, orders, signs a proof and follows t
   expect(ask.ok()).toBe(true);
   const signIn = sql(`select substring(html from '/account/verify[?]t=[A-Za-z0-9_-]+') from app.notification_outbox where to_address = '${email}' and html like '%/account/verify%' order by created_at desc limit 1`);
   await buyer.goto(base + signIn);
+  await expect(buyer.getByTestId('owed')).toHaveCount(0);   // everything is paid
+  // the status rules let nothing go back to unpaid, so the test sets it past them
+  const was = sql(`select status from zil.orders where id = '${id}'`), set = (s: string) => sql(`set session_replication_role = replica; update zil.orders set status = '${s}' where id = '${id}'`);
+  set('new');
+  await buyer.reload();
+  await expect(buyer.getByTestId('owed').getByRole('link', { name: /^Pay \$/ })).toHaveAttribute('href', /^\/order\//);
+  await checkPage(buyer, 'my orders with one to pay');
+  set(was);
+  await buyer.reload();
   await checkPage(buyer, 'my orders');
   await buyer.goto(`${base}/account/orders/${sql(`select number from zil.orders where id = '${id}'`)}`);
   await checkPage(buyer, 'my order');

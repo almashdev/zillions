@@ -1,3 +1,4 @@
+import { owedTotal } from '@almash/kit/payments/owed';
 import { useCallback, useEffect, useState } from 'react';
 import { money, statusWords, type Me, type Order } from '../api';
 import { api } from '../session';
@@ -16,6 +17,7 @@ export function Orders({ open }: { open: (number: string) => void }) {
     if (o.ok) { setRows(o.data.rows); setErr(null); } else setErr(o.error);
   }, []);
   useEffect(() => { Promise.resolve().then(load); }, [load]);
+  const owed = (rows ?? []).filter((o) => o.status === 'new').map((o) => ({ key: o.id, title: o.number, cents: o.total_cents, currency: o.currency, number: o.number })), total = owedTotal(owed);
   const first = me?.name?.split(' ')[0];
   return (
     <PullList<Order>
@@ -29,6 +31,13 @@ export function Orders({ open }: { open: (number: string) => void }) {
             <P bold>We have updated our terms</P><P quiet>{me.terms.summary}</P>
             <Button kind="quiet" title="Read the terms" onPress={() => go(me.terms!.url)} />
             <Button title="I agree" onPress={async () => { const r = await api.termsAck(me.terms!); if (r.ok) { success(); load(); } else setErr(r.error); }} />
+          </Card>
+        ) : null}
+        {owed.length ? (
+          <Card>
+            <P bold>Still to pay{total ? `: ${money(total.cents, total.currency)}` : ''}</P>
+            <P quiet>We start on an order once it is paid.</P>
+            {owed.map((o) => <Button key={o.key} title={`Pay ${money(o.cents, o.currency)} for ${o.number}`} onPress={() => open(o.number)} />)}
           </Card>
         ) : null}
         {me?.data_checks.map((d) => (
