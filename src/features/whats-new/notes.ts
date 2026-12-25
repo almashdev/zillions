@@ -2,6 +2,13 @@ import type { ReleaseNote } from '@almash/kit/whatsnew';
 
 // What staff see once after a release (newest by date). Add a note when a release changes what staff do; the release name is unique.
 export const STAFF_NOTES: ReleaseNote[] = [
+  { release: 'p2026-12-25l', date: '2026-12-25', summary: 'A proof nobody approved no longer costs the delivery date.',
+    items: [
+      'Orders, By step shows the day printing must start while a proof waits.',
+      'Near that day the customer is reminded by email, app and text, and once more on the day.',
+      'Sales get a To do to call the customer; Production get it when the proof was not sent yet.',
+      'The alert comes back until somebody presses Done on the To do or the proof is approved.'
+    ] },
   { release: 'p2026-12-25k', date: '2026-12-25', summary: 'Files send in the background, so you can go on to the next order.',
     items: [
       'Send proof no longer holds you on the order: the file goes in the background, on the site and in the app.',

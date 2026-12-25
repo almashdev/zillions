@@ -8,7 +8,7 @@ export const SAMPLE_STORE: StoreBrand = { name: 'Lake Print', primary: '#0B5FA5'
 
 export const SAMPLE: Record<string, unknown> = {
   first_name: 'Sam', order_number: 'Z-10001', order_token: 'a'.repeat(48), order_id: '00000000-0000-0000-0000-000000000002', total: '$480.25', subtotal: '$400.00', shipping: '$25.00', tax: '$55.25', discount: '$10.00', ship_to: 'Toronto, ON',
-  expected_from: 'November 20', expected_to: 'November 27, 2026', items: [{ name: 'Essential T-Shirt', detail: '24 x Black, screen print', total: '$400.00' }], link: `${origin}/account/verify?t=x`,
+  expected_from: 'November 20', expected_to: 'November 27, 2026', print_by: 'November 20', items: [{ name: 'Essential T-Shirt', detail: '24 x Black, screen print', total: '$400.00' }], link: `${origin}/account/verify?t=x`,
   lead_id: '00000000-0000-0000-0000-000000000001', kind: 'quote', summary: '50 x hoodie, embroidery', estimate: '$1,000.00 to $1,350.00', hours: 24, code: 'ZABC1234', prize: '10% off your order', expires: 'November 20, 2026',
   problem: 'Emails failed to send in the last hour.', since: 'November 13, 09:00', job: 'outbox', error: 'the provider did not answer', reason: 'The card was declined.', when: 'November 13, 2026 at 09:00', tracking: '1Z999AA10123456784', refunded: '$480.25',
   etransfer_email: 'pay@example.test', balance: 1480, was_paid: true, name: 'Sam Lee', note: 'Can we have the logo a little bigger?', by: 'Alex', approved: true, cart_token: 'b'.repeat(48), customer_name: 'Sam Lee',

@@ -219,6 +219,16 @@ Who: Production, Support and Admin send proofs; the customer approves them.
 - **Approved**: a signed copy is kept with the order, and a paid order goes into production.
 - **You asked for changes**: read what they wrote, fix the artwork and send a new proof. The old one is marked replaced by a newer proof.
 
+### When nobody approves it
+
+Printing must start 7 days before the delivery date to keep it. From 3 days before that day, and while the proof is not approved:
+
+1. The customer gets an email, an app alert and a text with the day. They get one more on the day itself.
+2. Sales get a To do to call the customer. When the proof was never sent, or changes were asked, Production get it.
+3. Production, Sales and Admin get an alert once a day, and every 4 hours once the day is here. Press **Done** on the To do when you have taken it, or **Tomorrow** to be asked again. It closes by itself when the proof is approved.
+
+**Orders, By step** shows the day on each order. An Admin changes the days in **Settings**, `proof`.
+
 ## If something goes wrong {#trouble}
 > kind: reference
 > blurb: Quick answers to the usual problems.

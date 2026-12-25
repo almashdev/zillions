@@ -236,6 +236,13 @@ export const TEMPLATES: Record<string, Template> = {
       blocks: [h('Your proof is waiting'), p(hi(v)), p(`Proof ${s(String(v.proof_version ?? ''), '1')} for order ${s(v.order_number)} is waiting for your answer. Production starts once you approve it.`),
         button('Open your order', orderLink(v, c)), note('On the order page choose Review and approve.')] })
   },
+  customer_proof_due: {
+    trigger: 'A proof is not approved near the day printing must start, and on that day', category: 'transactional',
+    build: (v, c) => ({ subject: v.late === true ? `Order ${s(v.order_number)} waits for your approval` : `Approve your proof by ${s(v.print_by)}`, preheader: 'It keeps your delivery date.',
+      blocks: [h(v.late === true ? 'We are ready to print' : 'Keep your delivery date'), p(hi(v)), p(v.late === true ? `Proof ${s(String(v.proof_version ?? ''), '1')} for order ${s(v.order_number)} is still waiting for your answer. Printing starts once you approve it. Each day without it moves your delivery.`
+        : `Proof ${s(String(v.proof_version ?? ''), '1')} for order ${s(v.order_number)} is waiting for your answer. Approve it by ${s(v.print_by)} and we can still deliver by ${s(v.expected_to)}.`),
+        button('Look at the proof', orderLink(v, c)), note('On the order page choose Review and approve. Something to change? Choose Ask for changes there, or reply to this email.')] })
+  },
   staff_proof_approved: {
     trigger: 'A customer signs a proof', category: 'staff',
     build: (v, c) => ({ subject: `Proof approved on order ${s(v.order_number)}`, preheader: `${s(v.customer_name)} signed proof ${s(String(v.proof_version ?? ''))}.`,

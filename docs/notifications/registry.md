@@ -42,6 +42,7 @@ Source: this repo's email catalogue plus the kit investor emails. Reference: the
 | `staff_request_waiting` | staff | staff | A lead has no owner after the set hours | yes |
 | `customer_proof_ready` | customer | transactional | Staff send an artwork proof | yes |
 | `customer_proof_reminder` | customer | transactional | A sent proof has no answer after the set days | yes |
+| `customer_proof_due` | customer | transactional | A proof is not approved near the day printing must start, and on that day | yes |
 | `staff_proof_approved` | staff | staff | A customer signs a proof | yes |
 | `staff_proof_changes` | staff | staff | A customer asks for changes to a proof | yes |
 | `staff_order_paid` | staff | staff | An order is paid | yes |
