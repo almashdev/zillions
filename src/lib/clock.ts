@@ -13,3 +13,5 @@ export function longDay(iso: string): string {
   const p = torontoAt(iso);
   return p ? `${MONTH[p.month - 1]} ${p.day}, ${p.year}` : "";
 }
+/** "November 2026" of a date or a month as written ("2026-11-08", "2026-11"). */
+export const longMonth = (d: string): string => `${MONTH[Number(d.slice(5, 7)) - 1] ?? ""} ${d.slice(0, 4)}`.trim();

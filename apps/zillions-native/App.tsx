@@ -90,6 +90,11 @@ function Root() {
     else if (plan.do === 'replace') ref.dispatch(stack.length > 1 ? StackActions.replace('Route', { address: path }) : StackActions.push('Route', { address: path }));
     else ref.dispatch(StackActions.push('Route', { address: path }));
   }, []);
+  // a page of a portal opened before the site said that the person has that portal: once it did, the page is its tab
+  useEffect(() => {
+    const top = ref.isReady() ? ref.getCurrentRoute() : undefined, a = top?.name === 'Route' ? (top.params as { address: string }).address : null;
+    if (a && TABS[a]) go(a);
+  }, [mine, go]);
   const back = useCallback(() => { if (ref.isReady() && ref.canGoBack()) ref.goBack(); }, []);
 
   const check = useCallback(async () => {

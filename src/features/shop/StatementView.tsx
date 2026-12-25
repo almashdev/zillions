@@ -1,4 +1,4 @@
-import { longDay } from "@/lib/clock";
+import { longDay, longMonth } from "@/lib/clock";
 import { cad } from "@/features/orders/OrderSummary";
 
 export interface Statement {
@@ -7,14 +7,13 @@ export interface Statement {
   charges: Array<{ on: string; reason: string; amount_cents: number }>;
   payouts: Array<{ reference: string; sent_on: string; amount_cents: number; transfer_id: string | null }>;
 }
-const month = (d: string) => new Date(`${d}T12:00:00Z`).toLocaleDateString("en-CA", { month: "long", year: "numeric", timeZone: "UTC" });
 const th = "p-2 text-left";
 
 /** A print shop's monthly statement, the same for the shop and for Finance, and fit to print. */
 export function StatementView({ s }: { s: Statement }) {
   return (
     <article className="bg-white border border-brand-grey-dark p-6 font-body text-sm print:border-0">
-      <h1 className="font-display text-4xl tracking-widest mb-1">Statement, {month(s.period_start)}</h1>
+      <h1 className="font-display text-4xl tracking-widest mb-1">Statement, {longMonth(s.period_start)}</h1>
       <p className="mb-6">{s.shop_name}{s.shop_address ? `, ${s.shop_address}` : ""}. From {longDay(s.period_start)} to {longDay(s.period_end)}.</p>
       <dl className="grid grid-cols-2 sm:grid-cols-4 gap-3 mb-6">
         {[["Earned", s.earned_cents], ["Charges", s.charges_cents], ["Paid in the month", s.paid_cents], ["Still to be paid", s.pending_cents]].map(([k, v]) => (
