@@ -15,7 +15,7 @@ export function ModelSheets({ model, months = 24 }: { model: Model; months?: num
   return (
     <div className="flex flex-col gap-6 font-body text-sm" data-testid="model-sheets">
       <p>Starting from {b.month ? longMonth(b.month) : "estimates (no complete month yet)"}: {usd(b.orders)} orders a month ({SRC[b.source.orders ?? "fallback"]}), CA${usd(b.orderValue)} an order
-        ({SRC[b.source.orderValue ?? "fallback"]}), blanks and print shops {pct(b.productionPct)} of sales. Break-even month: {model.breakEven ? model.breakEven.slice(0, 7) : "not within five years"}.</p>
+        ({SRC[b.source.orderValue ?? "fallback"]}), blanks and print shops {pct(b.productionPct)} of sales. Break-even month: {model.breakEven ? longMonth(model.breakEven) : "not within five years"}.</p>
       {model.warnings.map((w) => <p key={w} className="border-l-4 border-brand-red pl-3">{w}</p>)}
       <div role="region" aria-label="Pro forma" tabIndex={0} className="overflow-x-auto">
         <table className="w-full"><caption className="text-left font-semibold mb-2">Pro forma by model year (CA$)</caption>

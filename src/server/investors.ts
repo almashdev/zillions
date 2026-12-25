@@ -1,5 +1,5 @@
 import 'server-only';
-import { longDay } from '@/lib/clock';
+import { longDay, longMonth } from '@/lib/clock';
 import { call } from './db';
 import { sha256 } from './session';
 import { textPdf } from '@/lib/pdf';
@@ -32,10 +32,10 @@ export async function investorStatementPdf(token: string, year: string): Promise
   const s = /^\d{4}$/.test(year) ? await investorStatement(token, Number(year)) : null;
   if (!s) return new Response('Not found', { status: 404 });
   const body = [`Statement for ${s.year}: ${s.name}`, '', ...s.investments.flatMap((i) => [
-    `${i.number}, invested ${i.invested_on} at ${i.yearly_bps / 100}% a year`,
+    `${i.number}, invested ${longDay(i.invested_on)} at ${i.yearly_bps / 100}% a year`,
     `  Invested Amount on January 1: ${money(i.opening_cents)}`, `  Returns earned: ${money(i.earned_cents)}`, `  Reinvested: ${money(i.reinvested_cents)}`,
     `  Paid to you: ${money(i.paid_cents)}`, `  Earned, to be paid: ${money(i.owing_cents)}`, `  Invested Amount on December 31: ${money(i.closing_cents)}`,
-    ...i.months.map((m) => `    ${m.month.slice(0, 7)}  ${money(m.return_cents)}  ${m.mode === 'reinvest' ? 'reinvested' : m.paid ? 'paid' : 'to be paid'}`), '']),
+    ...i.months.map((m) => `    ${longMonth(m.month)}  ${money(m.return_cents)}  ${m.mode === 'reinvest' ? 'reinvested' : m.paid ? 'paid' : 'to be paid'}`), '']),
     s.investments.length === 0 ? 'No investment earned in this year.' : 'Keep this statement with your tax papers. Returns are interest income.'].join('\n');
   const pdf = textPdf(`Zillions investor statement ${s.year}`, body, ['Zillions, custom merch (zillions.ink)', `Printed ${new Date().toISOString().slice(0, 10)}`]);
   return new Response(new Uint8Array(pdf), { headers: { 'content-type': 'application/pdf', 'content-disposition': `attachment; filename="zillions-statement-${s.year}.pdf"`, 'cache-control': 'private, no-store', 'x-robots-tag': 'noindex' } });

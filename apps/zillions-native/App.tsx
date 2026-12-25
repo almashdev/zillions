@@ -72,7 +72,7 @@ function Root() {
   const [mine, setMine] = useState<string[]>(['customer']);   // the roles /me answers (customer, shop)
   const [investor, setInvestor] = useState(false);
   const [at, setAt] = useState({ portal: 'shop', tab: 'home' });
-  const roles = [...(signedIn ? mine : []), ...staffRoles(staff), ...(investor ? ['investor'] : [])];
+  const roles = [...(signedIn ? mine : []), ...staffRoles(staff), ...(investor ? ['investor'] : [])], has = roles.join(',');
   const now = useRef({ mine, at }); now.current = { mine, at };
   const waiting = useRef<string | null>(null);   // an address that came before the screens were there
 
@@ -93,8 +93,9 @@ function Root() {
   // a page of a portal opened before the site said that the person has that portal: once it did, the page is its tab
   useEffect(() => {
     const top = ref.isReady() ? ref.getCurrentRoute() : undefined, a = top?.name === 'Route' ? (top.params as { address: string }).address : null;
-    if (a && TABS[a]) go(a);
-  }, [mine, go]);
+    const role = a ? PORTALS.find((p) => p.id === TABS[a]?.portal)?.role : undefined;
+    if (a && role && has.split(',').includes(role)) go(a);
+  }, [has, go]);
   const back = useCallback(() => { if (ref.isReady() && ref.canGoBack()) ref.goBack(); }, []);
 
   const check = useCallback(async () => {

@@ -84,7 +84,7 @@ export const model: Builder = async ({ staff, path }) => {
     ['Operating costs', (y) => usd(y.opex)], ['EBITDA', (y) => usd(y.ebitda)], ['Investor returns', (y) => usd(y.investorReturns)], ['Net income', (y) => usd(y.netIncome)], ['Closing cash', (y) => usd(y.closingCash)]];
   const shown = m.months.slice(0, 24);
   const blocks: DBlock[] = [
-    text(`Starting from ${m.base.month ? longMonth(m.base.month) : 'estimates (no complete month yet)'}: ${usd(m.base.orders)} orders a month, CA$${usd(m.base.orderValue)} an order, blanks and print shops ${(m.base.productionPct * 100).toFixed(1)}% of sales. Break-even month: ${m.breakEven ? m.breakEven.slice(0, 7) : 'not within five years'}.`),
+    text(`Starting from ${m.base.month ? longMonth(m.base.month) : 'estimates (no complete month yet)'}: ${usd(m.base.orders)} orders a month, CA$${usd(m.base.orderValue)} an order, blanks and print shops ${(m.base.productionPct * 100).toFixed(1)}% of sales. Break-even month: ${m.breakEven ? longMonth(m.breakEven) : 'not within five years'}.`),
     ...m.warnings.map((w) => text(w, false, 'warn')),
     { t: 'links', items: [{ label: 'Download the model (Excel)', file: 'model_excel' }, { label: 'Money', path: '/staff/money' }] },
     { t: 'card', title: 'Pro forma by model year (CA$)', blocks: [{ t: 'table', head: ['Line', ...m.years.map((y) => `Year ${y.year}${y.actualMonths ? ` (${y.actualMonths} actual)` : ''}`)], rows: years.map(([l, f]) => [l, ...m.years.map(f)]) }] },
