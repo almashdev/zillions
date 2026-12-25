@@ -30,6 +30,7 @@ describe("the sides of a design", () => {
     expect(lineFiles(specs, "design/new.png", R)[0]).toMatchObject({ which: "design", key: "design/new.png" });   // artwork added on the order page
     expect(cartSides(specs)[1]).toEqual({ location: "back", files: [], render: `/files/${B}` });
     expect(linePicture(specs)).toMatchObject({ product_type: "t-shirt", hex: "#1B2A4A" });
+    expect(linePicture({ ...specs, new_artwork: true }).sides).toEqual([]);   // the picture shows the design before the new artwork
     expect(linePicture(null)).toEqual({ product_type: null, hex: null, sides: [] });
   });
 });

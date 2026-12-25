@@ -43,6 +43,11 @@ begin
   perform test.throws('only a key this site made', format('select app.order_artwork_add(%L, %L, %L, %L)', tok, it, 'designs/../x.png', 'x'), 'Upload the file again');
   perform app.order_artwork_add(tok, it, k, 'logo.png');
   perform test.eq('the line holds the artwork', (select design_key from zil.order_items where id = it), k);
+  perform test.ok('a line with no design of its own is not marked', not (select specs ? 'new_artwork' from zil.order_items where id = it));
+  update zil.order_items set specs = specs || '{"sides": [{"location": "front", "files": [], "render": null}]}' where id = it;
+  perform app.order_artwork_add(tok, it, k, 'logo.png');
+  perform test.ok('new artwork over a design made on the site marks the line, so its old picture is not shown', (select specs ->> 'new_artwork' = 'true' and specs ? 'sides' from zil.order_items where id = it));
+  update zil.order_items set specs = specs - 'sides' - 'new_artwork' where id = it;
 
   -- paid: the timeline and order again
   perform test.ok('an unpaid order is not ordered again', app.order_again(tok) is null);

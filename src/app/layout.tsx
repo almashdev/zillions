@@ -69,6 +69,10 @@ export async function generateMetadata(): Promise<Metadata> {
   };
 }
 
+/** Cloudflare rewrites every email address in a page to "[email protected]" before React starts, so React throws away the
+ *  page it was sent and draws it again. Its own marks around the page switch that off. */
+const EmailsAsWritten = ({ mark }: { mark: string }) => <div hidden dangerouslySetInnerHTML={{ __html: `<!--${mark}-->` }} />;
+
 export default async function RootLayout({ children }: { children: React.ReactNode }) {
   const [tenant, data, h] = await Promise.all([currentTenant(), siteData().catch(() => null), headers()]);
   if (!tenant) {
@@ -82,6 +86,7 @@ export default async function RootLayout({ children }: { children: React.ReactNo
     <html lang="en-CA" className={`${bebasNeue.variable} ${barlowCondensed.variable} ${barlow.variable}`} style={tenant.is_platform ? undefined : (accentVars(tenant.brand_colors.primary) ?? undefined) as React.CSSProperties | undefined}>
       <head><DomGuard shell={tenant.is_platform} />{env.turnstileSiteKey ? <meta name="zil-bot-key" content={env.turnstileSiteKey} /> : null}</head>
       <body className="font-body bg-white text-brand-black antialiased">
+        <EmailsAsWritten mark="email_off" />
         <StaleGuard />
         <RouteProgress />
         {tenant.is_platform && (
@@ -97,6 +102,7 @@ export default async function RootLayout({ children }: { children: React.ReactNo
         </TenantProvider>
         <MotionRuntime hooks={MOTION_HOOKS} />
         <ButtonMotion />
+        <EmailsAsWritten mark="/email_off" />
       </body>
     </html>
   );

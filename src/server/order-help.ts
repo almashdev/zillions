@@ -2,7 +2,7 @@ import 'server-only';
 import { call } from './db';
 import { str } from './http';
 import type { Product } from '@/types/database';
-import { cartSides } from '@/lib/editor/sides';
+import { drawnSides } from '@/lib/editor/sides';
 
 // What a buyer can do on their own order page with its link: say the e-Transfer was sent, cancel an order nothing was paid
 // on, add the artwork of a line, and take the items into a new cart. The site's /api/order and the app both call this; the database
@@ -14,7 +14,7 @@ export interface Again { number: string; left_out: number; items: Array<{ produc
   specs: Record<string, unknown>; unit_cents: number; garment_unit_cents: number; decoration_unit_cents: number; setup_cents: number; line_total_cents: number; design_key: string | null; render_key: string | null }> }
 
 /** The choices of a line without what the order added for its pictures: the cart keeps those beside the choices. */
-const plain = (specs: Record<string, unknown>) => { const s = { ...specs }; delete s.sides; delete s.color_hex; delete s.product_type; return s; };
+const plain = (specs: Record<string, unknown>) => { const s = { ...specs }; delete s.sides; delete s.new_artwork; delete s.color_hex; delete s.product_type; return s; };
 
 export async function orderDo(what: string, b: Record<string, unknown>): Promise<{ ok: boolean; message?: string; items?: unknown[]; left_out?: number }> {
   const token = str(b.token, 64) ?? '';
@@ -36,7 +36,7 @@ export async function orderDo(what: string, b: Record<string, unknown>): Promise
     return { ok: true, left_out: r.left_out + r.items.length - items.length, items: items.map((i) => ({ productId: i.product_id, sanmarStyle: i.style, productName: i.name, productType: i.type, color: i.color, sizeBreakdown: i.sizes, quantity: i.quantity,
       printMethod: i.print_method, locations: i.locations, specs: { print_size: 'medium', ...plain(i.specs) }, garmentUnitPrice: i.garment_unit_cents / 100, decorationPricePerPiece: i.decoration_unit_cents / 100, setupFees: i.setup_cents / 100,
       unitPrice: i.unit_cents / 100, lineTotal: i.line_total_cents / 100, speedTier: i.specs.speed_tier ?? 'standard', designFileUrl: i.design_key ? `/files/${i.design_key}` : null, canvasRenderUrl: i.render_key ? `/files/${i.render_key}` : null,
-      sides: cartSides(i.specs), ...(typeof i.specs.color_hex === 'string' ? { colorHex: i.specs.color_hex } : {}) })) };
+      sides: drawnSides(i.specs), ...(typeof i.specs.color_hex === 'string' ? { colorHex: i.specs.color_hex } : {}) })) };
   }
   return { ok: false, message: 'That is not something this order can do.' };
 }

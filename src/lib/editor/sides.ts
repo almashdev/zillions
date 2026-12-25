@@ -18,8 +18,10 @@ export interface SideFiles { location: PrintLocation; files: string[]; render: s
 export const sideFiles = (specs: Record<string, unknown> | null | undefined): SideFiles[] => (Array.isArray(specs?.sides) ? (specs.sides as SideFiles[]) : []);
 /** The same with addresses, as the cart and the pages use them. */
 export const cartSides = (specs: Record<string, unknown> | null | undefined): CartSide[] => sideFiles(specs).map((s) => ({ location: s.location, files: s.files.map((k) => `/files/${k}`), render: s.render ? `/files/${s.render}` : null }));
+/** The sides to draw on a customer's order: none once new artwork was sent, because the pictures show the design before it. */
+export const drawnSides = (specs: Record<string, unknown> | null | undefined): CartSide[] => (specs?.new_artwork === true ? [] : cartSides(specs));
 /** What a picture of an order line needs, for the app. */
-export const linePicture = (specs: Record<string, unknown> | null | undefined) => ({ product_type: typeof specs?.product_type === "string" ? specs.product_type : null, hex: typeof specs?.color_hex === "string" ? specs.color_hex : null, sides: cartSides(specs) });
+export const linePicture = (specs: Record<string, unknown> | null | undefined) => ({ product_type: typeof specs?.product_type === "string" ? specs.product_type : null, hex: typeof specs?.color_hex === "string" ? specs.color_hex : null, sides: drawnSides(specs) });
 export interface LineFile { which: string; label: string; key: string }
 /** Every file of an order line: the artwork and the mock-up of each printed side. A line from before sides were kept, or artwork added
  *  later, has its one file under `design` or `render`. */
