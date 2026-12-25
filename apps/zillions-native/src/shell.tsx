@@ -21,7 +21,7 @@ export function TopBar({ onBack, pieces = 0 }: { onBack?: () => void; pieces?: n
     <View style={{ backgroundColor: brand.black, paddingTop: i.top, paddingLeft: i.left + space.s, paddingRight: i.right + space.s }}>
       <View style={{ height: 56, flexDirection: 'row', alignItems: 'center' }}>
         <View style={{ width: 88 }}>
-          {onBack ? <Pressable accessibilityRole="button" accessibilityLabel="Back" onPress={onBack} style={{ minHeight: HIT, minWidth: HIT, paddingHorizontal: space.s, flexDirection: 'row', alignItems: 'center', gap: 6 }}><Text accessible={false} style={{ color: brand.white, fontSize: 26, lineHeight: 30 }}>‹</Text><Text maxFontSizeMultiplier={1.2} style={{ color: brand.white, fontFamily: font.sub, fontSize: type.body }}>Back</Text></Pressable> : null}
+          {onBack ? <Pressable accessibilityRole="button" accessibilityLabel="Back" onPress={onBack} style={{ minHeight: HIT, minWidth: HIT, paddingHorizontal: space.s, flexDirection: 'row', alignItems: 'center', gap: 6 }}><Text accessible={false} maxFontSizeMultiplier={1.2} style={{ color: brand.white, fontSize: 26, lineHeight: 30 }}>‹</Text><Text maxFontSizeMultiplier={1.2} style={{ color: brand.white, fontFamily: font.sub, fontSize: type.body }}>Back</Text></Pressable> : null}
         </View>
         <View style={{ flex: 1, alignItems: 'center' }}>
           <Pressable accessibilityRole="button" accessibilityLabel="Zillions, home" onPress={() => go('/')} style={{ minHeight: HIT, justifyContent: 'center' }}>
