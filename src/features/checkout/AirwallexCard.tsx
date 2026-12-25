@@ -9,7 +9,7 @@ export function AirwallexCard({ checkoutToken, token, total, settle, trouble }: 
   const router = useRouter();
   // an old page or a card window that stays empty says so, with one button that loads the form again; staff hear of it once
   const card = useAirwallexCard({ token: checkoutToken, look: { brand: "Zillions", color: "#cc0000", onTrouble: (what) => trouble(token, what) },
-    settle: () => settle(token), onPaid: () => router.refresh(), pay: `Pay ${total}` });
+    settle: () => settle(token), onPaid: () => router.refresh(), pay: `Pay ${total}`, paying: "Paying" });
   return (
     <section className="mb-8 border-2 border-brand-black p-5" data-testid="airwallex-card" aria-labelledby="card-h" translate="no">
       <h2 id="card-h" className="font-display text-2xl tracking-widest mb-2">Pay by card</h2>
