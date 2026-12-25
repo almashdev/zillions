@@ -1,6 +1,9 @@
 import type { Metadata } from "next";
 import Link from "next/link";
+import { Suspense } from "react";
 import { headers } from "next/headers";
+import { PageSeen } from "@almash/kit/alerts/seen";
+import { seeAlerts } from "@/server/alert-seen-actions";
 import { notFound, redirect } from "next/navigation";
 import { currentStaff, suspendedStaffId } from "@/server/session";
 import { call } from "@/server/db";
@@ -46,6 +49,7 @@ export default async function StaffLayout({ children }: { children: React.ReactN
         </div>
       </header>
       <main className="adm zil-portal max-w-7xl mx-auto px-4 py-8">{children}</main>
+      <Suspense fallback={null}><PageSeen seen={seeAlerts} /></Suspense>
       <TermsPopup terms={terms} />
       <VoiceEnhancer buttonClass="underline py-2" />
     </div>
