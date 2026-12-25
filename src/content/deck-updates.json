@@ -1,5 +1,19 @@
 [
   {
+    "id": "staff-looks-dec25",
+    "title": "The staff portal, page by page",
+    "date": "2026-12-25",
+    "summary": "Built 2026-12-25. Schema marker 0120 (no migration of its own).",
+    "points": [
+      "Every staff and admin page was looked at on a phone (375) and a desktop (1440), 51 pages.",
+      "Page titles, card titles and tile figures use the Zillions display font again. The shared style had put them back to the text font.",
+      "Two tiles share the row on a phone, so \"None yet\" on Reviews stays in one piece.",
+      "The chosen chat tab fills its box. The search button matches the buttons beside it, and its shortcut shows on a desktop.",
+      "Money: an empty tax line shows $0.00, not ($0.00).",
+      "/admin opens Today. It was a missing page."
+    ]
+  },
+  {
     "id": "staff-desk",
     "title": "The staff desk",
     "date": "2026-12-24",
