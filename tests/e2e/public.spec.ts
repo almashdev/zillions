@@ -61,3 +61,18 @@ test('live chat opens, and a request for a person waits for staff', async ({ pag
   await expect(page.getByText('A team member will join soon.')).toBeVisible();
   await checkPage(page, 'chat open');
 });
+
+test('what is typed before the page is ready stays, and the form knows it', async ({ page }) => {
+  let go = () => {}; const ready = new Promise<void>((r) => { go = r; });
+  await page.route('**/_next/static/chunks/*.js', async (route) => { await ready; await route.continue(); });
+  await page.goto('/contact', { waitUntil: 'commit' });
+  const name = page.locator('main form').getByLabel(/name/i).first();
+  await name.fill('Ada Example');
+  go();
+  await page.waitForFunction(() => Object.keys(document.querySelector('main form input') ?? {}).some((k) => k.startsWith('__reactProps')));
+  await page.waitForTimeout(600);
+  // the next change draws the form again: a field it does not know about would be emptied here
+  await page.locator('main form').getByLabel(/email/i).first().fill('ada@example.test');
+  await page.waitForTimeout(300);
+  await expect(name).toHaveValue('Ada Example');
+});

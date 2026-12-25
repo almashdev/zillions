@@ -19,6 +19,10 @@ export async function signInAs(page: Page, role: Role): Promise<void> {
   await page.goto('/sso/start?next=/staff');
   await expect(page).toHaveURL(/\/staff$/);
   await expect(page.getByRole('heading', { level: 1, name: 'Today' })).toBeVisible();
+  // the notes open when React takes over the page: wait for that, for them to be closed and for the "seen" marks to be saved
+  await page.waitForFunction(() => { const b = document.querySelector('[data-testid="whats-new-link"]'); return !b || Object.keys(b).some((k) => k.startsWith('__reactProps')); });
+  await expect(page.locator('.aknew[open]')).toHaveCount(0);
+  await page.waitForLoadState('networkidle');
 }
 
 /** What every page must hold at both widths: one h1, no sideways scroll, no error screen, and no serious or critical
