@@ -57,6 +57,6 @@ select test.eq('updates older than the keep days are purged', app.customer_notic
 delete from zil.text_outbox where to_phone in ('+15550100931', '+15550100932');
 delete from zil.email_jobs where dedupe_key like 'ch-%';
 
--- our address names no city (0104)
+-- our address names no city (0108)
 select test.ok('the email footer and the invoice say Ontario without a city',
   (app.setting('email') ->> 'footer_address') !~* 'toronto' and (app.setting('invoice') ->> 'address') !~* 'toronto');
