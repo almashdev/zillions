@@ -10,3 +10,4 @@ Built 2026-12-25. Schema marker `0134`. Change records: `docs/changes/2026-12-25
 - The order keeps the customer's original file. Staff and print shops see which file prints.
 - The cart shows the price of each line at the right on a phone.
 - Phone app: brand names stay whole with very large text on an open iPhone Duo.
+- The Partner programme for clubs and schools has a link in the footer.

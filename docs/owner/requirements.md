@@ -342,7 +342,7 @@ REQ-028 addendum, Dec 5 15:49 and 15:49 Toronto. Owner: "How is it that few when
 
 ### REQ-027 SEO pages for every business to the extent of CarmaCars
 - Status: in progress
-- Proof: gap matrix in the project files (seo/almash-brand-gap-matrix.md); work on branch claude/seo-pages-dec5, one PR per brand
+- Proof: a crawl of the live site on Dec 25: every one of the 1,565 pages of the main sitemap answers from the menu within three clicks, except the two print shop pages, which stay out of the menus on purpose (the Partner programme is in the footer since release 12); gap matrix in the project files (seo/almash-brand-gap-matrix.md); work on branch claude/seo-pages-dec5, one PR per brand
 - Test: the brand's SEO audit (almash-seo-audit in CI) and a coverage test over its page list
 - Asked: Dec 5 14:24
 - Owner: "U haven't built all of the SEO pages for each business to the extent that we built them for CarmaCars, fix that"
