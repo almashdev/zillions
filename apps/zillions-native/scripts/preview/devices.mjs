@@ -13,7 +13,14 @@ const IOS = arg('ios'), DUO = arg('duo'), NAME = arg('name'), OUT = arg('out'), 
 const until = Date.now() + Number(arg('minutes', '40')) * 60_000;
 const nap = (ms) => new Promise((r) => setTimeout(r, ms));
 const run = (cmd, ...a) => execFileSync(cmd, a, { encoding: 'utf8', timeout: 120_000 });
-const simctl = (...a) => run('xcrun', 'simctl', ...a), adb = (...a) => run('adb', ...a), duo = (...a) => run(DUO, '-d', IOS, ...a);
+const simctl = (...a) => run('xcrun', 'simctl', ...a), adb = (...a) => run('adb', ...a);
+// just after a start or a fold the Duo can answer "no display is active" for some seconds: that answer alone is asked again
+function duo(...a) {
+  for (let i = 0; ; i++) {
+    try { return run('python3', DUO, '-d', IOS, ...a); } catch (e) { if (i === 5 || !`${e.stdout}${e.stderr}`.includes('no display is active')) throw e; }
+    Atomics.wait(new Int32Array(new SharedArrayBuffer(4)), 0, 0, 5000);
+  }
+}
 const post = (p, x) => fetch(`${SERVER}${p}`, { method: 'POST', body: JSON.stringify(x) });
 
 function look(l) {
@@ -22,9 +29,12 @@ function look(l) {
 }
 function shot(file) {
   if (DUO) { duo('screenshot', file); return; }
-  // an iPhone Duo has two screens and wants to know which: both are taken, the one that is off is black
-  if (IOS && NAME === 'duo') { for (const [k, d] of [['outer', 1], ['inner', 3]]) simctl('io', IOS, 'screenshot', `--display=${d}`, '--type=png', file.replace('.png', `-${k}.png`)); return; }
-  if (IOS) { simctl('io', IOS, 'screenshot', '--type=png', file); return; }
+  // an iPhone Duo has two screens and wants to know which: without duoctl it stays closed, so the outer one (1; the inner is 3)
+  if (IOS) {
+    const a = ['io', IOS, 'screenshot', ...(NAME === 'duo' ? ['--display=1'] : []), '--type=png', file];
+    try { simctl(...a); } catch (e) { if (e.code !== 'ETIMEDOUT') throw e; simctl(...a); }   // a busy Mac can hang on one picture
+    return;
+  }
   adb('shell', 'screencap', '-p', '/sdcard/shot.png'); adb('pull', '/sdcard/shot.png', file);
 }
 function start() {
@@ -52,17 +62,18 @@ async function walk(dir, list) {
   }
 }
 if (arg('window')) { const [size, dpi] = arg('window').split('@'); adb('shell', 'wm', 'size', size); adb('shell', 'wm', 'density', dpi); }
-const POSES = DUO ? { closed: ['close'], open: ['open'], turned: ['open', 'portrait'] } : { '': [] };
+const POSES = DUO ? { open: ['open'], closed: ['close'], turned: ['open', 'portrait'] } : { '': [] };
 const pose = (p) => { const [hinge, turn] = POSES[p]; if (hinge) { duo(hinge); if (hinge === 'open') duo('rotate', turn ?? 'landscape'); } };
 look(LOOKS[0]); start(); await nap(8000);
 const main = screens.filter((s) => s.path === '/' || /^\/(catalog|quote|checkout|cart|contact|product\/.*|account\/orders.*|shop\/jobs\/.*|investor|staff|staff\/orders.*|staff\/leads.*|admin\/settings)$/.test(s.path));
 for (const l of LOOKS) {
   look(l);
-  for (const p of Object.keys(POSES)) { pose(p); await nap(1500); await walk([NAME, p, l].filter(Boolean).join('-'), l === LOOKS[0] ? screens : main); }
+  for (const p of Object.keys(POSES)) { pose(p); await nap(1500); await walk([NAME, p, l].filter(Boolean).join('-'), l === LOOKS[0] && p !== 'turned' ? screens : main); }
 }
 if (DUO) {   // a fold in the middle of a page: the same page, before and after
   look('light');
   for (const s of main.slice(0, 12)) {
+    if (Date.now() > until) break;
     pose('closed'); if (!(await show(s))) continue;
     for (const p of ['closed', 'open', 'turned', 'closed']) { pose(p); await nap(1200); shot(file(`${NAME}-fold`, s).replace('.png', `-${++taken}-${p}.png`)); }
   }
