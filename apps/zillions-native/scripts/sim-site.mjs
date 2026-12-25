@@ -2,7 +2,6 @@
 // scripts/native-widgets.mjs says what is exported here). Made-up orders and jobs only. The words come from the real site code,
 // src/features/mobile/glance-view.ts, so the pictures show what a person would see. One staff sign-in stands for everyone: the widget and
 // the card draw what the site answers, whoever's day it is.
-import { readFileSync, writeFileSync } from 'node:fs';
 import { createServer } from 'node:http';
 import { glanceView } from '../../../src/features/mobile/glance-view.ts';
 
@@ -57,11 +56,4 @@ export async function serve(port) {
   });
   await new Promise((r) => { server.listen(port, r); });
   return { port: server.address().port, show: (w) => { who = w; }, close: () => new Promise((r) => { server.closeAllConnections(); server.close(r); }) };
-}
-
-// `node scripts/sim-site.mjs prepare`, before the build on the Mac: the shared workflow points the error reports at this server by their full address
-if (process.argv[2] === 'prepare') {
-  const code = readFileSync('index.ts', 'utf8'), full = code.replace('`${SITE}/api/client-error`', "'https://zillions.ink/api/client-error'");
-  if (full === code) throw new Error('index.ts: the address of the error reports moved');
-  writeFileSync('index.ts', full);
 }

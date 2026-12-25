@@ -42,6 +42,8 @@ const check = ({ w, h, top, right, bottom, left, signedIn }) => {
       const g = document.createRange(); g.selectNodeContents(el); const t = g.getBoundingClientRect();
       if (!side && (t.right > w - right + 1 || t.left < left - 1)) say('past the side', el, ` ${Math.round(t.left)}..${Math.round(t.right)}`);
       if (el.scrollWidth > el.clientWidth + 1 && getComputedStyle(el).overflowX === 'hidden') say('cut short', el);
+      // a word or an amount that goes on in the next line has no room (an address of a site or a person may)
+      for (const n of el.childNodes) if (n.nodeType === 3) for (const m of n.textContent.matchAll(/(?<=^|\s)[^\s@/_-]{4,16}(?=\s|$)/g)) { g.setStart(n, m.index); g.setEnd(n, m.index + m[0].length); if (new Set([...g.getClientRects()].map((x) => Math.round(x.top))).size > 1) say('broken word', el, ` at "${m[0]}"`); }
       if (t.top < h && t.bottom > 0 && !inline) words.push({ el, t: seenPart(el, t) });
     }
     if (tap && !side && (r.right > w - right + 1 || r.left < left - 1)) say('tap past the side', el, ` ${Math.round(r.left)}..${Math.round(r.right)}`);
@@ -70,6 +72,7 @@ for (const s of screens) {
     await page?.context().close(); now = s.who;
     const ctx = await browser.newContext({ viewport: { width: 466, height: 678 }, colorScheme: has('dark') ? 'dark' : 'light', hasTouch: true, reducedMotion: 'reduce', locale: 'en-CA', timezoneId: 'America/Toronto' });
     await ctx.addInitScript(([t, k]) => { for (const x in t) if (!sessionStorage.getItem('in')) localStorage.setItem(k[x], t[x]); sessionStorage.setItem('in', '1'); }, [s.tokens, KEYS]);
+    await ctx.addInitScript((x) => { window.__grow = x; }, GROW);
     page = await ctx.newPage(); cdp = await ctx.newCDPSession(page);
     page.on('pageerror', (e) => errors.push(`page error: ${String(e).slice(0, 160)}`));
     page.on('console', (m) => { if (m.type() === 'error' && !/Failed to load resource|navigator.vibrate/.test(m.text())) errors.push(`console: ${m.text().slice(0, 200)}`); });

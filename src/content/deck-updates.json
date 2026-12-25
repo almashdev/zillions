@@ -216,5 +216,18 @@
       "The app's walk through every screen runs in parts side by side.",
       "Cloudflare rewrote the email address in every page before it reached the browser, so each page was drawn twice at start. The pages now carry Cloudflare's own marks that leave addresses as written..."
     ]
+  },
+  {
+    "id": "app-large-text-dec25",
+    "title": "The phone app with large words",
+    "date": "2026-12-25",
+    "summary": "Built 2026-12-25. Schema marker 0126. Change record: docs/changes/2026-12-25-0126_glance_sign_out.md.",
+    "points": [
+      "With very large text no word or amount breaks in the middle: order steps stand two in a row, a long email address stands under its name, tables turn into a list sooner, tiles take a row of their...",
+      "The small line above the home page's title is centred with it.",
+      "A Lock Screen card goes away when the sign-in ends on another device or runs out.",
+      "The app opens at once when it comes to the front while it starts.",
+      "The check of every page (scripts/preview/look.mjs) now finds a word that breaks in the middle, and the preview gives the app the phone's text size."
+    ]
   }
 ]
