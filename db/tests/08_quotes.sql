@@ -24,7 +24,7 @@ begin
   perform test.eq('sending opens it for the set days', (select (expires_at::date - sent_at::date) from zil.quotes where id = qid), 10);
   perform test.eq('the customer is emailed the link', (select count(*) from zil.email_jobs where template = 'customer_quote_ready' and to_address = 'rae@example.test' and vars ->> 'quote_token' = tok), 1::bigint);
   perform test.eq('the lead is marked contacted', (select status from app.lead where id = v_lead), 'contacted');
-  -- 0147: a sent quote changes in place (db/tests/99_zzzzzzzz_owed.sql has the rules); the same words again change nothing
+  -- 0154: a sent quote changes in place (db/tests/99_zzzzzzzz_owed.sql has the rules); the same words again change nothing
   perform test.eq('a sent quote saved without a change stays as it is', app.door(sal, 'aal2', 'staff_do', 'quote_save', jsonb_build_object('id', qid, 'lines', v_lines, 'discount_cents', 4000, 'valid_days', 10)) ->> 'message', 'Nothing changed, so nothing was sent.');
   r := app.quote_by_token(tok);
   perform test.eq('the customer sees the quote', r ->> 'status', 'sent');

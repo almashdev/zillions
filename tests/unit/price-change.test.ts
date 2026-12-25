@@ -1,30 +1,13 @@
-import { beforeEach, describe, expect, test, vi } from "vitest";
+import { expect, test, vi } from "vitest";
 
-const at = vi.hoisted(() => ({ rows: [] as unknown[], provider: "airwallex" }));
-vi.mock("@/server/db", () => ({ call: async (fn: string) => { if (fn !== "customer_owed") throw new Error(`not faked: ${fn}`); return at.rows; } }));
-vi.mock("@/server/checkout", () => ({ checkoutProvider: () => at.provider, payForOrder: async () => "" }));
-import { owedRows } from "@/server/owed";
+const at = vi.hoisted(() => ({ store: null as { id: string } | null, asked: [] as unknown[][] }));
+vi.mock("@/server/checkout", () => ({ checkoutProvider: () => "airwallex", payForOrder: async () => "" }));
+vi.mock("@/server/tenant", () => ({ currentTenant: async () => at.store }));
+vi.mock("@/server/db", () => ({ call: async (...a: unknown[]) => { at.asked.push(a); return ["asked"]; } }));
+import { myNotices, myOrders, readMyNotices } from "@/server/my-orders";
 import { quoteClosed, type PublicQuote } from "@/server/quotes";
 import { SAVED, savedAs } from "@/server/quote-payload";
 import { TEMPLATES } from "../../emails/templates";
-
-const open = { number: "Z-1", token: "a".repeat(48), status: "new", cents: 5000, paid_cents: 0, charges: null, sent: false, etransfer_email: "pay@example.test", contact: "help@example.test" };
-beforeEach(() => { at.provider = "airwallex"; at.rows = [open]; });
-
-describe("Still to pay", () => {
-  test("cards on: a button to the order's own page, which works the amount out again", async () => {
-    expect(await owedRows("c", "t")).toEqual([expect.objectContaining({ title: "Order Z-1", cents: 5000, href: `/order/${open.token}`, how: null })]);
-  });
-  test("cards off: the row says how to send the e-Transfer, with the order number", async () => {
-    at.provider = "off";
-    expect((await owedRows("c", "t"))[0]!.how).toMatch(/^Send \$50\.00 by Interac e-Transfer to pay@example\.test, with Z-1 in the message/);
-    at.rows = [{ ...open, etransfer_email: null }];
-    expect((await owedRows("c", "t"))[0]!.how).toBe("Write to help@example.test with order Z-1 and we will send you a way to pay.");
-  });
-  test("an e-Transfer on its way is never asked for again", async () => { at.rows = [{ ...open, sent: true }]; expect((await owedRows("c", "t"))[0]!.how).toContain("You told us"); });
-  test("a later charge is named", async () => { at.rows = [{ ...open, status: "in_production", paid_cents: 900, charges: ["Back print"] }]; expect((await owedRows("c", "t"))[0]!.note).toBe("Added to your order: Back print."); });
-  test("no store, no rows", async () => { expect(await owedRows("c", undefined)).toEqual([]); });
-});
 
 test("a closed quote says what happened, an open one says nothing", () => {
   const q = { status: "sent", expires_at: "2026-12-01", order_status: null } as PublicQuote, day = () => "December 1, 2026";
@@ -45,4 +28,11 @@ test("the price email says what changed, the new total and what is left or comes
   expect(of({ credit: "$20.00" })).toMatch(/Comes back to you.*\$20\.00/); expect(of({ credit: "$20.00" })).not.toContain("Left to pay");
   const part = JSON.stringify(TEMPLATES.customer_payment_receipt!.build({ ...vars, received: "$30.00", left: "$37.80" }, ctx));
   expect(part).toContain("your payment of $30.00"); expect(part).toContain("$37.80 is still to pay");
+});
+test("a customer's orders and updates are those of the store of the page, and of none on an unknown host", async () => {
+  expect(await myOrders("c")).toEqual([]); expect((await myNotices("c", 5)).rows).toEqual([]); await readMyNotices("c");
+  expect(at.asked).toEqual([]);
+  at.store = { id: "s" };
+  await myOrders("c", "Z-1"); await myNotices("c", 5); await readMyNotices("c");
+  expect(at.asked).toEqual([["customer_orders", "c", "Z-1", "s"], ["customer_notices", "c", 5, "s"], ["customer_notices_read", "c", "s"]]);
 });

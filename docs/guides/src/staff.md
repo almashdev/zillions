@@ -10,7 +10,7 @@ sort: 1
 
 1. Open the Zillions staff portal. You are sent to the Almash hub to sign in with your two steps, then brought back.
 2. You land on **Today**. The boxes count what waits: leads with no owner, follow-ups due, chats, problems, proofs, late orders, refunds. Only boxes with work in them show, and a red edge means now.
-3. **To do** is your own list. Open one to do it; most close by themselves when the work is done. **Tomorrow** hides one until 8 the next morning.
+3. **To do** is your own list. Open one to do it; most close by themselves when the work is done. **Tomorrow** hides one until 8 the next morning. **Also:** on a To do means that the same person has more than one thing waiting. Do them all in one contact, then press **Done**.
 4. The menu shows the pages your role uses most. Everything else is under **More** (on a phone: **Menu**), in groups.
 5. **Search** (or the / key) finds an order, a quote or a job by its number, a person by name, email or phone, and any page.
 6. Press **Sign out** when you finish on a shared computer. On a phone it is at the end of **Menu**.
@@ -118,7 +118,7 @@ The customer gets an email with a link. Nothing is sent before you press Send. A
 
 - Open the quote, change the lines and press **Save the change**. The customer keeps the same link. It shows the new price at once, and nobody can approve or pay the old one.
 - Leave **Tell the customer by email** on, or turn it off for a quiet change. **Send the email again** sends the quote later.
-- The customer approved it and has not paid? Change it the same way: its order takes the new price. Money came in? Change the price on the order.
+- The customer approved it and has not paid? Change it the same way: its order takes the new price. Another item or print method means the proof no longer counts: send a new one. Money came in? Change the price on the order.
 - **Withdraw the quote** closes it. A closed quote can go out again: press **Send it again**, or change it first.
 - The customer can ask for a closed quote again in one tap. You get an alert and a To do.
 
@@ -161,7 +161,7 @@ If they send the form later, the same lead turns into the real request. If they 
 
 1. Open **Visitors**. The map shows southern Ontario. Press **World** or **Globe** to see everyone, and + or a pinch to zoom in.
 2. A pulsing dot is a person on the site now. Grey dots were here in the last 7 days. Leads and paid orders have their own colours; an order stands in the middle of its town. Press a button above the map to show or hide each kind.
-3. Press a pin, or its line under **People**, to read the page, the time on the site and where they came from. A lead or an order opens from there.
+3. Press a pin, or its line under **People**, to read the page, the time on the site and where they came from. A lead or an order opens from there. New people appear within a few seconds while the page is open. In the Zillions app the same map is under **Visitors**.
 4. The table below lists the last 30 minutes with an intent score (a product page is 3, the cart 8, the quote form 10, checkout 15). A score of 15 or more is in red.
 
 Visitors are not named. The map keeps a town and a point about 1 km wide, never a name or an address, and forgets a visit after 8 days.
@@ -234,6 +234,16 @@ Who: Production, Support and Admin send proofs; the customer approves them.
 - **Approved**: a signed copy is kept with the order, and a paid order goes into production.
 - **You asked for changes**: read what they wrote, fix the artwork and send a new proof. The old one is marked replaced by a newer proof.
 
+### When nobody approves it
+
+Printing must start 7 days before the delivery date to keep it. From 3 days before that day, and while the proof is not approved:
+
+1. The customer gets an email, an app alert and a text with the day. They get one more on the day itself.
+2. Sales get a To do to call the customer. When the proof was never sent, or changes were asked, Production get it.
+3. Production, Sales and Admin get an alert once a day, and every 4 hours once the day is here. Press **Done** on the To do when you have taken it, or **Tomorrow** to be asked again. It closes by itself when the proof is approved.
+
+**Orders, By step** shows the day on each order. An Admin changes the days in **Settings**, `proof`.
+
 ## If something goes wrong {#trouble}
 > kind: reference
 > blurb: Quick answers to the usual problems.
@@ -248,6 +258,13 @@ Who: Production, Support and Admin send proofs; the customer approves them.
 | A text shows Failed | The number cannot get texts; use email |
 | "The proof could not be sent" | Check the file is PNG, JPEG or PDF under 25 MB and try again |
 | A page shows an error after an update | It reloads once by itself; if it stays, reload the page |
+
+### Report a bug
+
+1. Press **Report a bug** in the header. In the Zillions app, open **Bug reports** and press **Report a bug**.
+2. Write what happened and what you expected, and choose how bad it is.
+3. Add up to 6 pictures from one pick, then press **Send report**. The pictures go in the background, so you can carry on with your work.
+4. **Bug reports** lists what you sent and where each one stands.
 
 ## Fulfilment and print shops {#fulfilment}
 Who: every staff role reads jobs. Production and Admin work them. Finance and Admin hold payouts.

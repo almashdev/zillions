@@ -2,13 +2,39 @@ import type { ReleaseNote } from '@almash/kit/whatsnew';
 
 // What staff see once after a release (newest by date). Add a note when a release changes what staff do; the release name is unique.
 export const STAFF_NOTES: ReleaseNote[] = [
-  { release: 'p2026-12-25l', date: '2026-12-25', summary: 'Change the price of a sent quote or a paid order, and customers see what is still to pay.',
+  { release: 'p2026-12-25p', date: '2026-12-25', summary: 'Change the price of a sent quote or a paid order.',
     items: [
       'Sales and Support: change a quote after you sent it. The customer keeps the link and gets the new price by email.',
       'An order has a new part, Price. Add a charge or take money off, also after it was paid. The customer gets a Pay button for the rest.',
       'Finance: when a paid order gets cheaper, one To do says how much goes back. Nothing is refunded by itself.',
       'Turn off Tell the customer by email for a quiet change. You can still send it later.',
-      'Customers see everything still to pay on the first page of their account, and can ask for a closed quote again in one tap.'
+      'Customers can ask for a closed quote again in one tap. You get a To do.'
+    ] },
+  { release: 'p2026-12-25o', date: '2026-12-25', summary: 'Customers see what is still to pay, and a phone alert that cannot go out tells an Admin.',
+    items: [
+      'A signed-in customer sees "Still to pay" at the top of Your orders, with a Pay button for each order. It is on the site and in the app.',
+      'Admins: when Apple or Google refuses our phone alerts, you get one alert and one To do that says which key to check.'
+    ] },
+  { release: 'p2026-12-25n', date: '2026-12-25', summary: 'A proof nobody approved no longer costs the delivery date.',
+    items: [
+      'Orders, By step shows the day printing must start while a proof waits.',
+      'Near that day the customer is reminded by email, app and text, and once more on the day.',
+      'Sales get a To do to call the customer; Production get it when the proof was not sent yet.',
+      'The alert comes back until somebody presses Done on the To do or the proof is approved.'
+    ] },
+  { release: 'p2026-12-25m', date: '2026-12-25', summary: 'A quicker visitor map, also in the app, and bug reports with pictures from your phone.',
+    items: [
+      'Visitors: a new person is on the map within a few seconds.',
+      'The app shows the same street map. Press a pin or its line to read it, and open the lead or the order from there.',
+      'Report a bug in the app: open Bug reports and press Report a bug.',
+      'Add up to 6 pictures to a bug report at once. They go in the background, on the site and in the app.'
+    ] },
+  { release: 'p2026-12-25l', date: '2026-12-25', summary: 'One To do for each person, and To dos that close by themselves.',
+    items: [
+      'Two reasons to contact the same person now make one To do. The other reason shows after "Also:". Do them all in one contact.',
+      'Work an agent handed back closes by itself once somebody answered the person.',
+      'A To do goes to the role that can do it. An Admin only gets what no other role may do.',
+      'Admins: a bug report opens again if the fault comes back after the fix.'
     ] },
   { release: 'p2026-12-25k', date: '2026-12-25', summary: 'Files send in the background, so you can go on to the next order.',
     items: [

@@ -9,8 +9,6 @@ export interface Terms { audience: 'customer' | 'shop'; version: number; summary
 export interface DataCheck { code: string; level: 'blocking' | 'warning'; title: string; text: string; href?: string }
 export interface Me { id: string; name: string | null; email: string; unread: number; terms: Terms | null; data_checks: DataCheck[]; roles?: string[] }
 export interface OrderItem { id: string; product_name: string; color: string | null; quantity: number; print_method: string | null; line_total_cents: number }
-/** Everything still to pay (the site's app.customer_owed): `how` in place of a button when cards are off or the money is on its way. */
-export interface Owed { total_cents: number | null; rows: Array<{ key: string; title: string; note: string | null; cents: number; how: string | null; path: string }> }
 export interface Order { id: string; number: string; status: string; total_cents: number; paid_cents: number; owed_cents: number; currency: string; created_at: string; expected_from: string | null; expected_to: string | null; tracking: string | null; items: OrderItem[] }
 export interface Update { id: string; title: string; body: string | null; link: string | null; urgent: boolean; at: string; read: boolean }
 export interface Topic { topic: string; label: string; hint: string; locked: boolean; channels: string[]; on: Record<string, boolean> }
@@ -58,7 +56,7 @@ export function createApi(base: string, build: number, getToken: () => Promise<s
     verify: (t: string, platform: 'ios' | 'android', device: string) => call<{ token: string; expires_in_days: number }>('POST', '/auth/verify', { t, platform, device }),
     signOut: () => call<Record<string, never>>('POST', '/auth/sign-out', {}),
     me: () => call<Me>('GET', '/me'),
-    orders: () => call<{ rows: Order[]; owed: Owed }>('GET', '/orders'),
+    orders: () => call<{ rows: Order[] }>('GET', '/orders'),
     order: (number: string) => call<Order>('GET', `/orders/${seg(number)}`),
     updates: (markRead = false) => call<{ unread: number; deletion_requested_at: string | null; rows: Update[] }>('GET', `/updates?limit=30${markRead ? '&mark_read=1' : ''}`),
     deletion: (d: 'request' | 'withdraw') => call<{ requested: boolean }>('POST', '/account/deletion', { do: d }),
@@ -92,6 +90,7 @@ export function createStaffApi(base: string, build: number, getToken: () => Prom
       return call<{ message: string; path?: string; url?: string }>('POST', '/staff/act', d);
     },
     live: () => call<Record<string, number>>('GET', '/staff/live'),
+    liveMap: (query: string) => call<unknown>('GET', `/staff/live-map${query}`),
     restore: (note: string) => call<{ message: string }>('POST', '/staff/restore', { note }),
     pushRegister: (token: string, platform: 'ios' | 'android', device: string) => call<{ id: string }>('POST', '/staff/push', { token, platform, device }),
     pushRemove: (token: string | null) => call<{ n: number }>('POST', '/staff/push/remove', { token }),

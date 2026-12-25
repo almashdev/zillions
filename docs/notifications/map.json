@@ -34,6 +34,7 @@
   "staff_request_waiting": {"roles": ["admin", "sales", "support", "production", "finance"], "channels": ["email", "push", "inbox"], "surfaces": ["alert", "widget"], "opens": "/staff/leads/:id"},
   "customer_proof_ready": {"roles": ["customer"], "channels": ["email", "text", "push", "inbox"], "surfaces": ["alert", "widget"], "opens": "/account/orders/:id"},
   "customer_proof_reminder": {"roles": ["customer"], "channels": ["email", "text", "push", "inbox"], "surfaces": ["alert", "widget"], "opens": "/account/orders/:id"},
+  "customer_proof_due": {"roles": ["customer"], "channels": ["email", "text", "push", "inbox"], "surfaces": ["alert", "widget"], "opens": "/account/orders/:id"},
   "staff_proof_approved": {"roles": ["admin", "production"], "channels": ["email", "push", "inbox"], "surfaces": ["alert"], "opens": "/staff/orders/:id"},
   "staff_proof_changes": {"roles": ["admin", "production"], "channels": ["email", "push", "inbox"], "surfaces": ["alert"], "opens": "/staff/orders/:id"},
   "staff_order_paid": {"roles": ["admin", "sales", "production"], "channels": ["email", "push", "inbox"], "surfaces": ["alert"], "opens": "/staff/orders/:id"},
@@ -131,6 +132,8 @@
   "sanmar_failed": {"roles": ["admin"], "channels": ["push", "inbox"], "surfaces": ["alert"], "opens": "/staff/alerts", "extra": "app.alert (the staff alerts list)"},
   "sanmar_price_held": {"roles": ["admin"], "channels": ["push", "inbox"], "surfaces": ["alert"], "opens": "/staff/alerts", "extra": "app.alert (the staff alerts list)"},
   "card_payment_refused": {"roles": ["admin", "finance"], "channels": ["push", "inbox"], "surfaces": ["alert"], "opens": "/staff/alerts", "extra": "app.alert (the staff alerts list)"},
+  "proof_waiting": {"roles": ["admin", "production", "sales"], "channels": ["push", "inbox"], "surfaces": ["alert"], "opens": "/staff/orders/:id", "extra": "app.alert (the staff alerts list)"},
+  "proof_late": {"roles": ["admin", "production", "sales"], "channels": ["push", "inbox"], "surfaces": ["alert"], "opens": "/staff/orders/:id", "extra": "app.alert (the staff alerts list)"},
   "self_heal_escalated": {"roles": ["admin"], "channels": ["push", "inbox"], "surfaces": ["alert"], "opens": "/admin/self-healing", "extra": "app.alert (the staff alerts list)"},
   "self_heal_breaker": {"roles": ["admin"], "channels": ["push", "inbox"], "surfaces": ["alert"], "opens": "/admin/self-healing", "extra": "app.alert (the staff alerts list)"}
  }

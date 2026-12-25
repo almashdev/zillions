@@ -104,7 +104,7 @@ for (const s of screens) {
           if (!await page.evaluate(() => document.querySelectorAll('[aria-modal=true]').length).catch(() => 0)) break;
         }
       }
-      if (page.url() !== url || here.sheet || did.includes('request')) clean = false;
+      if (page.url() !== url || here.sheet || did.includes('request') || did.includes('file')) clean = false;   // no file is ever chosen, so its button keeps waiting
     }
   } catch (e) { fault(s, `the walk stopped: ${String(e).slice(0, 160)}`); await person(s); }
 }

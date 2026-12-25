@@ -23,6 +23,8 @@ Customer updates: "Text urgent" texts urgent notices as well as emailing them (p
 
 ### Emails to you
 
+When Apple or Google refuses our phone alerts, each Admin gets an alert and a To do that says which key to check. Both close with the first alert that goes out.
+
 Staff emails to an Admin come in one daily email at 07:00, except the kinds set to come at once (at most 3 an hour). A card dispute answer due, a payment that did not go through, a site alert and the text line out of credits come at once by default. Set each kind under **Settings**, **Emails to you**: at once, daily email or off. Security codes, legal notices, pay and receipts always come at once.
 
 ### Audit log

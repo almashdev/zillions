@@ -14,7 +14,7 @@ jobs:
     with:
       app_dir: apps/zillions-native
       scheme: zillions
-      runner: macos-26
+      runner: macos-26-intel   # the Apple silicon Macs are rarely free; an Intel one takes longer and is there
       screens: '[]'
       saved_site: scripts/sim-prepare.mjs
       site: apps/zillions-native/scripts/sim-site.mjs

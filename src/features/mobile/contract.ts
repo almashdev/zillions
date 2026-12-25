@@ -106,6 +106,8 @@ export const MOBILE_ROUTES: readonly MobileRoute[] = [
   { method: 'POST', path: '/staff/act', auth: 'staff', perMinute: 90, what: 'One staff action through the door (the same names as the site)' },
   { method: 'GET', path: '/staff/file', auth: 'staff', perMinute: 30, what: 'A file a staff page links to, as bytes: ?name=money_export&month=... (the same bytes as the site route)' },
   { method: 'GET', path: '/staff/live', auth: 'staff', perMinute: 120, what: 'The versions of the live topics' },
+  { method: 'GET', path: '/staff/live-map', auth: 'staff', perMinute: 60, what: 'The Live map: everything, ?now=1 who is on the site at this moment, ?since= after something new came in' },
+  { method: 'POST', path: '/staff/bug-report', auth: 'staff', perMinute: 30, what: 'Report a bug, or one picture ahead of it (the same form as the site)' },
   { method: 'POST', path: '/staff/glance', auth: 'staff', perMinute: 30, what: 'This phone, and what its widget shows' },
   { method: 'POST', path: '/staff/push', auth: 'staff', perMinute: 20, what: 'Register this phone for staff alerts' },
   { method: 'POST', path: '/staff/push/remove', auth: 'staff', perMinute: 20, what: 'Stop staff alerts on this phone' },

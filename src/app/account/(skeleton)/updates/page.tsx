@@ -3,7 +3,7 @@ import type { Metadata } from "next";
 import Link from "next/link";
 import { StorefrontLayout } from "@/features/layout/StorefrontLayout";
 import { day } from "@/features/orders/OrderSummary";
-import { call } from "@/server/db";
+import { myNotices, readMyNotices } from "@/server/my-orders";
 import { requireCustomer } from "@/server/session";
 import { privateMeta } from "@/lib/pages";
 import { AppAlertsCard } from "@/features/push/AppAlertsCard";
@@ -15,12 +15,11 @@ export function generateMetadata(): Promise<Metadata> { return forStore(privateM
 /** What the link of an update opens, in words. */
 const openWords = (link: string) => link.startsWith("/q/") ? "Open the quote" : link.startsWith("/cart/") ? "Open the cart" : link.startsWith("/account/rewards") ? "Open your rewards" : /^\/(order|review)\/|^\/account\/orders\/./.test(link) ? "Open the order" : link.startsWith("/account/orders") ? "Open your orders" : "Open";
 
-interface Notices { unread: number; deletion_requested_at: string | null; rows: Array<{ id: string; title: string; body: string; link: string; urgent: boolean; at: string; read: boolean }> }
 // Every update we emailed the customer, newest first: the same news, kept in the account. Opening the page marks them read.
 export default async function Updates() {
   const me = await requireCustomer("/account/updates");
-  const n = await call<Notices>("customer_notices", me.id, 50);
-  if (n.unread) await call("customer_notices_read", me.id);
+  const n = await myNotices(me.id, 50);
+  if (n.unread) await readMyNotices(me.id);
   return (
     <StorefrontLayout>
       <div className="max-w-4xl mx-auto px-4 sm:px-6 lg:px-8 py-10">

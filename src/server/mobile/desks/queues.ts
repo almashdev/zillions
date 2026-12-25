@@ -1,6 +1,5 @@
 import 'server-only';
 import { ACTION_WORDS, SOCIAL_EMPTY, SOCIAL_INTRO, STATE_WORDS, channelName, dayName, formatName, monthName, planSummary, postActions, type SocialPlan, type SocialPost } from '@almash/kit/social/model';
-import { placeOf } from '@almash/kit/live-map';
 import { JOB_ISSUE, PAYOUT_STATUS } from '@/features/shop/labels';
 import { planState, type PlanStore } from '@/features/shop/plan-words';
 import { STATUS_LABEL } from '@/features/orders/OrderSummary';
@@ -18,7 +17,7 @@ const STATUS_TONE = (s: string) => tone(s);
 interface OrderRow { id: string; number: string; status: string; customer_name: string; total_cents: number; created_at: string; paid_at: string | null; speed_tier: string; pieces: number; expected_to: string | null }
 const ORDER_FILTERS = ['', 'paid', 'in_production', 'shipped', 'delivered', 'new', 'cancelled', 'refunded'];
 const STEPS = [['proof', 'Proof to send'], ['customer', 'With the customer'], ['ready', 'Ready to print'], ['in_production', 'In production'], ['shipped', 'Shipped']] as const;
-interface BoardRow { id: string; number: string; customer_name: string; step: string; speed_tier: string; expected_to: string | null; pieces: number; issue: string | null; late: boolean; changes: boolean }
+interface BoardRow { id: string; number: string; customer_name: string; step: string; speed_tier: string; expected_to: string | null; pieces: number; issue: string | null; late: boolean; changes: boolean; print_by: string | null; print_late: boolean }
 export const orders: Builder = async ({ staff, path, query }) => {
   const board = query.get('view') === 'board', mayMove = staff.role === 'admin' || staff.role === 'production';
   const status = ORDER_FILTERS.includes(query.get('status') ?? '') ? (query.get('status') ?? '') : '';
@@ -26,7 +25,7 @@ export const orders: Builder = async ({ staff, path, query }) => {
   if (board) {
     const { rows } = (await read<{ rows: BoardRow[] }>(staff, 'staff_read', 'orders_board'))!;
     return { path, title: 'Orders', purpose: 'Each order at the step it waits on. Late and rush orders come first.', live: ['orders', 'fulfilment'], up: '/staff', chips, blocks: STEPS.map(([k, t]): DBlock => { const list = rows.filter((o) => o.step === k); return { t: 'list', title: `${t} (${list.length})`, empty: 'Nothing here.', rows: list.map((o) => row(o.id, `${o.number}${o.speed_tier === 'rush' ? ' (Rush)' : ''}`, {
-      detail: join(o.customer_name, `${o.pieces} ${o.pieces === 1 ? 'piece' : 'pieces'}`, o.expected_to && k !== 'shipped' ? `due ${o.expected_to}` : null, o.changes ? 'the customer asked for changes' : null, o.issue ? (JOB_ISSUE[o.issue] ?? words(o.issue)) : null), badge: o.late ? { text: 'Late', tone: 'bad' } : undefined, path: `/staff/orders/${o.id}`,
+      detail: join(o.customer_name, `${o.pieces} ${o.pieces === 1 ? 'piece' : 'pieces'}`, o.expected_to && k !== 'shipped' ? `due ${o.expected_to}` : null, o.print_by ? `${o.print_late ? 'printing should have started' : 'print by'} ${o.print_by}` : null, o.changes ? 'the customer asked for changes' : null, o.issue ? (JOB_ISSUE[o.issue] ?? words(o.issue)) : null), badge: o.late || o.print_late ? { text: 'Late', tone: 'bad' } : undefined, path: `/staff/orders/${o.id}`,
       acts: mayMove && k === 'ready' ? [act('order_status', 'Into production', { fields: { id: o.id, status: 'in_production' }, done: 'Order is now in production.', quiet: true })] : mayMove && k === 'shipped' ? [act('order_status', 'Delivered', { fields: { id: o.id, status: 'delivered' }, done: 'Order is now delivered.', quiet: true })] : undefined })) }; }) };
   }
   const r = (await read<{ rows: OrderRow[] }>(staff, 'staff_read', 'orders', { status }))!;
@@ -233,11 +232,9 @@ export const reports: Builder = async ({ staff, path }) => {
 interface Visitor { visitor: string; pages: number; last_path: string; last_at: string; score: number; place: string | null; source: string | null }
 export const visitors: Builder = async ({ staff, path }) => {
   const [got, d] = await Promise.all([read<Visitor[]>(staff, 'staff_read', 'visitors'), liveMap.first(staff)]), rows = got ?? [];
-  const work = d?.pins.filter((x) => x.kind !== 'visitor') ?? [];
   return {
-    path, title: 'Visitors', purpose: 'Who is on the site and how likely each is to order. The street map is on the website.', live: ['visitors'], up: '/staff',
-    blocks: [...(d ? [{ t: 'tiles' as const, items: [{ k: 'Now', v: String(d.live_now) }, { k: 'Today', v: String(d.today) }, { k: '7 days', v: String(d.days.reduce((n, x) => n + x.n, 0)) }] }] : []),
-    ...(work.length ? [{ t: 'list' as const, title: 'Leads and orders, last 7 days', empty: '', rows: work.slice(0, 20).map((x) => row(x.id, x.title ?? 'Lead', { detail: join(placeOf(x), x.at && when(x.at)), badge: x.live ? { text: 'On the site now', tone: 'ok' } : undefined, path: x.href ?? undefined })) }] : []),
+    path, title: 'Visitors', purpose: 'Who is on the site and how likely each is to order.', live: ['visitors'], up: '/staff',
+    blocks: [...(d ? [{ t: 'map' as const, data: d }] : []),
     { t: 'list', search: true, title: 'Last 30 minutes', empty: 'Nobody is on the site right now.', rows: rows.map((v) => row(v.visitor, v.visitor, {
       detail: join(`Looking at ${v.last_path}`, `${v.pages} pages`, v.place, `from ${v.source ?? 'Direct'}`, `last seen ${when(v.last_at)}`), trailing: `Intent ${v.score}`, badge: v.score >= 15 ? { text: 'Likely to order', tone: 'bad' } : undefined })) }]
   };

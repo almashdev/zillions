@@ -1,9 +1,7 @@
 import 'server-only';
-import { owedTotal } from '@almash/kit/payments/owed';
 import { linePicture } from '@/lib/editor/sides';
 import { call, dbMessage } from './db';
-import { owedRows } from './owed';
-import { currentTenant } from './tenant';
+import { myNotices, myOrders, readMyNotices } from './my-orders';
 import { glanceCard, glanceForget, glanceOpen } from './glance';
 import { queueEmail } from './email';
 import { env } from './env';
@@ -17,6 +15,8 @@ import { ATTEST_FAILED_REGISTER, ATTEST_NOT_READY, readPurpose, readRegister } f
 import { investorDeps } from './investor';
 import { investorMe } from '@almash/kit/investor';
 import { bearerToken, matchRoute, MOBILE_API_VERSION, MOBILE_MIN_BUILD, notifyFields, readLink, readNotify, readVerify, type MobileRoute } from '@/features/mobile/contract';
+import { bugReport } from './bug-report';
+import { liveMap } from './live-map';
 import { staffHandlers, staffFromToken, type StaffCtx } from './mobile/staff';
 
 // The native app's API (/api/m/v1, contract in src/features/mobile/contract.ts). Every answer is JSON and no-store.
@@ -85,22 +85,18 @@ const HANDLERS: Record<string, Handler> = {
   },
   'POST /auth/sign-out': async ({ token }) => { await call('session_end', sha256(token!)); return ok({}); },
   'GET /me': async ({ me }) => {
-    const [n, terms, checks, shop] = await Promise.all([call<{ unread: number }>('customer_notices', me!.id, 1), call<unknown>('customer_terms', me!.id).catch(() => null), call<unknown[]>('customer_data_checks', me!.id).catch(() => []), call<string | null>('shop_of', me!.id).catch(() => null)]);
+    const [n, terms, checks, shop] = await Promise.all([myNotices(me!.id, 1), call<unknown>('customer_terms', me!.id).catch(() => null), call<unknown[]>('customer_data_checks', me!.id).catch(() => []), call<string | null>('shop_of', me!.id).catch(() => null)]);
     // the roles decide which portals the app shows: a shop member is a customer whose email is on a shop's member list (app.shop_of)
     return ok({ id: me!.id, name: me!.name, email: me!.email, unread: n.unread ?? 0, terms, data_checks: checks, roles: shop ? ['customer', 'shop'] : ['customer'] });
   },
-  'GET /orders': async ({ me }) => {
-    const tenant = (await currentTenant())?.id;
-    const [rows, owed] = await Promise.all([call<unknown[]>('customer_orders', me!.id, null, tenant ?? null), owedRows(me!.id, tenant)]);
-    return ok({ rows, owed: { total_cents: owedTotal(owed)?.cents ?? null, rows: owed.map((o) => ({ key: o.key, title: o.title, note: o.note ?? null, cents: o.cents, how: o.how ?? null, path: o.href! })) } });
-  },
+  'GET /orders': async ({ me }) => ok({ rows: await myOrders(me!.id) }),
   'GET /orders/:id': async ({ me, id }) => {
-    const [o] = await call<Array<{ items: Array<{ specs: Record<string, unknown> }> }>>('customer_orders', me!.id, id, (await currentTenant())?.id ?? null);
+    const [o] = await myOrders<{ items: Array<{ specs: Record<string, unknown> }> }>(me!.id, id);
     return o ? ok({ ...o, items: o.items.map((i) => ({ ...i, ...linePicture(i.specs) })) }) : fail('not_found', 'This order is not on your account.', 404);
   },
   'GET /updates': async ({ me, url }) => {
-    const n = await call<{ unread: number }>('customer_notices', me!.id, Math.min(50, Math.max(1, Number(url.searchParams.get('limit')) || 30)));
-    if (n.unread && url.searchParams.get('mark_read') === '1') await call('customer_notices_read', me!.id);
+    const n = await myNotices(me!.id, Math.min(50, Math.max(1, Number(url.searchParams.get('limit')) || 30)));
+    if (n.unread && url.searchParams.get('mark_read') === '1') await readMyNotices(me!.id);
     return ok(n);
   },
   // Support removes the account within 30 days (the same request as the site's button on /account/updates)
@@ -140,6 +136,8 @@ const HANDLERS: Record<string, Handler> = {
   'POST /staff/act': ({ staff }) => staffHandlers.act(staff!),
   'GET /staff/file': ({ staff }) => staffHandlers.file(staff!),
   'GET /staff/live': () => staffHandlers.live(),
+  'GET /staff/live-map': async ({ url, staff }) => ok(await liveMap.part(staff!.staff, url.searchParams)),
+  'POST /staff/bug-report': ({ req, staff }) => bugReport(req, staff!.staff),
   'POST /staff/glance': async ({ req, staff }) => glanceOpen({ staff_id: staff!.staff.id }, await body(req)),
   'POST /staff/push': ({ staff }) => staffHandlers.push(staff!),
   'POST /staff/push/remove': ({ staff }) => staffHandlers.pushRemove(staff!)

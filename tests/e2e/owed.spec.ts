@@ -61,7 +61,7 @@ test('a changed quote, a later charge, Still to pay, money that comes back, and 
   const confirm = customer.getByRole('button', { name: /sign in/i });
   if (await confirm.count()) await confirm.first().click();
   await expect(customer).toHaveURL(/\/account\/orders/);
-  await expect(customer.getByText('Your order starts when it is paid.')).toBeVisible();
+  await expect(customer.getByTestId('owed').getByRole('link', { name: /^Pay \$/ })).toBeVisible();
   await checkPage(customer, 'account with an open amount');
   // shot:account-still-to-pay-new
   await page.goto(quotePage);
@@ -87,7 +87,8 @@ test('a changed quote, a later charge, Still to pay, money that comes back, and 
   // shot:staff-order-price
   await expect.poll(() => mails('customer_order_price_changed')).toBe(2);
   await customer.goto(`${base}/account/orders`);
-  await expect(customer.getByText('Added to your order: Back print added on 24 pieces.')).toBeVisible();
+  await expect(customer.getByTestId('owed')).toContainText('The price changed after you paid.');
+  await expect(customer.getByTestId('owed').getByRole('link', { name: 'Pay $67.80' })).toBeVisible();   // what is left, not the full price
   // shot:account-still-to-pay
   await customer.goto(base + link);
   await expect(customer.getByText('The price changed since.')).toContainText('$67.80');
@@ -104,7 +105,7 @@ test('a changed quote, a later charge, Still to pay, money that comes back, and 
   await customer.goto(payPage);   // the old tab: the page that shows it is paid, not an error
   await expect(customer).toHaveURL(/\/order\/[0-9a-f]{48}/);
   await customer.goto(`${base}/account/orders`);
-  await expect(customer.getByText(/^Still to pay/)).toHaveCount(0);
+  await expect(customer.getByTestId('owed')).toHaveCount(0);
 
   // money off after the payment: it waits as one To do, nothing is refunded
   await page.reload();

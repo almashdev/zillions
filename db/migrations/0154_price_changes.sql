@@ -1,10 +1,12 @@
--- 0147 (almash REQ-112, still to pay): one list of what a customer owes, and prices that can change after they went out.
+-- 0154 (almash REQ-112): prices that can change after they went out, and what a customer still owes for them.
 -- 1. A sent quote is changed in place: the same link shows the new version, and an approval of an older version is refused.
 --    A closed quote is sent again in one step, and the customer asks for it in one tap.
 -- 2. A charge is added to an order, or money taken off, after it was approved or paid. Dearer: the rest is a balance with its
 --    own payment. Cheaper: the difference waits as one refund To do for Finance. Nothing is sent or charged from here.
 -- 3. A payment settles a balance only when it is exactly what is still owed; anything else goes to Finance as before.
--- Orders of before this release owe nothing new: a balance can be paid only on an order whose price changed after this date.
+-- 4. A customer sees the orders and updates of the store they are in, and not an unpaid order they placed again.
+-- Orders of before this release owe nothing new: a balance can be paid only on an order whose price changed after this date, and no
+-- job emails the customer of an unpaid order that was there before.
 -- Test: db/tests/99_zzzzzzzz_owed.sql
 create or replace function pg_temp.patch_fn(p_sig regprocedure, p_old text, p_new text) returns void language plpgsql as $$
 declare d text := pg_get_functiondef(p_sig);
@@ -82,6 +84,9 @@ begin
   insert into zil.order_events (order_id, kind, staff_id, note) values (o.id, 'price', p_by, left(p_what, 300) || '. The total is ' || app.money(o.total_cents) || ', it was ' || app.money(p_before) || '. '
     || case when p_tell then 'Emailed to the customer.' else 'Not emailed to the customer.' end) returning id into v_event;
   perform app.order_credit_todo(o);
+  -- the customer said an e-Transfer was sent: the To do keeps that amount and says what is owed now
+  update app.todo set detail = 'The price changed since: ' || app.money(app.order_due(o)) || ' is owed now. Record what came in.' || E'\n' || regexp_replace(detail, '^The price changed since:[^\n]*\n', '')
+   where source = 'etransfer_in:' || o.id and done_at is null;
   if p_tell then
     perform app.email_enqueue('customer_order_price_changed', (select email from zil.customers where id = o.customer_id), app.order_price_vars(o, v_from, p_what, p_note), 'transactional', 'price:' || v_event);
   end if;
@@ -104,6 +109,7 @@ begin
   perform app.promo_lock(o.promo_code, o.customer_id);   -- the code first, then the order, as every payment does
   select * into o from zil.orders where id = o.id for update;
   if length(v_note) > 1000 then raise exception 'The message is too long (1,000 characters at most).' using errcode = '22023'; end if;
+  if o.status in ('cancelled', 'refunded') then raise exception 'This order is closed, so its price stays as it is.' using errcode = '22023'; end if;
   if v_do = 'tell' then
     if o.untold_from_cents is null then raise exception 'The customer knows the price already.' using errcode = '22023'; end if;
     perform app.email_enqueue('customer_order_price_changed', (select email from zil.customers where id = o.customer_id), app.order_price_vars(o, o.untold_from_cents, 'The price of your order changed', v_note),
@@ -113,7 +119,6 @@ begin
     perform app.live_bump(array['orders']);
     return jsonb_build_object('ok', true);
   end if;
-  if o.status in ('cancelled', 'refunded') then raise exception 'This order is closed, so its price stays as it is.' using errcode = '22023'; end if;
   if not exists (select 1 from zil.tenants t where t.id = o.tenant_id and t.is_zillions) then
     raise exception 'A print shop''s own store sold this order, and the shop''s share follows its lines. Change its quote while it is not paid, or make a new quote.' using errcode = '22023'; end if;
   v_sub := o.subtotal_cents; v_disc := o.discount_cents; v_before := o.total_cents;
@@ -146,9 +151,20 @@ begin
   return jsonb_build_object('ok', true, 'total_cents', o.total_cents, 'owed_cents', app.order_due(o), 'credit_cents', app.order_credit(o));
 end $$;
 
+-- an order may hold a paid commission and one more for what was added later
+alter table zil.partner_commissions drop constraint partner_commissions_order_id_key;
+create unique index partner_commissions_open on zil.partner_commissions (order_id) where status in ('pending', 'approved');
+create index partner_commissions_order on zil.partner_commissions (order_id);
+select pg_temp.patch_fn('app.partner_commission_follow()'::regprocedure, 'on conflict (order_id) do nothing', 'on conflict do nothing');
+select pg_temp.patch_fn('app.partner_commission_follow()'::regprocedure, 'where order_id = new.id for update', $n$where order_id = new.id and status in ('pending', 'approved') for update$n$);
+select pg_temp.patch_fn('app.partner_json(zil.partners)'::regprocedure, $o$'orders', (select count(*)$o$, $n$'orders', (select count(distinct c.order_id)$n$);
+-- money that came in above the price counts in the base, so its refund takes it out once
+select pg_temp.patch_fn('app.partner_commission_follow()'::regprocedure, 'v_base := greatest(new.subtotal_cents - new.discount_cents, 0);',
+  'v_base := greatest(round((new.subtotal_cents - new.discount_cents) * greatest(new.paid_cents, new.total_cents)::numeric / greatest(new.total_cents, 1)), 0)::bigint;');
+
 /* The rest of an order that is already paid once: a payment row, the receipt, and the partner's share of what was added. */
 create function app.order_balance_paid(p_order uuid, p_amount bigint, p_method text, p_ref text, p_by uuid) returns zil.orders language plpgsql security definer set search_path to 'pg_catalog', 'pg_temp' as $$
-declare o zil.orders; v_pay uuid;
+declare o zil.orders; v_pay uuid; v_base bigint;
 begin
   update zil.orders x set paid_cents = paid_cents + p_amount where id = p_order and status <> 'new' and p_amount between 1 and app.order_due(x) returning * into o;
   if not found then raise exception 'This order does not wait for a payment.' using errcode = '22023'; end if;
@@ -156,8 +172,13 @@ begin
   insert into zil.order_events (order_id, kind, staff_id, note) values (o.id, 'payment_part', p_by, app.money(p_amount) || case when p_method = 'card' then ' by card' else ' by e-Transfer' end || case when app.order_due(o) > 0 then ', ' || app.money(app.order_due(o)) || ' still to come' else ', all paid' end);
   update zil.card_forms set closed_at = now() where intent_id = p_ref;
   if app.order_due(o) = 0 then perform app.card_refused_done(o.number); end if;
-  update zil.partner_commissions c set base_cents = x.base, amount_cents = round(x.base * (1 - o.refunded_cents::numeric / o.paid_cents) * c.pct / 100.0)::bigint
-    from (select k.id, k.base_cents + round(p_amount::numeric * (o.subtotal_cents - o.discount_cents) / o.total_cents)::bigint base from zil.partner_commissions k where k.order_id = o.id and k.status in ('pending', 'approved')) x where c.id = x.id;
+  v_base := round(p_amount::numeric * (o.subtotal_cents - o.discount_cents) / o.total_cents)::bigint;
+  update zil.partner_commissions set base_cents = base_cents + v_base, amount_cents = amount_cents + round(v_base * pct / 100.0)::bigint where order_id = o.id and status in ('pending', 'approved');
+  if not found then   -- what was paid to the partner stays: the added money gets a row of its own, never for money the partner was paid on already
+    insert into zil.partner_commissions (partner_id, order_id, base_cents, pct, amount_cents)
+    select x.partner_id, o.id, x.base, x.pct, round(x.base * x.pct / 100.0)::bigint from (select partner_id, pct, least(v_base, round((o.paid_cents - o.refunded_cents)::numeric * (o.subtotal_cents - o.discount_cents) / o.total_cents)::bigint
+        - (sum(base_cents) over ())::bigint) base from zil.partner_commissions where order_id = o.id and status = 'paid' limit 1) x where x.base > 0;
+  end if;
   perform app.email_enqueue('customer_payment_receipt', (select email from zil.customers where id = o.customer_id),
     app.order_email_vars(o) || jsonb_build_object('received', app.money(p_amount), 'left', case when app.order_due(o) > 0 then app.money(app.order_due(o)) end), 'transactional', 'receipt:' || v_pay);
   perform app.activity_add('paid', 'order', o.id::text, 'Order ' || o.number || ': the rest came in, ' || app.money(p_amount), '/staff/orders/' || o.id, p_by, case when p_by is null then 'Customer' end);
@@ -165,23 +186,41 @@ begin
   return o;
 end $$;
 
-/* Everything a customer still owes in one store: approved quotes and placed orders that wait for payment, and what is left after a price
-   changed. A checkout that was only opened is not a debt. No day is given: an order has no due day. */
-create function app.customer_owed(p_customer uuid, p_tenant uuid) returns jsonb language sql stable security definer set search_path to 'pg_catalog', 'pg_temp' as $$
-  select coalesce(jsonb_agg(jsonb_build_object('number', o.number, 'token', o.token, 'status', o.status, 'cents', app.order_due(o), 'paid_cents', o.paid_cents - o.credited_cents,
-      'charges', (select jsonb_agg(c.description order by c.created_at, c.id) from zil.order_charges c where c.order_id = o.id and c.removed_at is null and c.amount_cents > 0),
-      'sent', exists (select 1 from zil.order_events e where e.order_id = o.id and e.kind = 'etransfer_sent' and e.at >= coalesce((select max(y.at) from zil.payments y where y.order_id = o.id), '-infinity')),
-      'etransfer_email', i.f ->> 'etransfer_email', 'contact', i.f ->> 'contact') order by o.created_at, o.id), '[]'::jsonb)
-    from zil.orders o cross join lateral (select app.order_invoice(o) f) i
-   where o.customer_id = p_customer and o.tenant_id = p_tenant and app.order_due(o) > 0
-     and (o.price_changed_at is not null or (o.created_at > now() - interval '30 days' and (o.paid_cents > 0
-       or exists (select 1 from zil.quotes q where q.order_id = o.id) or exists (select 1 from zil.order_events e where e.order_id = o.id and e.kind = 'etransfer_told')))) $$;
+/* An unpaid order the customer left and placed again: a later order of the same store holds all its products. Not when money came in or
+   is on its way, not from a quote, and not when staff changed its price. */
+create function app.order_replaced(o zil.orders) returns boolean language sql stable security definer set search_path to 'pg_catalog', 'pg_temp' as $$
+  select o.status = 'new' and o.paid_cents = 0 and o.price_changed_at is null and not exists (select 1 from zil.quotes q where q.order_id = o.id)
+    and not exists (select 1 from zil.order_events e where e.order_id = o.id and e.kind = 'etransfer_sent')
+    and exists (select 1 from zil.orders n where n.customer_id = o.customer_id and n.tenant_id = o.tenant_id and n.created_at > o.created_at and n.status <> 'cancelled'
+      and not exists (select 1 from zil.order_items i where i.order_id = o.id and not exists (select 1 from zil.order_items k where k.order_id = n.id and k.product_id is not distinct from i.product_id and k.product_name = i.product_name))) $$;
 
 /* A customer sees the orders of the store they are in, not those of another one. The live build calls it without a store. */
 drop function app.customer_orders(uuid, text);
 create function app.customer_orders(p_customer uuid, p_number text default null, p_tenant uuid default null) returns jsonb language sql stable security definer set search_path to 'pg_catalog', 'pg_temp' as $$
   select coalesce(jsonb_agg(app.order_json(o) order by o.created_at desc), '[]'::jsonb) from zil.orders o
-  where o.customer_id = p_customer and (o.status <> 'new' or o.created_at > now() - interval '30 days' or o.price_changed_at is not null) and (p_number is null or o.number = p_number) and (p_tenant is null or o.tenant_id = p_tenant) $$;
+  where o.customer_id = p_customer and (o.status <> 'new' or o.created_at > now() - interval '30 days' or o.price_changed_at is not null) and (p_tenant is null or o.tenant_id = p_tenant)
+    and case when p_number is null then not app.order_replaced(o) else o.number = p_number end $$;
+
+/* The store an update is about: that of its order, quote or shared cart; null when it is about none. The updates are split by it, like the orders. */
+create function app.notice_store(p_customer uuid, p_link text) returns uuid language sql stable security definer set search_path to 'pg_catalog', 'pg_temp' as $$
+  select coalesce((select o.tenant_id from zil.orders o where o.number = substring(p_link from '^/account/orders/(.+)$') and o.customer_id = p_customer),
+    (select o.tenant_id from zil.orders o where o.token = substring(p_link from '^/order/(.+)$') and o.customer_id = p_customer),
+    (select q.tenant_id from zil.quotes q where q.token = substring(p_link from '^/q/(.+)$')),
+    (select c.tenant_id from zil.shared_carts c where c.token = substring(p_link from '^/cart/shared/(.+)$'))) $$;
+drop function app.customer_notices(uuid, integer);
+create function app.customer_notices(p_customer uuid, p_limit integer default 30, p_tenant uuid default null) returns jsonb language sql stable security definer set search_path to 'pg_catalog', 'pg_temp' as $$
+  with mine as (select n.* from zil.customer_notice n where n.customer_id = p_customer and (p_tenant is null or coalesce(app.notice_store(p_customer, n.link), p_tenant) = p_tenant))
+  select jsonb_build_object('unread', (select count(*) from mine where read_at is null), 'deletion_requested_at', (select deletion_requested_at from zil.customers where id = p_customer),
+    'rows', (select coalesce(jsonb_agg(jsonb_build_object('id', n.id, 'title', n.title, 'body', n.body, 'link', n.link, 'urgent', n.urgent, 'at', n.created_at, 'read', n.read_at is not null) order by n.created_at desc), '[]'::jsonb)
+      from (select * from mine order by created_at desc limit least(greatest(p_limit, 1), 100)) n)) $$;
+drop function app.customer_notices_read(uuid);
+create function app.customer_notices_read(p_customer uuid, p_tenant uuid default null) returns integer language sql security definer set search_path to 'pg_catalog', 'pg_temp' as $$
+  with u as (update zil.customer_notice set read_at = now() where customer_id = p_customer and read_at is null and (p_tenant is null or coalesce(app.notice_store(p_customer, link), p_tenant) = p_tenant) returning 1) select count(*)::integer from u $$;
+-- the app is the Zillions one: its widget shows Zillions orders and quotes, and an alert about a store's order opens the order's own page
+select pg_temp.patch_fn('app.glance_facts(text)'::regprocedure, 'where o.customer_id = v_id and (', 'where o.customer_id = v_id and o.tenant_id = (select id from zil.tenants where is_zillions) and not app.order_replaced(o) and (');
+select pg_temp.patch_fn('app.glance_facts(text)'::regprocedure, 'where email = v_email and status', 'where email = v_email and tenant_id = (select id from zil.tenants where is_zillions) and status');
+select pg_temp.patch_fn('app.push_on_notice()'::regprocedure, 'new.title, new.body, new.link,', $n$new.title, new.body,
+    coalesce((select '/order/' || o.token from zil.orders o join zil.tenants t on t.id = o.tenant_id where new.link = '/account/orders/' || o.number and o.customer_id = new.customer_id and not t.is_zillions), new.link),$n$);
 
 -- ---- a quote that changes after it went out -------------------------------------------------------------------------------
 /* The order of an approved quote takes the new lines: a line keeps its artwork and its sizes, shipping never goes up, and the charges
@@ -193,6 +232,13 @@ begin
   if v_sub <= v_disc then raise exception 'An order keeps a price above zero.' using errcode = '22023'; end if;
   v_tax := round((v_sub - v_disc + v_ship) * (v_tot ->> 'tax_rate_bps')::integer / 10000.0);
   select array_agg(id order by created_at, id) into v_ids from zil.order_items where order_id = o.id;
+  -- another item or print method: what the customer approved is not what we make now. Prices and pieces leave the proof as it is.
+  if (select jsonb_agg(jsonb_build_array(product_name, print_method) order by product_name, print_method) from zil.order_items where order_id = o.id)
+     is distinct from (select jsonb_agg(jsonb_build_array(e ->> 'description', e ->> 'print_method') order by e ->> 'description', e ->> 'print_method') from jsonb_array_elements(q.lines) e) then
+    update app.sign_request g set status = 'void', closed_at = now(), closed_reason = 'the quote changed' from zil.order_proofs f where f.order_id = o.id and f.sign_request_id = g.id and g.status = 'open';
+    update zil.order_proofs set status = 'replaced' where order_id = o.id and status in ('sent', 'approved');
+    if found then insert into zil.order_events (order_id, kind, note) values (o.id, 'proof', 'The items changed, so the proof no longer counts. Send a new one.'); end if;
+  end if;
   delete from zil.order_items where order_id = o.id and id <> all (coalesce((select array_agg(v_ids[w + 1]) from unnest(p_was) w where w is not null), '{}'::uuid[]));
   for x, n in select e, i from jsonb_array_elements(q.lines) with ordinality t(e, i) loop
     v_id := v_ids[p_was[n] + 1];
@@ -335,7 +381,9 @@ end $$;
 
 -- a reminder never carries a price the customer was not told
 select pg_temp.patch_fn('app.quotes_tick()'::regprocedure, $o$where status = 'sent' and reminded_at is null$o$, $n$where status = 'sent' and untold_from_cents is null and reminded_at is null$n$);
-select pg_temp.patch_fn('app.orders_unpaid_remind()'::regprocedure, $o$where status = 'new' and reminded_at is null$o$, $n$where status = 'new' and untold_from_cents is null and reminded_at is null$n$);
+select pg_temp.patch_fn('app.orders_unpaid_remind()'::regprocedure, $o$where status = 'new' and reminded_at is null$o$, $n$where status = 'new' and untold_from_cents is null and not app.order_replaced(x) and reminded_at is null$n$);
+-- unpaid orders of before this migration: no job writes to their customers
+update zil.orders set reminded_at = now() where status = 'new' and reminded_at is null;
 
 -- ---- every reader and every payment uses the one amount -------------------------------------------------------------------
 select pg_temp.patch_fn('app.order_card(uuid)'::regprocedure, 'greatest(o.total_cents - o.paid_cents, 0)', 'app.order_due(o)');
@@ -451,11 +499,11 @@ do $$
 declare f text;
 begin
   foreach f in array array['order_owed(zil.orders)', 'order_due(zil.orders)', 'order_credit(zil.orders)', 'order_charged(uuid, integer)', 'order_credit_todo(zil.orders)', 'order_price_vars(zil.orders, bigint, text, text)',
-    'order_repriced(uuid, bigint, text, uuid, boolean, text)', 'order_charge(jsonb, uuid)', 'order_balance_paid(uuid, bigint, text, text, uuid)', 'customer_owed(uuid, uuid)', 'customer_orders(uuid, text, uuid)',
+    'order_repriced(uuid, bigint, text, uuid, boolean, text)', 'order_charge(jsonb, uuid)', 'order_balance_paid(uuid, bigint, text, text, uuid)', 'order_replaced(zil.orders)', 'notice_store(uuid, text)', 'customer_notices(uuid, integer, uuid)', 'customer_notices_read(uuid, uuid)', 'customer_orders(uuid, text, uuid)',
     'quote_order_follow(zil.quotes, zil.orders, integer[])', 'quote_opened(zil.quotes)', 'quote_change(zil.quotes, zil.quotes, jsonb, uuid)', 'quote_ask_again(text)'] loop
     execute 'revoke all on function app.' || f || ' from public, anon, authenticated';
   end loop;
 end $$;
-grant execute on function app.customer_owed(uuid, uuid), app.customer_orders(uuid, text, uuid), app.quote_ask_again(text) to service_role;
+grant execute on function app.customer_orders(uuid, text, uuid), app.customer_notices(uuid, integer, uuid), app.customer_notices_read(uuid, uuid), app.quote_ask_again(text) to service_role;
 
-update app.schema_marker set version = 147, applied_at = now();
+update app.schema_marker set version = 154, applied_at = now();

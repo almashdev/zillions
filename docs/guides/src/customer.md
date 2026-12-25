@@ -50,12 +50,11 @@ Signed in? Checkout opens with your name, email and phone, and the address of yo
 3. Once it is sent, say so with the red button on the order page. We accept it by hand and email you a receipt when the whole amount is in.
 4. Your prices are kept on the order. Changed your mind? You can cancel the order on the same page while nothing is paid.
 
-## If something is still to pay {#still-to-pay}
-> blurb: The price changed, or an order waits for its payment.
+## If the price of your order changes {#price-change}
+> blurb: A charge after you paid, or money that comes back.
 
-1. **Your orders** starts with **Still to pay**: each open amount, what it is for and a button to pay it.
-2. We changed the price after you paid? You get one email that says what changed, the new total and what is left. Pay it on the order page. Your order goes on.
-3. The price went down? The order says how much comes back. We check it and send it the way you paid.
+1. We changed the price after you paid? You get one email that says what changed, the new total and what is left. Pay it on the order page. Your order goes on.
+2. The price went down? The order says how much comes back. We check it and send it the way you paid.
 
 > Tip: The amount on the page is always the newest one. An older payment page stops working when the price changes, so nobody pays twice.
 
@@ -77,13 +76,14 @@ Signed in? Checkout opens with your name, email and phone, and the address of yo
 1. When your proof is ready we email you. Open your order and press **Review and approve**.
 2. Look at the proof carefully: spelling, colours, size and placement.
 3. Press **Approve and sign** to approve that exact file. Your order goes into production and a signed copy is kept with your order.
-4. Something to change? Press **Ask for changes**, say what to change and press **Send the changes**. We send a new proof.
+4. Your order page says the day we need your answer by to keep your delivery date. We remind you before it.
+5. Something to change? Press **Ask for changes**, say what to change and press **Send the changes**. We send a new proof.
 
 ## Your account and orders {#account}
 > blurb: Sign in with a link by email.
 
 1. Open Your account, type your **Email** and press **Sign in**. Open the link we email you. When the page shows **Continue with your Almash account**, that button signs you in too: one login for every Almash brand. We match it by your verified email address and get nothing else.
-2. **Your orders** lists every order. Open one to see its status, its proofs and its tracking number once it ships.
+2. **Your orders** lists every order. **Still to pay** stands at the top while an order waits for your payment: press **Pay** to see how. We start on it once it is paid. Open one to see its status, its proofs and its tracking number once it ships.
 3. **Download your invoice (PDF)** on the order gives you an invoice with the tax, what you paid and, if anything is still owing, how to pay it. Your receipt email has the same link.
 
 ## Updates, texts and the app {#updates}

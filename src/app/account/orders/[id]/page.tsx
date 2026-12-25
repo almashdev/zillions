@@ -8,11 +8,10 @@ import { OrderView } from "@/features/orders/OrderView";
 import { OrderProblems, type CustomerClaim } from "@/features/orders/OrderProblems";
 import { checkoutProvider } from "@/server/checkout";
 import { call } from "@/server/db";
+import { myOrders } from "@/server/my-orders";
 import { currentCustomer } from "@/server/session";
-import { currentTenant } from "@/server/tenant";
 import { privateMeta } from "@/lib/pages";
 import { bySize } from "@/lib/sizes";
-import type { Order } from "@/types/database";
 
 export function generateMetadata(): Promise<Metadata> { return forStore(privateMeta("Your order")); }
 
@@ -20,7 +19,7 @@ export default async function AccountOrder({ params }: { params: Promise<{ id: s
   const { id } = await params;
   const me = await currentCustomer();
   if (!me) redirect("/account/login?next=/account/orders");
-  const order = /^[A-Z]{1,4}-\d{1,12}$/.test(id) ? (await call<Order[]>("customer_orders", me.id, id, (await currentTenant())?.id ?? null))[0] : undefined;
+  const order = /^[A-Z]{1,4}-\d{1,12}$/.test(id) ? (await myOrders(me.id, id))[0] : undefined;
   if (!order) notFound();
   const shipped = order.status === "shipped" || order.status === "delivered";
   const claims = shipped ? await call<CustomerClaim[]>("customer_claims", me.id, order.number) : [];
