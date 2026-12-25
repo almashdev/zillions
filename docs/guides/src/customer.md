@@ -19,7 +19,7 @@ sort: 10
 
 In a hurry? Choose **Rush** as the production speed. The Rush Orders page shows the days, what it adds to the price and an example for each product.
 
-Signed in? Checkout opens with your name, email and phone, and the address of your last order. Change anything before you continue.
+Signed in? Checkout opens with your name, email and phone, and the address of your last paid order. Change anything before you continue.
 
 ## Order for a team {#team}
 > blurb: Everyone picks a size, and the person who pays says yes.

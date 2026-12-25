@@ -1,7 +1,8 @@
 import { forStore } from "@/server/store-meta";
 import type { Metadata } from "next";
 import { StorefrontLayout } from "@/features/layout/StorefrontLayout";
-import { CheckoutForm, type Known } from "@/features/checkout/CheckoutForm";
+import type { Known } from "@/lib/cart/checkout-draft";
+import { CheckoutForm } from "@/features/checkout/CheckoutForm";
 import { checkoutProvider } from "@/server/checkout";
 import { call } from "@/server/db";
 import { currentCustomer } from "@/server/session";

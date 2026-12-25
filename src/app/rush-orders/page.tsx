@@ -38,7 +38,7 @@ export default async function RushOrders() {
           <a href="/quote" className="inline-flex min-h-12 items-center px-6 border border-brand-black font-subheading font-semibold uppercase tracking-widest text-sm hover:border-brand-red hover:text-brand-red">Ask about my date</a>
         </p>
         <VizBoard sections={[
-          { id: "days", heading: "Three speeds", icon: "clock", paras: ["Business days, counted from the order to your door. Pick the speed at checkout."], stats: days.map((d) => ({ value: `${d.days[0]} to ${d.days[1]}`, unit: "days", label: d.label, key: d.tier === "rush", icon: "clock" })) },
+          { id: "days", heading: "Three speeds", icon: "clock", paras: ["Business days, counted from the order to your door. Pick the speed in the designer, under Production Speed."], stats: days.map((d) => ({ value: `${d.days[0]} to ${d.days[1]}`, unit: "days", label: d.label, key: d.tier === "rush", icon: "clock" })) },
           gridSection("price", { caption: `What rush adds to ${QTY} pieces`, head: ["Product", "Method", "Standard", "Rush"], rows: PRODUCT_TYPES.map((p) => { const f = fromPrice(p, QTY); return [cap(p.plural), cap(METHOD_LABEL[f.method]!), money(f.total), money(priceAt(p.type, f.method, QTY, "rush").total)]; }) })
         ]} />
         <div className="mt-8"><VizFaq items={faqs} /></div>

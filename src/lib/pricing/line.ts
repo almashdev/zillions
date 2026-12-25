@@ -75,9 +75,9 @@ export function expectedWindow(speedTier: SpeedTier, from = new Date()): { from:
 export const usualMethod = (type: string, methods: readonly PrintMethod[]): PrintMethod =>
   (/^(hat-|polo$|jacket$)/.test(type) && methods.includes("embroidery") ? "embroidery" : methods[0] ?? "screen_print");
 
-/** The price of one piece at 24 pieces with the product's usual method: the "from" figure of the product page and the app. */
+/** The price of one piece at 24 pieces as the designer opens on it: the "from" figure of the product page and the app. */
 export function fromPriceCents(p: Pick<Product, "variants" | "product_type" | "available_methods">, markupPct = 0): number {
   const method = usualMethod(p.product_type, p.available_methods);
-  const l = priceLine(p, { color: p.variants[0]?.color ?? "", sizes: { M: 24 }, printMethod: method, locations: ["front"], printSize: "medium", colorCount: 1, stitchCount: 5000, speedTier: "standard" }, markupPct);
+  const l = priceLine(p, { ...DESIGN_START, printSize: startSize(method), color: p.variants[0]?.color ?? "", sizes: { M: 24 }, printMethod: method, locations: ["front"] }, markupPct);
   return Math.round(l.lineTotalCents / 24);
 }

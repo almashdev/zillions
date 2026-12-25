@@ -73,9 +73,9 @@ declare c uuid; first jsonb := '{"line1": "1 Example St", "line2": null, "city":
 begin
   insert into zil.customers (email, name) values ('pd-addr@example.test', 'Ada Address') returning id into c;
   perform test.eq('no order, no address', app.customer_profile(c) -> 'address', 'null'::jsonb);
-  insert into zil.orders (number, token, tenant_id, province, customer_id, customer_name, shipping_address, subtotal_cents, shipping_cents, tax_cents, total_cents, created_at)
-    select 'Z-ADDR-' || n, repeat('address-' || n, 4), (select id from zil.tenants order by created_at limit 1), 'ON', c, 'Ada Address', first || jsonb_build_object('line1', n || ' Example St'), 1000, 0, 0, 1000, now() - (3 - n) * interval '1 day' from generate_series(1, 2) n;
-  perform test.eq('the address is where the last order went', app.customer_profile(c) #>> '{address,line1}', '2 Example St');
+  insert into zil.orders (number, token, tenant_id, province, customer_id, customer_name, shipping_address, subtotal_cents, shipping_cents, tax_cents, total_cents, paid_cents, created_at)
+    select 'Z-ADDR-' || n, repeat('address-' || n, 4), (select id from zil.tenants order by created_at limit 1), 'ON', c, 'Ada Address', first || jsonb_build_object('line1', n || ' Example St'), 1000, 0, 0, 1000, case when n < 3 then 1000 else 0 end, now() - (4 - n) * interval '1 day' from generate_series(1, 3) n;
+  perform test.eq('the address is where the last paid order went, never an unpaid one somebody else could have placed', app.customer_profile(c) #>> '{address,line1}', '2 Example St');
 end $$;
 select test.eq('every method has a name', (select string_agg(app.method_name(m), ', ') from unnest(array['screen_print', 'embroidery', 'dtf', 'dtg']) m), 'screen printing, embroidery, DTF transfers, DTG');
 select test.eq('a browser role cannot call it', has_function_privilege('anon', 'app.method_name(text)', 'execute'), false);

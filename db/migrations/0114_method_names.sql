@@ -1,5 +1,6 @@
 -- 0114 The print method in emails, proofs, print shop agreements and jobs reads as its name (screen printing, embroidery, DTF transfers,
--- DTG), never as its code. The customer's own profile also carries where the last order went, so a signed-in checkout opens filled in.
+-- DTG), never as its code. The customer's own profile also carries where the last paid order went, so a signed-in
+-- checkout opens filled in. Only a paid one: anyone can start an order with somebody else's email address.
 
 create function pg_temp.patch_fn(p_sig regprocedure, p_old text, p_new text) returns void language plpgsql as $$
 declare d text := pg_get_functiondef(p_sig);
@@ -25,6 +26,6 @@ select pg_temp.patch_fn('app.shop_agreement_fields(uuid)'::regprocedure, $o$repl
 create or replace function app.customer_profile(p_customer uuid) returns jsonb
 language sql stable security definer set search_path = pg_catalog, pg_temp as $$
   select jsonb_build_object('email', c.email, 'name', c.name, 'phone', c.phone, 'deletion_requested_at', c.deletion_requested_at,
-    'address', (select o.shipping_address from zil.orders o where o.customer_id = c.id order by o.created_at desc, o.id desc limit 1))
+    'address', (select o.shipping_address from zil.orders o where o.customer_id = c.id and o.paid_cents > 0 order by o.created_at desc, o.id desc limit 1))
   from zil.customers c where c.id = p_customer and c.deleted_at is null $$;
 update app.schema_marker set version = 114, applied_at = now();

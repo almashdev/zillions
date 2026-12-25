@@ -4,6 +4,7 @@ import { AppleRelayNote } from "@almash/kit/forms/relay-note"
 import Link from "next/link";
 import { useEffect, useState } from "react";
 import { useCartItems, useCartReady } from "@/lib/cart/cartStore";
+import { EMPTY, filled, keepDraft, openDraft, type Known } from "@/lib/cart/checkout-draft";
 import { ORDERED_KEY } from "@/lib/cart/ordered";
 import { sizeText } from "@/lib/sizes";
 import { Problems, type LeadResult } from "@/features/forms/lead";
@@ -13,12 +14,6 @@ interface Totals { subtotal_cents: number; discount_cents: number; shipping_cent
 const cad = (cents: number) => new Intl.NumberFormat("en-CA", { style: "currency", currency: "CAD" }).format(cents / 100);
 const field = "w-full h-11 px-3 border border-brand-grey-dark font-body text-base focus:outline-none focus:border-brand-black";
 const DRAFT_KEY = "zillions-checkout";
-const EMPTY = { name: "", email: "", phone: "", line1: "", line2: "", city: "", province: "ON", postal_code: "", notes: "", promoCode: "" };
-
-/** What we already know of a signed-in customer: the profile, and where the last order went. */
-export interface Known { email: string; name: string | null; phone: string | null; address: { line1?: string; line2?: string | null; city?: string; province?: string; postal_code?: string } | null }
-const filled = (k: Known | null): typeof EMPTY => !k ? EMPTY : { ...EMPTY, name: k.name ?? "", email: k.email, phone: k.phone ?? "", line1: k.address?.line1 ?? "", line2: k.address?.line2 ?? "",
-  city: k.address?.city ?? "", province: k.address?.province ?? EMPTY.province, postal_code: k.address?.postal_code ?? "" };
 
 /** Contact and shipping details, then the way to pay (the card page, or the e-Transfer steps while cards are off). Every price here comes from the server: the cart is
  *  priced again by the pricing engine, shipping and tax are added for the chosen province. What is typed is kept in the
@@ -33,10 +28,11 @@ export function CheckoutForm({ provinces, eTransfer, known = null }: { known?: K
   const [ready, setReady] = useState(false);
 
   useEffect(() => {
-    try { const d = sessionStorage.getItem(DRAFT_KEY); const was = d ? (JSON.parse(d) as typeof EMPTY) : null; if (was && (was.email || was.name || was.line1)) setF((x) => ({ ...x, ...was })); } catch { /* no draft */ }
+    try { setF(openDraft(sessionStorage.getItem(DRAFT_KEY), known)); } catch { /* storage is off */ }
     setReady(true);
+    // eslint-disable-next-line react-hooks/exhaustive-deps -- once, when the page opens
   }, []);
-  useEffect(() => { if (ready) try { sessionStorage.setItem(DRAFT_KEY, JSON.stringify(f)); } catch { /* storage is full or off */ } }, [f, ready]);
+  useEffect(() => { if (ready) try { sessionStorage.setItem(DRAFT_KEY, keepDraft(f, known)); } catch { /* storage is full or off */ } }, [f, ready, known]);
 
   // a rewards or friend code is checked with the email it was made for
   const codeEmail = f.promoCode.trim() ? f.email.trim() : "";
