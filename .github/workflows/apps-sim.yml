@@ -68,8 +68,11 @@ jobs:
   ios:
     needs: pages
     if: ${{ !cancelled() && contains(fromJSON('["all","ios"]'), inputs.platform) }}
-    runs-on: xcode-27
-    timeout-minutes: 180
+    # iPhone Duo needs the newest Xcode, and those Macs are few; the iPhone and the iPad run beside it on the common ones
+    strategy: { fail-fast: false, matrix: { include: [{ device: duo, mac: xcode-27 }, { device: iphone, mac: macos-26 }, { device: ipad, mac: macos-26 }] } }
+    name: ios (${{ matrix.device }})
+    runs-on: ${{ matrix.mac }}
+    timeout-minutes: 120
     defaults: { run: { working-directory: apps/zillions-native } }
     steps:
       - uses: actions/checkout@v4
@@ -81,7 +84,7 @@ jobs:
       - name: Newest Xcode, and it knows iPhone Duo
         run: |
           x=$(ls -d /Applications/Xcode*.app | sort -V | tail -1); sudo xcode-select -s "$x"; xcodebuild -version
-          xcrun simctl list devicetypes | grep -q "SimDeviceType.iPhone-Duo" || { echo "::error::this runner has no iPhone Duo Simulator (Xcode 27.1 or newer)"; exit 1; }
+          [ ${{ matrix.device }} != duo ] || xcrun simctl list devicetypes | grep -q "SimDeviceType.iPhone-Duo" || { echo "::error::this runner has no iPhone Duo Simulator (Xcode 27.1 or newer)"; exit 1; }
       - name: Build the app for the Simulator
         run: |
           npm ci --no-audit --no-fund
@@ -91,7 +94,7 @@ jobs:
             -destination 'generic/platform=iOS Simulator' -derivedDataPath build/sim CODE_SIGN_IDENTITY=- ARCHS=arm64 ONLY_ACTIVE_ARCH=NO -quiet
       # folds and turns the Simulator from a script; read before it was pinned (MIT, no network), used only here where there is no secret
       - name: duoctl
-        if: ${{ inputs.fold }}
+        if: ${{ inputs.fold && matrix.device == 'duo' }}
         run: |
           git clone -q https://github.com/skarol/duoctl.git "$RUNNER_TEMP/duoctl"
           git -C "$RUNNER_TEMP/duoctl" checkout -q c6ff3e961a9858fb061907448e702d7d1617dc4a
@@ -101,7 +104,8 @@ jobs:
           nohup node scripts/preview/server.mjs --replay "$RUNNER_TEMP/walk/kept" > build/server.log 2>&1 &
           app=$(ls -d build/sim/Build/Products/Release-iphonesimulator/*.app | head -1)
           rt=$(xcrun simctl list runtimes -j | node -e 'let s="";process.stdin.on("data",d=>s+=d).on("end",()=>{const r=JSON.parse(s).runtimes.filter(x=>x.isAvailable&&/iOS/.test(x.identifier)).sort((a,b)=>a.version.localeCompare(b.version,undefined,{numeric:true}));process.stdout.write(r.at(-1).identifier)})')
-          kind() { xcrun simctl list devicetypes -j | node -e 'let s="";process.stdin.on("data",d=>s+=d).on("end",()=>{const r=JSON.parse(s).devicetypes.filter(x=>new RegExp(process.argv[1]).test(x.name));process.stdout.write(r.at(-1).identifier)})' "$1"; }
+# the newest device of a kind that this iOS knows
+          kind() { xcrun simctl list runtimes -j | node -e 'let s="";process.stdin.on("data",d=>s+=d).on("end",()=>{const r=JSON.parse(s).runtimes.find(x=>x.identifier===process.argv[1]).supportedDeviceTypes.filter(x=>new RegExp(process.argv[2]).test(x.name)).sort((a,b)=>a.name.localeCompare(b.name,undefined,{numeric:true}));process.stdout.write(r.at(-1).identifier)})' "$rt" "$1"; }
           bad=0
           walk() {   # name, device type, extra arguments
             id=$(xcrun simctl create "walk-$1" "$2" "$rt"); xcrun simctl boot "$id"; xcrun simctl bootstatus "$id" -b >/dev/null
@@ -111,13 +115,15 @@ jobs:
             node scripts/preview/devices.mjs --screens "$RUNNER_TEMP/walk/screens.json" --out build/shots --ios "$id" --name "$1" --looks "$LOOKS" "${@:3}" || bad=1
             xcrun simctl shutdown "$id"
           }
-          walk duo com.apple.CoreSimulator.SimDeviceType.iPhone-Duo $([ "$FOLD" = true ] && echo "--duo $RUNNER_TEMP/duoctl/bin/duoctl") --minutes 70
-          walk iphone "$(kind '^iPhone [0-9]+$')" --minutes 25
-          walk ipad "$(kind '^iPad Pro 1[13]')" --minutes 25
+          case ${{ matrix.device }} in
+            duo) walk duo com.apple.CoreSimulator.SimDeviceType.iPhone-Duo $([ "$FOLD" = true ] && echo "--duo $RUNNER_TEMP/duoctl/bin/duoctl") --minutes 70 ;;
+            iphone) walk iphone "$(kind '^iPhone [0-9]+$')" --minutes 70 ;;
+            ipad) walk ipad "$(kind '^iPad Pro 1[13]')" --minutes 70 ;;
+          esac
           exit $bad
       - uses: actions/upload-artifact@v4
         if: always()
-        with: { name: ios-pictures, path: apps/zillions-native/build/shots, retention-days: 7 }
+        with: { name: 'ios-pictures-${{ matrix.device }}', path: apps/zillions-native/build/shots, retention-days: 7 }
 
   android:
     needs: pages
