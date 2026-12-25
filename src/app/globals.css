@@ -145,3 +145,19 @@ html:root { --bm-ledge: rgb(110 0 0 / 0.6); --bm-glow: rgb(255 255 255 / 0.28); 
 .gd li:has(> .gd-n) { position: relative; list-style: none; padding-left: 2rem; }
 .gd li > .gd-n { position: absolute; left: 0; top: 0.1rem; }
 .gd ol:has(> li > .gd-n) { margin-left: 0; padding-left: 0; }
+
+/* A table of the public site on a phone: each row is a block, each cell says its column (data-l). Nothing runs off the screen. */
+@media (max-width: 767px) {
+  .stack-table, .stack-table tbody, .stack-table tfoot, .stack-table tr, .stack-table th[scope="row"] { display: block; }
+  .stack-table thead { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
+  .stack-table tr { padding: 0.75rem; }
+  .stack-table th[scope="row"] { position: static; padding: 0 0 0.25rem; background: none; font-size: 1rem; font-weight: 700; }
+  .stack-table td { display: grid; grid-template-columns: 8.5rem minmax(0, 1fr); gap: 0.75rem; padding: 0.25rem 0; text-align: left; }
+  .stack-table td::before { content: attr(data-l); opacity: 0.75; }
+  .stack-grid tr { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 0.5rem; }
+  .stack-grid tr:has(> td:nth-of-type(4):last-child) { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .stack-grid th[scope="row"] { grid-column: 1 / -1; padding: 0; }
+  .stack-grid th[scope="row"]::after { content: " pieces"; }
+  .stack-grid td { display: block; padding: 0; font-weight: 600; }
+  .stack-grid td::before { display: block; font-size: 0.75rem; font-weight: 400; opacity: 0.8; }
+}
