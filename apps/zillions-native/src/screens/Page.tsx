@@ -31,7 +31,7 @@ export function Table({ b }: { b: Extract<Block, { t: 'table' }> }) {
   const measure = (e: LayoutChangeEvent) => setW(e.nativeEvent.layout.width);
   const n = Math.max(b.head.length, ...b.rows.map((r) => r.length)), longest = (xs: string[], cut: RegExp) => Math.max(1, ...xs.flatMap((x) => x.split(cut)).map((x) => x.length));
   // what each column needs: its longest word whole, and up to 16 letters of a value on one line
-  const need = Array.from({ length: n }, (_, j) => { const cells = b.rows.map((r) => r[j] ?? ''); return 14 + Math.max(7.5 * longest([b.head[j] ?? ''], /\s/), 8.5 * Math.max(longest(cells, /\s/), Math.min(16, longest(cells, /\n/)))); });
+  const need = Array.from({ length: n }, (_, j) => { const cells = b.rows.map((r) => r[j] ?? ''); return 14 + Math.max(7.5 * longest([b.head[j] ?? ''], /\s/), 9.3 * Math.max(longest(cells, /\s/), Math.min(16, longest(cells, /\n/)))); });
   const fits = w >= grow * need.reduce((a, x) => a + x, 0);
   // one box a row: what the row is, then each value beside its name, or under it when it is a sentence
   if (!fits) return (
@@ -89,7 +89,7 @@ function Linked({ b }: { b: Extract<Block, { t: 'link' }> }) {
 }
 
 function BlockView({ b, address }: { b: Block; address: string }) {
-  const { c } = useTheme(); const go = useGo(); const { room, max } = useFrame();
+  const { c } = useTheme(); const go = useGo(); const { room, max, grow } = useFrame();
   switch (b.t) {
     case 'h': return b.level === 1 ? <H1>{b.text}</H1> : b.level === 2 ? <H2>{b.text}</H2> : <Text accessibilityRole="header" style={{ color: c.text, fontFamily: font.sub, fontSize: 20, lineHeight: 26, marginTop: space.xs }}>{b.text}</Text>;
     case 'p': return <Runs runs={b.runs} />;
@@ -106,7 +106,7 @@ function BlockView({ b, address }: { b: Block; address: string }) {
     case 'cta': return <Button title={b.label} onPress={() => go(b.href)} />;
     case 'facts': return (
       <View style={{ flexDirection: 'row', flexWrap: 'wrap', backgroundColor: c.surface, padding: space.m, rowGap: space.m }}>{b.items.map((f, i) => (
-        <View key={i} accessible accessibilityLabel={`${f.label}: ${f.value}`} style={{ width: '50%', paddingHorizontal: space.xs, gap: 2 }}><Text style={{ color: c.text, fontFamily: font.sub, fontSize: 20, lineHeight: 25 }}>{f.value}</Text><Text style={{ color: c.text2, fontFamily: font.body, fontSize: type.small, lineHeight: 18 }}>{f.label}</Text></View>
+        <View key={i} accessible accessibilityLabel={`${f.label}: ${f.value}`} style={{ width: factWidth(b.items.map((x) => x.value), 9.5, { room, max, grow }), paddingHorizontal: space.xs, gap: 2 }}><Text style={{ color: c.text, fontFamily: font.sub, fontSize: 20, lineHeight: 25 }}>{f.value}</Text><Text style={{ color: c.text2, fontFamily: font.body, fontSize: type.small, lineHeight: 18 }}>{f.label}</Text></View>
       ))}</View>
     );
     case 'bars': return (
@@ -120,10 +120,12 @@ function BlockView({ b, address }: { b: Block; address: string }) {
   }
 }
 
+/** Facts stand two in a row, or one when the longest word has no room in half the box. `letter` is the width of one. */
+const factWidth = (words: string[], letter: number, f: { room: number; max: number; grow: number }) => (Math.max(1, ...words.flatMap((w) => w.split(/\s/)).map((w) => w.length)) * letter * f.grow > (Math.min(f.room, f.max) - space.l * 2 - space.m * 2) / 2 - space.s ? '100%' as const : '50%' as const);
 const short = (b: Block) => b.t === 'p' && b.runs.length === 1 && !b.runs[0]!.href && b.runs[0]!.text.length <= 24;
 /** Blocks that belong side by side come together: links in two columns on a tablet, a run of short facts in one box. */
 export function Blocks({ blocks, address = '' }: { blocks: Block[]; address?: string }) {
-  const { c } = useTheme(); const { room } = useFrame();
+  const { c } = useTheme(); const { room, max, grow } = useFrame();
   const out: Array<{ kind: 'one' | 'links' | 'facts'; items: Block[] }> = [];
   for (const b of blocks) {
     const kind = b.t === 'link' ? 'links' : short(b) ? 'facts' : 'one';
@@ -135,7 +137,7 @@ export function Blocks({ blocks, address = '' }: { blocks: Block[]; address?: st
       {out.map((g, i) => g.kind === 'links' ? (
         <View key={i} style={{ flexDirection: 'row', flexWrap: 'wrap', columnGap: space.xl }}>{g.items.map((b, j) => <View key={j} style={{ flexBasis: room < 600 ? '100%' : '45%', flexGrow: 1 }}><BlockView b={b} address={address} /></View>)}</View>
       ) : g.kind === 'facts' && g.items.length > 3 ? (
-        <View key={i} style={{ flexDirection: 'row', flexWrap: 'wrap', backgroundColor: c.surface, padding: space.m, rowGap: space.m }}>{g.items.map((b, j) => <Text key={j} style={{ width: '50%', paddingHorizontal: space.xs, textAlign: 'center', fontFamily: font.sub, fontSize: type.label, letterSpacing: 0.6, textTransform: 'uppercase', color: c.text }}>{b.t === 'p' ? b.runs[0]!.text : ''}</Text>)}</View>
+        <View key={i} style={{ flexDirection: 'row', flexWrap: 'wrap', backgroundColor: c.surface, padding: space.m, rowGap: space.m }}>{g.items.map((b, j) => <Text key={j} style={{ width: factWidth(g.items.map((x) => (x.t === 'p' ? x.runs[0]!.text : '')), 8.6, { room, max, grow }), paddingHorizontal: space.xs, textAlign: 'center', fontFamily: font.sub, fontSize: type.label, letterSpacing: 0.6, textTransform: 'uppercase', color: c.text }}>{b.t === 'p' ? b.runs[0]!.text : ''}</Text>)}</View>
       ) : g.items.map((b, j) => <BlockView key={`${i}.${j}`} b={b} address={address} />))}
     </View>
   );

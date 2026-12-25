@@ -125,8 +125,10 @@ function Root() {
   useEffect(() => {
     // an alert can start the app behind the Lock Screen (it renews the widget): asking for the face and reading the sign-in wait for the front
     const start = async () => { if (!(await unlock())) setLocked(true); await check(); await open(await Linking.getInitialURL()); };
-    const front = AppState.currentState === 'background' ? AppState.addEventListener('change', (a) => { if (a === 'active') { front?.remove(); void start(); } }) : null;
-    if (!front) void start();
+    let begun = false;
+    const begin = () => { if (begun) return; begun = true; front?.remove(); void start(); };
+    const front = AppState.currentState === 'background' ? AppState.addEventListener('change', (a) => { if (a === 'active') begin(); }) : null;
+    if (AppState.currentState !== 'background') begin();   // read once more: it can come to the front before the listener is there
     const sub = Linking.addEventListener('url', ({ url }) => { void open(url); });
     onSignInLink(open);
     const stop = showAlerts(), unwatch = watchAlertAddress();

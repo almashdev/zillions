@@ -16,5 +16,5 @@ jobs:
       scheme: zillions
       runner: macos-26
       screens: '[]'
-      saved_site: scripts/sim-site.mjs
+      saved_site: scripts/sim-prepare.mjs
       site: apps/zillions-native/scripts/sim-site.mjs

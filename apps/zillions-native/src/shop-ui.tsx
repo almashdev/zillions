@@ -4,6 +4,7 @@ import { useState, type ReactNode } from 'react';
 import { Pressable, Text, TextInput, View } from 'react-native';
 import { Button, Empty, H1, Note, P, Pressy, Row, Screen, Sheet, Skeleton, useTheme } from './ui';
 import { brand, font, HIT, space, type } from './theme';
+import { useFrame } from './frame';
 import { useGo } from './nav';
 
 const Label = ({ children }: { children: ReactNode }) => { const { c } = useTheme(); return <Text style={{ fontSize: type.small, fontFamily: font.sub, letterSpacing: 1.2, textTransform: 'uppercase', color: c.accentInk }}>{children}</Text>; };
@@ -86,10 +87,12 @@ export function Line({ label, value, strong }: { label: string; value: string; s
 
 /** How far an order is: a red line over each step it has reached. */
 export function Steps({ steps, at }: { steps: string[]; at: number }) {
-  const { c } = useTheme();
+  const { c } = useTheme(); const { room, max, grow } = useFrame();
+  // a step is as wide as its longest word: with large words or a narrow window they stand two in a row
+  const word = Math.max(...steps.flatMap((s) => s.split(' ')).map((x) => x.length)) * 7 * Math.min(grow, 1.2), one = (Math.min(room, max) - space.l * 2) / steps.length - space.s;
   return (
-    <View accessible accessibilityLabel={`Order progress: ${steps[at]}`} style={{ flexDirection: 'row', gap: space.s }}>
-      {steps.map((s, i) => <View key={s} style={{ flex: 1, borderTopWidth: 4, borderTopColor: i <= at ? c.accent : c.line, paddingTop: space.xs }}><Text maxFontSizeMultiplier={1.2} style={{ fontSize: type.small, fontFamily: font.sub, color: i <= at ? c.text : c.text2 }}>{s}</Text></View>)}
+    <View accessible accessibilityLabel={`Order progress: ${steps[at]}`} style={{ flexDirection: 'row', flexWrap: 'wrap', gap: space.s }}>
+      {steps.map((s, i) => <View key={s} style={{ flexGrow: 1, flexBasis: word > one ? '40%' : 0, borderTopWidth: 4, borderTopColor: i <= at ? c.accent : c.line, paddingTop: space.xs }}><Text maxFontSizeMultiplier={1.2} style={{ fontSize: type.small, fontFamily: font.sub, color: i <= at ? c.text : c.text2 }}>{s}</Text></View>)}
     </View>
   );
 }

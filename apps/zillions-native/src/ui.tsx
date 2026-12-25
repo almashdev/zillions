@@ -82,7 +82,7 @@ export function Card({ children, onPress, label }: { children: ReactNode; onPres
   return onPress ? <Pressy onPress={onPress} label={label}>{body}</Pressy> : body;
 }
 /** The small red words above a heading (the site's label-red). */
-export function Kicker({ children, dark }: { children: ReactNode; dark?: boolean }) { const { c } = useTheme(); return <Text style={[s.label, { color: dark ? brand.redOnDark : c.accentInk }]}>{children}</Text>; }
+export function Kicker({ children, dark }: { children: ReactNode; dark?: boolean }) { const { c } = useTheme(); return <Text style={[s.label, dark ? { color: brand.redOnDark, textAlign: 'center' } : { color: c.accentInk }]}>{children}</Text>; }
 export function H1({ children }: { children: ReactNode }) { const { c } = useTheme(); return <Text accessibilityRole="header" maxFontSizeMultiplier={GROW} style={{ fontFamily: font.display, fontSize: type.h1, lineHeight: 42, letterSpacing: 2, textTransform: 'uppercase', color: c.text }}>{children}</Text>; }
 export function H2({ children }: { children: ReactNode }) { const { c } = useTheme(); return <Text accessibilityRole="header" maxFontSizeMultiplier={GROW} style={{ fontFamily: font.display, fontSize: type.h2, lineHeight: 28, letterSpacing: 1.2, textTransform: 'uppercase', color: c.text, marginTop: space.xs }}>{children}</Text>; }
 export function P({ children, quiet, bold }: { children: ReactNode; quiet?: boolean; bold?: boolean }) { const { c } = useTheme(); return <Text style={{ fontFamily: bold ? font.bodyBold : font.body, fontSize: type.body, lineHeight: 23, color: quiet ? c.text2 : c.text }}>{children}</Text>; }
@@ -115,15 +115,18 @@ export function Chips<T extends string | number>({ options, value, onChange, lab
 
 /** A row in a list: title, detail and trailing words in full; the whole row is one tap target. */
 export function Row({ title, detail, trailing, badge, onPress }: { title: string; detail?: string; trailing?: string; badge?: ReactNode; onPress?: () => void }) {
-  const { c } = useTheme();
+  const { c } = useTheme(); const { room, max, grow } = useFrame();
+  // an email address or a web address that has no room at the side stands under the title, so it never breaks inside a word
+  const under = !!trailing && Math.max(...trailing.split(/\s/).map((x) => x.length)) * 8 * grow > 0.45 * (Math.min(room, max) - space.l * 4);
   const body = (
     <View style={[s.row, { borderColor: c.line }]}>
       <View style={{ flex: 1, gap: 2 }}>
         <Text style={{ color: c.text, fontSize: type.body, fontFamily: font.bodyBold }}>{title}</Text>
         {detail ? <Text style={{ color: c.text2, fontSize: type.small, lineHeight: 20, fontFamily: font.body }}>{detail}</Text> : null}
+        {under ? <Text style={{ color: c.text2, fontSize: type.small, lineHeight: 20, fontFamily: font.bodyBold }}>{trailing}</Text> : null}
         {badge ? <View style={{ paddingTop: 4 }}>{badge}</View> : null}
       </View>
-      {trailing ? <Text style={{ color: c.text2, fontSize: type.small, fontFamily: font.bodyBold, maxWidth: '45%', textAlign: 'right' }}>{trailing}</Text> : null}
+      {trailing && !under ? <Text style={{ color: c.text2, fontSize: type.small, fontFamily: font.bodyBold, maxWidth: '45%', textAlign: 'right' }}>{trailing}</Text> : null}
       {onPress ? <Text accessible={false} style={{ color: c.accent, fontSize: 20 }}>›</Text> : null}
     </View>
   );

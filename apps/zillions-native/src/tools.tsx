@@ -154,11 +154,11 @@ function LiveTool() {
 
 const letters = (s: string) => s.toLowerCase().replace(/[^a-z0-9]/g, '');
 function BrandsTool({ w }: { w: With }) {
-  const go = useGo(); const [q, setQ] = useState(''); const { room, pair } = useFrame();
+  const go = useGo(); const [q, setQ] = useState(''); const { room, pair, grow } = useFrame();
   const all = Array.isArray(w.brands) ? (w.brands as Array<[string, string]>) : [], hit = all.filter(([, n]) => letters(n).includes(letters(q)));
   const by = new Map<string, Array<[string, string]>>();
   for (const b of hit) { const k = /[A-Z]/i.test(b[1].charAt(0)) ? b[1].charAt(0).toUpperCase() : '0 to 9'; by.set(k, [...(by.get(k) ?? []), b]); }
-  const width = pair ? '31%' : room < 360 ? '100%' : '48.5%';
+  const width = pair ? '31%' : room / grow < 360 ? '100%' : '48.5%';
   return (
     <View style={{ gap: space.m }}>
       <H2>All {all.length} brands</H2>

@@ -40,7 +40,11 @@ createServer(async (req, res) => {
     const body = await read(req);
     if (WEB && !file.startsWith('/api/')) {
       const f = path.join(WEB, path.normalize(decodeURIComponent(file)));
-      if (f.startsWith(WEB) && existsSync(f) && statSync(f).isFile()) return send(res, { status: 200, type: TYPE[path.extname(f)] ?? 'application/octet-stream', body: readFileSync(f) });
+      if (f.startsWith(WEB) && existsSync(f) && statSync(f).isFile()) {
+        // a browser has no text size of the phone: the app asks for it and gets the one look.mjs --grow sets
+        const body = f.endsWith('.js') ? readFileSync(f, 'utf8').replaceAll('fontScale:1', 'fontScale:(window.__grow||1)') : readFileSync(f);
+        return send(res, { status: 200, type: TYPE[path.extname(f)] ?? 'application/octet-stream', body });
+      }
       if (/text\/html/.test(req.headers.accept ?? '')) return send(res, { status: 200, type: TYPE['.html'], body: readFileSync(path.join(WEB, 'index.html')) });
     }
     if (REPLAY) {

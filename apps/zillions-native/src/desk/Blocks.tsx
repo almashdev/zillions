@@ -25,7 +25,7 @@ function RowView({ r, ctx }: { r: DRow; ctx: Ctx }) {
 }
 
 export function BlockView({ b, ctx }: { b: DBlock; ctx: Ctx }) {
-  const go = useGo(); const { c } = useTheme(); const { max } = useFrame(); const [q, setQ] = useState('');
+  const go = useGo(); const { c } = useTheme(); const { max, grow } = useFrame(); const [q, setQ] = useState('');
   switch (b.t) {
     case 'search':
       return <SearchBox b={b} />;
@@ -33,7 +33,8 @@ export function BlockView({ b, ctx }: { b: DBlock; ctx: Ctx }) {
       return (
         <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: space.s }}>
           {b.items.map((t) => (
-            <View key={t.k} style={{ flexBasis: 150, flexGrow: 1 }}>
+            // a tile is as wide as its figure: with large words an amount takes a row of its own
+            <View key={t.k} style={{ flexBasis: Math.max(150, 40 + t.v.length * (t.v.length > 8 ? 11 : 15.5) * Math.min(grow, 1.6)), flexGrow: 1 }}>
               <Card label={`${t.k}: ${t.v}`} onPress={t.path ? () => go(t.path!) : undefined}>
                 <Text style={{ color: t.warn ? c.bad : c.text2, fontSize: type.small, fontFamily: font.sub, letterSpacing: 0.6, textTransform: 'uppercase' }}>{t.k}</Text>
                 <Text style={{ color: t.warn ? c.bad : c.text, fontSize: t.v.length > 8 ? type.h2 : 34, lineHeight: 38, fontFamily: font.display, letterSpacing: 1 }}>{t.v}</Text>
