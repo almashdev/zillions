@@ -1,10 +1,10 @@
 import 'server-only';
-import { payLinkFacts, settlePayLink, type FakePayments, type PaymentsAdapter } from '@almash/kit/payments';
+import { payLinkFacts, payLinkNow, payLinkTrouble, settlePayLink, type FakePayments, type PaymentsAdapter } from '@almash/kit/payments';
 import { planDay } from '@almash/kit/plans';
 import { planCharge, planPaid, renewDue, startPlanPurchase } from '@almash/kit/plans/run';
 import { subscriptions } from '@/integrations/subscriptions';
 import { domainEventFromFacts } from '@/integrations/subscriptions/core';
-import { airwallexOnly } from './airwallex';
+import { airwallexOnly, cardRefused } from './airwallex';
 import { call, callNamed, clearCache, dbMessage } from './db';
 import { env } from './env';
 import { payDb, payments } from './fulfilment';
@@ -65,12 +65,17 @@ export async function payLink(token: string): Promise<PayLink | null> {
   if (f.status !== 'open' || !f.intent_id) return { ...base, status: 'closed' };
   const a = planAdapter();
   if (!a) return { ...base, status: 'off' };
-  const i = await a.retrieveIntent(f.intent_id).catch(() => null);
-  if (i?.status === 'requires_capture' || i?.status === 'succeeded') return { ...base, status: (await settlePay(token)).ok ? 'paid' : 'checking' };
-  if (i?.status === 'processing') return { ...base, status: 'checking' };
-  if (!i || i.status === 'canceled') return { ...base, status: 'closed' };
-  return { ...base, status: 'open', checkoutToken: i.clientSecret, fake: a.mode === 'fake' };
+  // a card form lasts about 50 minutes: one that is over is opened again, and one that was paid is settled now
+  let moved = false, took: Awaited<ReturnType<typeof settlePay>> | null = null;
+  const now = await payLinkNow(a, payDb, token, f, async () => { moved = true; took = await settlePay(token); });
+  const r = took as { ok: boolean; message?: string } | null;
+  if (r?.ok) return { ...base, status: 'paid' };
+  if (r?.message === RETURNED) return { ...base, status: 'returned' };
+  if (now.facts.status !== 'open' || now.checking) return { ...base, status: moved ? 'checking' : 'closed' };
+  return { ...base, status: 'open', checkoutToken: now.intent?.clientSecret ?? null, fake: a.mode === 'fake' };
 }
+/** The browser says that the card window did not open: staff get one alert and one To do for the plan's payment. */
+export const payTrouble = (token: string, what: string): Promise<boolean> => payLinkTrouble(payDb, token, what, cardRefused);
 /** After the card window said yes: the payment is read from the processor again and settled; the browser's word is never taken. */
 export async function settlePay(token: string): Promise<{ ok: boolean; message?: string }> {
   const a = planAdapter(), f = a && await payLinkFacts(payDb, token);

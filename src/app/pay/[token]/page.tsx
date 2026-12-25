@@ -5,7 +5,7 @@ import { StorefrontLayout } from "@/features/layout/StorefrontLayout";
 import { AirwallexCard } from "@/features/checkout/AirwallexCard";
 import { TestPay } from "@/features/pay/TestPay";
 import { cad } from "@/features/orders/OrderSummary";
-import { settlePayLinkAction } from "@/server/pay-link-actions";
+import { payLinkTroubleAction, settlePayLinkAction } from "@/server/pay-link-actions";
 import { allowed } from "@/server/session";
 import { payLink, RETURNED } from "@/server/plans";
 import { privateMeta } from "@/lib/pages";
@@ -36,7 +36,7 @@ export default async function PayPage({ params }: { params: Promise<{ token: str
         <h1 className="font-display text-4xl sm:text-5xl tracking-widest mb-4">{title}</h1>
         {p.status === "open" && <p className="font-heading text-4xl mb-4">{cad(p.amountCents)}</p>}
         <p className="font-body mb-6" role={p.status === "open" ? undefined : "status"}>{text}</p>
-        {p.status === "open" && (p.fake ? <TestPay token={token} /> : p.checkoutToken ? <AirwallexCard checkoutToken={p.checkoutToken} token={token} total={cad(p.amountCents)} settle={settlePayLinkAction} /> : <p className="font-body">{SAYS.off[1]}</p>)}
+        {p.status === "open" && (p.fake ? <TestPay token={token} /> : p.checkoutToken ? <AirwallexCard checkoutToken={p.checkoutToken} token={token} total={cad(p.amountCents)} settle={settlePayLinkAction} trouble={payLinkTroubleAction} /> : <p className="font-body" role="status">We could not show the card form just now. Load this page again in a minute, or write to us.</p>)}
         <p className="mt-6 font-body text-sm flex flex-wrap gap-x-6"><Link href="/shop/store" className="py-3 underline hover:text-brand-red">Your store</Link><Link href="/contact" className="py-3 underline hover:text-brand-red">Ask us</Link></p>
       </div>
     </StorefrontLayout>

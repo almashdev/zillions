@@ -6,7 +6,7 @@ type AwxIntent = Awaited<ReturnType<AirwallexApi["intent"]>>;
 // The card side of an order against a faked Airwallex: a lost webhook never loses a paid order, and a card form of an
 // order that was paid another way, cancelled or repriced never takes money (or, when it did, tells the database).
 const db = vi.hoisted(() => ({ order: { id: "11111111-1111-4111-8111-111111111111", number: "Z-1", token: "a".repeat(48), status: "new", due: 5000, intent: null as string | null },
-  forms: new Map<string, { closed: boolean }>(), applied: [] as Array<Record<string, unknown>>, planRefunds: [] as unknown[] }));
+  forms: new Map<string, { closed: boolean }>(), applied: [] as Array<Record<string, unknown>>, planRefunds: [] as unknown[], told: [] as Array<Record<string, unknown>> }));
 vi.mock("@/server/db", () => ({ callNamed: async (fn: string, a: { p: { intent_id: string } }) => { if (fn !== "refund_event") throw new Error(`not faked: ${fn}`); db.planRefunds.push(a.p); return a.p.intent_id === "int_plan" ? "row" : null; },
   call: async (fn: string, ...a: unknown[]) => {
   const o = db.order;
@@ -22,6 +22,7 @@ vi.mock("@/server/db", () => ({ callNamed: async (fn: string, a: { p: { intent_i
     if (p.amount_cents !== o.due) return { ok: true, applied: false, reason: "amount_mismatch" };
     o.status = "paid"; o.due = 0; return { ok: true, applied: true, status: "paid" };
   }
+  if (fn === "card_payment_refused") { db.told.push(a[0] as Record<string, unknown>); return { alerted: false }; }
   throw new Error(`not faked: ${fn}`);
 } }));
 
@@ -44,7 +45,7 @@ const o = db.order, order = { id: o.id, number: o.number };
 const load = () => import("../../src/server/airwallex");
 
 beforeEach(() => {
-  Object.assign(o, { status: "new", due: 5000, intent: null }); db.forms.clear(); db.applied.length = 0;
+  Object.assign(o, { status: "new", due: 5000, intent: null }); db.forms.clear(); db.applied.length = 0; db.told.length = 0;
   api.intents.clear(); api.keys.clear(); api.refunds = []; api.down = false; api.payOnCancel = false;
   (globalThis as unknown as { __zilAwx: unknown }).__zilAwx = { provider: "airwallex", adapter: a, webhookSecret: "s" };
 });
@@ -56,6 +57,30 @@ describe("the card payment of an order", () => {
     expect((await orderIntent(a, order))!.id).toBe(i.id);
     expect(i.amountCents).toBe(5000);
     expect(i.clientSecret).toBeTruthy();
+  });
+  test("an order opened again after its card form ran out takes the payment; the old one is closed first (REQ-1309)", async () => {
+    const { orderIntent, settleOrderCard } = await load();
+    for (const status of ["REQUIRES_PAYMENT_METHOD", "REQUIRES_CUSTOMER_ACTION"]) {
+      const old = (await orderIntent(a, order))!;
+      Object.assign(api.intents.get(old.id)!, { status, created_at: new Date(Date.now() - 55 * 60_000).toISOString() });
+      const next = (await orderIntent(a, order))!;
+      expect(next.id).not.toBe(old.id);
+      expect(next).toMatchObject({ amountCents: 5000, status: "requires_payment_method" });
+      expect(next.clientSecret).toBeTruthy();
+      expect(api.intents.get(old.id)!.status).toBe("CANCELLED");
+      expect((await orderIntent(a, order))!.id).toBe(next.id);
+    }
+    pay(String(o.intent));
+    expect(await settleOrderCard(o.token)).toEqual({ ok: true });
+    expect(db.applied).toHaveLength(1);
+  });
+  test("a card window that did not open is told under the order's number, while it is unpaid", async () => {
+    const { orderCardTrouble } = await load();
+    await orderCardTrouble(o.token, "empty"); await orderCardTrouble(o.token, "not_loaded");
+    expect(db.told).toMatchObject([{ key: "Z-1", url: "/staff/orders" }, { key: "Z-1" }]);
+    await orderCardTrouble(o.token, "constructor"); await orderCardTrouble("nonsense", "empty");
+    o.status = "paid"; await orderCardTrouble(o.token, "empty");
+    expect(db.told).toHaveLength(2);
   });
   test("a card payment of an old amount never leaves the order without a way to pay", async () => {
     const { orderIntent } = await load();

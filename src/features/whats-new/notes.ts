@@ -2,6 +2,13 @@ import type { ReleaseNote } from '@almash/kit/whatsnew';
 
 // What staff see once after a release (newest by date). Add a note when a release changes what staff do; the release name is unique.
 export const STAFF_NOTES: ReleaseNote[] = [
+  { release: 'p2026-12-25j', date: '2026-12-25', summary: 'Alerts go away once opened, and a stuck card form says so.',
+    items: [
+      'Open an alert, or the page it is about, and it counts as read on your phone and your computer.',
+      'When a colleague opens a live chat, its alerts go away for everybody. They come back when the visitor writes again.',
+      'A card form that is too old or stays empty tells the buyer and has one button to load it again.',
+      'Admins and Finance: when a card form did not open for a buyer, you get one To do for that order. Offer the e-Transfer.'
+    ] },
   { release: 'p2026-12-25i', date: '2026-12-25', summary: 'Choose what the Zillions widget shows.',
     items: [
       'Admins with an iPhone: hold the widget, tap Edit Widget and pick Sales, Production or Money.',
