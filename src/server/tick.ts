@@ -102,6 +102,7 @@ export const JOBS: Job[] = [
   { name: 'live_map', every: 60, run: () => call('visit_live_purge') },   // the Live map keeps a visit 8 days (0112)
   { name: 'quotes', every: 10, run: () => call('quotes_tick') },
   { name: 'proofs', every: 30, run: () => call('proofs_tick') },
+  { name: 'proofs_watch', every: 30, run: () => call('proofs_watch') },   // not approved near the day printing must start (0149)
   { name: 'fulfilment', every: 15, run: () => call('fulfilment_tick') },
   { name: 'shop_payouts', every: 10, run: runShopPayouts },
   { name: 'shop_statements', dailyAt: '06:10', run: () => call('shop_statements_run') },

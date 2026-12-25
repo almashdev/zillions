@@ -20,7 +20,7 @@ interface Proof { id: string; version: number; status: string; note: string | nu
   signed_document_id: string | null; signed_at: string | null; signed_name: string | null; created_by_name: string | null; opened_at: string | null; link_status: string | null }
 type Detail = Order & {
   customer_phone: string | null; data_checks: unknown; customer_id: string; next: string[]; events: Array<{ at: string; kind: string; to: string | null; note: string | null; by: string | null }>;
-  proofs: Proof[]; proof_required: boolean; documents: Array<{ id: string; kind: string; filename: string | null; created_at: string }>;
+  proofs: Proof[]; proof_required: boolean; print_by?: string | null; documents: Array<{ id: string; kind: string; filename: string | null; created_at: string }>;
   payments: Array<{ kind: string; amount_cents: number; method: string; at: string }>; etransfer_cents: number; etransfer_answer?: string | null; extra_payments: Array<{ ref: string; amount_cents: number; returned_cents: number; reason: string; at: string }>; refund_suggestion: { stage: string; pct: number; cents: number } | null; designs: Array<{ item_id: string; product_name: string; design_key: string | null; render_key: string | null }>;
 };
 const input = "h-11 px-3 border border-brand-grey-dark font-body text-sm bg-white";
@@ -66,7 +66,7 @@ export default async function StaffOrder({ params }: { params: Promise<{ id: str
           </section>
           <section id="proofs" className={box} aria-labelledby="h-proofs">
             <h2 id="h-proofs" className="text-xl mb-3">Proofs</h2>
-            {waitingProof && <p className="font-body text-sm mb-3">Production starts when the customer approves a proof.</p>}
+            {waitingProof && <p className="font-body text-sm mb-3">Production starts when the customer approves a proof.{o.print_by ? ` To keep the delivery date, printing must start by ${longDay(o.print_by)}.` : ""}</p>}
             {o.proofs.length === 0 ? <p className="font-body text-sm mb-4">No proof sent yet.</p> : (
               <ol className="flex flex-col gap-3 mb-4 font-body text-sm">
                 {o.proofs.map((p) => (
