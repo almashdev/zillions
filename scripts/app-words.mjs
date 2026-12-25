@@ -51,6 +51,29 @@ export async function* desksOf(api, token, role) {
   }
 }
 
+/** Each role signs its agreement, reads its lessons and passes its quizzes in the app, with the buttons the pages offer. Answers the roles that finished. */
+export async function finishAcademy({ base, sql }) {
+  const api = reader(base), done = [];
+  for (const role of ROLES) {
+    const token = staffRole(sql, role), desk = (p) => api(`/staff/desk?path=${encodeURIComponent(p)}`, token);
+    const press = async (path, a, more = {}) => { const r = await (await fetch(`${base}/api/m/v1/staff/act`, { method: 'POST', headers: { 'content-type': 'application/json', authorization: `Bearer ${token}`, 'x-real-ip': '198.51.100.77' }, body: JSON.stringify({ path, action: a.action, fields: { ...a.fields, ...more } }) })).json(); if (!r.ok) throw new Error(`${role} ${path} ${a.label}: ${r.error}`); return r.data.message; };
+    const acts = (d, name) => { const out = []; JSON.stringify(d, (k, v) => { if (v?.action === name) out.push(v); return v; }); return out; };
+    const sign = acts(await desk('/staff/agreement'), 'staff_agreement_sign')[0];
+    if (sign) await press('/staff/agreement', sign, { name: `${role[0].toUpperCase()}${role.slice(1)} Example`, agree: 'on' });
+    const slugs = sql(`select s.slug from app.academy_path p join app.academy_path_section ps on ps.path_code = p.code join app.academy_section s on s.id = ps.section_id where '${role}' = any (p.roles) order by p.sort, ps.sort`).split('\n').filter(Boolean);
+    let passed = 0;
+    for (const slug of slugs) {
+      const path = `/staff/academy/${slug}`, page = await desk(path);
+      for (const a of acts(page, 'academy_seen')) await press(path, a);
+      const answers = sql(`select q.answer from app.academy_question q join app.academy_section s on s.id = q.section_id where s.slug = '${slug}' order by q.sort`).split('\n');
+      const said = await press(path, acts(page, 'academy_quiz')[0], Object.fromEntries(answers.map((a, i) => [`q${i}`, a])));
+      if (/Passed/.test(said) && acts(await desk(path), 'academy_seen').length === 0) passed++;
+    }
+    if (slugs.length && passed === slugs.length) done.push(role);
+  }
+  return done;
+}
+
 // what a person does not read: addresses, ids and what a form sends
 const QUIET = new Set(['fields', 'path', 'query', 'id', 'value', 'options', 'action', 't', 'url', 'href', 'file', 'tone', 'slug', 'key', 'search', 'token', 'src', 'name', 'with', 'src', 'file_url']);
 export function wordsOf(v, out = [], k = '') {

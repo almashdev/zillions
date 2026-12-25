@@ -11,7 +11,7 @@ import { FakeHub } from '@almash/kit/src/sso/fake-hub.ts';
 import { signRequest } from '@almash/kit/src/internal/sign.ts';
 import { runConformance } from '@almash/kit/src/internal/conformance.ts';
 import { runAudit } from '@almash/kit/src/seo/audit.ts';
-import { appWords, SPARSE } from './app-words.mjs';
+import { appWords, finishAcademy, ROLES, SPARSE } from './app-words.mjs';
 
 const PORT = Number(process.env.PORT ?? 3102);
 const BASE = `http://127.0.0.1:${PORT}`;
@@ -446,6 +446,8 @@ try {
 
   // ---- the phone app with gaps in the data: last, because it empties every optional column (off for the app's test walk, which keeps this database)
   if (ADMIN_DB && process.env.SMOKE_SPARSE !== '0') {
+    const learned = await finishAcademy({ base: BASE, sql: dbo });
+    check('every staff role signs its agreement, reads its lessons and passes its quizzes in the app', learned.length === ROLES.length, learned.join(', '));
     dbo(SPARSE);
     const words = await appWords({ base: BASE, sql: dbo });
     for (const f of words.faults.slice(0, 40)) console.log(`     app words: ${f}`);
