@@ -3,6 +3,7 @@ import { tidyDesk, type Desk } from '@/features/mobile/desk';
 import type { readStaffPath } from '@/features/mobile/contract';
 import type { Staff } from '../../session';
 import { firstStep } from '@/features/staff/first-step';
+import { alertSeen } from '../../alert-seen';
 import { closed, text, type Builder } from './kit';
 
 import { adminHome, audit, companyDocuments, deckPage, academySetup, investorsAdmin, ops, adminPayouts, replyChannels, lens, rewards, selfHealing, seo, settings, staffAccess, terms } from './admin';
@@ -66,6 +67,8 @@ export async function buildDesk(staff: Staff, p: NonNullable<ReturnType<typeof r
     if (!ids) continue;
     if (area === 'admin' && staff.role !== 'admin') return closed(p.path, 'Admin');
     const first = await firstStep(staff.id, p.path);
+    // the page a staff member opened in the app reads the alerts that point at it, as on the website
+    if (!first) await alertSeen(staff.id, [], p.query.size ? `${p.path}?${p.query}` : p.path);
     const desk = first ? await (first === '/staff/agreement' ? agreement : academy)({ staff, segs: [], query: new URLSearchParams(), path: first }) : await d.build({ staff, segs: ids, query: p.query, path: p.path });
     return desk && tidyDesk(first ? { ...desk, blocks: [text(FIRST[first], false, 'warn'), ...desk.blocks] } : desk);
   }
