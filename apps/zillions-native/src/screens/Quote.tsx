@@ -40,8 +40,8 @@ export function Quote({ q_bundle, q_product, q_method, q_qty, q_colours, q_style
   async function submit() {
     if (items.some((i) => i.locations.length === 0)) { send.setMsg({ kind: 'bad', text: 'Each item needs at least one print location.' }); return; }
     const summaries = items.map((it, n) => {
-      const m = it.method.replace('_', ' ');
-      const detail = it.method === 'screen_print' ? `${m}, ${it.colorCount} color(s)` : it.method === 'embroidery' ? `${m}, ${(it.stitchCount / 1000).toFixed(0)}k stitches, ${it.threadColors} thread color(s)` : m;
+      const m = METHOD[it.method] ?? it.method;
+      const detail = it.method === 'screen_print' ? `${m}, ${it.colorCount} ink ${it.colorCount === 1 ? 'colour' : 'colours'}` : it.method === 'embroidery' ? `${m}, ${(it.stitchCount / 1000).toFixed(0)}k stitches, ${it.threadColors} thread ${it.threadColors === 1 ? 'colour' : 'colours'}` : m;
       const desc = it.productStyle ? `${it.productType} (${it.productStyle})` : it.productType;
       return `Item ${n + 1}: ${it.quantity}x ${desc} / ${detail} / locations: ${it.locations.join(', ')} / ${it.speedTier} speed${it.notes ? ` / notes: ${it.notes}` : ''}`;
     });
@@ -71,16 +71,16 @@ export function Quote({ q_bundle, q_product, q_method, q_qty, q_colours, q_style
               <Field label="Brand / Style (optional)" value={it.productStyle} onChangeText={(v) => upd(it.id, { productStyle: v })} placeholder="e.g. Gildan 18500 Heavy Blend Hoodie, Black" />
               <Choices label="Print Method" options={METHODS.map((m) => ({ value: m, label: METHOD[m] ?? m }))} value={it.method} onChange={(m) => upd(it.id, { method: m })} />
               <Toggles label="Print Locations" options={form.data!.locations} value={it.locations} onToggle={(l) => upd(it.id, { locations: it.locations.includes(l) ? it.locations.filter((x) => x !== l) : [...it.locations, l] })} />
-              {it.method === 'screen_print' ? <Choices label={`Ink Colors: ${it.colorCount}`} options={[1, 2, 3, 4, 5, 6].map((v) => ({ value: v, label: String(v) }))} value={it.colorCount} onChange={(v) => upd(it.id, { colorCount: v })} /> : null}
+              {it.method === 'screen_print' ? <Choices label={`Ink colours: ${it.colorCount}`} options={[1, 2, 3, 4, 5, 6].map((v) => ({ value: v, label: String(v) }))} value={it.colorCount} onChange={(v) => upd(it.id, { colorCount: v })} /> : null}
               {it.method === 'embroidery' ? (
                 <>
                   <Choices label="Stitch Count" options={[5000, 6000, 7000, 8000, 9000, 10000].map((v) => ({ value: v, label: `${v / 1000}k` }))} value={it.stitchCount} onChange={(v) => upd(it.id, { stitchCount: v })} />
-                  <Choices label={`Thread Colors: ${it.threadColors}`} options={[1, 2, 3, 4, 5, 6, 7, 8].map((v) => ({ value: v, label: String(v) }))} value={it.threadColors} onChange={(v) => upd(it.id, { threadColors: v })} />
-                  <P quiet>Number of thread colors in your design</P>
+                  <Choices label={`Thread colours: ${it.threadColors}`} options={[1, 2, 3, 4, 5, 6, 7, 8].map((v) => ({ value: v, label: String(v) }))} value={it.threadColors} onChange={(v) => upd(it.id, { threadColors: v })} />
+                  <P quiet>Number of thread colours in your design</P>
                 </>
               ) : null}
               <Choices label="Production Speed" options={SPEEDS} value={it.speedTier} onChange={(v) => upd(it.id, { speedTier: v })} />
-              <Field label="Notes for this item (optional)" value={it.notes} onChangeText={(v) => upd(it.id, { notes: v })} multiline placeholder="Colors, artwork details, special requirements..." style={{ minHeight: 72, textAlignVertical: 'top' }} />
+              <Field label="Notes for this item (optional)" value={it.notes} onChangeText={(v) => upd(it.id, { notes: v })} multiline placeholder="Colours, artwork details, special requirements..." style={{ minHeight: 72, textAlignVertical: 'top' }} />
               {est[n] ? <P quiet>Est. for this item: {cad(est[n]!.low_cents)} to {cad(est[n]!.high_cents)}</P> : null}
               {items.length > 1 ? <Button kind="quiet" title={`Remove item ${n + 1}`} onPress={() => setItems((xs) => xs.filter((x) => x.id !== it.id))} /> : null}
             </Card>

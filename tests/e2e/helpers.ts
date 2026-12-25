@@ -12,10 +12,17 @@ export async function signInAs(page: Page, role: Role): Promise<void> {
   expect(r.ok, `the fake hub accepts the role ${role}`).toBe(true);
   await page.context().clearCookies();
   // the What's new pop-up opens once per person and release and makes the page inert; the portal pages are checked behind it
-  await page.addInitScript(() => { const t = setInterval(() => { document.querySelector<HTMLButtonElement>('.aknew__ok')?.click(); }, 200); setTimeout(() => clearInterval(t), 5000); });
+  await page.addInitScript(() => { const t = setInterval(() => {
+    const notes = document.querySelector('.aknew[open] .aknew__body');   // the button opens once the notes were read to the end
+    if (notes) { notes.scrollTop = notes.scrollHeight; document.querySelector<HTMLButtonElement>('.aknew__ok')?.click(); }
+  }, 200); setTimeout(() => clearInterval(t), 5000); });
   await page.goto('/sso/start?next=/staff');
   await expect(page).toHaveURL(/\/staff$/);
   await expect(page.getByRole('heading', { level: 1, name: 'Today' })).toBeVisible();
+  // the notes open when React takes over the page: wait for that, for them to be closed and for the "seen" marks to be saved
+  await page.waitForFunction(() => { const b = document.querySelector('[data-testid="whats-new-link"]'); return !b || Object.keys(b).some((k) => k.startsWith('__reactProps')); });
+  await expect(page.locator('.aknew[open]')).toHaveCount(0);
+  await page.waitForLoadState('networkidle');
 }
 
 /** What every page must hold at both widths: one h1, no sideways scroll, no error screen, and no serious or critical

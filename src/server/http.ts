@@ -1,10 +1,9 @@
 import 'server-only';
 import { NextResponse } from 'next/server';
-import { verifyTurnstile } from '@almash/kit/security';
+import { fromOwnPage, verifyTurnstile } from '@almash/kit/security';
 import { dbMessage } from './db';
 import { env } from './env';
 import { clientIp } from '@/lib/client-ip';
-import { fromOwnPage } from '@/lib/own-page';
 
 const H = { 'cache-control': 'no-store' };
 export const json = (body: unknown, status = 200) => NextResponse.json(body, { status, headers: H });
@@ -23,6 +22,6 @@ export const originOf = (req: Request): string => {
 /** The bot check of public forms: Cloudflare Turnstile. Until its key is on the server, a send passes when it comes from a browser on this
  *  site's own page (fromOwnPage), on top of the hidden field and the rate limit: a missing key never closes the forms to customers. */
 export const humanCheck = async (token: unknown, req: Request): Promise<boolean> => {
-  if (!env.turnstileSecret) return !env.isProduction || fromOwnPage(req);
+  if (!env.turnstileSecret) return !env.isProduction || fromOwnPage(req.headers);
   return verifyTurnstile({ secret: env.turnstileSecret, token: typeof token === 'string' ? token : null, ip: clientIp((n) => req.headers.get(n)) });
 };

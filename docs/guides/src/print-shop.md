@@ -9,11 +9,11 @@ sort: 20
 > blurb: Sign in, set up your shop, sign the agreement.
 
 1. Open the print shop portal at /shop and sign in with the email address you applied with. We email you a link; there is no password.
-2. Your home page shows **Set up your shop** until three things are done:
-   - **Profile and rates**: your delivery address (blanks are shipped there), the methods you offer, your price per piece for each, the pieces you can do a day, the days you need to print a job and the provinces you ship to (empty for all of Canada).
-   - **Agreement**: press **Read and sign**, read the partner agreement with your rates in it, type your full name, tick the box and press **Sign the agreement**.
-   - **Payments**: on **Payments**, type the name on your bank account, the institution, transit and account numbers and press **Save the bank account**. We keep the number encrypted and check it with you before payments use it; until then they come by Interac e-Transfer.
-3. Once the agreement is signed and your rates and address are in, your shop is active and jobs start to arrive.
+2. Your home page shows **Set up your shop** until three things are done: your profile and rates, the agreement and your payments.
+3. **Profile and rates**: your delivery address (blanks are shipped there), the methods you offer, your price per piece for each, the pieces you can do a day, the days you need to print a job and the provinces you ship to (empty for all of Canada).
+4. **Agreement**: press **Read and sign**, read the partner agreement with your rates in it, type your full name, tick the box and press **Sign the agreement**.
+5. **Payments**: type the name on your bank account, the institution, transit and account numbers and press **Save the bank account**. We keep the number encrypted and check it with you before payments use it; until then they come by Interac e-Transfer.
+6. Once the agreement is signed and your rates and address are in, your shop is active and jobs start to arrive.
 
 A team member of yours can sign in too: ask us to add their email. Only the owner changes the profile, the store and the bank account.
 
@@ -23,7 +23,7 @@ A team member of yours can sign in too: ask us to add their email. Only the owne
 Each job is one item of a customer's order. It arrives by email and on **Jobs**, open jobs first.
 
 1. **Blanks**: we order the blank garments from a supplier and ship them to you. The job page shows the purchase order, what is coming and the tracking. When they arrive, count them and press **Blanks received**.
-2. **Ready to print**: the customer approves the artwork proof. You get an email and the job shows the approved proof, the artwork file and the mock-up. Do not print before this.
+2. **Ready to print**: the customer approves the artwork proof. You get an email and the job shows the approved proof, the artwork files and the mock-up. Words and clip art come as a print picture, 2,400 pixels on the longer side, from the site and from the phone app. Do not print before this.
 3. Press **Start printing**. When the pieces are done, add the **Quality check** photos on the job page (a photo of one whole piece laid flat and a close-up of the print), tick the four checks under **Printed and checked** and press it. The portal names any photo or check that is still missing.
 4. **Ship**: add the photo of the order packed with the shipping label on, then pack in plain packaging (no flyers, prices or your own branding in a Zillions box), ship to the address on the job, enter the carrier and the tracking number and press **Shipped**. The customer gets the tracking by email at once.
 5. When the parcel arrives you may press **Mark delivered**; we also close it from the tracking.

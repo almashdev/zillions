@@ -33,7 +33,7 @@ begin
   insert into zil.customers (email, name) values ('remy@example.test', 'Remy Press') on conflict (email) do nothing; select id into cust from zil.customers where email = 'remy@example.test';
   insert into zil.customers (email, name) values ('nosy@example.test', 'Nora Nosy') returning id into other;
   perform test.eq('the agreement fields carry the shop and its rates', app.shop_agreement_fields(cust) ->> 'shop_name', 'Remy Press Co');
-  perform test.ok('rates appear in the agreement text', app.shop_agreement_fields(cust) ->> 'rates' like '%screen print $3.00 a piece plus $25.00 setup%');
+  perform test.ok('rates appear in the agreement text', app.shop_agreement_fields(cust) ->> 'rates' like '%screen printing $3.00 a piece plus $25.00 setup%');
   req := app.sign_request_create(null, jsonb_build_object('token_sha256', app.sha256_hex('shop-agreement-token-aaaaaaaaaaaaaaaa'), 'kind', 'print_shop_agreement', 'subject', 'print_shop:' || shop,
     'party_id', shop, 'signer_name', 'Remy Press', 'signer_email', 'remy@example.test', 'fields', app.shop_agreement_fields(cust), 'content_sha256', repeat('d', 64)));
   perform test.throws('another person cannot attach the link', format('select app.shop_agreement_link(%L, %L)', other, req), 'does not belong');
@@ -174,8 +174,8 @@ begin
   perform test.eq('the customer is told of the delay once', (select count(*) from zil.email_jobs where template = 'customer_order_delayed' and to_address = 'rory@example.test'), 1::bigint);
 
   -- an item made from a quote has no colour: its words leave it out (0111)
-  perform test.eq('a job of an item with no colour has no empty brackets', app.job_item_text(jsonb_populate_record(null::zil.order_items, '{"quantity":3,"product_name":"Tote","color":"","print_method":"dtf","locations":["front"]}')), '3 x Tote, dtf, front / sizes OS 3');
-  perform test.eq('a job of an item with a colour names it', app.job_item_text(jsonb_populate_record(null::zil.order_items, '{"quantity":3,"product_name":"Tote","color":"Navy","print_method":"dtf","locations":["front"]}')), '3 x Tote (Navy), dtf, front / sizes OS 3');
+  perform test.eq('a job of an item with no colour has no empty brackets', app.job_item_text(jsonb_populate_record(null::zil.order_items, '{"quantity":3,"product_name":"Tote","color":"","print_method":"dtf","locations":["front"]}')), '3 x Tote, DTF transfers, front / sizes OS 3');
+  perform test.eq('a job of an item with a colour names it', app.job_item_text(jsonb_populate_record(null::zil.order_items, '{"quantity":3,"product_name":"Tote","color":"Navy","print_method":"dtf","locations":["front"]}')), '3 x Tote (Navy), DTF transfers, front / sizes OS 3');
   o := app.order_create(jsonb_build_object('name', 'Cam Plain', 'email', 'cam@example.test', 'speed_tier', 'standard', 'shipping_address', '{"line1":"9 Test Rd","city":"Toronto","province":"ON","postal_code":"M5V 1A1"}'::jsonb, 'items', v_items));
   update zil.order_items set color = '' where order_id = (o ->> 'id')::uuid;
   perform app.stripe_event_apply(jsonb_build_object('id', 'evt_chain_4', 'type', 'checkout.session.completed', 'reference', o ->> 'id', 'amount_cents', (o ->> 'total_cents')::bigint));

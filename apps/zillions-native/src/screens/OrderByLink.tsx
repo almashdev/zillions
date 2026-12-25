@@ -7,6 +7,7 @@ import type { OrderPage } from '../shop-api';
 import { cad, cart, day, shop, siteFile, useLoad } from '../shop-session';
 import { openFile } from '../portal-session';
 import { DesignPictures } from '../design/Garment';
+import { METHOD } from '../portal-labels';
 import { useGo } from '../nav';
 import { Line, Loaded, useSend } from '../shop-ui';
 import { Button, Card, H1, H2, Kicker, Note, P, Row, Screen, success, useTheme, Pair } from '../ui';
@@ -163,7 +164,7 @@ export function OrderByLink({ token }: { token: string }) {
                     <View key={i.id} style={{ gap: 2 }}>
                       <DesignPictures name={i.product_name} type={i.product_type} hex={i.hex} sides={i.sides} />
                       <Line strong label={i.product_name} value={cad(i.line_total_cents)} />
-                      <Text style={{ color: c.text2, fontSize: type.small, lineHeight: 20, fontFamily: font.body }}>{[i.color, i.print_method.replace('_', ' '), i.locations.map((l) => l.replace('_', ' ')).join(', ')].filter(Boolean).join(', ')}{'\n'}{Object.entries(i.sizes).map(([s, n]) => `${s} x ${n}`).join(', ')} ({i.quantity} pieces)</Text>
+                      <Text style={{ color: c.text2, fontSize: type.small, lineHeight: 20, fontFamily: font.body }}>{[i.color, METHOD[i.print_method] ?? i.print_method, i.locations.map((l) => l.replace('_', ' ')).join(', ')].filter(Boolean).join(', ')}{'\n'}{Object.entries(i.sizes).map(([s, n]) => `${s} x ${n}`).join(', ')} ({i.quantity} pieces)</Text>
                     </View>
                   ))}
                 </Card>

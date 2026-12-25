@@ -1,7 +1,7 @@
 import { readFileSync } from "node:fs";
 import { describe, expect, it, vi } from "vitest";
 import { CLIPART, FONTS, fontStack } from "@/lib/editor/assets";
-import { cartSides, inkOn, lineFiles, linePicture, orderPlaces, placesWithArt } from "@/lib/editor/sides";
+import { cartSides, inkOn, lineFiles, linePicture, newArtwork, sideFiles, orderPlaces, placesWithArt } from "@/lib/editor/sides";
 import type { ProductPrintArea } from "@/types/database";
 
 import { shopHome, shopJob, shopJobFile } from "@/server/fulfilment";
@@ -26,10 +26,12 @@ describe("the sides of a design", () => {
   });
   it("gives every file of a line its own link, side by side", () => {
     expect(lineFiles(specs, A, R).map((f) => [f.which, f.label, f.key])).toEqual([["front-1", "Artwork, front 1", A], ["front-2", "Artwork, front 2", P], ["front-render", "Mock-up, front", R], ["back-render", "Mock-up, back", B]]);
+    expect([newArtwork(sideFiles(specs), A), newArtwork(sideFiles(specs), "designs/new.png"), newArtwork([], A), newArtwork(sideFiles(specs), null)]).toEqual([false, true, false, false]);
     expect(lineFiles({}, A, null).map((f) => f.which)).toEqual(["design"]);   // a line from before sides were kept
     expect(lineFiles(specs, "design/new.png", R)[0]).toMatchObject({ which: "design", key: "design/new.png" });   // artwork added on the order page
     expect(cartSides(specs)[1]).toEqual({ location: "back", files: [], render: `/files/${B}` });
     expect(linePicture(specs)).toMatchObject({ product_type: "t-shirt", hex: "#1B2A4A" });
+    expect(linePicture({ ...specs, new_artwork: true }).sides).toEqual([]);   // the picture shows the design before the new artwork
     expect(linePicture(null)).toEqual({ product_type: null, hex: null, sides: [] });
   });
 });

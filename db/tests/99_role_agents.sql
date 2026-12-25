@@ -113,7 +113,7 @@ select test.eq('Support takes the chat', pg_temp.take('support', 'chat:' || test
 select test.ok('a reply needs the chat read first', pg_temp.use('support', 'chat_reply', jsonb_build_object('id', test.id('ag:chat'), 'message', 'Thanks for asking. We ship to Halifax.')) ->> 'message' like 'Check our records first: read chat%');
 select test.ok('Support reads the chat', pg_temp.use('support', 'chat', jsonb_build_object('id', test.id('ag:chat')))::text like '%Halifax%');
 select test.ok('a chat it did not read gets no message', pg_temp.use('support', 'chat_reply', jsonb_build_object('id', '00000000-0000-4000-8000-00000000a9e1', 'message', 'Thanks for asking. We answer here.')) ->> 'message' like 'This item is not about%');
-select test.ok('an amount needs a record too', pg_temp.use('support', 'chat_reply', jsonb_build_object('id', test.id('ag:chat'), 'message', 'Shipping to Halifax is $25.00.')) ->> 'message' ~ '(Check our records first|is not an amount our records)');
+select test.ok('an amount needs a record too', pg_temp.use('support', 'chat_reply', jsonb_build_object('id', test.id('ag:chat'), 'message', 'Shipping to Halifax is $25.00.')) ->> 'message' ~ '(Check our records first|is not a number our records)');
 select test.eq('the shop facts give the shipping cost', pg_temp.use('support', 'shop_facts', '{}') #> '{result,shipping,flat_cents}', app.setting('shipping') -> 'flat_cents');
 select test.ok('a promise of a discount code is refused', pg_temp.use('support', 'chat_reply', jsonb_build_object('id', test.id('ag:chat'), 'message', 'Use this promo code for your order.')) ->> 'message' like 'This business never says that%');
 select test.ok('the preview changes nothing', pg_temp.use('support', 'chat_reply', jsonb_build_object('id', test.id('ag:chat'), 'message', 'Shipping to Halifax is $25.00.')) ? 'preview' and not exists (select 1 from app.chat_message where conversation_id = test.id('ag:chat') and sender = 'staff'));
@@ -399,7 +399,7 @@ select test.ok('an advert is marked as spam', pg_temp.write('support', 'lead_spa
 select pg_temp.give('sales', 'staff', null, 'Write up this lead and chat', test.id('ag:m4') || ' ' || test.id('ag:chat'));
 select pg_temp.use('sales', 'lead', jsonb_build_object('id', test.id('ag:m4'))), pg_temp.use('sales', 'chat', jsonb_build_object('id', test.id('ag:chat')));
 select test.ok('notes on both', pg_temp.write('sales', 'lead_note', jsonb_build_object('id', test.id('ag:m4'), 'note', 'Wants a call.')) #>> '{result,ok}' = 'true' and pg_temp.write('sales', 'chat_note', jsonb_build_object('id', test.id('ag:chat'), 'note', 'Same person.')) #>> '{result,ok}' = 'true');
--- ---------------------------------------------------------------- one person at a time (0114)
+-- ---------------------------------------------------------------- one person at a time (0119)
 insert into zil.customers (id, email, name, phone) values (test.id('ag:nora'), 'nora-agent@example.test', 'Nora Other', '+14165550166');
 insert into zil.orders (id, number, token, tenant_id, customer_id, customer_name, shipping_address, province, subtotal_cents, shipping_cents, tax_cents, total_cents, discount_cents, status, paid_cents, paid_at, tracking)
   select test.id('ag:noraorder'), 'ZAG-3003', md5('ZAG-3003'), id, test.id('ag:nora'), 'Nora Other', '{"line1":"7 Hidden Road","city":"Regina","postal_code":"S4P 3Y2","province":"SK"}', 'SK', 7300, 0, 0, 7300, 0, 'shipped', 7300, now(), '4005550123456789' from zil.tenants where is_zillions;

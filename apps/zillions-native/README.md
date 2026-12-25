@@ -53,4 +53,4 @@ On a computer, with made-up people and a throwaway database (`scripts/preview`):
    `taps.mjs` presses every control and names the ones that do nothing; it writes, so run it last and on a throwaway database.
 
 On real Simulators and emulators: the workflow `apps-sim` (by hand, no secrets, nothing goes to a store). Its pictures are the
-artifacts `web-preview`, `ios-pictures` and `android-pictures`.
+artifacts `web-<part>`, `ios-pictures` and `android-pictures`.

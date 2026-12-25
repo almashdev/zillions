@@ -1,5 +1,6 @@
 import { StorefrontLayout } from "@/features/layout/StorefrontLayout";
 import { JsonLd, Crumbs } from "@/features/seo/JsonLd";
+import { OfferBand } from "./OfferBand";
 import { Art, type ArtProps } from "./Art";
 
 export interface HubCard { href: string; title: string; text?: string; figure?: string; art?: ArtProps }
@@ -25,6 +26,7 @@ export function HubPage({ path, h1, intro, trail, groups, children, after }: { p
           </section>
         ))}
         {after}
+        <OfferBand />
       </div>
     </StorefrontLayout>
   );

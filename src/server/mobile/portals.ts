@@ -73,7 +73,7 @@ function ownerOnly(h: Handler): Handler {
 
 export const PORTAL_HANDLERS: Record<string, Handler> = {
   // ------------------------------------------------ account
-  'GET /profile': async ({ me }) => ok((await call<{ email: string; name: string | null; phone: string | null }>('customer_profile', me!.id)) ?? { email: me!.email, name: me!.name, phone: null }),
+  'GET /profile': async ({ me }) => ok((await call<{ email: string; name: string | null; phone: string | null; address: Record<string, string | null> | null }>('customer_profile', me!.id)) ?? { email: me!.email, name: me!.name, phone: null, address: null }),
   'POST /profile': async ({ req, me }) => {
     const b = obj(await readBody(req));
     await call('customer_profile_set', me!.id, { name: text(b.name, 200), phone: text(b.phone, 40) });

@@ -476,3 +476,12 @@ REQ-028 addendum, Dec 5 15:49 and 15:49 Toronto. Owner: "How is it that few when
 - Owner: "make sure all these changes that you're making are reflecting each business's guide and academy and stuff like that. And investor decks."
 - Rule: a release that changes what a person does changes, in the same commit, the guide, an academy lesson in a section that exists, the What's new note and a release note for the deck. The deck shows what is built today; a figure names its source.
 - Done when: live, and the pages Guides, Academy, What's new and Investor deck show the changes of Dec 24 and 25.
+
+### REQ-043 Every page shows the whole offer, and the words people search have a page (platform REQ-012)
+- Status: in progress
+- Proof: src/features/seo/OfferBand.tsx, src/app/rush-orders/page.tsx, src/app/cost/page.tsx, src/lib/site-seo.ts, src/features/layout/menu.ts; docs/releases/offer-pages-dec25.md
+- Test: tests/unit/site-content.test.ts, tests/unit/kit-050.test.ts, tests/e2e/public.spec.ts
+- Asked: Dec 24 2026, relayed by the platform's search thread: these are its words, not a quote of the owner
+- Owner: no quote. Search thread: every page shows all products and services, and the searched words (rush, swag, corporate gifts, fitted hats, no minimum) have an honest answer.
+- Rule: a page promises only what the checkout does. No same-day promise. The days, the percentage and the minimum of a rush order are read from the price tables.
+- Done when: live, in the sitemap, and read on a phone.

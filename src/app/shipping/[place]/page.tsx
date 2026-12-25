@@ -2,6 +2,7 @@ import type { Metadata } from "next";
 import Link from "next/link";
 import { notFound } from "next/navigation";
 import { StorefrontLayout } from "@/features/layout/StorefrontLayout";
+import { OfferBand } from "@/features/seo/OfferBand";
 import { JsonLd, Crumbs } from "@/features/seo/JsonLd";
 import { linkSection } from "@/features/seo/viz";
 import { VizBoard } from "@almash/kit/seo-viz";
@@ -52,6 +53,7 @@ export default async function ShippingPlace({ params }: Props) {
           ...(ok ? [linkSection("custom", `Custom merch shipped to ${place.name}`, PRODUCT_TYPES.map((p) => ({ href: `/custom/${p.slug}/${place.slug}`, label: `Custom ${p.plural} in ${place.name}` })))] : [])
         ]} />
         <p className="mt-8"><Link href="/shipping" className="underline underline-offset-2 hover:text-brand-red">Shipping across Canada</Link></p>
+        <OfferBand />
       </div>
     </StorefrontLayout>
   );

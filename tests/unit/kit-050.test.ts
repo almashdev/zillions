@@ -15,7 +15,7 @@ describe("kit 0.50", () => {
     const { zillionsChat } = await import("@/features/chat/brand");
     const st = { history: [] } as unknown as Parameters<NonNullable<typeof visitorDeps.known>>[0];
     const asked = { "Is there a minimum?": /single piece/, "what method should I pick": /Screen printing suits/, "How long does it take?": /business days/, "how much is shipping to Calgary?": /flat per order/,
-      "do I get a proof?": /digital proof/, "what file type do you need": /Vector files/, "can i cancel?": /until you approve/, "do you do rush?": /rush speed/ };
+      "do I get a proof?": /digital proof/, "what file type do you need": /Vector files/, "can i cancel?": /until you approve/, "do you do rush?": /adds 20% to the decoration/ };
     expect(zillionsChat.faqs).toHaveLength(8);   // every entry of the list is a question the FAQ still has
     for (const [q, a] of Object.entries(asked)) expect((await visitorDeps.known!(st, q))?.reply, q).toMatch(a);
     // the visitor's own case is a person's

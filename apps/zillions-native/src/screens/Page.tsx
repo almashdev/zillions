@@ -1,6 +1,5 @@
 import { useCallback, useEffect, useState } from 'react';
-import { Image, Pressable, Text, View, type LayoutChangeEvent } from 'react-native';
-import logo from '../../assets/logo-white.png';
+import { Pressable, Text, View, type LayoutChangeEvent } from 'react-native';
 import type { ScreenDoc } from '../api';
 import type { Art, Block, Run } from '../blocks';
 import { Garment, GROUND } from '../design/Garment';
@@ -11,6 +10,7 @@ import { api } from '../session';
 import { useBack } from '../net-session';
 import { useGo } from '../nav';
 import { useFrame } from '../frame';
+import { heroSize } from '../frame-size';
 import { brand, font, HIT, space, type } from '../theme';
 import { Button, Card, Empty, H1, H2, Kicker, Note, Photo, Pressy, Row, Screen, Skeleton, useTheme } from '../ui';
 
@@ -141,16 +141,19 @@ export function Blocks({ blocks, address = '' }: { blocks: Block[]; address?: st
   );
 }
 
-/** The top of the home page: black with the logo and the opening words, as on the site; the live price follows it. */
+/** The top of the home page: black with the opening words, as on the site; the live price follows it. */
 function Hero({ blocks }: { blocks: Block[] }) {
-  const { room, max } = useFrame();
-  const out = -space.l - Math.max(0, (room - max) / 2);   // edge to edge, also on a tablet
+  const { room, max, left, right } = useFrame();
+  const side = Math.max(0, (room - max) / 2) + space.l;   // edge to edge, also on a tablet and beside a strip the phone keeps free
   return (
-    <View style={{ backgroundColor: brand.black, borderTopWidth: 4, borderTopColor: brand.red, marginHorizontal: out, marginTop: -space.l, paddingHorizontal: space.l, paddingVertical: space.xl, gap: space.m, alignItems: 'center' }}>
-      <Image source={logo} accessibilityLabel="Zillions" style={{ width: 220, height: 61 }} resizeMode="contain" />
-      {blocks.map((b, i) => (b.t === 'kick' ? <Kicker key={i} dark>{b.text}</Kicker>
-        : b.t === 'h' ? <Text key={i} accessibilityRole="header" maxFontSizeMultiplier={1.4} style={{ color: brand.white, fontFamily: font.display, fontSize: type.h1, lineHeight: 42, letterSpacing: 2, textAlign: 'center', textTransform: 'uppercase', maxWidth: 560 }}>{b.text}</Text>
-        : b.t === 'p' ? <Text key={i} style={{ color: brand.whiteSoft, fontFamily: font.sub, fontSize: 20, lineHeight: 28, textAlign: 'center', maxWidth: 560 }}>{b.runs.map((r) => r.text).join('')}</Text> : null))}
+    <View style={{ backgroundColor: brand.black, borderTopWidth: 4, borderTopColor: brand.red, marginLeft: -side - left, marginRight: -side - right, marginTop: -space.l, paddingLeft: left + space.l, paddingRight: right + space.l, paddingVertical: space.xl, gap: space.m, alignItems: 'center' }}>
+      {blocks.map((b, i) => {
+        if (b.t === 'kick') return <Kicker key={i} dark>{b.text}</Kicker>;
+        if (b.t === 'p') return <Text key={i} style={{ color: brand.whiteSoft, fontFamily: font.sub, fontSize: 20, lineHeight: 28, textAlign: 'center', maxWidth: 440 }}>{b.runs.map((r) => r.text).join('')}</Text>;
+        if (b.t !== 'h') return null;
+        const lines = b.text.split(/(?<=\.)\s+/), size = heroSize(lines, room - 2 * space.l);   // a sentence a line, as on the site
+        return <Text key={i} accessibilityRole="header" maxFontSizeMultiplier={1.4} style={{ color: brand.white, fontFamily: font.display, fontSize: size, lineHeight: Math.round(size * 1.12), letterSpacing: 1, textAlign: 'center', textTransform: 'uppercase' }}>{lines.join('\n')}</Text>;
+      })}
     </View>
   );
 }
@@ -177,7 +180,7 @@ export function Page({ path }: { path: string }) {
   );
   const top = clean === '/' ? Math.max(0, doc.blocks.findIndex((b) => b.t === 'tool')) : 0;
   return (
-    <Screen onRefresh={load}>
+    <Screen onRefresh={load} bleed={top > 0}>
       {top ? <Hero blocks={doc.blocks.slice(0, top)} /> : null}
       {err && err.code !== 'offline' ? <Note kind="warn">Showing the last copy. {err.text}</Note> : null}
       <Blocks blocks={doc.blocks.slice(top)} address={path} />

@@ -4,7 +4,7 @@ import { captureRef } from 'react-native-view-shot';
 import Svg from 'react-native-svg';
 import { carrySizes, effectiveSize, initialBreakdown, inkOn, lineOf, METHOD_LABELS, noWords, printSizesFor, SPEEDS, STITCH_BY_SIZE, orderSides, sidesWithArt, STITCH_OPTIONS } from '../design';
 import { chooseFile, choosePhoto, previewable, ratioOf, takePhoto, type Picked } from '../design/artwork';
-import { Clip, DesignCanvas, fits, type Layer } from '../design/Canvas';
+import { Clip, DesignCanvas, PrintSheet, fits, type Layer } from '../design/Canvas';
 import { Garment, GROUND, PLAIN } from '../design/Garment';
 import { printBox, sideOf, usualPlace } from '../design/garments';
 import { family, useDesignFonts } from '../design/fonts';
@@ -63,7 +63,7 @@ function Designer({ full, fontsReady, link }: { full: ProductFull; fontsReady: b
   const { product } = full; const { pair, height } = useFrame();
   const areas = useMemo(() => orderSides(full.print_areas), [full.print_areas]);
   const first = product.variants.find((v) => v.color === link.color) ?? product.variants[0];
-  const opens = (product.methods.find((m) => m === link.method) ?? product.methods[0] ?? 'screen_print') as PrintMethod;
+  const opens = (product.methods.find((m) => m === link.method) ?? product.usual_method ?? product.methods[0]) as PrintMethod;
   const [f, setF] = useState<Fields>({ color: first?.color ?? '', sizes: initialBreakdown(first, link.quantity), method: opens, colorCount: 1, stitchCount: 8000, threadColors: 2, printSize: opens === 'embroidery' ? 'medium' : 'large', speed: 'economy' }); // stitching opens at the 8,000 stitches our prices are for
   const set = (p: Partial<Fields>) => setF((x) => ({ ...x, ...p }));
   const [side, setSide] = useState(areas[0]?.location ?? 'front');
@@ -88,6 +88,7 @@ function Designer({ full, fontsReady, link }: { full: ProductFull; fontsReady: b
   const viewOf = (l: string) => sideOf(product.product_type, l), hex = variant?.hex ?? PLAIN;   // the chest and the sleeves are on the front
   const view = layers.filter((l) => viewOf(l.side) === viewOf(side));
   const views = [...new Set(printed.map(viewOf))];
+  const drawn = printed.filter((p) => layers.some((l) => l.side === p && l.kind !== 'image' && !noWords(l)));   // places with words or clip art
   const select = (l: string | null) => { setSel(l); setLayers((ls) => ls.filter((x) => x.id === l || !noWords(x))); const on = layers.find((x) => x.id === l); if (on) setSide(on.side); };
 
   const sizeArea = areas.filter((a) => locations.includes(a.location)).sort((a, b) => b.max_width_inches - a.max_width_inches)[0];   // one print size a line: the widest printed side sets what is allowed
@@ -123,7 +124,8 @@ function Designer({ full, fontsReady, link }: { full: ProductFull; fontsReady: b
     if (!price) { setMsg({ kind: 'bad', text: 'One moment: the price is loading.' }); return; }
     setAdding(true); setMsg(null);
     // one picture of each printed side, the art on the garment, kept on the server; the cart keeps only the addresses
-    const renders: Record<string, string> = {};
+    // and, for a place with words or clip art, the artwork alone at printing size
+    const renders: Record<string, string> = {}, prints: Record<string, string> = {};
     try {
       setSel(null); setExporting(true);
       await new Promise((r) => setTimeout(r, 300));   // every printed side draws once, out of view, for its picture
@@ -132,11 +134,16 @@ function Designer({ full, fontsReady, link }: { full: ProductFull; fontsReady: b
         const up = await shop.upload({ uri, name: 'render.png', type: 'image/png' }, 'render');
         if (up.ok) renders[v] = up.data.url;
       }
+      // kept when it can be made: without it the printer still has the picture on the garment, and asks for the words
+      for (const p of drawn) {
+        const up = await shop.upload({ uri: await captureRef(sheets.current[`print ${p}`]!, { format: 'png', quality: 1, result: 'tmpfile' }), name: 'print.png', type: 'image/png' }, 'design');
+        if (up.ok) prints[p] = up.data.url;
+      }
     } catch { /* told below */ }
     setExporting(false);
     // the pictures are what the printer works from: without them the text and the placement would be lost
     if (views.some((v) => !renders[v])) { setAdding(false); setMsg({ kind: 'bad', text: 'Your design could not be saved. Check your connection and try again.' }); return; }
-    const sides = printed.map((location) => ({ location, files: files[location] ? [files[location].url] : [], render: renders[viewOf(location)]! }));
+    const sides = printed.map((location) => ({ location, files: [files[location]?.url, prints[location]].filter((u) => !!u) as string[], render: renders[viewOf(location)]! }));
     cart.add({ ...spec, sides, hex, designFileUrl: sides.find((x) => x.files.length)?.files[0] ?? null, canvasRenderUrl: sides[0]!.render, productName: product.name, productType: product.product_type, image: variant?.images[0] ?? product.image,
       unit_cents: price.unit_cents, setup_cents: price.setup_cents, line_total_cents: price.line_total_cents });
     setAdding(false); setAdded(true); success();
@@ -188,14 +195,14 @@ function Designer({ full, fontsReady, link }: { full: ProductFull; fontsReady: b
         <Card>
           <H2>Text</H2>
           <Button kind="quiet" title={`Font: ${text.font}`} onPress={() => setFonts(true)} />
-          <Palette label="Text color" value={textColor} onPick={(h) => { setText((t) => ({ ...t, color: h })); if (selected?.kind === 'text') change(selected.id, { color: h, auto: false }); }} />
+          <Palette label="Text colour" value={textColor} onPick={(h) => { setText((t) => ({ ...t, color: h })); if (selected?.kind === 'text') change(selected.id, { color: h, auto: false }); }} />
           <Button title="Add text" onPress={() => { add({ kind: 'text', text: 'Your Text Here', font: text.font, color: textColor, auto: !text.color }); }} />
           {!fontsReady ? <P quiet>Loading fonts.</P> : null}
         </Card>
 
         <Card>
           <H2>Clipart</H2>
-          <Palette label="Clipart color" value={clipColor} onPick={(h) => { setClipColor(h); if (selected?.kind === 'clip') change(selected.id, { color: h, auto: false }); }} />
+          <Palette label="Clipart colour" value={clipColor} onPick={(h) => { setClipColor(h); if (selected?.kind === 'clip') change(selected.id, { color: h, auto: false }); }} />
           <View style={{ flexDirection: 'row', flexWrap: 'wrap' }}>
             {full.clipart.map((cl) => (
               <Pressy key={cl.id} label={`Add ${cl.label}`} onPress={() => { add({ kind: 'clip', path: cl.path, line: cl.line, color: clipColor, auto: !clipPick }); }}>
@@ -228,7 +235,7 @@ function Designer({ full, fontsReady, link }: { full: ProductFull; fontsReady: b
         <H2>Design your {product.name}</H2>
 
         <View style={{ gap: space.xs }}>
-          <Text style={{ fontSize: type.small, fontFamily: font.bodyBold, color: c.text2 }}>Color: <Text style={{ color: c.text }}>{f.color}</Text></Text>
+          <Text style={{ fontSize: type.small, fontFamily: font.bodyBold, color: c.text2 }}>Colour: <Text style={{ color: c.text }}>{f.color}</Text></Text>
           <View style={{ flexDirection: 'row', flexWrap: 'wrap' }}>
             {product.variants.map((v) => <Swatch key={v.color} hex={v.hex} label={v.color} on={f.color === v.color} onPress={() => set({ color: v.color, sizes: carrySizes(f.sizes, v) })} />)}
           </View>
@@ -242,13 +249,13 @@ function Designer({ full, fontsReady, link }: { full: ProductFull; fontsReady: b
         ) : null}
 
         <Choices label="Print Method" options={product.methods.map((m) => ({ value: m as PrintMethod, label: METHOD_LABELS[m as PrintMethod].label, hint: METHOD_LABELS[m as PrintMethod].desc }))} value={f.method} onChange={(m) => set({ method: m, printSize: m === 'embroidery' ? 'medium' : 'large', stitchCount: 8000 })} />
-        {f.method === 'screen_print' ? (<><Choices label={`Ink Colors: ${f.colorCount}`} options={[1, 2, 3, 4, 5, 6].map((n) => ({ value: n, label: String(n) }))} value={f.colorCount} onChange={(n) => set({ colorCount: n })} /><P quiet>More colors = higher price. The setup fee is per color and location, and is in the price below.</P></>) : null}
+        {f.method === 'screen_print' ? (<><Choices label={`Ink colours: ${f.colorCount}`} options={[1, 2, 3, 4, 5, 6].map((n) => ({ value: n, label: String(n) }))} value={f.colorCount} onChange={(n) => set({ colorCount: n })} /><P quiet>More colours = higher price. The setup fee is per color and location, and is in the price below.</P></>) : null}
         {f.method === 'embroidery' ? (
           <>
             <Choices label={`Stitch Count: ${f.stitchCount.toLocaleString('en-CA')} stitches`} options={STITCH_OPTIONS.map((s) => ({ value: s, label: `${s / 1000}k` }))} value={f.stitchCount} onChange={(n) => set({ stitchCount: n })} />
             <P quiet>The digitizing fee depends on the stitches, and is in the price below.</P>
-            <Choices label={`Thread Colors: ${f.threadColors}`} options={[1, 2, 3, 4, 5, 6, 7, 8].map((n) => ({ value: n, label: String(n) }))} value={f.threadColors} onChange={(n) => set({ threadColors: n })} />
-            <P quiet>Number of thread colors in your design</P>
+            <Choices label={`Thread colours: ${f.threadColors}`} options={[1, 2, 3, 4, 5, 6, 7, 8].map((n) => ({ value: n, label: String(n) }))} value={f.threadColors} onChange={(n) => set({ threadColors: n })} />
+            <P quiet>Number of thread colours in your design</P>
           </>
         ) : null}
         <Choices label="Print Size" options={printSizesFor(sizeArea).map((s) => ({ value: s.value, label: s.label, hint: s.desc }))} value={sizeFor} onChange={(s) => set({ printSize: s, stitchCount: STITCH_BY_SIZE[s] ?? f.stitchCount })} />
@@ -309,6 +316,7 @@ function Designer({ full, fontsReady, link }: { full: ProductFull; fontsReady: b
       </View>
       {exporting ? (
         <View pointerEvents="none" accessibilityElementsHidden importantForAccessibility="no-hide-descendants" style={{ position: 'absolute', left: -10000, top: 0, width: 400 /* style-allow: the off-screen sheet the proof picture is taken from */ }}>
+          {areas.filter((a) => drawn.includes(a.location)).map((a) => <PrintSheet key={a.location} ref={(n) => { sheets.current[`print ${a.location}`] = n; }} type={product.product_type} area={a} layers={layers.filter((l) => l.side === a.location)} />)}
           {views.map((v) => <DesignCanvas key={v} ref={(n) => { sheets.current[v] = n; }} type={product.product_type} hex={hex} area={areas.find((a) => viewOf(a.location) === v)} areas={areas} layers={layers.filter((l) => viewOf(l.side) === v)} selected={null} exporting onSelect={() => {}} onChange={() => {}} />)}
         </View>
       ) : null}

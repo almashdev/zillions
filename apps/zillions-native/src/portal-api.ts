@@ -9,7 +9,7 @@ type Fetch = (url: string, init: { method: string; headers: Record<string, strin
 export interface Upload { uri: string; name: string; type: string }
 
 // ---------------------------------------------------------------- shapes (what the site's pages read)
-export interface Profile { email: string; name: string | null; phone: string | null }
+export interface Profile { email: string; name: string | null; phone: string | null; /** where the last order went */ address?: { line1?: string; line2?: string | null; city?: string; province?: string; postal_code?: string } | null }
 export interface Guide { title: string; blurb: string; sections: Array<{ slug: string; title: string; blurb: string; blocks: Block[] }> }
 export interface OrderFull {
   id: string; number: string; token: string | null; status: string; customer_name: string; subtotal_cents: number; discount_cents: number; promo_code: string | null; shipping_cents: number; tax_cents: number;

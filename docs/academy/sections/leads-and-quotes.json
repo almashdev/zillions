@@ -30,6 +30,13 @@
         },
         {
           "caption": "A sent quote cannot be changed: withdraw it and make a new one. Shipping and tax are added when the customer approves."
+        },
+        {
+          "caption": "In a hurry? Send the Rush Orders page: it shows the days and the cost. We never promise the same day. A date that rush cannot meet goes in a quote request.",
+          "points": [
+            "Rush adds a share to the decoration, with a minimum",
+            "The chat answers it with the same figures"
+          ]
         }
       ]
     },
@@ -184,6 +191,17 @@
       ],
       "answer": 0,
       "explain": "An order is made at the quoted prices."
+    },
+    {
+      "prompt": "A customer needs shirts tomorrow. What do you say?",
+      "options": [
+        "Yes, we do same day",
+        "Send the Rush Orders page and take the date in a quote request",
+        "Bring your own shirt and a marker"
+      ],
+      "answer": 1,
+      "explain": "The page shows the days and the cost. We do not promise the same day.",
+      "joke": 2
     }
   ]
 }
