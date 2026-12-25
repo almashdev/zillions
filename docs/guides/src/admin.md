@@ -62,7 +62,7 @@ Each crash of the site makes one To do per error (it counts the pages and times)
 2. Press "Extra instructions" to tell one agent something for its role, for example a week when the shop is closed.
 3. Read **What the agents did**. "Needs a person" means that the agent stopped and wrote what you must do; it also opened a To do. **Run again** sends the same work back to the agent.
 
-What an agent can never do: refund, pay, approve a payout, give access, change a setting or delete anything. The Admin agent only prepares: it never makes a change. The Sales agent sends quotes with the prices of the site; it cannot type a price or give a discount.
+What an agent can never do: refund, pay, approve a payout, give access, change a setting or delete anything. The Admin agent only prepares: it never makes a change. The Sales agent sends only a quote that it made itself, up to 500 pieces: the site writes the lines and the prices. It cannot type a price, give a discount or send a colleague's draft. In a chat, an agent opens only the orders with the email address or phone number of that person. It writes to three people at most for one piece of work, and never sends a follow-up to somebody who unsubscribed.
 
 An agent has a staff account named Team agent. It gets no emails and no alerts, it is not in the staff lists, and nobody can assign work to it.
 

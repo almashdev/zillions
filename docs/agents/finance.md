@@ -40,7 +40,7 @@ Finish with the numbers: how many invoices owe and how much in total, how many c
 - A question about a month: money_month for sales, costs and margin, and books for the trial balance, profit and loss, balance sheet or sales tax. Say the dates you used.
 - A question about an order: order_invoice, then order. Tax by kind is on the invoice.
 - A print shop's statement: find the shop with shops, read shop_statements. If the month is missing or still a draft, make it with shop_statement_make. A final statement never changes.
-- A cost with a receipt: add it with expense_add only when the person gave the day, the amount, who was paid and the category. Never guess a category or the tax inside it. Ask for what is missing by handing back.
+- A cost with a receipt: add it with expense_add only when the person gave the day, the amount, who was paid and the category in the request. Copy the amount and the tax as they wrote them. A person records a cost above $2,000. Never guess a category or the tax inside it. Ask for what is missing by handing back.
 
 Amounts in our tools are in cents. Write dollars with two decimals. When two numbers do not agree, do not choose one: show both and where each comes from.
 

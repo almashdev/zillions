@@ -140,7 +140,7 @@ Built: everything in R4 part 1 above, plus the quality check with photos on ever
 
 ## Role agents (REQ-050)
 
-One agent for each staff role: `docs/agents/` holds the rules, the briefs and the tools; after a change there, add a migration with the output of `node node_modules/@almash/kit/bin/agents-sql.mjs` (CI compares them). What waits for a role is `app._agent_work`, tools the door does not have are in `app._agent_own` (0104). `app._agent_price` holds the same sums as `src/lib/pricing/engine.ts`: change both together. The runner lives in the platform repository and calls `POST /api/agent`. Agent accounts end in `agents.invalid` and `app._agent_is` keeps them out of alerts, emails, lists and assignment.
+One agent for each staff role: `docs/agents/` holds the rules, the briefs and the tools; after a change there, add a migration with the output of `node node_modules/@almash/kit/bin/agents-sql.mjs` (CI compares them). What waits for a role is `app._agent_work`, tools the door does not have are in `app._agent_own` (0104). `app._agent_price` holds the same sums as `src/lib/pricing/engine.ts`: change both together. The stricter rules are in 0106: `app._agent_theirs` (an item from a visitor, a lead or a problem report opens only the records of that contact), `app._agent_may_write` (no follow-up to somebody who opted out), `app._agent_guard` (the limits of each door write), `app._agent_quote_line` (the site writes a quote line). A new read tool that shows customers must be added to `app._agent_door`, or it is refused in such an item. The runner lives in the platform repository and calls `POST /api/agent`. Agent accounts end in `agents.invalid` and `app._agent_is` keeps them out of alerts, emails, lists and assignment.
 
 ## Release log
 
