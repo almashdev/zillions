@@ -1,7 +1,7 @@
 import * as Notifications from 'expo-notifications';
 import * as Device from 'expo-device';
 import AsyncStorage from '@react-native-async-storage/async-storage';
-import { deleteToken, getInitialNotification, getMessaging, getToken, onMessage, onNotificationOpenedApp, onTokenRefresh, registerDeviceForRemoteMessages } from '@react-native-firebase/messaging';
+import { deleteToken, getMessaging, getToken, onMessage, onTokenRefresh, registerDeviceForRemoteMessages } from '@react-native-firebase/messaging';
 import { api, getToken as customerToken, platform } from './session';
 import { getStaffToken, staffApi } from './staff-session';
 import { alertsFor, type AlertsKept } from './alerts-for';
@@ -20,7 +20,7 @@ const kept = async () => (await AsyncStorage.getItem(KEPT).catch(() => null)) as
 const keep = (k: AlertsKept) => (k ? AsyncStorage.setItem(KEPT, k) : AsyncStorage.removeItem(KEPT)).catch(() => {});
 const device = () => Device.modelName ?? 'Phone';
 
-async function fcmToken(): Promise<string> {
+export async function fcmToken(): Promise<string> {
   if (platform === 'ios') await registerDeviceForRemoteMessages(getMessaging());
   return getToken(getMessaging());
 }
@@ -68,15 +68,8 @@ export async function turnOffAlerts(who: Who = api): Promise<{ ok: boolean; mess
   return net.get().online ? { ok: true, message: 'Alerts are off for this phone.' } : { ok: false, message: 'No connection. Check your signal and try again.' };
 }
 
-const urlOf = (data: unknown): string | null => { const u = (data as { url?: unknown } | undefined)?.url; return typeof u === 'string' && u ? u : null; };
-/** Tapped alerts open their page, whether the app was closed, behind another app or open. Android hands an alert that
- *  arrives while the app is open to the app, so it is shown here; the iPhone shows its own. */
-export function openedAlerts(open: (url: string) => void): () => void {
-  if (!Device.isDevice) return () => {};
-  const m = getMessaging(); const go = (d: unknown) => { const u = urlOf(d); if (u) open(u); };
-  getInitialNotification(m).then((x) => go(x?.data)).catch(() => {});
-  const offs = [onNotificationOpenedApp(m, (x) => go(x.data))];
-  const local = Notifications.addNotificationResponseReceivedListener((r) => go(r.notification.request.content.data));
-  if (platform === 'android') offs.push(onMessage(m, async (x) => { if (x.notification) await Notifications.scheduleNotificationAsync({ content: { title: x.notification.title ?? 'Zillions', body: x.notification.body ?? '', data: x.data ?? {} }, trigger: { channelId: CHANNEL } }).catch(() => {}); }));
-  return () => { offs.forEach((f) => f()); local.remove(); };
+/** Android hands an alert that arrives while the app is open to the app, so it is shown here; the iPhone shows its own. A tap opens its page (App.tsx). */
+export function showAlerts(): () => void {
+  if (!Device.isDevice || platform !== 'android') return () => {};
+  return onMessage(getMessaging(), async (x) => { if (x.notification) await Notifications.scheduleNotificationAsync({ content: { title: x.notification.title ?? 'Zillions', body: x.notification.body ?? '', data: x.data ?? {} }, trigger: { channelId: CHANNEL } }).catch(() => {}); });
 }

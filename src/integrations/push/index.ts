@@ -7,5 +7,5 @@ import { env } from '@/server/env';
 // account the queue waits (the owner step says what to add).
 export type PushSender = KitPushSender;
 export function pushSender(): PushSender | null {
-  return kitPushSender(process.env.FCM_SERVICE_ACCOUNT, { name: 'Zillions', color: '#E8A33D' }, { fake: !env.isProduction });
+  return kitPushSender(process.env.FCM_SERVICE_ACCOUNT, { name: 'Zillions', color: '#CC0000', refresh: true }, { fake: !env.isProduction });
 }

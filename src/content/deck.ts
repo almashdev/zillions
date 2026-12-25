@@ -21,7 +21,7 @@ export const deck: Deck = {
     { kind: "points", title: "The product today", points: [
       "Website: catalogue, designer, bundles, rush orders, cart, checkout, quotes, proofs, rewards, guides and free tools.",
       "Portals for customers, print shops and staff (Sales, Support, Production, Finance, Admin).",
-      "A phone app for customers, print shops and staff, with layouts for iPhone, iPhone Duo, iPad and Android.",
+      "A phone app for customers, print shops and staff, with layouts for iPhone, iPhone Duo, iPad and Android, a Home Screen widget and a Lock Screen card.",
       "Orders go to partner print shops with a job board, quality check photos, payouts and statements."
     ], note: "The phone app is built. It is not in the App Store or on Google Play yet." },
     { kind: "figures", title: "Catalogue and reach", figures: [

@@ -20,6 +20,9 @@ export interface ScreenDoc { path: string; title: string; description: string | 
 export interface Meta { version: number; min_build: number; site: string; help: string; privacy: string; terms: string; shop: string; delete_account: string }
 
 import type { Desk, StaffMe } from './desk';
+import type { GlanceAnswer, GlanceCard, GlancePhone } from '@almash/kit/native-app/glance';
+/** What the widget and the card show, for whoever is signed in. */
+type Glanced = Exclude<GlanceAnswer, 'out' | null>;
 
 // method syntax keeps the parameter bivariant: a test fetch that reads only text bodies still fits
 type Fetch = { send(url: string, init: { method: string; headers: Record<string, string>; body?: string | FormData }): Promise<{ status: number; json: () => Promise<unknown> }> }['send'];
@@ -62,7 +65,10 @@ export function createApi(base: string, build: number, getToken: () => Promise<s
     saveNotifications: (b: { topics: Record<string, { email: boolean; push: boolean; text: boolean }>; cadence: string; quiet_on: boolean; quiet_from: string; quiet_until: string }) => call<Choices>('POST', '/notifications', b),
     termsAck: (t: Terms) => call<Terms | null>('POST', '/terms/ack', { audience: t.audience, version: t.version }),
     pushRegister: (token: string, platform: 'ios' | 'android', device: string) => call<{ id: string }>('POST', '/push', { token, platform, device }),
-    pushRemove: (token: string | null) => call<{ n: number }>('POST', '/push/remove', { token })
+    pushRemove: (token: string | null) => call<{ n: number }>('POST', '/push/remove', { token }),
+    glance: (p: GlancePhone) => call<Glanced>('POST', '/glance', p),
+    glanceCard: (c: GlanceCard) => call<{ ok: boolean }>('POST', '/glance/card', c),
+    glanceForget: (token: string) => call<Record<string, never>>('POST', '/glance/forget', { token })
   };
 }
 export type Api = ReturnType<typeof createApi>;
@@ -86,7 +92,8 @@ export function createStaffApi(base: string, build: number, getToken: () => Prom
     live: () => call<Record<string, number>>('GET', '/staff/live'),
     restore: (note: string) => call<{ message: string }>('POST', '/staff/restore', { note }),
     pushRegister: (token: string, platform: 'ios' | 'android', device: string) => call<{ id: string }>('POST', '/staff/push', { token, platform, device }),
-    pushRemove: (token: string | null) => call<{ n: number }>('POST', '/staff/push/remove', { token })
+    pushRemove: (token: string | null) => call<{ n: number }>('POST', '/staff/push/remove', { token }),
+    glance: (p: GlancePhone) => call<Glanced>('POST', '/staff/glance', p)
   };
 }
 export type StaffApi = ReturnType<typeof createStaffApi>;

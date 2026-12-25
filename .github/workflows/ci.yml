@@ -61,6 +61,8 @@ jobs:
         run: npx almash-native-words zillions
       - name: Phone app style, colours and sizes from the theme (REQ-117 of the platform)
         run: npx almash-native-style
+      - name: Every notice has its phone alert and the page it opens (REQ-120 of the platform)
+        run: npx almash-notification-map
       - name: Phone app contract (docs/apps/native-publish.md)
         run: node node_modules/@almash/kit/bin/native-app-check.mjs
       - name: Browsers for the end to end tests

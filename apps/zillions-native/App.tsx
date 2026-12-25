@@ -6,6 +6,10 @@ import { SafeAreaProvider, useSafeAreaInsets } from 'react-native-safe-area-cont
 import { StatusBar } from 'expo-status-bar';
 import { useFonts } from 'expo-font';
 import * as Device from 'expo-device';
+import * as Notifications from 'expo-notifications';
+import * as QuickActions from 'expo-quick-actions';
+import { getInitialNotification, getMessaging, onNotificationOpenedApp } from '@react-native-firebase/messaging';
+import { useAlertTaps, useGlance, useQuickActions } from '@almash/kit/native-app/useGlance';
 import AsyncStorage from '@react-native-async-storage/async-storage';
 import { BebasNeue_400Regular } from '@expo-google-fonts/bebas-neue/400Regular';
 import { BarlowCondensed_600SemiBold } from '@expo-google-fonts/barlow-condensed/600SemiBold';
@@ -15,8 +19,10 @@ import { ScreenGuard } from '@almash/kit/native-app/problem';
 import { linkToken } from './src/api';
 import { ThemeProvider, useTheme } from './src/ui';
 import { font } from './src/theme';
+import { glance } from './src/glance';
+import { QUICK } from './src/quick';
 import { api, getToken, lockAgain, onSignInLink, platform, setToken, SITE, unlock } from './src/session';
-import { followAlerts, openedAlerts, watchAlertAddress } from './src/push';
+import { followAlerts, showAlerts, watchAlertAddress } from './src/push';
 import { NavContext, ShownContext, useSignedIn } from './src/nav';
 import { planNav, sitePath } from './src/nav-plan';
 import { Routed } from './src/Routed';
@@ -37,6 +43,8 @@ const ref = createNavigationContainerRef<Stack>();
 const STORE = Platform.OS === 'ios' ? 'https://apps.apple.com/search?term=Zillions' : 'market://details?id=ink.zillions.app';
 const AWAY_MS = 60_000;   // away this long, the app asks for the face or finger again
 const ROLES = 'zillions-roles';   // the last roles /me answered, so the portals are there without a signal
+
+const taps = { initial: () => getInitialNotification(getMessaging()), opened: (l: (m: { data?: Record<string, unknown> }) => void) => onNotificationOpenedApp(getMessaging(), l) };
 
 function Main({ at, setAt, roles }: { at: { portal: string; tab: string }; setAt: (x: { portal: string; tab: string }) => void; roles: string[] }) {
   const pieces = useCartItems().reduce((a, i) => a + i.quantity, 0);
@@ -109,13 +117,20 @@ function Root() {
   useTour(state === 'ready', check, go, setAt);
   useEffect(() => { if (state === 'ready') void followAlerts(); }, [state, signedIn, staff]);
   useEffect(() => onInvestor(setInvestor), []);
+  const ready = state === 'ready';
+  useGlance(glance, `${signedIn}|${staff?.id ?? ''}`, ready);
+  useQuickActions(QuickActions, QUICK, [...(staff ? [staff.role] : []), ...(signedIn ? mine : [])], go, ready);
+  useAlertTaps(Notifications, taps, open, ready);
   useEffect(() => { getInvestorToken().then((t) => setInvestorIn(!!t)); }, []);
   useEffect(() => {
-    void (async () => { if (!(await unlock())) setLocked(true); await check(); await open(await Linking.getInitialURL()); })();
+    // an alert can start the app behind the Lock Screen (it renews the widget): asking for the face and reading the sign-in wait for the front
+    const start = async () => { if (!(await unlock())) setLocked(true); await check(); await open(await Linking.getInitialURL()); };
+    const front = AppState.currentState === 'background' ? AppState.addEventListener('change', (a) => { if (a === 'active') { front?.remove(); void start(); } }) : null;
+    if (!front) void start();
     const sub = Linking.addEventListener('url', ({ url }) => { void open(url); });
     onSignInLink(open);
-    const stop = openedAlerts((u) => { void open(u); }), unwatch = watchAlertAddress();
-    return () => { sub.remove(); stop(); unwatch(); onSignInLink(null); };
+    const stop = showAlerts(), unwatch = watchAlertAddress();
+    return () => { front?.remove(); sub.remove(); stop(); unwatch(); onSignInLink(null); };
   }, [check, open]);
   // away for a while: ask for the face or finger again. The Face ID box itself is a short trip away and never counts.
   useEffect(() => {

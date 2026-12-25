@@ -1,6 +1,7 @@
 import 'server-only';
 import { linePicture } from '@/lib/editor/sides';
 import { call, dbMessage } from './db';
+import { glanceCard, glanceForget, glanceOpen } from './glance';
 import { queueEmail } from './email';
 import { env } from './env';
 import { htmlToBlocks, readablePath, type ScreenDoc } from '@/features/mobile/screens';
@@ -119,6 +120,9 @@ const HANDLERS: Record<string, Handler> = {
     const b = (await body(req)) as { token?: unknown };
     return ok(await call('push_unregister', { customer_id: me!.id, token: typeof b?.token === 'string' ? b.token.slice(0, 4096) : '' }));
   },
+  'POST /glance': async ({ req, me, token }) => glanceOpen({ customer_id: me!.id, session: sha256(token!) }, await body(req)),
+  'POST /glance/card': async ({ req, me }) => glanceCard(me!.id, await body(req)),
+  'POST /glance/forget': async ({ req }) => glanceForget(await body(req)),
   ...COMMERCE_HANDLERS,
   // staff: src/server/mobile/staff.ts (the token is a staff token, never a customer token)
   'POST /staff/auth/trade': ({ req }) => staffHandlers.trade({ req }),
@@ -129,6 +133,7 @@ const HANDLERS: Record<string, Handler> = {
   'POST /staff/act': ({ staff }) => staffHandlers.act(staff!),
   'GET /staff/file': ({ staff }) => staffHandlers.file(staff!),
   'GET /staff/live': () => staffHandlers.live(),
+  'POST /staff/glance': async ({ req, staff }) => glanceOpen({ staff_id: staff!.staff.id }, await body(req)),
   'POST /staff/push': ({ staff }) => staffHandlers.push(staff!),
   'POST /staff/push/remove': ({ staff }) => staffHandlers.pushRemove(staff!)
 };

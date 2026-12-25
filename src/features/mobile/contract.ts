@@ -45,6 +45,10 @@ export const MOBILE_ROUTES: readonly MobileRoute[] = [
   { method: 'POST', path: '/terms/ack', auth: 'customer', perMinute: 20, what: 'One-click "I agree" to the updated terms' },
   { method: 'POST', path: '/push', auth: 'customer', perMinute: 20, what: 'Register this phone for alerts' },
   { method: 'POST', path: '/push/remove', auth: 'customer', perMinute: 20, what: 'Stop alerts on this phone' },
+  // the widget and the Lock Screen card (almash REQ-120)
+  { method: 'POST', path: '/glance', auth: 'customer', perMinute: 30, what: 'This phone, and what its widget and card show (a print shop member gets the shop\'s jobs)' },
+  { method: 'POST', path: '/glance/card', auth: 'customer', perMinute: 30, what: 'A card runs on this phone, or is over' },
+  { method: 'POST', path: '/glance/forget', auth: 'public', perMinute: 20, what: 'Nobody is signed in on this phone: forget it (it only forgets the phone whose own secret alert address it carries)' },
   // account extras (REQ-094, portals slice)
   { method: 'GET', path: '/profile', auth: 'customer', perMinute: 60, what: 'My name, phone and email' },
   { method: 'POST', path: '/profile', auth: 'customer', perMinute: 20, what: 'Save my name and phone' },
@@ -101,6 +105,7 @@ export const MOBILE_ROUTES: readonly MobileRoute[] = [
   { method: 'POST', path: '/staff/act', auth: 'staff', perMinute: 90, what: 'One staff action through the door (the same names as the site)' },
   { method: 'GET', path: '/staff/file', auth: 'staff', perMinute: 30, what: 'A file a staff page links to, as bytes: ?name=money_export&month=... (the same bytes as the site route)' },
   { method: 'GET', path: '/staff/live', auth: 'staff', perMinute: 120, what: 'The versions of the live topics' },
+  { method: 'POST', path: '/staff/glance', auth: 'staff', perMinute: 30, what: 'This phone, and what its widget shows' },
   { method: 'POST', path: '/staff/push', auth: 'staff', perMinute: 20, what: 'Register this phone for staff alerts' },
   { method: 'POST', path: '/staff/push/remove', auth: 'staff', perMinute: 20, what: 'Stop staff alerts on this phone' },
   ...COMMERCE_ROUTES

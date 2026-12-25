@@ -13,6 +13,7 @@ import { FakeTextGateway, hubGateway, type TextJob } from '@/integrations/hub-te
 import { FakeIndexNow, indexNow, validKey } from '@/integrations/indexnow';
 import { gscConfig, syncSearchConsole } from '@/integrations/gsc';
 import { runSignedCopies } from './proofs';
+import { runGlance } from './glance';
 import { runPush } from './push';
 import { runShopPayouts } from './fulfilment';
 import { BULK_URL, syncSanmar } from '@/integrations/sanmar';
@@ -88,6 +89,7 @@ async function sanmarOrders(): Promise<string> {
 export const JOBS: Job[] = [
   { name: 'email_render', every: 1, run: () => renderEmailJobs() },
   { name: 'outbox', every: 1, run: () => sendOutbox() },
+  { name: 'glance', every: 1, run: () => runGlance() },   // the Lock Screen card of a closed app
   { name: 'leads_unassigned', every: 1, run: () => call('leads_unassigned_alert') },
   // open card payments read again: a lost webhook never loses a paid order, and an ended order's form closes
   { name: 'card_forms', every: 1, run: () => checkCardForms() },
