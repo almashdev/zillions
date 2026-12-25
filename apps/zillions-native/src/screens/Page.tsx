@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useState } from 'react';
-import { Image, Pressable, Text, View } from 'react-native';
+import { Image, Pressable, Text, View, type LayoutChangeEvent } from 'react-native';
 import logo from '../../assets/logo-white.png';
 import type { ScreenDoc } from '../api';
 import type { Art, Block, Run } from '../blocks';
@@ -26,20 +26,37 @@ function Runs({ runs }: { runs: Run[] }) {
 const Drawing = ({ a, size, label }: { a: Art; size: number; label?: string }) => <View style={{ width: size, height: size, backgroundColor: GROUND }}><Garment type={a.type} hex={a.hex} side={a.side as GarmentSide} box={a.place} solid label={label} /></View>;
 
 /** A table: columns where each has room for its words, else one box a row with the name of every value. */
-function Table({ b }: { b: Extract<Block, { t: 'table' }> }) {
-  const { c } = useTheme(); const go = useGo(); const { room, max, grow } = useFrame();
+export function Table({ b }: { b: Extract<Block, { t: 'table' }> }) {
+  const { c } = useTheme(); const go = useGo(); const { room, max, grow } = useFrame(); const [w, setW] = useState(Math.min(room, max) - space.l * 2);   // the room it really has: it may sit in a card or in half a page
+  const measure = (e: LayoutChangeEvent) => setW(e.nativeEvent.layout.width);
   const n = Math.max(b.head.length, ...b.rows.map((r) => r.length)), longest = (xs: string[], cut: RegExp) => Math.max(1, ...xs.flatMap((x) => x.split(cut)).map((x) => x.length));
   // what each column needs: its longest word whole, and up to 16 letters of a value on one line
   const need = Array.from({ length: n }, (_, j) => { const cells = b.rows.map((r) => r[j] ?? ''); return 14 + Math.max(7.5 * longest([b.head[j] ?? ''], /\s/), 8.5 * Math.max(longest(cells, /\s/), Math.min(16, longest(cells, /\n/)))); });
-  const fits = Math.min(room, max) - space.l * 2 >= grow * need.reduce((a, x) => a + x, 0);
+  const fits = w >= grow * need.reduce((a, x) => a + x, 0);
+  // one box a row: what the row is, then each value beside its name, or under it when it is a sentence
   if (!fits) return (
-    <View>{b.rows.map((row, i) => { const to = b.to?.[i]; return (
-      <Row key={i} title={(row[0] ?? '').replaceAll('\n', ', ')} detail={row.slice(1).map((v, j) => { const x = v.replaceAll('\n', ', '); return v && (b.head[j + 1] ? `${b.head[j + 1]!.replaceAll('\n', ' ')}: ${x}${b.best?.[i] === j + 1 ? ' (lowest)' : ''}` : x); }).filter(Boolean).join('\n') || undefined} onPress={to ? () => go(to) : undefined} />
-    ); })}</View>
+    <View onLayout={measure}>{b.rows.map((row, i) => { const to = b.to?.[i], at = Math.max(0, row.findIndex(Boolean)), one = (row[at] ?? '').replaceAll('\n', ', '), title = /^[\d,]+$/.test(one) && b.head[at] ? `${b.head[at]}: ${one}` : one;
+      const pairs = row.map((v, j) => ({ name: (b.head[j] ?? '').replaceAll('\n', ' '), v: v.replaceAll('\n', ', '), best: b.best?.[i] === j })).filter((x, j) => j > at && x.v);
+      const box = (
+        <View style={{ flexDirection: 'row', alignItems: 'center', gap: space.m, paddingVertical: space.m, borderBottomWidth: 1, borderBottomColor: c.line }}>
+          <View style={{ flex: 1, gap: space.xs }}>
+            {title ? <Text style={{ color: c.text, fontFamily: font.bodyBold, fontSize: type.body, lineHeight: 23 }}>{title}</Text> : null}
+            {pairs.map((x, j) => { const beside = x.name.length + x.v.length <= 34 / grow; return (
+              <View key={j} style={{ flexDirection: beside ? 'row' : 'column', justifyContent: 'space-between', columnGap: space.m }}>
+                {x.name ? <Text style={{ flexShrink: 1, color: c.text2, fontFamily: font.body, fontSize: type.small, lineHeight: 21 }}>{x.name}{x.best ? ', lowest' : ''}</Text> : null}
+                <Text style={{ color: c.text, fontFamily: x.best ? font.bodyBold : font.body, fontSize: 15, lineHeight: 21 }}>{x.v}</Text>
+              </View>
+            ); })}
+          </View>
+          {to ? <Text accessible={false} style={{ color: c.accent, fontSize: 20 }}>›</Text> : null}
+        </View>
+      );
+      return to ? <Pressy key={i} role="link" label={[title, ...pairs.map((x) => `${x.name} ${x.v}`)].join(', ')} onPress={() => go(to)}>{box}</Pressy> : <View key={i}>{box}</View>;
+    })}</View>
   );
   const line = (cells: string[], head: boolean, best = -1) => cells.map((v, j) => <Text key={j} style={{ flexGrow: 1, flexShrink: 1, flexBasis: need[j]! * grow, paddingHorizontal: 6, paddingVertical: space.m, color: c.text, fontSize: head ? type.small : 15, lineHeight: 20, fontFamily: head ? font.sub : j === 0 || j === best ? font.bodyBold : font.body }}>{v}</Text>);
   return (
-    <View style={{ borderWidth: 1, borderColor: c.line }}>
+    <View onLayout={measure} style={{ borderWidth: 1, borderColor: c.line }}>
       {b.head.some(Boolean) ? <View style={{ flexDirection: 'row', backgroundColor: c.surface }}>{line(Array.from({ length: n }, (_, j) => b.head[j] ?? ''), true)}</View> : null}
       {b.rows.map((row, i) => { const to = b.to?.[i], cells = <View style={{ flexDirection: 'row', alignItems: 'center', borderTopWidth: 1, borderTopColor: c.line, minHeight: HIT }}>{line(Array.from({ length: n }, (_, j) => row[j] ?? ''), false, b.best?.[i])}{to ? <Text accessible={false} style={{ color: c.accent, fontSize: 20, paddingRight: space.s }}>›</Text> : null}</View>;
         return to ? <Pressy key={i} role="link" label={row.join(', ')} onPress={() => go(to)}>{cells}</Pressy> : <View key={i}>{cells}</View>; })}
@@ -82,14 +99,14 @@ function BlockView({ b, address }: { b: Block; address: string }) {
       ))}</View>
     );
     case 'img': return <Photo uri={b.src} alt={b.alt} />;
-    case 'art': { const n = Math.min(b.items.length, 4), one = Math.min(n === 1 ? 260 : 150, (Math.min(room, max) - space.l * 2 - space.s * (Math.min(n, 2) - 1)) / Math.min(n, 2)); return <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: space.s, justifyContent: 'center' }}>{b.items.map((a, i) => <Drawing key={i} a={a} size={one} label={b.alt || undefined} />)}</View>; }
+    case 'art': { const n = Math.min(b.items.length, 4), across = n === 4 ? 2 : n, one = Math.min(n === 1 ? 260 : 150, (Math.min(room, max) - space.l * 4 - 2 - space.s * (across - 1)) / across); return <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: space.s, justifyContent: 'center' }}>{b.items.map((a, i) => <Drawing key={i} a={a} size={one} label={b.alt || undefined} />)}</View>; }
     case 'table': return <Table b={b} />;
     case 'kick': return <Kicker>{b.text}</Kicker>;
     case 'link': return <Linked b={b} />;
     case 'cta': return <Button title={b.label} onPress={() => go(b.href)} />;
     case 'facts': return (
       <View style={{ flexDirection: 'row', flexWrap: 'wrap', backgroundColor: c.surface, padding: space.m, rowGap: space.m }}>{b.items.map((f, i) => (
-        <View key={i} accessible accessibilityLabel={`${f.label}: ${f.value}`} style={{ width: '50%', paddingHorizontal: space.xs, gap: 2 }}><Text style={{ color: c.text2, fontFamily: font.body, fontSize: type.small }}>{f.label}</Text><Text style={{ color: c.text, fontFamily: font.bodyBold, fontSize: type.body, lineHeight: 22 }}>{f.value}</Text></View>
+        <View key={i} accessible accessibilityLabel={`${f.label}: ${f.value}`} style={{ width: '50%', paddingHorizontal: space.xs, gap: 2 }}><Text style={{ color: c.text, fontFamily: font.sub, fontSize: 21, lineHeight: 25 }}>{f.value}</Text><Text style={{ color: c.text2, fontFamily: font.body, fontSize: type.small, lineHeight: 18 }}>{f.label}</Text></View>
       ))}</View>
     );
     case 'bars': return (

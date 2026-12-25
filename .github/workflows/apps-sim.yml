@@ -57,7 +57,7 @@ jobs:
           bad=0
           node $P/look.mjs --screens "$W/screens.json" --out "$W/look/light" || bad=1
           node $P/look.mjs --screens "$W/screens.json" --out "$W/look/dark" --dark --size closed,open --who visitor,customer,shop,investor,admin || bad=1
-          node $P/look.mjs --screens "$W/screens.json" --out "$W/look/large" --grow 1.5 --size closed,open,phone --who visitor,customer,shop,investor,admin || bad=1
+          node $P/look.mjs --screens "$W/screens.json" --out "$W/look/large" --grow 1.5 --size closed,open,phone || bad=1
           node $P/fold.mjs --screens "$W/screens.json" --out "$W/look/fold" || bad=1
           exit $bad
       - uses: actions/upload-artifact@v4

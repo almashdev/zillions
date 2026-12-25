@@ -55,7 +55,8 @@ export async function callNamed<T = unknown>(fn: AppFunction, args: Record<strin
 export function dbMessage(e: unknown): string {
   const m = (e as { message?: string })?.message ?? '';
   const code = (e as { code?: string })?.code ?? '';
-  if (['42501', '22023', 'P0002', '42883'].includes(code) && m) return m;
+  // raised by a function of ours (Postgres names the routine), whatever code it gave, or by one of the codes only ours use
+  if (m && (['42501', '22023', 'P0001', 'P0002', '42883'].includes(code) || (e as { routine?: string })?.routine === 'exec_stmt_raise')) return m;
   if (code === '23505') return 'That already exists.';
   if (code === '23514') return 'A value is not in the allowed form.';
   if (code === '23503') return 'That refers to something that does not exist.';

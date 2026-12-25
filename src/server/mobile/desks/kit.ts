@@ -38,6 +38,7 @@ export function tone(status: string): Tone {
   return 'accent';
 }
 export const words = (s: string) => s.replace(/_/g, ' ');
+export const startCase = (s: string) => s.charAt(0).toUpperCase() + s.slice(1);
 /** Month label as the site shows it. */
 export const monthLabel = (m: string) => new Date(`${m}T12:00:00`).toLocaleDateString('en-CA', { month: 'long', year: 'numeric' });
 export const num = (v: unknown) => String(Number(v) || 0);

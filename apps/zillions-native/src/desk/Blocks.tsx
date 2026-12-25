@@ -1,12 +1,12 @@
 import { useState } from 'react';
 import { View, Text } from 'react-native';
-import { deskAddress, matches, startCase, tableRow, type DAct, type DBlock, type DLink, type DRow, type Tone } from '../desk';
+import { deskAddress, emptyWords, matches, plainDates, startCase, type DAct, type DBlock, type DLink, type DRow, type Tone } from '../desk';
 import { Badge, Button, Card, Chips, Cols, Empty, Field, H2, Note, P, Row, useTheme } from '../ui';
 import { font, HIT, space, type } from '../theme';
 import { useFrame } from '../frame';
 import { useGo } from '../nav';
 import { ActButton } from './ActButton';
-import { Blocks as Page } from '../screens/Page';
+import { Blocks as Page, Table } from '../screens/Page';
 import { openStaffFile } from '../staff-session';
 
 // Draws the blocks a staff page is made of, with the kit's rows, cards, buttons and sheet only.
@@ -18,7 +18,7 @@ function RowView({ r, ctx }: { r: DRow; ctx: Ctx }) {
   const go = useGo();
   return (
     <View>
-      <Row title={startCase(r.title)} detail={r.detail} trailing={r.trailing} badge={r.badge ? <Badge kind={kind(r.badge.tone)}>{r.badge.text}</Badge> : undefined} onPress={r.path ? () => go(r.path!) : undefined} />
+      <Row title={startCase(plainDates(r.title))} detail={r.detail && plainDates(r.detail)} trailing={r.trailing && plainDates(r.trailing)} badge={r.badge ? <Badge kind={kind(r.badge.tone)}>{r.badge.text}</Badge> : undefined} onPress={r.path ? () => go(r.path!) : undefined} />
       {r.acts?.length ? <View style={[acts, { paddingVertical: space.s }]}>{r.acts.map((a) => <ActButton key={a.action + a.label} act={a} path={ctx.path} onDone={ctx.done} />)}</View> : null}
     </View>
   );
@@ -46,11 +46,11 @@ export function BlockView({ b, ctx }: { b: DBlock; ctx: Ctx }) {
     case 'card':
       return <Card><View style={{ gap: space.m }}><H2>{b.title}</H2>{b.blocks.map((x, i) => <BlockView key={i} b={x} ctx={{ ...ctx, inCard: true }} />)}</View></Card>;
     case 'text':
-      return <View style={{ maxWidth: max }}>{b.tone ? <Note kind={b.tone === 'accent' ? 'ok' : b.tone}>{b.text}</Note> : <P quiet={b.quiet}>{b.text}</P>}</View>;
+      return <View style={{ maxWidth: max }}>{b.tone ? <Note kind={b.tone === 'accent' ? 'ok' : b.tone}>{plainDates(b.text)}</Note> : <P quiet={b.quiet}>{plainDates(b.text)}</P>}</View>;
     case 'page':
       return <View style={{ maxWidth: max }}><Page blocks={b.blocks} /></View>;
     case 'kv':
-      return <View style={{ maxWidth: max }}>{b.rows.map(([k, v]) => { const side = (v ?? '').length <= 24 && !v?.includes('\n') && (k ?? '').length <= 30; return <Row key={`${k}${v}`} title={startCase(k ?? '')} detail={side ? undefined : v} trailing={side ? v : undefined} />; })}</View>;
+      return <View style={{ maxWidth: max }}>{b.rows.map(([k, value]) => { const v = plainDates(value?.trim() || 'None'), side = v.length <= 24 && !v.includes('\n') && (k ?? '').length <= 30; return <Row key={`${k}${v}`} title={startCase(plainDates(k ?? ''))} detail={side ? undefined : v} trailing={side ? v : undefined} />; })}</View>;
     case 'list': {
       const rows = (b.search ? ctx.search : q) ? b.rows.filter((r) => matches(r, ctx.search || q)) : b.rows;
       return (
@@ -58,7 +58,7 @@ export function BlockView({ b, ctx }: { b: DBlock; ctx: Ctx }) {
           {b.title ? <H2>{b.title}</H2> : null}
           {b.filters?.length ? <Chips label="Show" options={b.filters.map((f) => ({ value: f.path, label: startCase(f.label) }))} value={b.filters.find((f) => f.on)?.path} onChange={go} /> : null}
           {b.rows.length > 8 && !b.search && !ctx.hasSearch ? <Field label="Search" value={q} onChangeText={setQ} autoCapitalize="none" /> : null}
-          {rows.length === 0 ? <Empty title={b.rows.length ? 'No match' : b.empty} /> : <Cols one={ctx.inCard} items={rows} gap={0} id={(r) => r.id} render={(r) => <RowView r={r} ctx={ctx} />} />}
+          {rows.length === 0 ? <Nothing words={b.rows.length ? 'No match' : b.empty} /> : <Cols one={ctx.inCard} items={rows} gap={0} id={(r) => r.id} render={(r) => <RowView r={r} ctx={ctx} />} />}
         </View>
       );
     }
@@ -69,7 +69,7 @@ export function BlockView({ b, ctx }: { b: DBlock; ctx: Ctx }) {
     case 'links':
       return <View style={acts}>{b.items.map((l) => <LinkButton key={l.label + (l.file ?? '') + JSON.stringify(l.query ?? {})} l={l} />)}</View>;
     case 'table':
-      return <Cols one={ctx.inCard} gap={0} items={b.rows} id={(_, i) => String(i)} render={(r) => <Row {...tableRow(b.head, r)} />} />;
+      return <Table b={{ t: 'table', head: b.head, rows: b.rows.map((r) => r.map((v, j) => (j ? plainDates(v ?? '') : startCase(plainDates(v ?? ''))))) }} />;
     case 'thread':
       return (
         <View style={{ gap: space.s }}>
@@ -83,6 +83,11 @@ export function BlockView({ b, ctx }: { b: DBlock; ctx: Ctx }) {
         </View>
       );
   }
+}
+
+function Nothing({ words }: { words: string }) {
+  const e = emptyWords(words);
+  return e.title ? <Empty title={e.title} body={e.body} /> : e.body ? <P quiet>{e.body}</P> : null;
 }
 
 /** A search the server runs (the site's search form): it opens the same page with what was typed. */

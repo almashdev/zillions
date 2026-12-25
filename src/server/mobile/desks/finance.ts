@@ -7,7 +7,7 @@ import { dueOn, STATUS, type Investment, type InvestorSettings, type ModelData }
 import { setting } from '../../settings';
 import type { DBlock, DField } from '@/features/mobile/desk';
 import type { Builder } from './kit';
-import { act, cad, closed, input, join, monthLabel, read, row, text, tone, when, words } from './kit';
+import { act, cad, closed, count, input, join, monthLabel, read, row, text, tone, when, words } from './kit';
 import { dataCheckCard, type Issue } from './queues';
 
 // Money, accounting, investors, partners and print shops. Each follows its site page (src/app/staff/<name>/page.tsx).
@@ -43,13 +43,13 @@ export const money: Builder = async ({ staff, path, query }) => {
         { label: 'Company model', path: '/staff/money/model' }, { label: 'Accounting', path: '/staff/accounting' }] },
       ...(staff.role === 'admin' && d.status !== 'final' && month < monthOf(new Date()) ? [{ t: 'buttons' as const, acts: [act('statement_finalise', 'Finalise this month', { fields: { month }, money: true, confirm: 'Finalise this month? It takes no more expenses.', done: 'Final. The month takes no more expenses.' })] }] : [])] },
     { t: 'card', title: 'Checks', tone: bad ? 'next' : undefined, blocks: [
-      text(`${r.orders_checked} orders paid this month. ${r.order_mismatches.length === 0 ? 'All tie to their payments.' : `${r.order_mismatches.length} do not tie.`}`, false, r.order_mismatches.length ? 'bad' : 'ok'),
+      text(`${count(r.orders_checked, 'order')} paid this month. ${r.order_mismatches.length === 0 ? 'All tie to their payments.' : `${r.order_mismatches.length} do not tie.`}`, false, r.order_mismatches.length ? 'bad' : 'ok'),
       ...(r.order_mismatches.length ? [{ t: 'links' as const, items: r.order_mismatches.map((m) => ({ label: m.number, path: `/staff/orders/${m.id}` })) }] : []),
       text(r.unlinked_payments === 0 ? 'No payment from the provider is waiting for its order.' : `${r.unlinked_payments} payments from the provider have no order yet.`, true, r.unlinked_payments ? 'bad' : undefined),
       text(r.failed_payouts === 0 ? 'No print shop payout has failed.' : `${r.failed_payouts} print shop payouts failed.`, true, r.failed_payouts ? 'bad' : undefined),
       ...(r.failed_payouts ? [{ t: 'links' as const, items: [{ label: 'Open Payouts', path: '/staff/payouts' }] }] : [])] },
     { t: 'card', title: 'Fee check', tone: d.fee_check.problems.length ? 'next' : undefined, blocks: [
-      text(`${d.fee_check.orders_checked} orders paid this month checked against the tax rates, the shipping rule, the print shop payouts, the partner commission rates and the expected card fee.`, true),
+      text(`${count(d.fee_check.orders_checked, 'order')} paid this month checked against the tax rates, the shipping rule, the print shop payouts, the partner commission rates and the expected card fee.`, true),
       d.fee_check.problems.length === 0 ? text('Every fee matches its rule.', false, 'ok') : { t: 'table', head: ['Kind', 'Ref', 'Detail'], rows: d.fee_check.problems.slice(0, 30).map((x) => [words(x.kind), x.ref, x.detail]) }] },
     { t: 'card', title: 'Payout files', tone: r.payout_unmatched.length ? 'next' : undefined, blocks: [
       text(r.payout_lines === 0 ? 'No payout file lines for this month yet.' : `${r.payout_lines} lines this month, ${cad(r.payout_fee_cents)} in fees.`),
@@ -87,8 +87,8 @@ export const model: Builder = async ({ staff, path }) => {
     ...m.warnings.map((w) => text(w, false, 'warn')),
     { t: 'links', items: [{ label: 'Download the model (Excel)', file: 'model_excel' }, { label: 'Money', path: '/staff/money' }] },
     { t: 'card', title: 'Pro forma by model year (CA$)', blocks: [{ t: 'table', head: ['Line', ...m.years.map((y) => `Year ${y.year}${y.actualMonths ? ` (${y.actualMonths} actual)` : ''}`)], rows: years.map(([l, f]) => [l, ...m.years.map(f)]) }] },
-    { t: 'card', title: `Month by month, the first ${shown.length} months (A actual, F forecast, CA$)`, blocks: [{ t: 'table', head: ['Month', '', 'Orders', 'Sales', 'Gross profit', ...OPEX_LINES.map((l) => l.label), 'EBITDA', 'Investor returns', 'Cash at the end'],
-      rows: shown.map((x) => [x.month.slice(0, 7), x.kind, usd(x.orders), usd(x.sales), usd(x.grossProfit), ...OPEX_LINES.map((l) => `${usd(x.opex[l.key])}${x.opexEstimated.includes(l.key) ? '*' : ''}`), usd(x.ebitda), usd(x.investorReturns), usd(x.closingCash)]) }, text('* No expense recorded that month: the assumption is shown.', true)] },
+    { t: 'card', title: `Month by month, the first ${shown.length} months (CA$)`, blocks: [{ t: 'table', head: ['Month', 'Figures', 'Orders', 'Sales', 'Gross profit', ...OPEX_LINES.map((l) => l.label), 'EBITDA', 'Investor returns', 'Cash at the end'],
+      rows: shown.map((x) => [x.month.slice(0, 7), x.kind === 'F' ? 'Forecast' : 'Actual', usd(x.orders), usd(x.sales), usd(x.grossProfit), ...OPEX_LINES.map((l) => `${usd(x.opex[l.key])}${x.opexEstimated.includes(l.key) ? '*' : ''}`), usd(x.ebitda), usd(x.investorReturns), usd(x.closingCash)]) }, text('* No expense recorded that month: the assumption is shown.', true)] },
     staff.role === 'admin'
       ? { t: 'card', title: 'Assumptions', blocks: [{ t: 'form', act: act('model_form', 'Save the assumptions', { done: 'Saved. The sheets use the new assumptions.', inputs: [
         ...INPUT_FIELDS.map((f) => input(f.key, `${f.label}${f.hint ? ` (${f.hint})` : ''}`, { value: val(inputs[f.key as keyof typeof inputs]) })),
@@ -172,7 +172,7 @@ export const investor: Builder = async ({ staff, path, segs }) => {
       ...(i.status === 'signed' ? [act('investment_received', 'Record the money received', { fields: { id: i.id }, money: true, done: 'Recorded. The lockup runs from that day.', inputs: [input('received_on', 'Day it arrived', { kind: 'date', required: true }), input('reference', 'Transfer reference', { required: true, max: 120 })] })] : []),
       ...(admin && (i.status === 'draft' || i.status === 'sent') ? [act('investment_close', 'Void', { fields: { id: i.id }, money: true, quiet: true, confirm: 'Void this investment?', done: 'Voided.' })] : []),
       ...(admin && i.status === 'active' ? [act('investment_close', 'End the investment', { fields: { id: i.id }, money: true, quiet: true, done: 'Ended. Returns stop after that day.', inputs: [input('ended_on', 'Last day', { kind: 'date', required: true })] })] : [])] },
-    ...(i.returns.length ? [{ t: 'table' as const, head: ['Month', 'At start', 'Return', 'How'], rows: i.returns.map((r) => [`${r.month.slice(0, 7)}${r.days < r.days_in_month ? ` (${r.days} days)` : ''}`, cad(r.opening_cents), cad(r.return_cents), r.mode === 'reinvest' ? 'Reinvested' : r.paid_at ? 'Paid' : dueOn(r.payment_date, 'Due')]) }] : [])] }));
+    ...(i.returns.length ? [{ t: 'table' as const, head: ['Month', 'At start', 'Return', 'How'], rows: i.returns.map((r) => [`${r.month.slice(0, 7)}${r.days < r.days_in_month ? ` (${count(r.days, 'day')})` : ''}`, cad(r.opening_cents), cad(r.return_cents), r.mode === 'reinvest' ? 'Reinvested' : r.paid_at ? 'Paid' : dueOn(r.payment_date, 'Due')]) }] : [])] }));
   blocks.push({ t: 'card', title: 'Details', blocks: [{ t: 'kv', rows: [['Email', v.email], ['Phone', v.phone ?? ''], ['Status', v.status], ['On the register since', v.created_at.slice(0, 10)]] },
     ...(admin ? [{ t: 'form' as const, act: act('investor_form', 'Save', { fields: { id: v.id }, done: 'Saved.', inputs: [input('phone', 'Phone', { value: v.phone ?? '', max: 30 }), input('status', 'Status', { kind: 'select', value: v.status, options: [{ value: 'active', label: 'Active' }, { value: 'closed', label: 'Closed' }] }), input('new_key', 'Send a new private page link', { kind: 'check' })] }) }] : [])] });
   if (admin && v.status === 'active') blocks.push({ t: 'card', title: 'Add an investment', blocks: [{ t: 'form', act: act('investment_add', 'Add the draft', { fields: { investor_id: v.id }, money: true, done: 'Added as a draft. Send the agreement next.', inputs: [
@@ -196,7 +196,7 @@ export const partners: Builder = async ({ staff, path }) => {
   const blocks: DBlock[] = [];
   if (apps.length) blocks.push({ t: 'card', title: `Applications (${apps.length})`, tone: 'next', blocks: [{ t: 'list', empty: '', rows: apps.map((a) => row(a.id, a.organisation || a.name, { detail: join(a.email, a.audience), path: `/staff/leads/${a.id}` })) }, text('Add the ones you accept below with the same email; mark the lead won or lost on its page.', true)] });
   if (may) blocks.push({ t: 'card', title: 'Add a partner', tone: 'next', blocks: [{ t: 'form', act: act('partner_form', 'Add the partner', { go: true, done: 'Partner added.', inputs: partnerInputs() }) }] });
-  blocks.push({ t: 'list', title: 'Partners', search: true, empty: 'No partners yet.', rows: rows.map((p) => row(p.id, p.name, { path: `/staff/partners/${p.id}`, detail: `/r/${p.code}, ${p.kind}, ${p.commission_pct}%, ${p.clicks} clicks, ${p.orders} orders`,
+  blocks.push({ t: 'list', title: 'Partners', search: true, empty: 'No partners yet.', rows: rows.map((p) => row(p.id, p.name, { path: `/staff/partners/${p.id}`, detail: `/r/${p.code}, ${p.kind}, ${p.commission_pct}%, ${count(p.clicks, 'click')}, ${count(p.orders, 'order')}`,
     trailing: `${cad(p.approved_cents)}${p.pending_cents > 0 ? ` (+${cad(p.pending_cents)})` : ''}`, badge: { text: p.status, tone: tone(p.status) } })) });
   return { path, title: 'Partners', kicker: 'Referral partners', purpose: `Each partner has a link. Orders placed within ${cfg.cookie_days ?? 30} days of a click earn the partner its share, approved ${cfg.approve_days_after_delivery ?? 30} days after delivery and paid by Finance.`, up: '/staff', blocks };
 };

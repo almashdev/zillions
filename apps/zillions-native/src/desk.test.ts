@@ -53,12 +53,14 @@ test('a download is saved under the server file name, or the link label with its
   assert.equal(fileNameFrom({}, '///'), 'file');
 });
 
-test('a button that opens fields says so, and a table row names its columns and skips empty cells', async () => {
-  const { openLabel, startCase, tableRow } = await import('./desk.ts');
+test('a button that opens fields says so, and dates and empty lists read as words', async () => {
+  const { emptyWords, openLabel, plainDates, startCase } = await import('./desk.ts');
   const inputs = [{ name: 'a', label: 'A', kind: 'text' as const }];
   assert.deepEqual(['Save', 'Save the edit', 'Save Gold', 'Save my choices', 'Send'].map((label) => openLabel({ label, inputs })), ['Edit', 'Edit', 'Edit Gold', 'Change my choices', 'Send']);
   assert.equal(openLabel({ label: 'Save' }), 'Save');
   assert.deepEqual(['in production', 'jo@example.test', 'Paid'].map(startCase), ['In production', 'jo@example.test', 'Paid']);
-  assert.deepEqual(tableRow(['Account', 'Name', 'Debit', 'Credit'], ['1000', 'Bank', '$5.00', '']), { title: '1000', detail: 'Name: Bank\nDebit: $5.00' });
-  assert.deepEqual(tableRow(['Status', 'Orders'], ['paid', '13']), { title: 'Paid', detail: '', trailing: '13' });
+  assert.deepEqual(['Due 2026-12-24', '2026-11-24 to 2026-12-21', '2026-07 (22 days)', 'paid ET-2026-12-01', '/x?m=2026-12'].map(plainDates), ['Due Dec 24, 2026', 'Nov 24, 2026 to Dec 21, 2026', 'Jul 2026 (22 days)', 'paid ET-2026-12-01', '/x?m=2026-12']);
+  assert.deepEqual(emptyWords('No jobs yet.'), { title: 'No jobs yet', body: undefined });
+  assert.deepEqual(emptyWords('None yet. A payout is scheduled when a job ships.'), { title: 'None yet', body: 'A payout is scheduled when a job ships.' });
+  assert.deepEqual(emptyWords('No shops have joined through their link yet.'), { body: 'No shops have joined through their link yet.' });
 });

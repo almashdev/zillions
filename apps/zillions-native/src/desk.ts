@@ -33,7 +33,7 @@ export interface StaffMe { id: string; name: string; role: string; nav: Array<{ 
 
 /** A row matches the search text when every word is in its title, detail or search text (case folded). */
 export function matches(r: DRow, q: string): boolean {
-  const hay = `${r.title} ${r.detail ?? ''} ${r.trailing ?? ''} ${r.search ?? ''}`.toLowerCase();
+  const seen = `${r.title} ${r.detail ?? ''} ${r.trailing ?? ''}`, hay = `${seen} ${plainDates(seen)} ${r.search ?? ''}`.toLowerCase();
   return q.toLowerCase().split(/\s+/).filter(Boolean).every((w) => hay.includes(w));
 }
 
@@ -101,13 +101,16 @@ export function fileOf(a: DAct, values: Record<string, string>): PickedFile | nu
 export function openLabel(a: Pick<DAct, 'label' | 'inputs'>): string {
   if (!a.inputs?.length) return a.label;
   if (/^Save(?: the edit)?$/.test(a.label)) return 'Edit';
+  if (a.label === 'Save the draft') return 'Write the quote';
   return a.label.replace(/^Save my /, 'Change my ').replace(/^Save the /, 'Edit the ').replace(/^Save /, 'Edit ');
 }
 /** Plain words as a label starts them: "in production" to "In production"; codes, emails and names stay as they are. */
 export const startCase = (s: string): string => (/^[a-z][a-z' -]*$/.test(s) ? s.charAt(0).toUpperCase() + s.slice(1) : s);
-/** A table row on a phone: the first cell, then each other cell that holds something with its column's name; one short last value stands on the right. */
-export function tableRow(head: string[], r: string[]): { title: string; detail: string; trailing?: string } {
-  const cells = r.slice(1).map((v, i) => ({ v: (v ?? '').trim(), h: head[i + 1] ?? '' })).filter((x) => x.v);
-  if (cells.length === 1 && cells[0]!.v.length <= 16) return { title: startCase(r[0] ?? ''), detail: '', trailing: cells[0]!.v };
-  return { title: startCase(r[0] ?? ''), detail: cells.map((x) => (x.h && !x.v.toLowerCase().includes(x.h.toLowerCase()) ? `${x.h}: ${x.v}` : x.v)).join('\n') };
+const MONTHS = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'];
+/** Words as a person reads them: a date the server wrote as 2026-12-24 is "Dec 24, 2026" and a month 2026-12 is "Dec 2026". A date inside a name or an address stays. */
+export const plainDates = (s: string): string => s.replace(/(^|[\s(])(\d{4})-(0[1-9]|1[0-2])(?:-(\d{2}))?(?=$|[\s),.:;])/g, (_, a: string, y: string, m: string, d?: string) => `${a}${MONTHS[Number(m) - 1]}${d ? ` ${Number(d)},` : ''} ${y}`);
+/** What a list with nothing in it says: a short heading, and the rest (or all of a long sentence) as reading text under it. */
+export function emptyWords(s: string): { title?: string; body?: string } {
+  const [first, rest] = [/^[^.]*\.?/.exec(s)![0].trim(), s.slice(/^[^.]*\.?/.exec(s)![0].length).trim()];
+  return first.length > 36 ? { body: s } : { title: first.replace(/\.$/, ''), body: rest || undefined };
 }

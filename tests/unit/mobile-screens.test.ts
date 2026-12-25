@@ -59,4 +59,11 @@ describe('page reader (REQ-094)', () => {
     const r = htmlToBlocks('<main><p class="label-red mb-3">Our Story</p><h2><a href="/blog/a">Ink</a></h2><img src="/bg.png" alt=""><p>Read <a href="/faq">the <em>answers</em></a> first.</p></main>', O);
     expect(r.blocks).toEqual([{ t: 'kick', text: 'Our Story' }, { t: 'link', title: 'Ink', href: '/blog/a' }, { t: 'p', runs: [{ text: 'Read ' }, { text: 'the answers', href: '/faq' }, { text: ' first.' }] }]);
   });
+  it('reads figure tiles as facts, keeps a price apart from the price each, and draws one drawing once', () => {
+    const art = '<div role="img" aria-label="A hat" data-garment="hat" data-colour="#FFFFFF"></div>';
+    const r = htmlToBlocks(`<main>${art}<ul class="mt-4 grid"><li><span class="block">$30.00</span><span class="block">a piece at 50</span></li><li><span class="block">$28.00</span><span class="block">a piece at 100</span></li></ul>
+      <p class="flex gap-x-3"><span class="font-bold">$649.00</span> <span>$12.98 each</span></p>${art}<details><summary><h2>What does it cost?</h2> <span class="block">3 pages</span></summary><p>x</p></details></main>`, O);
+    expect(r.blocks.slice(1)).toEqual([{ t: 'facts', items: [{ value: '$30.00', label: 'a piece at 50' }, { value: '$28.00', label: 'a piece at 100' }] },
+      { t: 'p', runs: [{ text: '$649.00\n', bold: true }, { text: '$12.98 each' }] }, { t: 'fold', title: 'What does it cost? 3 pages', blocks: [{ t: 'p', runs: [{ text: 'x' }] }] }]);
+  });
 });

@@ -68,6 +68,8 @@ const has = (n: Node, ...names: string[]) => { const c = n.a.class?.split(/\s+/)
 const hidden = (n: Node) => !n.a['data-app-tool'] && (SKIP.has(n.tag) || 'hidden' in n.a || n.a['aria-hidden'] === 'true' || n.a['data-app'] === 'skip' || (has(n, 'sr-only') && n.tag !== 'caption') || (n.tag === 'a' && !!n.a.href?.startsWith('#')) || (n.tag === 'nav' && /breadcrumb/i.test(n.a['aria-label'] ?? '')));
 /** Its words start on a line of their own: a block element, or a span the site's classes draw as one. */
 const ownLine = (n: Node) => BLOCK.has(n.tag) || has(n, 'block', 'flex', 'grid');
+/** The site sets the parts of it apart, so they are not one sentence. */
+const apartIn = (n: Node) => has(n, 'flex', 'grid');
 const all = (n: Node, f: (x: Node) => boolean): Node[] => n.kids.flatMap((k) => (typeof k === 'string' ? [] : [...(f(k) ? [k] : []), ...all(k, f)]));
 const garment = (n: Node | undefined): Art | undefined => (n ? { type: n.a['data-garment']!, side: n.a['data-side'] ?? 'front', hex: n.a['data-colour'] ?? '#F2F2F2', ...(n.a['data-place'] ? { place: n.a['data-place'] } : {}) } : undefined);
 const garments = (n: Node) => all(n, (x) => !!x.a['data-garment']);
@@ -101,14 +103,14 @@ export function htmlToBlocks(html: string, origin: string): { title: string; des
    *  apart with nothing but style between them get a space, so words are never glued. */
   function words(n: Node, href?: string, bold = false): Run[] {
     const out: Run[] = [];
-    const spread = has(n, 'flex', 'grid');   // the site sets its parts apart, so they are not one sentence
+    const spread = apartIn(n);
     let apart = false;   // the last thing was an element, with no space typed after it
     const gap = (next: string) => { const last = out[out.length - 1]; if (apart && last && WORD.test(last.text) && NEXT.test(next)) out.push({ ...last, text: spread ? '\n' : ' ' }); };
     for (const k of n.kids) {
-      if (typeof k === 'string') { if (k) { out.push({ text: k, href, bold }); apart = false; } continue; }
+      if (typeof k === 'string') { if (k && !(spread && !k.trim())) { out.push({ text: k, href, bold }); apart = false; } continue; }
       if (k.tag === 'br') { out.push({ text: '\n', href, bold }); apart = false; continue; }
       if (hidden(k)) continue;
-      const inner = words(k, k.tag === 'a' ? link(k) ?? href : href, bold || k.tag === 'strong' || k.tag === 'b');
+      const inner = words(k, k.tag === 'a' ? link(k) ?? href : href, bold || k.tag === 'strong' || k.tag === 'b' || has(k, 'font-bold'));
       if (!inner.length) continue;
       if (ownLine(k)) { if (out.length) out.push({ text: '\n', href, bold }); out.push(...inner, { text: '\n', href, bold }); apart = false; } else { gap(inner[0]!.text); out.push(...inner); apart = true; }
     }
@@ -118,8 +120,8 @@ export function htmlToBlocks(html: string, origin: string): { title: string; des
   const say = (n: Node) => lines(n).join(' ');
 
   /** A run of inline words between two blocks: links on their own are rows to open, everything else is a paragraph. */
-  function paragraph(kids: Array<Node | string>): Block[] {
-    const r = words({ tag: '', a: {}, kids }).map((x) => ({ ...x, text: x.text }));
+  function paragraph(kids: Array<Node | string>, of?: Node): Block[] {
+    const r = words({ tag: '', a: of && apartIn(of) ? { class: 'flex' } : {}, kids }).map((x) => ({ ...x, text: x.text }));
     const real = r.filter((x) => /[^\s|\u00b7\u2022,]/.test(x.text));
     if (!real.length) return [];
     if (real.every((x) => x.href)) return real.map((x) => ({ t: 'link', title: squash(x.text).trim(), href: x.href! }));
@@ -153,6 +155,9 @@ export function htmlToBlocks(html: string, origin: string): { title: string; des
     const li = all(n, (x) => x.tag === 'li' || x.tag === 'dt').filter((x) => !hidden(x)), out: Block[] = [];
     // the kit's figure tiles and bars (seo-viz): the figure, its unit and what it is under it
     if (has(n, 'vz-stats')) return [{ t: 'facts', items: li.map((x) => { const l = all(x, (y) => has(y, 'vz-stat__l'))[0], v = all(x, (y) => has(y, 'vz-stat__v'))[0]; return { value: v ? say(v) : '', label: l ? say(l) : '' }; }) }];
+    // the same drawn by the page itself: tiles in a grid, a figure over what it is
+    const tiles = has(n, 'grid') ? li.map(lines) : [];
+    if (tiles.length > 1 && tiles.every((l) => l.length === 2 && /^[$\d]/.test(l[0]!) && l[0]!.length < 16)) return [{ t: 'facts', items: tiles.map(([value, label]) => ({ value: value!, label: label! })) }];
     const items: Run[][] = [];
     const put = () => { if (items.length) out.push({ t: 'list', ordered: n.tag === 'ol' && !has(n, 'vz-time'), items: items.splice(0) }); };
     for (const x of n.kids) {
@@ -200,15 +205,15 @@ export function htmlToBlocks(html: string, origin: string): { title: string; des
     if (n.tag === 'figure' && has(n, 'vz-gauge')) { const [cap] = all(n, (x) => x.tag === 'figcaption'), v = all(n, (x) => has(x, 'vz-gauge__n'))[0]; return [{ t: 'facts', items: [{ value: v ? say(v) : '', label: cap ? say(cap) : '' }] }]; }
     if (n.tag === 'details') {
       const s = n.kids.find((k): k is Node => typeof k !== 'string' && k.tag === 'summary'), inside = walk(n.kids.filter((k) => k !== s));
-      return !inside.length ? [] : s ? [{ t: 'fold', title: lines(s).join(', '), blocks: inside, ...('open' in n.a ? { open: true } : {}) }] : inside;
+      return !inside.length ? [] : s ? [{ t: 'fold', title: lines(s).reduce((a, x) => a + (/[.?!:]$/.test(a) ? ' ' : ', ') + x), blocks: inside, ...('open' in n.a ? { open: true } : {}) }] : inside;
     }
-    return walk(n.kids);
+    return walk(n.kids, n);
   }
   const blocks = (n: Node): Block[] => (hidden(n) || (!main && /^(header|nav)$/.test(n.tag)) ? [] : element(n));   // with no <main>, the site's own header and menu are not the page
   const isBlock = (n: Node): boolean => BLOCK.has(n.tag) || !!n.a['data-app-tool'] || (n.a.role === 'img' && !!n.a['data-garment']) || (n.tag !== 'a' && n.kids.some((k) => typeof k !== 'string' && isBlock(k)));
-  function walk(kids: Array<Node | string>): Block[] {
+  function walk(kids: Array<Node | string>, of?: Node): Block[] {
     const out: Block[] = []; let inline: Array<Node | string> = [];
-    const put = () => { out.push(...paragraph(inline)); inline = []; };
+    const put = () => { out.push(...paragraph(inline, of)); inline = []; };
     for (const k of kids) {
       if (typeof k === 'string') { inline.push(k); continue; }
       if (k.tag === 'img') {
@@ -228,7 +233,8 @@ export function htmlToBlocks(html: string, origin: string): { title: string; des
   return { title, description, blocks: dedupe(walk(root.kids)) };
 }
 
-/** A repeated block next to itself (a heading drawn twice for the screen and the print layout) is shown once. */
+/** A repeated block next to itself (a heading drawn twice for the screen and the print layout) is shown once, and so is the same drawing further down. */
 function dedupe(b: Block[]): Block[] {
-  return b.filter((x, i) => i === 0 || JSON.stringify(x) !== JSON.stringify(b[i - 1]));
+  const drawn = new Set<string>(), key = (x: Block) => JSON.stringify(x);
+  return b.filter((x, i) => (i === 0 || key(x) !== key(b[i - 1]!)) && !(x.t === 'art' && (drawn.has(key(x)) || !drawn.add(key(x)))));
 }
