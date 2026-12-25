@@ -104,7 +104,7 @@ jobs:
           nohup node scripts/preview/server.mjs --replay "$RUNNER_TEMP/walk/kept" > build/server.log 2>&1 &
           app=$(ls -d build/sim/Build/Products/Release-iphonesimulator/*.app | head -1)
           rt=$(xcrun simctl list runtimes -j | node -e 'let s="";process.stdin.on("data",d=>s+=d).on("end",()=>{const r=JSON.parse(s).runtimes.filter(x=>x.isAvailable&&/iOS/.test(x.identifier)).sort((a,b)=>a.version.localeCompare(b.version,undefined,{numeric:true}));process.stdout.write(r.at(-1).identifier)})')
-# the newest device of a kind that this iOS knows
+          # the newest device of a kind that this iOS knows
           kind() { xcrun simctl list runtimes -j | node -e 'let s="";process.stdin.on("data",d=>s+=d).on("end",()=>{const r=JSON.parse(s).runtimes.find(x=>x.identifier===process.argv[1]).supportedDeviceTypes.filter(x=>new RegExp(process.argv[2]).test(x.name)).sort((a,b)=>a.name.localeCompare(b.name,undefined,{numeric:true}));process.stdout.write(r.at(-1).identifier)})' "$rt" "$1"; }
           bad=0
           walk() {   # name, device type, extra arguments
