@@ -4,7 +4,7 @@ import { useGo } from '../nav';
 import { hhmm, type Choices as Prefs } from '../api';
 import { Choices } from '../shop-ui';
 import { api, biometricOn, forgetCustomer, setBiometric } from '../session';
-import { turnOffAlerts, turnOnAlerts } from '../push';
+import { leaveAlerts, turnOffAlerts, turnOnAlerts } from '../push';
 import { Button, Card, H1, H2, Note, P, Row, Screen, Skeleton, success, Switch, useTheme, Pair } from '../ui';
 import { font, space, type } from '../theme';
 import { Toggle } from '../portal-ui';
@@ -77,7 +77,7 @@ export function Settings() {
           </Card>
         </>
       </Pair>
-      <Button kind="quiet" title="Sign out" busy={leaving} onPress={async () => { setLeaving(true); await turnOffAlerts().catch(() => {}); await api.signOut(); await forgetCustomer(); go('/'); }} />
+      <Button kind="quiet" title="Sign out" busy={leaving} onPress={async () => { setLeaving(true); await leaveAlerts(); await api.signOut(); await forgetCustomer(); go('/'); }} />
       <Row title="Delete my account" onPress={() => go('/account/delete')} />
     </Screen>
   );

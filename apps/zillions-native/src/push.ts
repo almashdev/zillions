@@ -1,7 +1,10 @@
 import * as Notifications from 'expo-notifications';
 import * as Device from 'expo-device';
-import { getInitialNotification, getMessaging, getToken, onMessage, onNotificationOpenedApp, onTokenRefresh, registerDeviceForRemoteMessages } from '@react-native-firebase/messaging';
-import { api, platform } from './session';
+import AsyncStorage from '@react-native-async-storage/async-storage';
+import { deleteToken, getInitialNotification, getMessaging, getToken, onMessage, onNotificationOpenedApp, onTokenRefresh, registerDeviceForRemoteMessages } from '@react-native-firebase/messaging';
+import { api, getToken as customerToken, platform } from './session';
+import { getStaffToken, staffApi } from './staff-session';
+import { alertsFor, type AlertsKept } from './alerts-for';
 import { net } from './net-session';
 import { brand } from './theme';
 
@@ -12,6 +15,9 @@ Notifications.setNotificationHandler({ handleNotification: async () => ({ should
 
 const CHANNEL = 'alerts';   // the Android channel the server names (kit push/fcm.ts); without it a phone shows alerts quietly under "Miscellaneous"
 const makeChannel = () => (platform === 'android' ? Notifications.setNotificationChannelAsync(CHANNEL, { name: 'Zillions updates', importance: Notifications.AndroidImportance.HIGH, lightColor: brand.red }).catch(() => null) : Promise.resolve(null));
+const KEPT = 'zillions.alerts.for';
+const kept = async () => (await AsyncStorage.getItem(KEPT).catch(() => null)) as AlertsKept;
+const keep = (k: AlertsKept) => (k ? AsyncStorage.setItem(KEPT, k) : AsyncStorage.removeItem(KEPT)).catch(() => {});
 const device = () => Device.modelName ?? 'Phone';
 
 async function fcmToken(): Promise<string> {
@@ -30,19 +36,35 @@ export async function turnOnAlerts(who: Who = api): Promise<{ ok: boolean; messa
   const t = await fcmToken().catch(() => null);
   if (!t) return { ok: false, message: 'This phone could not get an alert address. Check your connection and try again.' };
   const r = await who.pushRegister(t, platform, device());
+  if (r.ok) await keep(who === staffApi ? 'staff' : 'customer');
   return r.ok ? { ok: true, message: 'Alerts are on for this phone.' } : { ok: false, message: r.error };
 }
-/** Re-register on every start and whenever Firebase rotates the token, so alerts never stop silently. */
-export async function refreshAlerts(): Promise<() => void> {
-  if (!Device.isDevice) return () => {};
-  await makeChannel();
-  const p = await Notifications.getPermissionsAsync();
-  if (p.granted) await api.pushRegister(await fcmToken(), platform, device());
-  return onTokenRefresh(getMessaging(), (t: string) => { void api.pushRegister(t, platform, device()); });
+let turn: Promise<unknown> = Promise.resolve();
+/** Keep the alerts with the person they are for (alerts-for.ts): at every start, and when someone signs in or out, however the sign-in ended.
+ *  Registering again also keeps alerts from stopping silently when Firebase gives the phone a new address. */
+export function followAlerts(): Promise<unknown> {
+  turn = turn.catch(() => {}).then(async () => {
+    if (!Device.isDevice) return;
+    const next = alertsFor(await kept(), !!(await customerToken()), !!(await getStaffToken()));
+    if (next === null) return;
+    if (next === 'forget') { await keep('forget'); await deleteToken(getMessaging()); await keep(null); return; }
+    if (!(await Notifications.getPermissionsAsync()).granted) return;
+    await makeChannel();
+    const r = await (next === 'staff' ? staffApi : api).pushRegister(await fcmToken(), platform, device());
+    if (r.ok) await keep(next);
+  });
+  return turn.catch(() => {});
+}
+/** Firebase gave this phone a new address for alerts. */
+export const watchAlertAddress = (): (() => void) => (Device.isDevice ? onTokenRefresh(getMessaging(), () => { void followAlerts(); }) : () => {});
+/** Before a sign-out, while the token still works: the server forgets this phone. followAlerts finishes it when this could not. */
+export async function leaveAlerts(who: Who = api): Promise<void> {
+  if (Device.isDevice) await who.pushRemove(await fcmToken().catch(() => null)).catch(() => {});
 }
 export async function turnOffAlerts(who: Who = api): Promise<{ ok: boolean; message: string }> {
   const t = Device.isDevice ? await fcmToken().catch(() => null) : null;
   await who.pushRemove(t);
+  await keep('off');
   return net.get().online ? { ok: true, message: 'Alerts are off for this phone.' } : { ok: false, message: 'No connection. Check your signal and try again.' };
 }
 

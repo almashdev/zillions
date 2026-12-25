@@ -15,5 +15,13 @@ end $$;
 revoke all on function app.push_new_owner() from public, anon, authenticated, service_role;
 create trigger push_new_owner after update of customer_id, staff_id on zil.push_device for each row
   when (old.customer_id is distinct from new.customer_id or old.staff_id is distinct from new.staff_id) execute function app.push_new_owner();
+-- a staff person whose access is paused or ended gets no more alerts on a phone; it registers again when they are back
+create function app.push_staff_off() returns trigger language plpgsql security definer set search_path = pg_catalog, pg_temp as $$
+begin
+  delete from zil.push_device where staff_id = new.id;
+  return new;
+end $$;
+revoke all on function app.push_staff_off() from public, anon, authenticated, service_role;
+create trigger push_staff_off after update of active, suspended_at on app.staff for each row when ((old.active and not new.active) or (old.suspended_at is null and new.suspended_at is not null)) execute function app.push_staff_off();
 select pg_temp.patch_fn('app.push_result(jsonb)'::regprocedure, 'delete from zil.push_outbox where created_at <', 'delete from zil.push_outbox where send_after <');
 update app.schema_marker set version = 122, applied_at = now();

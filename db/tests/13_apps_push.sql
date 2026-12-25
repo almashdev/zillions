@@ -66,7 +66,9 @@ select app.push_register(jsonb_build_object('customer_id', :'seller', 'platform'
 select test.eq('turning alerts off removes the phone', (app.push_unregister(jsonb_build_object('customer_id', :'seller', 'token', 'tok-seller-ios-aaaaaaaaaaaa')) ->> 'n')::integer, 1);
 select test.ok('the server role cannot read phone tokens directly', not has_table_privilege('service_role', 'zil.push_device', 'select'));
 
-delete from zil.push_device where staff_id = :'sales';
+update app.staff set active = false where id = :'sales';
+select test.eq('staff access that ends takes the phone off their alerts at once', (select count(*) from zil.push_device where staff_id = :'sales'), 0::bigint);
+update app.staff set active = true where id = :'sales';
 delete from zil.customer_notice where customer_id in (:'seller', :'other');
 delete from zil.text_outbox where to_phone = '+15550100911';
 delete from zil.email_jobs where dedupe_key like 'push-%';
