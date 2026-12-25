@@ -120,7 +120,7 @@ const HANDLERS: Record<string, Handler> = {
     const b = (await body(req)) as { token?: unknown };
     return ok(await call('push_unregister', { customer_id: me!.id, token: typeof b?.token === 'string' ? b.token.slice(0, 4096) : '' }));
   },
-  'POST /glance': async ({ req, me }) => glanceOpen({ customer_id: me!.id }, await body(req)),
+  'POST /glance': async ({ req, me, token }) => glanceOpen({ customer_id: me!.id, session: sha256(token!) }, await body(req)),
   'POST /glance/card': async ({ req, me }) => glanceCard(me!.id, await body(req)),
   'POST /glance/forget': async ({ req }) => glanceForget(await body(req)),
   ...COMMERCE_HANDLERS,

@@ -93,3 +93,10 @@ select test.eq('the same event is one alert', (select count(*) from app.alert wh
 select test.ok('every page a staff alert opens is filled in', not exists (select 1 from app.alert where url ~ '[{}]' or url ~ '//'));
 select app.email_enqueue('shop_job_cancelled', 'pushseller@example.test', '{"shop_name": "Pia", "job_number": "J-7001"}', 'transactional', 'push-cancel-1');
 select test.ok('a cancelled job stops the print shop at once', exists (select 1 from zil.customer_notice where customer_id = :'seller' and template = 'shop_job_cancelled' and urgent and title = 'Job J-7001 was cancelled'));
+
+-- 0124: a fault in the alert never takes back the email
+create function pg_temp.boom() returns trigger language plpgsql as $$ begin raise exception 'no alert today'; end $$;
+create trigger boom before insert on app.alert for each row execute function pg_temp.boom();
+select test.ok('the email goes also when the alert cannot be made', app.email_staff('staff_payment_failed', '{"order_number": "Z-1", "reason": "$45.00 arrived"}', 'boom:1') is not null);
+drop trigger boom on app.alert;
+select test.eq('no alert carries the free words of an event', (select count(*) from zil.staff_alert_kind where body ~ '\{(reason|problem)\}'), 0::bigint);

@@ -31,6 +31,7 @@ create table app.glance_phone (
   opened_at      timestamptz not null default now(),
   created_at     timestamptz not null default now()
 );
+alter table app.glance_phone add column session text;   -- the sign-in it was opened with (its hash): when that ends, so does the phone's card
 create index glance_phone_who on app.glance_phone (who);
 create index glance_phone_due on app.glance_phone (checked_at nulls first) where platform = 'ios';
 create table app.glance_card (
@@ -129,7 +130,9 @@ create function app.glance_due(p_limit integer default 100) returns jsonb
 language plpgsql security definer set search_path = app, pg_temp as $$
 declare v jsonb;
 begin
-  delete from app.glance_phone where opened_at < now() - interval '90 days';
+  -- signed out (here, elsewhere or without a connection) or run out: the phone gets no card, also when the app was not opened since
+  delete from app.glance_phone g where opened_at < now() - interval '90 days'
+    or (session is not null and not exists (select 1 from zil.customer_sessions s where s.token_hash = g.session and s.ended_at is null and s.expires_at > now()));
   delete from app.glance_send where at < now() - interval '14 days';
   perform app.glance_over(token, 'eight_hours') from app.glance_phone where activity_at < now() - interval '8 hours';
   with due as (
@@ -182,6 +185,7 @@ begin
   if v_who is null then raise exception 'Sign in to continue.' using errcode = 'P0001'; end if;
   if nullif(p ->> 'token', '') is not null then
     a := app.glance_phone_put(p || jsonb_build_object('who', v_who, 'draws', coalesce((p ->> 'draws')::boolean, true) and v_who like 'customer:%'));
+    update app.glance_phone set session = nullif(p ->> 'session', '') where token = btrim(p ->> 'token');
     delete from app.glance_phone where token in (select token from app.glance_phone where who = v_who order by opened_at desc, token offset 10);
   end if;
   return a || jsonb_build_object('facts', app.glance_facts(v_who));
@@ -206,7 +210,9 @@ begin
     return jsonb_build_object('kind', 'shop',
       'late', (select count(*) from zil.fulfilment_jobs where shop_id = v_shop and ship_due < v_today and status not in ('shipped', 'delivered', 'cancelled')),
       'jobs', (select coalesce(jsonb_agg(jsonb_build_object('id', j.id, 'number', j.number, 'status', j.status, 'due', j.ship_due) order by j.ship_due nulls last, j.created_at), '[]'::jsonb)
-        from (select * from zil.fulfilment_jobs where shop_id = v_shop and status not in ('unrouted', 'shipped', 'delivered', 'cancelled') order by ship_due nulls last, created_at limit 6) j));
+        from (select * from zil.fulfilment_jobs where shop_id = v_shop and status not in ('unrouted', 'shipped', 'delivered', 'cancelled')
+          -- today's jobs are always among the six: a card is made from them
+          order by (ship_due is not distinct from v_today) desc, ship_due nulls last, created_at limit 6) j));
   end if;
   return jsonb_build_object('kind', 'customer',
     'orders', (select coalesce(jsonb_agg(to_jsonb(x) - 'rank' order by x.rank, x.due nulls last), '[]'::jsonb) from (

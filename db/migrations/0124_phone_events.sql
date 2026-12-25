@@ -35,7 +35,7 @@ revoke all on zil.staff_alert_kind from public, anon, authenticated;
 insert into zil.staff_alert_kind (template, code, roles, tier, grp, title, body, url) values
   ('staff_quote_request_new', 'lead_new', '{admin,sales}', 'normal', 'leads', 'A new lead came in', 'Open it and answer first.', '/staff/leads/{lead_id}'),
   ('staff_order_paid', 'order_paid', '{admin,sales,production}', 'normal', 'orders', 'Order {order_number} is paid', 'Open it to get the proof and the print going.', '/staff/orders/{order_id}'),
-  ('staff_payment_failed', 'payment_failed', '{admin,support,finance}', 'normal', 'orders', 'A payment on order {order_number} needs a look', '{reason}', '/staff/orders/{order_id}'),
+  ('staff_payment_failed', 'payment_failed', '{admin,support,finance}', 'normal', 'orders', 'A payment on order {order_number} needs a look', 'Open it to see what happened.', '/staff/orders/{order_id}'),
   ('staff_dispute_due', 'dispute_due', '{admin,finance}', 'urgent', 'money', 'A card dispute needs an answer', 'The last day is {due}.', '/staff/disputes'),
   ('staff_fee_evidence_needed', 'fee_evidence', '{admin,support}', 'normal', 'money', 'A charge to a print shop needs photos', 'Add the photos, or take the charge back.', '/staff/evidence'),
   ('staff_commissions_due', 'commissions_due', '{admin,finance}', 'normal', 'money', 'Partner commissions are ready to pay', 'They are approved and wait for a payment.', '/staff/partners'),
@@ -44,7 +44,7 @@ insert into zil.staff_alert_kind (template, code, roles, tier, grp, title, body,
   ('staff_investment_signed', 'investment_signed', '{admin,finance}', 'normal', 'money', 'An investment agreement was signed', 'Record the money when it arrives.', '/staff/investors'),
   ('staff_investor_returns_due', 'investor_returns_due', '{admin,finance}', 'normal', 'money', 'Investor returns are due', 'They are due in the next 3 days.', '/staff/investors'),
   ('staff_restore_requested', 'restore_requested', '{admin}', 'normal', 'system', 'A staff member asks for access back', 'Answer it on Staff access.', '/admin/staff-access'),
-  ('staff_site_alert', 'site_alert', '{admin}', 'urgent', 'site', 'The site found a problem', '{problem}', '/admin/ops');
+  ('staff_site_alert', 'site_alert', '{admin}', 'urgent', 'site', 'The site found a problem', 'Open Site health to see what it is.', '/admin/ops');
 
 create or replace function app.email_staff(p_template text, p_vars jsonb, p_dedupe text default null) returns uuid
 language plpgsql security definer set search_path = pg_catalog, pg_temp as $$
@@ -54,10 +54,14 @@ begin
   if v is null then return null; end if;
   select * into k from zil.staff_alert_kind where template = p_template;
   if k.template is null then return v; end if;
+  -- the alert is an extra: a fault in it never takes back the email or the payment, order or report that sent it
+  begin
   if not x ? 'order_id' then x := x || jsonb_strip_nulls(jsonb_build_object('order_id', (select id from zil.orders where number = x ->> 'order_number'))); end if;
   insert into app.alert (staff_id, code, tier, title, body, url, grp)
     select s.id, k.code, k.tier, app.fill(k.title, x), left(app.fill(k.body, x), 300), rtrim(app.fill(k.url, x), '/'), k.grp from app.staff s where s.active and s.suspended_at is null and (s.role = any (k.roles) or (s.owner and 'admin' = any (k.roles)));
   perform app.live_bump(array['alerts']);
+  exception when others then raise warning 'staff alert %: %', p_template, sqlstate;
+  end;
   return v;
 end $$;
 select pg_temp.patch_fn('app.push_on_alert()'::regprocedure, '  return new;', $new$  if new.tier <> 'urgent' then

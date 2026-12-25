@@ -7,7 +7,7 @@ import { fail, ok } from './mobile/respond';
 
 // The widget and the Lock Screen and Dynamic Island card (almash REQ-120). The app posts the phone it runs on and gets the person's view back;
 // it tells when a card runs, was swiped away or is over; and a phone nobody is signed in on is forgotten. Whose phone it is comes from the sign-in.
-export async function glanceOpen(who: { customer_id: string } | { staff_id: string }, body: unknown): Promise<Response> {
+export async function glanceOpen(who: { customer_id: string; session: string } | { staff_id: string }, body: unknown): Promise<Response> {
   const a = await call<{ showing: string | null; seen: string[]; facts: GlanceFacts }>('glance_open', { ...readPhone(body), ...who });
   const { view, refused } = glanceView(a.facts);
   // what was refused and why, never the words themselves

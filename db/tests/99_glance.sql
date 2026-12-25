@@ -33,6 +33,17 @@ select pg_temp.due();
 update zil.fulfilment_jobs set status = 'printed' where id = test.id('gl:j');
 select test.eq('a job that moves is looked at on the next minute', pg_temp.due(), 1);
 
+insert into zil.fulfilment_jobs (number, order_id, order_item_id, shop_id, quantity, status, reprint_of, ship_due)
+  select 'J-998' || i, test.id('gl:1'), test.id('gl:i'), test.id('gl:shop'), 4, 'printed', test.id('gl:j'), pg_temp.today() - case when i = 7 then 0 else i end from generate_series(1, 7) i;
+select test.ok('a job for today is in the list however many are late', app.glance_facts('customer:' || test.id('gl:s')) -> 'jobs' @> '[{"number": "J-9987"}]');
+
+insert into zil.customer_sessions (token_hash, customer_id, expires_at) values (md5('gl-a') || md5('gl-b'), test.id('gl:s'), now() + interval '1 day');
+select app.glance_open(jsonb_build_object('customer_id', test.id('gl:s'), 'session', md5('gl-a') || md5('gl-b'), 'token', repeat('w', 40), 'platform', 'ios', 'app', '1.1.0', 'start', repeat('ab', 32)));
+select test.eq('a signed-in phone is looked at', (select count(*) from jsonb_array_elements(app.glance_due(10)) x where x ->> 'token' = repeat('w', 40)), 1::bigint);
+select app.session_end(md5('gl-a') || md5('gl-b'));
+select app.glance_due(10);
+select test.eq('its sign-in ended elsewhere: the phone is forgotten', (select count(*) from app.glance_phone where token = repeat('w', 40)), 0::bigint);
+
 create temp table t as select app.glance_open(jsonb_build_object('staff_id', :'gil', 'token', repeat('s', 40), 'platform', 'ios', 'app', '1.1.0', 'start', repeat('ab', 32))) v;
 select test.ok('staff see the queues of their own function', (select v -> 'facts' ->> 'kind' = 'staff' and (v -> 'facts' -> 'queues')::text !~ 'Leads|Refunds|Payouts' from t));
 select test.ok('and a staff phone is never given a card', (select start_token is null from app.glance_phone where token = repeat('s', 40)));

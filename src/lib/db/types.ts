@@ -505,6 +505,7 @@ export interface AppGlancePhoneRow {
   checked_at: string | null;
   opened_at: string;
   created_at: string;
+  session: string | null;
 }
 
 /** app.glance_send */
