@@ -182,7 +182,7 @@ export const reviews: Builder = async ({ staff, path, query }) => {
 };
 
 // ---- disputes (src/app/staff/disputes/page.tsx; the kit is a PDF download)
-const DISPUTE: Record<string, string> = { needs_response: 'Answer needed', warning_needs_response: 'Answer needed', under_review: 'With the card provider', warning_under_review: 'With the card provider', won: 'Won', lost: 'Lost', warning_closed: 'Closed' };
+const DISPUTE: Record<string, string> = { needs_response: 'Answer needed', warning_needs_response: 'Answer needed', challenged: 'With the card provider', under_review: 'With the card provider', warning_under_review: 'With the card provider', won: 'Won', lost: 'Lost', warning_closed: 'Closed' };
 export const disputes: Builder = async ({ staff, path }) => {
   const v = await read<{ rows: Array<{ id: string; status: string; amount_cents: number; reason: string | null; evidence_due_at: string | null; updated_at: string; order_number: string | null; order_id: string | null }> }>(staff, 'staff_read', 'disputes');
   if (!v) return closed(path, 'Card disputes');

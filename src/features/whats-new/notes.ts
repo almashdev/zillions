@@ -2,6 +2,11 @@ import type { ReleaseNote } from '@almash/kit/whatsnew';
 
 // What staff see once after a release (newest by date). Add a note when a release changes what staff do; the release name is unique.
 export const STAFF_NOTES: ReleaseNote[] = [
+  { release: 'p2026-12-25d', date: '2026-12-25', summary: 'Four guides on the blog, and a discount game that waits to be asked.',
+    items: [
+      'The blog has four guides to send to customers: get artwork ready, how many shirts and which sizes, plan for an event date, and screen printing or DTF.',
+      'The discount game on the site starts as one small line. It opens when the visitor presses Play. The prizes and codes work as before.'
+    ] },
   { release: 'p2026-12-25c', date: '2026-12-25', summary: 'Designs made in the phone app now come with a print file.',
     items: [
       'A design with words or clip art made in the phone app has its own print picture on the order, as designs from the site have.',

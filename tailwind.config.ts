@@ -1,4 +1,5 @@
 import type { Config } from "tailwindcss";
+import plugin from "tailwindcss/plugin";
 
 // Brand tokens for the public site and every portal: one palette, one type scale.
 const config: Config = {
@@ -18,6 +19,7 @@ const config: Config = {
       },
     },
   },
-  plugins: [],
+  // tight: a small phone, or any phone held sideways; short: sideways only
+  plugins: [plugin(({ addVariant }) => { addVariant("tight", "@media (max-height: 600px)"); addVariant("short", "@media (max-height: 500px) and (orientation: landscape)"); })],
 };
 export default config;

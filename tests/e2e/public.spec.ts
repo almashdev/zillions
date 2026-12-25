@@ -27,6 +27,7 @@ test('a missing page answers 404 with a way back', async ({ page }) => {
   expect(res?.status()).toBe(404);
   await expect(page.locator('h1')).toHaveCount(1);
   await expect(page.locator('a[href="/"]').first()).toBeVisible();
+  await expect(page.locator('header')).toHaveCount(1); await expect(page.locator('footer')).toHaveCount(1); await expect(page.locator('main')).toHaveCount(1);
 });
 
 test('private pages are closed to search engines and to visitors', async ({ request }) => {
@@ -84,4 +85,13 @@ test('email addresses are marked so that Cloudflare leaves the page as React sen
     expect(html, `${path} shows an address`).toMatch(/mailto:[^"]+@/);
     expect(kept, `${path} has an address outside the marks`).not.toMatch(/[\w.+-]+@[\w-]+\.\w/);
   }
+});
+
+test('the blog lists its guides and one opens', async ({ page }) => {
+  await page.goto('/blog');
+  const guides = page.locator('main h2 a[href^="/blog/"]');
+  expect(await guides.count()).toBeGreaterThanOrEqual(4);
+  await guides.first().click();
+  await expect(page).toHaveURL(/\/blog\/.+/);
+  await checkPage(page, 'blog guide');
 });
