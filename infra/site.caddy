@@ -1,5 +1,6 @@
 # Zillions behind Caddy on the Almash server. Cloudflare is DNS and proxy only.
-# /internal/ is for the hub on the private network: it is never served to the public side.
+# /internal/ is for the hub on the private network: it is never served to the public side (almash_common, the server's shared
+# Caddyfile, which also compresses, drops forged visitor headers and serves the Live map's tiles).
 (zil_client_ip) {
 	# Security checklist 11: the app believes CF-Connecting-IP and X-Real-IP only. A request that did not come from a
 	# Cloudflare address cannot carry CF-Connecting-IP, and X-Real-IP is always the connection's own address.
@@ -9,10 +10,8 @@
 	request_header X-Real-IP {remote_host}
 }
 zillions.ink, www.zillions.ink, *.zillions.ink {
-	encode zstd gzip
+	import almash_common
 	import zil_client_ip
-	@internal path /internal/*
-	respond @internal 404
 	@www host www.zillions.ink
 	redir @www https://zillions.ink{uri} 301
 	reverse_proxy zillions-web:3000 {

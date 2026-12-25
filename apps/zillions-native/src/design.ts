@@ -14,16 +14,16 @@ const ALL_SIZES: Array<{ value: PrintSize; label: string; desc: string; maxW: nu
   { value: 'small', label: 'Small', desc: 'up to 4"x4"', maxW: 4, maxH: 4 }, { value: 'medium', label: 'Medium', desc: 'up to 9"x9"', maxW: 9, maxH: 9 },
   { value: 'large', label: 'Large', desc: 'up to 14"x16"', maxW: 14, maxH: 16 }, { value: 'custom', label: 'Custom', desc: 'contact us', maxW: 0, maxH: 0 }
 ];
-/** The print sizes a print area allows (the site's PrintSizeSelector). */
+/** The print sizes a print area allows (the site's src/lib/editor/print-size.ts). */
 export function printSizesFor(area?: Pick<PrintArea, 'max_width_inches' | 'max_height_inches'>) {
   if (!area) return ALL_SIZES;
-  return ALL_SIZES.filter((s) => s.value === 'custom' || (s.maxW <= area.max_width_inches && s.maxH <= area.max_height_inches));
+  return ALL_SIZES.filter((s) => s.value === 'custom' || s.value === 'small' || (s.maxW <= area.max_width_inches && s.maxH <= area.max_height_inches));
 }
 /** The size in force: the chosen one, or the largest allowed one when the area does not take it. */
 export function effectiveSize(value: PrintSize, area?: Pick<PrintArea, 'max_width_inches' | 'max_height_inches'>): PrintSize {
   const sizes = printSizesFor(area);
   if (sizes.some((s) => s.value === value)) return value;
-  return [...sizes].reverse().find((s) => s.value !== 'custom')?.value ?? 'custom';
+  return [...sizes].reverse().find((s) => s.value !== 'custom')!.value;
 }
 /** 24 pieces in the second size, as the editor starts. */
 export function initialBreakdown(variant?: Pick<Variant, 'sizes'>, quantity?: number): Record<string, number> {

@@ -47,9 +47,10 @@ export function GarmentPicture({ type, colour, side = "front", artwork, label, c
 /** The same picture as a file (/garment), for a page with many: the browser loads each drawing once, when it comes near the
  *  screen, and the page itself stays small. More to draw goes on top, in canvas units. */
 export function GarmentFile({ type, colour, side = "front", label, className = "", eager = false, place, children }: Omit<Props, "artwork"> & { eager?: boolean }) {
+  const ink = /^#[0-9a-f]{6}$/i.test(colour) ? colour.slice(1).toLowerCase() : "f2f2f2";   // an imported product can come without its colour
   return (
     <span className={`relative block aspect-square w-full ${className}`} data-garment={type} data-side={side} data-colour={colour} data-place={place} {...(label ? { role: "img", "aria-label": label } : { "aria-hidden": true })}>
-      <img src={`/garment/${type}.${side}.${colour.slice(1).toLowerCase()}.svg`} alt="" width={CANVAS} height={CANVAS} loading={eager ? "eager" : "lazy"} fetchPriority={eager ? "high" : undefined} decoding="async" className="absolute inset-0 h-full w-full" />
+      <img src={`/garment/${type}.${side}.${ink}.svg`} alt="" width={CANVAS} height={CANVAS} loading={eager ? "eager" : "lazy"} fetchPriority={eager ? "high" : undefined} decoding="async" className="absolute inset-0 h-full w-full" />
       {children ? <svg viewBox={`0 0 ${CANVAS} ${CANVAS}`} className="absolute inset-0 h-full w-full" focusable="false">{children}</svg> : null}
     </span>
   );

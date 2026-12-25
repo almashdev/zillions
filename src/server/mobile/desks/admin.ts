@@ -8,6 +8,7 @@ import { deck } from '@/content/deck';
 import updates from '@/content/deck-updates.json';
 import { firstOfNextMonth } from '@/features/investors/returns';
 import { staffNav } from '@/features/staff/nav';
+import { paidAsk, stuck, type StuckPayout } from '@/features/staff/stuck-payout';
 import { learn } from '@/features/learn/server';
 import type { DBlock, DField } from '@/features/mobile/desk';
 import { call } from '../../db';
@@ -177,9 +178,10 @@ export const ops: Builder = async ({ staff, path }) => {
 // ---- payouts to banks (Airwallex)
 interface Approvals {
   banks: Array<{ id: string; holder: string; institution_no: string; transit_no: string; last4: string; shop: string | null }>;
-  waiting: Array<{ id: string; shop: string | null; reference: string; amount_cents: number; eligible_at: string; bank_verified: boolean }>;
-  failed: Array<{ id: string; reference: string; amount_cents: number; error: string | null }>; on: boolean;
+  waiting: Array<{ id: string; shop: string | null; reference: string; amount_cents: number; eligible_at: string; bank_verified: boolean; hand: boolean }>;
+  failed: StuckPayout[]; on: boolean;
 }
+const paidAct = (p: { id: string; amount_cents: number; reference: string }) => act('payout_desk_do', 'Paid by e-Transfer', { fields: { what: 'paid', id: p.id }, money: true, quiet: true, confirm: paidAsk(p), done: 'Saved as paid by hand.' });
 export const adminPayouts: Builder = async ({ staff, path }) => {
   const d = await read<Approvals>(staff, 'admin_read', 'payout_approvals');
   if (!d) return denied(path, 'Payouts to banks', 'This page is for Admin.');
@@ -189,8 +191,12 @@ export const adminPayouts: Builder = async ({ staff, path }) => {
     { t: 'card', title: `Bank accounts to verify (${d.banks.length})`, blocks: [{ t: 'list', empty: 'None waiting.', rows: d.banks.map((b) => row(b.id, b.shop ?? 'Shop', { detail: `${b.holder}, institution ${b.institution_no}, transit ${b.transit_no}, account ending ${b.last4}`,
       acts: [act('payout_desk_do', 'Verified with the shop', { fields: { what: 'verify', id: b.id }, money: true, done: 'Verified.' })] })) }] },
     { t: 'card', title: `Payouts to approve (${d.waiting.length})`, blocks: [{ t: 'list', empty: 'None waiting.', rows: d.waiting.map((w) => row(w.id, w.shop ?? 'Payee', { detail: `${cad(w.amount_cents)} for ${w.reference}, due ${when(w.eligible_at)}${w.bank_verified ? '' : '. No verified bank account: paid by hand'}`,
-      acts: w.bank_verified ? [act('payout_desk_do', 'Approve', { fields: { what: 'approve', id: w.id }, money: true, done: 'Approved. It is sent on the next run.' })] : undefined })) }] },
-    ...(d.failed.length ? [{ t: 'card' as const, title: 'Failed payouts', blocks: d.failed.map((f) => text(`${cad(f.amount_cents)} for ${f.reference}: ${f.error ?? 'failed'}`)) }] : [])
+      acts: [...(w.bank_verified ? [act('payout_desk_do', 'Approve', { fields: { what: 'approve', id: w.id }, money: true, done: 'Approved. It is sent on the next run.' })] : []), ...(w.hand ? [paidAct(w)] : [])] })) }] },
+    ...(d.failed.length ? [{ t: 'card' as const, title: 'Payouts that did not go', blocks: [text('Release sends it back to be approved again. Cancel ends it: the money stays with Zillions.'),
+      { t: 'list' as const, empty: '', rows: d.failed.map((f) => { const k = stuck(f); return row(f.id, f.shop ?? 'Payee', { detail: join(`${cad(f.amount_cents)} for ${f.reference}`, k.why, k.ids), acts: [
+        ...(f.hand ? [paidAct(f)] : []),
+        ...(k.release ? [act('payout_desk_do', 'Release', { fields: { what: 'release', id: f.id }, money: true, confirm: k.release.ask, inputs: k.release.tick ? [input('checked', k.release.tick, { kind: 'check', required: true })] : undefined, done: 'Released. Approve it to send it again.' })] : []),
+        act('payout_desk_do', 'Cancel the payout', { fields: { what: 'cancel', id: f.id }, money: true, quiet: true, confirm: k.cancel.ask, inputs: [...(k.cancel.tick ? [input('checked', k.cancel.tick, { kind: 'check' as const, required: true })] : []), input('reason', 'Why', { required: true, max: 300 })], done: 'Cancelled. It will not be paid.' })] }); }) }] }] : [])
   ] };
 };
 

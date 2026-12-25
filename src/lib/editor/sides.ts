@@ -24,10 +24,12 @@ export interface LineFile { which: string; label: string; key: string }
 /** Every file of an order line: the artwork and the mock-up of each printed side. A line from before sides were kept, or artwork added
  *  later, has its one file under `design` or `render`. */
 export function lineFiles(specs: Record<string, unknown> | null | undefined, design?: string | null, render?: string | null): LineFile[] {
-  const sides = sideFiles(specs).flatMap((s): LineFile[] => {
+  // the customer swapped the file on the order page: the files of the sides are the ones before it
+  const has = sideFiles(specs), swapped = !!design && has.length > 0 && !has.some((s) => s.files.includes(design));
+  const sides = has.flatMap((s): LineFile[] => {
     const on = s.location.replaceAll("_", " ");
-    return [...s.files.map((key, n) => ({ which: `${s.location}-${n + 1}`, label: `Artwork, ${on}${s.files.length > 1 ? ` ${n + 1}` : ""}`, key })), ...(s.render ? [{ which: `${s.location}-render`, label: `Mock-up, ${on}`, key: s.render }] : [])];
+    return [...s.files.map((key, n) => ({ which: `${s.location}-${n + 1}`, label: `${swapped ? "Replaced artwork, do not print" : "Artwork"}, ${on}${s.files.length > 1 ? ` ${n + 1}` : ""}`, key })), ...(s.render ? [{ which: `${s.location}-render`, label: `${swapped ? "Mock-up before the new artwork" : "Mock-up"}, ${on}`, key: s.render }] : [])];
   });
   const extra = (key: string | null | undefined, which: string, label: string): LineFile[] => (key && !sides.some((f) => f.key === key) ? [{ which, label, key }] : []);
-  return [...extra(design, "design", "Artwork file"), ...sides, ...extra(render, "render", "Mock-up")];
+  return [...extra(design, "design", swapped ? "New artwork, use this" : "Artwork file"), ...sides, ...extra(render, "render", "Mock-up")];
 }

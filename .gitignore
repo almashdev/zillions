@@ -54,3 +54,6 @@ next-env.d.ts
 /.data
 apps/zillions-native/node_modules
 .lighthouseci/
+
+# the Live map's files, copied from the kit by npm run build
+/public/live-map/

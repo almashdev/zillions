@@ -9,6 +9,7 @@ import {
   getShippingStatus,
   getExpectedDeliveryRange,
 } from "@/lib/pricing/engine";
+import { effectiveSize, STITCH_BY_SIZE } from "@/lib/editor/print-size";
 import { decorationConfig, DESIGN_START, startSize, withMarkup } from "@/lib/pricing/line";
 import { useTenant } from "@/features/providers/TenantProvider";
 import { inkOn, orderPlaces, placesWithArt } from "@/lib/editor/sides";
@@ -71,12 +72,9 @@ export function CanvasEditor({ product, printAreas, tenantPricing, start }: Canv
   const [threadColors, setThreadColors] = useState<number>(DESIGN_START.threadColors);
   const [printSize, setPrintSize] = useState<PrintSize>(startSize(printMethod));
 
-  // Auto-adjust stitch count when print size changes in embroidery mode
-  const STITCH_BY_SIZE: Partial<Record<PrintSize, number>> = {
-    small: 5000,
-    medium: 8000,
-    large: 12000,
-  };
+  // the shopper's own choices set the usual size and stitches; a change of side never does
+  const pickMethod = (m: PrintMethod) => { setPrintMethod(m); setPrintSize(startSize(m)); setStitchCount(DESIGN_START.stitchCount); };
+  const pickSize = (s: PrintSize) => { setPrintSize(s); setStitchCount((n) => STITCH_BY_SIZE[s] ?? n); };
   // Derived total quantity, drives pricing and bulk tier
   const pieces = Object.values(sizeBreakdown).reduce((sum, n) => sum + (n || 0), 0);
   // with no size chosen yet the panel shows the price of one piece, and the button says what is missing
@@ -94,12 +92,13 @@ export function CanvasEditor({ product, printAreas, tenantPricing, start }: Canv
   const notHere = areas.filter((a) => printed.includes(a.location) && !a.available_methods.includes(printMethod)).map((a) => a.label);
   // one print size a line: the widest printed side sets what is allowed
   const sizeArea = areas.filter((a) => selectedLocations.includes(a.location)).sort((a, b) => b.max_width_inches - a.max_width_inches)[0];
+  const sizeInForce = effectiveSize(printSize, sizeArea);
   const view = sideOf(product.product_type, activeSide), box = printBox(product.product_type, activeSide);
   const files = art.flatMap((a) => (a.place === activeSide && a.url ? [{ url: a.url, name: a.name ?? "Your file" }] : []));
   const logo = art.findLast((a) => a.kind === "image")?.picture ?? null;
 
   // The same function the server prices the cart with (src/lib/pricing/line.ts)
-  const config = decorationConfig(product, { color: selectedColor, sizes: sizeBreakdown, printMethod, locations: selectedLocations, printSize, speedTier,
+  const config = decorationConfig(product, { color: selectedColor, sizes: sizeBreakdown, printMethod, locations: selectedLocations, printSize: sizeInForce, speedTier,
     colorCount: printMethod === "screen_print" ? colorCount : undefined, stitchCount, threadColors }, quantity);
 
   // a print shop store sells at the Zillions price plus its markup; the server charges the same (src/lib/pricing/line.ts)
@@ -133,14 +132,6 @@ export function CanvasEditor({ product, printAreas, tenantPricing, start }: Canv
     });
   }, [selectedColor]); // eslint-disable-line react-hooks/exhaustive-deps
 
-  // Auto-update stitch count when print size changes in embroidery mode
-  useEffect(() => {
-    if (printMethod === "embroidery") {
-      const suggested = STITCH_BY_SIZE[printSize];
-      if (suggested !== undefined) setStitchCount(suggested);
-    }
-  }, [printSize, printMethod]); // eslint-disable-line react-hooks/exhaustive-deps
-
   const handleAddToCart = async () => {
     if (!hasArt) { pill.error("Please upload a design, add text, or add clipart first."); return; }
     if (pieces === 0) { pill.error("Please enter how many you need of at least one size."); return; }
@@ -165,7 +156,7 @@ export function CanvasEditor({ product, printAreas, tenantPricing, start }: Canv
           color_count: printMethod === "screen_print" ? colorCount : undefined,
           stitch_count: printMethod === "embroidery" ? stitchCount : undefined,
           thread_colors: printMethod === "embroidery" ? threadColors : undefined,
-          print_size: printSize,
+          print_size: sizeInForce,
         },
         garmentUnitPrice: priceBreakdown.garmentUnitPrice,
         decorationPricePerPiece: priceBreakdown.decorationPricePerPiece,
@@ -290,7 +281,7 @@ export function CanvasEditor({ product, printAreas, tenantPricing, start }: Canv
           <PrintMethodSelector
             availableMethods={product.available_methods}
             selected={printMethod}
-            onChange={setPrintMethod}
+            onChange={pickMethod}
           />
 
           {/* What is printed and priced follows the artwork */}
@@ -334,7 +325,7 @@ export function CanvasEditor({ product, printAreas, tenantPricing, start }: Canv
           )}
 
           {/* Print size */}
-          <PrintSizeSelector value={printSize} onChange={setPrintSize} printArea={sizeArea} />
+          <PrintSizeSelector value={printSize} onChange={pickSize} printArea={sizeArea} />
 
           {/* Qty nudge, jump to next tier */}
           {qtyNudge.nextTierQty && qtyNudge.savingsPerUnit > 0 && (

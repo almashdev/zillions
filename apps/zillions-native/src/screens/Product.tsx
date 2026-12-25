@@ -90,15 +90,13 @@ function Designer({ full, fontsReady, link }: { full: ProductFull; fontsReady: b
   const views = [...new Set(printed.map(viewOf))];
   const select = (l: string | null) => { setSel(l); const on = layers.find((x) => x.id === l); if (on) setSide(on.side); };
 
-  const spec = useMemo(() => lineOf({ productId: product.id, color: f.color, sizeBreakdown: f.sizes, printMethod: f.method, locations, colorCount: f.colorCount, stitchCount: f.stitchCount, threadColors: f.threadColors, printSize: f.printSize, speedTier: f.speed }), [product.id, f, locations.join()]);   // eslint-disable-line react-hooks/exhaustive-deps
+  const sizeArea = areas.filter((a) => locations.includes(a.location)).sort((a, b) => b.max_width_inches - a.max_width_inches)[0];   // one print size a line: the widest printed side sets what is allowed
+  const sizeFor = effectiveSize(f.printSize, sizeArea);
+  const spec = useMemo(() => lineOf({ productId: product.id, color: f.color, sizeBreakdown: f.sizes, printMethod: f.method, locations, colorCount: f.colorCount, stitchCount: f.stitchCount, threadColors: f.threadColors, printSize: sizeFor, speedTier: f.speed }), [product.id, f, sizeFor, locations.join()]);   // eslint-disable-line react-hooks/exhaustive-deps
   const key = JSON.stringify(spec);
   const { data: price, err: priceErr, busy: pricing } = useLoad<Priced>(() => new Promise<void>((res) => setTimeout(res, 250)).then(() => shop.price(spec)), [key]);
   const { data: upsell } = useLoad(() => (design ? shop.upsell(product.id) : Promise.resolve({ ok: true as const, data: { rows: [] as ProductCard[] } })), [design?.url, product.id]);
 
-  useEffect(() => { if (f.method === 'embroidery') { const s = STITCH_BY_SIZE[f.printSize]; if (s !== undefined) setF((x) => ({ ...x, stitchCount: s })); } }, [f.printSize, f.method]);
-  const sizeArea = areas.filter((a) => locations.includes(a.location)).sort((a, b) => b.max_width_inches - a.max_width_inches)[0];   // one print size a line: the widest printed side sets what is allowed
-  const sizeFor = effectiveSize(f.printSize, sizeArea);
-  useEffect(() => { if (sizeFor !== f.printSize) setF((x) => ({ ...x, printSize: sizeFor })); }, [sizeFor, f.printSize]);
 
   const ink = inkOn(variant?.hex);
   useEffect(() => setLayers((ls) => (ls.some((l) => l.auto && l.color !== ink) ? ls.map((l) => (l.auto ? { ...l, color: ink } : l)) : ls)), [ink]);   // black on white turns white on black
@@ -244,7 +242,7 @@ function Designer({ full, fontsReady, link }: { full: ProductFull; fontsReady: b
           </View>
         ) : null}
 
-        <Choices label="Print Method" options={product.methods.map((m) => ({ value: m as PrintMethod, label: METHOD_LABELS[m as PrintMethod].label, hint: METHOD_LABELS[m as PrintMethod].desc }))} value={f.method} onChange={(m) => set({ method: m })} />
+        <Choices label="Print Method" options={product.methods.map((m) => ({ value: m as PrintMethod, label: METHOD_LABELS[m as PrintMethod].label, hint: METHOD_LABELS[m as PrintMethod].desc }))} value={f.method} onChange={(m) => set({ method: m, printSize: m === 'embroidery' ? 'medium' : 'large', stitchCount: 8000 })} />
         {f.method === 'screen_print' ? (<><Choices label={`Ink Colors: ${f.colorCount}`} options={[1, 2, 3, 4, 5, 6].map((n) => ({ value: n, label: String(n) }))} value={f.colorCount} onChange={(n) => set({ colorCount: n })} /><P quiet>More colors = higher price. The setup fee is per color and location, and is in the price below.</P></>) : null}
         {f.method === 'embroidery' ? (
           <>
@@ -254,7 +252,7 @@ function Designer({ full, fontsReady, link }: { full: ProductFull; fontsReady: b
             <P quiet>Number of thread colors in your design</P>
           </>
         ) : null}
-        <Choices label="Print Size" options={printSizesFor(sizeArea).map((s) => ({ value: s.value, label: s.label, hint: s.desc }))} value={sizeFor} onChange={(s) => set({ printSize: s })} />
+        <Choices label="Print Size" options={printSizesFor(sizeArea).map((s) => ({ value: s.value, label: s.label, hint: s.desc }))} value={sizeFor} onChange={(s) => set({ printSize: s, stitchCount: STITCH_BY_SIZE[s] ?? f.stitchCount })} />
 
         {price?.nudge ? <Card><P>Add {price.nudge.more} more to reach {price.nudge.next_qty} units and save {cad(price.nudge.saves_per_piece_cents)}/pc.{price.nudge.less_in_total_cents ? ` ${price.nudge.next_qty} cost ${cad(price.nudge.less_in_total_cents)} less in total than ${price.quantity}.` : ''}</P></Card> : null}
 

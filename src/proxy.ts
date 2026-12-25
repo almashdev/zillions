@@ -57,4 +57,4 @@ export function proxy(req: NextRequest) {
   return res;
 }
 
-export const config = { matcher: ['/((?!_next/static|_next/image|favicon.ico|.*\\.(?:png|jpg|jpeg|svg|webp|ico|woff2?)$).*)'] };
+export const config = { matcher: ['/((?!_next/static|_next/image|favicon.ico|live-map/|.*\\.(?:png|jpg|jpeg|svg|webp|ico|woff2?)$).*)'] };
