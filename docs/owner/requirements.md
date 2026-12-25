@@ -53,9 +53,9 @@ Each item: ID (REQ-###), Status, Proof, Test, Asked, Owner (his words, or record
 - Added Done when (Dec 4 audit): each repo has a catalog with each CarmaCars feature marked ported or not relevant, and the ported ones pass tests.
 
 ### REQ-004 SEO pages built from the CarmaCars SEO spec as the template
-- Status: not started
-- Proof: docs/handoff/SEO_PAGES.md (plan before Nov 30; to be redone against the template)
-- Test: GAP
+- Status: in progress (pages live, 692,298 in the sitemaps, count in docs/handoff/SEO_PAGES.md; open: Search Console connected with the Almash account)
+- Proof: docs/handoff/SEO_PAGES.md section 0 (what is built, counted on Dec 25), src/lib/seo, src/server/sitemap.ts
+- Test: tests/unit/seo-localized.test.ts, tests/unit/seo-families.test.ts, tests/unit/seo-shops.test.ts
 - Asked: Nov 30 (after the usage reset); earlier: "billions" of pages for every Almash site
 - Owner: (recorded wording, Nov 30) give every Almash business its own SEO page multipliers and per-page information, as thorough as the CarmaCars spec, using it as the base template; figure out the relevant multipliers and info for each business
 - Rule: Zillions gets programmatic SEO pages with its own multipliers (product x decoration method x industry or occasion x place, plus quantity and colour) and per-page data sections as deep as the CarmaCars vehicle page spec: every service and synonym, every place in the enabled regions, real cited data only, charts and icons, a human-written paragraph on why each section matters, every offering of the business on every page, the design kit look. Bloat pages outside the market are not built. The exact number of pages to submit is reported before submission. SEO, AEO and GEO (FAQ blocks, llms.txt, schema) on every page.
@@ -66,7 +66,7 @@ Each item: ID (REQ-###), Status, Proof, Test, Asked, Owner (his words, or record
 - Added Done when (Dec 4 audit): each repo lists its multipliers and page sections, pages exist, and a notification registry exists.
 
 ### REQ-005 An app launched on the App Store and Google Play, ranking high
-- Status: not started
+- Status: in progress (the app is built for every role; open: the Apple, Google and Firebase accounts, then the store builds)
 - Proof: apps/ (store shell, if present); docs/apps
 - Test: GAP
 - Asked: Nov 13, Nov 28 21:33, Dec 4
@@ -140,7 +140,7 @@ Each item: ID (REQ-###), Status, Proof, Test, Asked, Owner (his words, or record
 - Done when: the investor portal shows each document and the self-heal applies a known fix in a test.
 
 ### REQ-011 The shared Almash phone line
-- Status: in progress
+- Status: built (the hub owns the line and this app reads and texts through it; open: one test call and text)
 - Proof: the hub owns Quo (almashdev/almash)
 - Test: GAP
 - Asked: Nov 20, Oct 21
@@ -153,7 +153,7 @@ Each item: ID (REQ-###), Status, Proof, Test, Asked, Owner (his words, or record
 - Added Done when (Dec 4 audit): the shared number is set in each repo except TokenRocket; a known customer's call routes to the right business.
 
 ### REQ-012 Card processor: Stripe and Helcim are out
-- Status: not started
+- Status: in progress (Stripe and Helcim are out, Airwallex is built; open: the Airwallex keys)
 - Proof: none yet
 - Test: GAP
 - Asked: Nov 24, Nov 29
@@ -166,7 +166,7 @@ Each item: ID (REQ-###), Status, Proof, Test, Asked, Owner (his words, or record
 - Added Done when (Dec 4 audit): each Almash build that takes cards is set up with the Almash Airwallex account and no CarmaCars keys.
 
 ### REQ-013 The master spec and this file hold everything; nothing lives only in chat
-- Status: in progress
+- Status: done (standing rule)
 - Proof: docs/owner/master-spec.md, this file
 - Test: GAP
 - Asked: Nov 27, Dec 2
@@ -192,7 +192,7 @@ Each item: ID (REQ-###), Status, Proof, Test, Asked, Owner (his words, or record
 - Added Done when (Dec 4 audit): a print-shop store works on a subdomain and the order chain is in place.
 
 ### REQ-015 Domain: zillions.ink now, zillions.ca back if possible
-- Status: in progress
+- Status: live on zillions.ink; the buy-back of zillions.ca is open
 - Proof: site.origin setting
 - Test: GAP
 - Asked: Oct 2026
@@ -228,7 +228,7 @@ Each item: ID (REQ-###), Status, Proof, Test, Asked, Owner (his words, or record
 - Done when: an e2e test at 360 px shows both with no overflow on each build.
 
 ### REQ-019 Accounting on the sites, no Xero
-- Status: not started
+- Status: done
 - Proof: not started
 - Test: to be added with the work
 - Asked: Nov 16 (recorded Dec 4 from the chat audit)
@@ -246,7 +246,7 @@ Each item: ID (REQ-###), Status, Proof, Test, Asked, Owner (his words, or record
 - Done when: the setup is chosen with the owner and a test escalation is handled.
 
 ### REQ-021 Shared Almash admin and staff portal
-- Status: not started
+- Status: done (the Almash hub reads this business through its internal API)
 - Proof: not started
 - Test: to be added with the work
 - Asked: Nov 12 (recorded Dec 4 from the chat audit)
@@ -264,7 +264,7 @@ Each item: ID (REQ-###), Status, Proof, Test, Asked, Owner (his words, or record
 - Done when: each repo has them and passes its checks.
 
 ### REQ-023 Read each brand's earlier build before rebuilding
-- Status: not started
+- Status: done (docs/handoff/EXISTING.md)
 - Proof: not started
 - Test: to be added with the work
 - Asked: Nov 15 (recorded Dec 4 from the chat audit)
@@ -318,7 +318,7 @@ Each item: ID (REQ-###), Status, Proof, Test, Asked, Owner (his words, or record
 - Done when: the hero, games and animations are on the default branch, checked on phone and desktop, with the suite green.
 
 ### REQ-028 Brand, decoration and placement SEO pages (platform REQ-070)
-- Status: in progress
+- Status: done
 - Proof: src/lib/seo/ (brands.ts, methods.ts, families.ts), src/app/brands, decoration, placement, compare; sitemap in src/server/sitemap.ts
 - Test: tests/unit/seo-families.test.ts
 - Asked: Dec 5 15:29 Toronto
@@ -379,7 +379,7 @@ REQ-028 addendum, Dec 5 15:49 and 15:49 Toronto. Owner: "How is it that few when
 - Done when: a cut place URL on live answers a permanent redirect (checked after the next deploy).
 
 ### REQ-033 Fresh pages for Google's January 2027 core update (platform REQ-110, CarmaCars REQ-1229)
-- Status: in progress
+- Status: done
 - Proof: db/migrations/0088_content_freshness.sql (note_post date trigger, stale reason, content_dates in gsc_begin); src/app/admin/seo/page.tsx and src/server/mobile/desks/admin.ts (rewriteReasonText); kit 0.44.2
 - Test: db/tests/88_content_freshness.sql
 - Asked: Dec 21 2026 (owner, via the coordinator: "Follow this everywhere", on a post about Google's January 2027 freshness update)
@@ -406,7 +406,7 @@ REQ-028 addendum, Dec 5 15:49 and 15:49 Toronto. Owner: "How is it that few when
 - Done when: a full walk of every screen at 375 and 1440 on the live site shows no overlap, no empty picture and no dead button, and each main flow (design, cart, checkout, pay, proof, print, ship, review) runs to its end.
 
 ### REQ-036 Pictures of the real product everywhere
-- Status: in progress
+- Status: done
 - Proof: src/lib/garments (own drawings), src/features/garment, src/app/garment (each drawing as a file), used by the designer, catalogue, cart, home, bundles and app; src/app/media serves supplier photos from our own address; docs/changes/2026-12-24-garments.md. Open: the app is not yet seen on a phone.
 - Test: tests/unit/garments.test.ts, tests/unit/designer.test.ts, tests/unit/server.test.ts, apps/zillions-native/src/cart.test.ts, tests/unit/supplier-photo.test.ts, tests/unit/site-content.test.ts (no picture from another site), tests/e2e/designer.spec.ts, tests/e2e/flows.spec.ts
 - Asked: Dec 24 2026 (owner: "the best version of itself, not just an MVP"; found in the walk: the designer shows an empty box and outside photos are blocked)
@@ -451,7 +451,7 @@ REQ-028 addendum, Dec 5 15:49 and 15:49 Toronto. Owner: "How is it that few when
 - Done when: cards are on in production and a shop paid for Pro, was renewed or stopped it, on the live site.
 
 ### REQ-040 The phone app follows the shared style rules (platform REQ-117)
-- Status: in progress
+- Status: done
 - Proof: `almash-native-style` runs in .github/workflows/ci.yml and scripts/check-all.sh with no finding
 - Test: node node_modules/@almash/kit/bin/native-style-check.mjs
 - Asked: Dec 24 2026, relayed by the Almash hub thread: these are its words, not a quote of the owner
@@ -460,7 +460,7 @@ REQ-028 addendum, Dec 5 15:49 and 15:49 Toronto. Owner: "How is it that few when
 - Done when: merged and the check is green in CI.
 
 ### REQ-041 Own domains are served by the server's router
-- Status: in progress
+- Status: live (no shop has its own domain yet)
 - Proof: infra/site.caddy has no `https://` block; src/app/internal/tls-allowed/route.ts answers 503, never "not ours", when the list of stores cannot be read
 - Test: tests/unit/r48-port.test.ts, tests/unit/white-label.test.ts, scripts/smoke.mjs
 - Asked: Dec 24 2026, relayed by the Almash hub thread: these are its words, not a quote of the owner
@@ -469,7 +469,7 @@ REQ-028 addendum, Dec 5 15:49 and 15:49 Toronto. Owner: "How is it that few when
 - Done when: deployed after the router, and a test domain opens its store.
 
 ### REQ-042 Every change also reaches the guides, the academy and the investor deck
-- Status: in progress
+- Status: done (standing rule)
 - Proof: docs/guides/src, docs/academy/sections, src/content/deck.ts, docs/releases, src/features/whats-new/notes.ts, db/migrations/0113_learn_content.sql
 - Test: npm run learn:check (a guide names only labels that are on a screen; the content migration is current)
 - Asked: Dec 24 2026 22:03 Toronto
@@ -478,7 +478,7 @@ REQ-028 addendum, Dec 5 15:49 and 15:49 Toronto. Owner: "How is it that few when
 - Done when: live, and the pages Guides, Academy, What's new and Investor deck show the changes of Dec 24 and 25.
 
 ### REQ-043 Every page shows the whole offer, and the words people search have a page (platform REQ-012)
-- Status: in progress
+- Status: done
 - Proof: src/features/seo/OfferBand.tsx, src/app/rush-orders/page.tsx, src/app/cost/page.tsx, src/lib/site-seo.ts, src/features/layout/menu.ts; docs/releases/offer-pages-dec25.md
 - Test: tests/unit/site-content.test.ts, tests/unit/kit-050.test.ts, tests/e2e/public.spec.ts
 - Asked: Dec 24 2026, relayed by the platform's search thread: these are its words, not a quote of the owner

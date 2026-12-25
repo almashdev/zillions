@@ -11,6 +11,34 @@ Read first: `docs/handoff/SEO_STRATEGY.md` in the Almash repo (shared approach, 
 | Quality rule | Index only with at least 8 page-specific facts including a real price from the pricing engine and the delivery date and shipping cost to that place; audience and neighbourhood pages also need a local signal (orders shipped there or local club/school counts); else noindex. |
 | First family ships in | R1 (ZI1 Ontario municipalities, ZI6), R2 (ZI2, ZI4) |
 
+## 0. What is built (counted Dec 25 2026)
+
+The rest of this file is the plan of November. This is what the site serves. Counts come from `addressable()`, `basePaths()` and `coreCount()` in `src/lib/seo`, and from the live sitemaps.
+
+| | |
+|---|---|
+| Addresses the site can answer | 3,869,571,913 (the owner's cap is 5 billion) |
+| In the sitemaps | 692,298: 1,565 main pages, 636 place hubs, 690,060 pages of a base in a core place, 37 print shop pages |
+| Core places (indexed) | 636: Canada and its provinces, Ontario's municipalities, the United States, its states and largest cities |
+| Every other place | answers with `noindex, follow`, in no sitemap |
+
+| Built family | Address | Base pages | Planned as |
+|---|---|---|---|
+| Brand | `/brands/<brand>` | 302 | new (owner, Dec 5) |
+| Brand with a method or a product | `/brands/<brand>/<method or product>` | 3,371 | ZI5 |
+| Brand, product and method | `/brands/<brand>/<product>/<method>` | 7,440 | ZI5 |
+| Method, method with product | `/decoration/<method>/<product>` | 61 | ZI2 |
+| Placement, placement with product | `/placement/<place on the garment>/<product>` | 80 | new (owner, Dec 5) |
+| Comparison | `/compare/<a>-vs-<b>` | 109 | ZI7 |
+| Audience, audience with product | `/for/<audience>/<product>` | 131 | ZI3 |
+| Any base for an audience, in a place | `<base>/for/<audience>/in/<place>` | made on request | ZI3, ZI8 |
+| Product in a place | `/custom/<product>/<place>` | on the main sitemap | ZI1 |
+| Cost of a quantity | `/cost/custom-<product>/<method>/<quantity>` | on the main sitemap | ZI6 |
+| Shipping to a place | `/shipping/<place>` | on the main sitemap | ZI6b |
+| For print shops | `/shops/...` | 145,836 addresses, 37 indexed | new (platform REQ-082) |
+
+Not built: pages about another merch platform (`/alternatives/`), and ZI4 as its own family. Rush, no minimum and bulk are pages and lines of the pages above, because a page for each in every town would say the same thing.
+
 ## 1. Page families
 
 **Dimensions.**
