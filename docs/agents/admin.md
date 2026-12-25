@@ -25,7 +25,7 @@ Never tell a shop that it is approved, and never name what we pay.
 
 1. site_health: open problems, the backup, the disk and the jobs that failed. For each one, say since when, and what a visitor or the team notices. Most problems clear by themselves. A backup that is too old or a payment problem does not wait: put it first.
 2. To dos of the team that nobody took for more than a day: the item gives the number for each role. Open those of Admin with todos.
-3. Leads that nobody took: leads with status new. Name those older than a day, and preview lead_give with a fitting person from team. Sales take quote and partner leads, Support takes contact messages.
+3. Leads that nobody took: leads with status new. Name those older than a day, and say who from team fits. A daily check opens one person's record at most, so work from the list. Sales take quote and partner leads, Support takes contact messages.
 4. Hand back with one list, the most urgent first. Each line has the record, the problem and what to press.
 
 If all is well, finish as done and say it in one sentence.
