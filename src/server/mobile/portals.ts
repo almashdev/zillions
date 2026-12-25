@@ -18,7 +18,9 @@ import { qcPhotoFile, shopHome, shopJob, shopJobFile, shopPayoutRefresh, shopPay
 import { investorFeedItems, investorDeps, BUSINESS } from '../investor';
 import { investorPortal, investorStatementPdf } from '../investors';
 import { submitClaim } from '../claims';
-import { addQcPhoto, domainCheckoutUrl, domainStop, shopBankSave, shopJobStep, shopProfileSave, shopStoreSave } from '../shop-core';
+import { planAdapter, shopPlanDo } from '../plans';
+import { planCards, shopPlan, type PlanStore } from '@/features/shop/plan-words';
+import { addQcPhoto, shopBankSave, shopJobStep, shopProfileSave, shopStoreSave } from '../shop-core';
 import { serveStored } from '../storage';
 import { sha256, type Customer } from '../session';
 import type { InvestorMe } from '@almash/kit/investor';
@@ -200,21 +202,18 @@ export const PORTAL_HANDLERS: Record<string, Handler> = {
   'GET /shop/store': async ({ me }) => {
     const home = await shopOf(me!);
     if (!home) return NOT_SHOP();
-    const r = await call<Record<string, unknown>>('shop_store', me!.id);
-    return ok({ ...r, owner: home.shop.role === 'owner', shop_status: home.shop.status, shop_email: home.shop.email, shop_name: home.shop.name, root: env.rootDomain });
+    const r = await call<{ store: PlanStore | null }>('shop_store', me!.id), cards = planAdapter() !== null;
+    return ok({ ...r, plan: r.store && planCards(shopPlan(r.store, cards), cards), owner: home.shop.role === 'owner', shop_status: home.shop.status, shop_email: home.shop.email, shop_name: home.shop.name, root: env.rootDomain });
   },
   'POST /shop/store': ownerOnly(async ({ req, me }) => {
     if (Number(req.headers.get('content-length') ?? '0') > 2_500_000) return fail('bad_request', 'The logo is larger than 2 MB. Save a smaller PNG or JPEG.', 413);
     const form = await req.formData().catch(() => null);
     return form ? said(await shopStoreSave(me!.id, form)) : fail('bad_request', 'That request could not be read.', 400);
   }),
-  'POST /shop/domain/subscribe': ownerOnly(async ({ me }) => {
-    try {
-      const url = await domainCheckoutUrl(me!.id);
-      return url ? ok({ url }) : fail('refused', 'Card payments are not open yet. Try again soon, or write to us.', 422);
-    } catch (e) { return fail('refused', dbMessage(e).slice(0, 160), 422); }
+  'POST /shop/plan': ownerOnly(async ({ me, req }) => {
+    const b = obj(await readBody(req)), { path, ...r } = await shopPlanDo(me!.id, text(b.do, 10));
+    return r.ok ? ok({ message: r.message, url: path ? `${env.origin}${path}` : null }) : fail('refused', r.message, 422);
   }),
-  'POST /shop/domain/cancel': ownerOnly(async ({ me }) => said(await domainStop(me!.id))),
   'GET /shop/statements': async ({ me }) => ok({ rows: (await call<unknown[] | null>('shop_statements', me!.id)) ?? [] }),
   'GET /shop/statements/:id': async ({ me, id }) => {
     const s = UUID.test(id ?? '') ? await call('shop_statement', me!.id, id) : null;

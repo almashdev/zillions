@@ -1,7 +1,9 @@
 import 'server-only';
 import { ACTION_WORDS, SOCIAL_EMPTY, SOCIAL_INTRO, STATE_WORDS, channelName, dayName, formatName, monthName, planSummary, postActions, type SocialPlan, type SocialPost } from '@almash/kit/social/model';
 import { JOB_ISSUE, PAYOUT_STATUS } from '@/features/shop/labels';
+import { planState, type PlanStore } from '@/features/shop/plan-words';
 import { STATUS_LABEL } from '@/features/orders/OrderSummary';
+import { call } from '@/server/db';
 import type { DAct, DBlock } from '@/features/mobile/desk';
 import type { Builder } from './kit';
 import { act, cad, closed, input, join, read, row, text, tone, when, whenEnd, words } from './kit';
@@ -71,22 +73,24 @@ export const payouts: Builder = async ({ staff, path }) => {
 };
 
 // ---- stores
-interface Store { id: string; slug: string; name: string; origin: string; shop_name: string | null; print_shop_id: string | null; platform_fee_pct: number; markup_pct: number; is_active: boolean; custom_domain: string | null; domain_status: string; domain_live: boolean; domain_sub_status: string | null; domain_price_cents: number; orders: number; sales_cents: number }
-const PLAN: Record<string, string> = { active: 'paid', included: 'included free', canceling: 'stopped, on to the month end', past_due: 'payment failed, in grace', ended: 'ended' };
+interface Store extends Pick<PlanStore, 'old_plan' | 'plans'> { id: string; slug: string; name: string; origin: string; shop_name: string | null; print_shop_id: string | null; platform_fee_pct: number; markup_pct: number; is_active: boolean; custom_domain: string | null; domain_status: string; domain_live: boolean; domain_sub_status: string | null; orders: number; sales_cents: number }
 export const stores: Builder = async ({ staff, path }) => {
-  const rows = (await read<Store[]>(staff, 'staff_read', 'stores'))!;
+  const rows = (await read<Store[]>(staff, 'staff_read', 'stores'))!, price = (await call<{ domain_price_cents: number }>('setting', 'white_label')).domain_price_cents;
   const admin = staff.role === 'admin';
   return {
     path, title: 'Shop stores', purpose: "Each print shop's own branded store. Orders there go to that shop; Zillions keeps the platform fee and the blanks cost.", up: '/staff',
-    blocks: [{ t: 'list', search: true, empty: 'No store yet. A print shop opens one from its portal.', rows: rows.map((s) => row(s.id, `${s.name}${s.is_active ? '' : ' (Off)'}`, {
-      detail: join(s.shop_name ?? 'No shop', `${s.orders} orders, ${cad(s.sales_cents)}`, `${s.platform_fee_pct}% fee, ${s.markup_pct}% markup`, s.custom_domain ? `${s.custom_domain}: ${s.domain_live ? 'served' : 'not served'}, plan ${PLAN[s.domain_sub_status ?? ''] ?? 'not started'}` : 'Free address only'),
+    blocks: [{ t: 'card', title: 'Pro plan', blocks: [
+      text(`Pro opens a store on the shop's own web address, for ${cad(price)} a month. A new price is for shops that choose Pro from then on: a plan that runs keeps its price.`, true),
+      ...(admin ? [{ t: 'form', act: act('shop_plan_price', 'Save the price', { inputs: [input('price', 'Price a month, in dollars', { required: true, value: (price / 100).toFixed(2) })], done: 'Saved.', quiet: true }) } satisfies DBlock] : [])] },
+      { t: 'list', search: true, empty: 'No store yet. A print shop opens one from its portal.', rows: rows.map((s) => row(s.id, `${s.name}${s.is_active ? '' : ' (Off)'}`, {
+      detail: join(s.shop_name ?? 'No shop', `${s.orders} orders, ${cad(s.sales_cents)}`, `${s.platform_fee_pct}% fee, ${s.markup_pct}% markup`, s.custom_domain ? `${s.custom_domain}: ${s.domain_live ? 'served' : 'not served'}` : 'Free address only', planState(s)),
       badge: s.custom_domain ? { text: words(s.domain_status), tone: tone(s.domain_status) } : undefined, path: s.print_shop_id ? `/staff/print-shops/${s.print_shop_id}` : undefined,
       acts: admin ? [
         act('store_set', 'Set fee', { fields: { id: s.id }, inputs: [input('platform_fee_pct', 'Platform fee percent', { kind: 'number', required: true, value: String(s.platform_fee_pct) })], done: 'Saved.', quiet: true }),
         act('store_set', s.is_active ? 'Switch off' : 'Switch on', { fields: { id: s.id, is_active: String(!s.is_active) }, done: 'Saved.', quiet: true, confirm: s.is_active ? 'Switch this store off?' : undefined }),
         ...(s.custom_domain && s.domain_status !== 'verified' ? [act('store_set', 'Mark domain verified', { fields: { id: s.id, verify_domain: 'true' }, done: 'Verified.', quiet: true })] : []),
-        ...(s.custom_domain && s.domain_sub_status !== 'included' && !['active', 'canceling', 'past_due'].includes(s.domain_sub_status ?? '') ? [act('store_set', 'Include own domain free', { fields: { id: s.id, include_domain: 'true' }, done: 'Included.', quiet: true })] : []),
-        ...(s.domain_sub_status === 'included' ? [act('store_set', 'Stop including the domain', { fields: { id: s.id, include_domain: 'false' }, done: 'The shop now needs the plan.', quiet: true })] : [])] : undefined })) }]
+        ...(!s.old_plan && s.plans.subscription?.source !== 'granted' ? [act('store_set', 'Include Pro free', { fields: { id: s.id, include_domain: 'true' }, done: 'Included.', quiet: true, confirm: s.plans.subscription ? 'This shop pays for Pro. Its paid plan ends now and nothing more is charged. Include Pro free?' : undefined })] : []),
+        ...(s.plans.subscription?.source === 'granted' ? [act('store_set', 'Stop including Pro', { fields: { id: s.id, include_domain: 'false' }, done: 'The store is on Free now.', quiet: true, confirm: 'The store goes back to its free address now. Stop including Pro?' })] : [])] : undefined })) }]
   };
 };
 

@@ -33,8 +33,8 @@ export function proxy(req: NextRequest) {
   }
   const nonce = Buffer.from(crypto.randomUUID()).toString('base64');
   const dev = process.env.NODE_ENV === 'development';
-  // Airwallex's payment form (REQ-064: card, Apple Pay and Google Pay in Airwallex's own frames) loads only on the order pages
-  const awx = pathname.startsWith('/order/') ? ' https://*.airwallex.com https://pay.google.com' : '';
+  // Airwallex's payment form (REQ-064: card, Apple Pay and Google Pay in Airwallex's own frames) loads only on the pages that take a card
+  const awx = /^\/(order|pay)\//.test(pathname) ? ' https://*.airwallex.com https://pay.google.com' : '';
   const csp = [
     "default-src 'self'", `script-src 'self' 'nonce-${nonce}' 'strict-dynamic' https://challenges.cloudflare.com${awx}${awx && ' https://applepay.cdn-apple.com'}${dev ? " 'unsafe-eval'" : ''}`, "style-src 'self' 'unsafe-inline'",
     "img-src 'self' data: blob:", "font-src 'self' data:", `connect-src 'self'${awx}`, `frame-src https://challenges.cloudflare.com${awx}`, "object-src 'none'", "base-uri 'none'",

@@ -18,6 +18,7 @@ import { runShopPayouts } from './fulfilment';
 import { BULK_URL, syncSanmar } from '@/integrations/sanmar';
 import { submitNextPo } from '@/integrations/sanmar/po';
 import { fakeBulkXml, fakeConfig } from '@/integrations/sanmar/fake';
+import { runPlans } from './plans';
 import { checkStoreDomains, storeDomainPlans } from './stores';
 import { checkCardForms } from './airwallex';
 
@@ -112,6 +113,7 @@ export const JOBS: Job[] = [
   { name: 'social', dailyAt: '07:10', run: () => call('social_job') },
   { name: 'store_domains', every: 5, run: () => checkStoreDomains() },
   { name: 'store_domain_plans', every: 5, run: storeDomainPlans },
+  { name: 'plans', every: 5, run: runPlans },
   { name: 'signed_copies', every: 1, run: runSignedCopies },
   { name: 'texts', every: 1, run: sendTexts },
   { name: 'push', every: 1, run: () => runPush() },

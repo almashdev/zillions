@@ -104,15 +104,12 @@ export async function purchaseOrderAct(token: string, action: 'confirm' | 'shipp
 const sha256Hex = (s: string) => createHash('sha256').update(s, 'utf8').digest('hex');
 
 // ---------------------------------------------------------------- payouts (kit payout queue, manual e-Transfer To dos)
-const payDb: PaymentsDb = { rpc: (fn, args) => callNamed(fn as AppFunction, (args ?? {}) as Record<string, Arg>) };
-let adapter: PaymentsAdapter | null = null;
+export const payDb: PaymentsDb = { rpc: (fn, args) => callNamed(fn as AppFunction, (args ?? {}) as Record<string, Arg>) };
+const gf = globalThis as unknown as { __zilFakePay?: PaymentsAdapter };   // one memory for every page and route
 /** Owner rule 2026-11-24: no payouts through a card processor. Production: none (each payout due
  *  becomes an Admin To do, sent by e-Transfer); the in-memory fake everywhere else (nothing leaves the server). */
 export function payments(): PaymentsAdapter | null {
-  if (adapter) return adapter;
-  if (env.isProduction) return null;
-  adapter = fakePayments();
-  return adapter;
+  return env.isProduction ? null : (gf.__zilFakePay ??= fakePayments());
 }
 
 /** The shop owner sets up the payout account (tests only: in production payouts go by e-Transfer, nothing to set up). */

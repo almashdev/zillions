@@ -10,7 +10,7 @@ insert into catalogue values
   ('staff_proof_approved'), ('staff_proof_changes'), ('staff_order_paid'), ('staff_payment_failed'), ('staff_site_alert'), ('staff_site_recovered'), ('staff_job_failed'),
   ('provider_purchase_order'), ('shop_approved'), ('shop_declined'), ('shop_activated'), ('shop_agreement_signed'), ('shop_job_new'), ('shop_blanks_shipped'), ('shop_job_ready'),
   ('shop_job_cancelled'), ('shop_job_late'), ('shop_payout_queued'), ('shop_payout_sent'), ('customer_order_delayed'), ('staff_fulfilment_issue'), ('shop_store_domain_live'),
-  ('shop_domain_on'), ('shop_domain_ending'), ('shop_domain_payment_failed'), ('shop_domain_last_days'), ('shop_domain_ended'), ('staff_shop_agreement_signed'), ('shop_job_delivered'),
+  ('shop_domain_on'), ('shop_domain_ending'), ('shop_domain_renewed'), ('shop_domain_included'), ('shop_domain_payment_failed'), ('shop_domain_last_days'), ('shop_domain_ended'), ('staff_shop_agreement_signed'), ('shop_job_delivered'),
   ('shop_reprint_new'), ('shop_info_requested'), ('customer_claim_received'), ('customer_claim_reprint'), ('customer_claim_reprint_shipped'), ('customer_claim_refund'),
   ('customer_claim_declined'), ('staff_claim_new'), ('shop_statement_ready'), ('staff_shop_statements_ready'), ('partner_welcome'), ('partner_commission_paid'),
   ('staff_company_statement_ready'), ('shop_referral_joined'), ('shop_referral_earned'), ('shop_referral_paid'), ('staff_shop_referral_due'), ('partner_channel_key'),

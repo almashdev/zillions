@@ -1,6 +1,6 @@
 import 'server-only';
 import { airwallexAdapter, airwallexApi, cardRefusedAlert, cardSetupFromEnv, type AirwallexAdapter, type CardSetup, type Intent } from '@almash/kit/payments';
-import { call, type JsonArg } from './db';
+import { call, callNamed, type JsonArg } from './db';
 import type { AppFunction } from '@/lib/db/types';
 import { env } from './env';
 import type { Order } from '@/types/database';
@@ -68,6 +68,10 @@ export async function applyIntent(i: Intent, eventId?: string): Promise<Record<s
  *  total: a refund the bank sends back later lowers the total, and Finance is told. */
 export async function applyRefund(a: AirwallexAdapter, refundId: string, intentId: string): Promise<Record<string, unknown>> {
   const made = (await a.api.refunds({ payment_intent_id: intentId, page_size: 100 })).items.filter((x) => String(x.status).toUpperCase() !== 'FAILED');
+  // a payment of a plan (0106) keeps its own refunds; the database knows which payments those are
+  let plan = false;
+  for (const x of made) plan = !!(await callNamed('refund_event', { p: { refund_id: String(x.id), intent_id: intentId, amount: Math.round(Number(x.amount ?? 0) * 100), status: 'succeeded' } })) || plan;
+  if (plan) return { ok: true, applied: true, plan: true };
   const total = Math.round(made.reduce((t, x) => t + Number(x.amount ?? 0), 0) * 100);
   return call('stripe_event_apply', { id: `airwallex:refund:${refundId}:${total}`, type: 'charge.refunded', payment_intent: intentId, amount_cents: total });
 }

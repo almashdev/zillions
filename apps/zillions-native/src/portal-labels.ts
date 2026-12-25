@@ -29,7 +29,6 @@ export const CLAIM_KIND: Record<string, string> = { misprint: 'Print problem', d
 export const CLAIM_STATUS: Record<string, string> = { open: 'Waiting for a decision', reprinting: 'Reprinting', reprint_shipped: 'Reprint shipped', refund_pending: 'Refund on its way', resolved: 'Resolved', declined: 'Closed without a change' };
 export const PROOF_STATE: Record<string, string> = { sent: 'Waiting for your approval', approved: 'Approved', changes: 'You asked for changes', replaced: 'Replaced by a newer proof' };
 export const DOMAIN_DNS: Record<string, string> = { none: '', pending: 'Waiting for your DNS records', verified: 'Records found', failed: 'Not found yet: check the records below' };
-export const DOMAIN_PLAN: Record<string, string> = { active: 'On, paid monthly', included: 'On, included by Zillions', canceling: 'Stopped: on until the end of the paid month', past_due: 'Payment failed: update your card', ended: 'Off: your store is at its free address' };
 export const INVESTMENT_STATUS: Record<string, string> = { draft: 'Draft', sent: 'Waiting for the signature', signed: 'Signed, waiting for the money', active: 'Active', ended: 'Ended', void: 'Void' };
 export const SIGN_CLOSED: Record<string, string> = {
   signed: 'This proof is approved and signed. Thank you.', declined: 'You asked for changes to this proof. We will send a new one.',

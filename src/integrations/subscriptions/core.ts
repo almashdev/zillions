@@ -1,14 +1,8 @@
-
-// The own-domain add-on of a print shop store is a monthly subscription (migration 0038). The kit's payments cover
-// customers, charges and payouts; a subscription is the one thing it does not, so it is a thin layer here over the same
-// Stripe account and key: a hosted Checkout session in subscription mode, a read, and a cancel. Pure (no server-only),
-// so tests drive it with a mocked fetch. Money is integer cents; every write carries an idempotency key.
+// The first own domain plan of a print shop store was a subscription that the card provider renews on its own (migration 0038).
+// Nothing starts one any more (Pro, 0106, replaced it): what is left reads its events and stops it. Pure (no server-only), so
+// tests drive it. Money is integer cents.
 export interface SubscriptionFacts { id: string; status: string; cancelAtPeriodEnd: boolean; periodEnd: string | null; customerId: string | null }
-export interface DomainCheckout { customerId: string; domain: string; amountCents: number; tenantId: string; successUrl: string; cancelUrl: string }
 export interface Subscriptions {
-  readonly mode: 'live' | 'test' | 'fake';
-  checkout(r: DomainCheckout): Promise<{ url: string; id: string; instant?: SubscriptionFacts }>;
-  retrieve(id: string): Promise<SubscriptionFacts>;
   /** atPeriodEnd: the paid month stays; otherwise it ends now (a failed payment past its grace). */
   cancel(id: string, atPeriodEnd: boolean): Promise<SubscriptionFacts>;
 }
@@ -38,21 +32,6 @@ export function domainEventCall(e: { type: string; data: { object: Obj } }): Rec
 export const domainEventFromFacts = (f: SubscriptionFacts, tenantId: string, deleted: boolean): Record<string, unknown> =>
   ({ sub_id: f.id, tenant_id: tenantId, customer: f.customerId, status: f.status, cancel_at_period_end: f.cancelAtPeriodEnd, period_end: f.periodEnd, deleted });
 
-export function fakeSubscriptions(): Subscriptions & { subs: Map<string, SubscriptionFacts> } {
-  const subs = new Map<string, SubscriptionFacts>();
-  let n = 0;
-  return {
-    mode: 'fake', subs,
-    async checkout(r) {
-      const f: SubscriptionFacts = { id: `sub_fake_${++n}`, status: 'active', cancelAtPeriodEnd: false, periodEnd: new Date(Date.now() + 30 * 86_400_000).toISOString(), customerId: r.customerId };
-      subs.set(f.id, f);
-      return { url: r.successUrl, id: `cs_fake_${n}`, instant: { ...f } };
-    },
-    async retrieve(id) { const f = subs.get(id); if (!f) throw new Error(`No such subscription: '${id}'`); return { ...f }; },
-    async cancel(id, atPeriodEnd) {
-      const f = subs.get(id); if (!f) throw new Error(`No such subscription: '${id}'`);
-      if (atPeriodEnd) f.cancelAtPeriodEnd = true; else f.status = 'canceled';
-      return { ...f };
-    }
-  };
-}
+export const fakeSubscriptions = (): Subscriptions => ({
+  cancel: async (id, atPeriodEnd) => ({ id, status: atPeriodEnd ? 'active' : 'canceled', cancelAtPeriodEnd: atPeriodEnd, periodEnd: new Date(Date.now() + 30 * 86_400_000).toISOString(), customerId: null })
+});

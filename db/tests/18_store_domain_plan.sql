@@ -14,16 +14,13 @@ begin
   -- the free address works at once; the own domain needs its DNS record, then its plan
   perform test.ok('the free address is the store origin', (app.shop_store(cust) #>> '{store,origin}') like 'https://dockprint.%');
   perform test.eq('the plan price comes from settings (CA$15)', (app.shop_store(cust) #>> '{store,domain_price_cents}')::bigint, 1500::bigint);
-  perform test.throws('shop staff cannot start the plan', format('select app.store_domain_context(%L, %L)', helper, '{"for":"subscribe"}'), 'Only the shop owner');
-  perform test.throws('no plan before the DNS record is seen', format('select app.store_domain_context(%L, %L)', cust, '{"for":"subscribe"}'), 'DNS record first');
+  perform test.throws('shop staff cannot start the plan', format('select app.store_domain_context(%L, %L)', helper, '{"for":"choose"}'), 'Only the shop owner');
+  perform test.throws('no plan before the DNS record is seen', format('select app.store_domain_context(%L, %L)', cust, '{"for":"choose"}'), 'DNS record first');
   perform app.store_domain_result(tid, true);
   perform test.ok('a verified domain without a plan is not served (no certificate)', not exists (select 1 from jsonb_array_elements(app.tenant_map()) x where x ->> 'custom_domain' = 'store.dockprint.example.test'));
   perform test.ok('the DNS email says the plan switches it on', (select (vars ->> 'live')::boolean is false from zil.email_jobs where template = 'shop_store_domain_live' and to_address = 'dock@example.test'));
-  r := app.store_domain_context(cust, '{"for":"subscribe"}');
+  r := app.store_domain_context(cust, '{"for":"choose"}');
   perform test.eq('the context names the store', r ->> 'tenant_id', tid::text);
-  perform app.store_domain_customer_set(tid, 'cus_dock1');
-  perform app.store_domain_customer_set(tid, 'cus_other');
-  perform test.eq('the provider customer is kept once', (select domain_customer_id from zil.tenants where id = tid), 'cus_dock1');
 
   -- paid: served, the shop told by email and in Updates
   perform app.store_domain_event(jsonb_build_object('sub_id', 'sub_dock_1', 'tenant_id', tid, 'status', 'active', 'period_end', now() + interval '30 days'));
@@ -31,7 +28,7 @@ begin
   perform test.ok('the store origin is its own domain', (app.shop_store(cust) #>> '{store,origin}') = 'https://store.dockprint.example.test');
   perform test.eq('the shop is emailed the domain is on', (select count(*) from zil.email_jobs where template = 'shop_domain_on' and to_address = 'dock@example.test'), 1::bigint);
   perform test.eq('and sees it in Updates', (select count(*) from zil.customer_notice where customer_id = cust and template = 'shop_domain_on'), 1::bigint);
-  perform test.throws('a second plan is refused', format('select app.store_domain_context(%L, %L)', cust, '{"for":"subscribe"}'), 'already on');
+  perform test.throws('Pro is refused while the old plan runs', format('select app.store_domain_context(%L, %L)', cust, '{"for":"choose"}'), 'already on');
   perform test.ok('a second subscription for the store is ignored', (app.store_domain_event(jsonb_build_object('sub_id', 'sub_dock_2', 'tenant_id', tid, 'status', 'active')) ->> 'ignored')::boolean);
 
   -- a failed payment: still served for the grace days, then a last-days reminder (urgent: a text too), then off
@@ -71,11 +68,14 @@ begin
   -- Admin includes the domain at no charge; a switched-off store serves no domain
   perform app.door(adm, 'aal2', 'admin_do', 'store_set', jsonb_build_object('id', tid, 'include_domain', true));
   perform test.ok('an included domain is served', exists (select 1 from jsonb_array_elements(app.tenant_map()) x where x ->> 'custom_domain' = 'store.dockprint.example.test'));
-  perform test.ok('provider events do not touch an included domain', (app.store_domain_event(jsonb_build_object('sub_id', 'sub_dock_4', 'tenant_id', tid, 'status', 'canceled')) ->> 'ignored')::boolean);
+  r := app.store_domain_event(jsonb_build_object('sub_id', 'sub_dock_4', 'tenant_id', tid, 'status', 'canceled'));
+  perform test.ok('an old subscription that ended elsewhere changes nothing', (r ->> 'ignored')::boolean and not exists (select 1 from app.todo where source = 'plan:second:sub_dock_4'));
+  r := app.store_domain_event(jsonb_build_object('sub_id', 'sub_dock_4', 'tenant_id', tid, 'status', 'active'));
+  perform test.ok('a second subscription at the provider is not applied, and Finance stops it there', (r ->> 'ignored')::boolean and (select domain_sub_id from zil.tenants where id = tid) = 'sub_dock_3' and exists (select 1 from app.todo where source = 'plan:second:sub_dock_4' and role = 'finance'));
   perform app.door(adm, 'aal2', 'admin_do', 'store_set', jsonb_build_object('id', tid, 'is_active', false));
   perform test.ok('a switched-off store serves no own domain', not exists (select 1 from jsonb_array_elements(app.tenant_map()) x where x ->> 'custom_domain' = 'store.dockprint.example.test'));
   perform app.door(adm, 'aal2', 'admin_do', 'store_set', jsonb_build_object('id', tid, 'is_active', true, 'include_domain', false));
-  perform test.eq('taking the inclusion back leaves no plan', (select domain_sub_status from zil.tenants where id = tid), null::text);
+  perform test.ok('taking the inclusion back leaves no plan', app.plan_of(tid) ->> 'key' = 'free' and not app.store_domain_live((select x from zil.tenants x where id = tid)));
   perform test.ok('the agreement a new shop signs carries the store terms', (select body from app.agreement_version where kind = 'print_shop_agreement' order by version desc limit 1) like '%monthly add-on%');
   perform test.ok('the plan functions are for the server only', not has_function_privilege('authenticated', 'app.store_domain_event(jsonb)', 'execute') and not has_function_privilege('anon', 'app.store_domains_plan_tick()', 'execute'));
 end $$;

@@ -426,7 +426,7 @@ REQ-028 addendum, Dec 5 15:49 and 15:49 Toronto. Owner: "How is it that few when
 ### REQ-038 One Almash login for customers (platform REQ-114)
 - Status: in progress
 - Proof: db/migrations/0105_almash_login.sql (app.almash_signin), src/server/almash-login.ts, src/app/account/almash/, src/proxy.ts, src/app/account/login/page.tsx; docs/changes/2026-12-25-0105_almash_login.md
-- Test: db/tests/100_almash_login.sql, tests/unit/almash-login.test.ts (each refusal, against the kit's fake hub), scripts/smoke.mjs
+- Test: db/tests/99_almash_login.sql, tests/unit/almash-login.test.ts (each refusal, against the kit's fake hub), scripts/smoke.mjs
 - Asked: Dec 24 2026, relayed by the Almash hub thread: these are its words, not a quote of the owner
 - Owner: no quote. Hub thread: "Shared customer login: the button on /account/login, shown only when the hub has switched it on."
 - Rule: a person is matched only by an email address the hub has proven. A staff address and a print shop's address are never opened by it. The button shows on zillions.ink only, never on a print shop's store, and only while the hub has it on.
@@ -435,7 +435,7 @@ REQ-028 addendum, Dec 5 15:49 and 15:49 Toronto. Owner: "How is it that few when
 ### REQ-039 Free and Pro plans for print shops (platform REQ-115)
 - Status: in progress
 - Proof: db/migrations/0106_plans.sql, src/server/plans.ts, src/app/shop/(skeleton)/store/page.tsx, src/app/pay/[token], src/app/staff/stores; docs/changes/2026-12-25-0106_plans.md
-- Test: db/tests/101_plans.sql, db/tests/18_store_domain_plan.sql, tests/unit/plans.test.ts, tests/e2e/print-shop.spec.ts
+- Test: db/tests/99_plans.sql, db/tests/18_store_domain_plan.sql, tests/unit/plans.test.ts, tests/e2e/print-shop.spec.ts
 - Asked: Dec 24 2026, relayed by the Almash hub thread: these are its words, not a quote of the owner
 - Owner: no quote. Hub thread: "Free and Pro (CA$15 a month, a settings row). Never start a kit card subscription for a shop whose domain_sub_id still runs. What Pro includes must be things that exist in the code today."
 - Rule: Pro is the shop's own web address and nothing else until something else exists. The price is one setting an Admin changes; a running plan keeps the price it was bought at. A shop never pays two plans at once: the database refuses it. With cards off no pay button shows, and an Admin can include Pro.

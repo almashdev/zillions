@@ -4,7 +4,7 @@
 -- account that somebody else made with this address (a guest checkout) holds nothing to clear.
 -- It never opens an account that can do more than buy: a staff address (staff sign in through the hub with a second step)
 -- and a print shop's address (jobs, payouts, bank details) keep their own way in.
--- Tests: db/tests/100_almash_login.sql, tests/unit/almash-login.test.ts, scripts/smoke.mjs.
+-- Tests: db/tests/99_almash_login.sql, tests/unit/almash-login.test.ts, scripts/smoke.mjs.
 create function app.almash_signin(p_email text, p_session_hash text) returns jsonb
 language plpgsql security definer set search_path = pg_catalog, pg_temp as $$
 declare v_email text := app.email_norm(p_email); v_customer uuid; v_new boolean;
