@@ -42,6 +42,11 @@ export async function cardSmoke({ env, port, buyer, check, dbo }) {
     check('a signed refund message is kept on the order', back.status === 200 && dbo(`select refunded_cents from zil.orders where id = '${orderId}'`) === '1000', JSON.stringify(back));
     disputes.push({ id: 'dsp_smoke', payment_intent_id: intent.id, amount: 20, currency: 'CAD', status: 'REQUIRES_RESPONSE', reason: { type: 'FRAUD' }, due_at: new Date(Date.now() + 5 * 86_400_000).toISOString() });
     const claim = await tell('payment_dispute.requires_response', { id: 'dsp_smoke', payment_intent_id: intent.id });
-    check('a signed dispute message is kept for the Disputes desk, with its order', claim.status === 200 && dbo(`select status || '|' || amount_cents || '|' || (app.dispute_order(d) = '${orderId}') from app.payment_dispute d where dispute_id = 'dsp_smoke'`) === 'requires_response|2000|true', JSON.stringify(claim));
+    check('a signed dispute message is kept for the Disputes desk, with its order', claim.status === 200 && dbo(`select status || '|' || amount_cents || '|' || (app.dispute_order(d) = '${orderId}') from app.payment_dispute d where dispute_id = 'dsp_smoke'`) === 'needs_response|2000|true', JSON.stringify(claim));
+    dbo('select app.disputes_tick()');
+    check('Finance gets a To do to answer it', dbo("select count(*) from app.todo where source like 'dispute:dsp_smoke:%' and done_at is null") === '1');
+    disputes.push({ ...disputes[0], id: 'dsp_other', payment_intent_id: 'int_other_site' });
+    const other = await tell('payment_dispute.requires_response', { id: 'dsp_other', payment_intent_id: 'int_other_site' });
+    check('a dispute of a payment of another site is left alone', other.status === 200 && dbo("select count(*) from app.payment_dispute where dispute_id = 'dsp_other'") === '0', JSON.stringify(other));
   } finally { site.kill('SIGTERM'); fake.close(); }
 }

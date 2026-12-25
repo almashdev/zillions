@@ -86,7 +86,7 @@ function ItemForm({
       </div>
 
       {/* Product + Qty */}
-      <div className="grid grid-cols-2 gap-3">
+      <div className="grid grid-cols-[repeat(auto-fit,minmax(min(100%,7rem),1fr))] gap-3">
         <div>
           <label htmlFor={`q${index}-product-type`} className="block label-red mb-1">Product Type</label>
           <select id={`q${index}-product-type`} className="w-full h-10 px-3 border border-brand-grey-dark font-body text-sm bg-white focus:outline-none focus:border-brand-black"
@@ -112,7 +112,7 @@ function ItemForm({
       {/* Method */}
       <div>
         <label className="block label-red mb-1">Print Method</label>
-        <div className="grid grid-cols-4 gap-1.5">
+        <div className="grid grid-cols-[repeat(auto-fit,minmax(min(100%,4.25rem),1fr))] gap-1.5">
           {(["screen_print", "embroidery", "dtf", "dtg"] as PrintMethod[]).map((m) => (
             <button key={m} type="button" onClick={() => set({ method: m })}
               className={`py-2 font-subheading text-xs font-semibold uppercase tracking-wide border transition-colors ${item.method === m ? "bg-brand-black text-white border-brand-black" : "border-brand-grey-dark hover:border-brand-red"}`}>
@@ -139,7 +139,7 @@ function ItemForm({
       {item.method === "screen_print" && (
         <div>
           <label className="block label-red mb-1">Ink colours: {item.colorCount}</label>
-          <div className="flex gap-1.5">
+          <div className="flex flex-wrap gap-1.5">
             {[1, 2, 3, 4, 5, 6].map((n) => (
               <button key={n} type="button" onClick={() => set({ colorCount: n })}
                 className={`w-9 h-9 font-subheading text-sm font-semibold border transition-colors ${item.colorCount === n ? "bg-brand-black text-white border-brand-black" : "border-brand-grey-dark hover:border-brand-red"}`}>
@@ -154,7 +154,7 @@ function ItemForm({
         <>
           <div>
             <label className="block label-red mb-1">Stitch Count</label>
-            <div className="grid grid-cols-6 gap-1.5">
+            <div className="grid grid-cols-[repeat(auto-fit,minmax(2.5rem,1fr))] gap-1.5">
               {[5000, 6000, 7000, 8000, 9000, 10000].map((s) => (
                 <button key={s} type="button" onClick={() => set({ stitchCount: s })}
                   className={`py-2 font-subheading text-xs font-semibold border transition-colors ${item.stitchCount === s ? "bg-brand-black text-white border-brand-black" : "border-brand-grey-dark hover:border-brand-red"}`}>
@@ -165,7 +165,7 @@ function ItemForm({
           </div>
           <div>
             <label className="block label-red mb-1">Thread colours: {item.threadColors}</label>
-            <div className="flex gap-1.5">
+            <div className="flex flex-wrap gap-1.5">
               {[1, 2, 3, 4, 5, 6, 7, 8].map((n) => (
                 <button key={n} type="button" onClick={() => set({ threadColors: n })}
                   className={`w-9 h-9 font-subheading text-sm font-semibold border transition-colors ${item.threadColors === n ? "bg-brand-black text-white border-brand-black" : "border-brand-grey-dark hover:border-brand-red"}`}>
@@ -181,7 +181,7 @@ function ItemForm({
       {/* Speed */}
       <div>
         <label className="block label-red mb-1">Production Speed</label>
-        <div className="grid grid-cols-3 gap-1.5">
+        <div className="grid grid-cols-[repeat(auto-fit,minmax(min(100%,5.5rem),1fr))] gap-1.5">
           {(["economy", "standard", "rush"] as SpeedTier[]).map((s) => (
             <button key={s} type="button" onClick={() => set({ speedTier: s })}
               className={`py-2 font-subheading text-xs font-semibold uppercase tracking-wide border transition-colors ${item.speedTier === s ? "bg-brand-black text-white border-brand-black" : "border-brand-grey-dark hover:border-brand-red"}`}>

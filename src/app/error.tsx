@@ -1,6 +1,6 @@
 "use client";
 import { useEffect, useState } from "react";
-import { recoverInBrowser } from "@/lib/client-error/recover";
+import { recoverInBrowser } from "@almash/kit/client-error";
 
 // A page that failed: a page of an older deploy or a busy server reloads once by itself (the reference platform's Release 46); any other
 // failure offers Try again.

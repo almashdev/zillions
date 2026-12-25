@@ -205,7 +205,7 @@ export function CanvasEditor({ product, printAreas, tenantPricing, start }: Canv
             <p className="font-subheading text-xs font-semibold uppercase tracking-widest text-brand-black/60 mb-2">
               Colour: <span className="text-brand-black">{selectedColor}</span>
             </p>
-            <div role="group" aria-label="Garment colour" className="flex flex-wrap gap-2">
+            <div role="group" aria-label="Garment colour" className="flex flex-wrap gap-3">
               {product.variants.map((v) => (
                 <button
                   key={v.color}
@@ -216,16 +216,16 @@ export function CanvasEditor({ product, printAreas, tenantPricing, start }: Canv
                   title={v.color}
                   className={`w-10 h-10 rounded-full border-2 transition-all ${
                     selectedColor === v.color
-                      ? "border-brand-red scale-110"
-                      : "border-white/20 hover:border-brand-black/30"
+                      ? "border-brand-red ring-2 ring-brand-red ring-offset-2"
+                      : "border-brand-black/15 hover:border-brand-black/40"
                   }`}
-                  style={{ backgroundColor: v.color_hex, boxShadow: "0 0 0 1px rgba(0,0,0,0.1)" }}
+                  style={{ backgroundColor: v.color_hex }}
                 />
               ))}
             </div>
           </div>
 
-          <div role="group" aria-label="Change the design" className="mx-auto grid w-full max-w-[640px] grid-cols-5 gap-1.5">
+          <div role="group" aria-label="Change the design" className="mx-auto grid w-full max-w-[640px] grid-cols-[repeat(auto-fit,minmax(3.6rem,1fr))] gap-1.5">
             <button type="button" data-bm="sm" className={tool} disabled={!designer.canUndo} onClick={() => void designer.undo()}><Undo2 className="h-4 w-4" aria-hidden />Undo</button>
             <button type="button" data-bm="sm" className={tool} disabled={!designer.picked} onClick={designer.centre}><Crosshair className="h-4 w-4" aria-hidden />Centre</button>
             <button type="button" data-bm="sm" className={tool} disabled={!designer.picked} onClick={() => designer.layer("front")}><BringToFront className="h-4 w-4" aria-hidden />To front</button>
@@ -258,7 +258,7 @@ export function CanvasEditor({ product, printAreas, tenantPricing, start }: Canv
                   Total: {pieces} pcs
                 </p>
               </div>
-              <div className="grid grid-cols-2 gap-2 sm:grid-cols-3">
+              <div className="grid grid-cols-[repeat(auto-fill,minmax(min(100%,8.75rem),1fr))] gap-2">
                 {(variant?.sizes ?? []).map((size) => {
                   const step = "h-11 w-9 flex-shrink-0 font-subheading text-lg font-semibold hover:bg-brand-grey transition-colors grid place-items-center";
                   return (

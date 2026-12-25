@@ -5,7 +5,7 @@ import { cad } from "@/features/orders/OrderSummary";
 
 export const metadata = { title: "Card disputes" };
 interface Row { id: string; status: string; amount_cents: number; reason: string | null; evidence_due_at: string | null; updated_at: string; order_number: string | null; order_id: string | null }
-const LABEL: Record<string, string> = { needs_response: "Answer needed", warning_needs_response: "Answer needed", under_review: "With the card provider", warning_under_review: "With the card provider", won: "Won", lost: "Lost", warning_closed: "Closed" };
+const LABEL: Record<string, string> = { needs_response: "Answer needed", warning_needs_response: "Answer needed", challenged: "With the card provider", under_review: "With the card provider", warning_under_review: "With the card provider", won: "Won", lost: "Lost", warning_closed: "Closed" };
 
 // Card disputes (chargebacks) from the payment provider, newest first. Each has its kit: the order, the approved proof,
 // the quality check, the tracking and every email sent, as one PDF to send to the card provider before the due date.

@@ -1,5 +1,5 @@
 import 'server-only';
-import { airwallexAdapter, airwallexApi, cardRefusedAlert, cardSetupFromEnv, type AirwallexAdapter, type CardSetup, type Intent } from '@almash/kit/payments';
+import { airwallexAdapter, airwallexApi, airwallexRecordCalls, cardRefusedAlert, cardSetupFromEnv, type AirwallexAdapter, type CardSetup, type Intent } from '@almash/kit/payments';
 import { call, callNamed, type JsonArg } from './db';
 import type { AppFunction } from '@/lib/db/types';
 import { env } from './env';
@@ -78,10 +78,7 @@ export async function applyRefund(a: AirwallexAdapter, refundId: string, intentI
 
 /** A dispute event: the dispute is read again from Airwallex and kept for the Disputes desk (evidence due date, amount, reason). */
 export async function applyDispute(a: AirwallexAdapter, disputeId: string, intentId: string): Promise<void> {
-  const d = (await a.api.disputes({ payment_intent_id: intentId, size: 100 })).items.find((x) => x.id === disputeId);
-  if (!d) return;
-  await call('dispute_event', { dispute_id: d.id, intent_id: intentId, charge_id: null, status: String(d.status ?? 'unknown').toLowerCase(), amount: Math.round(Number(d.amount ?? 0) * 100),
-    reason: d.reason?.type ?? null, evidence_due_at: d.due_at ?? null });
+  for (const c of await airwallexRecordCalls(a.api, { name: 'payment_dispute.read', object: { id: disputeId, payment_intent_id: intentId } })) await callNamed(c.fn, c.args);
 }
 
 interface FormDue { intent_id: string; status: string; due_cents: number; keep: boolean }

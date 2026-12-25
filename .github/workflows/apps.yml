@@ -87,7 +87,7 @@ jobs:
           ANDROID_KEY_ALIAS: ${{ secrets.ANDROID_KEY_ALIAS }}
           ANDROID_KEY_PASSWORD: ${{ secrets.ANDROID_KEY_PASSWORD }}
         run: |
-          ANDROID_KEYSTORE_PATH="$RUNNER_TEMP/upload.jks" ./gradlew --no-daemon bundleRelease
+          ANDROID_KEYSTORE_PATH="$RUNNER_TEMP/upload.jks" ./gradlew --no-daemon :app:bundleRelease
           rm -f "$RUNNER_TEMP/upload.jks" "$RUNNER_TEMP/google-services.json"
       - uses: actions/upload-artifact@v4
         if: steps.has.outputs.keystore == '1'

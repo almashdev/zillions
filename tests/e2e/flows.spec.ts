@@ -31,6 +31,12 @@ test('a visitor wins a game and gets the code, once a day', async ({ page }) => 
   const game = page.locator('[data-ak-kind="game"]');
   if (!play.ok) { expect(play.reason).toBe('claimed'); await expect(game).toHaveCount(0); return; } // the other width claimed today's play from this address
   await expect(game).toBeVisible();
+  // it starts as one line and opens only when asked, so it never covers the page by itself
+  expect((await game.boundingBox())!.height, 'the offer is one small line').toBeLessThan(90);
+  await game.getByRole('button', { name: 'Play', exact: true }).click();
+  const small = page.viewportSize()!; await page.setViewportSize({ width: 812, height: 375 });
+  await expect(game.getByRole('button', { name: /^(spin|reveal it|cup 1|heads|roll|\d+$)/i }).first(), 'sideways, the game is on the screen').toBeInViewport({ ratio: 1 });
+  await page.setViewportSize(small);
   await game.getByRole('button', { name: /^(spin|reveal it|cup 1|heads|roll|\d+$)/i }).first().click();
   const send = game.getByRole('button', { name: 'Send my code' });
   await expect(send).toBeVisible({ timeout: 15_000 });
