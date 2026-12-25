@@ -12,7 +12,7 @@ vi.mock('@/server/session', () => ({
 vi.mock('@/server/db', () => ({
   call: vi.fn(async (fn: string) => (fn === 'reply_channel_matrix' ? [] : fn === 'lens_read' ? { totals: { views: 3, sessions: 2, rage: 1, dead: 0, avg_depth: 40 }, pages: [], channels: [] } : fn === 'heal_status' ? reads.heal_status : fn === 'admin_email_rules_read' ? reads.email_rules : {})), callNamed: vi.fn(async () => ({})), clearCache: vi.fn(), dbMessage: (e: unknown) => (e as Error).message
 }));
-vi.mock('@/features/learn/server', () => ({ learn: { admin: vi.fn(async () => reads.academy), save: vi.fn() } }));
+vi.mock('@/features/learn/server', () => ({ LEARN: { academy: '/staff/academy', guide: '/staff/guides' }, learn: { gate: vi.fn(async () => ({ gate: false, blocked: false })), admin: vi.fn(async () => reads.academy), save: vi.fn() } }));
 vi.mock('@/server/settings', () => ({ setting: vi.fn(async () => ({ enabled: true, yearly_bps: 3000, lockup_months: 6, payment_day: 15, min_cents: 1_000_000 })) }));
 vi.mock('@/server/investor', () => ({ investorDeps: () => ({ call: async () => reads.investors_admin }) }));
 vi.mock('@/server/env', () => ({ env: { gscFake: true, google: {} } }));

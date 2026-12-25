@@ -145,7 +145,7 @@ export const listings: Builder = async ({ staff, path, query }) => {
     path, title: 'Listings', purpose: 'Choose an area, get one listing for each print service, copy it to the marketplace, then mark it posted. Each link counts its leads.', up: '/staff',
     chips: [['', 'To post'], ['posted', 'Posted'], ['ended', 'Ended']].map(([k, label]) => ({ label: label!, path: k ? `/staff/listings?show=${k}` : '/staff/listings', on: k === show })),
     blocks: [
-      text(`Active print shops: ${v.shops.length ? v.shops.map((s) => `${s.province} ${s.active}`).join(', ') : 'none yet'}. Recruit where there are few.`, true),
+      text(`Active print shops: ${v.shops.length ? v.shops.map((s) => `${s.province ?? 'no province set'} ${s.active}`).join(', ') : 'none yet'}. Recruit where there are few.`, true),
       { t: 'buttons', acts: [draft] },
       { t: 'list', search: true, empty: show ? 'None here yet.' : 'Nothing to post. Write a set above.', rows: v.rows.filter((l) => l.status === (show || 'draft')).map((l) => row(l.id, l.title, {
         detail: `${l.service ? `${SERVICE[l.service]}, ` : ''}${LKIND[l.kind]}, ${l.channel}, ${l.area}. ${when(l.posted_at ?? l.created_at)}${l.by ? `, ${l.by}` : ''}. ${l.leads} ${l.leads === 1 ? 'lead' : 'leads'}, ${l.won} won. ${l.body}`,

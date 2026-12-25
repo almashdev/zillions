@@ -43,6 +43,18 @@ describe('page reader (REQ-094)', () => {
       { t: 'link', title: 'All', href: '/catalog' }, { t: 'link', title: 'DTF', detail: 'No minimums.', href: '/services/dtf' }
     ]);
   });
+  it('puts a calculator, a drawing, a fold and a card in the page where the site has them', () => {
+    const r = htmlToBlocks(`<main><section data-app-tool="price" data-app-with="{&quot;type&quot;:&quot;hoodie&quot;}"><p>$25.00</p><span>flat</span><input></section>
+      <div role="img" aria-label="A T-shirt" data-garment="t-shirt" data-side="front" data-colour="#FFFFFF" data-place="left-chest"><svg></svg></div>
+      <details><summary>How long?</summary><p>12 days.</p></details><p data-app="skip">Bold is the lowest.</p></main>`, O);
+    expect(r.blocks).toEqual([{ t: 'tool', name: 'price', with: { type: 'hoodie' } }, { t: 'art', items: [{ type: 't-shirt', side: 'front', hex: '#FFFFFF', place: 'left-chest' }], alt: 'A T-shirt' },
+      { t: 'fold', title: 'How long?', blocks: [{ t: 'p', runs: [{ text: '12 days.' }] }] }]);
+  });
+  it('keeps the number of a step out of its words, and the lowest price of a row marked', () => {
+    const r = htmlToBlocks('<main><ol><li><strong>Open the order</strong><p>Press Save.</p></li></ol><table><tr><th>Pieces</th><th>DTF</th><th>DTG</th></tr><tr><td>12</td><td>$22.00</td><td class="font-bold">$20.00</td></tr></table></main>', O);
+    expect(r.blocks[0]).toEqual({ t: 'list', ordered: true, items: [[{ text: 'Open the order', bold: true }, { text: '\nPress Save.' }]] });
+    expect(r.blocks[1]).toMatchObject({ t: 'table', rows: [['12', '$22.00', '$20.00']], best: [2] });
+  });
   it('keeps the link of a heading, marks a kicker and drops images with no words', () => {
     const r = htmlToBlocks('<main><p class="label-red mb-3">Our Story</p><h2><a href="/blog/a">Ink</a></h2><img src="/bg.png" alt=""><p>Read <a href="/faq">the <em>answers</em></a> first.</p></main>', O);
     expect(r.blocks).toEqual([{ t: 'kick', text: 'Our Story' }, { t: 'link', title: 'Ink', href: '/blog/a' }, { t: 'p', runs: [{ text: 'Read ' }, { text: 'the answers', href: '/faq' }, { text: ' first.' }] }]);

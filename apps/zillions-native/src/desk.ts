@@ -1,5 +1,6 @@
 // The staff desk model, as the server describes each staff page (site: src/features/mobile/desk.ts; a unit test compares
 // the two type blocks). Pure TypeScript, no React Native import, so it runs under node --test.
+import type { Block } from './blocks.ts';
 // desk-types:begin
 export type Tone = 'ok' | 'warn' | 'bad' | 'accent';
 export interface Opt { value: string; label: string }
@@ -14,6 +15,8 @@ export type DBlock =
   | { t: 'tiles'; items: Array<{ k: string; v: string; sub?: string; path?: string; warn?: boolean }> }
   | { t: 'card'; title: string; tone?: 'next'; blocks: DBlock[] }
   | { t: 'text'; text: string; quiet?: boolean; tone?: Tone }
+  /** words with headings, lists and pictures (a guide, a lesson), drawn like a page of the site */
+  | { t: 'page'; blocks: Block[] }
   | { t: 'kv'; rows: string[][] }
   | { t: 'list'; title?: string; search?: boolean; empty: string; rows: DRow[]; filters?: Array<{ label: string; path: string; on?: boolean }> }
   | { t: 'form'; title?: string; act: DAct }

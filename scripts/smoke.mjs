@@ -11,6 +11,7 @@ import { FakeHub } from '@almash/kit/src/sso/fake-hub.ts';
 import { signRequest } from '@almash/kit/src/internal/sign.ts';
 import { runConformance } from '@almash/kit/src/internal/conformance.ts';
 import { runAudit } from '@almash/kit/src/seo/audit.ts';
+import { appWords, SPARSE } from './app-words.mjs';
 
 const PORT = Number(process.env.PORT ?? 3102);
 const BASE = `http://127.0.0.1:${PORT}`;
@@ -442,6 +443,14 @@ try {
     mustDisallow: ['/staff', '/admin', '/api/', '/internal', '/account', '/checkout'], rulesFor: (p) => (p === '/' ? {} : { requireTypes: ['BreadcrumbList'] }), limit: 400 });
   for (const p of audit.problems.slice(0, 25)) console.log(`     seo: ${p.where}  ${p.message}`);
   check(`SEO audit: ${audit.pages} pages, ${audit.sitemapUrls} sitemap URLs, ${audit.problems.length} problems`, audit.problems.length === 0);
+
+  // ---- the phone app with gaps in the data: last, because it empties every optional column (off for the app's test walk, which keeps this database)
+  if (ADMIN_DB && process.env.SMOKE_SPARSE !== '0') {
+    dbo(SPARSE);
+    const words = await appWords({ base: BASE, sql: dbo });
+    for (const f of words.faults.slice(0, 40)) console.log(`     app words: ${f}`);
+    check(`no screen of the app shows an empty value, with every optional field empty: ${words.pages} pages`, words.pages > 150 && words.faults.length === 0, `${words.faults.length} faults`);
+  }
 } catch (e) {
   check(`smoke run threw: ${e?.message ?? e}`, false);
   console.log(e?.stack ?? '');

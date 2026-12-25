@@ -6,6 +6,7 @@ import { font, HIT, space, type } from '../theme';
 import { useFrame } from '../frame';
 import { useGo } from '../nav';
 import { ActButton } from './ActButton';
+import { Blocks as Page } from '../screens/Page';
 import { openStaffFile } from '../staff-session';
 
 // Draws the blocks a staff page is made of, with the kit's rows, cards, buttons and sheet only.
@@ -46,6 +47,8 @@ export function BlockView({ b, ctx }: { b: DBlock; ctx: Ctx }) {
       return <Card><View style={{ gap: space.m }}><H2>{b.title}</H2>{b.blocks.map((x, i) => <BlockView key={i} b={x} ctx={{ ...ctx, inCard: true }} />)}</View></Card>;
     case 'text':
       return <View style={{ maxWidth: max }}>{b.tone ? <Note kind={b.tone === 'accent' ? 'ok' : b.tone}>{b.text}</Note> : <P quiet={b.quiet}>{b.text}</P>}</View>;
+    case 'page':
+      return <View style={{ maxWidth: max }}><Page blocks={b.blocks} /></View>;
     case 'kv':
       return <View style={{ maxWidth: max }}>{b.rows.map(([k, v]) => { const side = (v ?? '').length <= 24 && !v?.includes('\n') && (k ?? '').length <= 30; return <Row key={`${k}${v}`} title={startCase(k ?? '')} detail={side ? undefined : v} trailing={side ? v : undefined} />; })}</View>;
     case 'list': {

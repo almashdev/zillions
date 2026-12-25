@@ -6,6 +6,7 @@
 import { mkdirSync, readFileSync, writeFileSync } from 'node:fs';
 import path from 'node:path';
 import { chromium } from 'playwright';
+import { emptyWords } from '../../../../scripts/app-words.mjs';
 
 const has = (k) => process.argv.includes(`--${k}`);
 const arg = (k, d) => { const i = process.argv.indexOf(`--${k}`); return i > 0 ? process.argv[i + 1] : d; };
@@ -88,6 +89,7 @@ for (const s of screens) {
     await page.waitForTimeout(250);
     if (GROW > 1) { await page.evaluate(grow, GROW); await page.waitForTimeout(80); }
     for (const f of await page.evaluate(check, { ...q, h: tall })) fault(s, z, f);
+    for (const t of new Set(await page.evaluate(() => [...document.querySelectorAll('div[dir]')].map((e) => e.textContent)))) { const e = emptyWords(t); if (e) fault(s, z, `an empty value: "${e}"`); }
     await page.screenshot({ path: path.join(OUT, z, `${String(s.n).padStart(3, '0')}-${s.who}-${s.path.slice(1).replace(/[^a-z0-9]+/gi, '_').slice(0, 40)}.jpg`), type: 'jpeg', quality: 70 });
   }
   for (const e of new Set(errors)) fault(s, '-', e);
