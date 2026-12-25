@@ -10,6 +10,9 @@
           "caption": "Notifications sets each topic by channel, quiet hours and how often. Access, site health and money notices are always on."
         },
         {
+          "caption": "In the phone app, alerts of your role open the right page with one tap. They wait from 9 at night to 8 in the morning, except urgent ones. The widget counts what waits for you."
+        },
+        {
           "caption": "The staff agreement is signed before the academy. After 5 days away your access is paused and you ask for it back from the sign-in page."
         }
       ]
@@ -146,6 +149,16 @@
       ],
       "answer": 0,
       "explain": "It comes back after 30 days if still true."
+    },
+    {
+      "prompt": "A new lead comes in at 11 at night. When does the phone alert come?",
+      "options": [
+        "At once",
+        "At 8 in the morning",
+        "It never comes"
+      ],
+      "answer": 1,
+      "explain": "Only urgent alerts come at night."
     }
   ]
 }

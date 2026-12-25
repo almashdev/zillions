@@ -485,3 +485,12 @@ REQ-028 addendum, Dec 5 15:49 and 15:49 Toronto. Owner: "How is it that few when
 - Owner: no quote. Search thread: every page shows all products and services, and the searched words (rush, swag, corporate gifts, fitted hats, no minimum) have an honest answer.
 - Rule: a page promises only what the checkout does. No same-day promise. The days, the percentage and the minimum of a rush order are read from the price tables.
 - Done when: live, in the sitemap, and read on a phone.
+
+### REQ-044 The phone shows what matters outside the app (platform REQ-120)
+- Status: in progress
+- Proof: db/migrations/0123_glance.sql, db/migrations/0124_phone_events.sql, src/features/mobile/glance-view.ts, src/server/glance.ts, apps/zillions-native/src/glance.ts, apps/zillions-native/src/quick.ts, docs/notifications/map.json
+- Test: db/tests/99_glance.sql, db/tests/13_apps_push.sql, tests/unit/glance.test.ts, apps/zillions-native/src/quick.test.ts, `npx almash-notification-map`, .github/workflows/widget-shots.yml
+- Asked: Dec 24 2026, relayed by the platform's iPhone features thread: these are its words, not a quote of the owner
+- Owner: no quote. Platform thread: every brand app gets the widget, the Lock Screen and Dynamic Island card, the icon menu, and an alert that opens its page for every event of every role.
+- Rule: a Lock Screen is public, so it shows fixed phrases with an order number, a count or a day, never a name, an amount or an address. A person whose access ended, and a phone nobody is signed in on, show nothing. Alerts that are not urgent wait for the morning.
+- Done when: live, the Simulator pictures were looked at, and a phone with a store build showed the widget and the card.

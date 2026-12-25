@@ -2,6 +2,14 @@ import type { ReleaseNote } from '@almash/kit/whatsnew';
 
 // What staff see once after a release (newest by date). Add a note when a release changes what staff do; the release name is unique.
 export const STAFF_NOTES: ReleaseNote[] = [
+  { release: 'p2026-12-25e', date: '2026-12-25', summary: 'The phone app gets a widget, more alerts and a menu on its icon.',
+    items: [
+      'More events reach your phone, not only the team inbox: new leads, paid orders, failed payments, disputes due and more. Each role gets its own.',
+      'Alerts wait from 9 at night to 8 in the morning. Urgent ones come at once.',
+      'Add the Zillions widget to your Home Screen or Lock Screen: it counts what waits for your role. Hold the app icon for a short menu.',
+      'Customers and print shops have the widget too, and a Lock Screen card on the day an order arrives or a job must ship.',
+      'These come with version 1.1 of the app.'
+    ] },
   { release: 'p2026-12-25d', date: '2026-12-25', summary: 'Four guides on the blog, and a discount game that waits to be asked.',
     items: [
       'The blog has four guides to send to customers: get artwork ready, how many shirts and which sizes, plan for an event date, and screen printing or DTF.',

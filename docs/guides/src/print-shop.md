@@ -94,3 +94,5 @@ Once your shop is active, open **Your store**:
 1. **Notifications** lists what we send you, by topic. Switch off jobs or store updates you do not need and press **Save my choices**. Your agreement, payouts, statements and charges are always sent.
 2. When something on your account is missing (the agreement, payout details, a postal code that does not match your province), a pop-up says what is needed. Fix it there or press **Open the page to fix it**. Jobs wait until a blocking item is fixed.
 3. A charge to your shop always carries its evidence: the customer's photos and your own quality check photos of the job.
+4. In the phone app, an alert tells you when a job is cancelled (at once, so you can stop printing), when a message arrives and when your own web address is live. Tap it to open the page.
+5. The Zillions widget for the Home Screen and Lock Screen shows late jobs first, then the next job and its ship day. On the day a job must ship, a card stands on the Lock Screen, and it goes when you mark the job shipped. Hold the app icon to go straight to your jobs, payouts or store.
