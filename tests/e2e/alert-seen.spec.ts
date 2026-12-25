@@ -19,6 +19,8 @@ test('opening its page or its card reads an alert, and an opened chat is read fo
   await expect(page.getByRole('link', { name: `${run} page` })).toBeVisible();
   expect(open(me, `${run}a`), 'the list itself reads nothing').toBe('1');
   await page.goto('/staff/quotes');
+  await page.waitForTimeout(400);
+  expect(open(me, `${run}a`), 'nothing is read, so nothing is drawn again, while the page still starts: a file chosen then stays').toBe('1');
   await expect.poll(() => open(me, `${run}a`)).toBe('0');
   expect(open(me, `${run}b`)).toBe('1');
   await page.goto('/staff/alerts', { waitUntil: 'networkidle' });
