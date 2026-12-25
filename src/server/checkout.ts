@@ -7,7 +7,7 @@ import { airwallexOnly } from './airwallex';
 import { siteData } from './settings';
 import { isOwnKey } from './storage';
 import { expectedWindow, priceLine, type LineInput } from '@/lib/pricing/line';
-import type { SideFiles } from '@/lib/editor/sides';
+import { newArtwork, type SideFiles } from '@/lib/editor/sides';
 import type { Order, PrintLocation, PrintMethod, Product, SpeedTier } from '@/types/database';
 
 // Checkout prices every line on the server from the pricing engine. Nothing the browser says about money is used: the
@@ -89,7 +89,7 @@ export async function priceCart(rawItems: unknown, markupPct = 0): Promise<Price
     return { product_id: product.id, color: l.color, sizes: l.sizes, quantity: p.quantity, print_method: l.printMethod, locations: l.locations,
       specs: { print_size: l.printSize, color_count: l.colorCount, stitch_count: l.stitchCount, thread_colors: l.threadColors, speed_tier: l.speedTier,
         // what the pictures of the order need: the drawing, its colour, and the files of every printed side
-        product_type: product.product_type, color_hex: hexOf(l), ...(l.sides.length ? { sides: l.sides } : {}) },
+        product_type: product.product_type, color_hex: hexOf(l), ...(l.sides.length ? { sides: l.sides } : {}), ...(newArtwork(l.sides, l.designKey) ? { new_artwork: true } : {}) },
       garment_unit_cents: p.garmentUnitCents, decoration_unit_cents: p.decorationUnitCents, unit_cents: p.unitCents, setup_cents: p.setupCents, line_total_cents: p.lineTotalCents,
       design_key: l.designKey, render_key: l.renderKey, product_name: product.name };
   });

@@ -76,3 +76,12 @@ test('what is typed before the page is ready stays, and the form knows it', asyn
   await page.waitForTimeout(300);
   await expect(name).toHaveValue('Ada Example');
 });
+
+test('email addresses are marked so that Cloudflare leaves the page as React sent it', async ({ request }) => {
+  for (const path of ['/', '/contact', '/privacy']) {
+    const html = (await (await request.get(path)).text()).replace(/<script\b[\s\S]*?<\/script>/g, '');
+    const kept = html.replace(/<!--email_off-->[\s\S]*?<!--\/email_off-->/g, '').replace(/<head>[\s\S]*?<\/head>/, '');
+    expect(html, `${path} shows an address`).toMatch(/mailto:[^"]+@/);
+    expect(kept, `${path} has an address outside the marks`).not.toMatch(/[\w.+-]+@[\w-]+\.\w/);
+  }
+});

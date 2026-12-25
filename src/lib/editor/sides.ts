@@ -18,14 +18,18 @@ export interface SideFiles { location: PrintLocation; files: string[]; render: s
 export const sideFiles = (specs: Record<string, unknown> | null | undefined): SideFiles[] => (Array.isArray(specs?.sides) ? (specs.sides as SideFiles[]) : []);
 /** The same with addresses, as the cart and the pages use them. */
 export const cartSides = (specs: Record<string, unknown> | null | undefined): CartSide[] => sideFiles(specs).map((s) => ({ location: s.location, files: s.files.map((k) => `/files/${k}`), render: s.render ? `/files/${s.render}` : null }));
+/** The line's file came after the design: the customer sent another one on the order page, so the pictures show the old design. */
+export const newArtwork = (sides: SideFiles[], design?: string | null): boolean => !!design && sides.some((s) => s.files.length > 0) && !sides.some((s) => s.files.includes(design));
+/** The sides to draw on a customer's order: none once new artwork was sent, because the pictures show the design before it. */
+export const drawnSides = (specs: Record<string, unknown> | null | undefined): CartSide[] => (specs?.new_artwork === true ? [] : cartSides(specs));
 /** What a picture of an order line needs, for the app. */
-export const linePicture = (specs: Record<string, unknown> | null | undefined) => ({ product_type: typeof specs?.product_type === "string" ? specs.product_type : null, hex: typeof specs?.color_hex === "string" ? specs.color_hex : null, sides: cartSides(specs) });
+export const linePicture = (specs: Record<string, unknown> | null | undefined) => ({ product_type: typeof specs?.product_type === "string" ? specs.product_type : null, hex: typeof specs?.color_hex === "string" ? specs.color_hex : null, sides: drawnSides(specs) });
 export interface LineFile { which: string; label: string; key: string }
 /** Every file of an order line: the artwork and the mock-up of each printed side. A line from before sides were kept, or artwork added
  *  later, has its one file under `design` or `render`. */
 export function lineFiles(specs: Record<string, unknown> | null | undefined, design?: string | null, render?: string | null): LineFile[] {
   // the customer swapped the file on the order page: the files of the sides are the ones before it
-  const has = sideFiles(specs), swapped = !!design && has.length > 0 && !has.some((s) => s.files.includes(design));
+  const has = sideFiles(specs), swapped = newArtwork(has, design);
   const sides = has.flatMap((s): LineFile[] => {
     const on = s.location.replaceAll("_", " ");
     return [...s.files.map((key, n) => ({ which: `${s.location}-${n + 1}`, label: `${swapped ? "Replaced artwork, do not print" : "Artwork"}, ${on}${s.files.length > 1 ? ` ${n + 1}` : ""}`, key })), ...(s.render ? [{ which: `${s.location}-render`, label: `${swapped ? "Mock-up before the new artwork" : "Mock-up"}, ${on}`, key: s.render }] : [])];

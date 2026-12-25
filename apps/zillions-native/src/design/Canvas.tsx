@@ -1,5 +1,5 @@
 import { forwardRef, useRef, useState, type ComponentRef, type ReactNode } from 'react';
-import { Image, PanResponder, Text, View, type GestureResponderEvent } from 'react-native';
+import { Image, PanResponder, PixelRatio, Text, View, type GestureResponderEvent } from 'react-native';
 import Svg, { Path } from 'react-native-svg';
 import { areaBox, BLACK_INK } from '../design';
 import type { PrintArea } from '../shop-api';
@@ -87,12 +87,17 @@ function LayerView({ l, size, box, selected, exporting, onSelect, onMove, onPinc
   );
 }
 
+/** The whole picture behind a frame, turned back by the turn of the frame. */
+const Whole = ({ size, left, top, width, height, turn, children }: { size: number; left: number; top: number; width: number; height: number; turn: number; children: ReactNode }) => (
+  <View pointerEvents="box-none" style={{ position: 'absolute', left: -left, top: -top, width: size, height: size, transformOrigin: [left + width / 2, top + height / 2, 0], transform: [{ rotate: `${-turn}deg` }] }}>{children}</View>
+);
+
 /** Cuts artwork off where the print ends, as the site does: the frame turns with a sleeve, what is in it does not. */
 function Cut({ size, box, turn, children }: { size: number; box: { left: number; top: number; width: number; height: number }; turn: number; children: ReactNode }) {
   const left = box.left * size, top = box.top * size, width = box.width * size, height = box.height * size;
   return (
     <View pointerEvents="box-none" style={{ position: 'absolute', left, top, width, height, overflow: 'hidden', transform: [{ rotate: `${turn}deg` }] }}>
-      <View pointerEvents="box-none" style={{ position: 'absolute', left: -left, top: -top, width: size, height: size, transformOrigin: [left + width / 2, top + height / 2, 0], transform: [{ rotate: `${-turn}deg` }] }}>{children}</View>
+      <Whole size={size} left={left} top={top} width={width} height={height} turn={turn}>{children}</Whole>
     </View>
   );
 }
@@ -116,3 +121,16 @@ export const DesignCanvas = forwardRef<ComponentRef<typeof View>, { type: string
       </View>
     );
   });
+
+const PRINT_PX = 2400;   // the longer side of a print picture, as the site makes it
+/** The artwork of one place alone, on nothing, at printing size: what the printer prints for words and clip art. A sleeve print is upright. */
+export const PrintSheet = forwardRef<ComponentRef<typeof View>, { type: string; area: PrintArea; layers: Layer[] }>(function PrintSheet({ type, area, layers }, ref) {
+  const box = areaBox(area), size = PRINT_PX / PixelRatio.get() / Math.max(box.width, box.height), width = box.width * size, height = box.height * size;
+  return (
+    <View ref={ref} collapsable={false} style={{ width, height, overflow: 'hidden' }}>
+      <Whole size={size} left={box.left * size} top={box.top * size} width={width} height={height} turn={printBox(type, area.location)?.turn ?? 0}>
+        {layers.filter((l) => l.kind !== 'image' || l.uri).map((l) => <LayerView key={l.id} l={l} size={size} box={box} selected={false} exporting onSelect={() => {}} onMove={() => {}} onPinch={() => {}} />)}
+      </Whole>
+    </View>
+  );
+});
