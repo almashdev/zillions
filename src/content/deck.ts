@@ -19,7 +19,7 @@ export const deck: Deck = {
       "A proof the customer signs before anything is printed, and a timeline until delivery."
     ] },
     { kind: "points", title: "The product today", points: [
-      "Website: catalogue, designer, bundles, cart, checkout, quotes, proofs, rewards, guides and free tools.",
+      "Website: catalogue, designer, bundles, rush orders, cart, checkout, quotes, proofs, rewards, guides and free tools.",
       "Portals for customers, print shops and staff (Sales, Support, Production, Finance, Admin).",
       "A phone app for customers, print shops and staff, with layouts for iPhone, iPhone Duo, iPad and Android.",
       "Orders go to partner print shops with a job board, quality check photos, payouts and statements."

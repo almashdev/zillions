@@ -6,7 +6,7 @@ import type { SiteItem } from './cart.ts';
 
 export type Money = number;   // integer cents
 export interface Swatch { color: string; hex: string }
-export interface ProductCard { id: string; slug: string; name: string; brand: string; product_type: string; base_price_cents: Money; methods: string[]; colors: Swatch[]; image: string | null }
+export interface ProductCard { id: string; slug: string; name: string; brand: string; product_type: string; base_price_cents: Money; methods: string[]; /** the one the designer opens on */ usual_method: PrintMethod; colors: Swatch[]; image: string | null }
 export interface Variant { color: string; hex: string; sizes: string[]; images: Array<string | null> }
 export interface PrintArea { id: string; location: string; label: string; max_width_inches: number; max_height_inches: number; canvas_x_pct: number; canvas_y_pct: number; canvas_width_pct: number; canvas_height_pct: number; available_methods: string[] }
 export interface ProductDetail extends ProductCard { description: string; variants: Variant[] }

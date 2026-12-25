@@ -188,7 +188,7 @@ export default function ForPrintShopsPage() {
 
             <div>
               <label htmlFor="shop-equipment-setup" className="block label-red mb-1.5">Equipment / Setup *</label>
-              <textarea id="shop-equipment-setup" required rows={2} placeholder="e.g. 4-color manual press, commercial embroidery machine (6 heads), DTF printer..."
+              <textarea id="shop-equipment-setup" required rows={2} placeholder="e.g. 4-colour manual press, commercial embroidery machine (6 heads), DTF printer..."
                 className="w-full px-3 py-2.5 border border-brand-grey-dark bg-white font-body text-sm focus:outline-none focus:border-brand-black resize-none"
                 value={form.equipment} onChange={(e) => setForm({ ...form, equipment: e.target.value })} />
             </div>

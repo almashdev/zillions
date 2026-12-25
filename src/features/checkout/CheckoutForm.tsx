@@ -15,12 +15,17 @@ const field = "w-full h-11 px-3 border border-brand-grey-dark font-body text-bas
 const DRAFT_KEY = "zillions-checkout";
 const EMPTY = { name: "", email: "", phone: "", line1: "", line2: "", city: "", province: "ON", postal_code: "", notes: "", promoCode: "" };
 
+/** What we already know of a signed-in customer: the profile, and where the last order went. */
+export interface Known { email: string; name: string | null; phone: string | null; address: { line1?: string; line2?: string | null; city?: string; province?: string; postal_code?: string } | null }
+const filled = (k: Known | null): typeof EMPTY => !k ? EMPTY : { ...EMPTY, name: k.name ?? "", email: k.email, phone: k.phone ?? "", line1: k.address?.line1 ?? "", line2: k.address?.line2 ?? "",
+  city: k.address?.city ?? "", province: k.address?.province ?? EMPTY.province, postal_code: k.address?.postal_code ?? "" };
+
 /** Contact and shipping details, then the way to pay (the card page, or the e-Transfer steps while cards are off). Every price here comes from the server: the cart is
  *  priced again by the pricing engine, shipping and tax are added for the chosen province. What is typed is kept in the
  *  browser, so a refusal or a reload loses nothing. */
-export function CheckoutForm({ provinces, eTransfer }: { provinces: Array<{ code: string; name: string }>; eTransfer: boolean }) {
+export function CheckoutForm({ provinces, eTransfer, known = null }: { known?: Known | null; provinces: Array<{ code: string; name: string }>; eTransfer: boolean }) {
   const items = useCartItems(), cartReady = useCartReady();
-  const [f, setF] = useState(EMPTY);
+  const [f, setF] = useState(() => filled(known));
   const [totals, setTotals] = useState<Totals | null>(null);
   const [promoNote, setPromoNote] = useState<string | null>(null);
   const [result, setResult] = useState<LeadResult | null>(null);
@@ -28,7 +33,7 @@ export function CheckoutForm({ provinces, eTransfer }: { provinces: Array<{ code
   const [ready, setReady] = useState(false);
 
   useEffect(() => {
-    try { const d = sessionStorage.getItem(DRAFT_KEY); if (d) setF((x) => ({ ...x, ...(JSON.parse(d) as typeof EMPTY) })); } catch { /* no draft */ }
+    try { const d = sessionStorage.getItem(DRAFT_KEY); const was = d ? (JSON.parse(d) as typeof EMPTY) : null; if (was && (was.email || was.name || was.line1)) setF((x) => ({ ...x, ...was })); } catch { /* no draft */ }
     setReady(true);
   }, []);
   useEffect(() => { if (ready) try { sessionStorage.setItem(DRAFT_KEY, JSON.stringify(f)); } catch { /* storage is full or off */ } }, [f, ready]);

@@ -20,7 +20,7 @@ export function Footer({ tenant }: { tenant: { name: string; contact_email: stri
   return (
     <footer className="bg-brand-black text-white mt-auto">
       <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-16">
-        <div className="grid grid-cols-2 md:grid-cols-3 lg:grid-cols-[1.6fr_repeat(5,1fr)] gap-x-6 gap-y-10">
+        <div className="grid grid-cols-2 md:grid-cols-3 lg:grid-cols-[1.6fr_repeat(6,1fr)] gap-x-6 gap-y-10">
 
           {/* Brand */}
           <div className="col-span-2 md:col-span-3 lg:col-span-1">

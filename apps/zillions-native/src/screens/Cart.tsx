@@ -1,6 +1,7 @@
 import { Text, View } from 'react-native';
 import { toLines } from '../cart';
 import { DesignPictures } from '../design/Garment';
+import { METHOD } from '../portal-labels';
 import { cad, cart, shop, useCartItems, useLoad } from '../shop-session';
 import { useGo } from '../nav';
 import { LineTools, ShareCart } from './CartTools';
@@ -41,8 +42,8 @@ export function Cart() {
                         <View style={{ flex: 1, minWidth: 150, gap: space.xs }}>
                           <Text style={{ color: c.text, fontSize: type.body, fontFamily: font.bodyBold }}>{i.productName}</Text>
                           <Text style={{ color: c.text2, fontFamily: font.body, fontSize: type.small }}>
-                            {i.color} • {i.printMethod.replace('_', ' ').toUpperCase()} • {i.locations.map((x) => x.replace('_', ' ')).join(', ')}
-                            {i.specs.color_count ? ` • ${i.specs.color_count} ${i.specs.color_count === 1 ? 'color' : 'colors'}` : ''}{i.specs.stitch_count ? ` • ${(i.specs.stitch_count / 1000).toFixed(0)}k stitches` : ''}
+                            {i.color} • {METHOD[i.printMethod] ?? i.printMethod} • {i.locations.map((x) => x.replace('_', ' ')).join(', ')}
+                            {i.printMethod === 'screen_print' && i.specs.color_count ? ` • ${i.specs.color_count} ${i.specs.color_count === 1 ? 'colour' : 'colours'}` : ''}{i.printMethod === 'embroidery' && i.specs.stitch_count ? ` • ${(i.specs.stitch_count / 1000).toFixed(0)}k stitches` : ''}
                           </Text>
                           <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: space.xs }}>
                             {Object.entries(i.sizeBreakdown).filter(([, q]) => q > 0).map(([sz, q]) => <Badge key={sz} kind="ok">{`${sz}: ${q}`}</Badge>)}

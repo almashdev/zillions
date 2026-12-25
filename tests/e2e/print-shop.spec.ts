@@ -45,7 +45,7 @@ test('a print shop is approved, signs in, signs the agreement and opens its stor
   await checkPage(shop, 'agreement');
   await shop.getByRole('button', { name: 'Read and sign' }).click();
   await expect(shop).toHaveURL(/\/shop\/agreement\/[A-Za-z0-9_-]+$/);
-  await expect(shop.getByText(/screen print \$3\.50 a piece/).first()).toBeVisible();
+  await expect(shop.getByText(/screen printing \$3\.50 a piece/).first()).toBeVisible();
   await checkPage(shop, 'agreement text');
   await shop.getByLabel(/Type your full name/).fill(name);
   await shop.getByRole('checkbox').check();

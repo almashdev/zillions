@@ -1,3 +1,4 @@
+import { RUSH_MINIMUM_SURCHARGE, SPEED_MULTIPLIERS } from "@/lib/pricing/matrices";
 import { money, shippingFacts, speedDays } from "@/lib/seo-pages";
 
 /** The storefront FAQ: one list for the page and its FAQPage JSON-LD, built from the same facts the checkout uses. */
@@ -14,6 +15,6 @@ export function faqItems(): Array<{ question: string; answer: string }> {
     { question: "How do I pay?", answer: "By Interac e-Transfer or by card, in Canadian dollars. Your order page shows the ways to pay that are open. For a quote, you approve it with your shipping address and pay from the same link. Card details never touch our servers." },
     { question: "Can I change or cancel my order?", answer: "You can change or cancel without charge until you approve the proof. After approval the order is made to your design, so it can no longer be cancelled. If we make a mistake, we reprint it at no cost." },
     { question: "How long is a quote valid?", answer: "A quote shows its expiry date, usually 14 days from when we send it. After that the prices are checked again and a fresh quote is sent on request." },
-    { question: "Do you do rush orders?", answer: "Yes. Choose rush speed at checkout or mention your date in a quote request, and the team confirms whether the date can be met before you pay." }
+    { question: "Do you do rush orders?", answer: `Yes. Rush takes ${speedDays()[2]!.days.join(" to ")} business days and adds ${Math.round((SPEED_MULTIPLIERS.rush! - 1) * 100)}% to the decoration, at least ${money(RUSH_MINIMUM_SURCHARGE)} for each product. Choose it at checkout, or give your date in a quote request and the team tells you if it can be met.` }
   ];
 }

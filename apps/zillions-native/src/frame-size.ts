@@ -15,6 +15,11 @@ export function frameOf(width: number, left: number, right: number): FrameSize {
   const pair = room >= PAIR_AT;
   return { room, pair, wide: pair ? PAIR_MAX : TEXT_MAX, max: TEXT_MAX };
 }
+/** The size of the home heading: its longest line fills the room, between 28 and 56 points (a capital of the display face is 0.41 of its size, plus 1). */
+export const heroSize = (lines: readonly string[], room: number): number => {
+  const longest = Math.max(1, ...lines.map((l) => l.length));
+  return Math.max(28, Math.min(56, Math.floor((room / longest - 1) / 0.41)));
+};
 /** Columns of product tiles: two on a phone, then one more for each 220 points, five at most. */
 export const tileColumns = (room: number): number => Math.min(5, Math.max(2, Math.floor(room / 220)));
 /** A list cut into rows of `n`, so the number of columns can change without a new list (a new list starts at the top again). */

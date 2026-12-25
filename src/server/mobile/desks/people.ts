@@ -147,7 +147,7 @@ export const customers: Builder = async ({ staff, path, query }) => {
   return { path, title: 'Customers', purpose: `Everyone who ordered, signed in or was imported: ${r.total} in all, newest first.`, up: '/staff', blocks: [
     { t: 'search', label: 'Search by name, email or phone', path: '/staff/customers', param: 'q', value: q },
     { t: 'list', search: true, empty: q ? 'Nobody matches that search.' : 'No customers yet.', rows: r.rows.map((c) => row(c.id, c.name ?? c.email, {
-      detail: join(c.email, c.phone, `${count(c.orders, 'order')}, ${cad(c.paid_cents)} paid`, c.last_order_at ? `last order ${when(c.last_order_at)}` : null, `since ${when(c.created_at)}`, c.notes), badge: c.imported ? { text: 'Imported', tone: 'accent' } : undefined, path: `/staff/customers/${c.id}` })) },
+      detail: join(c.email, phoneWords(c.phone), `${count(c.orders, 'order')}, ${cad(c.paid_cents)} paid`, c.last_order_at ? `last order ${when(c.last_order_at)}` : null, `since ${when(c.created_at)}`, c.notes), badge: c.imported ? { text: 'Imported', tone: 'accent' } : undefined, path: `/staff/customers/${c.id}` })) },
     ...(staff.role === 'admin' ? [{ t: 'card' as const, title: 'Import customers', blocks: [text('Columns: email (needed), name, phone, notes. At most 2,000 people a time. Importing does not add anyone to marketing.', true),
       { t: 'form' as const, act: act('customers_import', 'Import customers', { inputs: [input('file', 'CSV file', { kind: 'file', hint: 'csv' }), input('rows', 'Or paste the rows (the first row is the header)', { kind: 'long' })] }) }] }] : [])] };
 };

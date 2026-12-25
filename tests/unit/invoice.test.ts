@@ -14,7 +14,7 @@ describe("customer invoice", () => {
   test("a paid invoice lists the lines, the tax by name and says it is paid", () => {
     const b = invoiceBody(base);
     expect(b).toContain("Invoice for order Z-10001");
-    expect(b).toContain("24 x Tee, Black, screen print at $15.00 each plus $25.00 setup: $385.00");
+    expect(b).toContain("24 x Tee, Black, Screen printing at $15.00 each plus $25.00 setup: $385.00");
     expect(b).toContain("HST 13% (Ontario): $53.30");
     expect(b).toContain("Paid in full. Thank you.");
     expect(b).not.toContain("GST/HST number");

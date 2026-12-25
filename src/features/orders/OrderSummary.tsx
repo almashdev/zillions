@@ -3,6 +3,7 @@ import { cartSides } from "@/lib/editor/sides";
 import type { Order } from "@/types/database";
 import { longDay } from "@/lib/clock";
 import { sizeText } from "@/lib/sizes";
+import { METHOD } from "@/features/shop/labels";
 import { trackingLink } from "@/lib/tracking";
 
 export const cad = (cents: number) => new Intl.NumberFormat("en-CA", { style: "currency", currency: "CAD" }).format(cents / 100);
@@ -33,7 +34,7 @@ export function OrderSummary({ order, steps = true }: { order: Order; steps?: bo
             {order.items.map((i) => (
               <tr key={i.id} className="border-t border-brand-grey-dark align-top">
                 <td className="p-3"><div className="flex flex-wrap gap-3"><DesignPictures name={i.product_name} type={i.specs.product_type as string | undefined} colour={i.specs.color_hex as string | null} sides={cartSides(i.specs)} /><span className="min-w-40 flex-1"><span className="font-semibold">{i.product_name}</span><br />
-                  <span className="text-brand-black/70">{[i.color, i.print_method.replace("_", " "), i.locations.map((l) => l.replaceAll("_", " ")).join(", ")].filter(Boolean).join(", ")}<br />
+                  <span className="text-brand-black/70">{[i.color, METHOD[i.print_method] ?? i.print_method, i.locations.map((l) => l.replaceAll("_", " ")).join(", ")].filter(Boolean).join(", ")}<br />
                     {sizeText(i.sizes)}</span></span></div></td>
                 <td className="p-3 text-right">{i.quantity}</td>
                 <td className="p-3 text-right">{cad(i.line_total_cents)}</td>

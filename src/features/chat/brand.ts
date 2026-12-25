@@ -4,6 +4,7 @@ import { call } from '@/server/db';
 import { faqItems } from '@/features/site/faq';
 import { PRODUCT_TYPES, METHOD_LABEL } from '@/lib/site-seo';
 import { money, priceAt, shippingFacts, speedDays } from '@/lib/seo-pages';
+import { RUSH_MINIMUM_SURCHARGE, SPEED_MULTIPLIERS } from '@/lib/pricing/matrices';
 import type { PrintMethod } from '@/types/database';
 import { HOLD } from './topics';
 
@@ -60,7 +61,7 @@ export const zillionsChat: BrandChat = {
   },
   allowed() {
     const ship = shippingFacts();
-    return { cents: [cents(ship.flat), cents(ship.freeFrom)], percents: [] };
+    return { cents: [cents(ship.flat), cents(ship.freeFrom), cents(RUSH_MINIMUM_SURCHARGE)], percents: [Math.round((SPEED_MULTIPLIERS.rush! - 1) * 100)] };
   },
   neverSay: ['discount', 'promo code', 'guarantee a delivery date'],
   // Instant reply (REQ-103): a damage, misprint or payment question reads a fixed answer at once, then a person replies.

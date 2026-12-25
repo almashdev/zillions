@@ -12,6 +12,7 @@ import { Button, Pressy, useTheme } from './ui';
 import { net, useNet } from './net-session';
 import { ShownContext, useGo } from './nav';
 import { Routed } from './Routed';
+import { TabIcon } from './tab-icon';
 import type { Portal, PortalTab } from './slices/types';
 
 export function TopBar({ onBack, pieces = 0 }: { onBack?: () => void; pieces?: number }) {
@@ -97,7 +98,8 @@ export function Shell({ portals, at, setAt, pieces, shown }: { portals: Portal[]
           const on = t.id === tab.id; const n = t.id === 'cart' && pieces > 0 ? pieces : 0;
           return (
             <Pressy key={t.id} role="tab" label={n ? `${t.label}, ${n} pieces` : t.label} onPress={() => setAt({ portal: portal.id, tab: t.id })} style={{ flex: 1, maxWidth: 180 }}>
-              <View accessibilityState={{ selected: on }} style={{ minHeight: HIT + 8, alignItems: 'center', justifyContent: 'center', borderTopWidth: 3, borderTopColor: on ? brand.red : 'transparent', paddingBottom: 3 }}>
+              <View accessibilityState={{ selected: on }} style={{ minHeight: HIT + 8, alignItems: 'center', justifyContent: 'center', gap: 2, borderTopWidth: 3, borderTopColor: on ? brand.red : 'transparent', paddingBottom: 3 }}>
+                <TabIcon id={t.id} color={on ? c.accentInk : c.text2} />
                 <Text numberOfLines={1} adjustsFontSizeToFit minimumFontScale={0.8} maxFontSizeMultiplier={1.2} style={{ color: on ? c.accentInk : c.text2, fontFamily: font.sub, fontSize: type.label, letterSpacing: 0.3 }}>{t.label}{n ? ` ${n > 999 ? '999+' : n}` : ''}</Text>
               </View>
             </Pressy>

@@ -1,4 +1,5 @@
 import { textPdf } from './pdf';
+import { METHOD } from '@/features/shop/labels';
 
 // The customer invoice as the database gives it (app.order_invoice), and the PDF made from it: the seller, the
 // customer, the lines and totals, then the payment block (how it was paid, or how to pay what is still owed).
@@ -18,7 +19,7 @@ export function invoiceBody(i: Invoice): string {
     i.seller, ...(i.seller_address ? [i.seller_address] : []), ...(i.tax_number ? [`GST/HST number: ${i.tax_number}`] : []), ...(i.contact ? [i.contact] : []), '',
     `Invoice for order ${i.number}`, `Date: ${i.date.slice(0, 10)}`, '',
     'Billed to:', i.customer_name, ...(i.email ? [i.email] : []), [a.line1, a.line2].filter(Boolean).join(', '), [a.city, a.province, a.postal_code].filter(Boolean).join(' '), '',
-    ...i.items.map((x) => `${x.quantity} x ${x.name}${x.color ? `, ${x.color}` : ''}${x.method ? `, ${x.method.replace('_', ' ')}` : ''} at ${money(x.unit_cents)} each${x.setup_cents ? ` plus ${money(x.setup_cents)} setup` : ''}: ${money(x.total_cents)}`), '',
+    ...i.items.map((x) => `${x.quantity} x ${x.name}${x.color ? `, ${x.color}` : ''}${x.method ? `, ${METHOD[x.method] ?? x.method}` : ''} at ${money(x.unit_cents)} each${x.setup_cents ? ` plus ${money(x.setup_cents)} setup` : ''}: ${money(x.total_cents)}`), '',
     `Subtotal: ${money(i.subtotal_cents)}`, ...(i.discount_cents ? [`Discount: -${money(i.discount_cents)}`] : []), `Shipping: ${money(i.shipping_cents)}`,
     `${i.tax_label ?? 'Sales tax'}: ${money(i.tax_cents)}`, `Total (CAD): ${money(i.total_cents)}`, '',
     'Payment', ...payment(i), ...(i.note ? ['', i.note] : [])

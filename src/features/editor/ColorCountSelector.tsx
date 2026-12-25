@@ -14,7 +14,7 @@ export function ColorCountSelector({ value, onChange }: ColorCountSelectorProps)
   return (
     <div>
       <p className="font-subheading text-xs font-semibold uppercase tracking-widest text-brand-black/60 mb-2">
-        Ink Colors: <span className="text-brand-black">{value}</span>
+        Ink colours: <span className="text-brand-black">{value}</span>
       </p>
       <div className="flex gap-1.5">
         {[1, 2, 3, 4, 5, 6].map((n) => (
@@ -33,7 +33,7 @@ export function ColorCountSelector({ value, onChange }: ColorCountSelectorProps)
         ))}
       </div>
       <p className="mt-1.5 font-body text-xs text-brand-black/60">
-        More colors = higher price. Setup fee: {formatPrice(SCREEN_PRINT_SETUP_PER_COLOR)}/color/location.
+        More colours = higher price. Setup fee: {formatPrice(SCREEN_PRINT_SETUP_PER_COLOR)}/colour/location.
       </p>
     </div>
   );

@@ -89,7 +89,7 @@ export default async function HomePage() {
   ];
   const kinds = products.map((p) => {
     const colour = p.colours.find((c) => SHOWN[p.type]?.test(c.color)) ?? p.colours[0]!;
-    return { ...p, colour, label: PRODUCT_TYPES.find((t) => t.type === p.type)?.plural ?? "fitted hats",
+    return { ...p, colour, label: PRODUCT_TYPES.find((t) => t.type === p.type)?.plural ?? "promo products",
       from: fromPriceCents({ product_type: p.type, available_methods: p.methods, variants: [] }, tenant.markup_pct) / 100 };
   });
 

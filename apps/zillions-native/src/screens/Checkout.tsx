@@ -2,7 +2,8 @@ import { useEffect, useState } from 'react';
 import { toLines } from '../cart';
 import { cad, cart, shop, useCartItems, useLoad } from '../shop-session';
 import type { Buyer, Totals } from '../shop-api';
-import { useGo } from '../nav';
+import { useGo, useSignedIn } from '../nav';
+import { portal } from '../portal-session';
 import { Choices, Line, useSend } from '../shop-ui';
 import { Button, Card, Empty, Field, H1, Kicker, H2, Note, P, Screen, Skeleton, Pair } from '../ui';
 import { APPLE_RELAY_NOTE, isAppleRelay } from '@almash/kit/forms/apple-relay';
@@ -19,6 +20,17 @@ export function Checkout() {
   const info = useLoad(() => shop.checkoutInfo(), []);
   const send = useSend(); const off = info.data?.provider === 'off';
   useEffect(() => { draft = b; }, [b]);
+  const signedIn = useSignedIn();
+  useEffect(() => {   // a signed-in customer finds the form filled in: the profile, and where the last order went
+    if (!signedIn || draft.name || draft.email || draft.address.line1) return;
+    let live = true;
+    void portal.profile().then((r) => {
+      if (!live || !r.ok) return;
+      const p = r.data, a = p.address;
+      setB((x) => (x.name || x.email || x.address.line1 ? x : { ...x, name: p.name ?? '', email: p.email, phone: p.phone ?? '', address: a?.line1 ? { line1: a.line1, line2: a.line2 ?? '', city: a.city ?? '', province: a.province ?? 'ON', postal_code: a.postal_code ?? '' } : x.address }));
+    });
+    return () => { live = false; };
+  }, [signedIn]);
   const codeEmail = b.promoCode.trim() ? b.email.trim() : ''; // a rewards or friend code is checked with its email
   const lines = JSON.stringify(toLines(items));
   useEffect(() => {

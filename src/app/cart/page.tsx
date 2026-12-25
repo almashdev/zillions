@@ -10,6 +10,7 @@ import { useCartPrices } from "@/features/cart/use-cart-prices";
 import { bySize } from "@/lib/sizes";
 import { calculateShipping, getShippingStatus } from "@/lib/pricing/engine";
 import { useCurrency } from "@/lib/currency/context";
+import { METHOD } from "@/features/shop/labels";
 import { Trash2, ArrowRight, Truck } from "lucide-react";
 
 export default function CartPage() {
@@ -61,10 +62,10 @@ export default function CartPage() {
                     </h3>
                     <p className="font-body text-xs text-brand-black/60 mt-0.5">
                       {item.color} •{" "}
-                      {item.printMethod.replace("_", " ").toUpperCase()} •{" "}
+                      {METHOD[item.printMethod] ?? item.printMethod} •{" "}
                       {item.locations.map((l) => l.replaceAll("_", " ")).join(", ")}
-                      {item.specs.color_count && ` • ${item.specs.color_count} ${item.specs.color_count === 1 ? "colour" : "colours"}`}
-                      {item.specs.stitch_count && ` • ${(item.specs.stitch_count / 1000).toFixed(0)}k stitches`}
+                      {item.printMethod === "screen_print" && item.specs.color_count && ` • ${item.specs.color_count} ${item.specs.color_count === 1 ? "colour" : "colours"}`}
+                      {item.printMethod === "embroidery" && item.specs.stitch_count && ` • ${(item.specs.stitch_count / 1000).toFixed(0)}k stitches`}
                     </p>
                     {/* Size breakdown */}
                     {item.sizeBreakdown && Object.keys(item.sizeBreakdown).length > 0 && (

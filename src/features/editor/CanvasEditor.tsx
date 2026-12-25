@@ -10,7 +10,7 @@ import {
   getExpectedDeliveryRange,
 } from "@/lib/pricing/engine";
 import { effectiveSize, STITCH_BY_SIZE } from "@/lib/editor/print-size";
-import { decorationConfig, DESIGN_START, startSize, withMarkup } from "@/lib/pricing/line";
+import { decorationConfig, DESIGN_START, startSize, usualMethod, withMarkup } from "@/lib/pricing/line";
 import { useTenant } from "@/features/providers/TenantProvider";
 import { inkOn, orderPlaces, placesWithArt } from "@/lib/editor/sides";
 import { printBox, sideOf } from "@/lib/garments";
@@ -65,7 +65,7 @@ export function CanvasEditor({ product, printAreas, tenantPricing, start }: Canv
   }, []);
 
   const [printMethod, setPrintMethod] = useState<PrintMethod>(
-    product.available_methods.find((m) => m === start?.method) ?? product.available_methods[0] ?? "screen_print"
+    product.available_methods.find((m) => m === start?.method) ?? usualMethod(product.product_type, product.available_methods)
   );
   const [colorCount, setColorCount] = useState<number>(DESIGN_START.colorCount);
   const [stitchCount, setStitchCount] = useState<number>(DESIGN_START.stitchCount);
@@ -203,9 +203,9 @@ export function CanvasEditor({ product, printAreas, tenantPricing, start }: Canv
           {/* Color selector */}
           <div className="mx-auto w-full max-w-[640px]">
             <p className="font-subheading text-xs font-semibold uppercase tracking-widest text-brand-black/60 mb-2">
-              Color: <span className="text-brand-black">{selectedColor}</span>
+              Colour: <span className="text-brand-black">{selectedColor}</span>
             </p>
-            <div role="group" aria-label="Garment color" className="flex flex-wrap gap-2">
+            <div role="group" aria-label="Garment colour" className="flex flex-wrap gap-2">
               {product.variants.map((v) => (
                 <button
                   key={v.color}
@@ -301,7 +301,7 @@ export function CanvasEditor({ product, printAreas, tenantPricing, start }: Canv
               <StitchCountSelector value={stitchCount} onChange={setStitchCount} />
               <div>
                 <p className="font-subheading text-xs font-semibold uppercase tracking-widest text-brand-black/60 mb-2">
-                  Thread Colors: {threadColors}
+                  Thread colours: {threadColors}
                 </p>
                 <div className="flex gap-1.5 flex-wrap">
                   {[1, 2, 3, 4, 5, 6, 7, 8].map((n) => (
@@ -319,7 +319,7 @@ export function CanvasEditor({ product, printAreas, tenantPricing, start }: Canv
                     </button>
                   ))}
                 </div>
-                <p className="font-body text-xs text-brand-black/60 mt-1">Number of thread colors in your design</p>
+                <p className="font-body text-xs text-brand-black/60 mt-1">Number of thread colours in your design</p>
               </div>
             </>
           )}
