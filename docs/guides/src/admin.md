@@ -56,7 +56,7 @@ Each crash of the site makes one To do per error (it counts the pages and times)
 ## Agents {#agents}
 > blurb: One agent for each staff role: switch it on, tell it more, read what it did.
 
-**Agents** shows one agent for each staff role: Admin, Sales, Support, Production and Finance. An agent works as a person of that role does, with fewer actions. It answers people who waited more than 10 minutes, works on open To dos nobody took, and does up to 12 daily checks: one for each review, late print shop, order or quote that needs a look.
+**Agents** shows one agent for each staff role: Admin, Sales, Support, Production and Finance. An agent works as a person of that role does, with fewer actions. It answers a live chat after about 2 minutes (10 when a person has the chat) and other questions after 10 minutes, works on open To dos nobody took, and does up to 12 daily checks: one for each review, late print shop, order or quote that needs a look.
 
 1. An agent is off until you switch it on. It must have its key (made on the server) and must pass the academy of its role first. The page says what is missing.
 2. Press "Extra instructions" to tell one agent something for its role, for example a week when the shop is closed.
