@@ -57,7 +57,7 @@ function RoutePage({ address, back }: { address: string; back: () => void }) {
     <View style={{ flex: 1, backgroundColor: c.bg }}>
       <TopBar onBack={back} pieces={address.startsWith('/cart') ? 0 : pieces} />
       <OfflineBar />
-      <View style={{ flex: 1, paddingLeft: i.left, paddingRight: i.right, paddingBottom: i.bottom }}><ShownContext.Provider value={focused}><ScreenGuard><Routed address={address} /></ScreenGuard></ShownContext.Provider></View>
+      <View style={{ flex: 1, paddingLeft: i.left, paddingRight: i.right, paddingBottom: Platform.OS === 'ios' ? 0 : i.bottom }}><ShownContext.Provider value={focused}><ScreenGuard><Routed address={address} /></ScreenGuard></ShownContext.Provider></View>
     </View>
   );
 }

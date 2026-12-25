@@ -62,7 +62,7 @@ export function Screen({ children, wide = false, bleed = false, onRefresh, list,
   const left = bleed ? f.left : 0, right = bleed ? f.right : 0;
   const Scroll = onY ? ScrollView : StayScroll;   // a page that asks for its place keeps it itself (Product)
   return (
-    <Scroll ref={list} onScroll={onY ? (e) => onY(e.nativeEvent.contentOffset.y) : undefined} scrollEventThrottle={32} style={{ flex: 1, backgroundColor: c.bg, marginLeft: -left, marginRight: -right }} contentContainerStyle={{ padding: space.l, paddingLeft: left + space.l, paddingRight: right + space.l, paddingBottom: space.xxl, gap: space.m, width: '100%', maxWidth: (wide ? f.wide : f.max) + left + right, alignSelf: 'center' }} keyboardShouldPersistTaps="handled" keyboardDismissMode="on-drag" automaticallyAdjustKeyboardInsets
+    <Scroll contentInsetAdjustmentBehavior="automatic" /* iOS adds what the home bar covers, so the page runs under it */ ref={list} onScroll={onY ? (e) => onY(e.nativeEvent.contentOffset.y) : undefined} scrollEventThrottle={32} style={{ flex: 1, backgroundColor: c.bg, marginLeft: -left, marginRight: -right }} contentContainerStyle={{ padding: space.l, paddingLeft: left + space.l, paddingRight: right + space.l, paddingBottom: space.xxl, gap: space.m, width: '100%', maxWidth: (wide ? f.wide : f.max) + left + right, alignSelf: 'center' }} keyboardShouldPersistTaps="handled" keyboardDismissMode="on-drag" automaticallyAdjustKeyboardInsets
       refreshControl={onRefresh ? <RefreshControl refreshing={busy} tintColor={c.accent} colors={[brand.red]} onRefresh={async () => { setBusy(true); try { await onRefresh(); } finally { setBusy(false); } }} /> : undefined}>{children}</Scroll>
   );
 }
