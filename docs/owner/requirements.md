@@ -426,7 +426,7 @@ REQ-028 addendum, Dec 5 15:49 and 15:49 Toronto. Owner: "How is it that few when
 ### REQ-038 One Almash login for customers (platform REQ-114)
 - Status: in progress
 - Proof: db/migrations/0105_almash_login.sql (app.almash_signin), src/server/almash-login.ts, src/app/account/almash/, src/proxy.ts, src/app/account/login/page.tsx; docs/changes/2026-12-25-0105_almash_login.md
-- Test: db/tests/99_almash_login.sql, tests/unit/almash-login.test.ts (each refusal, against the kit's fake hub), scripts/smoke.mjs
+- Test: db/tests/99_almash_login.sql, tests/unit/almash-login.test.ts (each refusal, against the kit's fake hub), scripts/smoke.mjs, tests/e2e/almash-login.spec.ts
 - Asked: Dec 24 2026, relayed by the Almash hub thread: these are its words, not a quote of the owner
 - Owner: no quote. Hub thread: "Shared customer login: the button on /account/login, shown only when the hub has switched it on."
 - Rule: a person is matched only by an email address the hub has proven. A staff address and a print shop's address are never opened by it. The button shows on zillions.ink only, never on a print shop's store, and only while the hub has it on.

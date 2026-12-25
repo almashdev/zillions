@@ -45,9 +45,9 @@ beforeEach(() => { st.rate = true; st.answer = { ok: true }; st.calls = []; st.j
 
 describe("signing in with an Almash account", () => {
   test("a proven address opens a session, and only the hash of its token reaches the database", async () => {
-    const { cookie, path } = await go("?next=/account/designs");
+    const { cookie, path } = await go("?next=/account/profile");
     const r = await m.cb.GET(req(path, cookie));
-    expect(r.headers.get("location")).toBe("/account/designs");
+    expect(r.headers.get("location")).toBe("/account/profile");
     expect(session(r)).toMatch(/^zil_customer=raw-token; Path=\/; Max-Age=2592000; HttpOnly; SameSite=Lax/);
     expect(st.calls).toEqual([["almash_signin", "ann@example.test", "hash(raw-token)"]]);
   });
@@ -83,7 +83,7 @@ describe("signing in with an Almash account", () => {
   test("what the database refuses is said in words and opens nothing", async () => {
     for (const [reason, words] of [["own_way_in", /Print shops: use the email link/], ["closed", /closed/], ["no_account", /no account/]] as const) {
       st.answer = { ok: false, reason };
-      const t = await go("?next=/account/designs"), r = await m.cb.GET(req(t.path, t.cookie));
+      const t = await go("?next=/account/profile"), r = await m.cb.GET(req(t.path, t.cookie));
       expect(r.headers.get("location")).toBe(`/account/login?almash=${reason}`);
       expect(session(r)).toBeUndefined();
       expect(m.lib.almashNotice(reason)).toMatch(words);
