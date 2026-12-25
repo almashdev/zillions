@@ -23,7 +23,8 @@ revoke all on app.upload_receipt from public, anon, authenticated, service_role;
 create function app.upload_claim(p_owner text, p_place text, p_key uuid) returns jsonb language plpgsql security definer set search_path = pg_catalog, pg_temp as $$
 declare r app.upload_receipt;
 begin
-  delete from app.upload_receipt where created_at < now() - interval '14 days';
+  -- a photo of a report nobody sent is still in the storage: its line goes with it (claim_photos_unused)
+  delete from app.upload_receipt where created_at < now() - interval '14 days' and (place <> 'claim-photo' or answer is null);
   insert into app.upload_receipt as u (owner, place, key) values (p_owner, p_place, p_key)
     on conflict (owner, place, key) do update set tries = u.tries + 1, claimed_at = now()
       where u.answer is null and u.claimed_at < now() - interval '5 minutes'
@@ -53,5 +54,22 @@ create function app.upload_answers(p_owner text, p_place text, p_keys uuid[]) re
 $$;
 revoke all on function app.upload_answers(text, text, uuid[]) from public, anon, authenticated;
 grant execute on function app.upload_answers(text, text, uuid[]) to service_role;
+
+-- Photos sent for a report that was never sent: the nightly job deletes the files, then their lines. The line of a photo that a report holds
+-- goes after 14 days as every other.
+create function app.claim_photos_unused() returns jsonb language plpgsql security definer set search_path = pg_catalog, pg_temp as $$
+begin
+  delete from app.upload_receipt r where r.place = 'claim-photo' and r.created_at < now() - interval '14 days'
+    and exists (select 1 from zil.claim_photos f where f.storage_key = r.answer ->> 'key');
+  return (select coalesce(jsonb_agg(jsonb_build_object('id', x.key, 'key', x.answer ->> 'key')), '[]'::jsonb) from (
+    select r.key, r.answer from app.upload_receipt r where r.place = 'claim-photo' and r.answer is not null and r.created_at < now() - interval '8 days'
+      and not exists (select 1 from zil.claim_photos f where f.storage_key = r.answer ->> 'key') order by r.created_at limit 500) x);
+end $$;
+create function app.claim_photos_dropped(p_ids uuid[]) returns void language sql security definer set search_path = pg_catalog, pg_temp as $$
+  delete from app.upload_receipt r where r.place = 'claim-photo' and r.key = any (p_ids) and r.created_at < now() - interval '8 days'
+    and not exists (select 1 from zil.claim_photos f where f.storage_key = r.answer ->> 'key')
+$$;
+revoke all on function app.claim_photos_unused(), app.claim_photos_dropped(uuid[]) from public, anon, authenticated;
+grant execute on function app.claim_photos_unused(), app.claim_photos_dropped(uuid[]) to service_role;
 
 update app.schema_marker set version = 144, applied_at = now();

@@ -2,7 +2,7 @@ import 'server-only';
 import { uploadKey } from '@almash/kit/uploads/server';
 import { call, dbMessage } from './db';
 import { allowed } from './session';
-import { MAX_PHOTO_BYTES, savePhoto } from './storage';
+import { files, MAX_PHOTO_BYTES, roomForFiles, savePhoto } from './storage';
 import { once } from './uploads';
 
 type Said = { ok: boolean; message: string; status: number };
@@ -16,6 +16,9 @@ const ID = /^[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]
 export async function claimPhoto(me: string, req: Request, order?: string): Promise<Said & { id?: string }> {
   if (!(await allowed('claim_photo', 60))) return { ok: false, message: 'Too many tries. Wait a minute and try again.', status: 429 };
   if (Number(req.headers.get('content-length') ?? 0) > MAX_PHOTO_BYTES + 100_000) return { ok: false, message: 'The photo is larger than 15 MB.', status: 413 };
+  // six photos a report: a day of 100 is far more than anybody needs, and nothing is taken when the server runs low on space
+  if (!(await allowed('claim_photo_day', 100, '1 day'))) return { ok: false, message: 'That is a lot of photos for one day. Email the rest to us.', status: 429 };
+  if (!(await roomForFiles())) return { ok: false, message: 'We cannot take photos right now. Try again in an hour.', status: 503 };
   const key = uploadKey(req.headers);
   if (!key) return { ok: false, message: 'The photo could not be read. Add it again.', status: 400 };
   let form: FormData;
@@ -29,6 +32,15 @@ export async function claimPhoto(me: string, req: Request, order?: string): Prom
     return saved.ok ? { ok: true as const, key: saved.key, content_type: saved.contentType } : { ok: false as const, message: saved.message, status: 400 };
   });
   return r.ok ? { ok: true, message: 'Photo added.', status: 200, id: key } : r;
+}
+
+/** Every night: photos sent for a report that was never sent (a device keeps them 7 days, this waits 8) leave the storage. */
+export async function dropUnusedClaimPhotos(): Promise<void> {
+  const gone: string[] = [];
+  for (const p of await call<Array<{ id: string; key: string }>>('claim_photos_unused')) {
+    try { await files().delete(p.key); gone.push(p.id); } catch { /* the next night tries again */ }
+  }
+  if (gone.length) await call('claim_photos_dropped', gone);
 }
 
 /** A customer reports a problem with an order that has shipped, with up to 6 photos (JPEG or PNG): sent before it (claimPhoto) or, from an older app, with it. They are checked and stored by
