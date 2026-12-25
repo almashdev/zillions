@@ -173,7 +173,7 @@ begin
   perform test.eq('a late job is flagged late', (select issue from zil.fulfilment_jobs where id = j.id), 'late');
   perform test.eq('the customer is told of the delay once', (select count(*) from zil.email_jobs where template = 'customer_order_delayed' and to_address = 'rory@example.test'), 1::bigint);
 
-  -- an item made from a quote has no colour: its words leave it out (0110)
+  -- an item made from a quote has no colour: its words leave it out (0111)
   perform test.eq('a job of an item with no colour has no empty brackets', app.job_item_text(jsonb_populate_record(null::zil.order_items, '{"quantity":3,"product_name":"Tote","color":"","print_method":"dtf","locations":["front"]}')), '3 x Tote, dtf, front / sizes OS 3');
   perform test.eq('a job of an item with a colour names it', app.job_item_text(jsonb_populate_record(null::zil.order_items, '{"quantity":3,"product_name":"Tote","color":"Navy","print_method":"dtf","locations":["front"]}')), '3 x Tote (Navy), dtf, front / sizes OS 3');
   o := app.order_create(jsonb_build_object('name', 'Cam Plain', 'email', 'cam@example.test', 'speed_tier', 'standard', 'shipping_address', '{"line1":"9 Test Rd","city":"Toronto","province":"ON","postal_code":"M5V 1A1"}'::jsonb, 'items', v_items));

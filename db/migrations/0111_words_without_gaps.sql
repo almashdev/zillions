@@ -1,4 +1,4 @@
--- 0110 A job's words leave out a colour the item does not have (REQ-035): "Tote (), DTF" and "No provider lists Tote in . Add it" were
+-- 0111 A job's words leave out a colour the item does not have (REQ-035): "Tote (), DTF" and "No provider lists Tote in . Add it" were
 -- saved for an item made from a quote, which has no colour.
 
 create function pg_temp.patch_fn(p_sig regprocedure, p_old text, p_new text) returns void language plpgsql as $f$
@@ -17,4 +17,4 @@ update zil.fulfilment_events set note = replace(replace(replace(note, ' (), ', '
 update zil.fulfilment_jobs set issue_note = replace(replace(issue_note, ' in . Add it', '. Add it'), ' in  in stock.', ' in stock.') where issue_note like '% in . Add it%' or issue_note like '% in  in stock.%';
 update app.todo set detail = replace(replace(replace(detail, ' (), ', ', '), ' in . Add it', '. Add it'), ' in  in stock.', ' in stock.') where detail like '% (), %' or detail like '% in . Add it%' or detail like '% in  in stock.%';
 
-update app.schema_marker set version = 110, applied_at = now();
+update app.schema_marker set version = 111, applied_at = now();
