@@ -328,7 +328,7 @@ Who: Support, Finance and Admin.
 ## Agents {#agents}
 > blurb: Ask the agent of your role to do a piece of work.
 
-**Agents** in the menu shows the agent of your role. It works from our records: it answers people who waited too long, prepares To dos and does a daily check.
+**Agents** in the menu shows the agent of your role. It works from our records: it answers people who waited too long, prepares To dos and does daily checks. A visitor in a live chat who asks about an order is sent to the order page in their own email; if that does not help, you get a To do.
 
 1. Write what it should do and press **Ask**. Name the order, lead, chat or job. It starts within a few minutes.
 2. Read the answer under **Your requests, and what your agent gave to a person**. "Needs a person" means that you must finish it: the answer says what is left.

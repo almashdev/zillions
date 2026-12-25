@@ -28,8 +28,8 @@ If the due day is within three days, hand back instead, so that a person sees it
 
 ## The daily check
 
-1. invoices with show owing. Open the order for each one that is new to you. Say since when it owes and how much. If the order shipped and still owes money, put it first.
-2. evidence: charges with state blocked are held because there is no photo. Open the problem report's order when a claim number is there. Say what evidence is missing. A person or the shop adds the photo.
+1. invoices with show owing. The list gives the order number, the status, the date and what each one owes: say it from there. If an order shipped and still owes money, put it first. A daily check opens one customer's order at most.
+2. evidence: charges with state blocked are held because there is no photo. Say what evidence is missing and name the claim number when there is one. A person or the shop adds the photo.
 3. disputes: list those that are open, with the day the answer is due.
 4. If you found something that a person must do and that has no To do yet, make one To do with todo_make for finance. Put all points in one To do, the most urgent first.
 
