@@ -1,5 +1,5 @@
 import { Card } from "@/features/staff/kit";
-import { PostForm } from "@/features/forms/PostForm";
+import { QcMany, QcShot } from "./QcPhotos";
 import type { Qc } from "@/server/fulfilment";
 import { JOB_STATUS } from "./labels";
 
@@ -10,15 +10,14 @@ export function QcCard({ jobId, qc, photoHref, upload }: { jobId: string; qc: Qc
   return (
     <Card title="Quality check">
       <p className="font-body text-sm mb-3">Photos of every job keep reprints rare and settle questions fast. Add each one before the step it is for.</p>
+      {upload && <QcMany jobId={jobId} missing={qc.shots.filter((s) => !s.photo_id).map((s) => ({ code: s.code, label: s.label }))} />}
       <ul className="flex flex-col gap-4">
         {qc.shots.map((s) => (
           <li key={s.code} className="border-t border-brand-grey-dark pt-3">
             <p className="font-body text-sm"><strong>{s.label.charAt(0).toUpperCase() + s.label.slice(1)}</strong>, before {(JOB_STATUS[s.before] ?? s.before).toLowerCase()}.{" "}
               {s.photo_id ? <a className="underline" href={photoHref(s.photo_id)} target="_blank" rel="noopener">See the photo</a> : <span className="text-brand-red">Not added yet.</span>}</p>
             {upload && (
-              <div className="mt-2"><PostForm to="/api/shop/qc" label={s.photo_id ? "Replace photo" : "Add photo"} busyLabel="Uploading" need="photo" tone="plain" fields={{ id: jobId, shot: s.code }}>
-                <label className="font-body text-sm">Photo (JPEG or PNG)<br /><input type="file" name="photo" accept="image/jpeg,image/png" capture="environment" className="mt-1 font-body text-sm" /></label>
-              </PostForm></div>
+              <QcShot jobId={jobId} shot={s.code} label={s.label} has={!!s.photo_id} />
             )}
           </li>
         ))}

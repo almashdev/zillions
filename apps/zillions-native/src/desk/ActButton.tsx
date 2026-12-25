@@ -4,6 +4,7 @@ import { actFields, fileOf, missing, openLabel, type DAct } from '../desk';
 import { useGo } from '../nav';
 import { Button, Note, Sheet, success } from '../ui';
 import { staffApi, startStaffSignIn } from '../staff-session';
+import { sendFile } from '../uploads';
 import { FieldInput } from './Fields';
 
 /** One door action. No inputs: it runs on a tap (after a confirm when the server asks for one). Inputs: a sheet opens with
@@ -14,8 +15,15 @@ export function ActButton({ act, path, onDone }: { act: DAct; path: string; onDo
   const go = useGo();
   const need = missing(act.inputs ?? [], vals);
   async function run() {
+    const file = fileOf(act, vals);
+    if (act.action === 'proof_upload' && file) {   // a proof goes behind the person; the line over every screen says how it is going
+      const f = actFields(act, vals), problem = await sendFile(file, { group: `proof:${f.order_id}`, sender: 'proof', args: { ...f, path, action: act.action, file_name: file.name }, mb: 25 });
+      if (problem) { setErr(problem); return; }
+      success(); setOpen(false); setVals({}); onDone('The proof is on its way to the customer. You can carry on.');
+      return;
+    }
     setBusy(true); setErr(null);
-    const r = await staffApi.act(path, act.action, actFields(act, vals), fileOf(act, vals));
+    const r = await staffApi.act(path, act.action, actFields(act, vals), file);
     setBusy(false);
     if (!r.ok) { setErr(r.error); setStepUp(r.code === 'step_up'); return; }
     success(); setOpen(false); setVals({}); onDone(act.done ?? r.data.message);

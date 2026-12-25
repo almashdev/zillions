@@ -4,6 +4,7 @@ import { readStaffPath } from '@/features/mobile/contract';
 import { call } from '../db';
 import type { Staff } from '../session';
 import type { Custom, CustomResult } from './custom';
+import { once } from '../uploads';
 
 // The staff desks whose site action is a form read first, a server action or a file: each runs the same server code the
 // site's page runs (src/server/staff-cores.ts, src/features/learn/actions.ts, src/server/chat.ts, src/server/proofs.ts,
@@ -81,8 +82,11 @@ export const DESK_CUSTOM: Record<string, Custom> = {
     const order = String(f.order_id ?? '');
     if (!UUID.test(order)) throw new Error('That order does not exist.');
     if (!file) throw new Error('Choose the proof file.');
-    const r = await (await import('../proofs')).sendProof(staff, order, file.bytes, file.name.slice(0, 120), String(f.note ?? '').slice(0, 1000));
-    if (!r.ok) throw new Error(r.message);
+    const r = await once<{ ok: true; version: number }>(staff.id, 'proof', file.key ?? null, async () => {
+      const p = await (await import('../proofs')).sendProof(staff, order, file.bytes, String(f.file_name || file.name).slice(0, 120), String(f.note ?? '').slice(0, 1000));
+      return p.ok ? { ok: true, version: p.version } : { ok: false, message: p.message, status: 422 };
+    });
+    if (!r.ok) throw Object.assign(new Error(r.message), { status: r.status });
     return { message: `Proof ${r.version} is on its way to the customer.` };
   }
 };

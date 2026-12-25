@@ -18,7 +18,8 @@ import { lineFiles } from '@/lib/editor/sides';
 import { qcPhotoFile, shopHome, shopJob, shopJobFile, shopPayoutRefresh, shopPayoutSetup, startShopAgreement, type ShopHome } from '../fulfilment';
 import { investorFeedItems, investorDeps, BUSINESS } from '../investor';
 import { investorPortal, investorStatementPdf } from '../investors';
-import { submitClaim } from '../claims';
+import { claimPhoto, submitClaim } from '../claims';
+import { uploadKey } from '@almash/kit/uploads/server';
 import { planAdapter, shopPlanDo } from '../plans';
 import { planCards, shopPlan, type PlanStore } from '@/features/shop/plan-words';
 import { addQcPhoto, shopBankSave, shopJobStep, shopProfileSave, shopStoreSave } from '../shop-core';
@@ -147,6 +148,11 @@ export const PORTAL_HANDLERS: Record<string, Handler> = {
     return ok({ kind, title: f.agreement.title, blocks: f.blocks.filter((b) => b.t !== 'title'), status: f.status, content_sha256: f.content_sha256, signer_name: f.signer_name, consent_text: CONSENT_TEXT,
       proof: p ? { version: p.version, note: p.note, order_number: p.order_number, order_token: p.order_token, image: p.content_type === 'image/png' || p.content_type === 'image/jpeg' } : null });
   },
+  'POST /orders/:id/claim-photo': async ({ req, me, id }) => {
+    if (!id || !ORDER.test(id)) return fail('not_found', 'This order is not on your account.', 404);
+    const r = await claimPhoto(me!.id, req, id);
+    return r.ok ? ok({ id: r.id }) : fail(r.status === 429 ? 'rate' : 'refused', r.message, r.status);
+  },
   'GET /sign/proof': async ({ url }) => serveStored(await proofForSign(url.searchParams.get('token') ?? '').catch(() => null)),
   'POST /sign': async ({ req }) => {
     const b = obj(await readBody(req, 4000));
@@ -173,7 +179,8 @@ export const PORTAL_HANDLERS: Record<string, Handler> = {
   },
   'POST /shop/jobs/:id/act': async ({ req, me, id }) => {
     const b = obj(await readBody(req));
-    return said(await shopJobStep(me!.id, formOf({ carrier: b.carrier, tracking: b.tracking, kind: b.kind, note: b.note, checks: Array.isArray(b.checks) ? b.checks : [] }, { id: id ?? '', _do: text(b.step, 40) })));
+    const r = await shopJobStep(me!.id, formOf({ carrier: b.carrier, tracking: b.tracking, kind: b.kind, note: b.note, checks: Array.isArray(b.checks) ? b.checks : [] }, { id: id ?? '', _do: text(b.step, 40) }), uploadKey(req.headers));
+    return r.status === 429 ? fail('rate', r.message, 429) : said(r, r.status);
   },
   'POST /shop/jobs/:id/qc': async ({ req, me, id }) => {
     const r = await addQcPhoto(me!.id, req, id ?? '');

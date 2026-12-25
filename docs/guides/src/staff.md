@@ -211,7 +211,7 @@ Who: Production, Support and Admin send proofs; the customer approves them.
 ### Send a proof
 
 1. Open the order. Under **Proofs**, choose the **Proof file** (PNG, JPEG or PDF, up to 25 MB).
-2. Write a **Note to the customer** if it helps, then press **Send proof**.
+2. Write a **Note to the customer** if it helps, then press **Send proof**. The file goes in the background: open the next order while it sends. The line at the bottom of the page says when a file is on its way or was refused.
 3. The customer gets an email and either approves that exact file by e-signature or asks for changes.
 
 ### What happens next

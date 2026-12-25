@@ -137,6 +137,8 @@ html:root { --bm-ledge: rgb(110 0 0 / 0.6); --bm-glow: rgb(255 255 255 / 0.28); 
 .akch-contact button { flex: none; }
 
 /* Free and Pro (kit plans.css) in the brand's own colours */
+/* the photo picker and the line of files on their way (kit uploads): square, as our buttons */
+:root { --akup-radius: 0; --akup-focus: rgb(var(--brand-accent)); }
 .zil-plans .akpl { --pl-text: var(--brand-black); --pl-accent: var(--brand-red); --pl-line: #d4d4d4; --pl-focus: var(--brand-red); --pl-info-bg: var(--brand-grey); --pl-muted: #525252; }
 .zil-plans .akpl-card, .zil-plans .akpl-btn, .zil-plans .akpl-note { border-radius: 0; }
 .zil-plans .akpl-btn { @apply font-subheading font-semibold uppercase tracking-widest text-xs; }

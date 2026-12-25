@@ -1,5 +1,6 @@
 import { spawnSync } from 'node:child_process';
-import { expect, test } from '@playwright/test';
+import { randomUUID } from 'node:crypto';
+import { expect, test, type APIRequestContext } from '@playwright/test';
 import { checkPage, signInAs } from './helpers';
 
 // R4 acceptance: a print shop applies, Admin approves it and sets its rates, the shop signs in with the email link,
@@ -110,7 +111,7 @@ test('a print shop is approved, signs in, signs the agreement and opens its stor
 
 // R3 acceptance: a job cannot be marked printed without its quality check photos; the refusal names the missing photo.
 const PNG = Buffer.from('iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mNk+M9QDwADhgGAWjR9awAAAABJRU5ErkJggg==', 'base64');
-test('a print shop adds its quality check photos before a job is printed', async ({ page }) => {
+test('a print shop adds its quality check photos before a job is printed', async ({ page, browser }) => {
   test.setTimeout(120_000);
   expect(process.env.ZIL_PGURL, 'sets up the job in the database (ZIL_PGURL, as scripts/e2e.sh has)').toBeTruthy();
   const stamp = Date.now(), base = test.info().project.use.baseURL!, email = `qc-${stamp}@example.test`;
@@ -145,16 +146,35 @@ test('a print shop adds its quality check photos before a job is printed', async
   for (const c of await page.getByRole('checkbox').all()) await c.check();
   await page.getByRole('button', { name: 'Printed and checked' }).click();
   await expect(page.getByText(/Add the quality check photo first: a photo of one whole piece, laid flat, a close-up of the print\./)).toBeVisible();
-  for (const i of [0, 1]) {
-    await page.locator('input[name="photo"]').nth(i).setInputFiles({ name: `qc-${i}.png`, mimeType: 'image/png', buffer: PNG });
-    // the first card's button reads Replace photo once its photo is in, so the next empty card's is the first Add photo
-    await page.getByRole('button', { name: 'Add photo' }).first().click();
-    await expect(page.getByText('Photo added.')).toBeVisible();
-    await page.reload();
-  }
-  await expect(page.getByRole('link', { name: 'See the photo' })).toHaveCount(2);
+  // a retry of a photo (the answer was lost) stores it once; another account is refused, with the same key too
+  const post = (ctx: APIRequestContext, key: string, shot: string) => ctx.post(`${base}/api/shop/qc`, { headers: { origin: base, 'sec-fetch-site': 'same-origin', 'idempotency-key': key }, multipart: { id: created, shot, photo: { name: 'a.png', mimeType: 'image/png', buffer: PNG } } });
+  const key = randomUUID(), files = () => sql(`select count(*) from zil.job_qc_photos where job_id = '${created}'`);
+  expect((await post(page.request, key, 'packed')).status()).toBe(200);
+  expect((await post(page.request, key, 'packed')).status()).toBe(200);
+  expect(files()).toBe('1');
+  const other = await browser.newContext(), stranger = `other-${stamp}@example.test`;
+  await other.request.post(`${base}/api/account/signin`, { headers: { origin: base, 'sec-fetch-site': 'same-origin', 'x-real-ip': `203.0.113.${stamp % 250}` }, data: { email: stranger, next: '/account' } });
+  await (await other.newPage()).goto(base + sql(`select substring(html from '/account/verify[?]t=[A-Za-z0-9_-]+') from app.notification_outbox where to_address = '${stranger}' and html like '%/account/verify%' limit 1`));
+  expect((await post(other.request, key, 'print_closeup')).status()).toBe(403);
+  expect((await other.request.post(`${base}/api/shop/step`, { headers: { origin: base, 'sec-fetch-site': 'same-origin' }, multipart: { id: created, _do: 'printed' } })).ok()).toBe(false);
+  expect(files()).toBe('1');
+  await other.close();
+
+  // both missing photos in one pick on a slow line: the step is pressed, the shop goes to another page, and the job is printed when they are here
+  await page.reload();
+  await page.route('**/api/shop/qc', async (r) => { await new Promise((ok) => setTimeout(ok, 2500)); await r.continue(); });
+  await page.getByTestId('qc-many-input').setInputFiles([1, 2].map((n) => ({ name: `qc-${n}.png`, mimeType: 'image/png', buffer: PNG })));
+  await checkPage(page, 'job with photos on their way');
   for (const c of await page.getByRole('checkbox').all()) await c.check();
   await page.getByRole('button', { name: 'Printed and checked' }).click();
-  await expect(page.getByText('Saved.')).toBeVisible();
+  await expect(page.getByText('Saved when your photos arrive. You can carry on.')).toBeVisible();
+  const status = () => sql(`select status from zil.fulfilment_jobs where id = '${created}'`);
+  expect(status()).toBe('printing');
+  await page.locator('a[href="/shop"]').first().click();
+  await expect(page).toHaveURL(/\/shop$/);
+  await expect.poll(status, { timeout: 40_000 }).toBe('printed');
+  expect(files()).toBe('3');
+  await page.goto(`${base}/shop/jobs/${created}`);
+  await expect(page.getByRole('link', { name: 'See the photo' })).toHaveCount(3);
   await expect(page.getByText('Checks ticked when the job was printed.')).toBeVisible();
 });

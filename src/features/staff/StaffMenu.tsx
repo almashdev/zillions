@@ -1,6 +1,7 @@
 "use client";
 
 import Link from "next/link";
+import { SignOutForm } from "@/features/uploads/SignOutForm";
 import { usePathname } from "next/navigation";
 import { useEffect, useRef, useState } from "react";
 import { ChevronDown, Menu, X } from "lucide-react";
@@ -35,7 +36,7 @@ export function StaffMenu({ main, groups, who, root = "/staff", label = "Staff",
         <div className="max-w-7xl mx-auto px-4 py-4 grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-6 gap-x-6 gap-y-4">
           <section className="lg:hidden col-span-2 sm:col-span-3 border-b border-white/20 pb-3"><h2 className="sr-only">Main</h2><div className="grid grid-cols-2 sm:grid-cols-3 gap-x-6">{main.map(link)}</div></section>
           {groups.map((g) => <section key={g.label} className="flex flex-col min-w-0"><h2 className="font-body text-xs normal-case tracking-normal text-white/70 mb-1">{g.label}</h2>{g.items.map(link)}</section>)}
-          <form action={signOut} method="post" className="sm:hidden col-span-2 border-t border-white/20 pt-2 flex items-center justify-between gap-3 font-body text-sm normal-case tracking-normal"><span className="truncate">{who}</span><button className="underline min-h-11 whitespace-nowrap">Sign out</button></form>
+          <SignOutForm action={signOut} className="sm:hidden col-span-2 border-t border-white/20 pt-2 flex items-center justify-between gap-3 font-body text-sm normal-case tracking-normal"><span className="truncate">{who}</span><button className="underline min-h-11 whitespace-nowrap">Sign out</button></SignOutForm>
         </div>
       </div>
     </nav>

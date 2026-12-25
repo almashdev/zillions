@@ -1,4 +1,5 @@
 import { AccountChecks } from "@/features/r48/AccountPopups";
+import { SignOutForm } from "@/features/uploads/SignOutForm";
 import { forStore } from "@/server/store-meta";
 import type { Metadata } from "next";
 import Link from "next/link";
@@ -50,7 +51,7 @@ export default async function AccountOrders() {
         <nav aria-label="Your account" className="mt-10 flex flex-wrap gap-x-5 gap-y-2 font-body text-sm">
           {([["/account/profile", "Profile"], ["/account/rewards", "Rewards"], ["/account/notifications", "Notifications"], ["/account/guide", "Guide"], ["/how-it-works", "How ordering works"]] as const).filter(([h]) => tenant?.is_platform || h !== "/how-it-works").map(([h, l]) => <Link key={h} href={h} className="underline hover:text-brand-red py-2">{l}</Link>)}
         </nav>
-        <form action="/api/account/signout" method="post" className="mt-4"><button className="font-body text-sm underline hover:text-brand-red">Sign out</button></form>
+        <SignOutForm action="/api/account/signout" className="mt-4"><button className="font-body text-sm underline hover:text-brand-red">Sign out</button></SignOutForm>
       </div>
     </StorefrontLayout>
   );

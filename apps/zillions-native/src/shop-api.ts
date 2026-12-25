@@ -88,8 +88,9 @@ export const NO_CONNECTION = 'No connection. Check your signal and try again.';
 export type Attester = (body: string) => Promise<string | null>;
 
 export function createShopApi(base: string, build: number, f: Fetch = fetch as unknown as Fetch, attest?: Attester) {
-  async function call<T>(method: 'GET' | 'POST', path: string, body?: unknown, signed = false): Promise<Answer<T>> {
+  async function call<T>(method: 'GET' | 'POST', path: string, body?: unknown, signed = false, key?: string): Promise<Answer<T>> {
     const headers: Record<string, string> = { accept: 'application/json', 'x-zillions-build': String(build) };
+    if (key) headers['idempotency-key'] = key;
     const multipart = typeof FormData !== 'undefined' && body instanceof FormData;
     if (body !== undefined && !multipart) headers['content-type'] = 'application/json';
     try {
@@ -134,7 +135,7 @@ export function createShopApi(base: string, build: number, f: Fetch = fetch as u
     settle: (t: string) => call<{ paid: boolean }>('POST', '/shop/order/settle', { t }),
     testPay: (t: string, outcome: 'pay' | 'fail') => call<{ paid: boolean }>('POST', '/shop/order/test-pay', { t, outcome }),
     freshProof: (t: string) => call<{ sign_token: string }>('POST', '/shop/order/proof', { t }),
-    orderDo: (t: string, what: 'sent' | 'cancel' | 'artwork' | 'again', b: { item?: string; url?: string; name?: string; answer?: string } = {}) => call<{ message: string; items: SiteItem[] | null; left_out: number }>('POST', '/shop/order/do', { t, do: what, ...b }),
+    orderDo: (t: string, what: 'sent' | 'cancel' | 'artwork' | 'again', b: { item?: string; url?: string; name?: string; answer?: string } = {}, key?: string) => call<{ message: string; items: SiteItem[] | null; left_out: number }>('POST', '/shop/order/do', { t, do: what, ...b }, false, key),
     sizesMake: (b: { quote: string; line: number } | { title: string; color: string; sizes: string[]; cart_line: unknown }) => call<{ token: string; manage_token: string }>('POST', '/shop/sizes', { do: 'make', ...b }),
     sizesMine: (token: string, key: string, answer?: { name: string; size: string; quantity: number }) => call<{ list: SizeListView; key?: string }>('POST', '/shop/sizes', { do: answer ? 'answer' : 'view', token, key, ...answer }),
     sizesManage: (token: string, what: 'manage' | 'close' | 'open' | 'last_day' | 'remove' | 'add' | 'use', b: Record<string, unknown> = {}) => call<{ list: SizeListManage }>('POST', '/shop/sizes', { do: what, token, ...b }),

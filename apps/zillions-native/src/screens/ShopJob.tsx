@@ -1,8 +1,12 @@
-import { useCallback, useState } from 'react';
+import { useCallback, useEffect, useState } from 'react';
 import { View } from 'react-native';
 import { money } from '../api';
 import type { ShopJob as Job } from '../portal-api';
-import { openFile, portal, takePhoto } from '../portal-session';
+import { openFile, portal } from '../portal-session';
+import { MultiPhoto } from '@almash/kit/native-app/upload-parts';
+import { useUploads, type Result } from '@almash/kit/uploads';
+import { randomUUID } from 'expo-crypto';
+import { pickShots, sendStep, shotGroup, shotsOnTheWay, uploads, useSaved, type StepBody, type StepSave } from '../uploads';
 import { JOB_ISSUE, SHOP_JOB_STATUS, METHOD, PO_STATUS, SHOP_NEXT, canPrint, isSourcing, shopIssue } from '../portal-labels';
 import { AuthImage, Loaded, longDay, Msg, Pick, Pull, Toggle, useAct, useLoad } from '../portal-ui';
 import { Badge, Button, Card, Field, H1, H2, Kicker, Note, P, Pair } from '../ui';
@@ -23,7 +27,19 @@ export function ShopJob({ id }: { id: string }) {
   const next = j ? SHOP_NEXT[j.status] : undefined; const done = j ? DONE.includes(j.status) : false;
   const t = j?.ship_to;
   async function download(which: string, name: string) { const e = await openFile(portal.shopFile(id, which), name); file.setMsg(e ? { kind: 'bad', text: e } : null); }
-  async function run(b: Parameters<typeof portal.shopAct>[1], a: ReturnType<typeof useAct>) { const r = await a.run(() => portal.shopAct(id, b)); if (r.ok) load(); }
+  useUploads(uploads); useSaved(`qc:${id}:`, load); useSaved(`step:${id}`, load);
+  const later = uploads.finishes.some((f) => f.group === `step:${id}`);
+  async function run(b: StepBody, a: ReturnType<typeof useAct>) {
+    // a step that needs its photos is saved once they are all there; the server checks them again
+    if (b.step !== 'issue' && shotsOnTheWay(id)) {
+      if (!j) return;
+      a.setMsg(uploads.finishWhenSent({ group: `step:${id}`, kind: 'shopStep', args: { id, body: b } satisfies StepSave, label: `Job ${j.number}`, href: `/shop/jobs/${id}` }) ? null : { kind: 'bad', text: uploads.words.signIn });
+      return;
+    }
+    const r = await a.run(() => sendStep({ id, body: b }, randomUUID())
+      .then((data: Result) => ({ ok: true as const, data }), (e: Error) => ({ ok: false as const, code: 'refused' as const, error: e.message.includes(' ') ? e.message : 'That did not go through. Check your connection and try again.' })));
+    if (r.ok) load();
+  }
   return (
     <Loaded ready={!!j} err={err} load={load}>
       <Pull wide onRefresh={load}>
@@ -57,7 +73,7 @@ export function ShopJob({ id }: { id: string }) {
                     </>
                   ) : <P quiet>We are sourcing the blanks. You get an email when they ship.</P>}
                 </Card>
-                {j.qc?.enabled && j.status !== 'cancelled' ? <QcCard job={j} upload={!['delivered', 'cancelled'].includes(j.status)} reload={load} /> : null}
+                {j.qc?.enabled && j.status !== 'cancelled' ? <QcCard job={j} upload={!['delivered', 'cancelled'].includes(j.status)} /> : null}
               </>
               <>
                 {t ? <Card><H2>Ship to</H2><P>{[t.name, t.line1, t.line2, t.city, t.province, t.postal_code].filter(Boolean).join(', ')}</P><P quiet>Plain packaging: no flyers, prices or other branding in the box.</P></Card> : null}
@@ -76,7 +92,8 @@ export function ShopJob({ id }: { id: string }) {
                     ) : null}
                     {next.to === 'shipped' ? <><Field label="Carrier" value={carrier} onChangeText={setCarrier} /><Field label="Tracking number" value={tracking} onChangeText={setTracking} autoCapitalize="characters" /></> : null}
                     <Msg m={step.msg} />
-                    <Button title={next.label} busy={step.busy} onPress={() => run({ step: next.to, carrier, tracking, checks }, step)} />
+                    {later ? <Note kind="ok">Saved when your photos arrive. You can carry on.</Note> : null}
+                    <Button title={next.label} disabled={later} busy={step.busy} onPress={() => run({ step: next.to, carrier, tracking, checks }, step)} />
                   </Card>
                 ) : null}
                 {j.status === 'shipped' ? <Card><H2>Delivered?</H2><Msg m={step.msg} /><Button kind="quiet" title="Mark delivered" busy={step.busy} onPress={() => run({ step: 'delivered' }, step)} /></Card> : null}
@@ -98,28 +115,32 @@ export function ShopJob({ id }: { id: string }) {
   );
 }
 
-// The quality check: each photo with the step it comes before, the photo once added, and a camera button per photo.
-function QcCard({ job, upload, reload }: { job: Job; upload: boolean; reload: () => void }) {
-  const act = useAct(); const [shown, setShown] = useState<string | null>(null); const qc = job.qc!;
-  async function add(shot: string) {
-    const r = await takePhoto();
-    if (r.problem) { act.setMsg({ kind: 'bad', text: r.problem }); return; }
-    if (!r.upload) return;
-    const x = await act.run(() => portal.shopQc(job.id, shot, r.upload!));
-    if (x.ok) reload();
-  }
+// The quality check: each photo with the step it comes before, the photo once added, and a picker per photo or for all at once.
+function QcCard({ job, upload }: { job: Job; upload: boolean }) {
+  useUploads(uploads);
+  const [shown, setShown] = useState<string | null>(null); const [note, setNote] = useState<string | null>(null); const qc = job.qc!;
+  const groups = qc.shots.map((s) => shotGroup(job.id, s.code)).join();
+  useEffect(() => { const off = groups.split(',').map((g) => uploads.show(g)); return () => off.forEach((f) => f()); }, [groups]);
+  const missing = qc.shots.filter((s) => !s.photo_id), open = missing.filter((s) => !uploads.group(shotGroup(job.id, s.code)).length);
+  const names = missing.map((s) => s.label);
   return (
     <Card>
       <H2>Quality check</H2>
       <P quiet>Photos of every job keep reprints rare and settle questions fast. Add each one before the step it is for.</P>
+      {upload && missing.length > 1 ? (
+        <>
+          <P quiet>Choose them all at once, in this order: {names.slice(0, -1).join(', ')} and {names.at(-1)}. You can carry on while they send.</P>
+          <Button kind="quiet" title="Add the missing photos" disabled={!open.length} onPress={async () => setNote(await pickShots(job.id, open.map((s) => s.code)))} />
+          {note ? <Note kind="warn">{note}</Note> : null}
+        </>
+      ) : null}
       {qc.shots.map((s) => (
         <View key={s.code} style={{ gap: space.s }}>
           <P>{cap(s.label)}, before {(SHOP_JOB_STATUS[s.before] ?? s.before).toLowerCase()}. {s.photo_id ? '' : 'Not added yet.'}</P>
           {s.photo_id ? <><Button kind="quiet" title={shown === s.photo_id ? 'Hide the photo' : 'See the photo'} onPress={() => setShown(shown === s.photo_id ? null : s.photo_id)} />{shown === s.photo_id ? <AuthImage file={portal.qcPhoto(s.photo_id)} alt={`Quality check photo: ${s.label}`} /> : null}</> : null}
-          {upload ? <Button kind="quiet" title={s.photo_id ? 'Replace photo' : 'Add photo'} busy={act.busy} onPress={() => add(s.code)} /> : null}
+          {upload ? <MultiPhoto box={uploads} group={shotGroup(job.id, s.code)} sender="qc" args={{ id: job.id, shot: s.code }} alone max={1} maxMb={15} label={`Photo: ${s.label}`} chooseLabel={s.photo_id ? 'Replace photo' : 'Choose photo'} /> : null}
         </View>
       ))}
-      <Msg m={act.msg} />
       <P quiet>{qc.checked_at ? 'Checks ticked when the job was printed.' : `When you mark it printed, tick: ${qc.checks.map((c) => c.label).join('; ')}.`}</P>
     </Card>
   );

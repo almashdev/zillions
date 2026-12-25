@@ -11,6 +11,7 @@ import { staffNav } from '@/features/staff/nav';
 import { fail, ok } from './answer';
 import { buildDesk } from './desks';
 import { CUSTOM } from './custom';
+import { uploadKey } from '@almash/kit/uploads/server';
 
 // The staff side of the native app's API (REQ-094). Sign-in: a signed-in aal2 web session opens /staff/app-link, which
 // mints a one-time code (app.staff_app_code_make); the app trades it for an app staff token (app.staff_app_code_trade).
@@ -88,7 +89,7 @@ export const staffHandlers = {
   },
   act: async (c: StaffCtx) => {
     // JSON text, or multipart with one picked file for the two actions that take a file (size capped before the body is read)
-    let file: { name: string; bytes: Uint8Array } | null = null;
+    let file: { name: string; bytes: Uint8Array; key: string | null } | null = null;
     let r: ReturnType<typeof readAct>;
     if ((c.req.headers.get('content-type') ?? '').startsWith('multipart/form-data')) {
       if (Number(c.req.headers.get('content-length') ?? 0) > MAX_ACT_FILE_BYTES + 100_000) return fail('bad_request', 'The file is larger than 25 MB.', 413);
@@ -99,7 +100,7 @@ export const staffHandlers = {
       if (!FILE_ACTIONS.has(m.a.action)) return fail('bad_request', 'That action is not available.', 400);
       if (m.file) {
         if (m.file.size > MAX_ACT_FILE_BYTES) return fail('bad_request', 'The file is larger than 25 MB.', 413);
-        file = { name: m.file.name, bytes: new Uint8Array(await m.file.arrayBuffer()) };
+        file = { name: m.file.name, bytes: new Uint8Array(await m.file.arrayBuffer()), key: uploadKey(c.req.headers) };
       }
       r = { ok: true, a: m.a };
     } else r = readAct(await c.req.json().catch(() => null));
@@ -112,7 +113,7 @@ export const staffHandlers = {
     if (MONEY_ACTIONS.has(action) && !c.money.allowed) return fail('step_up', MONEY_WORDS[c.money.reason], 403);
     if (custom) {
       try { return ok(await custom(c.staff, { ...fields }, file)); }
-      catch (e) { return fail('refused', e instanceof Error && !(e as { code?: string }).code ? e.message : dbMessage(e), (e as { code?: string })?.code === '42501' ? 403 : 422); }
+      catch (e) { return fail('refused', e instanceof Error && !(e as { code?: string }).code ? e.message : dbMessage(e), (e as { code?: string })?.code === '42501' ? 403 : (e as { status?: number })?.status ?? 422); }
     }
     const fixed = prepareFields(action, { ...fields }, c.staff);
     if (!fixed.ok) return fail('bad_request', fixed.message, 400);

@@ -35,7 +35,8 @@ const fileCard = (name: string): string => {
 async function send(blob: Blob, name: string, kind: "design" | "render"): Promise<string> {
   const form = new FormData(); form.append("file", blob, name); form.append("kind", kind);
   const r = await fetch("/api/upload", { method: "POST", body: form }), j = (await r.json().catch(() => ({}))) as { url?: string; message?: string };
-  if (!r.ok || !j.url) throw new Error(j.message ?? "The picture of your design could not be saved.");
+  // a refusal is final, a lost connection or a busy server is tried again when the design goes in the cart
+  if (!r.ok || !j.url) throw Object.assign(new Error(j.message ?? "The picture of your design could not be saved."), { refused: r.status >= 400 && r.status < 500 && r.status !== 429 });
   return j.url;
 }
 
@@ -139,14 +140,42 @@ export function useDesigner(type: string, first: PrintLocation, ink: string) {
     const { Path } = await import("fabric");
     await put(new Path(clip.path, (clip.line ? { fill: "", stroke: colour, strokeWidth: 2, strokeLineCap: "round", strokeLineJoin: "round" } : { fill: colour, strokeWidth: 0 }) as Partial<PathProps>), { kind: "clip", auto: !picked, ...(clip.line ? { line: true } : {}) }, 0.6);
   }, [put]);
-  /** An uploaded file: its picture when a browser can draw it, else a card with its name. Either way the original is what is kept. */
-  const addUpload = useCallback(async (file: File, url: string) => {
+  // files on their way: the address on this page stands for the stored one until it is there
+  const going = useRef(new Map<string, { file: File; sent: Promise<void> | null }>());
+  useEffect(() => { const kept = going.current; return () => { for (const u of kept.keys()) URL.revokeObjectURL(u.replace(/#.*$/, "")); }; }, []);
+  const upload = useCallback((local: string): Promise<void> => {
+    const g = going.current.get(local); if (!g) return Promise.resolve();
+    return (g.sent ??= send(g.file, g.file.name, "design").then((url) => {
+      going.current.delete(local);
+      for (const o of objects()) if (o.art.url === local) o.art = { ...o.art, url };
+      history.current = history.current.map((h) => h.replaceAll(local, url));   // also when it was undone or removed meanwhile
+      if (source.current?.src === local) source.current = { ...source.current, src: url };
+      setRefused((r) => (r?.url === local ? { ...r, url } : r));
+      readPicked(); changed(false);
+    }).catch((e: unknown) => {
+      g.sent = null;
+      if (!(e as { refused?: boolean }).refused) throw e;
+      going.current.delete(local);
+      const c = canvas.current, gone = objects().filter((o) => o.art.url === local);
+      if (c && gone.length) { c.remove(...gone); c.discardActiveObject(); c.requestRenderAll(); setPicked(null); }
+      history.current = history.current.filter((h) => !h.includes(local)); changed();
+      throw e;
+    }));
+  }, [changed, readPicked]);
+  /** A picked file stands on the garment at once and is sent in the background: its picture when a browser can draw it, else a card with
+   *  its name. Either way the original is what is kept. The answer settles when it is stored or refused. */
+  const addUpload = useCallback(async (file: File): Promise<{ sent: Promise<void> }> => {
+    const ext = file.type === "image/png" ? "png" : file.type === "image/jpeg" ? "jpg" : null;
+    // the ending says what it is, as in a stored address; a browser leaves out what follows #
+    const url = `${URL.createObjectURL(file)}#file.${ext ?? "other"}`;
+    going.current.set(url, { file, sent: null });
     const { FabricImage } = await import("fabric");
     const drawable = RASTER.test(url) ? url : /\.svg$/i.test(file.name) ? svgUrl(await file.text()) : null;
     const image = drawable ? await FabricImage.fromURL(drawable).catch(() => null) : null, shown = image && image.width > 0 && image.height > 0 ? image : null;
     const lightBox = !!shown && drawable === url && (await readPicture(url, 400).then((p) => hasLightBox(p.pixels)).catch(() => false));
     await put(shown ?? (await FabricImage.fromURL(fileCard(file.name))), { kind: shown ? "image" : "file", url, name: file.name, ...(lightBox ? { lightBox } : {}) }, 0.8);
-  }, [put]);
+    return { sent: upload(url) };
+  }, [put, upload]);
 
   const active = () => canvas.current?.getActiveObject() as Art | undefined;
   /** The picked picture with these changes, worked out from the original; none gives the original back. What is left keeps its place and size on the garment.
@@ -223,6 +252,8 @@ export function useDesigner(type: string, first: PrintLocation, ink: string) {
   /** What the order keeps: for every side with artwork its original files, a print picture of the text and clipart on it, and one preview of the garment with the art. */
   const save = useCallback(async (places: PrintLocation[], colour: string): Promise<CartSide[]> => {
     await busy.current;
+    // what is still on its way arrives first; one that was lost is sent again
+    await Promise.all([...going.current.keys()].filter((u) => objects().some((o) => o.art.url === u)).map(upload));
     const c = canvas.current; if (!c) throw new Error("The designer is still loading.");
     c.discardActiveObject(); setPicked(null);
     const picture = (show: (o: Art) => boolean, px: number, crop: PrintBox): HTMLCanvasElement => {
@@ -261,7 +292,7 @@ export function useDesigner(type: string, first: PrintLocation, ink: string) {
     });
     c.requestRenderAll();
     return Promise.all(out);
-  }, [boxOf, type]);
+  }, [boxOf, type, upload]);
 
   return [holder, { ready, place, setPlace, art, picked, canUndo, addText, addClip, addUpload, editPicture, working, refused, update, remove, centre, layer, undo, save }] as const;
 }

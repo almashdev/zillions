@@ -1,6 +1,7 @@
 import { headers } from "next/headers";
 import { redirect } from "next/navigation";
 import { AccountTerms } from "@/features/r48/AccountPopups";
+import { AccountTray } from "@/features/uploads/Trays";
 import { currentCustomer } from "@/server/session";
 
 // Every account page: the sign-in gate, then (when the terms changed since the customer last agreed) the one-click
@@ -10,6 +11,7 @@ import { currentCustomer } from "@/server/session";
 const OPEN = /^\/account\/(login|verify)(\/|$)/;
 export default async function AccountLayout({ children }: { children: React.ReactNode }) {
   const path = (await headers()).get("x-pathname") ?? "/account";
-  if (!OPEN.test(path) && !(await currentCustomer())) redirect(`/account/login?next=${encodeURIComponent(path)}`);
-  return <>{children}<AccountTerms /></>;
+  const me = await currentCustomer();
+  if (!OPEN.test(path) && !me) redirect(`/account/login?next=${encodeURIComponent(path)}`);
+  return <>{children}<AccountTerms /><AccountTray user={me?.id ?? null} /></>;
 }

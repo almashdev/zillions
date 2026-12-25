@@ -15,6 +15,7 @@ import { BebasNeue_400Regular } from '@expo-google-fonts/bebas-neue/400Regular';
 import { BarlowCondensed_600SemiBold } from '@expo-google-fonts/barlow-condensed/600SemiBold';
 import { Barlow_400Regular } from '@expo-google-fonts/barlow/400Regular';
 import { Barlow_600SemiBold } from '@expo-google-fonts/barlow/600SemiBold';
+import { UploadTray } from '@almash/kit/native-app/upload-parts';
 import { ScreenGuard } from '@almash/kit/native-app/problem';
 import { linkToken } from './src/api';
 import { ThemeProvider, useTheme } from './src/ui';
@@ -33,8 +34,9 @@ import { getInvestorToken } from './src/portal-session';
 import { useCartItems } from './src/shop-session';
 import { loadStaff, useStaff } from './src/staff-session';
 import { staffMe, staffRoles } from './src/staff-state';
+import { signedIn as newSignIn, uploads, usePhone } from './src/uploads';
 import { useTour } from './src/tour';
-import { Cover, OfflineBar, Shell, TopBar } from './src/shell';
+import { Cover, OfflineBar, Shell, TAB_BAR, TopBar } from './src/shell';
 import { SignInProblem } from './src/screens/SignIn';
 
 type Stack = { Main: undefined; Route: { address: string } };
@@ -65,6 +67,7 @@ function RoutePage({ address, back }: { address: string; back: () => void }) {
 function Root() {
   const { c, dark } = useTheme();
   const [fonts, fontError] = useFonts({ [font.display]: BebasNeue_400Regular, [font.sub]: BarlowCondensed_600SemiBold, [font.body]: Barlow_400Regular, [font.bodyBold]: Barlow_600SemiBold });
+  const phone = usePhone();
   const [state, setState] = useState<'loading' | 'update' | 'ready'>('loading');
   const [locked, setLocked] = useState(false);
   const signedIn = useSignedIn(); const staff = useStaff();
@@ -116,7 +119,7 @@ function Root() {
     if (!t) { const p = sitePath(url.replace(/^zillions:\/\/\/?/, '/'), SITE); if (p && p !== '/') go(p); return; }
     const r = await api.verify(t, platform, Device.modelName ?? 'Phone');
     if (!r.ok) { setProblem(r.error); go('/account/login'); return; }
-    await setToken(r.data.token); setProblem(null); await check(); go('/account/orders');
+    await setToken(r.data.token); newSignIn('customer'); setProblem(null); await check(); go('/account/orders');
   }, [check, go]);
   const tryUnlock = useCallback(async () => { const ok = await unlock(); setLocked(!ok); if (ok) void loadStaff(); }, []);
 
@@ -163,6 +166,7 @@ function Root() {
             <S.Screen name="Route">{({ route }) => <RoutePage address={route.params.address} back={back} />}</S.Screen>
           </S.Navigator>
         </NavigationContainer>
+        <UploadTray box={uploads} user={phone} open={go} bottom={TAB_BAR} />
         {locked ? <Cover title="Zillions is locked" action="Unlock" onAction={tryUnlock} /> : null}
       </SignInProblem.Provider>
     </NavContext.Provider>
