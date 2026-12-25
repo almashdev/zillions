@@ -38,7 +38,7 @@ Source: `docs/handoff/EXISTING.md`, the earlier build read file by file (snapsho
 | `/decorator/signup` application | form | Kept | `src/app/for-print-shops/page.tsx` |
 | `/decorator/login` and `/decorator/dashboard` (orders, quotes, invoices) | portal | Kept | `src/app/shop/jobs`, `src/app/shop/statements` |
 | Dashboard branding and custom domain (paid) | feature | Kept | `db/migrations/0038_store_domain_plan.sql`, `src/server/tenant.ts` |
-| Dashboard pricing overrides per print shop | feature | Planned | BUILD_PLAN.md "Existing site: rows not in the inventory", R3; the old code is parked in `legacy/tenantPricing.ts` and a store sets one markup over the Zillions price today (`src/server/tenant.ts`) |
+| Dashboard pricing overrides per print shop | feature | Planned | BUILD_PLAN.md "Existing site: rows not in the inventory", R3; the old code is in git history (`git show ccc3203bd:legacy/tenantPricing.ts`) and a store sets one markup over the Zillions price today (`src/server/tenant.ts`) |
 | Decorator self sign-up creating a tenant | feature | Kept | `src/server/tenant.ts`, `src/app/staff/print-shops/page.tsx` |
 | Stripe Connect Standard onboarding | integration | Planned | BUILD_PLAN.md "Existing site: rows not in the inventory", R3 ("keep Connect, move to kit payments"); shop payouts run through the kit payout queue today (`src/server/fulfilment.ts`) |
 | Order routing between print shops | feature | Kept | `db/migrations/0031_fulfilment.sql`, `src/server/fulfilment.ts` |
@@ -61,7 +61,7 @@ Source: `docs/handoff/EXISTING.md`, the earlier build read file by file (snapsho
 | Old item | Kind | Status | Current path (Kept) or reason |
 |---|---|---|---|
 | `account/orders` | route | Kept | `src/app/account/orders/page.tsx`, `src/app/api/account/me/route.ts` |
-| `admin/*` routes with the cookie check | route | Dropped | Replaced by staff actions through the door behind hub SSO; parked in `legacy/app` |
+| `admin/*` routes with the cookie check | route | Dropped | Replaced by staff actions through the door behind hub SSO; old code in git history (`ccc3203bd:legacy/app`) |
 | `canvas-render` and `upload` (open to anyone, SVG accepted) | route | Kept | `src/app/api/upload/route.ts`, `src/features/editor/CanvasEditor.tsx` |
 | `checkout/create-payment-intent` (browser-priced) | route | Kept | `src/app/api/checkout/route.ts`, `src/lib/pricing/line.ts` |
 | `contact` forwarding to the hub relay | route | Kept | `src/app/api/lead/route.ts` |

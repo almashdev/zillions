@@ -35,5 +35,4 @@ build: sign-in through a fake hub, checkout with the test payment adapter, the i
 | `db/migrations`, `db/tests` | Numbered migrations and their SQL tests |
 | `emails` | The Zillions email theme and catalogue |
 | `infra` | Dockerfile, Caddy site, tick timer |
-| `legacy` | Parts of the previous site kept for later releases (not built) |
 | `docs` | Knowledge base, change records, release notes, guides, hosting |
