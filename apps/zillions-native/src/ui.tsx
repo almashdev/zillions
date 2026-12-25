@@ -30,7 +30,7 @@ export function Button({ title, onPress, kind = 'primary', busy = false, disable
   return (
     <View accessibilityState={{ disabled: disabled || busy, busy, ...(on === undefined ? {} : { selected: on }) }}>
       <Pressy onPress={onPress} disabled={disabled || busy} label={title}>
-        <View style={[s.btn, { backgroundColor: solid ? brand.red : 'transparent', borderColor: solid ? brand.red : tone === 'dark' ? 'rgba(255,255,255,0.4)' : c.text, opacity: disabled ? 0.45 : 1 }]}>
+        <View style={[s.btn, { backgroundColor: solid ? brand.red : 'transparent', borderColor: solid ? brand.red : tone === 'dark' ? brand.whiteLine : c.text, opacity: disabled ? 0.45 : 1 }]}>
           {busy ? <ActivityIndicator color={fg} /> : <Text maxFontSizeMultiplier={GROW} style={[s.btnText, { color: fg }]}>{title}</Text>}
         </View>
       </Pressy>
@@ -104,7 +104,7 @@ export function Chips<T extends string | number>({ options, value, onChange, lab
         const on = o.value === value;
         return (
           <Pressy key={String(o.value)} label={o.label} onPress={() => onChange(o.value)}>
-            <View accessibilityState={{ selected: on }} style={[s.chip, { backgroundColor: on ? brand.red : c.card, borderColor: on ? brand.red : c.line }]}><Text style={{ color: on ? brand.white : c.text, fontFamily: font.sub, fontSize: 15 }}>{o.label}</Text></View>
+            <View accessibilityState={{ selected: on }} style={[s.chip, { backgroundColor: on ? brand.red : c.card, borderColor: on ? brand.red : c.line }]}><Text style={{ color: on ? brand.white : c.text, fontFamily: font.sub, fontSize: type.label }}>{o.label}</Text></View>
           </Pressy>
         );
       })}
@@ -163,6 +163,7 @@ export function Sheet({ open, onClose, title, children }: { open: boolean; onClo
     return () => { show.remove(); hide.remove(); };
   }, [open]);
   return (
+    // style-allow: with Reduce Motion on, the sheet opens without moving
     <Modal visible={open} transparent animationType={reduce ? 'none' : 'slide'} onRequestClose={onClose} supportedOrientations={['portrait', 'portrait-upside-down', 'landscape']}>
       <View {...drags} style={{ flex: 1, backgroundColor: 'rgba(0,0,0,0.5)', paddingLeft: left, paddingRight: right }}>
       <Pressable accessibilityRole="button" accessibilityLabel="Close" style={{ flex: 1 }} onPress={onClose} />
@@ -180,7 +181,7 @@ export function Sheet({ open, onClose, title, children }: { open: boolean; onClo
 
 const s = StyleSheet.create({
   btn: { minHeight: HIT + 4, paddingHorizontal: space.l, paddingVertical: space.m, borderWidth: 1, alignItems: 'center', justifyContent: 'center' },
-  btnText: { fontSize: 15, fontFamily: font.sub, textAlign: 'center', textTransform: 'uppercase', letterSpacing: 1.2 },
+  btnText: { fontSize: type.label, fontFamily: font.sub, textAlign: 'center', textTransform: 'uppercase', letterSpacing: 1.2 },
   label: { fontSize: type.small, fontFamily: font.sub, textTransform: 'uppercase', letterSpacing: 1.2 },
   input: { minHeight: HIT, fontSize: type.input, fontFamily: font.body, paddingHorizontal: space.m, paddingVertical: space.s, borderWidth: 1 },
   card: { borderWidth: 1, padding: space.l, gap: space.s },

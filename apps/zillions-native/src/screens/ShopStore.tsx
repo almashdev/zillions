@@ -7,7 +7,7 @@ import { Loaded, longDay, Msg, Pull, useAct, useLoad } from '../portal-ui';
 import { useCallback } from 'react';
 import type { PlanCard } from '../portal-api';
 import { Badge, Button, Card, Field, H1, H2, Note, P } from '../ui';
-import { space } from '../theme';
+import { brand, space } from '../theme';
 import { APPLE_RELAY_NOTE, isAppleRelay } from '@almash/kit/forms/apple-relay';
 import { NotMember } from './ShopHome';
 
@@ -19,12 +19,12 @@ export function ShopStore() {
   const act = useAct(); const plan = useAct();
   const fn = useCallback(() => portal.shopStore(), []);
   const { data: r, err, load } = useLoad(fn);
-  const [v, setV] = useState({ slug: '', name: '', tagline: '', primary: '#cc0000', secondary: '#0a0a0a', markup_pct: '', contact_email: '', contact_phone: '', custom_domain: '' });
+  const [v, setV] = useState({ slug: '', name: '', tagline: '', primary: brand.red as string, secondary: brand.black as string, markup_pct: '', contact_email: '', contact_phone: '', custom_domain: '' });
   const [logo, setLogo] = useState<{ uri: string; name: string; type: string } | null>(null); const [pic, setPic] = useState<string | null>(null);
   const s = r?.store;
   useEffect(() => {
     if (!r) return;
-    setV({ slug: '', name: s?.name ?? r.shop_name, tagline: s?.tagline ?? '', primary: s?.brand_colors?.primary ?? '#cc0000', secondary: s?.brand_colors?.secondary ?? '#0a0a0a', markup_pct: String(s?.markup_pct ?? r.defaults.markup_pct),
+    setV({ slug: '', name: s?.name ?? r.shop_name, tagline: s?.tagline ?? '', primary: s?.brand_colors?.primary ?? brand.red, secondary: s?.brand_colors?.secondary ?? brand.black, markup_pct: String(s?.markup_pct ?? r.defaults.markup_pct),
       contact_email: s?.contact_email ?? r.shop_email, contact_phone: s?.contact_phone ?? '', custom_domain: s?.custom_domain ?? '' });
   }, [r, s]);
   if (err?.code === 'refused') return <NotMember email="" />;

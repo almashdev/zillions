@@ -1,7 +1,7 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { Text, View } from 'react-native';
 import { PullActionsList } from '@almash/kit/native-app/PullActions';
-import { Garment, GROUND } from '../design/Garment';
+import { Garment, GROUND, PLAIN } from '../design/Garment';
 import { useFrame } from '../frame';
 import { inRows, tileColumns } from '../frame-size';
 import { stay } from '../stay';
@@ -10,7 +10,7 @@ import { cad, shop } from '../shop-session';
 import { useBack } from '../net-session';
 import { useGo } from '../nav';
 import { Badge, Button, Chips, Empty, Enter, Field, H1, Note, P, Pressy, Skeleton, useLatest, useTheme } from '../ui';
-import { font, space, type } from '../theme';
+import { brand, font, space, type } from '../theme';
 
 const METHOD_SHORT: Record<string, string> = { screen_print: 'SP', embroidery: 'EMB', dtf: 'DTF', dtg: 'DTG' };
 const ACTIONS = [{ id: 'cart', label: 'Cart' }, { id: 'quote', label: 'Quote' }, { id: 'clear', label: 'Show all' }];
@@ -25,11 +25,11 @@ function Tile({ p, i }: { p: ProductCard; i: number }) {
         <Pressy onPress={() => go(`/product/${p.slug}`)} label={`${p.name}, from ${cad(p.base_price_cents)}`}>
           <View style={{ backgroundColor: c.card, borderColor: c.line, borderWidth: 1, overflow: 'hidden' }}>
             <View style={{ aspectRatio: 1, backgroundColor: GROUND, padding: space.s, paddingBottom: 28 }}>
-              <Garment type={p.product_type} hex={p.colors[0]?.hex ?? '#F2F2F2'} />
+              <Garment type={p.product_type} hex={p.colors[0]?.hex ?? PLAIN} />
               {p.colors.length > 1 ? (
                 <View style={{ position: 'absolute', left: space.s, bottom: space.s, flexDirection: 'row', gap: 4 }}>
                   {p.colors.slice(0, 5).map((s) => <View key={s.color} accessibilityLabel={s.color} style={{ width: 14, height: 14, borderRadius: 7, backgroundColor: s.hex, borderWidth: 1, borderColor: c.line }} />)}
-                  {p.colors.length > 5 ? <Text style={{ color: p.image ? '#0A0A0A' : c.text, fontSize: type.tiny, fontFamily: font.sub }}>+{p.colors.length - 5}</Text> : null}
+                  {p.colors.length > 5 ? <Text style={{ color: brand.black, fontSize: type.tiny, fontFamily: font.sub }}>+{p.colors.length - 5}</Text> : null}
                 </View>
               ) : null}
             </View>

@@ -3,6 +3,7 @@ import * as Device from 'expo-device';
 import { getInitialNotification, getMessaging, getToken, onMessage, onNotificationOpenedApp, onTokenRefresh, registerDeviceForRemoteMessages } from '@react-native-firebase/messaging';
 import { api, platform } from './session';
 import { net } from './net-session';
+import { brand } from './theme';
 
 // Phone alerts: the site sends through Firebase Cloud Messaging on both platforms (@almash/kit/push; iPhone through
 // APNs with the key in Firebase), so the app registers its FCM token, not the raw APNs one. The topics and quiet hours
@@ -10,7 +11,7 @@ import { net } from './net-session';
 Notifications.setNotificationHandler({ handleNotification: async () => ({ shouldShowBanner: true, shouldShowList: true, shouldPlaySound: false, shouldSetBadge: true }) });
 
 const CHANNEL = 'alerts';   // the Android channel the server names (kit push/fcm.ts); without it a phone shows alerts quietly under "Miscellaneous"
-const makeChannel = () => (platform === 'android' ? Notifications.setNotificationChannelAsync(CHANNEL, { name: 'Zillions updates', importance: Notifications.AndroidImportance.HIGH, lightColor: '#CC0000' }).catch(() => null) : Promise.resolve(null));
+const makeChannel = () => (platform === 'android' ? Notifications.setNotificationChannelAsync(CHANNEL, { name: 'Zillions updates', importance: Notifications.AndroidImportance.HIGH, lightColor: brand.red }).catch(() => null) : Promise.resolve(null));
 const device = () => Device.modelName ?? 'Phone';
 
 async function fcmToken(): Promise<string> {

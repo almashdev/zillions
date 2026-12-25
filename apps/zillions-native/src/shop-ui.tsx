@@ -12,7 +12,7 @@ function Choice({ title, hint, on, onPress, role }: { title: string; hint?: stri
   return (
     <Pressable accessibilityRole={role} accessibilityLabel={hint ? `${title}, ${hint}` : title} accessibilityState={role === 'radio' ? { selected: on } : { checked: on }} onPress={onPress}
       style={{ minHeight: HIT, minWidth: 56, paddingHorizontal: space.m, paddingVertical: space.s, alignItems: 'center', justifyContent: 'center', borderWidth: 1, borderColor: on ? brand.red : c.line, backgroundColor: on ? brand.red : c.card }}>
-      <Text style={{ fontFamily: font.sub, fontSize: 15, textAlign: 'center', color: on ? brand.white : c.text }}>{title}</Text>
+      <Text style={{ fontFamily: font.sub, fontSize: type.label, textAlign: 'center', color: on ? brand.white : c.text }}>{title}</Text>
       {hint ? <Text style={{ fontFamily: font.body, fontSize: type.tiny, textAlign: 'center', color: on ? brand.white : c.text2 }}>{hint}</Text> : null}
     </Pressable>
   );
@@ -49,7 +49,7 @@ export function Toggles({ options, value, onToggle, label, hint }: { options: Ar
 export function Stepper({ label, value, onChange, step = 1 }: { label: string; value: number; onChange: (n: number) => void; step?: number }) {
   const { c } = useTheme();
   const box = { minHeight: HIT, borderWidth: 1, borderColor: c.line, backgroundColor: c.card, alignItems: 'center', justifyContent: 'center' } as const;
-  const side = (sign: string, what: string, n: number) => <Pressable accessibilityRole="button" accessibilityLabel={`${what} ${label}`} disabled={n < 0} onPress={() => onChange(n)} style={[box, { width: 52, opacity: n < 0 ? 0.4 : 1 }]}><Text style={{ fontSize: 22, color: c.text, fontFamily: font.sub }}>{sign}</Text></Pressable>;
+  const side = (sign: string, what: string, n: number) => <Pressable accessibilityRole="button" accessibilityLabel={`${what} ${label}`} disabled={n < 0} onPress={() => onChange(n)} style={[box, { width: 52, opacity: n < 0 ? 0.4 : 1 }]}><Text style={{ fontSize: 20, color: c.text, fontFamily: font.sub }}>{sign}</Text></Pressable>;
   return (
     <View style={{ flexDirection: 'row', alignItems: 'center', gap: space.s }}>
       <Text style={{ flex: 1, fontSize: type.body, fontFamily: font.bodyBold, color: c.text }}>{label}</Text>

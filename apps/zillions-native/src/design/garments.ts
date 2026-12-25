@@ -234,7 +234,7 @@ function tones(hex: string) {
   // cloth is never pure black or pure white: a little room is left for the folds to show
   const body = light < 0.12 ? mix(raw, [255, 255, 255], 0.11 - light * 0.5) : light > 0.95 ? mix(raw, [40, 44, 56], 0.028) : raw;
   const dark = light < 0.24;
-  return { body, dark, shade: light < 0.12 ? 0.55 : 0.34 - light * 0.16, light: light < 0.12 ? 0.13 : light < 0.35 ? 0.17 : 0.16 + light * 0.3, line: dark ? "#ffffff" : "#000000", lineBy: light < 0.12 ? 0.2 : dark ? 0.24 : 0.18 + light * 0.08 };
+  return { body, dark, shade: light < 0.12 ? 0.55 : 0.34 - light * 0.16, light: light < 0.12 ? 0.13 : light < 0.35 ? 0.17 : 0.16 + light * 0.3, line: dark ? "#ffffff" : "#000000", lineBy: light < 0.12 ? 0.2 : dark ? 0.24 : 0.18 + light * 0.08 };   // style-allow: light and shade on cloth
 }
 const cache = new Map<string, Drawn[]>();
 /** The paths of one side of a product in a colour, from the bottom up. */
@@ -244,15 +244,15 @@ export function draw(type: string, side: GarmentSide, hex: string): Drawn[] {
   const t = tones(hex), body = toHex(t.body), mirror = view === "right";
   const out = shapesOf(type, view).map((s): Drawn => {
     const d = mirror ? flip(s.d) : s.d, X = (p: Pt): Pt => (mirror ? [CANVAS - p[0], p[1]] : p);
-    if (s.stops) { const by = s.paint === "shade" ? t.shade : t.light; return { d, gradient: { color: s.paint === "shade" ? "#000000" : "#ffffff", stops: s.stops.map(([o, a]) => [o, Math.round(a * by * 1000) / 1000]), ...(s.matrix ? { round: { matrix: mirror ? over(s.matrix) : s.matrix } } : { from: X(s.from!), to: X(s.to!) }) } }; }
+    if (s.stops) { const by = s.paint === "shade" ? t.shade : t.light; return { d, gradient: { color: s.paint === "shade" ? "#000000" : "#ffffff", stops: s.stops.map(([o, a]) => [o, Math.round(a * by * 1000) / 1000]), ...(s.matrix ? { round: { matrix: mirror ? over(s.matrix) : s.matrix } } : { from: X(s.from!), to: X(s.to!) }) } }; }   // style-allow: light and shade on cloth
     const o = s.o ?? 1;
     switch (s.paint) {
       case "body": return s.w ? { d, stroke: body, width: s.w } : { d, fill: body };
       case "trim": return { d, fill: toHex(t.dark ? mix(t.body, WHITE, 0.05) : mix(t.body, BLACK, 0.035)) };
       case "inside": return { d, fill: toHex(t.dark ? mix(t.body, BLACK, 0.4) : mix(t.body, BLACK, 0.24)), ...(s.o ? { opacity: s.o } : {}) };
-      case "shade": case "light": return { d, stroke: s.paint === "shade" ? "#000000" : "#ffffff", width: s.w ?? 2, opacity: o * t.shade * 0.6 };
+      case "shade": case "light": return { d, stroke: s.paint === "shade" ? "#000000" : "#ffffff", width: s.w ?? 2, opacity: o * t.shade * 0.6 };   // style-allow: light and shade on cloth
       case "outline": return s.w ? { d, stroke: toHex(t.dark ? mix(t.body, WHITE, 0.22) : mix(t.body, BLACK, 0.3)), width: s.w } : { d, stroke: toHex(t.dark ? mix(t.body, BLACK, 0.45) : mix(t.body, BLACK, 0.32)), width: 1.8 };
-      case "metal": return s.w ? { d, stroke: t.dark ? "#a9adb3" : "#8d9197", width: s.w, opacity: o } : { d, fill: t.dark ? "#b4b8be" : "#f4f4f2", stroke: "#6e7278", width: 1 };
+      case "metal": return s.w ? { d, stroke: t.dark ? "#a9adb3" : "#8d9197", width: s.w, opacity: o } : { d, fill: t.dark ? "#b4b8be" : "#f4f4f2", stroke: "#6e7278", width: 1 };   // style-allow: the colour of zips and rings
       case "cord": return { d, stroke: toHex(t.dark ? mix(t.body, WHITE, s.w ? 0.12 : 0.62) : mix(t.body, BLACK, s.w ? 0.5 : 0.3)), width: s.w ?? 4.2, opacity: o };
       case "stitch": return { d, stroke: t.line, width: s.w ?? 1.3, dash: "3.4 2.6", opacity: Math.round(o * t.lineBy * 1.25 * 1000) / 1000 };
       default: return { d, stroke: t.line, width: s.w ?? 1.6, opacity: Math.round(o * t.lineBy * 1.6 * 1000) / 1000 };

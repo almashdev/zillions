@@ -1,10 +1,10 @@
 import { forwardRef, useRef, useState, type ComponentRef } from 'react';
 import { Image, PanResponder, Text, View, type GestureResponderEvent } from 'react-native';
 import Svg, { Path } from 'react-native-svg';
-import { areaBox } from '../design';
+import { areaBox, BLACK_INK } from '../design';
 import type { PrintArea } from '../shop-api';
 import { useTheme } from '../ui';
-import { font, radius } from '../theme';
+import { brand, font, radius, zillionsTheme } from '../theme';
 import { family } from './fonts';
 import { Garment, GROUND } from './Garment';
 import { CANVAS, printBox, sideOf } from './garments';
@@ -45,10 +45,10 @@ export const Clip = ({ path, line, color }: { path?: string; line?: boolean; col
 
 /** Stands for a file a phone cannot draw. */
 const FileCard = ({ name, width }: { name: string; width: number }) => (
-  <View style={{ flex: 1, backgroundColor: '#FFFFFF', borderWidth: 1.5, borderStyle: 'dashed', borderColor: '#CC0000', alignItems: 'center', justifyContent: 'center', padding: width * 0.05 }}>
-    <Text numberOfLines={1} style={{ fontFamily: font.bodyBold, fontSize: width * 0.15, color: '#CC0000' }}>{(name.split('.').pop() ?? 'file').toUpperCase().slice(0, 4)}</Text>
-    <Text numberOfLines={2} style={{ fontFamily: font.bodyBold, fontSize: width * 0.07, color: '#0A0A0A', textAlign: 'center' }}>{name}</Text>
-    <Text style={{ fontFamily: font.body, fontSize: width * 0.065, color: '#404040', textAlign: 'center' }}>Your file is saved. It prints here, and you see a proof first.</Text>
+  <View style={{ flex: 1, backgroundColor: brand.white, borderWidth: 1.5, borderStyle: 'dashed', borderColor: brand.red, alignItems: 'center', justifyContent: 'center', padding: width * 0.05 }}>
+    <Text numberOfLines={1} style={{ fontFamily: font.bodyBold, fontSize: width * 0.15, color: brand.red }}>{(name.split('.').pop() ?? 'file').toUpperCase().slice(0, 4)}</Text>
+    <Text numberOfLines={2} style={{ fontFamily: font.bodyBold, fontSize: width * 0.07, color: brand.black, textAlign: 'center' }}>{name}</Text>
+    <Text style={{ fontFamily: font.body, fontSize: width * 0.065, color: zillionsTheme.light.text2, textAlign: 'center' }}>Your file is saved. It prints here, and you see a proof first.</Text>
   </View>
 );
 
@@ -74,13 +74,13 @@ function LayerView({ l, size, box, selected, exporting, onSelect, onMove, onPinc
   const outline = selected && !exporting ? { borderWidth: 1, borderColor: c.accent, borderStyle: 'dashed' as const } : null;
   const common = { position: 'absolute' as const, left: l.x * size, top: l.y * size, transform: [{ translateX: -s.w / 2 }, { translateY: -s.h / 2 }, { rotate: `${l.rot}deg` }] };
   if (l.kind === 'text') {
-    return <View {...pan.panHandlers} accessibilityLabel={`Text: ${l.text}`} onLayout={(e) => { const { width: w, height: h } = e.nativeEvent.layout; if (Math.abs(w - words.w) > 0.5 || Math.abs(h - words.h) > 0.5) setWords({ w, h }); }} style={[common, { width: 'auto', maxWidth: size }, outline]}><Text numberOfLines={1} style={{ fontFamily: family(l.font ?? 'Impact'), fontSize: fs, color: l.color ?? '#000000', fontWeight: 'bold' }}>{l.text}</Text></View>;
+    return <View {...pan.panHandlers} accessibilityLabel={`Text: ${l.text}`} onLayout={(e) => { const { width: w, height: h } = e.nativeEvent.layout; if (Math.abs(w - words.w) > 0.5 || Math.abs(h - words.h) > 0.5) setWords({ w, h }); }} style={[common, { width: 'auto', maxWidth: size }, outline]}><Text numberOfLines={1} style={{ fontFamily: family(l.font ?? 'Impact'), fontSize: fs, color: l.color ?? BLACK_INK, fontWeight: 'bold' }}>{l.text}</Text></View>;
   }
   return (
     <View {...pan.panHandlers} accessibilityLabel={l.kind === 'image' ? 'Your artwork' : 'Clipart'} style={[common, { width: s.w, height: s.h }, outline]}>
       {l.kind === 'image' && !l.uri ? <FileCard name={l.text ?? 'Your file'} width={s.w} />
         : l.kind === 'image' ? <Image source={{ uri: l.uri }} style={{ width: '100%', height: '100%' }} resizeMode="contain" />
-        : <Svg width="100%" height="100%" viewBox="-1 -1 26 26"><Clip path={l.path} line={l.line} color={l.color ?? '#000000'} /></Svg>}
+        : <Svg width="100%" height="100%" viewBox="-1 -1 26 26"><Clip path={l.path} line={l.line} color={l.color ?? BLACK_INK} /></Svg>}
     </View>
   );
 }
