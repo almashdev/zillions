@@ -36,7 +36,7 @@ Production, Finance; Supplier; White-label brand owner; Customer.
 | Internal API for the hub | `src/server/internal.ts`, `/internal/v1/*`, read models in `db/migrations/0012_internal_api.sql` |
 | SEO | `src/lib/pages.ts` (fixed pages), `src/lib/seo-pages.ts` (programmatic facts and the quality gate), `src/server/sitemap.ts`, `/robots.txt`, `/llms.txt`, `/og` |
 | Settings an Admin may change | `zil.settings` (Admin > Settings): site, shipping, currency, lead, email, order, careers, game, bundles, pricing |
-| Parked code of the old site | `legacy/` (decorator portal, admin pages with the cookie sign-in, their API routes, SanMar stub, old migrations). Not built. Each part returns in the release named in BUILD_PLAN |
+| Code of the old site | Git history, `ccc3203bd:legacy/` (decorator portal, admin pages with the cookie sign-in, their API routes, SanMar stub, old migrations). Not built. Each part returns in the release named in BUILD_PLAN |
 
 ## Public pages
 
