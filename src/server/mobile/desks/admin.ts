@@ -41,7 +41,8 @@ export const audit: Builder = async ({ staff, path, query }) => {
   const rows = await read<Array<{ at: string; actor: string; action: string; subject: string | null }>>(staff, 'admin_read', 'audit', { actor: UUID.test(actor) ? actor : '' });
   if (!rows) return denied(path, 'Audit log', 'The audit log is for administrators.');
   return { path, title: 'Audit log', kicker: 'Admin', purpose: 'Every sensitive change and sign-in, newest first. It cannot be edited.', up: '/admin',
-    blocks: [{ t: 'list', search: true, empty: 'Nothing recorded yet.', rows: rows.map((r, i) => row(String(i), codeWords(r.action), { detail: join(r.actor, r.subject && !UUID.test(r.subject) && codeWords(r.subject), when(r.at)), search: `${r.action} ${r.subject ?? ''}` })) }] };
+    blocks: [{ t: 'list', search: true, empty: 'Nothing recorded yet.', rows: rows.map((r, i) => { const on = r.subject && !/[0-9a-f]{8}-[0-9a-f]{4}-/.test(r.subject) ? codeWords(r.subject) : '', does = /^(staff|admin|ops|finance)_do$/.test(r.action) && on;   // a door's name says less than what it did
+      return row(String(i), startCase(does || codeWords(r.action)), { detail: join(r.actor, !does && on, when(r.at)), search: `${r.action} ${r.subject ?? ''}` }); }) }] };
 };
 
 // ---- company documents

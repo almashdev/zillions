@@ -268,7 +268,7 @@ function Designer({ full, fontsReady, link }: { full: ProductFull; fontsReady: b
               <Line strong label="Subtotal" value={cad(price.line_total_cents)} />
               <P quiet>{cad(price.unit_cents)}/pc (incl. decoration). Est. delivery: {minD} to {maxD} business days</P>
               <P quiet>{price.shipping.free ? 'Free shipping unlocked!' : `${cad(price.shipping.until_free_cents)} more for free shipping`} ({cad(price.shipping.threshold_cents)} threshold)</P>
-              <Bar pct={price.shipping.progress_pct} />
+              <Bar still pct={price.shipping.progress_pct} />
             </>
           ) : pricing ? <Skeleton rows={4} /> : <Note kind="bad">{priceErr?.text ?? 'The price could not load.'}</Note>}
         </Card>

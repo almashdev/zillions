@@ -6,7 +6,7 @@
 import { createHash } from 'node:crypto';
 import { readFileSync } from 'node:fs';
 
-const EMPTY = [/\bnull\b/i, /\bundefined\b/, /\[\s*\]/, /\{\s*\}/, /\(\s*\)/, /\bNaN\b/, /\[object /, /Invalid Date/, /\b(Dec 31, 1969|Jan 1, 1970|1969-12-31|1970-01-01|December 31, 1969|January 1, 1970)\b/, /\S {2,}\S/, /\s[,.;:!?](\s|$)/, /,\s*,/, /:\s*[,.]/, /^.{0,40}[,:]\s*$/, /^\s*[,.;:]\s/];
+const EMPTY = [/\bnull\b/i, /\bundefined\b/, /\[\s*\]/, /\{\s*\}/, /\(\s*\)/, /\bNaN\b/, /\[object /, /Invalid Date/, /\b(Dec 31, 1969|Jan 1, 1970|1969-12-31|1970-01-01|December 31, 1969|January 1, 1970)\b/, /\S {2,}\S/, /\s[,.;:!?](\s|$)/, /,\s*,/, /:\s*[,.]/, /^.{0,40}[,:]\s*$/, /,\s*\n/, /^\s*[,.;:]\s/];
 /** The part of a sentence that shows an empty value, or null when it reads well. */
 export const emptyWords = (s) => { for (const e of EMPTY) { const m = e.exec(s); if (m) return s.slice(Math.max(0, m.index - 30), m.index + 40).trim(); } return null; };
 

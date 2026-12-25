@@ -83,7 +83,7 @@ export function Rewards() {
               </>
               <>
                 <H2>Your birthday</H2>
-                {r.birthday ? <P quiet>On file: {r.birthday.slice(5)}. You get birthday points on the day{r.ladder.some((t) => t.occasion_pct > 0) ? `, and Platinum and Black get a discount on orders within ${r.rules.birthday_window_days} days of it` : ''}.</P> : (
+                {r.birthday ? <P quiet>On file: {longDay(r.birthday).replace(/,.*$/, '')}. You get birthday points on the day{r.ladder.some((t) => t.occasion_pct > 0) ? `, and Platinum and Black get a discount on orders within ${r.rules.birthday_window_days} days of it` : ''}.</P> : (
                   <>
                     <Field label="Date of birth (YYYY-MM-DD)" value={birthday} onChangeText={setBirthday} keyboardType="numbers-and-punctuation" maxLength={10} />
                     <Msg m={bday.msg} />

@@ -14,8 +14,9 @@ import { StaffRestore } from '../screens/StaffRestore';
 
 /** Signed out: the one button starts the site's two-step sign-in in the phone's browser, which returns here. */
 export function StaffSignIn() {
-  const { paused } = useStaffState();
+  const { paused, late, again } = useStaffState();
   if (paused) return <StaffRestore />;   // a paused person is sent to ask for access back (the site's /staff-restore)
+  if (late) return <Screen><H1>Zillions staff</H1><Note kind="warn">You are signed in, but your account did not load. Check your connection.</Note><Button title="Try again" onPress={again} /></Screen>;
   return (
     <Screen>
       <H1>Zillions staff</H1>

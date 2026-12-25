@@ -72,12 +72,12 @@ export function ShopHome() {
         render={(j) => (
           <Card label={`Job ${j.number}, ${SHOP_JOB_STATUS[j.status] ?? j.status}`} onPress={() => go(`/shop/jobs/${j.id}`)}>
             <View style={{ flexDirection: 'row', flexWrap: 'wrap', alignItems: 'center', gap: space.s }}>
-              <P bold>Job {j.number}</P><Badge kind={DONE.includes(j.status) ? 'ok' : 'accent'}>{SHOP_JOB_STATUS[j.status] ?? j.status}</Badge>
+              <P bold>Job {j.number}</P><Badge kind={j.status === 'cancelled' ? 'bad' : DONE.includes(j.status) ? 'ok' : 'accent'}>{SHOP_JOB_STATUS[j.status] ?? j.status}</Badge>
               {j.issue ? <Badge kind={isSourcing(j.issue) ? 'accent' : 'bad'}>{shopIssue(j.issue)}</Badge> : null}
               {canPrint(j) ? <Badge kind="ok">Ready to print</Badge> : null}
             </View>
             <P quiet>{j.item}</P>
-            <P quiet>{j.ship_due ? `Ship by ${longDay(j.ship_due)}. ` : ''}You are paid {money(j.payout_cents)}.</P>
+            <P quiet>{j.ship_due ? `Ship by ${longDay(j.ship_due)}. ` : ''}{j.status === 'cancelled' ? '' : `You are paid ${money(j.payout_cents)}.`}</P>
           </Card>
         )} />
     </Loaded>

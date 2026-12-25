@@ -59,6 +59,10 @@ jobs:
           node $P/look.mjs --screens "$W/screens.json" --out "$W/look/dark" --dark --size closed,open --who visitor,customer,shop,investor,admin || bad=1
           node $P/look.mjs --screens "$W/screens.json" --out "$W/look/large" --grow 1.5 --size closed,open,phone || bad=1
           node $P/fold.mjs --screens "$W/screens.json" --out "$W/look/fold" || bad=1
+          # last, because it really presses: every control of every role, two at a time
+          node $P/taps.mjs --screens "$W/screens.json" --out "$W/look/taps" --who visitor --size closed & a=$!
+          node $P/taps.mjs --screens "$W/screens.json" --out "$W/look/taps" --who customer,shop,investor,admin,sales,support,production,finance || bad=1
+          wait $a || bad=1
           exit $bad
       - uses: actions/upload-artifact@v4
         if: always()
