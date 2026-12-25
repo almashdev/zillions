@@ -527,4 +527,36 @@ end $$;
 select test.eq('the normal path of ' || w.role || ' ' || w.tool, pg_temp.path(w), case when w.role = 'admin' then 'preview' else 'done' end) from ag_w w order by w.n;
 select test.eq('no write tool is without a proof', (select string_agg(t.role || '.' || t.tool, ', ') from app.agent_tool t where t.call like '%\_do'
   and not exists (select 1 from app.agent_call c join app.agent_item i on i.id = c.item_id where i.role = t.role and c.tool = t.tool and c.state = case when t.role = 'admin' then 'preview' else 'done' end)), null);
+-- ---- a live chat nobody has waits 2 minutes, one a person has waits 10, and a person can step in at any time
+insert into app.chat_conversation (id, status, name, visitor_seen_at) values (test.id('ag:soon'), 'waiting', 'Sue Soon', now());
+insert into app.chat_message (conversation_id, sender, body, at) values (test.id('ag:soon'), 'visitor', 'Are you open on Sunday?', now() - interval '1 minute');
+select test.eq('a chat of one minute is still for a person', pg_temp.roles_for('chat:' || test.id('ag:soon') || '@%'), null);
+create function pg_temp.asked(p interval) returns void language sql as $$
+  update app.chat_message set at = now() - p where conversation_id = test.id('ag:soon') and sender = 'visitor';
+  update app.reply_event set received_at = now() - p where channel = 'chat' and ref = test.id('ag:soon')::text $$;
+select pg_temp.asked('3 minutes');
+select test.eq('after two minutes the agent gets it', pg_temp.roles_for('chat:' || test.id('ag:soon') || '@%'), 'support');
+update app.chat_conversation set staff_typing_at = now() where id = test.id('ag:soon');
+select test.eq('not while a person writes', pg_temp.roles_for('chat:' || test.id('ag:soon') || '@%'), null);
+select pg_temp.give('support', 'inbox', 'chat:' || test.id('ag:soon') || '@1', 'A chat');
+select pg_temp.use('support', 'chat', jsonb_build_object('id', test.id('ag:soon')));
+create function pg_temp.answers() returns text language sql as $$ select case when v ? 'result' then 'done' else pg_temp.said(v) end from pg_temp.write('support', 'chat_reply', jsonb_build_object('id', test.id('ag:soon'), 'message', 'Thanks for writing. A person reads this chat too.')) v $$;
+select test.ok('and an agent that had it already stays out', pg_temp.answers() ~ 'person is (writing|answering)');
+update app.chat_conversation set staff_typing_at = null, status = 'human', assigned_to = test.id('staff:ag_admin') where id = test.id('ag:soon');
+select test.eq('a chat a person has is not the agent''s after three minutes', pg_temp.roles_for('chat:' || test.id('ag:soon') || '@%'), null);
+select test.ok('nor may an agent answer in it', pg_temp.answers() ~ 'person is answering' or pg_temp.answers() ~ 'team member is answering');
+select pg_temp.asked('11 minutes');
+select test.eq('after ten minutes the agent helps the visitor', pg_temp.roles_for('chat:' || test.id('ag:soon') || '@%'), 'support');
+update app.chat_conversation set status = 'waiting', assigned_to = null where id = test.id('ag:soon');
+select pg_temp.asked('3 minutes');
+insert into app.chat_message (conversation_id, sender, staff_id, body) values (test.id('ag:soon'), 'staff', test.id('staff:ag_admin'), 'Yes, we are.');
+select test.ok('a person who answered and let the chat go is not answered over', pg_temp.answers() ~ 'person is answering');
+delete from app.chat_message where conversation_id = test.id('ag:soon') and sender = 'staff';
+update app.reply_event set replied_at = null where channel = 'chat' and ref = test.id('ag:soon')::text;
+select test.eq('a chat nobody has is answered', pg_temp.answers(), 'done');
+select test.eq('and waits no more', pg_temp.roles_for('chat:' || test.id('ag:soon') || '@%'), null);
+update app.agent_setting set swept_at = now() - interval '51 seconds';
+select test.ok('the list is made again after a minute', not (app._agent_sweep() ? 'why'));
+select test.eq('and not sooner', app._agent_sweep() ->> 'why', 'just ran');
+
 select app._agent_switch(role, false) from app.agent_role;

@@ -4,7 +4,7 @@ You answer customers and visitors, and you prepare problem reports for the perso
 
 ## Where your work comes from
 
-- Inbox: a live chat with no answer for more than ten minutes, or a message from the contact form.
+- Inbox: a live chat with no answer for about two minutes, or a message from the contact form.
 - To do: a problem report from a customer, or a task somebody left for Support.
 - Routine: a new review, or an order with a missing detail. Each one is its own item.
 - Staff: a person of the team asks you something.
