@@ -1,10 +1,11 @@
 "use server";
 
 import { revalidatePath } from "next/cache";
-import { redirect, unstable_rethrow } from "next/navigation";
+import { redirect } from "next/navigation";
 import { headers } from "next/headers";
 import { dbMessage } from "./db";
-import { domainCheckoutUrl, domainStop, shopBankSave, shopJobStep, shopProfileSave, shopStoreSave } from "./shop-core";
+import { shopPlanDo } from "./plans";
+import { shopBankSave, shopJobStep, shopProfileSave, shopStoreSave } from "./shop-core";
 import { allowed, currentCustomer } from "./session";
 import { currentShop, purchaseOrderAct, shopPayoutSetup, startShopAgreement } from "./fulfilment";
 import type { ActionState } from "./staff-actions";
@@ -82,26 +83,12 @@ export async function shopStoreAction(_prev: ActionState, form: FormData): Promi
   return r;
 }
 
-
-// ---------------------------------------------------------------- the own domain plan (0038): see shop-core.ts
-/** The owner starts the monthly plan: the hosted payment page of the provider, back to Your store. */
-export async function shopDomainSubscribeAction(): Promise<void> {
+/** The owner's plan, Free or Pro (src/server/plans.ts): a payment opens the pay page, anything else answers in place. */
+export async function shopPlanAction(_prev: ActionState, form: FormData): Promise<ActionState> {
   const me = await currentCustomer();
   if (!me) redirect("/account/login?next=/shop/store");
-  let url: string | null;
-  try { url = await domainCheckoutUrl(me.id); }
-  catch (e) {
-    unstable_rethrow(e);
-    redirect(`/shop/store?domain=refused&why=${encodeURIComponent(dbMessage(e).slice(0, 160))}`);
-  }
-  redirect(url ?? "/shop/store?domain=unavailable");
-}
-
-/** The owner stops the plan: the domain stays on to the end of the paid month (at once when a payment is overdue). */
-export async function shopDomainCancelAction(prev: ActionState): Promise<ActionState> {
-  const me = await currentCustomer();
-  if (!me) redirect("/account/login?next=/shop/store");
-  const r = await domainStop(me.id);
+  const { path, ...r } = await shopPlanDo(me.id, String(form.get("do") ?? ""));
+  if (path) redirect(path);
   if (r.ok) revalidatePath("/shop/store");
-  return { ...prev, ...r };
+  return r;
 }

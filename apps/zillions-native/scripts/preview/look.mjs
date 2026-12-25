@@ -88,6 +88,7 @@ for (const s of screens) {
     await page.waitForTimeout(250);
     if (GROW > 1) { await page.evaluate(grow, GROW); await page.waitForTimeout(80); }
     for (const f of await page.evaluate(check, { ...q, h: tall })) fault(s, z, f);
+    if (/(This|This page|The catalogue) did not load|You are offline/i.test(await page.innerText('body'))) fault(s, z, 'the page did not load');
     await page.screenshot({ path: path.join(OUT, z, `${String(s.n).padStart(3, '0')}-${s.who}-${s.path.slice(1).replace(/[^a-z0-9]+/gi, '_').slice(0, 40)}.jpg`), type: 'jpeg', quality: 70 });
   }
   for (const e of new Set(errors)) fault(s, '-', e);

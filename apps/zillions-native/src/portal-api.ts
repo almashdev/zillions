@@ -56,10 +56,13 @@ export interface Statement {
 }
 export interface Referrals { code: string; link: string; enabled: boolean; reward_cents: number; after_jobs: number; referred_by: { id: string; name: string } | null;
   rows: Array<{ id: string; shop: string; status: string; amount_cents: number; after_jobs: number; jobs_shipped: number; reference: string | null }> }
+export type PlanDo = 'choose' | 'pay' | 'cancel' | 'resume';
+export interface PlanCard { key: string; name: string; price: string; now: boolean; blurb: string; lines: Array<{ text: string; has: boolean }>; act: { do: PlanDo; label: string; ask?: string } | null }
 export interface StoreRead {
   store: { id: string; slug?: string; name?: string; tagline?: string | null; brand_colors?: { primary: string; secondary: string }; contact_email?: string; contact_phone?: string | null; markup_pct?: number; custom_domain?: string | null; logo_url?: string | null;
-    origin: string; free_origin: string; domain_status: string; domain_token: string | null; cname_target: string; platform_fee_pct: number; is_active: boolean; domain_live: boolean; domain_sub_status: string | null;
-    domain_period_end: string | null; domain_grace_until: string | null; domain_price_cents: number; domain_grace_days: number } | null;
+    origin: string; free_origin: string; domain_status: string; domain_token: string | null; cname_target: string; platform_fee_pct: number; is_active: boolean; domain_live: boolean; domain_grace_days: number } | null;
+  /** Free and Pro as the site words them (src/features/shop/plan-words.ts); null before a store is open */
+  plan: { cards: PlanCard[]; notice: { tone: 'info' | 'warn'; text: string } | null; note: string | null; receipts: string[] } | null;
   defaults: { markup_pct: number; markup_max_pct: number; platform_fee_pct: number };
   orders: Array<{ number: string; status: string; customer_name: string; email: string; total_cents: number; created_at: string }>; customers: number;
   owner: boolean; shop_status: string; shop_email: string; shop_name: string; root: string;
@@ -138,8 +141,7 @@ export function createPortalApi(base: string, build: number, tokens: { customer:
     shopPayoutSetup: () => p<{ url: string | null }>('/shop/payout-setup'),
     shopStore: () => c<StoreRead>('/shop/store'),
     saveStore: (fields: Record<string, string>, logo: Upload | null) => call<typeof msg>('customer', 'POST', '/shop/store', undefined, form(fields, logo ? [['logo', logo]] : [])),
-    domainSubscribe: () => p<{ url: string }>('/shop/domain/subscribe'),
-    domainCancel: () => p<typeof msg>('/shop/domain/cancel'),
+    shopPlan: (what: PlanDo) => p<{ message: string; url: string | null }>('/shop/plan', { do: what }),
     statements: () => c<{ rows: StatementRow[] }>('/shop/statements'),
     statement: (id: string) => c<Statement>(`/shop/statements/${q(id)}`),
     referrals: () => c<Referrals>('/shop/referrals'),

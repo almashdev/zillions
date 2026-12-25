@@ -64,11 +64,13 @@ Source: this repo's email catalogue plus the kit investor emails. Reference: the
 | `customer_order_delayed` | customer | transactional | A job of the order is past its ship-by date | yes |
 | `staff_fulfilment_issue` | staff | staff | A job gets a problem (stock, shop, misprint, late, damaged) | yes |
 | `shop_store_domain_live` | shop | transactional | A print shop store's own domain is verified by its DNS record | yes |
-| `shop_domain_on` | shop | transactional | A print shop store's own domain plan is paid (first payment, or a late payment that went through) | yes |
-| `shop_domain_ending` | shop | transactional | A print shop stops its own domain plan | yes |
-| `shop_domain_payment_failed` | shop | transactional | The monthly payment of a print shop's own domain plan fails | yes |
+| `shop_domain_on` | shop | transactional | A print shop store's Pro plan is paid (first payment, or a late payment that went through) | yes |
+| `shop_domain_renewed` | shop | transactional | A month of a print shop's Pro plan is paid, or the shop keeps a plan it had stopped | yes |
+| `shop_domain_included` | shop | transactional | An Admin includes the Pro plan for a print shop at no charge | yes |
+| `shop_domain_ending` | shop | transactional | A print shop stops its Pro plan | yes |
+| `shop_domain_payment_failed` | shop | transactional | The monthly payment of a print shop's Pro plan fails | yes |
 | `shop_domain_last_days` | shop | transactional | Two days before the grace of a failed own domain payment ends | yes |
-| `shop_domain_ended` | shop | transactional | A print shop store's own domain plan ends (stopped month ran out, or a failed payment past its grace) | yes |
+| `shop_domain_ended` | shop | transactional | A print shop store's Pro plan ends (stopped month ran out, or a failed payment past its grace) | yes |
 | `staff_shop_agreement_signed` | staff | staff | A print shop signs the partner agreement | yes |
 | `shop_job_delivered` | shop | transactional | A print shop job is marked delivered | yes |
 | `shop_reprint_new` | shop | transactional | Staff approve a reprint for a customer problem | yes |

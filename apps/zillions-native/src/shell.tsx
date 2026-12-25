@@ -14,15 +14,13 @@ import { ShownContext, useGo } from './nav';
 import { Routed } from './Routed';
 import type { Portal, PortalTab } from './slices/types';
 
-const LINE = 'rgba(255,255,255,0.22)';
-
 export function TopBar({ onBack, pieces = 0 }: { onBack?: () => void; pieces?: number }) {
   const go = useGo(); const i = useSafeAreaInsets();
   return (
     <View style={{ backgroundColor: brand.black, paddingTop: i.top, paddingLeft: i.left + space.s, paddingRight: i.right + space.s }}>
       <View style={{ height: 56, flexDirection: 'row', alignItems: 'center' }}>
         <View style={{ width: 88 }}>
-          {onBack ? <Pressable accessibilityRole="button" accessibilityLabel="Back" onPress={onBack} style={{ minHeight: HIT, minWidth: HIT, paddingHorizontal: space.s, flexDirection: 'row', alignItems: 'center', gap: 6 }}><Text accessible={false} style={{ color: brand.white, fontSize: 28, lineHeight: 30 }}>‹</Text><Text maxFontSizeMultiplier={1.2} style={{ color: brand.white, fontFamily: font.sub, fontSize: type.body }}>Back</Text></Pressable> : null}
+          {onBack ? <Pressable accessibilityRole="button" accessibilityLabel="Back" onPress={onBack} style={{ minHeight: HIT, minWidth: HIT, paddingHorizontal: space.s, flexDirection: 'row', alignItems: 'center', gap: 6 }}><Text accessible={false} style={{ color: brand.white, fontSize: 26, lineHeight: 30 }}>‹</Text><Text maxFontSizeMultiplier={1.2} style={{ color: brand.white, fontFamily: font.sub, fontSize: type.body }}>Back</Text></Pressable> : null}
         </View>
         <View style={{ flex: 1, alignItems: 'center' }}>
           <Pressable accessibilityRole="button" accessibilityLabel="Zillions, home" onPress={() => go('/')} style={{ minHeight: HIT, justifyContent: 'center' }}>
@@ -60,11 +58,11 @@ export function OfflineBar() {
 function Switcher({ portals, on, pick }: { portals: Portal[]; on: string; pick: (id: string) => void }) {
   const { left, right } = useFrame();
   return (
-    <View style={{ backgroundColor: brand.black, borderTopWidth: 1, borderTopColor: LINE, paddingLeft: left, paddingRight: right }}>
+    <View style={{ backgroundColor: brand.black, borderTopWidth: 1, borderTopColor: brand.whiteHair, paddingLeft: left, paddingRight: right }}>
       <ScrollView horizontal showsHorizontalScrollIndicator={false} accessibilityRole="tablist" contentContainerStyle={{ flexGrow: 1, justifyContent: 'center', paddingHorizontal: space.s }}>
         {portals.map((p) => (
           <Pressable key={p.id} accessibilityRole="tab" accessibilityLabel={p.label} accessibilityState={{ selected: p.id === on }} onPress={() => pick(p.id)} style={{ minHeight: HIT, paddingHorizontal: space.m, justifyContent: 'center', borderBottomWidth: 3, borderBottomColor: p.id === on ? brand.redOnDark : 'transparent' }}>
-            <Text style={{ color: brand.white, opacity: p.id === on ? 1 : 0.75, fontFamily: font.sub, fontSize: 15, letterSpacing: 0.8, textTransform: 'uppercase' }}>{p.label}</Text>
+            <Text style={{ color: brand.white, opacity: p.id === on ? 1 : 0.75, fontFamily: font.sub, fontSize: type.label, letterSpacing: 0.8, textTransform: 'uppercase' }}>{p.label}</Text>
           </Pressable>
         ))}
       </ScrollView>
@@ -100,7 +98,7 @@ export function Shell({ portals, at, setAt, pieces, shown }: { portals: Portal[]
           return (
             <Pressy key={t.id} role="tab" label={n ? `${t.label}, ${n} pieces` : t.label} onPress={() => setAt({ portal: portal.id, tab: t.id })} style={{ flex: 1, maxWidth: 180 }}>
               <View accessibilityState={{ selected: on }} style={{ minHeight: HIT + 8, alignItems: 'center', justifyContent: 'center', borderTopWidth: 3, borderTopColor: on ? brand.red : 'transparent', paddingBottom: 3 }}>
-                <Text numberOfLines={1} adjustsFontSizeToFit minimumFontScale={0.8} maxFontSizeMultiplier={1.2} style={{ color: on ? c.accentInk : c.text2, fontFamily: font.sub, fontSize: 15, letterSpacing: 0.3 }}>{t.label}{n ? ` ${n > 999 ? '999+' : n}` : ''}</Text>
+                <Text numberOfLines={1} adjustsFontSizeToFit minimumFontScale={0.8} maxFontSizeMultiplier={1.2} style={{ color: on ? c.accentInk : c.text2, fontFamily: font.sub, fontSize: type.label, letterSpacing: 0.3 }}>{t.label}{n ? ` ${n > 999 ? '999+' : n}` : ''}</Text>
               </View>
             </Pressy>
           );

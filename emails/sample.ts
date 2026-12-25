@@ -21,7 +21,7 @@ export const SAMPLE: Record<string, unknown> = {
   domain: 'shop.lakeprint.example.test', store_name: 'Lake Print', store_url: 'https://store.example.test', free_url: 'https://lake-print.zillions.example.test', date: 'December 20, 2026', reference: 'BANK-2041', new_shop: 'Hill Stitch', jobs: 3,
   earned: '$450.00', charges: '$20.00', paid: '$430.00', count: 3, posts: 12, mismatches: 0, problems: 0, revenue: '$12,400.00', expenses: '$8,100.00', net: '$4,300.00', net_tax: '$610.00', owed: '$1,250.00', from: '2026-11-01', to: '2026-11-30',
   partner_name: 'Robin', pct: '8', days: 30, portal_token: 'e'.repeat(48), label: 'Robin web shop', hint: '7f3a', investor_name: 'Jordan', sign_token: 'f'.repeat(48), invested_on: 'November 13, 2026', lockup_end: 'November 13, 2027', year: 2026,
-  perks: '5% off every order and free proofs', credit: '$10.00', credit_days: 30, kit: 'sample kit', due: 'December 20, 2026', signed: 'November 13, 2026', version: 2, minutes: 60, cadence: 'daily'
+  perks: '5% off every order and free proofs', credit: '$10.00', credit_days: 30, kit: 'sample kit', due: 'December 20, 2026', signed: 'November 13, 2026', version: 2, minutes: 60, cadence: 'daily', receipt: 'PLAN-1001'
 };
 
 /** Values that mean something else in one template than in the rest. */
@@ -32,7 +32,7 @@ const ONLY: Record<string, Record<string, unknown>> = {
   shop_payout_sent: { reference: 'J-1001' },
   staff_suspended: { reason: 'Leave until December.' }, staff_restore_requested: { note: 'I was on leave and I am back now.' },
   shop_info_requested: { note: 'Which print methods do you run, and how many pieces a day can you take?' },
-  shop_store_domain_live: { price: '$15.00' },
+  shop_store_domain_live: { price: '$15.00' }, shop_domain_on: { amount: '$15.00' }, shop_domain_renewed: { amount: '$15.00' }, shop_domain_included: { date: '' },
   customer_quote_ready: { note: 'The price includes your logo on the front and back.' },
   account_terms_updated: { summary: 'You can now cancel an order from your order page until it goes into production.' },
   shop_data_check: { items: ['Add your payout account.', 'Add a photo of your press.'] },

@@ -13,11 +13,9 @@ describe('own domain subscription', () => {
     expect(domainEventCall({ type: 'customer.subscription.updated', data: { object: sub({ metadata: {} }) } })).toBeNull();
     expect(domainEventCall({ type: 'invoice.paid', data: { object: sub({}) } })).toBeNull();
   });
-  it('the fake takes payment at once and cancels', async () => {
+  it('the fake stops now or at the end of the month', async () => {
     const s = fakeSubscriptions();
-    const r = await s.checkout({ customerId: 'cus', domain: 'x.example.test', amountCents: 1500, tenantId: 'f1', successUrl: 'https://x.example.test/ok', cancelUrl: 'n' });
-    expect(r.instant?.status).toBe('active');
-    expect((await s.cancel(r.instant!.id, true)).cancelAtPeriodEnd).toBe(true);
-    expect((await s.cancel(r.instant!.id, false)).status).toBe('canceled');
+    expect(await s.cancel('sub_1', true)).toMatchObject({ status: 'active', cancelAtPeriodEnd: true });
+    expect((await s.cancel('sub_1', false)).status).toBe('canceled');
   });
 });

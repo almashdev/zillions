@@ -431,3 +431,39 @@ REQ-028 addendum, Dec 5 15:49 and 15:49 Toronto. Owner: "How is it that few when
 - Owner: "Make sure you build the agents for every single type of staff, for every single build"
 - Rule: one agent for each staff role (admin, sales, support, production, finance), with only the tools listed for it. It never moves money, access, settings or records away. The Admin agent only previews. A change in docs/agents ships with a migration that seeds it.
 - Done when: merged and deployed, the server made the keys, each agent passed its academy, and an Admin switched them on.
+
+### REQ-038 One Almash login for customers (platform REQ-114)
+- Status: in progress
+- Proof: db/migrations/0109_almash_login.sql (app.almash_signin), src/server/almash-login.ts, src/app/account/almash/, src/proxy.ts, src/app/account/login/page.tsx; docs/changes/2026-12-25-0109_almash_login.md
+- Test: db/tests/99_almash_login.sql, tests/unit/almash-login.test.ts (each refusal, against the kit's fake hub), scripts/smoke.mjs, tests/e2e/almash-login.spec.ts
+- Asked: Dec 24 2026, relayed by the Almash hub thread: these are its words, not a quote of the owner
+- Owner: no quote. Hub thread: "Shared customer login: the button on /account/login, shown only when the hub has switched it on."
+- Rule: a person is matched only by an email address the hub has proven. A staff address and a print shop's address are never opened by it. The button shows on zillions.ink only, never on a print shop's store, and only while the hub has it on.
+- Done when: the hub switched it on for Zillions and a customer signed in with it on the live site.
+
+### REQ-039 Free and Pro plans for print shops (platform REQ-115)
+- Status: in progress
+- Proof: db/migrations/0110_plans.sql, src/server/plans.ts, src/app/shop/(skeleton)/store/page.tsx, src/app/pay/[token], src/app/staff/stores; docs/changes/2026-12-25-0110_plans.md
+- Test: db/tests/99_plans.sql, db/tests/18_store_domain_plan.sql, tests/unit/plans.test.ts, tests/e2e/print-shop.spec.ts
+- Asked: Dec 24 2026, relayed by the Almash hub thread: these are its words, not a quote of the owner
+- Owner: no quote. Hub thread: "Free and Pro (CA$15 a month, a settings row). Never start a kit card subscription for a shop whose domain_sub_id still runs. What Pro includes must be things that exist in the code today."
+- Rule: Pro is the shop's own web address and nothing else until something else exists. The price is one setting an Admin changes; a running plan keeps the price it was bought at. A shop never pays two plans at once: the database refuses it. With cards off no pay button shows, and an Admin can include Pro.
+- Done when: cards are on in production and a shop paid for Pro, was renewed or stopped it, on the live site.
+
+### REQ-040 The phone app follows the shared style rules (platform REQ-117)
+- Status: in progress
+- Proof: `almash-native-style` runs in .github/workflows/ci.yml and scripts/check-all.sh with no finding
+- Test: node node_modules/@almash/kit/bin/native-style-check.mjs
+- Asked: Dec 24 2026, relayed by the Almash hub thread: these are its words, not a quote of the owner
+- Owner: no quote. Hub thread: "add almash-native-style to CI and fix its findings."
+- Rule: no text under the smallest size, brand colours come from the theme, a colour that is data (a garment, a swatch) is marked with its reason, and every movement stops for Reduce Motion.
+- Done when: merged and the check is green in CI.
+
+### REQ-041 Own domains are served by the server's router
+- Status: in progress
+- Proof: infra/site.caddy has no `https://` block; src/app/internal/tls-allowed/route.ts answers 503, never "not ours", when the list of stores cannot be read
+- Test: tests/unit/r48-port.test.ts, tests/unit/white-label.test.ts, scripts/smoke.mjs
+- Asked: Dec 24 2026, relayed by the Almash hub thread: these are its words, not a quote of the owner
+- Owner: no quote. Hub thread: "Remove the https:// on-demand block in infra/site.caddy: the server's new router serves customers' own domains now."
+- Rule: a site file on the server lists only its own names. Deploy this only after the server's `infra` workflow ran with the router, or a shop's own domain has no door for that time.
+- Done when: deployed after the router, and a test domain opens its store.

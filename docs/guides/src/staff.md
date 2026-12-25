@@ -280,7 +280,7 @@ On **Manual entries**, write an entry for what Zillions does not post itself (a 
 
 ### Stores
 
-**Stores** lists the print shops' own branded stores with their sales. Orders placed in a store go to that store's shop. Every store has its free address; an own domain is a monthly plan the shop pays by card. The Domain column says whether the domain is served and where its plan stands (paid, stopped to the month end, payment failed and in grace, ended, or included free).
+**Stores** lists the print shops' own branded stores with their sales. Orders placed in a store go to that store's shop. Every store has its free address; its own domain comes with the Pro plan, paid by card each month. The **Domain and plan** column says whether the domain is served and which plan the store has: Free, Pro with its price and next payment day, stopped to the month end, payment failed and in grace, or included. When money came in for a plan that was over, or a second plan started at the card company, Finance gets a To-do.
 
 ## Notifications and your access {#notifications}
 > blurb: Choose what reaches you, sign your agreement, join the work chats.

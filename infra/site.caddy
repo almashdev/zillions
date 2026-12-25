@@ -21,16 +21,5 @@ zillions.ink, www.zillions.ink, *.zillions.ink {
 		health_interval 15s
 	}
 }
-# Paid custom domains of storefronts: a certificate is issued only for hosts the app knows
-# (the global on_demand_tls block asks http://zillions-web:3000/internal/tls-allowed).
-https:// {
-	tls {
-		on_demand
-	}
-	import zil_client_ip
-	@internal path /internal/*
-	respond @internal 404
-	reverse_proxy zillions-web:3000 {
-		header_up X-Forwarded-Host {host}
-	}
-}
+# Own domains of storefronts are not here: the server's router (almash infra/caddy, almash-hosts) serves them and asks
+# http://zillions-web:3000/internal/tls-allowed which hosts are ours.

@@ -6,8 +6,9 @@ type AwxIntent = Awaited<ReturnType<AirwallexApi["intent"]>>;
 // The card side of an order against a faked Airwallex: a lost webhook never loses a paid order, and a card form of an
 // order that was paid another way, cancelled or repriced never takes money (or, when it did, tells the database).
 const db = vi.hoisted(() => ({ order: { id: "11111111-1111-4111-8111-111111111111", number: "Z-1", token: "a".repeat(48), status: "new", due: 5000, intent: null as string | null },
-  forms: new Map<string, { closed: boolean }>(), applied: [] as Array<Record<string, unknown>> }));
-vi.mock("@/server/db", () => ({ call: async (fn: string, ...a: unknown[]) => {
+  forms: new Map<string, { closed: boolean }>(), applied: [] as Array<Record<string, unknown>>, planRefunds: [] as unknown[] }));
+vi.mock("@/server/db", () => ({ callNamed: async (fn: string, a: { p: { intent_id: string } }) => { if (fn !== "refund_event") throw new Error(`not faked: ${fn}`); db.planRefunds.push(a.p); return a.p.intent_id === "int_plan" ? "row" : null; },
+  call: async (fn: string, ...a: unknown[]) => {
   const o = db.order;
   if (fn === "order_card") return { status: o.status, due_cents: o.due, intent_id: o.intent };
   if (fn === "order_by_token") return { id: o.id, number: o.number, status: o.status };
@@ -138,5 +139,12 @@ describe("the card payment of an order", () => {
     await applyRefund(a, "rf_1", "int_1");
     expect(db.applied.map((x) => x.amount_cents)).toEqual([1000, 0]);
     expect(new Set(db.applied.map((x) => x.id)).size).toBe(2);
+  });
+  test("a refund of a plan payment stays with the plan and never touches an order (REQ-039)", async () => {
+    const { applyRefund } = await load();
+    api.refunds = [{ id: "rf_9", status: "ACCEPTED", amount: 15 }] as never;
+    expect(await applyRefund(a, "rf_9", "int_plan")).toMatchObject({ applied: true, plan: true });
+    expect(db.planRefunds.at(-1)).toMatchObject({ refund_id: "rf_9", amount: 1500, status: "succeeded" });
+    expect(db.applied).toHaveLength(0);
   });
 });

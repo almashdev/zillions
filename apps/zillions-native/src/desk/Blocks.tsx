@@ -35,7 +35,7 @@ export function BlockView({ b, ctx }: { b: DBlock; ctx: Ctx }) {
             <View key={t.k} style={{ flexBasis: 150, flexGrow: 1 }}>
               <Card label={`${t.k}: ${t.v}`} onPress={t.path ? () => go(t.path!) : undefined}>
                 <Text style={{ color: t.warn ? c.bad : c.text2, fontSize: type.small, fontFamily: font.sub, letterSpacing: 0.6, textTransform: 'uppercase' }}>{t.k}</Text>
-                <Text style={{ color: t.warn ? c.bad : c.text, fontSize: t.v.length > 8 ? 24 : 32, lineHeight: 36, fontFamily: font.display, letterSpacing: 1 }}>{t.v}</Text>
+                <Text style={{ color: t.warn ? c.bad : c.text, fontSize: t.v.length > 8 ? type.h2 : 34, lineHeight: 38, fontFamily: font.display, letterSpacing: 1 }}>{t.v}</Text>
                 {t.sub ? <Text style={{ color: c.text2, fontSize: type.small, fontFamily: font.body }}>{t.sub}</Text> : null}
               </Card>
             </View>

@@ -1,0 +1,5 @@
+{
+  "css": "src/app/globals.css",
+  "light": { "ink": "--brand-red", "bg": "--brand-white", "surface": "--brand-grey", "text": "--brand-black", "accent": "--brand-red", "card": "--brand-white", "accentInk": "--brand-accent-dark" },
+  "dark": { "accent": "--brand-accent-on-dark" }
+}

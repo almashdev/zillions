@@ -132,3 +132,8 @@ html:root { --bm-ledge: rgb(110 0 0 / 0.6); --bm-glow: rgb(255 255 255 / 0.28); 
 
 /* the save button of the chat contact line keeps its word on one line on a phone */
 .akch-contact button { flex: none; }
+
+/* Free and Pro (kit plans.css) in the brand's own colours */
+.zil-plans .akpl { --pl-text: var(--brand-black); --pl-accent: var(--brand-red); --pl-line: #d4d4d4; --pl-focus: var(--brand-red); --pl-info-bg: var(--brand-grey); --pl-muted: #525252; }
+.zil-plans .akpl-card, .zil-plans .akpl-btn, .zil-plans .akpl-note { border-radius: 0; }
+.zil-plans .akpl-btn { @apply font-subheading font-semibold uppercase tracking-widest text-xs; }

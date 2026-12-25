@@ -51,9 +51,11 @@ export function lineOf(o: { productId: string; color: string; sizeBreakdown: Rec
 }
 /** Where the artwork sits on the preview: the print area's box, as fractions of the picture (the site's getPrintAreaBounds). */
 export const areaBox = (a: Pick<PrintArea, 'canvas_x_pct' | 'canvas_y_pct' | 'canvas_width_pct' | 'canvas_height_pct'>) => ({ left: a.canvas_x_pct / 100, top: a.canvas_y_pct / 100, width: a.canvas_width_pct / 100, height: a.canvas_height_pct / 100 });
+/** Ink colours, printed on the product. */
+export const BLACK_INK = '#000000', WHITE_INK = '#FFFFFF';   // style-allow: ink on a product, not a colour of the app
 /** Black or white, whichever shows on that garment colour: where new text and clipart start. */
-export function inkOn(hex: string | undefined): '#000000' | '#FFFFFF' {
-  const m = /^#?([0-9a-f]{2})([0-9a-f]{2})([0-9a-f]{2})$/i.exec(hex ?? ''); if (!m) return '#000000';
+export function inkOn(hex: string | undefined): typeof BLACK_INK | typeof WHITE_INK {
+  const m = /^#?([0-9a-f]{2})([0-9a-f]{2})([0-9a-f]{2})$/i.exec(hex ?? ''); if (!m) return BLACK_INK;
   const [r, g, b] = m.slice(1).map((x) => parseInt(x, 16)) as [number, number, number];
-  return (r * 299 + g * 587 + b * 114) / 1000 < 110 ? '#FFFFFF' : '#000000';
+  return (r * 299 + g * 587 + b * 114) / 1000 < 110 ? WHITE_INK : BLACK_INK;
 }

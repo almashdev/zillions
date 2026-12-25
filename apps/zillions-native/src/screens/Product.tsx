@@ -5,7 +5,7 @@ import Svg from 'react-native-svg';
 import { carrySizes, effectiveSize, initialBreakdown, inkOn, lineOf, METHOD_LABELS, printSizesFor, SPEEDS, STITCH_BY_SIZE, orderSides, sidesWithArt, STITCH_OPTIONS } from '../design';
 import { chooseFile, choosePhoto, previewable, ratioOf, takePhoto, type Picked } from '../design/artwork';
 import { Clip, DesignCanvas, fits, type Layer } from '../design/Canvas';
-import { Garment, GROUND } from '../design/Garment';
+import { Garment, GROUND, PLAIN } from '../design/Garment';
 import { printBox, sideOf, usualPlace } from '../design/garments';
 import { family, useDesignFonts } from '../design/fonts';
 import type { PrintMethod, PrintSize, Priced, ProductCard, ProductFull, SpeedTier } from '../shop-api';
@@ -18,6 +18,7 @@ import { Button, Card, Enter, Field, H1, H2, Note, P, Pressy, Row, Screen, Sheet
 import { font, radius, space, type } from '../theme';
 import { sizesTotal } from '../cart';
 
+// style-allow: ink colours a customer picks for text and clip art
 const PALETTE = ['#000000', '#FFFFFF', '#CC0000', '#E8590C', '#F2B705', '#2F9E44', '#1C7ED6', '#1B2A6B', '#7048E8', '#D6336C', '#868E96', '#5C3D2E'];
 type Fields = { color: string; sizes: Record<string, number>; method: PrintMethod; colorCount: number; stitchCount: number; threadColors: number; printSize: PrintSize; speed: SpeedTier };
 let seq = 0;
@@ -51,7 +52,7 @@ function Upsold({ p, color, art }: { p: ProductCard; color: string; art?: string
   const place = usualPlace(p.product_type), b = printBox(p.product_type, place)!, pct = (n: number) => `${n / 5}%` as const;
   return (
     <View style={{ width: '100%', aspectRatio: 1, backgroundColor: GROUND }}>
-      <Garment type={p.product_type} hex={(p.colors.find((x) => x.color === color) ?? p.colors[0])?.hex ?? '#F2F2F2'} side={sideOf(p.product_type, place)} />
+      <Garment type={p.product_type} hex={(p.colors.find((x) => x.color === color) ?? p.colors[0])?.hex ?? PLAIN} side={sideOf(p.product_type, place)} />
       {art ? <Image source={{ uri: art }} accessibilityLabel={`Your design on ${p.name}`} style={{ position: 'absolute', left: pct(b.x), top: pct(b.y), width: pct(b.w), height: pct(b.h) }} resizeMode="contain" /> : null}
     </View>
   );
@@ -83,7 +84,7 @@ function Designer({ full, fontsReady }: { full: ProductFull; fontsReady: boolean
   const locations = hasContent ? printed : [side];   // before there is artwork, the price is for the side in view
   const notHere = areas.filter((a) => printed.includes(a.location) && !a.available_methods.includes(f.method)).map((a) => a.label);
   const sideName = (l: string) => areas.find((a) => a.location === l)?.label ?? l;
-  const viewOf = (l: string) => sideOf(product.product_type, l), hex = variant?.hex ?? '#F2F2F2';   // the chest and the sleeves are on the front
+  const viewOf = (l: string) => sideOf(product.product_type, l), hex = variant?.hex ?? PLAIN;   // the chest and the sleeves are on the front
   const view = layers.filter((l) => viewOf(l.side) === viewOf(side));
   const views = [...new Set(printed.map(viewOf))];
   const select = (l: string | null) => { setSel(l); const on = layers.find((x) => x.id === l); if (on) setSide(on.side); };
@@ -309,7 +310,7 @@ function Designer({ full, fontsReady }: { full: ProductFull; fontsReady: boolean
         {pair ? <View style={{ flex: 1 }}><Screen list={two} onY={(y) => { at.current = { pair, part: 1, y }; }}>{choices}</Screen></View> : null}
       </View>
       {exporting ? (
-        <View pointerEvents="none" accessibilityElementsHidden importantForAccessibility="no-hide-descendants" style={{ position: 'absolute', left: -10000, top: 0, width: 400 }}>
+        <View pointerEvents="none" accessibilityElementsHidden importantForAccessibility="no-hide-descendants" style={{ position: 'absolute', left: -10000, top: 0, width: 400 /* style-allow: the off-screen sheet the proof picture is taken from */ }}>
           {views.map((v) => <DesignCanvas key={v} ref={(n) => { sheets.current[v] = n; }} type={product.product_type} hex={hex} area={areas.find((a) => viewOf(a.location) === v)} areas={areas} layers={layers.filter((l) => viewOf(l.side) === v)} selected={null} exporting onSelect={() => {}} onChange={() => {}} />)}
         </View>
       ) : null}

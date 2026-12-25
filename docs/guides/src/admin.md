@@ -132,7 +132,7 @@ The invoice setting holds the legal name, address, GST/HST number, the e-Transfe
 
 ### Stores and fees
 
-**Stores** lists every print shop store. Set a store's platform fee with **Set fee**, switch a store off with **Switch off**, and use **Mark domain verified** only when you have checked the domain yourself. An own domain is served only while its monthly plan is paid (price and grace days are in **Settings**, white-label stores). **Include own domain free** serves a shop's domain with no plan (for a deal you made); **Stop including the domain** takes that back. A domain ends by itself when a failed payment passes its grace or a stopped month runs out, and the shop is emailed.
+**Stores** lists every print shop store. Set a store's platform fee with **Set fee**, switch a store off with **Switch off**, and use **Mark domain verified** only when you have checked the domain yourself. An own domain comes with the Pro plan and is served only while Pro runs. Set the price a month under **Pro plan** and press **Save the price**: it is for shops that choose Pro from then on, and a plan that runs keeps its price. The days of grace are in **Settings**, white-label stores. **Include Pro free** gives a shop Pro with nothing to pay (for a deal you made); **Stop including Pro** takes that back. Pro ends by itself when a failed payment passes its grace or a stopped month runs out, and the shop is emailed. A store on the first version of the plan cannot also get Pro until that one has ended, so a shop never pays twice. While card payments are off, no shop can buy Pro; you can still include it.
 
 ### Fulfilment settings
 

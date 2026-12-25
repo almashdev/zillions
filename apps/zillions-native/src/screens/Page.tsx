@@ -56,7 +56,7 @@ function Blocks({ blocks }: { blocks: Block[] }) {
       {out.map((g, i) => g.kind === 'links' ? (
         <View key={i} style={{ flexDirection: 'row', flexWrap: 'wrap', columnGap: space.xl }}>{g.items.map((b, j) => <View key={j} style={{ flexBasis: room < 600 ? '100%' : '45%', flexGrow: 1 }}><BlockView b={b} /></View>)}</View>
       ) : g.kind === 'facts' && g.items.length > 3 ? (
-        <View key={i} style={{ flexDirection: 'row', flexWrap: 'wrap', backgroundColor: c.surface, padding: space.m, rowGap: space.m }}>{g.items.map((b, j) => <Text key={j} style={{ width: '50%', paddingHorizontal: space.xs, textAlign: 'center', fontFamily: font.sub, fontSize: 15, letterSpacing: 0.6, textTransform: 'uppercase', color: c.text }}>{b.t === 'p' ? b.runs[0]!.text : ''}</Text>)}</View>
+        <View key={i} style={{ flexDirection: 'row', flexWrap: 'wrap', backgroundColor: c.surface, padding: space.m, rowGap: space.m }}>{g.items.map((b, j) => <Text key={j} style={{ width: '50%', paddingHorizontal: space.xs, textAlign: 'center', fontFamily: font.sub, fontSize: type.label, letterSpacing: 0.6, textTransform: 'uppercase', color: c.text }}>{b.t === 'p' ? b.runs[0]!.text : ''}</Text>)}</View>
       ) : g.items.map((b, j) => <BlockView key={`${i}.${j}`} b={b} />))}
     </View>
   );
@@ -70,7 +70,7 @@ function Hero({ blocks }: { blocks: Block[] }) {
     <View style={{ backgroundColor: brand.black, borderTopWidth: 4, borderTopColor: brand.red, marginHorizontal: out, marginTop: -space.l, paddingHorizontal: space.l, paddingVertical: space.xxl, gap: space.l, alignItems: 'center' }}>
       {blocks.map((b, i) => (b.t === 'kick' ? (
         <View key={i} style={{ alignItems: 'center', gap: space.l }}><Kicker dark>{b.text}</Kicker><Image source={logo} accessibilityLabel="Zillions" style={{ width: 260, height: 72 }} resizeMode="contain" /></View>
-      ) : b.t === 'p' ? <Text key={i} style={{ color: 'rgba(255,255,255,0.8)', fontFamily: font.sub, fontSize: 19, lineHeight: 27, textAlign: 'center', maxWidth: 560 }}>{b.runs.map((r) => r.text).join('')}</Text>
+      ) : b.t === 'p' ? <Text key={i} style={{ color: brand.whiteSoft, fontFamily: font.sub, fontSize: 20, lineHeight: 28, textAlign: 'center', maxWidth: 560 }}>{b.runs.map((r) => r.text).join('')}</Text>
         : b.t === 'cta' || b.t === 'link' ? <View key={i} style={{ width: '100%', maxWidth: 360 }}><Button kind={b.t === 'cta' ? 'primary' : 'quiet'} tone="dark" title={b.t === 'cta' ? b.label : b.title} onPress={() => go(b.href)} /></View> : null))}
     </View>
   );

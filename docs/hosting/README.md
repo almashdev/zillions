@@ -17,7 +17,7 @@ Owner rule (2026-11-13): no Vercel and no Cloudflare Workers. Zillions runs on t
 
 | Old (Vercel + shared Supabase project) | New |
 |---|---|
-| Vercel hosting, wildcard subdomain | Container behind Caddy; `*.zillions.ink` in `infra/site.caddy`; custom domains by on-demand TLS, allowed by `/internal/tls-allowed` |
+| Vercel hosting, wildcard subdomain | Container behind Caddy; `*.zillions.ink` in `infra/site.caddy`; custom domains through the server's own-domain router (almash `infra/caddy`), which asks `/internal/tls-allowed` |
 | `vercel.json` cron `/api/cron/sync-sanmar` daily 06:00 UTC | The minute tick. The SanMar sync itself is a stub until credentials arrive (R3), parked in `legacy/sanmar` |
 | `next/font/google`, remote image hosts | Fonts are files in `src/app/fonts`; images are local or from own storage (`images.unoptimized`) |
 | Supabase Auth (customers, decorators) | Customers: email sign-in links, own sessions. Staff: Almash hub single sign-on. Decorator sign-in returns with the supplier portal (R3) |

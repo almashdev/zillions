@@ -55,7 +55,7 @@ export async function callNamed<T = unknown>(fn: AppFunction, args: Record<strin
 export function dbMessage(e: unknown): string {
   const m = (e as { message?: string })?.message ?? '';
   const code = (e as { code?: string })?.code ?? '';
-  if (['42501', '22023', 'P0002', '42883'].includes(code) && m) return m;
+  if (['42501', '22023', 'P0001', 'P0002', '42883'].includes(code) && m) return m;
   if (code === '23505') return 'That already exists.';
   if (code === '23514') return 'A value is not in the allowed form.';
   if (code === '23503') return 'That refers to something that does not exist.';
