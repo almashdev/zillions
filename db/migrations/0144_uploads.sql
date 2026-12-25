@@ -1,4 +1,4 @@
--- 0142 Photos and files sent in the background (almash REQ-112, Dec 25 2026). See docs/changes/2026-12-25-0142_uploads.md
+-- 0144 Photos and files sent in the background (almash REQ-112, Dec 25 2026). See docs/changes/2026-12-25-0144_uploads.md
 -- Uploads sent in the background (kit uploads): what was already stored for a key the device made, so a retry stores nothing
 -- twice. After platform. One table behind the server role; storeOnce in @almash/kit/uploads/server calls the functions.
 --   upload_claim(owner, place, key)          {"state":"new","try":n}, {"state":"busy"} or {"state":"done","answer":{...}}
@@ -54,4 +54,4 @@ $$;
 revoke all on function app.upload_answers(text, text, uuid[]) from public, anon, authenticated;
 grant execute on function app.upload_answers(text, text, uuid[]) to service_role;
 
-update app.schema_marker set version = 142, applied_at = now();
+update app.schema_marker set version = 144, applied_at = now();

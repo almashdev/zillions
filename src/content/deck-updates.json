@@ -293,7 +293,7 @@
     "id": "background-uploads-dec25",
     "title": "Many photos at once, sent in the background",
     "date": "2026-12-25",
-    "summary": "Built 2026-12-25 (almash REQ-112). Schema marker 0143. Change records: docs/changes/2026-12-25-0142_uploads.md, docs/changes/2026-12-25-0143_learn_content.md.",
+    "summary": "Built 2026-12-25 (almash REQ-112). Schema marker 0145. Change records: docs/changes/2026-12-25-0144_uploads.md, docs/changes/2026-12-25-0145_learn_content.md.",
     "points": [
       "Problem report (website and app): up to 6 photos from one pick. The report goes when they have arrived, also when the customer has left the page.",
       "Print shop quality check (website and app): Add the missing photos takes them all from one pick, in the order of the list. A step marked before the photos are here is saved when they arrive; the...",
@@ -355,6 +355,16 @@
       "Accounting in the app names the dates on show above the button that changes them.",
       "A print shop that opens the app from an alert lands on its Jobs tab with the tabs below, also right after signing in.",
       "\"T-shirt\" stays on one line in the app."
+    ]
+  },
+  {
+    "id": "agents-answer-sooner-dec25",
+    "title": "The Support agent answers a live chat sooner",
+    "date": "2026-12-25",
+    "summary": "Built 2026-12-25. Schema marker 0143. Change record: docs/changes/2026-12-25-0142_agents_answer_sooner.md.",
+    "points": [
+      "A visitor in the live chat gets an answer from the Support agent after about two minutes when nobody on the team has the chat.",
+      "A person who takes a chat keeps it. The agent stays out while a person writes, and helps only after ten minutes with no answer."
     ]
   }
 ]
