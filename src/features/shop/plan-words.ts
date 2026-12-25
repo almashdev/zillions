@@ -8,7 +8,7 @@ export const PLAN_WORDS: PlanWords = {
   free: ['A store at a zillions.ink address', 'Your name, logo, colours and prices', 'Our catalogue, designer, checkout and proofs']
 };
 
-/** What the store page reads about a store (app.store_json, 0106). */
+/** What the store page reads about a store (app.store_json, 0110). */
 export interface PlanStore { is_active: boolean; custom_domain?: string | null; domain_status: string; old_plan: boolean; plans: PlanData }
 export interface ShopPlan { data: PlanData; /** why Pro cannot be chosen now, and what to do about it */ note: string | null }
 /** `cards`: a card processor is switched on. With cards off nothing here offers a payment. */

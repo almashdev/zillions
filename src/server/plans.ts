@@ -11,7 +11,7 @@ import { payDb, payments } from './fulfilment';
 import { allowed } from './session';
 
 // Free and Pro for the stores of print shops (REQ-039, almash REQ-115). The database decides who may buy, that a store never has
-// two plans, and what a payment was for (0106); the kit carries the money. Cards are Airwallex or, outside production, the test
+// two plans, and what a payment was for (0110); the kit carries the money. Cards are Airwallex or, outside production, the test
 // adapter; with neither, plans still end and nothing is sold.
 export const planAdapter = (): PaymentsAdapter | null => airwallexOnly() ?? (env.paymentsFake ? payments() : null);
 /** Money for a plan that was over by then: app.plan_settle has told Finance. */

@@ -1,5 +1,5 @@
 // The first own domain plan of a print shop store was a subscription that the card provider renews on its own (migration 0038).
-// Nothing starts one any more (Pro, 0106, replaced it): what is left reads its events and stops it. Pure (no server-only), so
+// Nothing starts one any more (Pro, 0110, replaced it): what is left reads its events and stops it. Pure (no server-only), so
 // tests drive it. Money is integer cents.
 export interface SubscriptionFacts { id: string; status: string; cancelAtPeriodEnd: boolean; periodEnd: string | null; customerId: string | null }
 export interface Subscriptions {

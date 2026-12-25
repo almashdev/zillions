@@ -1,4 +1,4 @@
--- 0105 almash REQ-114, REQ-038: a customer signs in with their Almash login. The hub proves that a person owns an email
+-- 0109 almash REQ-114, REQ-038: a customer signs in with their Almash login. The hub proves that a person owns an email
 -- address (kit customer-login: signature, state, nonce, single use); this function decides what that address opens here.
 -- A copy of app.signin_verify from customer_upsert on, without the link token. Customers have no password here, so an
 -- account that somebody else made with this address (a guest checkout) holds nothing to clear.
@@ -26,4 +26,4 @@ end $$;
 revoke all on function app.almash_signin(text, text) from public, anon, authenticated;
 grant execute on function app.almash_signin(text, text) to service_role;
 
-update app.schema_marker set version = 105, applied_at = now();
+update app.schema_marker set version = 109, applied_at = now();

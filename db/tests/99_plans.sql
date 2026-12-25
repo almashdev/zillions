@@ -1,4 +1,4 @@
--- 0106 (REQ-039, almash REQ-115): Free and Pro for print shop stores: who may buy, never two plans, the price, the books.
+-- 0110 (REQ-039, almash REQ-115): Free and Pro for print shop stores: who may buy, never two plans, the price, the books.
 select test.suite('plans');
 -- a payment of the pay page as the server records it: the link's intent went through
 create function pg_temp.pay(b jsonb, p_intent text, p_amount bigint default null) returns jsonb language plpgsql as $$

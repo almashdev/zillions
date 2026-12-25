@@ -6,7 +6,7 @@ import { CUSTOMER_COOKIE, newToken, sha256 } from './session';
 import { jtiStore } from './sso';
 
 // One Almash login for customers (almash REQ-114, kit customer-login): the hub proves the email address, app.almash_signin
-// (0105) decides what it opens. Only on the Zillions site itself: a print shop's store never names Almash.
+// (0109) decides what it opens. Only on the Zillions site itself: a print shop's store never names Almash.
 const SIGN_IN = '/account/login';
 const hub = { hubPublicUrl: env.hubPublicUrl, hubInternalUrl: env.hubInternalUrl, hubIssuer: env.hubIssuer, keyId: env.hubCallKeyId, keySecret: env.hubCallSecret };
 

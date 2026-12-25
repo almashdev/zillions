@@ -10,7 +10,7 @@ export const metadata = { title: "Shop stores" };
 interface Store extends Pick<PlanStore, "old_plan" | "plans"> { id: string; slug: string; name: string; origin: string; shop_name: string | null; print_shop_id: string | null; platform_fee_pct: number; markup_pct: number; is_active: boolean; custom_domain: string | null; domain_status: string; domain_live: boolean; domain_sub_status: string | null; orders: number; sales_cents: number }
 
 // The branded stores print shops run on the platform, newest first: their fee, markup, domain and sales. Admin sets
-// the fee, switches a store off, marks a domain verified by hand, includes Pro at no charge, and sets the price of Pro (0106).
+// the fee, switches a store off, marks a domain verified by hand, includes Pro at no charge, and sets the price of Pro (0110).
 
 export default async function Stores() {
   const staff = await needStaff();

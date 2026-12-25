@@ -1,4 +1,4 @@
--- 0105 (REQ-038, almash REQ-114): what a proven email address opens.
+-- 0109 (REQ-038, almash REQ-114): what a proven email address opens.
 select test.suite('almash login');
 do $$
 declare

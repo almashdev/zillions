@@ -1,4 +1,4 @@
--- 0106 REQ-039 (almash REQ-115): Free and Pro for the stores of print shops. Part 1 is the kit's plans.sql.tmpl (0.52.0) with the
+-- 0110 REQ-039 (almash REQ-115): Free and Pro for the stores of print shops. Part 1 is the kit's plans.sql.tmpl (0.52.0) with the
 -- settings and the emails of this site; part 2 joins it to the own domain of a store (0038). Pro is the own domain and nothing else.
 -- Tests: db/tests/99_plans.sql, db/tests/18_store_domain_plan.sql, tests/unit/plans.test.ts.
 --
@@ -655,4 +655,4 @@ begin
   end loop;
 end $$;
 
-update app.schema_marker set version = 106, applied_at = now();
+update app.schema_marker set version = 110, applied_at = now();
