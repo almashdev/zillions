@@ -39,7 +39,7 @@ export function PriceCalc({ type = "t-shirt", method = "screen_print", quantity 
           </div>
         </div>
         <div className="grid grid-cols-2 lg:grid-cols-3 gap-3 mb-5">
-          {pickProduct && <div className="col-span-2 lg:col-span-1"><label className={lab} htmlFor={`${id}-p`}>Product</label>
+          {pickProduct && <div className="col-span-2"><label className={lab} htmlFor={`${id}-p`}>Product</label>
             <select id={`${id}-p`} className={field} value={spec.type} onChange={(e) => set({ type: e.target.value })}>{PRICE_FORM.products.map((x) => <option key={x.value} value={x.value}>{x.label}</option>)}</select></div>}
           <div><label className={lab} htmlFor={`${id}-c`}>Colours in the design</label>
             <select id={`${id}-c`} className={field} value={spec.colours} onChange={(e) => set({ colours: Number(e.target.value) })}>{PRICE_FORM.colours.map((x) => <option key={x.value} value={x.value}>{x.label}</option>)}</select></div>
@@ -49,7 +49,7 @@ export function PriceCalc({ type = "t-shirt", method = "screen_print", quantity 
             <select id={`${id}-n`} className={field} value={spec.places} onChange={(e) => set({ places: Number(e.target.value) as 1 | 2 | 3 })}>{PRICE_FORM.places.map((x) => <option key={x.value} value={x.value}>{x.label}</option>)}</select></div>
           <div><label className={lab} htmlFor={`${id}-v`}>Speed</label>
             <select id={`${id}-v`} className={field} value={spec.speed} onChange={(e) => set({ speed: e.target.value as SpeedTier })}>{PRICE_FORM.speeds.map((x) => <option key={x.value} value={x.value}>{x.label}</option>)}</select></div>
-          {methodsOf(spec.type).includes("dtg") && <label className="col-span-2 lg:col-span-1 flex items-center gap-2 min-h-11 self-end font-body text-sm"><input type="checkbox" className="w-5 h-5 accent-[#cc0000]" checked={spec.dark} onChange={(e) => set({ dark: e.target.checked })} />The garment is coloured or dark</label>}
+          {methodsOf(spec.type).includes("dtg") && <label className="col-span-2 flex items-center gap-2 min-h-11 self-end font-body text-sm"><input type="checkbox" className="w-5 h-5 accent-[#cc0000]" checked={spec.dark} onChange={(e) => set({ dark: e.target.checked })} />The garment is coloured or dark</label>}
         </div>
         <fieldset className="min-w-0">
           <legend className={lab}>The same design with each method</legend>

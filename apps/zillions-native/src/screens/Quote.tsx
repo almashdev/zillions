@@ -72,7 +72,7 @@ export function Quote({ q_bundle, q_product, q_method, q_qty, q_colours, q_style
               <H2>Item {n + 1}</H2>
               <Choices label="Product Type" options={form.data!.product_types} value={it.productType} onChange={(v) => upd(it.id, { productType: v })} />
               <Field label="Quantity" value={String(it.quantity)} onChangeText={(v) => upd(it.id, { quantity: Math.min(1_000_000, Math.max(0, parseInt(v.replace(/\D/g, ''), 10) || 0)) })} keyboardType="number-pad" />
-              <Field label="Brand / Style (optional)" value={it.productStyle} onChangeText={(v) => upd(it.id, { productStyle: v })} placeholder="e.g. Gildan 18500 Heavy Blend Hoodie, Black" />
+              <Field label="Brand / Style (optional)" value={it.productStyle} onChangeText={(v) => upd(it.id, { productStyle: v })} placeholder="e.g. Gildan 18500, black" />
               <Choices label="Print Method" options={METHODS.map((m) => ({ value: m, label: METHOD[m] ?? m }))} value={it.method} onChange={(m) => upd(it.id, { method: m })} />
               <Toggles label="Print Locations" options={form.data!.locations} value={it.locations} onToggle={(l) => upd(it.id, { locations: it.locations.includes(l) ? it.locations.filter((x) => x !== l) : [...it.locations, l] })} />
               {it.method === 'screen_print' ? <Choices label={`Ink colours: ${it.colorCount}`} options={[1, 2, 3, 4, 5, 6].map((v) => ({ value: v, label: String(v) }))} value={it.colorCount} onChange={(v) => upd(it.id, { colorCount: v })} /> : null}
