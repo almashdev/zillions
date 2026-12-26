@@ -1,5 +1,7 @@
 -- A price that changes (0154, almash REQ-112): what a customer owes, a quote that changes after it went out, and a price that changes after payment.
 select test.suite('99 still to pay');
+-- the limit on what staff take off alone has its own test (price_guard)
+update zil.settings set value = value || '{"discount_max_pct": 100}' where key = 'quote';
 create function pg_temp.pay(p_order uuid, p_cents bigint, p_ref text) returns jsonb language sql as $$
   select app.stripe_event_apply(jsonb_build_object('id', 'evt_' || p_ref, 'type', 'payment_intent.succeeded', 'reference', p_order, 'amount_cents', p_cents, 'session_id', p_ref, 'payment_intent', p_ref)) $$;
 create function pg_temp.back(p_total bigint, p_ref text) returns jsonb language sql as $$
@@ -356,3 +358,4 @@ begin
   perform test.eq('another item asks for a new proof', (select status from zil.order_proofs where order_id = o.id), 'replaced');
 end $$;
 select test.eq('no browser role reads the charges', (select count(*) from information_schema.role_table_grants where table_schema = 'zil' and table_name = 'order_charges' and grantee in ('anon', 'authenticated', 'PUBLIC')), 0::bigint);
+update zil.settings set value = value || '{"discount_max_pct": 30}' where key = 'quote';

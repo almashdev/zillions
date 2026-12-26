@@ -81,7 +81,7 @@ To give an e-Transfer back, send it from the bank first, then type the amount an
 
 ### Change the price after the order is made (Sales, Support and Admin)
 
-1. Open the order. Under **Price** choose **Add a charge** or **Take money off**, type the amount before tax and say what it is for. The customer reads those words.
+1. Open the order. Under **Price** choose **Add a charge** or **Take money off**, type the amount before tax and say what it is for. The customer reads those words. More than 30 percent off in all, the discount of the quote included, needs an Admin.
 2. Leave **Tell the customer by email** on, or turn it off for a quiet change. Off sends no email at all, and the order says so. **Email the new price now** sends it later.
 3. Press **Change the price**. The other lines keep their price, and the tax follows.
 
@@ -122,7 +122,7 @@ A quote is our price for a lead's request. Sales, Support and Admin can make one
 
 1. Open the lead and press **Make a quote**. The first line is filled in from what the person asked for on the site.
 2. Add a line for each item: what it is, the print method, the pieces, the price each and the setup fee if there is one. If they need 2XL or larger, add a line for the extra: $3 a piece today (Admin: **Settings**, the price tables).
-3. Add a discount if you agreed one, set how many days the quote stays open (14 unless you change it) and write a note if it helps.
+3. Add a discount if you agreed one, set how many days the quote stays open (14 unless you change it) and write a note if it helps. A discount above 30 percent needs an Admin. After the quote is sent, a lower price on a line counts as a discount.
 4. Press **Save the draft**. Check the total, then press **Send to the customer**.
 
 The customer gets an email with a link. Nothing is sent before you press Send. A lead has one open quote at a time.
