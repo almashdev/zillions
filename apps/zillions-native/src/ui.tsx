@@ -5,8 +5,10 @@ import { useCallback, useEffect, useRef, useState, type ComponentRef, type React
 import { ActivityIndicator, Keyboard, Modal, Pressable, RefreshControl, ScrollView, StyleSheet, Switch as RNSwitch, Text, TextInput, View, type GestureResponderEvent, type TextInputProps } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { ThemeProvider as KitTheme, useTheme } from '@almash/kit/native-app/theme';
+import { useBarMoved } from '@almash/kit/native-app/bar';
 import { Pressy, Reveal, Skeleton as KitSkeleton } from '@almash/kit/native-app/ui';
 import { useFrame } from './frame';
+import { usePageTitle } from './page-top';
 import { StayScroll } from './stay';
 import { brand, font, HIT, space, type, zillionsTheme } from './theme';
 
@@ -56,13 +58,14 @@ const GROW = 1.6;
 
 /** A page of the app: it scrolls, keeps the field in use above the keyboard and, with `onRefresh`, refreshes on a pull.
  *  `wide` is for a page whose parts stand side by side where there is room (Pair, Cols). */
-export function Screen({ children, wide = false, bleed = false, onRefresh, list, onY }: { children: ReactNode; wide?: boolean; /** the page reaches under the strips the phone keeps free at its sides; what it holds stays clear of them */ bleed?: boolean; onRefresh?: () => Promise<unknown> | void; list?: Ref<ComponentRef<typeof ScrollView>>; onY?: (y: number) => void }) {
+export function Screen({ children, wide = false, bleed = false, onRefresh, list, onY, aside = false }: { children: ReactNode; wide?: boolean; /** the page reaches under the strips the phone keeps free at its sides; what it holds stays clear of them */ bleed?: boolean; onRefresh?: () => Promise<unknown> | void; list?: Ref<ComponentRef<typeof ScrollView>>; onY?: (y: number) => void; /** the second column: the bar follows the first */ aside?: boolean }) {
   const { c } = useTheme(); const f = useFrame();
   const [busy, setBusy] = useState(false);
   const left = bleed ? f.left : 0, right = bleed ? f.right : 0;
+  const bar = useBarMoved(), moved = aside ? undefined : bar;
   const Scroll = onY ? ScrollView : StayScroll;   // a page that asks for its place keeps it itself (Product)
   return (
-    <Scroll contentInsetAdjustmentBehavior="automatic" /* iOS adds what the home bar covers, so the page runs under it */ ref={list} onScroll={onY ? (e) => onY(e.nativeEvent.contentOffset.y) : undefined} scrollEventThrottle={32} style={{ flex: 1, backgroundColor: c.bg, marginLeft: -left, marginRight: -right }} contentContainerStyle={{ padding: space.l, paddingLeft: left + space.l, paddingRight: right + space.l, paddingBottom: space.xxl, gap: space.m, width: '100%', maxWidth: (wide ? f.wide : f.max) + left + right, alignSelf: 'center' }} keyboardShouldPersistTaps="handled" keyboardDismissMode="on-drag" automaticallyAdjustKeyboardInsets
+    <Scroll contentInsetAdjustmentBehavior="automatic" /* iOS adds what the home bar covers, so the page runs under it */ ref={list} onScroll={(e) => { const y = e.nativeEvent.contentOffset.y; onY?.(y); moved?.(y); }} scrollEventThrottle={32} style={{ flex: 1, backgroundColor: c.bg, marginLeft: -left, marginRight: -right }} contentContainerStyle={{ padding: space.l, paddingLeft: left + space.l, paddingRight: right + space.l, paddingBottom: space.xxl, gap: space.m, width: '100%', maxWidth: (wide ? f.wide : f.max) + left + right, alignSelf: 'center' }} keyboardShouldPersistTaps="handled" keyboardDismissMode="on-drag" automaticallyAdjustKeyboardInsets
       refreshControl={onRefresh ? <RefreshControl refreshing={busy} tintColor={c.accent} colors={[brand.red]} onRefresh={async () => { setBusy(true); try { await onRefresh(); } finally { setBusy(false); } }} /> : undefined}>{children}</Scroll>
   );
 }
@@ -85,7 +88,7 @@ export function Card({ children, onPress, label }: { children: ReactNode; onPres
 export function Kicker({ children, dark }: { children: ReactNode; dark?: boolean }) { const { c } = useTheme(); return <Text style={[s.label, dark ? { color: brand.redOnDark, textAlign: 'center' } : { color: c.accentInk }]}>{children}</Text>; }
 /** "T-shirt" never breaks after its hyphen: a word joiner that no eye sees holds it. */
 const whole = (x: ReactNode): ReactNode => (typeof x === 'string' ? x.replace(/\bT-(?=s)/gi, 'T-\u2060') : Array.isArray(x) ? x.map(whole) : x);
-export function H1({ children }: { children: ReactNode }) { const { c } = useTheme(); return <Text accessibilityRole="header" maxFontSizeMultiplier={GROW} style={{ fontFamily: font.display, fontSize: type.h1, lineHeight: 42, letterSpacing: 2, textTransform: 'uppercase', color: c.text }}>{whole(children)}</Text>; }
+export function H1({ children }: { children: ReactNode }) { const { c } = useTheme(); usePageTitle(children); return <Text accessibilityRole="header" maxFontSizeMultiplier={GROW} style={{ fontFamily: font.display, fontSize: type.h1, lineHeight: 42, letterSpacing: 2, textTransform: 'uppercase', color: c.text }}>{whole(children)}</Text>; }
 export function H2({ children }: { children: ReactNode }) { const { c } = useTheme(); return <Text accessibilityRole="header" maxFontSizeMultiplier={GROW} style={{ fontFamily: font.display, fontSize: type.h2, lineHeight: 28, letterSpacing: 1.2, textTransform: 'uppercase', color: c.text, marginTop: space.xs }}>{whole(children)}</Text>; }
 export function P({ children, quiet, bold }: { children: ReactNode; quiet?: boolean; bold?: boolean }) { const { c } = useTheme(); return <Text style={{ fontFamily: bold ? font.bodyBold : font.body, fontSize: type.body, lineHeight: 23, color: quiet ? c.text2 : c.text }}>{children}</Text>; }
 export function Note({ kind, children }: { kind: 'ok' | 'warn' | 'bad'; children: ReactNode }) {
