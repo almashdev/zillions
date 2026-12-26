@@ -2,6 +2,10 @@ import type { ReleaseNote } from '@almash/kit/whatsnew';
 
 // What staff see once after a release (newest by date). Add a note when a release changes what staff do; the release name is unique.
 export const STAFF_NOTES: ReleaseNote[] = [
+  { release: 'p2026-12-26-find-choice', date: '2026-12-26', summary: 'Type to find a choice in every long drop-down list.',
+    items: [
+      'Open a list with more than a few choices and type part of the name. It works on the website and in the app, on a phone and on a computer.'
+    ] },
   { release: 'p2026-12-26-nothing-silent', date: '2026-12-26', summary: 'Nobody waits without an answer, and refunds stay inside what was paid.',
     items: [
       'Everyone: a live chat with no answer from a person for two hours tells the visitor that we still have the question, and alerts every Admin.',
