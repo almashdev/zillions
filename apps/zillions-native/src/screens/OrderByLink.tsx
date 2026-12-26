@@ -12,7 +12,7 @@ import { DesignPictures } from '../design/Garment';
 import { METHOD } from '../portal-labels';
 import { useGo } from '../nav';
 import { Added, Line, Loaded, Off, Rest, useSend } from '../shop-ui';
-import { Button, Card, Field, H1, H2, Kicker, Note, P, Row, Screen, success, useTheme, Pair } from '../ui';
+import { Button, Card, Field, H1, H2, Kicker, Note, P, Row, Screen, success, useTheme, Pair, Said } from '../ui';
 import { font, space, type } from '../theme';
 
 const STATUS_LABEL: Record<string, string> = { new: 'Waiting for payment', paid: 'Paid', in_production: 'In production', shipped: 'Shipped', delivered: 'Delivered', cancelled: 'Cancelled', refunded: 'Refunded' };
@@ -89,7 +89,7 @@ function ETransfer({ t, e, reload }: { t: string; e: NonNullable<OrderPage['etra
           {e.sent ? <Note kind="ok">You told us it was sent. We email your receipt when it arrives.</Note> : <Button kind="accent" title="I sent the e-Transfer" busy={send.busy} onPress={() => act('sent')} />}
         </>
       ) : <><P>Write to {e.contact ?? 'us'} with order {e.reference} and we will send you a way to pay.{e.part_paid ? '' : ' Nothing has been charged.'}</P>{e.contact ? <Button kind="quiet" title={e.contact} onPress={() => go(`mailto:${e.contact}`)} /> : null}</>}
-      {send.msg ? <Note kind={send.msg.kind}>{send.msg.text}</Note> : null}
+      {send.msg ? <Said ok={send.msg.kind === 'ok'}>{send.msg.text}</Said> : null}
       {e.can_cancel ? <Button kind="quiet" title="Cancel this order" disabled={send.busy} onPress={cancel} /> : null}
     </Card>
   );
@@ -199,7 +199,7 @@ export function OrderByLink({ token }: { token: string }) {
                   {p.tracking_url ? <Button kind="quiet" title="Follow the parcel" onPress={() => { void Linking.openURL(p.tracking_url!); }} /> : null}
                 </Card>
                 {o.status !== 'new' && o.items.some((i) => i.from_catalogue) ? <Button title="Order again" busy={again.busy} onPress={() => again.run(() => shop.orderDo(token, 'again'), (d) => { for (const i of d.items ?? []) cart.add(fromSite(i)); if (d.left_out) Alert.alert('Some items were left out', 'They are not in our catalogue, so ask us for a quote for those. The rest is in your cart.'); go('/cart'); })} /> : null}
-                {again.msg ? <Note kind={again.msg.kind}>{again.msg.text}</Note> : null}
+                {again.msg ? <Said ok={again.msg.kind === 'ok'}>{again.msg.text}</Said> : null}
                 {p.can_review ? <Button kind="quiet" title="Leave a review" onPress={() => go(`/review/${token}`)} /> : null}
                 {o.status !== 'cancelled' ? <Button kind="quiet" title="Download your invoice (PDF)" onPress={() => void open(`/order/${token}/invoice`, `invoice-${o.number}`)} /> : null}
                 {file ? <Note kind="bad">{file}</Note> : null}

@@ -4,7 +4,7 @@ import { openFile, portal } from '../portal-session';
 import { useGo, useSignedIn } from '../nav';
 import { AuthImage, Loaded, Msg, Pull, Toggle, useAct, useLoad } from '../portal-ui';
 import { SIGN_CLOSED } from '../portal-labels';
-import { Button, Card, Field, H1, H2, Note, P, useTheme } from '../ui';
+import { Button, Card, Field, H1, H2, Note, P, useTheme, Said } from '../ui';
 import { space } from '../theme';
 
 // Signing by link, one screen for the three agreements the site signs by typing a name: the artwork proof
@@ -46,7 +46,7 @@ export function SignDoc({ token }: { token: string }) {
         <Card>
           {f?.blocks.map((b, i) => (b.t === 'h' ? <H2 key={i}>{b.text}</H2> : <View key={i} style={b.t === 'li' ? { borderLeftWidth: 4, borderLeftColor: c.accent, paddingLeft: space.m } : undefined}><P>{b.text}</P></View>))}
         </Card>
-        {done ? <Note kind="ok">{done}</Note> : closed ? <Note kind="warn">{closed}</Note> : (
+        {done ? <Said ok>{done}</Said> : closed ? <Note kind="warn">{closed}</Note> : (
           <Card>
             {f?.kind === 'proof' ? (
               <View style={{ flexDirection: 'row', gap: space.s }}>

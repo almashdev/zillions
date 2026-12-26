@@ -6,7 +6,7 @@ import { Choices } from '../shop-ui';
 import { dropFiles } from '../uploads';
 import { api, biometricOn, forgetCustomer, setBiometric } from '../session';
 import { leaveAlerts, turnOffAlerts, turnOnAlerts } from '../push';
-import { Button, Card, H1, H2, Note, P, Row, Screen, Skeleton, success, Switch, useTheme, Pair } from '../ui';
+import { Button, Card, H1, H2, Note, P, Row, Screen, Skeleton, success, Switch, useTheme, Pair, Said } from '../ui';
 import { font, space, type } from '../theme';
 import { Toggle } from '../portal-ui';
 
@@ -43,7 +43,7 @@ export function Settings() {
             <P quiet>A message on this phone when a proof is ready, an order ships or we need you.</P>
             <Button title="Turn alerts on" onPress={() => alerts(turnOnAlerts)} />
             <Button kind="quiet" title="Stop alerts on this phone" onPress={() => alerts(turnOffAlerts)} />
-            {msg ? <Note kind={msg.kind}>{msg.text}</Note> : null}
+            {msg ? <Said ok={msg.kind === 'ok'}>{msg.text}</Said> : null}
           </Card>
           <Card>
             <Toggle label="Unlock with Face ID or fingerprint" value={bio} onChange={async (v) => { if (await setBiometric(v)) { setBio(v); setBioNote(null); } else setBioNote('Set up Face ID, a fingerprint or a passcode on this phone first, then try again.'); }} />
@@ -73,7 +73,7 @@ export function Settings() {
                 <Toggle label={`No texts or phone alerts from ${hhmm(p.profile.quiet_from)} to ${hhmm(p.profile.quiet_until)}`} value={p.profile.quiet_on} onChange={(v) => setP({ ...p, profile: { ...p.profile, quiet_on: v } })} />
               </>
             )}
-            {saved ? <Note kind={saved.kind}>{saved.text}</Note> : null}
+            {saved ? <Said ok={saved.kind === 'ok'}>{saved.text}</Said> : null}
             <Button title="Save my choices" onPress={save} busy={busy} disabled={!p} />
           </Card>
         </>

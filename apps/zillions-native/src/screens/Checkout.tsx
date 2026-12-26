@@ -7,7 +7,7 @@ import { useGo, useSignedIn } from '../nav';
 import { portal } from '../portal-session';
 import { Choices, Line, useSend } from '../shop-ui';
 import { useUnsent } from '../unsent';
-import { Button, Card, Empty, Field, H1, Kicker, H2, Note, P, Screen, Skeleton, Pair } from '../ui';
+import { Button, Card, Empty, Field, H1, Kicker, H2, Note, P, Screen, Skeleton, Pair, Said } from '../ui';
 import { APPLE_RELAY_NOTE, isAppleRelay } from '@almash/kit/forms/apple-relay';
 
 const EMPTY: Buyer = { name: '', email: '', phone: '', notes: '', promoCode: '', address: { line1: '', line2: '', city: '', province: 'ON', postal_code: '' } };
@@ -96,7 +96,7 @@ export function Checkout() {
               </>
             ) : note ? null : <Skeleton rows={4} />}
             {note ? <Note kind="bad">{note}</Note> : null}
-            {send.msg ? <Note kind={send.msg.kind}>{send.msg.text}</Note> : null}
+            {send.msg ? <Said ok={send.msg.kind === 'ok'}>{send.msg.text}</Said> : null}
             <Button kind="accent" title={off ? 'Place my order' : 'Continue to payment'} busy={send.busy} disabled={!totals}
               onPress={() => send.run(() => shop.checkout(toLines(items), b), (d) => { unsent.sent(); cart.placed(d.token); go(`/order/${d.token}`); })} />
             <P quiet>{off ? 'You pay by Interac e-Transfer. The next page shows how, and we email you the steps.' : "You pay in our payment provider's secure card form. We never see your card number."}</P>

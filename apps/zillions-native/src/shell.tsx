@@ -52,7 +52,7 @@ export function OfflineBar() {
     return () => clearInterval(t);
   }, [s.online]);
   if (s.online) return null;
-  const from = s.from ? new Date(s.from).toLocaleString('en-CA', { month: 'short', day: 'numeric', hour: 'numeric', minute: '2-digit' }) : null;
+  const from = s.from ? new Date(s.from).toLocaleString('en-CA', { month: 'short', day: 'numeric', hour: 'numeric', minute: '2-digit' }).replace(/\.$/, '') : null;
   return (
     <View accessibilityLiveRegion="polite" style={{ marginTop: under, flexDirection: 'row', alignItems: 'center', gap: space.m, backgroundColor: c.surface, borderBottomWidth: 1, borderBottomColor: c.line, paddingLeft: left + space.l, paddingRight: right + space.l, minHeight: HIT }}>
       <Text style={{ flex: 1, color: c.text, fontFamily: font.body, fontSize: type.small, lineHeight: 20, paddingVertical: space.s }}>{from ? `No connection. Showing what loaded on ${from}.` : 'No connection. Check your signal.'}</Text>

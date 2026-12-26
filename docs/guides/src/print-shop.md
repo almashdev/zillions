@@ -96,3 +96,5 @@ Once your shop is active, open **Your store**:
 3. A charge to your shop always carries its evidence: the customer's photos and your own quality check photos of the job.
 4. In the phone app, an alert tells you when a job is cancelled (at once, so you can stop printing), when a message arrives and when your own web address is live. Tap it to open the page.
 5. The Zillions widget for the Home Screen and Lock Screen shows late jobs first, then the next job and its ship day, with a small drawing of the garment on the Home Screen. A small label says when a new job waits too. On the day a job must ship, a card stands on the Lock Screen, and it goes when you mark the job shipped. Hold the app icon to go straight to your jobs, payouts or store.
+6. No signal in the shop? Jobs you opened in the last seven days still open in the app: what to print, the sizes and the days. The delivery address, the artwork files and what you are paid need a signal.
+7. Press **Speak instead of typing** under a long box in the app, such as the note of a problem. Read the words before you send.

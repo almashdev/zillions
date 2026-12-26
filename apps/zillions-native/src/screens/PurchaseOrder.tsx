@@ -1,7 +1,7 @@
 import { useState } from 'react';
 import { shop, cad, useLoad } from '../shop-session';
 import { Loaded, useSend } from '../shop-ui';
-import { Button, Card, Field, H1, Kicker, H2, Note, P, Row, Screen } from '../ui';
+import { Button, Card, Field, H1, Kicker, H2, P, Row, Screen, Said } from '../ui';
 
 function Step({ t, step, onDone }: { t: string; step: 'confirm' | 'shipped' | 'problem'; onDone: () => void }) {
   const [f, setF] = useState<Record<string, string>>({}); const send = useSend();
@@ -12,7 +12,7 @@ function Step({ t, step, onDone }: { t: string; step: 'confirm' | 'shipped' | 'p
       {step === 'confirm' ? <><Field label="Arrives at the shop on (YYYY-MM-DD)" value={f.expected_on ?? ''} onChangeText={set('expected_on')} maxLength={10} keyboardType="numbers-and-punctuation" /><Field label="Your order number" value={f.provider_ref ?? ''} onChangeText={set('provider_ref')} /></> : null}
       {step === 'shipped' ? <><Field label="Carrier" value={f.carrier ?? ''} onChangeText={set('carrier')} /><Field label="Tracking number" value={f.tracking ?? ''} onChangeText={set('tracking')} /></> : null}
       {step === 'problem' ? <Field label="What is the problem (for example, which size is out of stock)" value={f.note ?? ''} onChangeText={set('note')} multiline maxLength={2000} style={{ minHeight: 96, textAlignVertical: 'top' }} /> : null}
-      {send.msg ? <Note kind={send.msg.kind}>{send.msg.text}</Note> : null}
+      {send.msg ? <Said ok={send.msg.kind === 'ok'}>{send.msg.text}</Said> : null}
       <Button kind={step === 'problem' ? 'quiet' : 'accent'} title={label} busy={send.busy} onPress={() => send.run(() => shop.poAct(t, step, f), (d) => { send.setMsg({ kind: 'ok', text: d.message }); onDone(); })} />
     </Card>
   );

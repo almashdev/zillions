@@ -2,6 +2,7 @@ import Link from "next/link";
 import { Act } from "@/features/staff/Act";
 import { Card, PageHead } from "@/features/staff/kit";
 import { needStaff, read, when } from "@/features/staff/need";
+import { Listed } from "@almash/kit/list/listed";
 
 export const metadata = { title: "Rewards" };
 export const dynamic = "force-dynamic";
@@ -21,7 +22,7 @@ export default async function AdminRewards() {
   if (!d) return <p className="font-body">Rewards are for administrators.</p>;
   return (
     <>
-      <PageHead title="Rewards" kicker="Admin" purpose="Zillions Rewards: a point a dollar of products on delivered Zillions orders, tiers by points in 12 months, codes for checkout. Platinum and Black get their discount on orders placed around the customer's birthday or an Ontario holiday; it never adds up with a promo code (the bigger wins)." />
+      <PageHead title="Rewards" kicker="Admin" purpose="A point a dollar on delivered orders. A code and a birthday discount never add up." />
       <p className="font-body text-sm mb-4">Points per dollar, code value, windows and expiry are in <Link className="underline" href="/admin/settings">Settings</Link>, rewards.</p>
       <div className="grid grid-cols-1 lg:grid-cols-2 gap-6">
         <Card title="Tiers">
@@ -53,10 +54,10 @@ export default async function AdminRewards() {
       </div>
       <div className="grid grid-cols-1 lg:grid-cols-2 gap-6 mt-6">
         <Card title="Members">
-          <ul className="font-body text-sm flex flex-col gap-1">{d.members.length === 0 ? <li>No points earned yet.</li> : d.members.map((m) => <li key={m.id}>{m.name ?? m.email} ({m.email}): {m.tier}, {m.balance.toLocaleString("en-CA")} to use, {m.points_12m.toLocaleString("en-CA")} in 12 months</li>)}</ul>
+          <Listed id="reward-members" filters={["Tier"]} by={d.members.map((m) => ({ Name: m.name ?? m.email, Tier: m.tier }))}><ul className="font-body text-sm flex flex-col gap-1">{d.members.length === 0 ? <li>No points earned yet.</li> : d.members.map((m) => <li key={m.id}>{m.name ?? m.email} ({m.email}): {m.tier}, {m.balance.toLocaleString("en-CA")} to use, {m.points_12m.toLocaleString("en-CA")} in 12 months</li>)}</ul></Listed>
         </Card>
         <Card title="Latest movements">
-          <ul className="font-body text-sm flex flex-col gap-1">{d.recent.length === 0 ? <li>Nothing yet.</li> : d.recent.map((r, i) => <li key={i}>{when(r.at)} {r.name ?? r.email}: {r.label}, {r.points > 0 ? "+" : ""}{r.points}{r.by ? ` (by ${r.by})` : ""}</li>)}</ul>
+          <Listed id="reward-points" by={d.recent.map((r) => ({ Name: r.name ?? r.email, When: when(r.at) }))}><ul className="font-body text-sm flex flex-col gap-1">{d.recent.length === 0 ? <li>Nothing yet.</li> : d.recent.map((r, i) => <li key={i}>{when(r.at)} {r.name ?? r.email}: {r.label}, {r.points > 0 ? "+" : ""}{r.points}{r.by ? ` (by ${r.by})` : ""}</li>)}</ul></Listed>
         </Card>
       </div>
     </>

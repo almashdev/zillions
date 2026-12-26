@@ -3,7 +3,7 @@ import type { Buyer, PublicQuote, QuoteListRow, Totals } from '../shop-api';
 import { cad, day, shop, useLoad } from '../shop-session';
 import { useGo } from '../nav';
 import { Choices, Line, Loaded, useSend } from '../shop-ui';
-import { Button, Card, Field, H1, Kicker, H2, Note, P, Screen, Pair } from '../ui';
+import { Button, Card, Field, H1, Kicker, H2, P, Screen, Pair, Said } from '../ui';
 
 const METHOD: Record<string, string> = { screen_print: 'Screen printing', embroidery: 'Embroidery', dtf: 'DTF transfer', dtg: 'DTG print' };
 const emptyAddress: Buyer['address'] = { line1: '', line2: '', city: '', province: 'ON', postal_code: '' };
@@ -26,7 +26,7 @@ function Answer({ q, t, provinces, payOnly, off, reload }: { q: PublicQuote; t: 
   if (payOnly) return (
     <Card>
       <P>You approved this quote. The order is waiting for payment.</P>
-      {send.msg ? <Note kind={send.msg.kind}>{send.msg.text}</Note> : null}{changed}
+      {send.msg ? <Said ok={send.msg.kind === 'ok'}>{send.msg.text}</Said> : null}{changed}
       <Button kind="accent" title={off ? 'See how to pay' : 'Pay now'} busy={send.busy} onPress={approve} />
     </Card>
   );
@@ -49,14 +49,14 @@ function Answer({ q, t, provinces, payOnly, off, reload }: { q: PublicQuote; t: 
             <Line strong label="Total (CAD)" value={cad(totals.total_cents)} />
           </>
         ) : null}
-        {send.msg && !declining ? <Note kind={send.msg.kind}>{send.msg.text}</Note> : null}{declining ? null : changed}
+        {send.msg && !declining ? <Said ok={send.msg.kind === 'ok'}>{send.msg.text}</Said> : null}{declining ? null : changed}
         <Button kind="accent" title={off ? 'Approve the quote' : 'Approve and pay'} busy={send.busy && !declining} onPress={approve} />
       </Card>
       <Card>
         {declining ? (
           <>
             <Field label="Why not? (optional)" value={f.reason} onChangeText={(v) => setF({ ...f, reason: v })} multiline maxLength={1000} style={{ minHeight: 80, textAlignVertical: 'top' }} />
-            {send.msg ? <Note kind={send.msg.kind}>{send.msg.text}</Note> : null}
+            {send.msg ? <Said ok={send.msg.kind === 'ok'}>{send.msg.text}</Said> : null}
             <Button title="Decline this quote" busy={send.busy} onPress={() => send.run(() => shop.quoteDecline(t, f.reason), () => setDeclined(true))} />
           </>
         ) : <Button kind="quiet" title="Decline this quote" onPress={() => setDeclining(true)} />}
@@ -68,8 +68,8 @@ function Answer({ q, t, provinces, payOnly, off, reload }: { q: PublicQuote; t: 
 /** A closed quote, asked for again in one tap. */
 function Again({ t, asked }: { t: string; asked: boolean }) {
   const send = useSend(); const [said, setSaid] = useState(asked ? 'You asked for this quote again. We look at it and email it to you, on this same link.' : null);
-  if (said) return <Note kind="ok">{said}</Note>;
-  return <>{send.msg ? <Note kind={send.msg.kind}>{send.msg.text}</Note> : null}<Button kind="accent" title="Ask for this quote again" busy={send.busy} onPress={() => send.run(() => shop.quoteAgain(t), (d) => setSaid(d.message))} /></>;
+  if (said) return <Said ok>{said}</Said>;
+  return <>{send.msg ? <Said ok={send.msg.kind === 'ok'}>{send.msg.text}</Said> : null}<Button kind="accent" title="Ask for this quote again" busy={send.busy} onPress={() => send.run(() => shop.quoteAgain(t), (d) => setSaid(d.message))} /></>;
 }
 
 /** One line of the quote: the team fills in its sizes by link, or the list that is already running opens. */
@@ -80,7 +80,7 @@ function LineSizes({ t, line, list }: { t: string; line: number; list: QuoteList
       {list?.used_sizes ? <P quiet>Sizes: {Object.entries(list.used_sizes).map(([s, n]) => `${s} x ${n}`).join(', ')}</P> : null}
       <Button kind="quiet" title={list ? `Team sizes: ${list.pieces} of ${list.target} in` : 'Collect sizes from your team'} busy={send.busy}
         onPress={() => { if (list) go(`/sizes/manage/${list.manage_token}`); else void send.run(() => shop.sizesMake({ quote: t, line }), (d) => go(`/sizes/manage/${d.manage_token}`)); }} />
-      {send.msg ? <Note kind={send.msg.kind}>{send.msg.text}</Note> : null}
+      {send.msg ? <Said ok={send.msg.kind === 'ok'}>{send.msg.text}</Said> : null}
     </>
   );
 }

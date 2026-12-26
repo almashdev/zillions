@@ -139,3 +139,7 @@
 .zil-portal input[type="file"] { max-width: 100%; min-height: 2.75rem; }
 .zil-portal .iv-field { min-width: 0; max-width: 100%; }
 .zil-portal .iv-field input { min-width: 0; width: 100%; }
+
+/* The tools above a list (kit list): the portal's square white fields. */
+.zil-portal .lt { --lt-bg: var(--white); --lt-line: var(--grey-600, #6b6b6b); --lt-round: 0; font-family: var(--font-barlow), sans-serif; }
+.zil-portal .lt__find input::placeholder { color: var(--text-2); opacity: 1; }
