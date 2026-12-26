@@ -379,6 +379,15 @@
     ]
   },
   {
+    "id": "hub-counts-dec26",
+    "title": "The Almash hub shows the leads and orders of Zillions",
+    "date": "2026-12-26",
+    "summary": "Admins see at once when a customer of Zillions waits for an answer.",
+    "points": [
+      "Admins see the open leads, the leads nobody has answered for an hour and the open orders of Zillions on the hub, beside the other businesses."
+    ]
+  },
+  {
     "id": "holiday-greetings-dec25",
     "title": "A greeting on every holiday, with a small code and points",
     "date": "2026-12-25",

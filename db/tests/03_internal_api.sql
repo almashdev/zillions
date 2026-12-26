@@ -28,6 +28,13 @@ begin
   perform test.ok('money summary has the documented keys', v ?& array['currency','gross_cents','refunds_cents','fees_cents','net_cents','payouts_cents','outstanding_cents','orders_count','average_order_cents','by_method']);
   perform test.eq('phone lookup finds the customer by any spelling of the number', jsonb_array_length(app.internal_customer_lookup('(416) 555-0101')), 1);
   perform test.eq('phone lookup of an unknown number is empty', jsonb_array_length(app.internal_customer_lookup('+14165550199')), 0);
+  v := app.internal_counts();
+  perform test.ok('counts: the hub finds the names it reads', v ?& array['open_leads', 'open_orders', 'unanswered']);
+  update app.lead set status = 'new', created_at = now() - interval '2 hours' where id = (l ->> 'id')::uuid;
+  perform test.eq('counts: a lead that is new for over an hour is unanswered', (app.internal_counts() ->> 'unanswered')::int, (v ->> 'unanswered')::int + 1);
+  update app.lead set status = 'contacted' where id = (l ->> 'id')::uuid;
+  perform test.eq('counts: once contacted it is answered', app.internal_counts() ->> 'unanswered', v ->> 'unanswered');
+  perform test.eq('counts: and it is still open', app.internal_counts() ->> 'open_leads', v ->> 'open_leads');
   perform test.eq('paging: limit is honoured', jsonb_array_length(app.internal_activity(1)), 1);
   perform app.internal_action(jsonb_build_object('action', 'lead.note', 'target', jsonb_build_object('kind', 'lead', 'id', l ->> 'id'), 'params', '{"note":"Called back"}'::jsonb), s);
   perform test.eq('lead.note action adds the note', (select count(*) from zil.lead_notes where lead_id = (l ->> 'id')::uuid), 1::bigint);
