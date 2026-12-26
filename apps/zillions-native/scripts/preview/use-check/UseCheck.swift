@@ -57,8 +57,11 @@ import XCTest
   }
 
   func testTyping() {
-    let label = env["FIELD"] ?? ""
-    let any = app.descendants(matching: .any).matching(NSPredicate(format: "label ==[c] %@ AND (elementType == %d OR elementType == %d)", label, XCUIElement.ElementType.textView.rawValue, XCUIElement.ElementType.textField.rawValue)).firstMatch
+    let label = env["FIELD"] ?? "", first = env["OPEN"] ?? ""
+    if !first.isEmpty { let open = called(app.buttons, first); reach(open, first); open.tap(); wait(2) }
+    // an empty long box is named by its label and its hint together
+    let any = app.descendants(matching: .any).matching(NSPredicate(format: "label BEGINSWITH[c] %@ AND (elementType == %d OR elementType == %d)", label, XCUIElement.ElementType.textView.rawValue, XCUIElement.ElementType.textField.rawValue)).firstMatch
+    if !any.waitForExistence(timeout: 30) { shot("missing") }
     reach(any, label); any.tap(); wait(2)
     let keys = app.keyboards.firstMatch
     XCTAssertTrue(keys.waitForExistence(timeout: 10), "no keyboard came up")
