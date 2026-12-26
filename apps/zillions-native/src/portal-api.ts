@@ -4,6 +4,7 @@
 import type { Answer } from './api';
 import type { Block } from './blocks';
 import type { Side } from './shop-api';
+import type { Track } from '@almash/kit/steps';
 
 type Fetch = (url: string, init: { method: string; headers: Record<string, string>; body?: string | FormData }) => Promise<{ status: number; json: () => Promise<unknown> }>;
 export interface Upload { uri: string; name: string; type: string }
@@ -44,7 +45,7 @@ export interface ShopHome {
   shop: { id: string; name: string; status: string; email: string; phone: string | null; contact_name: string | null; address: Record<string, string>; capabilities: string[]; service_provinces: string[]; capacity_per_day: number;
     turnaround_days: number | null; agreement_signed_at: string | null; open_pieces: number; role: 'owner' | 'staff' };
   rates: Array<{ method: string; unit_cents: number; extra_location_cents: number; setup_cents: number }>;
-  payout_account: { payouts_enabled: boolean } | null; bank_added: boolean; jobs: ShopJob[];
+  payout_account: { payouts_enabled: boolean } | null; bank_added: boolean; /** not in an older copy on the phone */ steps?: Track | null; jobs: ShopJob[];
   payouts: Array<{ reference: string; amount_cents: number; status: string; eligible_at: string; sent_at: string | null }>;
 }
 export interface Payouts { role: 'owner' | 'staff'; payouts: ShopHome['payouts']; payout_account: { payouts_enabled: boolean; currently_due: string[] } | null; bank: { holder: string; last4: string; verified: boolean } | null; test_provider: boolean }
