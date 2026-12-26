@@ -15,7 +15,7 @@ export const metadata: Metadata = privateMeta("Your partner page");
 export const dynamic = "force-dynamic";
 const STATUS: Record<string, string> = { pending: "Waiting for delivery", approved: "Approved, to be paid", paid: "Paid", reversed: "Refunded, no commission" };
 
-// A referral partner's own page, opened by the private link in its welcome email: its link, the clicks, and each order
+// A referral partner's own page, opened by the private link in its welcome email: the money first, then its link and each order
 // it brought with its commission. No customer name or address is ever shown here.
 export default async function PartnerPage({ params }: { params: Promise<{ token: string }> }) {
   const key = (await params).token;
@@ -28,13 +28,13 @@ export default async function PartnerPage({ params }: { params: Promise<{ token:
       <div className="max-w-4xl mx-auto px-4 sm:px-6 lg:px-8 py-10 font-body">
         <p className="label-red mb-2">Zillions partner</p>
         <h1 className="font-display text-5xl tracking-widest mb-4">{p.name}</h1>
-        <p className="mb-6">Share your link. Every order placed within {p.cookie_days} days of a click on it earns you {p.commission_pct}% of the order before tax and shipping, approved {p.approve_days} days after delivery.</p>
-        <div className="bg-white border border-brand-grey-dark p-4 mb-8"><ShareLink url={link} title="Custom printing by Zillions" label="Your link" /></div>
         <dl className="grid grid-cols-2 sm:grid-cols-4 gap-3 mb-8">
-          {[["Clicks", String(p.clicks)], ["Waiting", cad(p.pending_cents)], ["Approved", cad(p.approved_cents)], ["Paid to you", cad(p.paid_cents)]].map(([k, v]) => (
+          {[["Paid to you", cad(p.paid_cents)], ["Approved", cad(p.approved_cents)], ["Waiting", cad(p.pending_cents)], ["Clicks", String(p.clicks)]].map(([k, v]) => (
             <div key={k} className="bg-white border border-brand-grey-dark p-4"><dt className="text-sm">{k}</dt><dd className="text-2xl font-semibold">{v}</dd></div>
           ))}
         </dl>
+        <p className="mb-3">Share your link. Every order placed within {p.cookie_days} days of a click on it earns you {p.commission_pct}% of the order before tax and shipping, approved {p.approve_days} days after delivery.</p>
+        <div className="bg-white border border-brand-grey-dark p-4 mb-8"><ShareLink url={link} title="Custom printing by Zillions" label="Your link" /></div>
         <h2 className="font-display text-3xl tracking-widest mb-3">Orders you brought</h2>
         {p.commissions.length === 0 ? <p>No orders yet. They appear here the day they are paid.</p> : (
           <div role="region" aria-label="Orders you brought" tabIndex={0} className="overflow-x-auto bg-white border border-brand-grey-dark">

@@ -31,6 +31,7 @@ test('a print shop is approved, signs in, signs the agreement and opens its stor
   await page.getByRole('button', { name: 'Save', exact: true }).click();
   await expect(page.getByText('Saved.')).toBeVisible();
   await checkPage(page, 'print shop page');
+  if (process.env.E2E_SHOTS) await page.screenshot({ path: `${process.env.E2E_SHOTS}/joining-${page.viewportSize()!.width}.png`, fullPage: true });
 
   // the shop, in a browser of its own: the sign-in link from its email
   const shop = await (await browser.newContext({ viewport: page.viewportSize() ?? undefined })).newPage();
@@ -40,7 +41,9 @@ test('a print shop is approved, signs in, signs the agreement and opens its stor
   expect(link).toMatch(/^\/account\/verify\?t=/);
   await shop.goto(base + link);
   await expect(shop).toHaveURL(/\/shop$/);
-  await expect(shop.getByText('Set up your shop')).toBeVisible();
+  // approved, with its rates in: the one thing to do now is the agreement
+  await expect(shop.getByTestId('steps-card').getByRole('heading', { name: 'Read and sign the partner agreement' })).toBeVisible();
+  await expect(shop.getByRole('link', { name: 'Do it now' })).toHaveAttribute('href', '/shop/agreement');
   await checkPage(shop, 'shop home');
   await shop.goto(`${base}/shop/agreement`);
   await checkPage(shop, 'agreement');
@@ -54,6 +57,15 @@ test('a print shop is approved, signs in, signs the agreement and opens its stor
   await expect(shop.getByText(/Signed\. Thank you/)).toBeVisible();
   await shop.goto(`${base}/shop`);
   await expect(shop.getByText('Active', { exact: true })).toBeVisible();
+  await expect(shop.getByTestId('steps-card').getByRole('heading', { name: 'Add your bank account' })).toBeVisible();
+  if (process.env.E2E_SHOTS) await shop.screenshot({ path: `${process.env.E2E_SHOTS}/shop-${shop.viewportSize()!.width}.png` });
+  // Admin makes it the first choice for new jobs, and takes that back
+  await page.reload();
+  await page.getByRole('button', { name: 'Make it the first choice' }).click();
+  await expect(page.getByRole('button', { name: 'No first choice' })).toBeVisible();
+  await checkPage(page, 'the first choice');
+  await page.getByRole('button', { name: 'No first choice' }).click();
+  await expect(page.getByRole('button', { name: 'Make it the first choice' })).toBeVisible();
 
   await shop.goto(`${base}/shop/store`);
   await checkPage(shop, 'store setup');

@@ -9,7 +9,7 @@ sort: 20
 > blurb: Sign in, set up your shop, sign the agreement.
 
 1. Open the print shop portal at /shop and sign in with the email address you applied with. We email you a link; there is no password.
-2. Your home page shows **Set up your shop** until three things are done: your profile and rates, the agreement and your payments.
+2. Your home page shows **Your next step**: what to do now, why, and how long it takes. Press **Do it now** to open it. **All steps** shows the whole list. If a step waits, we send you a reminder by email after 2, 5 and 10 days.
 3. **Profile and rates**: your delivery address (blanks are shipped there), the methods you offer, your price per piece for each, the pieces you can do a day, the days you need to print a job and the provinces you ship to (empty for all of Canada).
 4. **Agreement**: press **Read and sign**, read the partner agreement with your rates in it, type your full name, tick the box and press **Sign the agreement**.
 5. **Payments**: type the name on your bank account, the institution, transit and account numbers and press **Save the bank account**. We keep the number encrypted and check it with you before payments use it; until then they come by Interac e-Transfer.

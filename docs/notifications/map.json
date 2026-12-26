@@ -74,6 +74,7 @@
   "customer_claim_reprint_shipped": {"roles": ["customer"], "channels": ["email", "push", "inbox"], "surfaces": ["alert"], "opens": "/account/orders/:id"},
   "customer_claim_refund": {"roles": ["customer"], "channels": ["email", "push", "inbox"], "surfaces": ["alert"], "opens": "/account/orders/:id"},
   "customer_claim_declined": {"roles": ["customer"], "channels": ["email", "push", "inbox"], "surfaces": ["alert"], "opens": "/account/orders/:id"},
+  "shop_step_reminder": {"roles": ["shop"], "channels": ["email", "push", "inbox"], "surfaces": ["alert"], "opens": "/shop"},
   "document_to_sign": {"roles": ["customer"], "channels": ["email"], "surfaces": [], "opens": null, "why": "the link is private, so it goes by email only and opens in the browser"},
   "document_reminder": {"roles": ["customer"], "channels": ["email"], "surfaces": [], "opens": null, "why": "the link is private, so it goes by email only and opens in the browser"},
   "document_signed": {"roles": ["customer"], "channels": ["email"], "surfaces": [], "opens": null, "why": "the link is private, so it goes by email only and opens in the browser"},

@@ -57,6 +57,7 @@ export default async function FulfilmentJob({ params }: { params: Promise<{ id: 
                 </Act>}
               </div>
             )}
+            {open && (may || staff.role === "finance") && <p className="font-body text-sm mt-4"><Link className="underline inline-flex min-h-11 items-center" href={`/staff/supplier-prices?job=${j.id}`}>Compare prices of suppliers for this job</Link></p>}
           </Card>
           <Card title="Blanks purchase orders">
             {j.pos.length === 0 ? <p className="font-body text-sm">None. A purchase order is made when a provider has every size in stock.</p> : (

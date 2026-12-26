@@ -344,6 +344,23 @@ Compare the customer's photos with the shop's quality check photos before choosi
 
 **Print shops** lists every shop, newest first. A print shop application from the public form arrives here as an application. Admin approves it, or presses **Ask for more** to email the applicant a question; the shop sets its rates and signs the agreement in its portal and becomes active by itself.
 
+A shop that is joining has a **Joining** card on its page: whose turn it is, what is still missing, how long it has waited and what to say when you call. The shop sees its own next step on its home page. It gets a reminder email after 2, 5 and 10 days; after the last one Production gets a To-do to call. **Email a reminder** sends one more, once a day at most. When everything is in and the shop is not active yet, Admin gets a To-do to activate it.
+
+**Make it the first choice** (Admin, on an active shop) sends each new job to that shop first, before a lower rate, when it offers the method, ships to the province and has room. If it cannot take the job, the lowest rate gets it. A shop picked by hand on a job stays. Only one shop is the first choice; **No first choice** turns it off.
+
+### Supplier prices
+Who: Production, Finance and Admin.
+
+**Supplier prices** puts the prices of suppliers for the same thing side by side: blanks to buy, or print work for a job.
+
+1. Press **Compare prices for something new**. Choose **Something to buy** or **Work to be done**, say what it is and how many you want, and press **Add it**. On a job, **Compare prices of suppliers for this job** opens this page filled in.
+2. Press **Add a quote**. Add the supplier's PDF, or paste its email and press **Fill in the form from it**. Check every field: the page can read a message wrong. Our blanks providers and print shops are already in the list of suppliers.
+3. Tick what you asked and got no answer to. An empty field then says "No answer yet" and not "Not asked". Press **Save the quote**.
+4. Press **Confirm**, compare the price with the message, and press **The price is right**. Only confirmed prices in the same currency and with the same terms are compared, and the lowest is marked. A price that changes is confirmed again.
+5. **Set aside** hides a quote you will not use, with the reason. **Bought or dropped** closes the comparison. Nothing is deleted.
+
+This page orders nothing and pays nothing.
+
 ### Payouts (Finance and Admin)
 
 **Payouts** lists every payout to a shop. A payout is scheduled when a job ships and sent after the hold days to the shop's verified bank account through Airwallex once an Admin approves it, or by Interac e-Transfer from a To-do until the bank account is verified. Press **Hold** while a complaint is open and **Release** when it is settled. A payout that did not go is released or cancelled by an Admin on **Payouts to banks**.

@@ -84,6 +84,7 @@ Source: this repo's email catalogue plus the kit investor emails. Reference: the
 | `customer_claim_reprint_shipped` | customer | transactional | The reprint for a customer report ships | yes |
 | `customer_claim_refund` | customer | transactional | Staff approve a refund for a customer report | yes |
 | `customer_claim_declined` | customer | transactional | Staff close a customer report without a reprint or refund | yes |
+| `shop_step_reminder` | shop | transactional | A step of joining waits for the print shop: after 2, 5 and 10 days, or when staff press Email a reminder | yes |
 | `document_to_sign` | signer | transactional | Staff send a document to be signed: each signer gets a private link | yes |
 | `document_reminder` | signer | transactional | Staff remind a person who has not signed yet, once a day at most | yes |
 | `document_signed` | signer | transactional | Everyone has signed and the signed PDF is ready | yes |
