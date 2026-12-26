@@ -69,14 +69,17 @@ export function kitRef(p: Place): PlaceRef {
 export const PLACE_IDS = ["people", "age", "income", "languages", "climate", "bylaws", "holidays", "observances", "nearby"] as const;
 
 export interface BoardInput { prices?: Priced[]; method?: Method; use?: UseCase; place?: Place }
+/** The holidays and the heritage months are the same in every town of a province: they stand on the province's page. */
+const idsOf = (p: Place) => (p.kind === "city" || p.kind === "neighbourhood" ? PLACE_IDS.filter((x) => x !== "holidays" && x !== "observances") : PLACE_IDS);
 /** All the cards of a page, in page order, and the sources to print under them. `said` is the page's own text: a card leaves
  *  out a sentence the page already has. */
 export function customerBoard(i: BoardInput, said = ""): { sections: VizSection[]; sources: Source[] } {
   const fresh = (s: VizSection): VizSection => ({ ...s, paras: s.paras?.map((p) => sentences(p).filter((x) => !said.includes(x)).join(" ")).filter(Boolean) });
-  const own = [priceBreaks(i.prices), methodFacts(i.method), fabricFit(i.method), planCard(i.use), turnaround(i.place)].filter((s): s is VizSection => !!s).map(fresh);
+  const own = [priceBreaks(i.prices), methodFacts(i.method), fabricFit(i.method), planCard(i.use), i.place ? turnaround(i.place) : null]   // the price box of every page says the usual delivery time already
+    .filter((s): s is VizSection => !!s).map(fresh);
   // the kit finds a place's datasets by its kit slug; the nearby links keep Zillions' own slugs so they open our pages
   const near = i.place ? placeIndex().nearby(i.place, 8).map((q) => ({ slug: q.slug, name: q.name, lat: q.lat, lng: q.lng, kind: q.kind, parent: null })) : [];
-  const loc = i.place ? placeBoard(makeCtx(kitRef(i.place), near), PLACE_IDS) : { sections: [] as VizSection[], sources: [] as Source[] };
+  const loc = i.place ? placeBoard(makeCtx(kitRef(i.place), near), idsOf(i.place)) : { sections: [] as VizSection[], sources: [] as Source[] };
   const sources: Source[] = [...(i.prices?.length ? [ENGINE] : []), ...(i.method ? [GUIDE] : []), ...loc.sources];
   return { sections: [...own, ...loc.sections], sources };
 }

@@ -1,6 +1,6 @@
 // REQ-082: the print shops' pages, a separate tree: /shops, /shops/<method>/<angle>[/in/<place>]. Nothing here links to or names
-// the customer side; no customer page links here. Own sitemaps. A place page is indexable only in a place that Zillions takes shops
-// from and that has a local data card; a method and angle page is always indexable. Every other address is served noindex, follow.
+// the customer side; no customer page links here. Own sitemap: a method and angle page is indexed. The same page in a place says 98 words
+// in 100 the same as in the next town (almash REQ-112): served and linked, noindex, follow, unless people found it in search (server/earned.ts).
 import { fit, sayWithin } from "@/lib/pages";
 import type { VizSection } from "@almash/kit/seo-viz";
 import { makeCtx, placeBoard, type Source } from "@almash/kit/place-data";
@@ -34,9 +34,7 @@ export function parse(parts: string[]): ShopAddr | null {
 export const pathOf = (a: ShopAddr): string => `/shops/${a.method}/${a.angle}${a.place ? `/in/${a.place}` : ""}`;
 /** A shop is taken from the countries Zillions ships to (the same list as customer shipping). */
 export const taken = (p: Place): boolean => SELLS_TO.has(p.cc);
-let coreCache: { idx: object; set: Set<string> } | null = null;
-const coreSet = (idx: ReturnType<typeof placeIndex>): Set<string> => (coreCache?.idx === idx ? coreCache.set : (coreCache = { idx, set: new Set(idx.core.map((p) => p.slug)) }).set);
-export const indexable = (a: ShopAddr, place: Place | null, hasLocal: boolean, idx = placeIndex()): boolean => !a.place || (!!place && taken(place) && hasLocal && coreSet(idx).has(place.slug));
+export const indexable = (a: ShopAddr): boolean => !a.place;
 
 // ---- cards -------------------------------------------------------------------------------------------------
 const GUIDE: Source = { name: "Zillions print shop programme", url: "/for-print-shops" };
@@ -73,14 +71,9 @@ export function shopPage(a: ShopAddr, place: Place | null): ShopPage | null {
   };
 }
 
-// ---- sitemap addresses: every method and angle, in every core place with a local dataset ----------------------
-export const CORE_FILE = 50_000;
+// ---- sitemap addresses: every method and angle ----------------------
 export const bases = (): ShopAddr[] => SHOP_METHODS.flatMap((method) => ANGLES.map((an) => ({ method, angle: an.slug, place: null })));
 export const basePaths = (): string[] => bases().map(pathOf);
-export const localPlaces = (has: (slug: string) => boolean, idx = placeIndex()): Place[] => idx.core.filter((p) => taken(p) && has(p.slug));
-export const coreCount = (places: readonly Place[]): number => bases().length * places.length;
-export const coreFiles = (places: readonly Place[]): number => Math.ceil(coreCount(places) / CORE_FILE);
-export const coreUrl = (places: readonly Place[], i: number): string => { const b = bases(); return pathOf({ ...b[i % b.length]!, place: places[Math.floor(i / b.length)]!.slug }); };
 /** The addresses the grammar can serve: methods x angles x (1 + places). */
 export const addressable = (): number => SHOP_METHODS.length * ANGLES.length * (1 + placeIndex().served.size);
 export { METHODS, placeBySlug };
