@@ -1,7 +1,7 @@
 import { expect, test } from '@playwright/test';
 import { checkPage, fitsPhone, signInAs } from './helpers';
 
-// Supplier prices (0168) at 375 and 1440 with axe: Production asks two suppliers, one answers by email and one by phone, each price is
+// Supplier prices (0171) at 375 and 1440 with axe: Production asks two suppliers, one answers by email and one by phone, each price is
 // confirmed, and the lowest is marked. Sales has no such page.
 test('two suppliers stand side by side and the lowest confirmed price is marked', async ({ page }) => {
   test.setTimeout(120_000);

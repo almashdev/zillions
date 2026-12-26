@@ -1,10 +1,10 @@
--- 0168 Suppliers (REQ-112; reference platform REQ-1340, REQ-1360, REQ-1374). Three things for print shops and other suppliers:
+-- 0171 Suppliers (REQ-112; reference platform REQ-1340, REQ-1360, REQ-1374). Three things for print shops and other suppliers:
 --   1. Guided steps: a shop sees the one thing to do now, why and how long it takes. A step that waits on the shop is reminded by email
 --      after 2, 5 and 10 days; after the last one Production gets a To-do to call.
 --   2. Supplier prices side by side: blanks and print work, from an email, a PDF or by hand, confirmed by a person.
 --   3. First choice: an Admin picks the shop that gets a new job first when it can print it. A shop chosen by hand stays.
 -- locks-ok: a few dozen print shops at most, so the file ends in milliseconds: one new column without a rewrite and one row per shop.
--- docs/changes/2026-12-26-0168_suppliers.md. Test: db/tests/99_zzzzzzzzzz_suppliers.sql.
+-- docs/changes/2026-12-26-0171_suppliers.md. Test: db/tests/99_zzzzzzzzzz_suppliers.sql.
 create or replace function pg_temp.patch_fn(p_sig regprocedure, p_old text, p_new text) returns void language plpgsql as $$
 declare d text := pg_get_functiondef(p_sig);
 begin
@@ -723,4 +723,4 @@ grant execute on function app.shop_steps_tick(timestamptz) to service_role;
 select app.shop_steps_tick();   -- the shops that are joining start their count now
 -- a shop that works already sees the step of its bank account, but is not chased for it: it is paid by e-Transfer until then
 update app.step_pipeline p set reminders = 3, reminded_since = since from zil.print_shops s where p.flow = 'shop' and s.id = p.subject_id and s.status = 'active';
-update app.schema_marker set version = 168, applied_at = now();
+update app.schema_marker set version = 171, applied_at = now();
