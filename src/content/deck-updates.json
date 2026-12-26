@@ -305,7 +305,7 @@
     "id": "lists-calm-dec26",
     "title": "Find, filter and sort in every staff list, late and unpaid orders on Today",
     "date": "2026-12-26",
-    "summary": "Built 2026-12-26 (almash REQ-112). Schema marker 0159. Change record: docs/changes/2026-12-26-0159_list_sorts_late_unpaid.md.",
+    "summary": "Built 2026-12-26 (almash REQ-112). Schema marker 0161. Change record: docs/changes/2026-12-26-0161_list_sorts_late_unpaid.md.",
     "points": [
       "Staff: each long list has a box to find a row, filters and a sort that is kept per person.",
       "Today counts late and unpaid orders; each number opens its own list, on the site and in the app.",
@@ -473,6 +473,17 @@
       "Search: a page that people already found on Google stays in search, even when it is one of the thin pages we otherwise keep out.",
       "Storage: artwork and previews that nothing uses are deleted after 8 days, and 60 days after a cart with them was last opened (0158).",
       "Town pages show people, income, languages and weather again: the live build did not carry those facts."
+    ]
+  },
+  {
+    "id": "agent-codes-dec26",
+    "title": "An agent answers \"does my code work?\"",
+    "date": "2026-12-26",
+    "summary": "Built 2026-12-26 (almash REQ-112). Change record: docs/changes/2026-12-26-0159_agent_codes.md.",
+    "points": [
+      "Codes: the Sales and Support agents can check one code that a customer typed. They say if it works today, what it takes off and its rule, or what stops it. They never offer a code.",
+      "Private codes: a code that belongs to one person says nothing more than that.",
+      "Admins, site and app: in What the agents changed, a step that emailed or texted the customer says Already sent."
     ]
   }
 ]

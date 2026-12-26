@@ -8,7 +8,7 @@ import { trackingLink } from "@/lib/tracking";
 
 export const cad = (cents: number) => new Intl.NumberFormat("en-CA", { style: "currency", currency: "CAD" }).format(cents / 100);
 export const STATUS_LABEL: Record<string, string> = { new: "Waiting for payment", paid: "Paid", in_production: "In production", shipped: "Shipped", delivered: "Delivered", cancelled: "Cancelled", refunded: "Refunded" };
-/** The chips above the staff list of orders, on the site and in the app. "" is every paid order; late and unpaid are the numbers on Today (0159). */
+/** The chips above the staff list of orders, on the site and in the app. "" is every paid order; late and unpaid are the numbers on Today (0161). */
 export const ORDER_FILTERS: ReadonlyArray<readonly [key: string, label: string]> = [["", "All paid"], ["late", "Late"], ["unpaid", "Unpaid"], ...["paid", "in_production", "shipped", "delivered", "new", "cancelled", "refunded"].map((s) => [s, STATUS_LABEL[s]!] as const)];
 // the same words on the server and in the browser (the reference platform's Release 46)
 export const day = (iso: string | null) => (iso ? longDay(iso) : "");
