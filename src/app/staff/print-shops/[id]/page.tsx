@@ -41,6 +41,8 @@ export default async function PrintShop({ params }: { params: Promise<{ id: stri
       <StaffDataChecks issues={s.data_checks} who={s.name} ids={{ shop: s.id }} remind={{ subject: "shop", id: s.id }} />
       <div className="grid grid-cols-1 lg:grid-cols-3 gap-6">
         <div className="lg:col-span-2 flex flex-col gap-6">
+          {s.steps?.stage && <Card title="Joining"><StepsCard t={s.steps} viewer="staff" brand="Zillions" supplier="the shop" script={{ first_name: (s.contact_name ?? "").split(" ")[0] || "there" }}
+            actions={s.steps.actor === "owner" && (admin || staff.role === "production") && <Act action="shop_step_nudge" label="Email a reminder" tone="plain" fields={{ id: s.id }} done="Reminder sent." />} /></Card>}
           <Card title="Profile and rates">{admin ? <ShopForm action={printShopSave} v={s} admin /> : (
             <Kv rows={[["Methods", (s.capabilities ?? []).map((c) => METHOD[c] ?? c).join(", ")], ["Rates", (s.rates ?? []).map((r) => `${METHOD[r.method] ?? r.method} ${cad(r.unit_cents)}`).join(", ")],
               ["Capacity", `${s.capacity_per_day} pieces a day`], ["Area", (s.service_provinces ?? []).join(", ") || "All Canada"]]} />)}
@@ -62,8 +64,6 @@ export default async function PrintShop({ params }: { params: Promise<{ id: stri
           </Card>
         </div>
         <aside className="flex flex-col gap-6">
-          {s.steps?.stage && <Card title="Joining"><StepsCard t={s.steps} viewer="staff" brand="Zillions" supplier="the shop" script={{ first_name: (s.contact_name ?? "").split(" ")[0] || "there" }}
-            actions={s.steps.actor === "owner" && (admin || staff.role === "production") && <Act action="shop_step_nudge" label="Email a reminder" tone="plain" fields={{ id: s.id }} done="Reminder sent." />} /></Card>}
           <Card title="Status">
             <Kv rows={[["Agreement", s.agreement_signed_at ? `Signed ${when(s.agreement_signed_at)}` : "Not signed yet"], ["Payout account", s.payout_account?.payouts_enabled ? "Ready" : "Not set up yet"],
               ["Open pieces", String(s.open_pieces)], ["Jobs shipped", String(s.jobs_done)]]} />
