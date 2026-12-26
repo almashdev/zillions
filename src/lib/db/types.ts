@@ -3444,12 +3444,6 @@ export interface ZilUsageDailyRow {
 
 /** Every function in schema app the site's role may call (src/server/db.ts call()). */
 export const APP_FUNCTIONS = {
-  _agent_money_error: "(p_item uuid, p_body text) => text",
-  _agent_owes: "(v jsonb, p_what text) => numeric[]",
-  _agent_reopen: "(p_item app.agent_item) => boolean",
-  _agent_site_call: "(p_item app.agent_item) => jsonb",
-  _agent_theirs: "(v jsonb) => text",
-  _agent_wrote_again: "(p_item app.agent_item, p_target text) => text",
   academy_nudge_job: "() => jsonb",
   accounting_view: "(p jsonb) => jsonb",
   activity_add: "(p_verb text, p_kind text, p_id text, p_summary text, p_url text, p_staff uuid, p_label text) => void",

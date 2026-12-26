@@ -114,6 +114,7 @@ select test.eq('an agent''s chat ends after a week, a person''s never by itself'
 create temp table six_i as select i.id, i.source_ref from app.agent_item i join app.agent_call c on c.item_id = i.id and c.state = 'read' and c.theirs is not null join app.agent_tool t on t.role = i.role and t.tool = c.tool and t.tag = 'chat'
   where i.source = 'inbox' order by i.id limit 1;
 select test.eq('their words in our chat are known', (select count(*) from six_i), 1::bigint);
+update app.agent_call c set theirs = app._agent_wrote_again(i) from app.agent_item i join six_i s on s.id = i.id where c.item_id = i.id and c.theirs is not null and app._agent_wrote_again(i) is not null; -- the checks above wrote in this chat after the read
 select test.ok('nothing new: nothing to read again', app._agent_wrote_again(i) is null) from app.agent_item i join six_i s on s.id = i.id where i.status <> 'queued';
 do $$ declare m app.chat_message; begin
   select x.* into m from app.chat_message x, six_i s where to_jsonb(x)::text like '%' || substring(s.source_ref from '[0-9a-f-]{36}') || '%' and coalesce(to_jsonb(x) ->> 'sender', to_jsonb(x) ->> 'author') in ('visitor', 'guest') limit 1;
