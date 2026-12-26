@@ -80,11 +80,15 @@ test('the voice button never covers the button that sends the text', async ({ pa
   await signInAs(page, 'sales');
   await page.goto('/staff/leads?status=all');
   await page.getByTestId('leads').getByRole('link').first().click();
-  await page.locator('textarea[name="note"]').last().fill('A note typed by hand.');
+  const note = page.locator('textarea[name="note"]').last();
+  await note.fill('A note typed by hand.');
+  await note.evaluate((e) => e.scrollIntoView({ block: 'center' }));   // a phone brings the box above its keyboard; with its foot out of view the button waits
   const mic = page.locator('[data-voice-button]');
   await expect(mic).toBeVisible();
-  const [a, b] = [await mic.boundingBox(), await page.getByRole('button', { name: 'Add note' }).boundingBox()];
-  expect(a!.y + a!.height <= b!.y || b!.y + b!.height <= a!.y || a!.x + a!.width <= b!.x).toBe(true);
+  await expect(async () => {   // the page glides to the box: measured once it stands still
+    const [a, b] = [await mic.boundingBox(), await page.getByRole('button', { name: 'Add note' }).boundingBox()];
+    expect(a!.y + a!.height <= b!.y || b!.y + b!.height <= a!.y || a!.x + a!.width <= b!.x).toBe(true);
+  }).toPass({ timeout: 3000 });
   await page.getByRole('button', { name: 'Add note' }).click();
   await expect(page.getByText('A note typed by hand.', { exact: false }).last()).toBeVisible();
 });

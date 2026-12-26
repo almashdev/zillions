@@ -62,8 +62,10 @@ test('a print shop is approved, signs in, signs the agreement and opens its stor
   // Admin makes it the first choice for new jobs, and takes that back
   await page.reload();
   // what the shop has to do next stands above its rates: on a phone nobody scrolls past the form to find it
-  const top = async (name: string) => (await page.getByRole('heading', { name, exact: true }).first().boundingBox())!.y;
-  expect(await top('Joining')).toBeLessThan(await top('Profile and rates'));
+  await expect(page.getByRole('heading', { name: 'Joining', exact: true })).toBeVisible();
+  const heads = (await page.locator('main').getByRole('heading').allTextContents()).map((t) => t.trim());   // their order, not their place: the page still glides after a reload
+  expect(heads.indexOf('Joining')).toBeGreaterThan(-1);
+  expect(heads.indexOf('Joining')).toBeLessThan(heads.indexOf('Profile and rates'));
   await page.getByRole('button', { name: 'Make it the first choice' }).click();
   await expect(page.getByRole('button', { name: 'No first choice' })).toBeVisible();
   await checkPage(page, 'the first choice');

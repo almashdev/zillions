@@ -20,6 +20,7 @@ import { sortsOf } from "@/server/list-sorts";
 import { StaffHelp } from "@/features/guide-me/StaffHelp";
 import { WhatsNew } from "@/features/whats-new/WhatsNew";
 import "@almash/kit/bug-report/bug-report.css";
+import { KeepPlace } from "@almash/kit/ui/keep-place";
 import { VoiceEnhancer } from "@almash/kit/dictation/enhancer";
 import "@almash/kit/ui/tokens.css";
 import "@almash/kit/ui/ui-kit.css";
@@ -57,6 +58,7 @@ export default async function StaffLayout({ children }: { children: React.ReactN
       <Suspense fallback={null}><PageSeen seen={seeAlerts} /></Suspense>
       <TermsPopup terms={terms} />
       <StaffTray user={staff.id} />
+      <KeepPlace />
       <VoiceEnhancer buttonClass="underline py-2" />
     </div></SortPrefs>
   );
