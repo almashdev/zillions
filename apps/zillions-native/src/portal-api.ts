@@ -34,7 +34,7 @@ export interface SignFacts { kind: 'proof' | 'shop' | 'investment'; title: strin
 export interface Qc { enabled: boolean; checked_at: string | null; shots: Array<{ code: string; label: string; before: string; photo_id: string | null; at: string | null }>; checks: Array<{ code: string; label: string }> }
 export interface ShopJob {
   id: string; number: string; status: string; issue: string | null; issue_note: string | null; quantity: number; item: string; product_name: string; color: string; print_method: string; locations: string[];
-  sizes: Array<{ size: string; qty: number }>; print_due: string | null; ship_due: string | null; payout_cents: number; white_label: boolean; ready_to_print: boolean; reprint?: boolean; revenue_cents?: number;
+  sizes: Array<{ size: string; qty: number }>; print_due: string | null; ship_due: string | null; /** not in the copy on the phone */ payout_cents?: number; white_label: boolean; ready_to_print: boolean; reprint?: boolean; revenue_cents?: number;
   platform_fee_cents?: number; blanks_cost_cents?: number; qc?: Qc; design_key?: string | null; render_key?: string | null; files?: Array<{ which: string; label: string }>; proof?: { id: string; version: number; content_type: string } | null;
   ship_to?: { name: string; line1?: string; line2?: string; city?: string; province?: string; postal_code?: string } | null;
   blanks?: { po_number: string; status: string; expected_on: string | null; carrier: string | null; tracking: string | null; lines: Array<{ style: string; color: string; size: string; qty: number }> } | null;

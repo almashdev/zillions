@@ -4,9 +4,11 @@ import { cad, shop, useLoad } from '../shop-session';
 import { METHOD } from '../portal-labels';
 import { Choices, Done, Toggles, useSend } from '../shop-ui';
 import { useUnsent } from '../unsent';
-import { Button, Card, Field, H1, H2, Kicker, Note, P, Screen, Skeleton, Pair } from '../ui';
+import { Button, Card, Field, H1, H2, Kicker, Note, P, Screen, Skeleton, Pair, Said } from '../ui';
 import { APPLE_RELAY_NOTE, isAppleRelay } from '@almash/kit/forms/apple-relay';
+import { FormVoice } from '@almash/kit/native-app/voice-slot';
 
+const VOICE = [{ id: 'name', label: 'Name', kind: 'text' }, { id: 'email', label: 'Email', kind: 'email' }, { id: 'phone', label: 'Phone', kind: 'text' }, { id: 'notes', label: 'General notes', kind: 'long' }] as const;
 interface Item { id: string; productType: string; productStyle: string; quantity: number; method: PrintMethod; locations: string[]; colorCount: number; stitchCount: number; threadColors: number; speedTier: SpeedTier; notes: string }
 let seq = 0;
 const makeItem = (): Item => ({ id: `i${++seq}`, productType: 't-shirt', productStyle: '', quantity: 50, method: 'screen_print', locations: ['front'], colorCount: 1, stitchCount: 8000, threadColors: 2, speedTier: 'economy', notes: '' });
@@ -59,6 +61,7 @@ export function Quote({ q_bundle, q_product, q_method, q_qty, q_colours, q_style
         <>
           <Card>
             <H2>Your info</H2>
+            <FormVoice fields={VOICE} values={contact} onFill={(got) => setContact((x) => ({ ...x, ...got }))} />
             <Field label="Name *" value={contact.name} onChangeText={(v) => setContact({ ...contact, name: v })} onBlur={unsent.left} autoComplete="name" textContentType="name" />
             <Field label="Email *" value={contact.email} onChangeText={(v) => setContact({ ...contact, email: v })} onBlur={unsent.left} keyboardType="email-address" autoCapitalize="none" autoComplete="email" textContentType="emailAddress" />
             {isAppleRelay(contact.email) ? <Note kind="warn">{APPLE_RELAY_NOTE}</Note> : null}
@@ -95,7 +98,7 @@ export function Quote({ q_bundle, q_product, q_method, q_qty, q_colours, q_style
             <H1>{low > 0 ? `${cad(low)} to ${cad(high)}` : '-'}</H1>
             <P quiet>±15% of final quote</P>
             {bundle ? <P quiet>This estimate is for the same items bought one by one. Your request names the bundle, and we quote it at the price on the bundles page.</P> : null}
-            {send.msg ? <Note kind={send.msg.kind}>{send.msg.text}</Note> : null}
+            {send.msg ? <Said ok={send.msg.kind === 'ok'}>{send.msg.text}</Said> : null}
             <Button kind="accent" title="Submit Quote Request" busy={send.busy} onPress={submit} />
           </Card>
         </>

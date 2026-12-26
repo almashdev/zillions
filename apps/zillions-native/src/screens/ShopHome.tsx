@@ -33,12 +33,12 @@ const DONE = ['shipped', 'delivered', 'cancelled'];
 // The shop's home: what to set up first, then the jobs (open first, newest first) and what is owed (site: /shop).
 export function ShopHome() {
   const go = useGo();
-  const { data, err, load } = useShop();
+  const { data, err, load, copy } = useShop();
   const home: Home | null = data?.home ?? null;
   if (data && !home) return <NotMember email={data.email} />;
   const s = home?.shop;
   const open = home?.jobs.filter((j) => !DONE.includes(j.status)) ?? [];
-  const setup: Array<[boolean, string, string]> = home ? [
+  const setup: Array<[boolean, string, string]> = home && !copy ? [
     [s!.capabilities.length > 0 && home.rates.length > 0 && !!s!.address?.line1, 'Add your methods, rates and delivery address', '/shop/profile'],
     [!!s!.agreement_signed_at, 'Sign the partner agreement', '/shop/agreement'],
     [!!home.payout_account?.payouts_enabled || home.bank_added, 'Add your bank account', '/shop/payouts']
@@ -62,7 +62,7 @@ export function ShopHome() {
                 {s.status === 'approved' ? <P quiet>Your shop goes live as soon as the agreement is signed and your rates and address are in.</P> : null}
               </Card>
             ) : null}
-            <Card><P>Open jobs: {open.length}</P><P>Pieces in hand: {s.open_pieces} of {s.capacity_per_day} a day</P><P>Scheduled to you: {money(owed)}</P></Card>
+            <Card><P>Open jobs: {open.length}</P><P>Pieces in hand: {s.open_pieces} of {s.capacity_per_day} a day</P>{copy ? null : <P>Scheduled to you: {money(owed)}</P>}</Card>
             <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: space.s }}>
               <Button kind="quiet" title="Payments" onPress={() => go('/shop/payouts')} /><Button kind="quiet" title="Statements" onPress={() => go('/shop/statements')} />
               <Button kind="quiet" title="Referrals" onPress={() => go('/shop/referrals')} /><Button kind="quiet" title="Guide" onPress={() => go('/shop/guide')} />
@@ -77,7 +77,7 @@ export function ShopHome() {
               {canPrint(j) ? <Badge kind="ok">Ready to print</Badge> : null}
             </View>
             <P quiet>{j.item}</P>
-            <P quiet>{j.ship_due ? `Ship by ${longDay(j.ship_due)}. ` : ''}{j.status === 'cancelled' ? '' : `You are paid ${money(j.payout_cents)}.`}</P>
+            <P quiet>{j.ship_due ? `Ship by ${longDay(j.ship_due)}. ` : ''}{j.status === 'cancelled' || j.payout_cents === undefined ? '' : `You are paid ${money(j.payout_cents)}.`}</P>
           </Card>
         )} />
     </Loaded>

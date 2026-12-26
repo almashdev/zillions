@@ -5,6 +5,7 @@
 import { useUnsent } from './unsent';
 import { startTransition, useEffect, useState, type ReactNode } from 'react';
 import { Pressable, Text, View } from 'react-native';
+import { FormVoice } from '@almash/kit/native-app/voice-slot';
 import { APPLE_RELAY_NOTE, isAppleRelay } from '@almash/kit/forms/apple-relay';
 import { checkArtwork, isVector, type Verdict } from './artwork-check';
 import { chooseFile, choosePhoto, pixelsOf, type Picked } from './design/artwork';
@@ -17,7 +18,7 @@ import type { PriceSpec, Tools } from './shop-api';
 import { shop, useLoad } from './shop-session';
 import { Bar, Choices, Swatch, Toggles, useSend } from './shop-ui';
 import { font, HIT, space, type } from './theme';
-import { Button, Card, Chips, Empty, Field, H1, H2, Kicker, Note, P, Row, Skeleton, useTheme } from './ui';
+import { Button, Card, Chips, Empty, Field, H1, H2, Kicker, Note, P, Row, Skeleton, useTheme, Said } from './ui';
 
 type With = Record<string, unknown>;
 const str = (v: unknown) => (typeof v === 'string' ? v : undefined);
@@ -189,32 +190,34 @@ function Person({ name, f, set, left }: { /** they left one of the fields */ lef
 }
 function PartnerForm() {
   const [f, setF] = useState({ name: '', email: '', phone: '', organisation: '', audience: '' }); const [sent, setSent] = useState(false); const send = useSend(); const unsent = useUnsent('partner', '/partners', f);
-  if (sent) return <Note kind="ok">Thanks, your application is in. We reply by email within two business days.</Note>;
+  if (sent) return <Said ok>Thanks, your application is in. We reply by email within two business days.</Said>;
   const set = (p: Partial<typeof f>) => setF((x) => ({ ...x, ...p }));
   return (
     <Card>
+      <FormVoice fields={[{ id: 'name', label: 'Your name', kind: 'text' }, { id: 'email', label: 'Email', kind: 'email' }, { id: 'phone', label: 'Phone', kind: 'text' }, { id: 'organisation', label: 'Club, school or company', kind: 'text' }, { id: 'audience', label: 'Who would you send', kind: 'long' }]} values={f} onFill={set} />
       <Person name="Your name" f={f} set={set} left={unsent.left} />
       <Field label="Club, school or company (optional)" value={f.organisation} onChangeText={(organisation) => set({ organisation })} autoComplete="organization" />
       <Field label="Who would you send to us, and roughly how many people?" value={f.audience} onChangeText={(audience) => set({ audience })} multiline />
-      {send.msg ? <Note kind={send.msg.kind}>{send.msg.text}</Note> : null}
+      {send.msg ? <Said ok={send.msg.kind === 'ok'}>{send.msg.text}</Said> : null}
       <Button title="Send my application" busy={send.busy} onPress={() => send.run(() => shop.lead({ kind: 'partner', name: f.name, email: f.email, phone: f.phone, message: f.audience, detail: { organisation: f.organisation, audience: f.audience } }), () => { unsent.sent(); setSent(true); })} />
     </Card>
   );
 }
 function ShopForm({ query }: { query: URLSearchParams }) {
   const [f, setF] = useState({ name: '', email: '', phone: '', location: '', equipment: '', capacity: '' }); const [types, setTypes] = useState<string[]>([]); const [sent, setSent] = useState(false); const send = useSend(); const unsent = useUnsent('print_shop', '/for-print-shops', f);
-  if (sent) return <Note kind="ok">Application sent. Check your email for a confirmation. A person on our team reads every application and replies within one business day.</Note>;
+  if (sent) return <Said ok>Application sent. Check your email for a confirmation. A person on our team reads every application and replies within one business day.</Said>;
   const set = (p: Partial<typeof f>) => setF((x) => ({ ...x, ...p }));
   const go = () => (types.length === 0 ? send.setMsg({ kind: 'bad', text: 'Please select at least one decoration type.' })
     : send.run(() => shop.lead({ kind: 'supplier', name: f.name, email: f.email, phone: f.phone, message: '', detail: { business_name: f.name, location: f.location, equipment: f.equipment, decoration_types: types, monthly_capacity: Number(f.capacity) || undefined, ref: query.get('ref')?.toLowerCase() } }), () => { unsent.sent(); setSent(true); }));
   return (
     <Card>
+      <FormVoice fields={[{ id: 'name', label: 'Business name', kind: 'text' }, { id: 'email', label: 'Email', kind: 'email' }, { id: 'phone', label: 'Phone', kind: 'text' }, { id: 'location', label: 'Location', kind: 'text' }, { id: 'equipment', label: 'Equipment and setup', kind: 'long' }, { id: 'capacity', label: 'Pieces a month', kind: 'number' }]} values={f} onFill={set} />
       <Person name="Business name" f={f} set={set} left={unsent.left} />
       <Field label="Location" value={f.location} onChangeText={(location) => set({ location })} placeholder="City, Province" />
       <Toggles label="Decoration types" options={Object.entries(METHOD).filter(([k]) => ['screen_print', 'embroidery', 'dtf', 'dtg'].includes(k)).map(([value, label]) => ({ value, label }))} value={types} onToggle={(t) => setTypes((x) => (x.includes(t) ? x.filter((y) => y !== t) : [...x, t]))} />
       <Field label="Equipment and setup" value={f.equipment} onChangeText={(equipment) => set({ equipment })} multiline />
       <Field label="Pieces a month (optional)" value={f.capacity} onChangeText={(v) => set({ capacity: v.replace(/\D/g, '') })} keyboardType="number-pad" placeholder="5000" />
-      {send.msg ? <Note kind={send.msg.kind}>{send.msg.text}</Note> : null}
+      {send.msg ? <Said ok={send.msg.kind === 'ok'}>{send.msg.text}</Said> : null}
       <Button title="Send my application" busy={send.busy} onPress={go} />
     </Card>
   );

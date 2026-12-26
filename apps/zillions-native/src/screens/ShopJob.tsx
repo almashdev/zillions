@@ -21,7 +21,7 @@ const cap = (s: string) => s.charAt(0).toUpperCase() + s.slice(1);
 export function ShopJob({ id }: { id: string }) {
   const step = useAct(); const issue = useAct(); const file = useAct();
   const fn = useCallback(() => portal.shopJob(id), [id]);
-  const { data: j, err, load } = useLoad(fn);
+  const { data: j, err, load, copy } = useLoad(fn);
   const [carrier, setCarrier] = useState(''); const [tracking, setTracking] = useState(''); const [checks, setChecks] = useState<string[]>([]);
   const [kind, setKind] = useState('misprint'); const [note, setNote] = useState('');
   const next = j ? SHOP_NEXT[j.status] : undefined; const done = j ? DONE.includes(j.status) : false;
@@ -78,7 +78,8 @@ export function ShopJob({ id }: { id: string }) {
               <>
                 {t ? <Card><H2>Ship to</H2><P>{[t.name, t.line1, t.line2, t.city, t.province, t.postal_code].filter(Boolean).join(', ')}</P><P quiet>Plain packaging: no flyers, prices or other branding in the box.</P></Card> : null}
                 <Card><H2>History</H2>{(j.events ?? []).filter((e) => !(e.kind.startsWith('issue:') && isSourcing(e.kind.slice(6)))).map((e, i) => <P key={i} quiet>{longDay(e.at)} {e.kind.replace(/[_:]/g, ' ')}{e.note ? `: ${e.note}` : ''}</P>)}</Card>
-                {j.status === 'cancelled' ? null : <Card>
+                {copy ? <P quiet>Where to ship it and what you are paid show with a signal.</P> : null}
+                {j.status === 'cancelled' || j.payout_cents === undefined ? null : <Card>
                   <H2>You are paid</H2>
                   <H1>{money(j.payout_cents)}</H1>
                   {j.white_label && j.revenue_cents !== undefined ? <P quiet>Your store sold it for {money(j.revenue_cents)}. Blanks {money(j.blanks_cost_cents ?? 0)}. Platform fee {money(j.platform_fee_cents ?? 0)}.</P> : null}
