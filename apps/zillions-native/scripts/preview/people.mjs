@@ -57,9 +57,9 @@ for (const p of parity) {
   if (p in REAL) { add('visitor', REAL[p]); continue; }
   if (!p.includes('[')) add('visitor', p);
 }
-// one page of every kind the site lists (a brand, a brand and garment, a place, a comparison, a price...)
+// one page of every kind the site lists (a brand, a brand and garment, a place, a comparison, a price...); /sitemap.xml only names the lists
 const deep = (p) => { const x = p.split('/').filter(Boolean); return `${x[0]}/${x.length}`; };
-const map = [...(await (await fetch(`${SITE}/sitemap.xml`)).text()).matchAll(/<loc>[^<]*?:\/\/[^/<]+([^<]*)<\/loc>/g)].map((m) => m[1]).filter(Boolean);
+const map = [...(await (await fetch(`${SITE}/sitemaps/own.xml`)).text()).matchAll(/<loc>[^<]*?:\/\/[^/<]+([^<]*)<\/loc>/g)].map((m) => m[1]).filter(Boolean);
 for (const k of new Set(map.map(deep))) if (!list.some((x) => deep(x.path) === k)) add('visitor', map.find((p) => deep(p) === k));
 add('visitor', '/account/login'); add('visitor', '/investor/sign-in'); add('visitor', '/staff'); add('visitor', '/no-such-page');
 add('visitor', `/order/${one("select token from zil.orders where status = 'new' limit 1")}`);
