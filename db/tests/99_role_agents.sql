@@ -588,4 +588,20 @@ select test.ok('a change without undo still names its record', (select bool_and(
 select test.eq('a message has no undo', (select distinct x ->> 'why' from jsonb_array_elements(app.agent_overview(test.id('staff:ag_admin')) -> 'did') x where x ->> 'tool' = 'lead_message'), 'Already sent');
 select test.throws('a review a person hid since stays hidden', $$select pg_temp.undo('review_publish', test.id('ag:review'))$$, 'changed again since');
 
+-- a step that wrote to the customer says so by itself, and one code a person typed (almash REQ-112)
+select test.eq('a change in which nothing went out is not marked sent', (select bool_or(sent) from app.agent_call where tool in ('lead_lost', 'lead_note', 'todo_done')), false);
+select test.eq('a message is', (select bool_and(sent) from app.agent_call where tool = 'lead_message' and state = 'done'), true);
+create temp table one_call as select id, tool from app.agent_call where tool = 'order_note' and state = 'done' order by id desc limit 1;
+update app.agent_call set sent = true where id = (select id from one_call);
+select test.eq('a note that also wrote to the customer says so', (select x ->> 'why' from jsonb_array_elements(app.agent_overview(test.id('staff:ag_admin')) -> 'did') x where x ->> 'id' = (select id::text from one_call)), 'Already sent');
+insert into zil.promos (code, headline, percent, min_subtotal_cents, starts_on, ends_on) values ('AGOPEN', 'Ten off', 10, 5000, current_date - 2, current_date + 9), ('AGOVER', 'Ten off', 10, 0, current_date - 20, current_date - 9);
+insert into zil.promo_codes (code, percent_bps, min_subtotal_cents, email, expires_at, source) select 'AGMINE', 1000, 0, 'one-person@example.test', now() + interval '9 days', (select source from zil.promo_codes limit 1) where exists (select 1 from zil.promo_codes);
+select pg_temp.give('sales', 'staff', null, 'Does my code work');
+select test.eq('a code that works', pg_temp.use('sales', 'promo_lookup', '{"code": " agopen "}') #>> '{result,works_today}', 'true');
+select test.ok('with its rule', pg_temp.use('sales', 'promo_lookup', '{"code": "AGOPEN"}') #>> '{result,rules}' like 'An order of $50.00 or more.%');
+select test.eq('one that ended', pg_temp.use('sales', 'promo_lookup', '{"code": "AGOVER"}') #>> '{result,problem}', 'It ended.');
+select test.eq('one we never made', pg_temp.use('sales', 'promo_lookup', '{"code": "NOPE1"}') #>> '{result,found}', 'false');
+select test.ok('the code of one person says nothing about it', (select not v ? 'gives' and not v::text like '%example.test%' from (select pg_temp.use('sales', 'promo_lookup', '{"code": "AGMINE"}') -> 'result' v) x));
+select test.ok('five codes are the most', pg_temp.said(pg_temp.use('sales', 'promo_lookup', '{"code": "NOPE2"}')) ~ 'Five codes');
+
 select app._agent_switch(role, false) from app.agent_role;
