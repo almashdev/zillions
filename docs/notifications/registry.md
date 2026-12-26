@@ -33,6 +33,7 @@ Source: this repo's email catalogue plus the kit investor emails. Reference: the
 | `customer_order_cancelled` | customer | transactional | Staff cancel an order | yes |
 | `customer_order_refunded` | customer | transactional | The payment provider records a full refund of an order | yes |
 | `customer_game_code` | customer | transactional | A discount game prize is claimed | yes |
+| `holiday_greeting` | customer | marketing | The day of a holiday, to customers who agreed to news and offers | yes |
 | `customer_quote_ready` | customer | transactional | Staff send a quote | yes |
 | `customer_quote_changed` | customer | transactional | Staff change a quote the customer already has, with Tell the customer by email on | yes |
 | `customer_quote_reminder` | customer | transactional | A sent quote is close to its last day and has no answer | yes |

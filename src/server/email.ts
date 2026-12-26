@@ -5,12 +5,14 @@ import { env } from './env';
 import { setting } from './settings';
 import { layout, storeBrand, type Sender, type StoreBrand } from '../../emails/theme';
 import { TEMPLATES } from '../../emails/templates';
+import { runGreetings, type GreetingRow } from '@almash/kit/greetings/model';
 
 interface EmailSetting { from_name: string; from_address: string; reply_to: string; staff_address: string; daily_cap: number; footer_address: string }
 interface Job { id: string; template: string; to: string; vars: Record<string, unknown>; category: 'transactional' | 'marketing' | 'staff' }
 
-async function sender(): Promise<Sender & { cap: number }> {
-  const [e, site] = await Promise.all([setting<EmailSetting>('email'), setting<{ origin: string; support_email: string }>('site')]);
+/** fresh: the sender and the mailing address as they are now, not up to a minute old. */
+async function sender(fresh = false): Promise<Sender & { cap: number }> {
+  const [e, site] = await Promise.all([fresh ? call<EmailSetting>('setting', 'email') : setting<EmailSetting>('email'), setting<{ origin: string; support_email: string }>('site')]);
   return { origin: env.isProduction ? site.origin : env.origin, fromName: e.from_name, fromAddress: e.from_address, replyTo: e.reply_to, footerAddress: e.footer_address, supportEmail: site.support_email, cap: e.daily_cap };
 }
 
@@ -22,6 +24,27 @@ export async function queueEmail(template: string, to: string, vars: Record<stri
   const s = await sender();
   const r = layout(TEMPLATES[template]!.build(vars, { origin: store?.origin ?? s.origin }), s, null, store);
   await call('email_job_done', id, r.subject, r.html, r.text, null, null);
+}
+
+const unsubscribeLink = async (s: Sender, to: string): Promise<string> => `${s.origin}/unsubscribe?t=${await call<string>('unsubscribe_token', to)}`;
+
+/** Tick job: the greeting of today's holiday (kit greetings, 0168). The database says how many may go now: none while the mailing
+ *  address is not a full one, and never so many that the day's emails about orders would have to wait. The start runs every minute
+ *  whatever it says: it also takes a greeting that was held back out of the outbox once its day is over. */
+export async function sendGreetings(): Promise<unknown> {
+  await call('greeting_start');
+  const room = await call<number>('greeting_room');
+  if (room <= 0) return 'nothing may go out now';
+  const s = await sender(true), t = TEMPLATES.holiday_greeting!;
+  return runGreetings({
+    open: async () => {},   // done above
+    next: (n) => call<GreetingRow[]>('greeting_next', n),
+    queue: async (row) => {
+      const unsub = await unsubscribeLink(s, row.email), tok = await call<string | null>('notify_link_token', 'holiday_greeting', row.email);
+      const m = layout(t.build({ ...row }, s), s, unsub, null, tok ? `${s.origin}/notifications/${tok}` : null);
+      return call<boolean>('greeting_queue', row.run_id, row.email, m.subject, m.html, m.text, unsub);
+    }
+  }, room);
 }
 
 /** One of the emails of a document to sign, written and queued in one step: the link opens the document, so it never waits in a job row
@@ -43,7 +66,7 @@ export async function renderEmailJobs(): Promise<number> {
       let unsub: string | null = null;
       if (t.category === 'marketing') {
         if (!(await call<boolean>('may_market_email', j.to))) { await call('email_job_done', j.id, null, null, null, null, 'no marketing consent'); continue; }
-        unsub = `${s.origin}/unsubscribe?t=${await call<string>('unsubscribe_token', j.to)}`;
+        unsub = await unsubscribeLink(s, j.to);
       }
       // a print shop store's customer email: in the store's brand, its links on the store's own address
       const store = t.category === 'staff' ? null : storeBrand(j.vars._brand);
@@ -75,7 +98,7 @@ export async function sendOutbox(): Promise<number> {
   for (const [name, rows] of groups) {
     const res = await runOutbox(rows.map((r) => ({ id: r.id, to: r.to, subject: r.subject, html: r.html, text: r.text, category: r.category, attempts: r.attempts, unsubscribeUrl: r.unsubscribeUrl, replyTo: r.replyTo || s.replyTo })), `${name || s.fromName} <${s.fromAddress}>`, senders, {
       now: Date.now(), suppressed: new Set(due.suppressed), sesUsedToday: sesUsed, sesDailyCap: s.cap, sesEnabled: true,
-      quiet: { from: 21 * 60, until: 8 * 60, offsetMinutes: -300 }
+      quiet: { from: 21, until: 8, offsetMinutes: -300 }   // hours, not minutes: minutes held every marketing email for good
     });
     for (const o of res) if (o.status === 'sent') sesUsed++;
     out.push(...res);
