@@ -3,5 +3,5 @@
 import { nativeShell } from '@almash/kit/native/shell';
 export type { AppPlatform, AppShell } from '@almash/kit/native/shell';
 
-const shell = nativeShell({ uaName: 'ZillionsApp', appId: 'ink.zillions.app', hosts: ['zillions.ink', 'www.zillions.ink'], excludePaths: ['/media/*', '/files/*'] });
+const shell = nativeShell({ uaName: 'ZillionsApp', appId: 'ink.zillions.app', hosts: ['zillions.ink', 'www.zillions.ink'], excludePaths: ['/media/*', '/files/*', '/document/*'] });
 export const { APP_UA, APP_ID, appShellOf, isAppShell, SHELL_MARK_SCRIPT, appPathOf, appleAppSiteAssociation, androidAssetLinks } = shell;

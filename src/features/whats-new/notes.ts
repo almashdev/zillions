@@ -20,6 +20,13 @@ export const STAFF_NOTES: ReleaseNote[] = [
       'In the phone app, Speak instead of typing stands under every long box, and Fill by voice on a long form. Read the words before you save.',
       'Customers and print shops can open the orders and jobs they saw before when they have no signal.'
     ] },
+  { release: 'p2026-12-26-sign-docs', date: '2026-12-26', summary: 'Send any PDF to be signed, and get it back with its certificate.',
+    items: [
+      'Everyone: open Documents to sign, add a PDF and up to 10 people. Type a name to find a customer, a print shop, a lead or a partner. The page finds the places to fill in and to sign.',
+      'Each person gets an email with a private link and signs on a phone or a computer. Send a reminder from its page, once a day at most. When all have signed, everyone gets the signed PDF with its certificate.',
+      'Write what your desk does next: it becomes a To do once the last person has signed.',
+      'A proof is still approved on its order.'
+    ] },
   { release: 'p2026-12-26b', date: '2026-12-26', summary: 'An agent can answer "does my code work?".',
     items: [
       'Sales and Support: your agent checks one code that a customer typed and says what it takes off, or what stops it. It never offers a code.',

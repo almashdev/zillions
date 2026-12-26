@@ -47,6 +47,13 @@ export async function sendGreetings(): Promise<unknown> {
   }, room);
 }
 
+/** One of the emails of a document to sign, written and queued in one step: the link opens the document, so it never waits in a job row
+ *  and the outbox forgets it once it is sent (app.sign_tell). False when the address bounced or complained. */
+export async function queueDocumentEmail(template: string, to: string, vars: Record<string, unknown>, dedupe: string, doc: { id?: string; number?: string; title?: string }): Promise<boolean> {
+  const s = await sender(), r = layout(TEMPLATES[template]!.build(vars, { origin: s.origin }), s);
+  return call<boolean>('sign_tell', template, to, r.subject, r.html, r.text, dedupe, doc);
+}
+
 /** Tick job: render waiting jobs in the Zillions theme and move them to the outbox. */
 export async function renderEmailJobs(): Promise<number> {
   const jobs = await call<Job[]>('email_jobs_take', 25);

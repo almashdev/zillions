@@ -18,6 +18,7 @@ const h = (text: string): Block => ({ kind: 'h', text });
 const paras = (message: unknown): Block[] => s(message).split(/\n+/).map((x) => x.trim()).filter(Boolean).map(p);
 const button = (text: string, href: string): Block => ({ kind: 'button', text, href });
 const note = (text: string): Block => ({ kind: 'note', text });
+const doc = (v: V, more: Array<[string, string]> = []): Block[] => [{ kind: 'table', rows: [['Document', s(v.document_title)], ['Number', s(v.document_number)], ...more] }];
 const steps = (...items: string[]): Block => ({ kind: 'steps', items });
 /** The open details of a data check, one line each. */
 const details = (v: V): Block[] => (Array.isArray(v.items) && v.items.length > 0 ? [{ kind: 'list', items: (v.items as unknown[]).map((i) => s(i)).filter(Boolean) }] : []);
@@ -520,6 +521,35 @@ export const TEMPLATES: Record<string, Template> = {
     build: (v, c) => ({ subject: `About your report on order ${s(v.order_number)}`, preheader: 'Our answer, and how to reach us.',
       blocks: [h('Our answer'), p(hi(v)), p(`We looked closely at report ${s(v.claim_number)}.`), p(s(v.resolution)),
         note('If you see it differently, reply to this email. A person reads every reply.'), button('See your order', `${c.origin}/account/orders/${s(v.order_number)}`)] })
+  },
+  document_to_sign: {
+    trigger: 'Staff send a document to be signed: each signer gets a private link', category: 'transactional',
+    build: (v) => ({ subject: `Please sign ${s(v.document_number)}: ${s(v.document_title)}`, preheader: `Read it, fill in your places and sign by ${s(v.sign_by)}.`,
+      blocks: [h('A document for you to sign'), p(`${hi(v)} please read this document, fill in your places and sign it. It works on a phone or a computer.`), ...doc(v, [['Sign by', s(v.sign_by)]]),
+        button('Read and sign', s(v.document_url)), note('This link is private to you. Please do not forward it. Questions? Reply to this email.')] })
+  },
+  document_reminder: {
+    trigger: 'Staff remind a person who has not signed yet, once a day at most', category: 'transactional',
+    build: (v) => ({ subject: `Reminder: please sign ${s(v.document_number)}`, preheader: `${s(v.document_title)} waits for you until ${s(v.sign_by)}.`,
+      blocks: [h('Your document is still waiting'), p(`${hi(v)} this document still needs your signature.`), ...doc(v, [['Sign by', s(v.sign_by)]]),
+        button('Read and sign', s(v.document_url)), note('This link is private to you. Not the right person? Reply to this email.')] })
+  },
+  document_signed: {
+    trigger: 'Everyone has signed and the signed PDF is ready', category: 'transactional',
+    build: (v) => ({ subject: `Signed: ${s(v.document_number)}, ${s(v.document_title)}`, preheader: 'The signed copy is ready to download.',
+      blocks: [h('Signed, thank you'), p(`${hi(v)} everyone has signed, and the signed copy is ready. Its last page is the certificate: who signed, when and how.`), ...doc(v),
+        button('Download the signed PDF', s(v.document_url)), note('The link works for 60 days. Save the PDF with your papers.')] })
+  },
+  document_withdrawn: {
+    trigger: 'Staff withdraw a document that somebody had signed: sent to the people who signed', category: 'transactional',
+    build: (v) => ({ subject: `Withdrawn: ${s(v.document_number)}, ${s(v.document_title)}`, preheader: 'You signed it, but it does not go ahead.',
+      blocks: [h('This document does not go ahead'), p(`${hi(v)} you signed this document, and we have withdrawn it before everyone signed. It does not bind you or us.`), ...doc(v, [['Why', s(v.withdrawn_why)]]),
+        note('You do not have to do anything. Questions? Reply to this email.')] })
+  },
+  staff_document_signed: {
+    trigger: 'Everyone has signed and the signed PDF is ready: sent to the staff member who made it', category: 'staff',
+    build: (v) => ({ subject: `Signed: ${s(v.document_number)}, ${s(v.document_title)}`, preheader: 'The signed PDF is on its page.',
+      blocks: [h('A document is signed'), p(`${hi(v)} everyone has signed. The PDF and its certificate are on its page.`), ...doc(v), button('Open the document', s(v.document_url))] })
   },
   staff_claim_new: {
     trigger: 'A customer reports a problem with an order', category: 'staff',
