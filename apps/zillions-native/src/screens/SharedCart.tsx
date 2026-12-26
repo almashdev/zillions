@@ -4,7 +4,7 @@ import { cad, cart, day, shop, useLoad } from '../shop-session';
 import { DesignPictures } from '../design/Garment';
 import { useGo } from '../nav';
 import { Line, Loaded, useSend } from '../shop-ui';
-import { Button, Card, Field, H1, H2, Note, P, Screen, Pair } from '../ui';
+import { Button, Card, Field, H1, H2, Note, P, Screen, Pair, Said } from '../ui';
 
 // The site's /cart/shared/[token]: a cart by its link at today's prices, the answer of the person who approves it, and a
 // button that puts it in this phone's cart.
@@ -40,7 +40,7 @@ export function SharedCart({ token }: { token: string }) {
                       <P quiet>We email your answer to {d.owner_name}. Approving does not place the order or charge anyone.</P>
                       <Field label="Your name" value={f.name} onChangeText={(v) => setF({ ...f, name: v })} autoComplete="name" />
                       <Field label="A note (needed when you ask for a change)" value={f.note} onChangeText={(v) => setF({ ...f, note: v })} multiline maxLength={1000} />
-                      {send.msg ? <Note kind={send.msg.kind}>{send.msg.text}</Note> : null}
+                      {send.msg ? <Said ok={send.msg.kind === 'ok'}>{send.msg.text}</Said> : null}
                       <Button kind="accent" title="Approve this cart" busy={send.busy} onPress={() => answer(true)} />
                       <Button kind="quiet" title="Ask for a change" disabled={send.busy} onPress={() => answer(false)} />
                     </Card>

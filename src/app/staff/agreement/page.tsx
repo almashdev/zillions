@@ -14,7 +14,7 @@ export default async function StaffAgreement() {
   const a = await call<View>("staff_agreement_view", staff.id);
   return (
     <>
-      <PageHead title="Staff agreement" purpose="Read it, type your full name and agree. The academy and your work chats open once it is signed." />
+      <PageHead title="Staff agreement" purpose="Read it and sign with your full name. The academy and your work chats then open." />
       <article className="bg-white border border-brand-grey-dark p-4 sm:p-6 mb-6 font-body max-w-3xl min-w-0" data-testid="staff-agreement">
         {a.body.split(/\n\n+/).map((para, i) => i === 0 ? <h2 key={i} className="font-subheading font-semibold uppercase tracking-wide mb-4">{para}</h2> : <p key={i} className="mb-4">{para}</p>)}
         <p className="text-sm text-brand-black/70">Version {a.version}{a.contractor ? ", contractor" : ""}.</p>

@@ -2,6 +2,7 @@ import { Act } from "@/features/staff/Act";
 import { PageHead } from "@/features/staff/kit";
 import { needStaff, read } from "@/features/staff/need";
 import type { Replies, Reply } from "@/features/staff/leads";
+import { Listed } from "@almash/kit/list/listed";
 
 export const metadata = { title: "Saved replies" };
 const input = "h-11 px-3 border border-brand-grey-dark font-body text-sm bg-white w-full";
@@ -24,13 +25,13 @@ export default async function SavedReplies() {
   if (!v) return <PageHead title="Saved replies" purpose="This page is not available for your role." />;
   return (
     <>
-      <PageHead title="Saved replies" purpose="Choose one above the message box on a lead or an order. {name} becomes the first name and {number} the order number." />
+      <PageHead title="Saved replies" purpose="Shown above the message box. {name} is the first name, {number} the order number." />
       <details className="bg-white border border-brand-grey-dark px-4 py-1 mb-6"><summary className="font-subheading font-semibold">Add a reply</summary><div className="pb-4"><Form key={v.replies.length} /></div></details>
-      {v.replies.length === 0 ? <p className="adm-empty">No saved reply yet.</p> : <ul className="bg-white border border-brand-grey-dark divide-y divide-brand-grey-dark" data-testid="replies">{v.replies.map((r) => (
+      {v.replies.length === 0 ? <p className="adm-empty">No saved reply yet.</p> : <Listed id="replies" filters={["Offered on"]} by={v.replies.map((r) => ({ Name: r.title, "Offered on": ABOUT[r.about] ?? r.about }))}><ul className="bg-white border border-brand-grey-dark divide-y divide-brand-grey-dark" data-testid="replies">{v.replies.map((r) => (
         <li key={r.id} className="p-4 min-w-0 font-body text-sm">
           <p><strong className="text-base">{r.title}</strong> <span className="text-brand-black/70">{ABOUT[r.about]}</span></p><p className="break-words">{r.body}</p>
           <details><summary>Change</summary><div className="pb-3 flex flex-col gap-3"><Form r={r} /><Act action="reply_do" label="Remove" tone="plain" fields={{ do: "remove", id: r.id }} done="Removed." /></div></details>
-        </li>))}</ul>}
+        </li>))}</ul></Listed>}
     </>
   );
 }

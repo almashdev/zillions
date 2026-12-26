@@ -18,7 +18,7 @@ export default async function NewQuote({ searchParams }: { searchParams: Promise
   if (!id) return (
     <>
       <p className="font-body text-sm mb-3"><Link href="/staff/quotes" className="underline">All quotes</Link></p>
-      <PageHead title="New quote" kicker="For someone who has not asked through the site" purpose="Save a draft first. Nothing reaches the customer until you press Send. A lead is made for this person so the quote has a history." />
+      <PageHead title="New quote" kicker="For someone who has not asked through the site" purpose="Save a draft first. The customer sees it only when you press Send." />
       <QuoteForm askWho who={who ? { name: who.name ?? "", email: who.email, phone: who.phone ?? "" } : undefined} defaults={{ valid_days: days }} />
     </>
   );

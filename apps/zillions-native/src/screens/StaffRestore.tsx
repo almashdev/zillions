@@ -1,5 +1,5 @@
 import { useState } from 'react';
-import { Button, Field, H1, Note, P, Screen, Skeleton } from '../ui';
+import { Button, Field, H1, Note, P, Screen, Skeleton, Said } from '../ui';
 import { staffApi, startStaffSignIn, useStaffState } from '../staff-session';
 
 /** /staff-restore (src/app/staff-restore/page.tsx): a paused staff member says why they were away and asks for access back.
@@ -20,7 +20,7 @@ export function StaffRestoreForm() {
       <P>Say in a few words why you were away. An Admin restores your access and you get an email.</P>
       <Field label="Why you were away" value={note} onChangeText={setNote} multiline maxLength={500} />
       {short && !done ? <Note kind="warn">Still needed: Why you were away.</Note> : null}
-      {done ? <Note kind="ok">{done}</Note> : null}
+      {done ? <Said ok>{done}</Said> : null}
       {err ? <Note kind="bad">{err}</Note> : null}
       <Button title="Ask for access back" busy={busy} disabled={short || busy || !!done} onPress={send} />
     </>

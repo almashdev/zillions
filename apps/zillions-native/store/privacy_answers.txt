@@ -8,14 +8,15 @@ DATA COLLECTED, linked to the person, used only to run the app (App Store: App F
 - Purchases: the person's own orders, quotes and rewards.
 - Identifiers: an account number, and the phone alert token when the person turns alerts on.
 - Financial info: none is stored. A card is typed in the payment provider's own form; Zillions receives only a confirmation, the card brand and the last four digits. In Play, choose "Payment info: collected, processed by a payment provider, not stored".
+- Audio (App Store: Audio Data; Play: Voice or sound recordings): only when a signed-in person presses Speak instead of typing or Fill by voice. The clip goes through our server to Cloudflare's speech service, becomes words and is not kept. In App Store Connect: not linked to the person. In Play: processed ephemerally.
 - Other (print shops only): business bank details typed by the shop's owner, to pay the shop.
 - Other (people who apply for a job only): the answers and the resume they send.
 
-NOT COLLECTED: precise or coarse location, contacts, calendar, health, browsing history, search history kept with a name, audio, crash logs sent to a third party.
+NOT COLLECTED: precise or coarse location, contacts, calendar, health, browsing history, search history kept with a name, crash logs sent to a third party.
 
 SHARED: with service providers that run the service only (payment, email, delivery, hosting). Not sold.
 
-SECURITY: sent over HTTPS. The sign-in token is kept in the phone's Keychain or Keystore. The person can ask for deletion in the app (Account, Settings, Delete my account) and at https://zillions.ink/contact.
+SECURITY: sent over HTTPS. The sign-in token is kept in the phone's Keychain or Keystore. Pages kept for reading without a signal are sealed with a key from there and go after seven days or on sign-out. The person can ask for deletion in the app (Account, Settings, Delete my account) and at https://zillions.ink/contact.
 
 AGE: 4+ (App Store), Everyone (Play). Made for adults who buy for themselves or a team; not directed at children. No user content is shown to other people.
 CATEGORY: Shopping, second choice Business. PRICE: free. COUNTRIES: Canada.
