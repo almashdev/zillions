@@ -11,9 +11,11 @@ export async function settleTestPayment(token: string, failed: boolean): Promise
   if (!env.paymentsFake) return null;
   const o = await call<Order | null>('order_by_token', token);
   if (!o) return null;
+  // the rest of an order that was paid before is a payment of its own
+  const ref = o.status === 'new' ? o.id : `${o.id}_${o.paid_cents}`;
   const raw = JSON.stringify(failed
-    ? { id: `evt_fake_fail_${Date.now()}`, type: 'payment_intent.payment_failed', data: { object: { id: `pi_fake_${o.id}`, metadata: { order_id: o.id }, last_payment_error: { message: 'The test card was declined.' } } } }
-    : { id: `evt_fake_${o.id}`, type: 'checkout.session.completed', data: { object: { id: `cs_fake_${o.id}`, client_reference_id: o.id, payment_status: 'paid', payment_intent: `pi_fake_${o.id}`, amount_total: o.total_cents } } });
+    ? { id: `evt_fake_fail_${Date.now()}`, type: 'payment_intent.payment_failed', data: { object: { id: `pi_fake_${ref}`, metadata: { order_id: o.id }, last_payment_error: { message: 'The test card was declined.' } } } }
+    : { id: `evt_fake_${ref}`, type: 'checkout.session.completed', data: { object: { id: `cs_fake_${ref}`, client_reference_id: o.id, payment_status: 'paid', payment_intent: `pi_fake_${ref}`, amount_total: o.owed_cents } } });
   const secret = env.stripeWebhookSecret ?? 'whsec_local_test';
   const v = readWebhook({ secretKey: '', webhookSecret: secret }, raw, signTestWebhook(secret, raw));
   if (v.ok) await applyStripeEvent(v.event);

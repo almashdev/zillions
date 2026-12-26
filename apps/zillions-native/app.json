@@ -166,6 +166,7 @@
       "googleServicesFile": "./google-services.json"
     },
     "plugins": [
+      "@almash/kit/native-app/bar-plugin",
       [
         "@almash/kit/native-app/glance-plugin",
         {

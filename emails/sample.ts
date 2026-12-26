@@ -34,6 +34,8 @@ const ONLY: Record<string, Record<string, unknown>> = {
   shop_info_requested: { note: 'Which print methods do you run, and how many pieces a day can you take?' },
   shop_store_domain_live: { price: '$15.00' }, shop_domain_on: { amount: '$15.00' }, shop_domain_renewed: { amount: '$15.00' }, shop_domain_included: { date: '' },
   holiday_greeting: { holiday: 'Thanksgiving', greeting: 'Happy Thanksgiving', message: 'we are thankful for you. We wish you a full table and a good long weekend.', solemn: false, points: 100, offer: { code: 'THANKSGIVINGGIFT27', bps: 500, max_cents: 5000, ends_on: '2027-10-25' } },
+  customer_order_price_changed: { what: 'Back print added on 24 pieces, $60.00 more before tax', note: 'You asked for the back print on Tuesday.', old_total: '$412.45', paid: '$412.45', left: '$67.80' },
+  customer_quote_changed: { old_total: '$420.00', note: 'We took the setup fee off the second line.' },
   customer_quote_ready: { note: 'The price includes your logo on the front and back.' },
   account_terms_updated: { summary: 'You can now cancel an order from your order page until it goes into production.' },
   shop_data_check: { items: ['Add your payout account.', 'Add a photo of your press.'] },

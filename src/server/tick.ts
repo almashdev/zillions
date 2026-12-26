@@ -1,5 +1,6 @@
 import 'server-only';
 import { dropUnusedClaimPhotos } from './claims';
+import { dropUnusedFiles } from './storage';
 import { runNotes } from './notes';
 import { type Job } from '@almash/kit/platform';
 import { tickWithHeal } from '@almash/kit/heal';
@@ -89,7 +90,7 @@ async function sanmarOrders(): Promise<string> {
 // failing never stops the next, and a failure is recorded and emailed to staff once a day (app.job_ran).
 export const JOBS: Job[] = [
   { name: 'email_render', every: 1, run: () => renderEmailJobs() },
-  { name: 'greetings', every: 1, run: () => sendGreetings() },   // the day of a holiday (0154)
+  { name: 'greetings', every: 1, run: () => sendGreetings() },   // the day of a holiday (0159)
   { name: 'outbox', every: 1, run: () => sendOutbox() },
   { name: 'glance', every: 1, run: () => runGlance() },   // the Lock Screen card of a closed app
   { name: 'leads_unassigned', every: 1, run: () => call('leads_unassigned_alert') },
@@ -126,6 +127,7 @@ export const JOBS: Job[] = [
   { name: 'push', every: 1, run: () => runPush() },
   { name: 'notices_purge', dailyAt: '03:40', run: () => call('customer_notices_purge') },
   { name: 'claim_photos', dailyAt: '03:50', run: () => dropUnusedClaimPhotos() },
+  { name: 'unused_files', dailyAt: '03:55', run: () => dropUnusedFiles() },
   { name: 'site_watch', every: 5, run: () => call('site_watch') },
   { name: 'ops_watch', every: 5, run: () => call('ops_watch', env.isProduction) },
   { name: 'indexnow', every: 10, run: announce },

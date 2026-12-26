@@ -1,5 +1,6 @@
 import 'server-only';
 import { uploadKey } from '@almash/kit/uploads/server';
+import { myOrders } from './my-orders';
 import { call, dbMessage } from './db';
 import { allowed } from './session';
 import { files, MAX_PHOTO_BYTES, roomForFiles, savePhoto } from './storage';
@@ -24,7 +25,7 @@ export async function claimPhoto(me: string, req: Request, order?: string): Prom
   let form: FormData;
   try { form = await req.formData(); } catch { return { ok: false, message: 'The photo could not be read.', status: 400 }; }
   const file = form.get('file'), number = order ?? String(form.get('order') ?? '');
-  const mine = ORDER.test(number) ? (await call<Array<{ status: string }>>('customer_orders', me, number))[0] : undefined;
+  const mine = ORDER.test(number) ? (await myOrders<{ status: string }>(me, number))[0] : undefined;
   if (!mine || !['shipped', 'delivered'].includes(mine.status)) return { ok: false, message: 'A problem can be reported on your own order once it has shipped.', status: 403 };
   if (!(file instanceof File) || file.size === 0) return { ok: false, message: 'Choose the photo first.', status: 400 };
   const r = await once(me, PLACE, key, async () => {

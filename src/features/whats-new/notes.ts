@@ -2,11 +2,24 @@ import type { ReleaseNote } from '@almash/kit/whatsnew';
 
 // What staff see once after a release (newest by date). Add a note when a release changes what staff do; the release name is unique.
 export const STAFF_NOTES: ReleaseNote[] = [
-  { release: 'p2026-12-25p', date: '2026-12-25', summary: 'Customers get a greeting on every holiday, with a small code and points.',
+  { release: 'p2026-12-25-greetings', date: '2026-12-25', summary: 'Customers get a greeting on every holiday, with a small code and points.',
     items: [
       'On each holiday, customers who agreed to news and offers get one email: the greeting, 5% off up to $50 for 14 days, and 100 points.',
       'The code works once for each person and never adds up with another discount. The points do not count toward a tier.',
       'Admins: see and change it all under Promos, Holiday greetings.'
+    ] },
+  { release: 'p2026-12-26a', date: '2026-12-26', summary: 'Admins see what an agent changed, and can undo it.',
+    items: [
+      'Agents has a new list, What the agents changed. Each line links to the record and says what it was before.',
+      'Undo puts it back once: a lead marked lost or spam, a review put on the site, a closed To do. A message that was sent stays sent.'
+    ] },
+  { release: 'p2026-12-25p', date: '2026-12-25', summary: 'Change the price of a sent quote or a paid order.',
+    items: [
+      'Sales and Support: change a quote after you sent it. The customer keeps the link and gets the new price by email.',
+      'An order has a new part, Price. Add a charge or take money off, also after it was paid. The customer gets a Pay button for the rest.',
+      'Finance: when a paid order gets cheaper, one To do says how much goes back. Nothing is refunded by itself.',
+      'Turn off Tell the customer by email for a quiet change. You can still send it later.',
+      'Customers can ask for a closed quote again in one tap. You get a To do.'
     ] },
   { release: 'p2026-12-25o', date: '2026-12-25', summary: 'Customers see what is still to pay, and a phone alert that cannot go out tells an Admin.',
     items: [

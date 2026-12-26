@@ -2,6 +2,7 @@ import { useCallback, useEffect, useRef, useState } from 'react';
 import { AppState, View } from 'react-native';
 import { useFrame } from '../frame';
 import { stay } from '../stay';
+import { useBarAct } from '@almash/kit/native-app/bar';
 import { PullActionsList } from '@almash/kit/native-app/PullActions';
 import { besides, startCase, type Desk } from '../desk';
 import { Button, Chips, Cols, Empty, Enter, Field, H1, Kicker, Note, P, Screen, Skeleton, useLatest, useTheme } from '../ui';
@@ -56,6 +57,7 @@ export function DeskView({ path }: { path: string }) {
     }, 4000);
     return () => { stop = true; clearInterval(t); };
   }, [me, shown, desk?.live, load]);
+  useBarAct('page', desk ? { label: 'Refresh', onPress: () => { void again(); } } : null);
   if (!ready) return <Screen><Skeleton rows={4} /></Screen>;
   if (!me) return <StaffSignIn />;
   if (!desk) {

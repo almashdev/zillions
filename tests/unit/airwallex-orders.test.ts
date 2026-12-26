@@ -6,21 +6,22 @@ type AwxIntent = Awaited<ReturnType<AirwallexApi["intent"]>>;
 // The card side of an order against a faked Airwallex: a lost webhook never loses a paid order, and a card form of an
 // order that was paid another way, cancelled or repriced never takes money (or, when it did, tells the database).
 const db = vi.hoisted(() => ({ order: { id: "11111111-1111-4111-8111-111111111111", number: "Z-1", token: "a".repeat(48), status: "new", due: 5000, intent: null as string | null },
-  forms: new Map<string, { closed: boolean }>(), applied: [] as Array<Record<string, unknown>>, planRefunds: [] as unknown[], told: [] as Array<Record<string, unknown>> }));
+  forms: new Map<string, { closed: boolean }>(), applied: [] as Array<Record<string, unknown>>, paid: new Set<string>(), planRefunds: [] as unknown[], told: [] as Array<Record<string, unknown>> }));
 vi.mock("@/server/db", () => ({ callNamed: async (fn: string, a: { p: { intent_id: string } }) => { if (fn !== "refund_event") throw new Error(`not faked: ${fn}`); db.planRefunds.push(a.p); return a.p.intent_id === "int_plan" ? "row" : null; },
   call: async (fn: string, ...a: unknown[]) => {
-  const o = db.order;
-  if (fn === "order_card") return { status: o.status, due_cents: o.due, intent_id: o.intent };
-  if (fn === "order_by_token") return { id: o.id, number: o.number, status: o.status };
+  const o = db.order, owed = () => (["cancelled", "refunded"].includes(o.status) ? 0 : o.due);
+  if (fn === "order_card") return { status: o.status, due_cents: owed(), intent_id: o.intent };
+  if (fn === "order_by_token") return { id: o.id, number: o.number, status: o.status, owed_cents: owed() };
   if (fn === "order_set_session") { o.intent = String(a[1]); if (!db.forms.has(o.intent)) db.forms.set(o.intent, { closed: false }); return null; }
-  if (fn === "card_forms_due") return [...db.forms].filter(([, f]) => !f.closed).map(([intent_id]) => ({ intent_id, status: o.status, due_cents: o.due, keep: o.status === "new" && intent_id === o.intent }));
+  if (fn === "card_forms_due") return [...db.forms].filter(([, f]) => !f.closed).map(([intent_id]) => ({ intent_id, status: o.status, due_cents: o.due, keep: owed() > 0 && intent_id === o.intent }));
   if (fn === "card_form_closed") { const f = db.forms.get(String(a[0])); if (f) f.closed = true; return null; }
   if (fn === "stripe_event_apply") {
     const p = a[0] as Record<string, unknown>; db.applied.push(p);
     if (p.type !== "payment_intent.succeeded") return { ok: true, applied: true };
-    if (o.status !== "new") return { ok: true, applied: false, reason: "extra_payment" };
+    if (db.paid.has(String(p.payment_intent))) return { ok: true, applied: false, reason: "already_paid" };
+    if (owed() <= 0) return { ok: true, applied: false, reason: "extra_payment" };
     if (p.amount_cents !== o.due) return { ok: true, applied: false, reason: "amount_mismatch" };
-    o.status = "paid"; o.due = 0; return { ok: true, applied: true, status: "paid" };
+    db.paid.add(String(p.payment_intent)); o.status = "paid"; o.due = 0; return { ok: true, applied: true, status: "paid" };
   }
   if (fn === "card_payment_refused") { db.told.push(a[0] as Record<string, unknown>); return { alerted: false }; }
   throw new Error(`not faked: ${fn}`);
@@ -45,7 +46,7 @@ const o = db.order, order = { id: o.id, number: o.number };
 const load = () => import("../../src/server/airwallex");
 
 beforeEach(() => {
-  Object.assign(o, { status: "new", due: 5000, intent: null }); db.forms.clear(); db.applied.length = 0; db.told.length = 0;
+  Object.assign(o, { status: "new", due: 5000, intent: null }); db.forms.clear(); db.applied.length = 0; db.paid.clear(); db.told.length = 0;
   api.intents.clear(); api.keys.clear(); api.refunds = []; api.down = false; api.payOnCancel = false;
   (globalThis as unknown as { __zilAwx: unknown }).__zilAwx = { provider: "airwallex", adapter: a, webhookSecret: "s" };
 });
@@ -79,7 +80,7 @@ describe("the card payment of an order", () => {
     await orderCardTrouble(o.token, "empty"); await orderCardTrouble(o.token, "not_loaded");
     expect(db.told).toMatchObject([{ key: "Z-1", url: "/staff/orders" }, { key: "Z-1" }]);
     await orderCardTrouble(o.token, "constructor"); await orderCardTrouble("nonsense", "empty");
-    o.status = "paid"; await orderCardTrouble(o.token, "empty");
+    o.status = "paid"; o.due = 0; await orderCardTrouble(o.token, "empty");
     expect(db.told).toHaveLength(2);
   });
   test("a card payment of an old amount never leaves the order without a way to pay", async () => {
@@ -138,6 +139,29 @@ describe("the card payment of an order", () => {
     const third = (await orderIntent(a, order))!;
     expect(third.id).not.toBe(first.id);
     expect(third.clientSecret).toBeTruthy();
+  });
+  test("the rest of a paid order has a payment of its own, also when the same amount was paid before (REQ-112)", async () => {
+    const { orderIntent, settleOrderCard } = await load();
+    const seen = new Set<string>();
+    for (const due of [5000, 5000, 1200, 5000]) {
+      o.due = due;   // the first payment, then a price that went up three times
+      const i = (await orderIntent(a, order))!;
+      expect(i).toMatchObject({ amountCents: due, status: "requires_payment_method" });
+      expect((await orderIntent(a, order))!.id).toBe(i.id);
+      expect(seen.has(i.id)).toBe(false);
+      seen.add(i.id); pay(i.id);
+      expect(await settleOrderCard(o.token)).toEqual({ ok: true });
+      expect(await orderIntent(a, order)).toBeNull();
+    }
+    expect(db.paid.size).toBe(4);
+  });
+  test("a balance that changed closes the form of the old amount", async () => {
+    const { orderIntent, afterStaffAction } = await load();
+    o.status = "shipped"; o.due = 2000;
+    const old = (await orderIntent(a, order))!;
+    o.due = 2500; await afterStaffAction("order_charge", { id: o.id });
+    expect(api.intents.get(old.id)!.status).toBe("CANCELLED");
+    expect((await orderIntent(a, order))!.amountCents).toBe(2500);
   });
   test("Airwallex does not answer: the form stays open for the next turn, and the job says so", async () => {
     const { orderIntent, checkCardForms } = await load();

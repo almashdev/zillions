@@ -11,6 +11,7 @@ import { call } from "@/server/db";
 import { siteData } from "@/server/settings";
 import { METHOD_SLUG } from "@/lib/site-seo";
 import { dynamicMeta } from "@/lib/pages";
+import { stays } from "@/server/earned";
 import { addBusinessDays } from "@/lib/pricing/line";
 import { costSlug, fromPrice, gate, METHOD_LABEL, METHOD_NOTES, money, productBySlug, shippingFacts, speedDays, type PlaceFacts } from "@/lib/seo-pages";
 
@@ -27,7 +28,7 @@ export async function generateMetadata({ params }: Props): Promise<Metadata> {
   if (!p || !place) return { title: "Page not found", robots: { index: false, follow: false } };
   await siteData();
   const f = fromPrice(p, 50);
-  return dynamicMeta({ path: `/custom/${p.slug}/${place.slug}`, index: indexable(place), title: `Custom ${p.plural} in ${place.name}`.slice(0, 49),
+  return dynamicMeta({ path: `/custom/${p.slug}/${place.slug}`, index: await stays(`/custom/${p.slug}/${place.slug}`, indexable(place)), title: `Custom ${p.plural} in ${place.name}`.slice(0, 49),
     description: `Custom ${p.plural} shipped to ${place.name}, ${place.province_name}. From ${money(f.perPiece)} a piece at 50 pieces with ${METHOD_LABEL[f.method]}, setup included. See prices, timing and tax.`.slice(0, 160) });
 }
 

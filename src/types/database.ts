@@ -79,6 +79,10 @@ export type Order = {
   total_cents: number;
   paid_cents: number;
   refunded_cents: number;
+  /** what the customer can pay now, what waits to go back because the price went down, and the changes of price (before tax) */
+  owed_cents: number;
+  credit_cents: number;
+  charges: Array<{ id: string; what: string; amount_cents: number; at: string }>;
   currency: "CAD";
   promo_code: string | null;
   expected_from: string | null;

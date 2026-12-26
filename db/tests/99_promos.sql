@@ -35,7 +35,7 @@ begin
   perform test.throws('it cannot end twice', format('select app.door(%L, ''aal2'', ''admin_do'', ''promo_save'', %L)', adm, jsonb_build_object('what', 'end', 'id', pid)), 'over already');
 end $$;
 
--- Holiday greetings (0154, REQ-048): the code is a capped promo by email, once a person; points once and outside the tier; the right people only.
+-- Holiday greetings (0159, REQ-048): the code is a capped promo by email, once a person; points once and outside the tier; the right people only.
 create function pg_temp.at(p text) returns timestamptz language sql as $$ select p::timestamp at time zone 'America/Toronto' $$;
 do $$
 declare v_today date := app.promo_today(); adm uuid := test.mk_staff('Ada Greet', 'admin'); prod uuid := (select id from zil.products where sanmar_style = 'PC61'); p jsonb; o jsonb; o2 jsonb; w jsonb; c uuid; c2 uuid; x text; v_tier integer; v_set jsonb := app.setting('email');

@@ -59,6 +59,18 @@ We accept each e-Transfer by hand. When a customer says it was sent, you get a T
 
 To give an e-Transfer back, send it from the bank first, then type the amount and the reference and press **Record a refund sent**. A card refund is made in the card account and shows here by itself.
 
+### Change the price after the order is made (Sales, Support and Admin)
+
+1. Open the order. Under **Price** choose **Add a charge** or **Take money off**, type the amount before tax and say what it is for. The customer reads those words.
+2. Leave **Tell the customer by email** on, or turn it off for a quiet change. Off sends no email at all, and the order says so. **Email the new price now** sends it later.
+3. Press **Change the price**. The other lines keep their price, and the tax follows.
+
+- It costs more: the rest is on the customer's order page and under **Still to pay** in their account, with a Pay button. The order goes on, and Finance records an e-Transfer for the rest as before.
+- It costs less than what was paid: the money that comes back waits as one To do for Finance. The amount follows later changes. Nothing is refunded by itself.
+- A mistake? Press **Take it back** beside the change.
+
+An order of a print shop's own store has no price change here: the shop's share follows its lines. Change its quote while it is not paid, or make a new quote.
+
 ### Help with an unpaid order
 
 An unpaid order tells its buyer how to pay by e-Transfer: on the order page, in the app and by email, with one reminder after two days. The buyer can say that the money was sent, and Finance and Admins get an alert and a To do. The buyer can also cancel while nothing is paid. When someone asks how to pay, send them to their order page: the address, the amount, the order number and the security answer are on it.
@@ -71,13 +83,13 @@ A code works on one order. When it is used or given back, it comes off every oth
 
 ### Team sizes and shared carts
 
-A customer collects sizes with one link: **Collect team sizes** in the cart, or the size list on a quote. The names are for the organizer only. When the sizes are used on a quote, the quote shows them, and its order too while nothing is made yet. The number of pieces must match the quote: for more or fewer, send a new quote.
+A customer collects sizes with one link: **Collect team sizes** in the cart, or the size list on a quote. The names are for the organizer only. When the sizes are used on a quote, the quote shows them, and its order too while nothing is made yet. The number of pieces must match the quote: for more or fewer, change the pieces on the quote.
 
 A customer can also send the whole cart to the person who approves it. That person approves or asks for a change, and the customer gets an email. The link shows today's prices.
 
 ### Money to give back (Finance)
 
-You get a To do when an order is cancelled after payment, when a card payment arrives for an order that is already paid, cancelled or of another amount, and when the bank sends a refund back. It closes when the refund is recorded.
+You get a To do when an order is cancelled after payment, when its price went down after payment, when a card payment arrives for an order that is already paid, cancelled or of another amount, and when the bank sends a refund back. It closes when the refund is recorded.
 
 ### Add a note
 
@@ -104,8 +116,11 @@ The customer gets an email with a link. Nothing is sent before you press Send. A
 
 ### Change or cancel
 
-- A draft can be changed. A sent quote cannot: press **Withdraw the quote**, then make a new one.
-- **Send the email again** sends the same link again.
+- Open the quote, change the lines and press **Save the change**. The customer keeps the same link. It shows the new price at once, and nobody can approve or pay the old one.
+- Leave **Tell the customer by email** on, or turn it off for a quiet change. **Send the email again** sends the quote later.
+- The customer approved it and has not paid? Change it the same way: its order takes the new price. Another item or print method means the proof no longer counts: send a new one. Money came in? Change the price on the order.
+- **Withdraw the quote** closes it. A closed quote can go out again: press **Send it again**, or change it first.
+- The customer can ask for a closed quote again in one tap. You get an alert and a To do.
 
 ### A bundle
 
@@ -237,7 +252,7 @@ Printing must start 7 days before the delivery date to keep it. From 3 days befo
 | --- | --- |
 | You cannot sign in | Sign in to the Almash hub first; ask an Admin if your account is locked |
 | A step on an order is refused | Read the message beside the button; orders move one step at a time |
-| You cannot send a quote | A lead has one open quote at a time; withdraw the old one first |
+| You cannot send a quote | A lead has one open quote at a time; change that one, or withdraw it first |
 | The text box says there is no mobile number | Email the customer or call them |
 | A text shows Held | It is night for the customer or the line is holding it; it goes in the morning |
 | A text shows Failed | The number cannot get texts; use email |

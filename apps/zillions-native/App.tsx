@@ -16,6 +16,7 @@ import { BarlowCondensed_600SemiBold } from '@expo-google-fonts/barlow-condensed
 import { Barlow_400Regular } from '@expo-google-fonts/barlow/400Regular';
 import { Barlow_600SemiBold } from '@expo-google-fonts/barlow/600SemiBold';
 import { UploadTray } from '@almash/kit/native-app/upload-parts';
+import { BarFrame, BarProvider } from '@almash/kit/native-app/bar';
 import { ScreenGuard } from '@almash/kit/native-app/problem';
 import { linkToken } from './src/api';
 import { ThemeProvider, useTheme } from './src/ui';
@@ -24,6 +25,9 @@ import { glance } from './src/glance';
 import { QUICK } from './src/quick';
 import { api, getToken, lockAgain, onSignInLink, platform, setToken, SITE, unlock } from './src/session';
 import { followAlerts, showAlerts, watchAlertAddress } from './src/push';
+import { useBar } from './src/bar';
+import { PageTop } from './src/page-top';
+import { clockSide } from './src/frame-size';
 import { NavContext, ShownContext, useSignedIn } from './src/nav';
 import { planNav, sitePath } from './src/nav-plan';
 import { Routed } from './src/Routed';
@@ -36,7 +40,7 @@ import { loadStaff, useStaff } from './src/staff-session';
 import { staffMe, staffRoles } from './src/staff-state';
 import { signedIn as newSignIn, uploads, usePhone } from './src/uploads';
 import { useTour } from './src/tour';
-import { ClockStrip, Cover, OfflineBar, Shell, TAB_BAR, TopBar } from './src/shell';
+import { ClockStrip, Cover, OfflineBar, Shell, TAB_BAR } from './src/shell';
 import { SignInProblem } from './src/screens/SignIn';
 
 type Stack = { Main: undefined; Route: { address: string } };
@@ -46,26 +50,27 @@ const STORE = Platform.OS === 'ios' ? 'https://apps.apple.com/search?term=Zillio
 const AWAY_MS = 60_000;   // away this long, the app asks for the face or finger again
 const ROLES = 'zillions-roles';   // the last roles /me answered, so the portals are there without a signal
 
+const canGoBack = () => ref.isReady() && ref.canGoBack();
+const start = () => { if (ref.isReady()) ref.dispatch(StackActions.popToTop()); };
+const deep = () => ref.isReady() && (ref.getRootState()?.routes.length ?? 0) > 2;   // more than one page is open over the tabs
 const taps = { initial: () => getInitialNotification(getMessaging()), opened: (l: (m: { data?: Record<string, unknown> }) => void) => onNotificationOpenedApp(getMessaging(), l) };
 
 function Main({ at, setAt, roles }: { at: { portal: string; tab: string }; setAt: (x: { portal: string; tab: string }) => void; roles: string[] }) {
   const pieces = useCartItems().reduce((a, i) => a + i.quantity, 0);
   return <Shell portals={PORTALS.filter((p) => p.role === 'public' || roles.includes(p.role))} at={at} setAt={setAt} pieces={pieces} shown={useIsFocused()} />;
 }
-function RoutePage({ address, back }: { address: string; back: () => void }) {
-  const { c } = useTheme(); const i = useSafeAreaInsets(); const focused = useIsFocused();
-  const pieces = useCartItems().reduce((a, x) => a + x.quantity, 0);
+function RoutePage({ address }: { address: string }) {
+  const i = useSafeAreaInsets(); const focused = useIsFocused();
   return (
-    <View style={{ flex: 1, backgroundColor: c.bg }}>
-      <TopBar onBack={back} pieces={address.startsWith('/cart') ? 0 : pieces} />
+    <BarFrame at={{ path: address }}><PageTop>
       <OfflineBar />
       <View style={{ flex: 1, paddingLeft: i.left, paddingRight: i.right, paddingBottom: Platform.OS === 'ios' ? 0 : i.bottom }}><ShownContext.Provider value={focused}><ScreenGuard><Routed address={address} /></ScreenGuard></ShownContext.Provider></View>
-    </View>
+    </PageTop></BarFrame>
   );
 }
 
 function Root() {
-  const { c, dark } = useTheme();
+  const { c, dark } = useTheme(); const inset = useSafeAreaInsets(), side = clockSide(inset.left, inset.right);   // an iPhone Duo's clock stands on our black strip
   const [fonts, fontError] = useFonts({ [font.display]: BebasNeue_400Regular, [font.sub]: BarlowCondensed_600SemiBold, [font.body]: Barlow_400Regular, [font.bodyBold]: Barlow_600SemiBold });
   const phone = usePhone();
   const [state, setState] = useState<'loading' | 'update' | 'ready'>('loading');
@@ -99,7 +104,9 @@ function Root() {
     const role = a ? PORTALS.find((p) => p.id === TABS[a]?.portal)?.role : undefined;
     if (a && role && has.split(',').includes(role)) go(a);
   }, [has, go]);
-  const back = useCallback(() => { if (ref.isReady() && ref.canGoBack()) ref.goBack(); }, []);
+  const back = useCallback(() => { if (canGoBack()) ref.goBack(); }, []);
+  const pieces = useCartItems().reduce((a, x) => a + x.quantity, 0);
+  const bar = useBar(has, pieces, { go, back, start, canGoBack, deep });
 
   const check = useCallback(async () => {
     void api.meta().then((m) => { if (!m.ok && m.code === 'update_app') setState('update'); });
@@ -160,12 +167,12 @@ function Root() {
   return (
     <NavContext.Provider value={{ go, back }}>
       <SignInProblem.Provider value={problem}>
-        <NavigationContainer ref={ref} onReady={() => { const a = waiting.current; waiting.current = null; if (a) go(a); }} theme={{ ...base, colors: { ...base.colors, primary: c.accent, background: c.bg, card: c.card, text: c.text, border: c.line } }}>
+        <BarProvider bar={bar}><NavigationContainer ref={ref} onReady={() => { const a = waiting.current; waiting.current = null; if (a) go(a); }} theme={{ ...base, colors: { ...base.colors, primary: c.accent, background: c.bg, card: c.card, text: c.text, border: c.line } }}>
           <S.Navigator screenOptions={{ headerShown: false, statusBarStyle: 'light' }} screenLayout={({ children }) => <ScreenGuard>{children}</ScreenGuard>}>
             <S.Screen name="Main">{() => <Main at={at} setAt={setAt} roles={roles} />}</S.Screen>
-            <S.Screen name="Route">{({ route }) => <RoutePage address={route.params.address} back={back} />}</S.Screen>
+            <S.Screen name="Route" options={{ statusBarStyle: dark || side || locked ? 'light' : 'dark' }}>{({ route }) => <RoutePage address={route.params.address} />}</S.Screen>
           </S.Navigator>
-        </NavigationContainer>
+        </NavigationContainer></BarProvider>
         <ClockStrip />
         <UploadTray box={uploads} user={phone} open={go} bottom={TAB_BAR} />
         {locked ? <Cover title="Zillions is locked" action="Unlock" onAction={tryUnlock} /> : null}

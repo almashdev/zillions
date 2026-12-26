@@ -17,6 +17,8 @@ const STEPS = ["paid", "in_production", "shipped", "delivered"] as const;
 export function OrderSummary({ order, steps = true }: { order: Order; steps?: boolean }) {
   const at = steps ? STEPS.indexOf(order.status as (typeof STEPS)[number]) : -1;
   const track = trackingLink(order.tracking);
+  // what was added to the price is a line of its own; money taken off is named beside the discount of the order
+  const more = order.charges.filter((c) => c.amount_cents > 0), less = order.charges.filter((c) => c.amount_cents < 0), discount = order.discount_cents + less.reduce((n, c) => n + c.amount_cents, 0);
   return (
     <div className="flex flex-col gap-6">
       {at >= 0 && (
@@ -33,23 +35,28 @@ export function OrderSummary({ order, steps = true }: { order: Order; steps?: bo
           <tbody>
             {order.items.map((i) => (
               <tr key={i.id} className="border-t border-brand-grey-dark align-top">
-                <td className="p-3"><div className="flex flex-wrap gap-3"><DesignPictures name={i.product_name} type={i.specs.product_type as string | undefined} colour={i.specs.color_hex as string | null} sides={drawnSides(i.specs)} /><span className="min-w-40 flex-1"><span className="font-semibold">{i.product_name}</span><br />
+                <td className="p-3"><div className="flex flex-wrap gap-3"><DesignPictures name={i.product_name} type={i.specs.product_type as string | undefined} colour={i.specs.color_hex as string | null} sides={drawnSides(i.specs)} /><span className="min-w-32 flex-1"><span className="font-semibold">{i.product_name}</span><br />
                   <span className="text-brand-black/70">{[i.color, METHOD[i.print_method] ?? i.print_method, i.locations.map((l) => l.replaceAll("_", " ")).join(", ")].filter(Boolean).join(", ")}<br />
                     {sizeText(i.sizes)}</span></span></div></td>
                 <td className="p-3 text-right">{i.quantity}</td>
                 <td className="p-3 text-right">{cad(i.line_total_cents)}</td>
               </tr>
             ))}
+            {more.map((c) => <tr key={c.id} className="border-t border-brand-grey-dark align-top"><td className="p-3"><span className="font-semibold break-words">{c.what}</span><br /><span className="text-brand-black/70">Added {day(c.at)}</span></td><td className="p-3" /><td className="p-3 text-right">{cad(c.amount_cents)}</td></tr>)}
           </tbody>
         </table>
       </div>
       <dl className="font-body text-sm flex flex-col gap-1.5 max-w-sm ml-auto w-full">
         <div className="flex justify-between"><dt>Subtotal</dt><dd>{cad(order.subtotal_cents)}</dd></div>
-        {order.discount_cents > 0 && <div className="flex justify-between"><dt>Discount{order.promo_code ? ` (${order.promo_code})` : ""}</dt><dd>-{cad(order.discount_cents)}</dd></div>}
+        {discount > 0 && <div className="flex justify-between"><dt>Discount{order.promo_code ? ` (${order.promo_code})` : ""}</dt><dd>-{cad(discount)}</dd></div>}
+        {less.map((c) => <div key={c.id} className="flex justify-between gap-3"><dt className="min-w-0 break-words">{c.what}</dt><dd className="whitespace-nowrap">-{cad(-c.amount_cents)}</dd></div>)}
         <div className="flex justify-between"><dt>Shipping</dt><dd>{order.shipping_cents === 0 ? "Free" : cad(order.shipping_cents)}</dd></div>
         <div className="flex justify-between"><dt>Tax</dt><dd>{cad(order.tax_cents)}</dd></div>
         <div className="flex justify-between font-semibold text-base border-t border-brand-grey-dark pt-2"><dt>Total (CAD)</dt><dd>{cad(order.total_cents)}</dd></div>
+        {order.paid_cents > 0 && (order.charges.length > 0 || order.owed_cents > 0) && <div className="flex justify-between"><dt>Paid</dt><dd>{cad(order.paid_cents)}</dd></div>}
         {order.refunded_cents > 0 && <div className="flex justify-between"><dt>Refunded</dt><dd>{cad(order.refunded_cents)}</dd></div>}
+        {order.paid_cents > 0 && order.owed_cents > 0 && <div className="flex justify-between font-semibold"><dt>Still to pay</dt><dd>{cad(order.owed_cents)}</dd></div>}
+        {order.credit_cents > 0 && <div className="flex justify-between font-semibold"><dt>Comes back</dt><dd>{cad(order.credit_cents)}</dd></div>}
       </dl>
       <div className="grid grid-cols-1 sm:grid-cols-2 gap-6 font-body text-sm">
         <div><h2 className="text-xl mb-1">Ships to</h2>
