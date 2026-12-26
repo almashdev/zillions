@@ -75,6 +75,12 @@ begin
   perform test.eq('an order with the email alone pays the full price', (o ->> 'discount_cents')::bigint, 0::bigint);
   perform test.ok('the same cart signed in is a new order at the price shown', app.order_place(r || jsonb_build_object('member', cid)) ->> 'discount_cents' = '12000');
   perform test.ok('sent twice it is one order', app.order_place(r || jsonb_build_object('member', cid)) ->> 'id' = app.order_place(r || jsonb_build_object('member', cid)) ->> 'id' and app.order_place(r) ->> 'id' = o ->> 'id');
+  perform test.ok('a smaller code typed twice is one order too', app.order_place(r || jsonb_build_object('member', cid, 'promo_code', 'SMALLCODE1')) ->> 'id' = app.order_place(r || jsonb_build_object('member', cid, 'promo_code', 'SMALLCODE1')) ->> 'id');
+  declare v_store uuid;
+  begin
+    insert into zil.tenants (slug, name, contact_email, is_active, is_zillions) values ('twin-store', 'Twin Store', 'twin-store@example.test', true, false) returning id into v_store;
+    perform test.ok('a member in a store that has no member discount: twice is one order', app.order_place(r || jsonb_build_object('member', cid, 'tenant_id', v_store)) ->> 'id' = app.order_place(r || jsonb_build_object('member', cid, 'tenant_id', v_store)) ->> 'id');
+  end;
   insert into zil.promo_codes (code, amount_cents, expires_at, source) values ('BIGCODE001', 20000, now() + interval '1 day', 'test');
   o := app.order_create(jsonb_build_object('name', 'Rory Points', 'email', 'rory.points@example.test', 'speed_tier', 'standard', 'items', v_items, 'promo_code', 'BIGCODE001', 'member', cid,
     'shipping_address', '{"line1":"1 Points St","city":"Toronto","province":"ON","postal_code":"M5V 2T6"}'::jsonb));

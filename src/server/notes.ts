@@ -4,6 +4,7 @@ import { blogTick, aiAsk, syncSeedTexts, type BlogStore, type Post, type PostSta
 import { aiAvailable } from '@almash/kit/ai';
 import { aiSpend } from './ai-spend';
 import { call } from './db';
+import { jobFailed } from './job-failed';
 import { NOTES } from '@/features/notes/config';
 import { NOTE_SEEDS } from '@/features/notes/seeds';
 
@@ -28,12 +29,21 @@ export const publishedNotes = cache(() => notesStore.list({ status: 'published' 
 export const publishedNote = cache(async (slug: string) => { const p = /^[a-z0-9][a-z0-9-]{1,119}$/.test(slug) ? await notesStore.get(slug).catch(() => null) : null; return p?.status === 'published' ? p : null; });
 
 let running = false;
+/** One post. A topic that could not be written rests for 30 days (0179) and staff read why. */
+async function writeNote(): Promise<void> {
+  const rest = await call<string[]>('note_topic_failed', null);
+  const r = await blogTick({ cfg: { ...NOTES, topics: NOTES.topics.filter((t) => !rest.includes(t.id)) }, store: notesStore, seeds: {}, ask: aiAsk(process.env, { spend: aiSpend }) });
+  if (r.write.done === 'error') throw new Error(r.write.message);
+  if (r.write.done !== 'failed') return;
+  await call('note_topic_failed', r.write.topicId);
+  await jobFailed('notes', `The post on ${r.write.topicId} was not written: ${r.write.message ?? r.write.problems.join('; ')}`);
+}
 /** The notes job: new seed posts at once, then one model-written post when the cadence allows. The model is slow, so the write runs in the
  *  background and never overlaps itself; the tick returns after the seeds. */
 export async function runNotes(): Promise<{ seeded: number; writing: boolean }> {
   const seeded = await syncSeedTexts(notesStore, NOTE_SEEDS);
   if (!aiAvailable(process.env) || running) return { seeded, writing: running };
   running = true;
-  void blogTick({ cfg: NOTES, store: notesStore, seeds: {}, ask: aiAsk(process.env, { spend: aiSpend }) }).finally(() => { running = false; });
+  void writeNote().catch((e) => jobFailed('notes', e)).finally(() => { running = false; });
   return { seeded, writing: true };
 }

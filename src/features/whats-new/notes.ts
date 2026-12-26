@@ -2,6 +2,13 @@ import type { ReleaseNote } from '@almash/kit/whatsnew';
 
 // What staff see once after a release (newest by date). Add a note when a release changes what staff do; the release name is unique.
 export const STAFF_NOTES: ReleaseNote[] = [
+  { release: 'p2026-12-26-nothing-silent', date: '2026-12-26', summary: 'Nobody waits without an answer, and refunds stay inside what was paid.',
+    items: [
+      'Everyone: a live chat with no answer from a person for two hours tells the visitor that we still have the question, and alerts every Admin.',
+      'Support and Production: when an order has two problem reports, the page counts the refund you approved for the first one.',
+      'Sales and Support: on a customer, under Notes, choose Only a person on the team to stop all news, reminders and agents for them.',
+      'Admins: a timed job that did not run starts again by itself, and you get an email when it stays away.'
+    ] },
   { release: 'p2026-12-26-whole-jobs', date: '2026-12-26', summary: 'Rewards discounts show at checkout, and print jobs start with the next step.',
     items: [
       'Sales and Support: a Platinum or Black customer gets the birthday or holiday discount when signed in with the email of the account. Checkout shows it before they pay. Not signed in, it does not count: ask them to sign in first.',

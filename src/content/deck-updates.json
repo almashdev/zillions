@@ -301,6 +301,20 @@
     ]
   },
   {
+    "id": "nothing-silent-dec26",
+    "title": "Nothing fails or waits in silence",
+    "date": "2026-12-26",
+    "summary": "a visitor who waits in the chat always hears back, and refunds, timed jobs and card pages check themselves.",
+    "points": [
+      "A chat without an answer from a person for two hours tells the visitor that we still have the question, and alerts every Admin.",
+      "Refunds approved for several problem reports of one order never pass what was paid.",
+      "A timed job that did not run starts again by itself. One that stays away is reported.",
+      "Emails about a moment that is over are no longer sent.",
+      "A customer can be set to hear only from a person.",
+      "The quote, contact and partner forms are filled in for a signed-in customer."
+    ]
+  },
+  {
     "id": "live-walk-dec25",
     "title": "What the walk of the live site found",
     "date": "2026-12-25",

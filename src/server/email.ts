@@ -85,6 +85,7 @@ export const fakeMail = new FakeSender();
 
 /** Tick job: send due outbox rows. Every category goes through Amazon SES (kit 0.3.0, owner Dec 5 2026: no Resend). */
 export async function sendOutbox(): Promise<number> {
+  await call('outbox_drop_late');
   const due = await call<{ rows: Array<OutboxRow & { fromName?: string | null; replyTo?: string | null }>; suppressed: string[]; ses_today: number }>('outbox_due', 50);
   if (due.rows.length === 0) return 0;
   const s = await sender();

@@ -183,6 +183,18 @@ test('a rewards member sees the birthday discount before paying, and the order t
   const base = test.info().project.use.baseURL!;
   expect((await page.request.post(`${base}/api/account/signin`, { headers: { origin: base, 'sec-fetch-site': 'same-origin', 'x-real-ip': ip }, data: { email, next: '/checkout' } })).ok()).toBe(true);
   await page.goto(base + sql(`select substring(html from '/account/verify[?]t=[A-Za-z0-9_-]+') from app.notification_outbox where to_address = '${email}' and html like '%/account/verify%' order by created_at desc limit 1`));
+  // signed in: a quote request is filled in, and a phone has the account's main pages at the bottom
+  await page.goto('/quote');
+  await expect(page.locator('input[type=email]').first()).toHaveValue(email);
+  await page.goto('/account/orders');
+  const bar = page.getByRole('navigation', { name: 'Main pages' });
+  if (test.info().project.name.startsWith('phone')) {
+    await bar.getByRole('link', { name: 'Rewards' }).click();
+    await expect(page).toHaveURL(/\/account\/rewards$/);
+    await expect(bar.getByRole('link', { name: 'Rewards' })).toHaveAttribute('aria-current', 'page');
+    await expect(page).toHaveTitle(/^Your rewards/);
+    await checkPage(page, 'rewards with the bottom bar');
+  } else await expect(bar).toBeHidden();
   await page.goto('/checkout');
   await expect(page.getByText('Black discount (20%, your birthday)')).toBeVisible();
   await expect(total).not.toHaveText(full);

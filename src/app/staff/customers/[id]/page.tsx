@@ -37,7 +37,9 @@ export default async function StaffCustomer({ params }: { params: Promise<{ id: 
         </div>
         <aside className="flex flex-col gap-6 min-w-0">
           <section className={box}><h2 className="text-xl mb-2">Notes</h2>
-            <Act action="customer_note" label="Save" tone="plain" fields={{ id: c.id }} done="Saved."><label className="font-body text-sm basis-full">Only staff see this<br /><textarea name="notes" defaultValue={c.notes ?? ""} maxLength={2000} className="w-full h-24 px-3 py-2 border border-brand-grey-dark bg-white" /></label></Act></section>
+            <Act action="customer_note" label="Save" tone="plain" fields={{ id: c.id }} done="Saved."><label className="font-body text-sm basis-full">Only staff see this<br /><textarea name="notes" defaultValue={c.notes ?? ""} maxLength={2000} className="w-full h-24 px-3 py-2 border border-brand-grey-dark bg-white" /></label>
+              <label className="font-body text-sm basis-full">Who writes to them<br /><select name="person_only" defaultValue={String(c.person_only)} className="w-full h-11 px-3 border border-brand-grey-dark bg-white"><option value="false">The team and automatic messages</option><option value="true">Only a person on the team</option></select></label>
+              <p className="font-body text-xs text-brand-black/70 basis-full">With only a person: no news, no reminders and no agent. What they must know about an order still goes.</p></Act></section>
           {list("Quotes", "No quote yet.", c.quotes.map((q) => <li key={q.id} className={line}><span><Link href={`/staff/quotes/${q.id}`} className="underline font-semibold">{q.number}</Link> <Badge s={q.status} /></span><span>{cad(q.total_cents)}</span></li>))}
           {list("Requests", "No request yet.", c.leads.map((l) => <li key={l.id} className={line}><span className="min-w-0"><Link href={`/staff/leads/${l.id}`} className="underline font-semibold">{KIND[l.kind] ?? l.kind}</Link> <Badge s={l.status} />{l.message && <span className="block break-words">{l.message}</span>}</span><span className="text-brand-black/70">{when(l.created_at)}</span></li>))}
         </aside>

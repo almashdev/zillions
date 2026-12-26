@@ -605,3 +605,11 @@ select test.ok('the code of one person says nothing about it', (select not v ? '
 select test.ok('five codes are the most', pg_temp.said(pg_temp.use('sales', 'promo_lookup', '{"code": "NOPE2"}')) ~ 'Five codes');
 
 select app._agent_switch(role, false) from app.agent_role;
+
+-- 0180: an agent never promises money back, a stopped payment, or tells somebody to wait with paying or signing
+select test.eq('refused words: ' || m, app._agent_text_error(test.id('ag:chat'), m) is not null and app._agent_text_error(test.id('ag:chat'), m) like 'This business never says that%', w) from (values
+  ('We will refund you today.', true), ('You will get a full refund.', true), ('We paused the payment for now.', true), ('Please wait with paying until Monday.', true), ('Do not sign it yet.', true), ('Nobody is here today.', true),
+  ('We can give you a refund.', true), ('I have approved your refund.', true), ('Please don''t pay yet.', true), ('There is no need to pay.', true), ('We''ll credit your account.', true),
+  ('We refunded $25.00 on December 3.', false), ('We credit your points when the order is delivered.', false), ('You can apply your credit at checkout.', false), ('You do not pay until you approve the quote.', false),
+  ('There is no need to pay before you see the price.', false), ('The team has not issued a refund yet.', false), ('We cannot say whether you will get a refund, a person decides.', false),
+  ('A person on our team looks at your refund request.', false), ('The record shows a refund on your order.', false), ('Please sign the proof when it looks right.', false), ('You can pay with the button on your order page.', false)) q(m, w);

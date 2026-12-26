@@ -2,6 +2,7 @@
 
 import { AppleRelayNote } from "@almash/kit/forms/relay-note"
 import { useKept } from "@almash/kit/forms/keep"
+import { useKnownContact, withKnown } from "@/features/forms/known";
 import { CaptureForm } from "@almash/kit/leads/capture";
 import { useState } from "react";
 import { sendLead, Problems, type LeadResult } from "@/features/forms/lead";
@@ -11,6 +12,7 @@ const input = "w-full h-11 px-3 border border-brand-grey-dark font-body text-bas
 /** The partner application: a lead for Finance. A refusal lists what is missing beside Send and keeps what was typed. */
 export function PartnerApply() {
   const [f, setF, forget] = useKept("partner", { name: "", email: "", phone: "", organisation: "", audience: "", website: "" }, ["website"]);
+  useKnownContact((k) => setF((x) => withKnown(x, k)));
   const [result, setResult] = useState<LeadResult | null>(null);
   const [sending, setSending] = useState(false);
   const set = (k: keyof typeof f) => (e: React.ChangeEvent<HTMLInputElement | HTMLTextAreaElement>) => setF({ ...f, [k]: e.target.value });

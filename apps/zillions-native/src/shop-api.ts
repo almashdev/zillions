@@ -90,10 +90,13 @@ export const NO_CONNECTION = 'No connection. Check your signal and try again.';
  *  phone cannot (the server then decides: it only records in log mode and refuses in enforce mode). */
 export type Attester = (body: string) => Promise<string | null>;
 
-export function createShopApi(base: string, build: number, f: Fetch = fetch as unknown as Fetch, attest?: Attester) {
-  async function call<T>(method: 'GET' | 'POST', path: string, body?: unknown, signed = false, key?: string): Promise<Answer<T>> {
+export function createShopApi(base: string, build: number, f: Fetch = fetch as unknown as Fetch, attest?: Attester, signedIn?: () => Promise<string | null>) {
+  async function call<T>(method: 'GET' | 'POST', path: string, body?: unknown, signed = false, key?: string, mine = false): Promise<Answer<T>> {
     const headers: Record<string, string> = { accept: 'application/json', 'x-zillions-build': String(build) };
     if (key) headers['idempotency-key'] = key;
+    // checkout names the signed-in customer, so a member's discount is shown and given (0177)
+    const token = mine && signedIn ? await signedIn().catch(() => null) : null;
+    if (token) headers.authorization = `Bearer ${token}`;
     const multipart = typeof FormData !== 'undefined' && body instanceof FormData;
     if (body !== undefined && !multipart) headers['content-type'] = 'application/json';
     try {
@@ -131,8 +134,8 @@ export function createShopApi(base: string, build: number, f: Fetch = fetch as u
     },
     cart: (items: LineSpec[]) => call<CartSummary>('POST', '/shop/cart', { items }),
     checkoutInfo: () => call<CheckoutInfo>('GET', '/shop/checkout'),
-    totals: (items: LineSpec[], province: string, promoCode: string, email = '') => call<{ totals: Totals; promo: { ok: boolean; message?: string } | null; offer?: Offer | null; reward?: Reward | null }>('POST', '/shop/totals', { items, province, promoCode, email }),
-    checkout: (items: LineSpec[], b: Buyer) => call<{ number: string; token: string; mode: PayMode }>('POST', '/shop/checkout', { items, ...b }),
+    totals: (items: LineSpec[], province: string, promoCode: string, email = '') => call<{ totals: Totals; promo: { ok: boolean; message?: string } | null; offer?: Offer | null; reward?: Reward | null }>('POST', '/shop/totals', { items, province, promoCode, email }, false, undefined, true),
+    checkout: (items: LineSpec[], b: Buyer) => call<{ number: string; token: string; mode: PayMode }>('POST', '/shop/checkout', { items, ...b }, false, undefined, true),
     order: (t: string) => call<OrderPage>('GET', `/shop/order${q(t)}`),
     card: (t: string) => call<CardSession>('POST', '/shop/order/card', { t }),
     settle: (t: string) => call<{ paid: boolean }>('POST', '/shop/order/settle', { t }),

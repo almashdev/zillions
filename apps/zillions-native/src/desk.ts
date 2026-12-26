@@ -54,7 +54,7 @@ export function besides(blocks: readonly DBlock[]): DBlock[][] {
 export function blockKeys(blocks: readonly DBlock[]): string[] {
   const seen = new Map<string, number>();
   return blocks.map((b) => {
-    const k = b.t === 'form' ? `form:${b.act.action}:${b.act.label}:${JSON.stringify(b.act.fields ?? {})}` : 'title' in b && b.title ? `${b.t}:${b.title}` : b.t;
+    const k = b.t === 'form' ? `form:${b.act.action}:${b.act.label}:${JSON.stringify(b.act.fields ?? {})}` : 'title' in b && b.title ? `${b.t}:${b.title.replace(/\s*\(\d+\)/, '')}` : b.t;   // a count in a title moves, the block stays
     const n = seen.get(k) ?? 0;
     seen.set(k, n + 1);
     return n ? `${k}#${n}` : k;

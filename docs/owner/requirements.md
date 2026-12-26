@@ -541,3 +541,11 @@ REQ-028 addendum, Dec 5 15:49 and 15:49 Toronto. Owner: "How is it that few when
 - Owner (02:44 UTC, for every business): "Make sure [it] is offering every single page, then use the same rules for the other Almash builds."
 - Rule: every page that answers at its own address says index, names itself and is in one sitemap file. Nothing is held back for being thin, small or far away. Another name of a page moves to it for good. Private pages, stores of print shops and tools of a person stay out.
 - Done when: live, `/sitemap.xml` names every file and random addresses of every kind of file answer, say index and name themselves.
+
+### REQ-051 The searches that found faults on CarmaCars are repeated here
+- Status: in progress
+- Proof: db/migrations/0179_nothing_silent.sql, 0180_agents_no_promises.sql, src/server/tick.ts (jobs_watch, chat_hold), src/server/pay-watch.ts, src/server/fulfilment.ts (guarded), src/features/layout/PhoneBar.tsx, src/features/forms/known.ts; docs/changes/2026-12-26-0179_nothing_silent.md
+- Test: db/tests/99_zzzzzzzzzzzz_nothing_silent.sql, db/tests/99_role_agents.sql, tests/unit/nothing-silent.test.ts, tests/e2e/customer.spec.ts
+- Asked: Dec 26 2026, relayed by the thread that ports changes
+- Owner: "any of the work that we did to Karma Cars that resulted in edits that were effective, don't just do the edits, do the work that you did that helped you find those edits as well."
+- Done when: each search was done on this site and app (pages side by side, phone widths 320 to 767, every customer who waits, whole jobs by hand, the error log, jobs that say finished with nothing done), and each fault found is fixed and seen live.

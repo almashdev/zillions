@@ -43,8 +43,14 @@ select pg_temp.patch_fn('app.order_create(jsonb)'::regprocedure, $o$    v_occ :=
     if v_occ is not null then v_discount := (v_occ ->> 'cents')::bigint; p := p - 'promo_code'; end if;$n$);
 select pg_temp.patch_fn('app.order_create(jsonb)'::regprocedure, $o$v_occ jsonb; v_occ_cents bigint := 0;$o$, $n$v_occ jsonb;$n$);
 -- the same cart sent again opens the unpaid order only when that order has the price checkout shows now
-select pg_temp.patch_fn('app.order_twin(jsonb)'::regprocedure, $o$     and o.speed_tier = coalesce$o$,
-  $n$     and (o.reward_occasion is not null) = (app.member_discount((p ->> 'member')::uuid, p ->> 'email', o.subtotal_cents, case when o.reward_occasion is null then o.discount_cents else 0 end) is not null)
-     and o.speed_tier = coalesce$n$);
+create function app.twin_price(o zil.orders, p jsonb) returns boolean
+language sql stable security definer set search_path = pg_catalog, pg_temp as $$
+  select case when o.reward_occasion is null then coalesce(o.promo_code, '') = upper(coalesce(btrim(p ->> 'promo_code'), '')) and m.d is null else (m.d ->> 'cents')::bigint is not distinct from o.discount_cents end
+    from (select app.member_discount((select (p ->> 'member')::uuid from zil.tenants t where t.id = o.tenant_id and t.is_zillions), p ->> 'email', o.subtotal_cents,
+      case when o.reward_occasion is null then o.discount_cents when nullif(btrim(p ->> 'promo_code'), '') is null then 0
+        else coalesce((app.promo_check(p ->> 'promo_code', o.subtotal_cents, p ->> 'email') ->> 'discount_cents')::bigint, 0) end) as d) m $$;
+revoke execute on function app.twin_price(zil.orders, jsonb) from public, anon, authenticated, service_role;
+select pg_temp.patch_fn('app.order_twin(jsonb)'::regprocedure, $o$     and coalesce(o.promo_code, '') = upper(coalesce(trim(p ->> 'promo_code'), ''))$o$,
+  $n$     and app.twin_price(o, p)$n$);
 select pg_temp.patch_fn('app.order_json(zil.orders, boolean)'::regprocedure, $o$'promo_code', o.promo_code,$o$, $n$'promo_code', o.promo_code, 'member_discount', o.reward_occasion is not null,$n$);
 update app.schema_marker set version = 177, applied_at = now();

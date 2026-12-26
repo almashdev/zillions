@@ -162,6 +162,12 @@ export const TEMPLATES: Record<string, Template> = {
       blocks: [h('We replied to your chat'), p(hi(v)), p('You left the chat before we could answer. Here is our reply:'), p(s(v.message)),
         button('Open the chat', c.origin), note('Reply to this email, or open the site in the same browser to keep talking in the chat.')] })
   },
+  customer_chat_waiting: {
+    trigger: 'A live chat waited two hours for a person: once, to a visitor who left the page', category: 'transactional',
+    build: (v, c) => ({ subject: 'We still have your question', preheader: 'A person on our team will answer you.',
+      blocks: [h('We still have your question'), p(hi(v)), p('You wrote to us in the chat on our site, and a person on our team has not answered you yet. They will, and you do not need to ask again.'),
+        p('Want to add something, or is there a date you need it by? Reply to this email.'), button('Open the chat', c.origin), note('Our answer comes to this address if you are no longer on the site.')] })
+  },
   customer_order_delivered: {
     trigger: 'Staff mark an order delivered', category: 'transactional',
     build: (v, c) => ({ subject: `Order ${s(v.order_number)} was delivered`, preheader: 'We hope it looks great. Tell us how we did.',

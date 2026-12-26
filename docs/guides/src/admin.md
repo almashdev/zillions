@@ -39,6 +39,8 @@ Staff emails to an Admin come in one daily email at 07:00, except the kinds set 
 - A report that fails, is too old or is missing emails the team once, and again when it recovers.
 - The limits are in **Settings** (the ops settings) (backup age in hours, restore test age in days, disk percent).
 - If the site stops answering, the server restarts it by itself after three failed checks.
+- A timed job that missed its time starts again by itself. One that still stays away, and one that failed, is emailed to the team once a day.
+- Once a day the pages where a card is typed are read from outside. A script or a security header that is not ours is reported the same way.
 
 ### Self-healing
 
@@ -66,7 +68,7 @@ Each crash of the site makes one To do per error (it counts the pages and times)
 4. Read **What the agents changed**: each change with a link to the record, and what it was before when it can be put back. **Undo** puts it back once. When there is no undo, the line says why: a message is already sent, a note stays, or somebody changed the record since.
 5. When a customer asks if their code still works, the Sales and Support agents look up that one code and say what it takes off, or what stops it. They never offer a code, and say nothing about one that belongs to somebody.
 
-What an agent can never do: refund, pay, approve a payout, give access, change a setting or delete anything. The Admin agent only prepares: it never makes a change. The Sales agent sends only a quote that it made itself, up to 500 pieces: the site writes the lines and the prices. It cannot type a price, give a discount or send a colleague's draft. In a live chat an agent opens no order, because anybody can type a name or an email address: it sends the visitor to the order page behind the link in their own email. A message from a form opens only the records with the email address it came from. A To do or a daily check stays with one customer or one print shop, and the next one is its own piece of work. An agent states only amounts, dates and numbers that our records show, and never sends a follow-up to somebody who unsubscribed.
+What an agent can never do: refund, pay, approve a payout, give access, change a setting or delete anything. The Admin agent only prepares: it never makes a change. The Sales agent sends only a quote that it made itself, up to 500 pieces: the site writes the lines and the prices. It cannot type a price, give a discount or send a colleague's draft. In a live chat an agent opens no order, because anybody can type a name or an email address: it sends the visitor to the order page behind the link in their own email. A message from a form opens only the records with the email address it came from. A To do or a daily check stays with one customer or one print shop, and the next one is its own piece of work. An agent states only amounts, dates and numbers that our records show, and never sends a follow-up to somebody who unsubscribed. It never says that we refund, credit or stop a payment, and never tells anybody to wait with paying or signing: the site refuses such a message. A text it writes after 10 at night goes at 8 in the morning.
 
 An agent has a staff account named Team agent. It gets no emails and no alerts, it is not in the staff lists, and nobody can assign work to it.
 

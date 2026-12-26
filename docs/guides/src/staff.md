@@ -193,6 +193,10 @@ Visitors are not named. The map keeps a town and a point about 1 km wide, never 
 
 Type part of a name, an email address or a phone number and press **Search**. Open the name to see their orders, quotes, requests, problems, reviews and notes on one page, and to start a **New quote** for them.
 
+### Someone only a person should write to
+
+Under **Notes**, set **Who writes to them** to **Only a person on the team** and press **Save**. They get no news, no reminders and no message from an agent, so answer their questions yourself. What they must know about an order, a quote or a payment still goes.
+
 ### Import a list (Admin)
 
 1. Save the list as a CSV file. The first row names the columns: `email` (needed), `name` (or `first name` and `last name`), `phone`, `notes`.
@@ -235,6 +239,7 @@ The number comes from the record. If the box says there is no mobile number, add
 1. In the Zillions app, open the staff home page and press **Turn alerts on** under Alerts on this phone. Choose the topics: new leads, orders, hot visitors, urgent alerts. **Send a test alert** checks it works.
    - What used to come only as an email now reaches the phone of the roles it is for as well: a new lead, a paid order, a payment that did not go through, a dispute due, a signed print shop agreement and more. Tap the alert to open the page.
    - An alert counts until you open it, or open the page it is about, on the site or in the app. When a colleague opens a live chat, its alerts go away for everybody, and come back when the visitor writes again. The chat still says that it waits until somebody answers, and a To do counts until it is done.
+   - A chat that no person answered for two hours tells the visitor once, in the chat and by email if they left one, that we still have the question. Every Admin gets an urgent alert, and the To do goes when a person answers.
    - Alerts wait from 9 at night to 8 in the morning. Only urgent ones come at once, such as a site alert or a dispute due.
    - The Zillions widget for the Home Screen and Lock Screen shows the queues of your role, the most pressing first, with counts only. A small label in the corner says how many orders are late. An Admin on an iPhone can hold the widget, tap Edit Widget and pick Sales, Production or Money under Show. Hold the app icon for a short menu of the pages your role uses most.
    - In the app, press **Speak instead of typing** under a long box, or **Fill by voice** on a long form. Read the words before you save. Staff pages need a signal: they are never kept on the phone.
@@ -335,7 +340,7 @@ Open **Problems**. A customer reports a problem from the order page with photos;
 | Choose | When | What happens |
 | --- | --- | --- |
 | **Reprint** | The pieces are not right | A reprint job of the reported pieces goes to the same shop (or the one you pick), blanks are ordered, the customer is told the ship-by date and gets the tracking. When the shop is at fault it reprints at no charge and the blanks are charged to it at cost |
-| **Approve refund** (type the amount in dollars) | A reprint does not help (late for an event, a few pieces) | Finance gets a To-do to refund in the payment account; the report closes when the refund is recorded |
+| **Approve refund** (type the amount in dollars) | A reprint does not help (late for an event, a few pieces) | Finance gets a To-do to refund in the payment account; the report closes when a refund of that amount is recorded. The page shows what is left: refunds approved for the other reports of the order are already taken off |
 | **Send the answer** | The order matches the approved proof | The customer reads your reason by email; write it kindly |
 
 Compare the customer's photos with the shop's quality check photos before choosing whose fault it was. A report closes by itself when the reprint is delivered.

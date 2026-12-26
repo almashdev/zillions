@@ -72,6 +72,8 @@ test('a form keeps its key when a line comes in above it, and the form of anothe
   const note = (id: string): DBlock => ({ t: 'form', act: { action: 'lead_note', label: 'Add note', fields: { id } } }), words: DBlock = { t: 'text', text: 'New' };
   assert.equal(blockKeys([note('a')])[0], blockKeys([words, words, note('a')])[2]);
   assert.notEqual(blockKeys([note('a')])[0], blockKeys([note('b')])[0]);
+  const card = (title: string): DBlock => ({ t: 'card', title, blocks: [] });
+  assert.equal(blockKeys([card('Orders (12)')])[0], blockKeys([card('Orders (13)')])[0]);
   const all = blockKeys([words, note('a'), words, note('a'), { t: 'card', title: 'Notes', blocks: [] }, { t: 'card', title: 'Notes', blocks: [] }]);
   assert.equal(new Set(all).size, all.length);
 });

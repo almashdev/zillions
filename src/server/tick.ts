@@ -25,6 +25,8 @@ import { fakeBulkXml, fakeConfig } from '@/integrations/sanmar/fake';
 import { runPlans } from './plans';
 import { checkStoreDomains, storeDomainPlans } from './stores';
 import { checkCardForms } from './airwallex';
+import { jobFailed } from './job-failed';
+import { watchPayPages } from './pay-watch';
 
 async function exchangeRate(): Promise<void> {
   const r = await fetch('https://open.er-api.com/v6/latest/CAD', { signal: AbortSignal.timeout(5000) });
@@ -76,7 +78,7 @@ async function sanmar(): Promise<string> {
   const config = env.sanmarFake ? fakeConfig : env.sanmar.id && env.sanmar.password ? { id: env.sanmar.id, password: env.sanmar.password, url: env.sanmar.url ?? BULK_URL } : null;
   if (!config || sanmarRunning) return config ? 'running' : 'off';
   sanmarRunning = true;
-  void syncSanmar({ config, fetchXml: env.sanmarFake ? async () => fakeBulkXml() : undefined }).catch(() => {}).finally(() => { sanmarRunning = false; });
+  void syncSanmar({ config, fetchXml: env.sanmarFake ? async () => fakeBulkXml() : undefined }).catch((e) => jobFailed('sanmar', e)).finally(() => { sanmarRunning = false; });
   return 'started';
 }
 
@@ -135,6 +137,7 @@ export const JOBS: Job[] = [
   { name: 'notices_purge', dailyAt: '03:40', run: () => call('customer_notices_purge') },
   { name: 'claim_photos', dailyAt: '03:50', run: () => dropUnusedClaimPhotos() },
   { name: 'unused_files', dailyAt: '03:55', run: () => dropUnusedFiles() },
+  ...(env.isProduction ? [{ name: 'pay_pages', dailyAt: '04:10', run: watchPayPages }] : []),   // no script and no header that is not ours where a card is typed
   { name: 'site_watch', every: 5, run: () => call('site_watch') },
   { name: 'ops_watch', every: 5, run: () => call('ops_watch', env.isProduction) },
   { name: 'indexnow', every: 10, run: announce },
@@ -146,17 +149,23 @@ export const JOBS: Job[] = [
   // reference platform release 50 port (0064): crash To dos with no report for 24 hours close; the Admins' daily email from 07:00
   { name: 'crash_sweep', every: 60, run: () => call('crash_todos_sweep') },
   { name: 'admin_digest', every: 15, run: () => sendAdminDigests() },
-  { name: 'reply_watch', every: 1, run: () => call('reply_watch') }
+  { name: 'reply_watch', every: 1, run: () => call('reply_watch') },
+  { name: 'chat_hold', every: 5, run: () => call('chat_hold') },   // a chat nobody answered for two hours (0179)
+  { name: 'jobs_watch', every: 15, run: () => call('jobs_watch', JOBS.filter((j) => j.name !== 'jobs_watch').map((j) => ({ name: j.name, minutes: staleAfter(j) }))) }
 ];
+/** The longest a job may stay away: a daily one 25 hours (a missed minute is made up an hour later), another one three times its own pace and at least 45 minutes. */
+export const staleAfter = (j: Pick<Job, 'every' | 'dailyAt'>): number => (j.dailyAt ? 25 * 60 : Math.max(3 * (j.every ?? 1), 45));
 
 /** The Admin's daily email (kit sql/admin-email-quiet.sql.tmpl): one per Admin with lines waiting, from 07:00 Toronto. */
 export async function sendAdminDigests(): Promise<number> {
   const due = await callRows<{ staff_id: string; email: string; name: string; lines: DigestLine[] }>('admin_digest_due');
+  let bad: unknown = null;
   for (const d of due) {
     const m = adminDigest(d.lines, '/admin');
     // one Admin's failure never stops the others (the dedupe key keeps a retry to one email)
-    await call('admin_digest_queue', d.staff_id, d.email, { first_name: (d.name ?? '').split(' ')[0], items: m.items, count: d.lines.length }, m.ids).catch(() => null);
+    await call('admin_digest_queue', d.staff_id, d.email, { first_name: (d.name ?? '').split(' ')[0], items: m.items, count: d.lines.length }, m.ids).catch((e: unknown) => { bad = e; });
   }
+  if (bad) throw bad;
   return due.length;
 }
 
