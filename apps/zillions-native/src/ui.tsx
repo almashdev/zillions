@@ -75,8 +75,9 @@ export function Screen({ children, wide = false, bleed = false, onRefresh, list,
 }
 /** Two parts of a page: one under the other, or side by side where there is room. The same views either way, so what was typed stays. */
 export function Pair({ children: [a, b] }: { children: [ReactNode, ReactNode] }) {
-  const { pair } = useFrame(); const part = { gap: space.m, ...(pair ? { flex: 1 } : {}) } as const;
-  return <View style={{ flexDirection: pair ? 'row' : 'column', gap: pair ? space.xl : space.m }}><View style={part}>{a}</View><View style={part}>{b}</View></View>;
+  // widths, not `flex`: when a phone is unfolded, iOS keeps the width a part had before `flex` was set, and the second part runs off the screen
+  const { pair } = useFrame(); const part = { gap: space.m, width: pair ? '48.5%' : '100%' } as const;
+  return <View style={{ flexDirection: pair ? 'row' : 'column', justifyContent: 'space-between', rowGap: space.m }}><View style={part}>{a}</View><View style={part}>{b}</View></View>;
 }
 /** Things of one kind in one column, or two where there is room. The same views either way. */
 export function Cols<T>({ items, id, render, gap = space.m, one = false }: { items: readonly T[]; id: (t: T, i: number) => string; render: (t: T, i: number) => ReactNode; gap?: number; /** always one column: it sits in half a page already */ one?: boolean }) {

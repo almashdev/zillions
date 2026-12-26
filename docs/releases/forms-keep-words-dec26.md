@@ -8,6 +8,7 @@ Built 2026-12-26 (REQ-035, platform REQ-135, kit 0.99.11). No migration.
 - The words may be typed, spoken or filled in by the browser: the newest ones stay.
 - Words typed at the moment a page takes in new data are never lost (seen in a staff chat reply).
 - Tick boxes are large enough for a thumb.
+- iPhone Duo: a page open while the phone is unfolded puts its two parts side by side and whole; the second one ran off the screen (order, checkout, quote and settings pages).
 - The app: the Live map says what its pins are; an account at zero shows $0.00 in the trial balance; no empty strip over a page opened with no signal, and an iPad draws a tab's large title over its own column.
 
 Guide: none, no button, step or word changed.
