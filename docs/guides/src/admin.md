@@ -154,7 +154,7 @@ In **Settings**, the `fulfilment` group holds the routing and payout rules (purc
 
 - It starts and ends by itself, on Toronto days. While it runs, the site shows one line under the menu, checkout has a button that fills in the code, and the phone app shows it on Home and at checkout.
 - Each person can use it on one paid order. It does not change bundles or quotes, and it does not work in a print shop's own store.
-- It never adds up with the birthday or holiday discount of Rewards: checkout uses the bigger one.
+- It never adds up with the birthday or holiday discount of Rewards: checkout uses the bigger one and shows which. The Rewards discount counts only for a customer who is signed in.
 - The list shows the paid orders, their sales and what was given off. **End it now** stops a promo; one that no order used leaves the list. A code cannot be used twice, so give the next promo a new one. An order placed before the end keeps its discount.
 
 > Tip: Two promos at the same time confuse people. The site shows only the one that ends first.

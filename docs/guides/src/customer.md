@@ -107,7 +107,7 @@ Every delivered order earns a point for each dollar of products (before tax and 
 
 - **Use your points**: 500 points or more, in hundreds, make a code worth $1 for each 100 points. Enter it at checkout with the email of your account within 90 days. **Give it back** returns the points if you change your mind.
 - **Tiers** count the points earned in the last 12 months: Member, Gold (1,000), Platinum (5,000) and Black (20,000). Using points never lowers your tier.
-- **Your birthday**: save it once and get 100 points on the day. Platinum gets 10% and Black 20% off the products of orders placed within 7 days either side of your birthday, or around an Ontario holiday (3 days either side). The birthday and holiday discounts never add up with each other or with a promo code: checkout uses the bigger one.
+- **Your birthday**: save it once and get 100 points on the day. Platinum gets 10% and Black 20% off the products of orders placed within 7 days either side of your birthday, or around an Ontario holiday (3 days either side). The birthday and holiday discounts never add up with each other or with a promo code: checkout uses the bigger one. Sign in before you order and use the email of your account: checkout then shows the discount and its reason before you pay.
 - **Holidays**: if you agreed to news and offers, we email you on holidays with a small code and points. These points do not count toward your tier. Each email has a link to stop them.
 - Points end after 12 months without an order. We email you a month before.
 

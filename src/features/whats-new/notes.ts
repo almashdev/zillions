@@ -2,6 +2,12 @@ import type { ReleaseNote } from '@almash/kit/whatsnew';
 
 // What staff see once after a release (newest by date). Add a note when a release changes what staff do; the release name is unique.
 export const STAFF_NOTES: ReleaseNote[] = [
+  { release: 'p2026-12-26-whole-jobs', date: '2026-12-26', summary: 'Rewards discounts show at checkout, and print jobs start with the next step.',
+    items: [
+      'Sales and Support: a Platinum or Black customer gets the birthday or holiday discount when signed in with the email of the account. Checkout shows it before they pay. Not signed in, it does not count: ask them to sign in first.',
+      'Production: the page of a print job starts with the next step. While the customer has not approved the artwork, it says so.',
+      'Everyone: a cap with sizes such as S/M can be used in Collect team sizes.'
+    ] },
   { release: 'p2026-12-26-price-check', date: '2026-12-26', summary: 'A large discount is checked before it goes out.',
     items: [
       'Sales and Support: a discount above 30 percent of a quote or an order needs an Admin. All discounts of an order count together, and so does a lower price on a line of a sent quote.',

@@ -50,7 +50,7 @@ export function OrderSummary({ order, steps = true }: { order: Order; steps?: bo
       </div>
       <dl className="font-body text-sm flex flex-col gap-1.5 max-w-sm ml-auto w-full">
         <div className="flex justify-between"><dt>Subtotal</dt><dd>{cad(order.subtotal_cents)}</dd></div>
-        {discount > 0 && <div className="flex justify-between"><dt>Discount{order.promo_code ? ` (${order.promo_code})` : ""}</dt><dd>-{cad(discount)}</dd></div>}
+        {discount > 0 && <div className="flex justify-between"><dt>Discount{order.promo_code ? ` (${order.promo_code})` : order.member_discount ? " (Zillions Rewards)" : ""}</dt><dd>-{cad(discount)}</dd></div>}
         {less.map((c) => <div key={c.id} className="flex justify-between gap-3"><dt className="min-w-0 break-words">{c.what}</dt><dd className="whitespace-nowrap">-{cad(-c.amount_cents)}</dd></div>)}
         <div className="flex justify-between"><dt>Shipping</dt><dd>{order.shipping_cents === 0 ? "Free" : cad(order.shipping_cents)}</dd></div>
         <div className="flex justify-between"><dt>Tax</dt><dd>{cad(order.tax_cents)}</dd></div>

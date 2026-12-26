@@ -32,7 +32,7 @@
     "check": "bash scripts/check-all.sh"
   },
   "dependencies": {
-    "@almash/kit": "github:almashdev/almash#kit-v0.99.13",
+    "@almash/kit": "github:almashdev/almash#kit-v0.99.16",
     "clsx": "^2.1.1",
     "fabric": "^7.2.0",
     "lucide-react": "^0.577.0",

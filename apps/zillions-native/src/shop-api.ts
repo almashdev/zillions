@@ -35,10 +35,12 @@ export interface Province { code: string; name: string }
 export type PayMode = 'card' | 'etransfer' | 'test' | 'paid' | 'closed';
 export interface CheckoutInfo { provinces: Province[]; provider: string; test_pay: boolean }
 export interface Totals { subtotal_cents: Money; discount_cents: Money; shipping_cents: Money; tax_cents: Money; tax_rate_bps: number; total_cents: Money; province: string }
+/** what a signed-in rewards member gets by themselves, or one line on how to get it */
+export interface Reward { discount?: { pct: number; tier: string; name: string }; note?: string }
 export interface Buyer { name: string; email: string; phone: string; notes: string; promoCode: string; address: { line1: string; line2: string; city: string; province: string; postal_code: string } }
 export interface OrderView {
   number: string; status: string; speed_tier: string; customer_name: string; shipping_address: { line1: string; line2?: string | null; city: string; province: string; postal_code: string };
-  subtotal_cents: Money; discount_cents: Money; promo_code: string | null; shipping_cents: Money; tax_cents: Money; total_cents: Money; paid_cents: Money; refunded_cents: Money; owed_cents: Money; credit_cents: Money; charges: Array<{ id: string; what: string; amount_cents: Money; at: string }>;
+  subtotal_cents: Money; discount_cents: Money; promo_code: string | null; member_discount?: boolean; shipping_cents: Money; tax_cents: Money; total_cents: Money; paid_cents: Money; refunded_cents: Money; owed_cents: Money; credit_cents: Money; charges: Array<{ id: string; what: string; amount_cents: Money; at: string }>;
   expected_from: string | null; expected_to: string | null; tracking: string | null; created_at: string;
   items: Array<{ id: string; product_name: string; color: string; sizes: Record<string, number>; quantity: number; print_method: string; locations: string[]; line_total_cents: Money; has_design: boolean; from_catalogue: boolean; product_type?: string | null; hex?: string | null; sides?: Side[] }>;
 }
@@ -129,7 +131,7 @@ export function createShopApi(base: string, build: number, f: Fetch = fetch as u
     },
     cart: (items: LineSpec[]) => call<CartSummary>('POST', '/shop/cart', { items }),
     checkoutInfo: () => call<CheckoutInfo>('GET', '/shop/checkout'),
-    totals: (items: LineSpec[], province: string, promoCode: string, email = '') => call<{ totals: Totals; promo: { ok: boolean; message?: string } | null; offer?: Offer | null }>('POST', '/shop/totals', { items, province, promoCode, email }),
+    totals: (items: LineSpec[], province: string, promoCode: string, email = '') => call<{ totals: Totals; promo: { ok: boolean; message?: string } | null; offer?: Offer | null; reward?: Reward | null }>('POST', '/shop/totals', { items, province, promoCode, email }),
     checkout: (items: LineSpec[], b: Buyer) => call<{ number: string; token: string; mode: PayMode }>('POST', '/shop/checkout', { items, ...b }),
     order: (t: string) => call<OrderPage>('GET', `/shop/order${q(t)}`),
     card: (t: string) => call<CardSession>('POST', '/shop/order/card', { t }),

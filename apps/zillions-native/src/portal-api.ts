@@ -13,7 +13,7 @@ export interface Upload { uri: string; name: string; type: string }
 export interface Profile { email: string; name: string | null; phone: string | null; /** where the last order went */ address?: { line1?: string; line2?: string | null; city?: string; province?: string; postal_code?: string } | null }
 export interface Guide { title: string; blurb: string; sections: Array<{ slug: string; title: string; blurb: string; blocks: Block[] }> }
 export interface OrderFull {
-  id: string; number: string; token: string | null; status: string; customer_name: string; subtotal_cents: number; discount_cents: number; promo_code: string | null; shipping_cents: number; tax_cents: number;
+  id: string; number: string; token: string | null; status: string; customer_name: string; subtotal_cents: number; discount_cents: number; promo_code: string | null; member_discount?: boolean; shipping_cents: number; tax_cents: number;
   total_cents: number; paid_cents: number; refunded_cents: number; owed_cents: number; credit_cents: number; charges: Array<{ id: string; what: string; amount_cents: number; at: string }>; expected_from: string | null; expected_to: string | null; tracking: string | null;
   shipping_address: { line1: string; line2?: string; city: string; province: string; postal_code: string };
   items: Array<{ id: string; product_name: string; color: string; quantity: number; print_method: string; locations: string[]; sizes: Record<string, number>; line_total_cents: number; product_type?: string | null; hex?: string | null; sides?: Side[] }>;

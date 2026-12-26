@@ -166,3 +166,35 @@ test('a buyer collects sizes, gets approval, orders, signs a proof and follows t
   await late.goto(base + signIn);
   await expect(late).toHaveURL(/\/account\/login\?expired=1/);
 });
+
+test('a rewards member sees the birthday discount before paying, and the order takes the same amount', async ({ page }) => {
+  const stamp = Date.now(), email = `bea-${stamp}@example.test`, ip = `198.51.100.${stamp % 250}`;
+  sql(`with c as (insert into zil.customers (email, name, birthday) values ('${email}', 'Bea Member', (now() at time zone 'America/Toronto')::date - interval '30 years') returning id)
+    insert into zil.reward_ledger (customer_id, kind, points, label) select id, 'adjust', 25000, 'Test tier' from c`);
+  await page.context().setExtraHTTPHeaders({ 'x-real-ip': ip });
+  await withCart(page);
+  const total = page.locator('dl > div').filter({ hasText: 'Total (CAD)' }).locator('dd');
+  await page.goto('/checkout');
+  await page.locator('[name=email]').fill(email);   // the email alone gives nothing and says nothing about her
+  await expect(page.getByText(/Zillions Rewards member\?/)).toBeVisible();
+  await expect(page.getByText(/Black discount/)).toHaveCount(0);
+  const full = await total.innerText();
+  await checkPage(page, 'checkout, not signed in');
+  const base = test.info().project.use.baseURL!;
+  expect((await page.request.post(`${base}/api/account/signin`, { headers: { origin: base, 'sec-fetch-site': 'same-origin', 'x-real-ip': ip }, data: { email, next: '/checkout' } })).ok()).toBe(true);
+  await page.goto(base + sql(`select substring(html from '/account/verify[?]t=[A-Za-z0-9_-]+') from app.notification_outbox where to_address = '${email}' and html like '%/account/verify%' order by created_at desc limit 1`));
+  await page.goto('/checkout');
+  await expect(page.getByText('Black discount (20%, your birthday)')).toBeVisible();
+  await expect(total).not.toHaveText(full);
+  await page.locator('[name=email]').fill('someone@example.test');
+  await expect(page.getByText('Your 20% Black discount needs the email of your account.')).toBeVisible();
+  await expect(total).toHaveText(full);
+  await page.locator('[name=email]').fill(email);
+  await expect(page.getByText('Black discount (20%, your birthday)')).toBeVisible();
+  await checkPage(page, 'checkout of a member');
+  const shown = await total.innerText();
+  for (const [k, v] of [['line1', '5 Ink St'], ['city', 'Toronto'], ['postal_code', 'M5V 2T6']] as const) await page.locator(`[name=${k}]`).fill(v);
+  await page.locator('form button[type=submit]').click();
+  await expect(page).not.toHaveURL(/\/checkout$/);
+  expect(sql(`select '$' || to_char(o.total_cents / 100.0, 'FM999,990.00') || ' ' || o.reward_occasion from zil.orders o join zil.customers c on c.id = o.customer_id where c.email = '${email}'`)).toBe(`${shown} birthday`);
+});

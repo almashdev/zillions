@@ -1,5 +1,19 @@
 [
   {
+    "id": "whole-jobs-dec26",
+    "title": "Whole jobs by hand, and forms that keep their words",
+    "date": "2026-12-26",
+    "summary": "Rewards members see their discount before they pay, and a job goes from design to delivery in the app without a stop.",
+    "points": [
+      "A Platinum or Black member sees the birthday or holiday discount and its reason at checkout, on the site and in the app. It counts when the member is signed in.",
+      "Team sizes can be collected for caps (S/M, L/XL).",
+      "A proof that waits for a yes stands first on the order page of the app. A print job starts with its next step, on the site and in the app.",
+      "A wrong discount code has a way out: Go on without a code.",
+      "A form that was refused gives the words back at once, so a quick correction never mixes with them.",
+      "A staff page in the app no longer closes an open form or moves typed words when a new line comes in."
+    ]
+  },
+  {
     "id": "unfinished-forms-dec25",
     "title": "A form left unfinished becomes a lead",
     "date": "2026-12-25",
@@ -551,17 +565,6 @@
       "The no-connection line stands clear of the iPhone's bar. The clock stays readable on the lock cover.",
       "Visitors shows its count and list first and starts the map after the page has slid in. Apparel brands shows its first letters first and the rest right after: both were still empty in pictures from...",
       "The picture walk waits until a page stands still before it keeps a picture, says how long that took, and can be asked for a few pages only. Widget pictures run on an Apple silicon Mac."
-    ]
-  },
-  {
-    "id": "app-forms-stay-dec26",
-    "title": "The app's staff forms stay open, and the box you type in stays in sight",
-    "date": "2026-12-26",
-    "summary": "Built 2026-12-26 (REQ-037, platform REQ-120, kit 0.99.13). No migration.",
-    "points": [
-      "A staff page in the app is read again every few seconds. A new line above an open form no longer closes the form or moves the typed words to another record.",
-      "iPhone and iPhone Duo: the whole box somebody types in stands above the keyboard, a long one low on a page too.",
-      "The test phones show the Visitors map with its streets, and they type in a long box low on a page, on the iPhone Duo closed and opened wide."
     ]
   },
   {

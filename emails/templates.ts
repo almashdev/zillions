@@ -718,7 +718,7 @@ export const TEMPLATES: Record<string, Template> = {
     build: (v, c) => ({ subject: 'Happy birthday from Zillions', preheader: Number(v.pct ?? 0) > 0 ? `${s(String(v.pct))}% off orders this week.` : 'A little gift from us.',
       blocks: [h('Happy birthday'), p(`Hi ${s(v.name, 'there')},`), p(Number(v.points ?? 0) > 0 ? `We added ${s(String(v.points))} points to your account.` : 'Everyone at Zillions wishes you a great day.'),
         ...(s(v.code) ? [p(`Here is ${s(v.credit)} off your next order, our gift. Enter this code at checkout within ${s(String(v.credit_days ?? 30))} days:`), { kind: 'code', text: s(v.code) } as Block] : []),
-        ...(Number(v.pct ?? 0) > 0 ? [p(`As a thank-you for your tier, orders you place within ${s(String(v.days ?? 7))} days of today get ${s(String(v.pct))}% off the products at checkout.`)] : []),
+        ...(Number(v.pct ?? 0) > 0 ? [p(`As a thank-you for your tier, orders you place within ${s(String(v.days ?? 7))} days of today get ${s(String(v.pct))}% off the products at checkout. Sign in before you order.`)] : []),
         button('See your rewards', `${c.origin}/account/rewards`)] })
   },
   customer_rewards_expiring: {

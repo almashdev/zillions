@@ -188,7 +188,9 @@ const answerActs = (i: Issue, id: string, named = false): DAct[] => i.severity =
   act('data_check_answer', `It is correct${named ? `: ${i.message}` : ''}`, { fields: { key: i.key, subject_id: id, answer: 'correct' }, quiet: true, done: 'Marked correct.', inputs: [input('reason', 'Why it is correct', { required: true, max: 300 })] })];
 const remindAct = (subject: Subject, id: string): DAct => act('data_check_remind', subject === 'shop' ? 'Email the shop' : 'Email the customer', { fields: { id, subject }, done: 'Reminder sent.', quiet: true });
 /** The data check card on an order's or a print shop's screen (the web page's pop-up). Each key names its subject. */
-export function dataCheckCard(issues: Issue[] | undefined, ids: Partial<Record<Subject, string>>, remind: { subject: Subject; id: string }): DBlock[] {
+export function dataCheckCard(all: Issue[] | undefined, ids: Partial<Record<Subject, string>>, remind: { subject: Subject; id: string }): DBlock[] {
+  // an order and its customer both miss the same phone number: one card, the one that can write to the customer
+  const issues = all?.filter((i) => i.key !== 'order_phone' || !all.some((x) => x.key === 'customer_phone'));
   if (!issues?.length) return [];
   const subjectOf = (k: string): Subject => (k.startsWith('shop_') ? 'shop' : k.startsWith('order_') ? 'order' : 'customer');
   return [{ t: 'card', title: issues.some((i) => i.severity === 'blocking') ? 'Fix before going on' : 'Please check', blocks: [{ t: 'list', empty: '', rows: issues.map((i) => row(i.key, `${i.severity === 'blocking' ? 'Must fix: ' : ''}${i.message}`, {

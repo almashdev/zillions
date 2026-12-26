@@ -1,0 +1,16 @@
+# Whole jobs by hand, and forms that keep their words
+
+Built 2026-12-26 (REQ-035, REQ-037, platform REQ-120 and REQ-135, kit 0.99.16; migrations 0176 to 0178).
+
+Investor update: Rewards members see their discount before they pay, and a job goes from design to delivery in the app without a stop.
+
+- A Platinum or Black member sees the birthday or holiday discount and its reason at checkout, on the site and in the app. It counts when the member is signed in.
+- Team sizes can be collected for caps (S/M, L/XL).
+- A proof that waits for a yes stands first on the order page of the app. A print job starts with its next step, on the site and in the app.
+- A wrong discount code has a way out: Go on without a code.
+- A form that was refused gives the words back at once, so a quick correction never mixes with them.
+- A staff page in the app no longer closes an open form or moves typed words when a new line comes in.
+- iPhone and iPhone Duo: the whole box somebody types in stands above the keyboard.
+- Change records: `docs/changes/2026-12-26-0176_cap_sizes.md`, `docs/changes/2026-12-26-0177_member_discount_shown.md`.
+
+Roles: customers, print shops, Admin and every staff role.

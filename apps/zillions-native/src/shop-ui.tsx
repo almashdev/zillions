@@ -1,7 +1,7 @@
 // Small pieces the shop screens share, built only from the kit's components (Button, Card, Row, Field, Note): choice
 // rows, a quantity stepper, a money table and the loading, error and empty states every screen needs.
 import { cad } from './shop-session';
-import { useState, type ReactNode } from 'react';
+import { useEffect, useState, type ReactNode } from 'react';
 import { Pressable, Text, TextInput, View } from 'react-native';
 import { Button, Empty, H1, Note, P, Pressy, Row, Screen, Sheet, Skeleton, useTheme, Said } from './ui';
 import { brand, font, HIT, space, type } from './theme';
@@ -126,19 +126,21 @@ export function Done({ title, body, action, onAction }: { title: string; body: s
 }
 
 /** A form that sends: shows what is missing beside the button and keeps what was typed. */
-export function useSend() {
+/** `typed` is the form: what was refused is no longer true once somebody types on, so the message goes. */
+export function useSend(typed?: unknown) {
   const [busy, setBusy] = useState(false);
   const [msg, setMsg] = useState<{ kind: 'ok' | 'bad'; text: string } | null>(null);
+  useEffect(() => { setMsg((m) => (m?.kind === 'bad' ? null : m)); }, [typed]);
   return { busy, msg, setMsg, run: async <T,>(fn: () => Promise<{ ok: true; data: T } | { ok: false; error: string }>, done?: (d: T) => void) => { setBusy(true); setMsg(null); const r = await fn(); setBusy(false); if (r.ok) done?.(r.data); else setMsg({ kind: 'bad', text: r.error }); return r; } };
 }
 
-interface Priced { promo_code: string | null; discount_cents: number; paid_cents: number; refunded_cents: number; owed_cents: number; credit_cents: number; /** missing in an answer this phone kept from before the release */ charges?: Array<{ id: string; what: string; amount_cents: number }> }
+interface Priced { promo_code: string | null; member_discount?: boolean; discount_cents: number; paid_cents: number; refunded_cents: number; owed_cents: number; credit_cents: number; /** missing in an answer this phone kept from before the release */ charges?: Array<{ id: string; what: string; amount_cents: number }> }
 /** What was added to the price of an order after it was made (the site's OrderSummary). */
 export const Added = ({ o }: { o: Priced }) => <>{o.charges?.filter((x) => x.amount_cents > 0).map((x) => <Line key={x.id} strong label={x.what} value={cad(x.amount_cents)} />)}</>;
 /** The discount of the order, then what was taken off later, each by its name. */
 export function Off({ o }: { o: Priced }) {
   const less = (o.charges ?? []).filter((x) => x.amount_cents < 0), discount = o.discount_cents + less.reduce((n, x) => n + x.amount_cents, 0);
-  return <>{discount > 0 ? <Line label={`Discount${o.promo_code ? ` (${o.promo_code})` : ''}`} value={`-${cad(discount)}`} /> : null}{less.map((x) => <Line key={x.id} label={x.what} value={`-${cad(-x.amount_cents)}`} />)}</>;
+  return <>{discount > 0 ? <Line label={`Discount${o.promo_code ? ` (${o.promo_code})` : o.member_discount ? ' (Zillions Rewards)' : ''}`} value={`-${cad(discount)}`} /> : null}{less.map((x) => <Line key={x.id} label={x.what} value={`-${cad(-x.amount_cents)}`} />)}</>;
 }
 /** Under the total: paid, refunded, still to pay, comes back. */
 export const Rest = ({ o }: { o: Priced }) => (
