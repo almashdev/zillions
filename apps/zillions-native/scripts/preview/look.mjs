@@ -59,7 +59,7 @@ const check = ({ w, h, top, right, bottom, left, signedIn }) => {
     const x = Math.min(a.t.right, b.t.right) - Math.max(a.t.left, b.t.left), y = Math.min(a.t.bottom, b.t.bottom) - Math.max(a.t.top, b.t.top);
     if (x > 3 && y > 6) say('on top of each other', a.el, ` and "${b.el.textContent.trim().slice(0, 30)}"`);
   }
-  if (words.length < 2) out.push('the page is empty');
+  if (!words.length) out.push('the page is empty');
   if (signedIn && words.some(({ el }) => /^(Sign in|Try again)$/i.test(el.textContent.trim()))) out.push('a signed-in person is asked to sign in or to try again');
   return out;
 };

@@ -3,7 +3,7 @@ import { readdirSync, readFileSync, statSync } from "node:fs";
 import { join } from "node:path";
 import { checkMeta } from "@almash/kit/seo";
 import { SITE } from "@/lib/site-seo";
-import { ANGLES, SHOP_METHODS, addressable, basePaths, indexable, parse, pathOf, shopPage } from "@/lib/seo/shops";
+import { ANGLES, SHOP_METHODS, addressable, basePaths, coreCount, coreFiles, coreUrl, indexable, localPlaces, parse, pathOf, shopPage } from "@/lib/seo/shops";
 import { customerBoard, kitRef, priceBreaks, turnaround, planCard } from "@/lib/seo/data-blocks";
 import { priceAt } from "@/lib/seo-pages";
 import { methodBySlug } from "@/lib/seo/methods";
@@ -32,14 +32,20 @@ describe("print shop pages (REQ-082)", () => {
       for (const k of [p.title, p.description]) { expect(seen.has(k), `duplicate: ${k}`).toBe(false); seen.add(k); }
     }
   });
-  test("a place page says what is real: shops are taken in Canada and the United States, other countries are coming soon; a place page is not indexed (REQ-112)", () => {
+  test("a place page says what is real: shops are taken in Canada and the United States, other countries are coming soon and not indexed", () => {
     const fr = placeIndex().all.find((p) => p.cc === "FR" && p.kind === "region")!;
     const ca = shopPage({ method: "dtf", angle: "join-the-network", place: toronto.slug }, toronto)!; const out = shopPage({ method: "dtf", angle: "join-the-network", place: fr.slug }, fr)!;
     expect(ca.h1).toContain("Toronto"); expect(out.lead).toContain("coming soon");
-    expect(indexable({ method: "dtf", angle: "join-the-network", place: toronto.slug })).toBe(false); expect(indexable({ method: "dtf", angle: "join-the-network", place: null })).toBe(true);
+    expect(indexable({ method: "dtf", angle: "join-the-network", place: toronto.slug }, toronto, true)).toBe(true);
+    expect(indexable({ method: "dtf", angle: "join-the-network", place: toronto.slug }, toronto, false)).toBe(false);
+    expect(indexable({ method: "dtf", angle: "join-the-network", place: fr.slug }, fr, true)).toBe(false);
+    expect(indexable({ method: "dtf", angle: "join-the-network", place: null }, null, false)).toBe(true);
   });
-  test("the sitemap lists the base pages; the count of addresses is arithmetic", () => {
+  test("sitemap files list the base pages, and place pages only for places with a dataset; the count is arithmetic", () => {
     expect(basePaths().length).toBe(36);
+    const pl = localPlaces((s) => s === toronto.slug); expect(pl.map((p) => p.slug)).toEqual([toronto.slug]);
+    expect(coreCount(pl)).toBe(36); expect(coreFiles(pl)).toBe(1); expect(new Set(Array.from({ length: 36 }, (_, i) => coreUrl(pl, i))).size).toBe(36);
+    expect(coreCount(localPlaces(() => false))).toBe(0);
     expect(addressable()).toBe(36 * (1 + placeIndex().served.size)); expect(addressable()).toBeGreaterThan(20_000);
   });
   test("a shop page links only to shop pages, the signup and legal pages, and names no customer-side page", () => {
@@ -50,7 +56,7 @@ describe("print shop pages (REQ-082)", () => {
   });
   test("no customer-side file links to the shop tree", () => {
     const root = join(process.cwd(), "src"); const walk = (d: string): string[] => readdirSync(d).flatMap((f) => { const p = join(d, f); return statSync(p).isDirectory() ? walk(p) : /\.(ts|tsx)$/.test(f) ? [p] : []; });
-    const ours = ["lib/seo/shops.ts", "features/shops/ShopsPage.tsx", "app/shops/page.tsx", "app/shops/[...slug]/page.tsx", "app/sitemap-shops.xml/route.ts", "app/shops-sitemaps/[file]/route.ts", "server/earned.ts", "app/robots.txt/route.ts"].map((f) => join(root, f));
+    const ours = ["lib/seo/shops.ts", "features/shops/ShopsPage.tsx", "app/shops/page.tsx", "app/shops/[...slug]/page.tsx", "app/sitemap-shops.xml/route.ts", "app/shops-sitemaps/[file]/route.ts", "server/shops.ts", "app/robots.txt/route.ts"].map((f) => join(root, f));
     for (const f of walk(root)) { if (ours.includes(f)) continue; expect(/["'`]\/shops(["'`/?#]|-sitemaps)/.test(readFileSync(f, "utf8")), `${f} links to the shop tree`).toBe(false); }
   });
 });

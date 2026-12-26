@@ -1,7 +1,7 @@
 import { describe, test, expect } from "vitest";
 import { checkMeta } from "@almash/kit/seo";
 import { SITE } from "@/lib/site-seo";
-import { ALIASES, addressable, corePlaces, indexedBases, ownFacts, basePaths, resolveFull, forPaths } from "@/lib/seo/localized";
+import { ALIASES, addressable, indexedBases, ownFacts, placedBases, basePaths, coreCount, coreFiles, coreUrl, resolveFull, forPaths } from "@/lib/seo/localized";
 import { placeIndex, retiredTo } from "@/lib/seo/places";
 import { sentences } from "@/lib/pages";
 import { customerBoard } from "@/lib/seo/data-blocks";
@@ -47,9 +47,13 @@ describe("place, use-case and synonym pages (REQ-028)", () => {
     for (const a of sample) { const r = resolveFull(a); if (!r) continue; for (const k of [r.page.title, r.page.description]) { const prev = seen.get(k); if (prev && prev !== r.page.path && !(k === r.page.title && prev.replace(/\/for\/[a-z0-9-]+/, '') === r.page.path.replace(/\/for\/[a-z0-9-]+/, ''))) dup.push(`${prev} = ${r.page.path}`); seen.set(k, r.page.path); } }
     expect(dup.slice(0, 5)).toEqual([]);
   }, 60_000); // the same 4000 page walk as the test above, so the same limit: a busy runner takes over 5 seconds
-  test("only strong pages are offered to search: a base page with facts of its own and one hub a place (REQ-112)", () => {
-    for (const p of ["/brands/gildan", "/decoration/embroidery/polos", "/for/team-uniforms", "/in/ontario-ca", "/in/toronto-on-ca"]) expect(resolveFull(p)!.index, p).toBe(true);
-    for (const p of ["/brands/gildan/hoodies", "/brands/gildan/in/toronto-on-ca", "/decoration/embroidery/in/toronto-on-ca", "/for/team-uniforms/in/ontario-ca", "/brands/gildan/hoodies/for/team-uniforms/in/toronto-on-ca", "/in/france"]) expect(resolveFull(p)!.index, p).toBe(false);
+  test("the long tail is noindex and the core is indexed", () => {
+    const base = "/brands/gildan/hoodies";
+    expect(resolveFull(base)!.index).toBe(true);
+    expect(resolveFull(`${base}/in/ontario-ca`)!.index).toBe(true);
+    expect(resolveFull(`${base}/in/toronto-on-ca`)!.index).toBe(true);
+    expect(resolveFull(`${base}/in/france`)!.index).toBe(false);
+    expect(resolveFull(`${base}/for/team-uniforms/in/toronto-on-ca`)!.index).toBe(false);
   });
   test("non-Canadian places say shipping is coming soon and Canadian places quote the shipping price", () => {
     const text = (path: string) => { const p = resolveFull(path)!.page; return `${p.lead} ${p.placeLine ?? ""}`; };
@@ -57,7 +61,7 @@ describe("place, use-case and synonym pages (REQ-028)", () => {
     const ca = text("/brands/gildan/hoodies/in/toronto-on-ca"); expect(ca).toContain("flat"); expect(ca).not.toContain("coming soon");
     // the United States is sold to and indexed (owner, Dec 5), but the page never promises the checkout while the setting leaves it out
     const ny = "/brands/gildan/hoodies/in/new-york-city-ny-us";
-    expect(resolveFull("/in/new-york-city-ny-us")!.index).toBe(true); expect(text(ny)).toContain("quote request"); expect(text(ny)).not.toMatch(/coming soon|flat, free from/);
+    expect(resolveFull(ny)!.index).toBe(true); expect(text(ny)).toContain("quote request"); expect(text(ny)).not.toMatch(/coming soon|flat, free from/);
     applyShipCountries(["CA", "US"]);
     try { expect(text(ny)).toContain("flat"); expect(text(ny)).not.toContain("quote request"); } finally { applyShipCountries(["CA"]); }
   });
@@ -70,16 +74,17 @@ describe("place, use-case and synonym pages (REQ-028)", () => {
     expect(resolveFull("/brands/atc/snapback-hats/for/bands-and-music/in/toronto-on-ca")).not.toBeNull();
     expect(resolveFull("/brands/gildan/long-sleeve-shirts/for/restaurants")).toBeNull();
   });
-  test("every page the sitemaps list is indexed at its own address", () => {
-    for (const p of [...indexedBases(), ...corePlaces().map((q) => `/in/${q.slug}`)]) { const r = resolveFull(p); expect(r?.index, p).toBe(true); expect(r!.page.path).toBe(p); }
+  test("the core sitemap decodes to indexed, resolvable addresses and fits its files", () => {
+    expect(coreCount()).toBe(placedBases().length * idx.core.length); expect(coreFiles()).toBe(Math.ceil(coreCount() / 50000));
+    for (const i of [0, 1, 777, coreCount() - 1, Math.floor(coreCount() / 2)]) { const r = resolveFull(coreUrl(i)); expect(r, coreUrl(i)).not.toBeNull(); expect(r!.index, coreUrl(i)).toBe(true); }
     expect(forPaths().length).toBeGreaterThan(100);
-  }, 60_000);
+  });
   test("a page without facts of its own is served but never indexed or in a sitemap", () => {
     for (const p of ["/brands/gildan/hoodies/embroidery", "/brands/a4/long-sleeve-shirts/sublimation", "/brands/osprey/tote-bags"]) {
       expect(resolveFull(p)!.index, p).toBe(false); expect(resolveFull(`${p}/in/canada`)!.index, p).toBe(false); expect(indexedBases()).not.toContain(p); expect(ownFacts(p)).toBe(false);
     }
-    expect(resolveFull("/brands/osprey")!.index).toBe(true); 
-    expect(indexedBases()).toContain("/decoration/sublimation/hoodies");
+    expect(resolveFull("/brands/osprey")!.index).toBe(true); expect(resolveFull("/brands/osprey/in/canada")!.index).toBe(false);
+    expect(resolveFull("/brands/gildan/embroidery/in/canada")!.index).toBe(true); expect(indexedBases()).toContain("/decoration/sublimation/hoodies");
   });
   test("a description is whole sentences and a page says a thing once", () => {
     const cut: string[] = [], twice: string[] = [];

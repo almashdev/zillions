@@ -420,6 +420,19 @@
     ]
   },
   {
+    "id": "app-heavy-pages-dec26",
+    "title": "The app: one bar on every opened page, and heavy pages that show at once (REQ-112, REQ-037)",
+    "date": "2026-12-26",
+    "summary": "Built 2026-12-26. No migration. Kit 0.87.1.",
+    "points": [
+      "Every page opened over the tabs has the same bar: Back on the left, that page's own buttons on the right, and the page's name once its large title has scrolled away. iPhone uses the system's own...",
+      "The buttons follow the page: Share on public pages, Cart with its count in an account, Alerts for staff, and a menu with Refresh, the start and help. A page whose address is a key (an order link,...",
+      "The no-connection line stands clear of the iPhone's bar. The clock stays readable on the lock cover.",
+      "Visitors shows its count and list first and starts the map after the page has slid in. Apparel brands shows its first letters first and the rest right after: both were still empty in pictures from...",
+      "The picture walk waits until a page stands still before it keeps a picture, says how long that took, and can be asked for a few pages only. Widget pictures run on an Apple silicon Mac."
+    ]
+  },
+  {
     "id": "app-duo-dec25",
     "title": "The phone app on an iPhone Duo",
     "date": "2026-12-25",
@@ -437,6 +450,18 @@
     "points": [
       "A visitor in the live chat gets an answer from the Support agent after about two minutes when nobody on the team has the chat.",
       "A person who takes a chat keeps it. The agent stays out while a person writes, and helps only after ten minutes with no answer."
+    ]
+  },
+  {
+    "id": "agent-undo-dec26",
+    "title": "See what an agent changed and undo it, and pages people found stay in search",
+    "date": "2026-12-26",
+    "summary": "Built 2026-12-26 (almash REQ-112, REQ-050). Change record: docs/changes/2026-12-26-0156_agent_undo_earned_pages.md.",
+    "points": [
+      "Admins, site and app: What the agents changed on the Agents page shows each change with its record and what it was before. Undo puts it back, once.",
+      "Search: a page that people already found on Google stays in search, even when it is one of the thin pages we otherwise keep out.",
+      "Storage: artwork and previews that nothing uses are deleted after 8 days, and 60 days after a cart with them was last opened (0158).",
+      "Town pages show people, income, languages and weather again: the live build did not carry those facts."
     ]
   }
 ]

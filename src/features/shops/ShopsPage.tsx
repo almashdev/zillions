@@ -10,7 +10,8 @@ import { dynamicMeta } from "@/lib/pages";
 import { ANGLES, SHOP_METHODS, basePaths, indexable, parse, pathOf, shopPage } from "@/lib/seo/shops";
 import { methodBySlug } from "@/lib/seo/methods";
 import { placeBySlug, retiredTo } from "@/lib/seo/places";
-import { earned } from "@/server/earned";
+import { shopPlaces } from "@/server/shops";
+import { stays } from "@/server/earned";
 
 const ZILLIONS_LOGO = "/zillions-logo-white.webp";
 // REQ-082: the print shops' pages. Own shell: the brand mark and the legal pages, nothing that links or names the customer side.
@@ -18,11 +19,12 @@ function load(parts: string[]) {
   const a = parse(parts); if (!a) notFound();
   const place = a.place ? placeBySlug(a.place) : null; if (a.place && !place) { const to = retiredTo(a.place); if (to) permanentRedirect(pathOf({ ...a, place: to })); notFound(); }
   const page = shopPage(a, place); if (!page) notFound();
-  return { a, page, index: indexable(a) };
+  const hasLocal = !!place && shopPlaces().some((p) => p.slug === place.slug);
+  return { a, page, index: indexable(a, place, hasLocal) };
 }
 export const shopsMetadata = async (parts: string[]) => {
   if (!parse(parts)) return { title: "Page not found", robots: { index: false, follow: false } };
-  const { page, index } = load(parts); return dynamicMeta({ path: page.path, title: page.title, description: page.description, index: index || await earned.has(page.path) });
+  const { page, index } = load(parts); return dynamicMeta({ path: page.path, title: page.title, description: page.description, index: await stays(page.path, index) });
 };
 function Shell({ children }: { children: React.ReactNode }) {
   return (

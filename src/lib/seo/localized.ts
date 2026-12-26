@@ -3,17 +3,16 @@
 // and any method name in it may be one of its synonyms. Nothing here is stored: the page is built from the base page,
 // the place tables and the use-case tables when it is asked for, so the addressable count is arithmetic.
 //
-// Indexing (REQ-112: only strong pages are offered to search): a base page with facts of its own, a use-case page, and the hub of a
-// place of the core scope (Canada, its provinces and territories, Ontario's municipalities, the large cities we sell to). A base page
-// in a place says 99 words in 100 the same as in the next town (the price is the same everywhere), so like every other combination
-// it is served at once with `noindex, follow` and linked. One that people found in search stays in it (server/earned.ts).
-// Nothing here waits on a database or a gate, so a crawler is never answered with 503.
+// Indexing (the long-tail gate, as CarmaCars REQ-667): a base page, a use-case page, and a base page in a place of the
+// core scope (Canada, its provinces and territories, Ontario's municipalities) are indexable and in the sitemaps.
+// Every other combination is served at once with `noindex, follow` and linked from nearby places and place hubs, so
+// a crawler can still walk it. Nothing here waits on a database or a gate, so a crawler is never answered with 503.
 import { fromPrice, money, priceAt, PRODUCT_TYPES, productBySlug, type ProductTerm } from "@/lib/seo-pages";
 import { METHOD_LABEL } from "@/lib/site-seo";
 import { shippingFacts, speedDays } from "@/lib/seo-pages";
 import { fit, sayWithin } from "@/lib/pages";
 import { LOCATIONS, METHODS, methodBySlug, type Method } from "./methods";
-import { BRANDS } from "./brands";
+import { BRANDS, brandBySlug } from "./brands";
 import { familyPaths, resolvePath, viaFor, type SeoPage } from "./families";
 import { placeBySlug, placeIndex, placeLabel, shipsTo, closedNote, SELLS_TO, type Place } from "./places";
 import { USE_CASES, ucBySlug, type UseCase } from "./usecases";
@@ -155,14 +154,14 @@ function withPlace(page: SeoPage, p: Place, path: string): SeoPage {
 
 // ---- resolving an address ------------------------------------------------------------------------------------
 export interface Resolved { page: SeoPage; index: boolean }
-/** Pages with facts of their own. We hold no style, weight or fabric data by brand, so a page under a brand repeats the page of its
- *  product or method: only the brand's own page is in the index. */
-export function ownFacts(base: string): boolean {
-  const [root, , ...rest] = base.split("/").filter(Boolean);
-  return root !== "brands" || rest.length === 0;
-}
 let coreSet: Set<string> | null = null;
-/** A place of the core scope that the checkout ships to. A place that cannot be ordered for is served noindex, follow. */
+/** Indexed: a place of the core scope that the checkout ships to. A place that cannot be ordered for is served noindex, follow. */
+/** Pages with facts of their own. We hold no style, weight or fabric data by brand, so a brand with one product and one method
+ *  repeats the method's page, and so does every page under a brand we know only by its kind: those stay out of the index. */
+export function ownFacts(base: string): boolean {
+  const [root, brand, ...rest] = base.split("/").filter(Boolean);
+  return root !== "brands" || !brand || rest.length === 0 || (rest.length === 1 && !brandBySlug(brand)?.generic);
+}
 const indexed = (p: Place): boolean => (coreSet ??= new Set(placeIndex().core.map((q) => q.slug))).has(p.slug);
 
 export function resolveFull(path: string): Resolved | null {
@@ -187,7 +186,7 @@ export function resolveFull(path: string): Resolved | null {
   }
   if (place) page = withPlace(page, place, `${page.path}/in/${place.slug}`);
   page = { ...page, boardIn: ({ prices: page.prices?.rows, method: canon.map((s) => methodBySlug(s)).find((x) => !!x), use: u ?? undefined, place: place ?? undefined }) };
-  const index = !alias && !u && !place && ownFacts(canonPath);
+  const index = !alias && !u && ownFacts(canonPath) && (!place || (indexed(place) && !(canon[0] === "brands" && canon.length === 2 && brandBySlug(canon[1]!)?.generic)));
   return { page, index };
 }
 
@@ -195,12 +194,18 @@ export function resolveFull(path: string): Resolved | null {
 export const basePaths = (): string[] => [...familyPaths(), ...forPaths()];
 let baseCache: string[] | null = null;
 export const bases = () => (baseCache ??= basePaths());
-let indexCache: string[] | null = null;
-/** The base pages in the index. */
+let indexCache: string[] | null = null, placedCache: string[] | null = null;
+/** The base pages in the index, and the ones that are also indexed in a place. */
 export const indexedBases = () => (indexCache ??= bases().filter(ownFacts));
+export const placedBases = () => (placedCache ??= indexedBases().filter((p) => resolveFull(`${p}/in/${corePlaces()[0]!.slug}`)?.index));
 export const corePlaces = () => placeIndex().core;
+export const CORE_FILE = 50_000;
+export const coreCount = () => placedBases().length * corePlaces().length;
+export const coreFiles = () => Math.ceil(coreCount() / CORE_FILE);
+/** The i-th indexed address of the core: every base page with facts of its own in every core place. */
+export const coreUrl = (i: number) => { const b = placedBases(), c = corePlaces(); return `${b[i % b.length]}/in/${c[Math.floor(i / b.length)]!.slug}`; };
 /** How many addresses the grammar can serve: bases x synonyms x use cases x places (arithmetic, nothing is stored). */
-export function addressable(): { bases: number; places: number; total: number } {
+export function addressable(): { bases: number; places: number; total: number; core: number } {
   const places = placeIndex().served.size; let total = 0;
   for (const b of bases()) {
     const segs = b.split("/").filter(Boolean); const prod = segs.map((s) => productBySlug(s)).find((x) => !!x);
@@ -208,5 +213,5 @@ export function addressable(): { bases: number; places: number; total: number } 
     const ucN = segs[0] === "for" ? 1 : 1 + USE_CASES.filter((u) => !prod || u.products.includes(prod.slug)).length;
     total += aliasN * ucN * (1 + places);
   }
-  return { bases: bases().length, places, total: total + places };
+  return { bases: bases().length, places, total: total + places, core: coreCount() };
 }

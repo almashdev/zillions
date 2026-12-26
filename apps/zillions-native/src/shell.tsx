@@ -4,6 +4,7 @@
 import { useEffect, useState } from 'react';
 import { AppState, Image, Pressable, ScrollView, Text, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
+import { useUnderBar } from '@almash/kit/native-app/bar';
 import { ScreenGuard } from '@almash/kit/native-app/problem';
 import logo from '../assets/logo-white.png';
 import { brand, font, HIT, space, type } from './theme';
@@ -16,14 +17,13 @@ import { Routed } from './Routed';
 import { TabIcon } from './tab-icon';
 import type { Portal, PortalTab } from './slices/types';
 
-export function TopBar({ onBack, pieces = 0 }: { onBack?: () => void; pieces?: number }) {
+/** The top of the tabs. A page opened over them has the bar of src/bar.ts. */
+function TopBar({ pieces }: { pieces: number }) {
   const go = useGo(); const i = useSafeAreaInsets();
   return (
     <View style={{ backgroundColor: brand.black, paddingTop: i.top, paddingLeft: i.left + space.s, paddingRight: i.right + space.s }}>
       <View style={{ height: 56, flexDirection: 'row', alignItems: 'center' }}>
-        <View style={{ width: 88 }}>
-          {onBack ? <Pressable accessibilityRole="button" accessibilityLabel="Back" onPress={onBack} style={{ minHeight: HIT, minWidth: HIT, paddingHorizontal: space.s, flexDirection: 'row', alignItems: 'center', gap: 6 }}><Text accessible={false} maxFontSizeMultiplier={1.2} style={{ color: brand.white, fontSize: 26, lineHeight: 30 }}>‹</Text><Text maxFontSizeMultiplier={1.2} style={{ color: brand.white, fontFamily: font.sub, fontSize: type.body }}>Back</Text></Pressable> : null}
-        </View>
+        <View style={{ width: 88 }} />
         <View style={{ flex: 1, alignItems: 'center' }}>
           <Pressable accessibilityRole="button" accessibilityLabel="Zillions, home" onPress={() => go('/')} style={{ minHeight: HIT, justifyContent: 'center' }}>
             <Image source={logo} style={{ width: 120, height: 34 }} resizeMode="contain" />
@@ -45,7 +45,7 @@ export function ClockStrip() {
 
 /** Shown while the site cannot be reached. It keeps asking quietly, and every screen on show loads again when it answers. */
 export function OfflineBar() {
-  const { c } = useTheme(); const { left, right } = useFrame(); const s = useNet(); const [busy, setBusy] = useState(false);
+  const { c } = useTheme(); const { left, right } = useFrame(); const s = useNet(); const under = useUnderBar(!s.online); const [busy, setBusy] = useState(false);
   useEffect(() => {
     if (s.online) return;
     const t = setInterval(() => { if (AppState.currentState !== 'background') void net.ping(); }, 10_000);
@@ -54,7 +54,7 @@ export function OfflineBar() {
   if (s.online) return null;
   const from = s.from ? new Date(s.from).toLocaleString('en-CA', { month: 'short', day: 'numeric', hour: 'numeric', minute: '2-digit' }) : null;
   return (
-    <View accessibilityLiveRegion="polite" style={{ flexDirection: 'row', alignItems: 'center', gap: space.m, backgroundColor: c.surface, borderBottomWidth: 1, borderBottomColor: c.line, paddingLeft: left + space.l, paddingRight: right + space.l, minHeight: HIT }}>
+    <View accessibilityLiveRegion="polite" style={{ marginTop: under, flexDirection: 'row', alignItems: 'center', gap: space.m, backgroundColor: c.surface, borderBottomWidth: 1, borderBottomColor: c.line, paddingLeft: left + space.l, paddingRight: right + space.l, minHeight: HIT }}>
       <Text style={{ flex: 1, color: c.text, fontFamily: font.body, fontSize: type.small, lineHeight: 20, paddingVertical: space.s }}>{from ? `No connection. Showing what loaded on ${from}.` : 'No connection. Check your signal.'}</Text>
       <Pressable accessibilityRole="button" accessibilityLabel="Try again" accessibilityState={{ busy }} disabled={busy} onPress={async () => { setBusy(true); await net.ping(); setBusy(false); }} style={{ minHeight: HIT, justifyContent: 'center' }}>
         <Text style={{ color: c.accentInk, fontFamily: font.sub, fontSize: type.small, textTransform: 'uppercase' }}>{busy ? 'Trying' : 'Try again'}</Text>

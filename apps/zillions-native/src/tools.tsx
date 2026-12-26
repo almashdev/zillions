@@ -3,7 +3,7 @@
 // opens with. Prices, methods and sentences come from the site (POST /shop/tool), and the artwork check runs here on the
 // phone with the site's own rules (artwork-check.ts), because the file must never leave it.
 import { useUnsent } from './unsent';
-import { useEffect, useState, type ReactNode } from 'react';
+import { startTransition, useEffect, useState, type ReactNode } from 'react';
 import { Pressable, Text, View } from 'react-native';
 import { APPLE_RELAY_NOTE, isAppleRelay } from '@almash/kit/forms/apple-relay';
 import { checkArtwork, isVector, type Verdict } from './artwork-check';
@@ -160,13 +160,16 @@ function BrandsTool({ w }: { w: With }) {
   const all = Array.isArray(w.brands) ? (w.brands as Array<[string, string]>) : [], hit = all.filter(([, n]) => letters(n).includes(letters(q)));
   const by = new Map<string, Array<[string, string]>>();
   for (const b of hit) { const k = /[A-Z]/i.test(b[1].charAt(0)) ? b[1].charAt(0).toUpperCase() : '0 to 9'; by.set(k, [...(by.get(k) ?? []), b]); }
+  // the first letters at once, the other hundred-odd rows after the page has slid in
+  const [rest, setRest] = useState(false);
+  useEffect(() => { const t = setTimeout(() => startTransition(() => setRest(true)), 450); return () => clearTimeout(t); }, []);
   const width = pair && grow < 1.3 ? '31%' : room / grow < 360 ? '100%' : '48.5%';
   return (
     <View style={{ gap: space.m }}>
       <H2>All {all.length} brands</H2>
       <Field label="Find a brand" value={q} onChangeText={setQ} placeholder="Gildan, Carhartt, New Era" returnKeyType="search" autoCorrect={false} />
       {hit.length === 0 ? <><Empty title="No brand by that name here" /><Button kind="quiet" title="Ask for it on a quote" onPress={() => go(`/quote?style=${encodeURIComponent(q.trim())}`)} /></> : null}
-      {[...by].map(([k, list]) => (
+      {[...by].slice(0, rest || q ? undefined : 3).map(([k, list]) => (
         <View key={k} style={{ gap: space.xs }}><H2>{k}</H2><View style={{ flexDirection: 'row', flexWrap: 'wrap', columnGap: '3%' }}>{list.map(([slug, name]) => <View key={slug} style={{ width }}><Row title={name} onPress={() => go(`/brands/${slug}`)} /></View>)}</View></View>
       ))}
     </View>

@@ -1,10 +1,11 @@
 import 'server-only';
 import { constants } from 'node:fs';
-import { access, mkdir, readFile, rm, statfs, writeFile } from 'node:fs/promises';
+import { access, mkdir, readdir, readFile, rm, statfs, writeFile } from 'node:fs/promises';
 import { dirname, join } from 'node:path';
 import { createHash } from 'node:crypto';
 import { s3Store, safeKey, type Store } from '@almash/kit/storage';
 import { storageKey } from '@almash/kit/security';
+import { call } from './db';
 import { env } from './env';
 
 // Private file storage for customer artwork and canvas renders. S3-compatible storage (kit storage) when STORAGE_*
@@ -22,6 +23,13 @@ class DiskStore implements Store {
     try { const p = join(this.root, safeKey(key)); return { body: new Uint8Array(await readFile(p)), contentType: (await readFile(p + '.type', 'utf8')).trim() }; } catch { return null; }
   }
   async delete(key: string) { const p = join(this.root, safeKey(key)); await rm(p, { force: true }); await rm(p + '.type', { force: true }); }
+  /** The artwork and previews in the folder. */
+  async *artwork(): AsyncGenerator<string> {
+    for (const prefix of ['designs', 'renders']) for (const f of await readdir(join(this.root, prefix), { recursive: true }).catch(() => [] as string[])) {
+      const key = `${prefix}/${f}`;
+      if (isOwnKey(key)) yield key;
+    }
+  }
 }
 
 let store: Store | null = null;
@@ -68,14 +76,26 @@ export function sniffDesign(b: Uint8Array): DesignKind | null {
   return null;
 }
 
-export async function saveDesign(bytes: Uint8Array, prefix: 'designs' | 'renders'): Promise<{ ok: true; key: string; kind: DesignKind } | { ok: false; message: string }> {
+/** `inCart`: it was sent while a design went in a cart. */
+export async function saveDesign(bytes: Uint8Array, prefix: 'designs' | 'renders', inCart: boolean): Promise<{ ok: true; key: string; kind: DesignKind } | { ok: false; message: string }> {
   if (bytes.length === 0) return { ok: false, message: 'The file is empty.' };
   if (bytes.length > MAX_DESIGN_BYTES) return { ok: false, message: 'The file is larger than 50 MB.' };
   const kind = sniffDesign(bytes);
   if (!kind || (prefix === 'renders' && kind.ext !== 'png')) return { ok: false, message: 'Upload a PNG, JPEG, PDF, AI, EPS, PSD or SVG file.' };
   const key = storageKey(prefix, kind.ext);
   await files().put(key, bytes, kind.contentType);
+  await call('file_kept', key, inCart, null);
   return { ok: true, key, kind };
+}
+
+/** Every night: artwork and previews that nothing uses leave the storage, 8 days after they came or 60 days after a cart with them was last seen (0158).
+ *  The folder is walked first, so files from before the list (a cart may hold them: 60 days from now) and ones whose deletion failed are on it. Answers how many left. */
+export async function dropUnusedFiles(): Promise<number> {
+  const s = files();
+  if (s instanceof DiskStore) for await (const key of s.artwork()) await call('file_kept', key, true, null);
+  let gone = 0;
+  for (const key of await call<string[]>('files_unused')) if (await call<boolean>('file_drop', key)) { await s.delete(key).then(() => { gone++; }, () => {}); }
+  return gone;
 }
 
 /** A proof file: PNG, JPEG or PDF only (what a customer can look at in a browser), read from the bytes. */

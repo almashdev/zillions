@@ -329,7 +329,7 @@ function Designer({ full, fontsReady, link }: { full: ProductFull; fontsReady: b
     <View style={{ flex: 1 }}>
       <View style={{ flex: 1, flexDirection: 'row' }}>
         <View style={{ flex: 1 }}><Screen list={one} onY={(y) => { at.current = { pair, part: 0, y }; }}><View onLayout={(e) => { if (!pair) firstH.current = e.nativeEvent.layout.height + space.m; }} style={{ gap: space.m }}>{top}{tools}</View>{pair ? null : choices}</Screen></View>
-        {pair ? <View style={{ flex: 1 }}><Screen list={two} onY={(y) => { at.current = { pair, part: 1, y }; }}>{choices}</Screen></View> : null}
+        {pair ? <View style={{ flex: 1 }}><Screen aside list={two} onY={(y) => { at.current = { pair, part: 1, y }; }}>{choices}</Screen></View> : null}
       </View>
       {exporting ? (
         <View pointerEvents="none" accessibilityElementsHidden importantForAccessibility="no-hide-descendants" style={{ position: 'absolute', left: -10000, top: 0, width: 400 /* style-allow: the off-screen sheet the proof picture is taken from */ }}>
