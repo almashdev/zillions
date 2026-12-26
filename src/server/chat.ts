@@ -1,7 +1,8 @@
 import 'server-only';
 import { createHash } from 'node:crypto';
-import { knownAnswer, rulesAgent, type ChatDb, type StaffDb, type VisitorDeps } from '@almash/kit/chat';
+import { codeThenAi, siteAnswer, type ChatDb, type StaffDb, type VisitorDeps } from '@almash/kit/chat';
 import { call } from './db';
+import { siteAi } from './site-ai';
 import { zillionsChat } from '@/features/chat/brand';
 
 type J = Record<string, unknown>;
@@ -19,12 +20,12 @@ export const staffChatDb: StaffDb = {
 };
 const GREETING = 'Hi, I am the Zillions assistant. Ask about products, prices or shipping, or ask for a person any time.';
 
-/** The visitor side: the assistant answers in plain code (kit rulesAgent, REQ-086): no model; what it cannot answer goes to a person. */
+/** The visitor side: the assistant answers in plain code (kit rulesAgent, REQ-086), then through the website's AI (REQ-142); what neither can answer goes to an agent or a person. */
 export const visitorDeps: VisitorDeps = {
   db: chatDb,
   greeting: () => GREETING,
   choices: () => ['What can you print on?', 'Is there a minimum order?', 'How long does an order take?'],
   // while the chat waits for a person, a question the site already answers in words is answered at once
-  known: (st, text) => knownAnswer(zillionsChat, { history: st.history, text }),
-  answer: (st, text) => rulesAgent(zillionsChat, { history: st.history, text, liked: st.liked, passed: st.passed, page: st.page, item: st.item, name: st.name, email: st.email, phone: st.phone })
+  known: (st, text) => siteAnswer(zillionsChat, siteAi(), { text, history: st.history, waits: true }),
+  answer: (st, text) => codeThenAi(zillionsChat, siteAi(), { history: st.history, text, liked: st.liked, passed: st.passed, page: st.page, item: st.item, name: st.name, email: st.email, phone: st.phone })
 };
