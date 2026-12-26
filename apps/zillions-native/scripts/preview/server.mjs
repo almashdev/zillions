@@ -11,6 +11,7 @@ import path from 'node:path';
 const arg = (k, d) => { const i = process.argv.indexOf(`--${k}`); return i > 0 ? process.argv[i + 1] : d; };
 const PORT = Number(arg('port', '4600')), SITE = arg('site'), WEB = arg('web'), RECORD = arg('record'), REPLAY = arg('replay');
 const HERE = `http://localhost:${PORT}`;
+const PUBLIC = path.resolve(import.meta.dirname, '../../../../public');
 const TYPE = { '.js': 'text/javascript', '.html': 'text/html; charset=utf-8', '.png': 'image/png', '.ttf': 'font/ttf', '.json': 'application/json', '.svg': 'image/svg+xml', '.ico': 'image/x-icon', '.css': 'text/css' };
 if (RECORD) mkdirSync(RECORD, { recursive: true });
 let tour = { n: 0 }, seen = { n: 0 };
@@ -46,6 +47,11 @@ createServer(async (req, res) => {
         return send(res, { status: 200, type: TYPE[path.extname(f)] ?? 'application/octet-stream', body });
       }
       if (/text\/html/.test(req.headers.accept ?? '')) return send(res, { status: 200, type: TYPE['.html'], body: readFileSync(path.join(WEB, 'index.html')) });
+    }
+    // the map's own files, which the web preview never asks for: without them the Live map of a Simulator is one empty colour
+    if (REPLAY && file.startsWith('/live-map/')) {
+      const f = path.join(PUBLIC, path.normalize(decodeURIComponent(file)));
+      if (f.startsWith(path.join(PUBLIC, 'live-map')) && existsSync(f) && statSync(f).isFile()) return send(res, { status: 200, type: TYPE[path.extname(f)] ?? 'application/octet-stream', body: readFileSync(f) });
     }
     if (REPLAY) {
       for (const n of names(req, url, body.toString('latin1'))) {
