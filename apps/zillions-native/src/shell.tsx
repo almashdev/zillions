@@ -37,7 +37,8 @@ function TopBar({ pieces }: { pieces: number }) {
   );
 }
 
-/** The strip where an iPhone Duo draws its clock and battery is black like the header: they are white, and a page under them is not. */
+/** The strip where an iPhone Duo draws its clock and battery is black like the header: they are white, and a page under them is not.
+ *  It is part of each screen, under the phone's own bar: a Duo held wide puts that bar's buttons on this strip. */
 export function ClockStrip() {
   const { left, right } = useSafeAreaInsets(); const side = clockSide(left, right);
   return side ? <View pointerEvents="none" accessible={false} style={{ position: 'absolute', top: 0, bottom: 0, [side]: 0, width: Math.max(left, right), backgroundColor: brand.black }} /> : null;
