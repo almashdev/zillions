@@ -63,7 +63,7 @@ export async function shopStoreSave(me: string, form: FormData): Promise<CoreRes
     const bytes = new Uint8Array(await logo.arrayBuffer());
     const kind = sniffDesign(bytes);
     if (!kind || !['png', 'jpg'].includes(kind.ext)) return { ok: false, message: 'Upload the logo as a PNG or JPEG.' };
-    const saved = await saveDesign(bytes, 'designs');
+    const saved = await saveDesign(bytes, 'designs', false);
     if (!saved.ok) return { ok: false, message: saved.message };
     p.logo_url = `/files/${saved.key}`;
   }

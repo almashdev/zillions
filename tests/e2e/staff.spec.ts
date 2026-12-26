@@ -33,7 +33,7 @@ test('a role sees only what it may: sales cannot open Admin, an admin can', asyn
 test('the Agents page opens for an Admin and for a staff role, and nobody else gets the switches', async ({ page }) => {
   await signInAs(page, 'admin');
   await page.goto('/admin/agents');
-  await expect(page.getByTestId('agents').getByRole('heading', { level: 2 })).toHaveText(['Admin', 'Finance', 'Production', 'Sales', 'Support', 'What the agents did']);
+  await expect(page.getByTestId('agents').getByRole('heading', { level: 2 })).toHaveText(['Admin', 'Finance', 'Production', 'Sales', 'Support', 'What the agents changed', 'What the agents did']);
   await expect(page.getByRole('button', { name: 'Switch on the Sales agent' })).toBeDisabled();
   await checkPage(page, 'admin agents');
   await page.getByText('Extra instructions').first().click();

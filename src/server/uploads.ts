@@ -34,8 +34,10 @@ export async function saveUpload(req: Request): Promise<UploadAnswer> {
   const kind = form.get('kind') === 'render' ? 'renders' : 'designs';
   // a visitor has no account: the key itself, made at random on their device, is what a retry proves
   const owner = (await currentCustomer().catch(() => null))?.id ?? 'visitor';
-  const r = await once(owner, kind, uploadKey(req.headers), async () => {
-    const s = await saveDesign(new Uint8Array(await file.arrayBuffer()), kind);
+  // the editors send a design without a key, while it goes in the cart; a file for an order that exists carries one
+  const key = uploadKey(req.headers);
+  const r = await once(owner, kind, key, async () => {
+    const s = await saveDesign(new Uint8Array(await file.arrayBuffer()), kind, key === null);
     return s.ok ? { ok: true as const, key: s.key, url: `/files/${s.key}`, previewable: s.kind.ext === 'png' || s.kind.ext === 'jpg' } : { ok: false as const, message: s.message, status: 400 };
   });
   return r.ok ? { status: 200, body: r } : { status: r.status, body: { ok: false, message: r.message } };
