@@ -124,6 +124,8 @@ revoke execute on function app.person_only(text) from public, anon, authenticate
 select pg_temp.patch_fn('app.notify_allows(text, text, text)'::regprocedure, $o$  if c.topic is null$o$, $n$  if p_template in ('customer_continue_order', 'customer_proof_reminder', 'customer_quote_reminder', 'customer_quote_expired', 'customer_etransfer_reminder', 'customer_rewards_birthday',
     'customer_rewards_earned', 'customer_rewards_expiring', 'customer_rewards_referral', 'customer_rewards_tier_up', 'holiday_greeting') and app.person_only(p_to) then return false; end if;
   if c.topic is null$n$);
+-- payment emails are never filtered, so the reminder itself asks (the Finance To do about the order stays)
+select pg_temp.patch_fn('app.orders_unpaid_remind()'::regprocedure, 'if o.untold_from_cents is null and not app.order_replaced(o) then', 'if o.untold_from_cents is null and not app.order_replaced(o) and not app.person_only(v_email) then');
 select pg_temp.patch_fn('app.email_may_send(text, text)'::regprocedure, $o$not (p_category = 'marketing' and app.email_texted_stop(p_address))$o$, $n$not (p_category = 'marketing' and (app.email_texted_stop(p_address) or app.person_only(p_address)))$n$);
 select pg_temp.patch_fn('app._agent_opted_out(text)'::regprocedure, $o$  select exists$o$, $n$  select app.person_only(p_email) or exists$n$);
 select pg_temp.patch_fn('app._agent_may_write(text)'::regprocedure, $o$begin

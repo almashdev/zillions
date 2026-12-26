@@ -81,6 +81,7 @@ begin
   perform test.eq('no news', app.email_may_send('pia-silent@example.test', 'marketing'), false);
   perform test.eq('no reminder', app.notify_allows('customer_quote_reminder', 'pia-silent@example.test', 'email'), false);
   perform test.eq('no e-Transfer reminder either', app.notify_allows('customer_etransfer_reminder', 'pia-silent@example.test', 'email'), false);
+  perform test.ok('and the job that sends it asks first', (select prosrc like '%not app.person_only(v_email)%' from pg_proc f where f.oid = 'app.orders_unpaid_remind()'::regprocedure));
   perform test.eq('what they must know still goes', app.notify_allows('customer_order_price_changed', 'pia-silent@example.test', 'email') and app.notify_allows('customer_order_shipped', 'pia-silent@example.test', 'push'), true);
   perform test.throws('an agent does not answer their question either', $q$select app._agent_may_write('pia-silent@example.test')$q$, 'Only a person on the team');
   perform test.eq('no agent', app._agent_opted_out('pia-silent@example.test'), true);
