@@ -2,6 +2,11 @@ import type { ReleaseNote } from '@almash/kit/whatsnew';
 
 // What staff see once after a release (newest by date). Add a note when a release changes what staff do; the release name is unique.
 export const STAFF_NOTES: ReleaseNote[] = [
+  { release: 'p2026-12-26-price-check', date: '2026-12-26', summary: 'A large discount is checked before it goes out.',
+    items: [
+      'Sales and Support: a discount above 30 percent of a quote or an order needs an Admin. All discounts of an order count together, and so does a lower price on a line of a sent quote.',
+      'Admins: change the percent in Settings, under Quotes.'
+    ] },
   { release: 'p2026-12-25-greetings', date: '2026-12-25', summary: 'Customers get a greeting on every holiday, with a small code and points.',
     items: [
       'On each holiday, customers who agreed to news and offers get one email: the greeting, 5% off up to $50 for 14 days, and 100 points.',
