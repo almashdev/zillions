@@ -15,6 +15,18 @@ test('shop calls are public: no bearer token, no cookie, and carry the build', a
   assert.equal(seen[0]!.headers.cookie, undefined);
 });
 
+test('checkout says who is signed in, so a member gets the discount, and no other shop call does', async () => {
+  const seen: Seen[] = [];
+  const api = createShopApi('https://x.test', 1, fake({ ok: true, data: {} }, seen) as never, undefined, async () => 'tok');
+  await api.totals([], 'ON', '');
+  await api.checkout([], {} as never);
+  await api.catalog({});
+  assert.deepEqual(seen.map((s) => s.headers.authorization), ['Bearer tok', 'Bearer tok', undefined]);
+  const out: Seen[] = [];
+  await createShopApi('https://x.test', 1, fake({ ok: true, data: {} }, out) as never, undefined, async () => null).totals([], 'ON', '');
+  assert.equal(out[0]!.headers.authorization, undefined);
+});
+
 test('a link token goes in the query, encoded, never in the path', async () => {
   const seen: Seen[] = [];
   const api = createShopApi('https://x.test', 1, fake({ ok: true, data: {} }, seen) as never);

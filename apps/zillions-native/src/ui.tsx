@@ -105,7 +105,7 @@ export const Said = ({ ok, children }: { ok: boolean; children: string }) => (ok
 export function Badge({ children, kind = 'accent' }: { children: ReactNode; kind?: 'accent' | 'ok' | 'warn' | 'bad' }) {
   const { c } = useTheme();
   const fg = kind === 'accent' ? c.text : c[kind];
-  return <View style={[s.badge, { borderColor: fg }]}><Text style={{ color: fg, fontSize: type.tiny, fontFamily: font.sub, letterSpacing: 0.6, textTransform: 'uppercase' }}>{children}</Text></View>;
+  return <View style={[s.badge, { borderColor: fg }]}><Text style={{ color: fg, fontSize: type.tiny, fontFamily: font.sub, letterSpacing: 0.3 }}>{typeof children === 'string' ? children.charAt(0).toUpperCase() + children.slice(1) : children}</Text></View>;
 }
 
 /** One of several in a line that scrolls sideways: filters and long lists of choices never fill the screen. */
@@ -117,7 +117,7 @@ export function Chips<T extends string | number>({ options, value, onChange, lab
         const on = o.value === value;
         return (
           <Pressy key={String(o.value)} label={o.label} onPress={() => onChange(o.value)}>
-            <View accessibilityState={{ selected: on }} style={[s.chip, { backgroundColor: on ? brand.red : c.card, borderColor: on ? brand.red : c.line }]}><Text style={{ color: on ? brand.white : c.text, fontFamily: font.sub, fontSize: type.label }}>{o.label}</Text></View>
+            <View accessibilityState={{ selected: on }} style={[s.chip, { backgroundColor: on ? c.text : c.card, borderColor: on ? c.text : c.line }]}><Text style={{ color: on ? c.bg : c.text, fontFamily: font.sub, fontSize: type.label }}>{o.label}</Text></View>
           </Pressy>
         );
       })}
@@ -201,7 +201,7 @@ const s = StyleSheet.create({
   label: { fontSize: type.small, fontFamily: font.sub, textTransform: 'uppercase', letterSpacing: 1.2 },
   input: { minHeight: HIT, fontSize: type.input, fontFamily: font.body, paddingHorizontal: space.m, paddingVertical: space.s, borderWidth: 1 },
   card: { borderWidth: 1, padding: space.l, gap: space.s },
-  badge: { alignSelf: 'flex-start', borderWidth: 1, paddingHorizontal: space.s, paddingVertical: 2 },
+  badge: { alignSelf: 'flex-start', borderWidth: 1, borderRadius: 99, paddingHorizontal: space.s + 2, paddingVertical: 2 },
   chip: { minHeight: HIT, paddingHorizontal: space.m, borderWidth: 1, alignItems: 'center', justifyContent: 'center' },
   row: { flexDirection: 'row', alignItems: 'center', gap: space.m, paddingVertical: space.m, minHeight: HIT, borderBottomWidth: 1 }
 });

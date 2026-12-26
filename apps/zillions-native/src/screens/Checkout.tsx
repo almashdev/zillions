@@ -2,7 +2,7 @@ import { useEffect, useRef, useState } from 'react';
 import { toLines } from '../cart';
 import { onAuth } from '../auth-state';
 import { cad, cart, shop, useCartItems, useLoad } from '../shop-session';
-import type { Buyer, Offer, Totals } from '../shop-api';
+import type { Buyer, Offer, Reward, Totals } from '../shop-api';
 import { useGo, useSignedIn } from '../nav';
 import { portal } from '../portal-session';
 import { Choices, Line, useSend } from '../shop-ui';
@@ -19,10 +19,10 @@ onAuth((signedIn) => { if (!signedIn) draft = EMPTY; });   // never shown to the
 export function Checkout() {
   const go = useGo(); const items = useCartItems();
   const [b, setB] = useState<Buyer>(draft);
-  const [totals, setTotals] = useState<Totals | null>(null); const [promo, setPromo] = useState<string | null>(null); const [note, setNote] = useState<string | null>(null); const [offer, setOffer] = useState<Offer | null>(null);
+  const [totals, setTotals] = useState<Totals | null>(null); const [reward, setReward] = useState<Reward | null>(null); const [promo, setPromo] = useState<{ ok: boolean; words: string } | null>(null); const [note, setNote] = useState<string | null>(null); const [offer, setOffer] = useState<Offer | null>(null);
   const info = useLoad(() => shop.checkoutInfo(), []);
   const unsent = useUnsent('checkout', '/checkout', b);
-  const send = useSend(); const off = info.data?.provider === 'off';
+  const send = useSend(b); const off = info.data?.provider === 'off';
   useEffect(() => { draft = b; }, [b]);
   const signedIn = useSignedIn();
   const was = useRef(signedIn);
@@ -39,7 +39,7 @@ export function Checkout() {
     });
     return () => { live = false; };
   }, [signedIn]);
-  const codeEmail = b.promoCode.trim() ? b.email.trim() : ''; // a rewards or friend code is checked with its email
+  const codeEmail = signedIn || b.promoCode.trim() ? b.email.trim() : ''; // a rewards or friend code, and the discount of a member, is checked with the email of the account
   const lines = JSON.stringify(toLines(items));
   useEffect(() => {
     if (items.length === 0) return;
@@ -47,11 +47,11 @@ export function Checkout() {
     const t = setTimeout(async () => {
       const r = await shop.totals(toLines(items), b.address.province, b.promoCode, codeEmail);
       if (!live) return;
-      if (r.ok) { setTotals(r.data.totals); setOffer(r.data.offer ?? null); setPromo(r.data.promo ? (r.data.promo.ok ? 'Code applied.' : r.data.promo.message ?? null) : null); setNote(null); } else setNote(r.error);
+      if (r.ok) { setTotals(r.data.totals); setReward(r.data.reward ?? null); setOffer(r.data.offer ?? null); setPromo(r.data.promo ? { ok: r.data.promo.ok, words: r.data.promo.message ?? (r.data.promo.ok ? 'Code applied.' : 'This code cannot be used.') } : null); setNote(null); } else setNote(r.error);
     }, 300);
     return () => { live = false; clearTimeout(t); };
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [lines, b.address.province, b.promoCode, codeEmail]);
+  }, [lines, b.address.province, b.promoCode, codeEmail, signedIn]);
   const set = (k: 'name' | 'email' | 'phone' | 'notes' | 'promoCode') => (v: string) => setB((x) => ({ ...x, [k]: v }));
   const addr = (k: keyof Buyer['address']) => (v: string) => setB((x) => ({ ...x, address: { ...x.address, [k]: v } }));
 
@@ -67,7 +67,7 @@ export function Checkout() {
             <Field label="Full name" value={b.name} onChangeText={set('name')} onBlur={unsent.left} autoComplete="name" textContentType="name" />
             <Field label="Email" value={b.email} onChangeText={set('email')} onBlur={unsent.left} keyboardType="email-address" autoCapitalize="none" autoComplete="email" textContentType="emailAddress" />
             {isAppleRelay(b.email) ? <Note kind="warn">{APPLE_RELAY_NOTE}</Note> : null}
-            <Field label="Phone (optional)" value={b.phone} onChangeText={set('phone')} onBlur={unsent.left} keyboardType="phone-pad" autoComplete="tel" textContentType="telephoneNumber" />
+            <Field label="Phone (optional, the carrier asks for one)" value={b.phone} onChangeText={set('phone')} onBlur={unsent.left} keyboardType="phone-pad" autoComplete="tel" textContentType="telephoneNumber" />
           </Card>
           <Card>
             <H2>Ship to</H2>
@@ -84,12 +84,13 @@ export function Checkout() {
             <H2>Order summary</H2>
             {items.map((i) => <P key={i.id}>{i.quantity} x {i.productName}</P>)}
             <Field label="Discount code" value={b.promoCode} onChangeText={set('promoCode')} maxLength={20} autoCapitalize="characters" />
-            {promo ? <P quiet>{promo}</P> : null}
+            {promo ? <><P quiet>{promo.words}</P>{promo.ok ? null : <Button kind="quiet" title="Go on without a code" onPress={() => set('promoCode')('')} />}</> : null}
             {offer && !b.promoCode.trim() ? <><P>{offer.words}</P><Button kind="quiet" title={`Use ${offer.code}`} onPress={() => set('promoCode')(offer.code)} /></> : null}
+            {reward?.note ? <><P quiet>{reward.note}</P>{signedIn ? null : <Button kind="quiet" title="Sign in" onPress={() => go('/account/login')} />}</> : null}
             {totals ? (
               <>
                 <Line label="Subtotal" value={cad(totals.subtotal_cents)} />
-                {totals.discount_cents > 0 ? <Line label="Discount" value={`-${cad(totals.discount_cents)}`} /> : null}
+                {totals.discount_cents > 0 ? <Line label={reward?.discount ? `${reward.discount.tier} discount (${reward.discount.pct}%, ${reward.discount.name})` : 'Discount'} value={`-${cad(totals.discount_cents)}`} /> : null}
                 <Line label="Shipping" value={totals.shipping_cents === 0 ? 'Free' : cad(totals.shipping_cents)} />
                 <Line label={`Tax (${totals.tax_rate_bps / 100}%)`} value={cad(totals.tax_cents)} />
                 <Line strong label="Total (CAD)" value={cad(totals.total_cents)} />

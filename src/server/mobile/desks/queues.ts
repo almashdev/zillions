@@ -1,5 +1,5 @@
 import 'server-only';
-import { ACTION_WORDS, SOCIAL_EMPTY, SOCIAL_INTRO, STATE_WORDS, channelName, dayName, formatName, monthName, planSummary, postActions, type SocialPlan, type SocialPost } from '@almash/kit/social/model';
+import { ACTION_WORDS, SOCIAL_EMPTY, STATE_WORDS, channelName, dayName, formatName, monthName, planSummary, postActions, type SocialPlan, type SocialPost } from '@almash/kit/social/model';
 import { JOB_ISSUE, PAYOUT_STATUS } from '@/features/shop/labels';
 import { planState, type PlanStore } from '@/features/shop/plan-words';
 import { ORDER_FILTERS, STATUS_LABEL } from '@/features/orders/OrderSummary';
@@ -45,7 +45,7 @@ export const invoices: Builder = async ({ staff, path, query }) => {
   if (!d) return { path, title: 'Invoices', blocks: [text('Invoices are for Admin, Finance, Sales and Support.', true)] };
   const keep = q ? `&q=${encodeURIComponent(q)}` : '';
   return {
-    path, title: 'Invoices', purpose: 'Every invoice with what is still owed, newest first. Open the PDF, or the order to take a payment.', live: ['orders'], up: '/staff',
+    path, title: 'Invoices', purpose: 'Newest first. Open the PDF, or the order to take a payment.', live: ['orders'], up: '/staff',
     chips: ['all', 'owing', 'paid'].map((f) => ({ label: f, path: `/staff/invoices?show=${f}${keep}`, on: f === show })),
     blocks: [
       { t: 'tiles', items: [{ k: 'Owing', v: String(d.owing_count), sub: cad(d.owing_cents), path: '/staff/invoices?show=owing', warn: d.owing_count > 0 }, { k: 'Showing', v: String(d.rows.length), sub: 'up to 200' }] },
@@ -62,7 +62,7 @@ export const payouts: Builder = async ({ staff, path }) => {
   const rows = await read<Payout[]>(staff, 'staff_read', 'shop_payouts');
   if (!rows) return { path, title: 'Shop payouts', blocks: [text('This page is for Finance and Admin.', true)] };
   return {
-    path, title: 'Shop payouts', purpose: "Scheduled when a job ships, sent after the hold days to the shop's payout account. Hold one while a complaint is open.", live: ['fulfilment'], up: '/staff',
+    path, title: 'Shop payouts', purpose: 'Sent after the hold days. Hold one while a complaint is open.', live: ['fulfilment'], up: '/staff',
     blocks: [{ t: 'list', search: true, empty: 'No payouts yet.', rows: rows.map((p) => row(p.id, `${p.reference}, ${p.shop_name}`, {
       detail: join(p.sent_at ? `Sent ${when(p.sent_at)}` : `From ${when(p.eligible_at)}`, !p.account_ready && 'Payout account not ready', p.error, p.hold_reason), trailing: cad(p.amount_cents),
       badge: { text: PAYOUT_STATUS[p.status] ?? p.status, tone: tone(p.status) }, path: `/staff/print-shops/${p.shop_id}`,
@@ -78,7 +78,7 @@ export const stores: Builder = async ({ staff, path }) => {
   const rows = (await read<Store[]>(staff, 'staff_read', 'stores'))!, price = (await call<{ domain_price_cents: number }>('setting', 'white_label')).domain_price_cents;
   const admin = staff.role === 'admin';
   return {
-    path, title: 'Shop stores', purpose: "Each print shop's own branded store. Orders there go to that shop; Zillions keeps the platform fee and the blanks cost.", up: '/staff',
+    path, title: 'Shop stores', purpose: "Each print shop's own store. We keep the platform fee and the blanks cost.", up: '/staff',
     blocks: [{ t: 'card', title: 'Pro plan', blocks: [
       text(`Pro opens a store on the shop's own web address, for ${cad(price)} a month. A new price is for shops that choose Pro from then on: a plan that runs keeps its price.`, true),
       ...(admin ? [{ t: 'form', act: act('shop_plan_price', 'Save the price', { inputs: [input('price', 'Price a month, in dollars', { required: true, value: (price / 100).toFixed(2) })], done: 'Saved.', quiet: true }) } satisfies DBlock] : [])] },
@@ -106,7 +106,7 @@ export const blanks: Builder = async ({ staff, path }) => {
         { name: 'active', label: 'In use', kind: 'select', value: String(p.active), options: [{ value: 'true', label: 'Yes' }, { value: 'false', label: 'No' }] }] }),
       act('skus_import', 'Import the catalogue file', { fields: { provider_id: p.id }, inputs: [input('file', `Catalogue file for ${p.name} (CSV)`, { kind: 'file', hint: 'csv', required: true }), input('replace', 'Turn off items not in the file', { kind: 'check' })] })] }] : [])] }));
   if (admin) blocks.push({ t: 'card', title: 'Add a provider', blocks: [{ t: 'form', act: act('provider_save', 'Add the provider', { done: 'Added.', inputs: [input('name', 'Name', { required: true }), input('code', 'Short code', { required: true, hint: 'lower case letters, digits, dashes' }), input('order_email', 'Order email', { kind: 'email', required: true }), input('lead_days', 'Days to ship', { kind: 'number', value: '3' })] }) }] });
-  return { path, title: 'Blanks providers', purpose: "Each provider's catalogue: style, colour, size, cost and stock. Import their CSV after each price or stock update; a stock column left blank means they confirm each order.", up: '/staff', blocks };
+  return { path, title: 'Blanks providers', purpose: "Import a provider's CSV after each price or stock update.", up: '/staff', blocks };
 };
 
 // ---- social (almash REQ-008): the kit's words and rules (REQ-078, @almash/kit/social/model), as the site's page
@@ -116,7 +116,7 @@ export const social: Builder = async ({ staff, path, query }) => {
   if (!v) return closed(path, 'Content calendar');
   const drafts = v.rows.filter((r) => r.status === 'draft');
   return {
-    path, title: 'Content calendar', purpose: SOCIAL_INTRO, up: '/staff',
+    path, title: 'Content calendar', purpose: 'Read, change or approve each post. Nothing goes out before a person approves it.', up: '/staff',
     chips: [{ label: monthName(v.month), path: `/staff/social?month=${v.month}`, on: true }, ...v.months.filter((m) => m !== v.month).map((m) => ({ label: monthName(m), path: `/staff/social?month=${m}` }))],
     blocks: [
       text(planSummary(v), true),
@@ -146,7 +146,7 @@ export const listings: Builder = async ({ staff, path, query }) => {
     { name: 'channel', label: 'Where it goes', kind: 'select', required: true, value: 'kijiji', options: [['kijiji', 'Kijiji'], ['facebook', 'Facebook Marketplace'], ['linkedin', 'LinkedIn'], ['indeed', 'Indeed'], ['nextdoor', 'Nextdoor'], ['other', 'Other']].map(([value, label]) => ({ value: value!, label: label! })) },
     input('area', 'City or area', { required: true, max: 80 })] });
   return {
-    path, title: 'Listings', purpose: 'Choose an area, get one listing for each print service, copy it to the marketplace, then mark it posted. Each link counts its leads.', up: '/staff',
+    path, title: 'Listings', purpose: 'Write a set for an area, copy it to the marketplace, then mark it posted.', up: '/staff',
     chips: [['', 'To post'], ['posted', 'Posted'], ['ended', 'Ended']].map(([k, label]) => ({ label: label!, path: k ? `/staff/listings?show=${k}` : '/staff/listings', on: k === show })),
     blocks: [
       text(`Active print shops: ${v.shops.length ? v.shops.map((s) => `${s.province ?? 'no province set'} ${s.active}`).join(', ') : 'none yet'}. Recruit where there are few.`, true),
@@ -168,7 +168,7 @@ export const evidence: Builder = async ({ staff, path }) => {
   const v = await read<{ rows: Evidence[] }>(staff, 'staff_read', 'evidence');
   if (!v) return { path, title: 'Evidence', blocks: [text('This page is for Finance, Support and Admin.', true)] };
   return {
-    path, title: 'Evidence', purpose: 'A charge to a print shop is taken from its next payout only when a photo proves it. Ask for photos on the problem report, then press Check again.', up: '/staff',
+    path, title: 'Evidence', purpose: 'A shop is charged only when a photo proves it. Photo added? Press Check again.', up: '/staff',
     blocks: [{ t: 'list', search: true, empty: 'No charge to a print shop yet.', rows: v.rows.map((c) => row(c.id, `${cad(c.amount_cents)}, ${c.shop}`, {
       detail: `${c.reason}. ${c.photos} ${c.photos === 1 ? 'photo' : 'photos'} on file${c.claim_number ? `, from problem report ${c.claim_number}` : ''}. ${c.taken_cents > 0 ? `${cad(c.taken_cents)} taken so far.` : 'Nothing taken yet.'}${c.override_reason ? ` Admin reason: ${c.override_reason}.` : ''} ${c.notes.map((n) => `${when(n.at)}${n.by ? `, ${n.by}` : ''}: ${n.note}`).join(' ')}`.trim(),
       badge: { text: ESTATE[c.evidence_state]?.[0] ?? c.evidence_state, tone: ESTATE[c.evidence_state]?.[1] ?? 'accent' }, path: c.claim_id ? `/staff/claims/${c.claim_id}` : undefined,
@@ -188,7 +188,9 @@ const answerActs = (i: Issue, id: string, named = false): DAct[] => i.severity =
   act('data_check_answer', `It is correct${named ? `: ${i.message}` : ''}`, { fields: { key: i.key, subject_id: id, answer: 'correct' }, quiet: true, done: 'Marked correct.', inputs: [input('reason', 'Why it is correct', { required: true, max: 300 })] })];
 const remindAct = (subject: Subject, id: string): DAct => act('data_check_remind', subject === 'shop' ? 'Email the shop' : 'Email the customer', { fields: { id, subject }, done: 'Reminder sent.', quiet: true });
 /** The data check card on an order's or a print shop's screen (the web page's pop-up). Each key names its subject. */
-export function dataCheckCard(issues: Issue[] | undefined, ids: Partial<Record<Subject, string>>, remind: { subject: Subject; id: string }): DBlock[] {
+export function dataCheckCard(all: Issue[] | undefined, ids: Partial<Record<Subject, string>>, remind: { subject: Subject; id: string }): DBlock[] {
+  // an order and its customer both miss the same phone number: one card, the one that can write to the customer
+  const issues = all?.filter((i) => i.key !== 'order_phone' || !all.some((x) => x.key === 'customer_phone'));
   if (!issues?.length) return [];
   const subjectOf = (k: string): Subject => (k.startsWith('shop_') ? 'shop' : k.startsWith('order_') ? 'order' : 'customer');
   return [{ t: 'card', title: issues.some((i) => i.severity === 'blocking') ? 'Fix before going on' : 'Please check', blocks: [{ t: 'list', empty: '', rows: issues.map((i) => row(i.key, `${i.severity === 'blocking' ? 'Must fix: ' : ''}${i.message}`, {
@@ -204,7 +206,7 @@ export const dataChecks: Builder = async ({ staff, path }) => {
     path: href(r), badge: r.issues.some((i) => i.severity === 'blocking') ? { text: 'Must fix', tone: 'bad' } : { text: 'Check', tone: 'warn' },
     acts: [...r.issues.flatMap((i) => answerActs(i, r.id, r.issues.length > 1)), remindAct(subject, r.id)] }));
   return {
-    path, title: 'Data checks', purpose: "Details that are missing or do not match. Needed ones stop the work; the others are warnings. Fix an order's address with the customer before it ships.", up: '/staff',
+    path, title: 'Data checks', purpose: 'Must fix stops the work. Fix an address with the customer before the order ships.', up: '/staff',
     blocks: [
       { t: 'list', title: 'Orders', empty: 'Every open order checks out.', rows: rows(v.orders, 'order', (r) => `/staff/orders/${r.id}`) },
       { t: 'list', title: 'Customers', empty: 'Every customer with an open order checks out.', rows: rows(v.customers ?? [], 'customer', () => undefined) },
@@ -218,7 +220,7 @@ interface Reports { money: boolean; weeks: Array<{ week: string; orders: number;
 export const reports: Builder = async ({ staff, path }) => {
   const r = (await read<Reports>(staff, 'staff_read', 'reports'))!;
   return {
-    path, title: 'Reports', purpose: 'Paid orders by week, orders by status and where leads came from. Money totals are for Finance and Admin.', up: '/staff',
+    path, title: 'Reports', purpose: 'Paid orders, orders by status and where leads came from.', up: '/staff',
     blocks: [
       { t: 'card', title: 'Paid orders, last 8 weeks (weeks start Monday)', blocks: [{ t: 'table', head: r.money ? ['Week of', 'Orders', 'Paid'] : ['Week of', 'Orders'], rows: r.weeks.length ? r.weeks.map((w) => r.money ? [w.week, String(w.orders), cad(w.paid_cents ?? 0)] : [w.week, String(w.orders)]) : [['Nothing to show yet.']] }] },
       { t: 'card', title: 'Orders by status', blocks: [{ t: 'table', head: ['Status', 'Orders'], rows: r.statuses.length ? r.statuses.map((s) => [s.status.replace('_', ' '), String(s.orders)]) : [['Nothing to show yet.']] }] },

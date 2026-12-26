@@ -24,7 +24,7 @@ export function Quote({ q_bundle, q_product, q_method, q_qty, q_colours, q_style
   const [items, setItems] = useState<Item[]>([makeItem()]); const [filled, setFilled] = useState(false);
   const [contact, setContact] = useState({ name: '', email: '', phone: '', notes: '' });
   const [est, setEst] = useState<Array<{ low_cents: number; high_cents: number } | null>>([]);
-  const [sent, setSent] = useState(false); const send = useSend(); const unsent = useUnsent('quote', '/quote', contact);
+  const [sent, setSent] = useState(false); const send = useSend(contact); const unsent = useUnsent('quote', '/quote', contact);
   useEffect(() => { const p = form.data?.prefill; if (p && !filled) { setItems(p.map((x) => ({ ...makeItem(), ...x, productStyle: x.productStyle, colorCount: x.colorCount ?? 1, stitchCount: x.stitchCount ?? 8000, threadColors: x.threadColors ?? 2 }))); setFilled(true); } else if (form.data?.first && !filled) { setItems([{ ...makeItem(), ...form.data.first }]); setFilled(true); } }, [form.data, filled]);
   const key = JSON.stringify(items.map((i) => [i.productType, i.quantity, i.method, i.locations, i.colorCount, i.stitchCount, i.threadColors, i.speedTier]));
   useEffect(() => {

@@ -1,0 +1,5 @@
+# December 26, 2026: everybody who writes gets an answer
+
+- Everybody who writes gets an answer: when an agent cannot give it, they hear at once that a person replies, and that person gets a To do. No agent gives money, days or a credit in any words (0176).
+
+Change record: `docs/changes/2026-12-26-agents-always-answer.md`.

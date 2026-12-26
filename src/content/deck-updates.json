@@ -1,5 +1,19 @@
 [
   {
+    "id": "whole-jobs-dec26",
+    "title": "Whole jobs by hand, and forms that keep their words",
+    "date": "2026-12-26",
+    "summary": "Rewards members see their discount before they pay, and a job goes from design to delivery in the app without a stop.",
+    "points": [
+      "A Platinum or Black member sees the birthday or holiday discount and its reason at checkout, on the site and in the app. It counts when the member is signed in.",
+      "Team sizes can be collected for caps (S/M, L/XL).",
+      "A proof that waits for a yes stands first on the order page of the app. A print job starts with its next step, on the site and in the app.",
+      "A wrong discount code has a way out: Go on without a code.",
+      "A form that was refused gives the words back at once, so a quick correction never mixes with them.",
+      "A staff page in the app no longer closes an open form or moves typed words when a new line comes in."
+    ]
+  },
+  {
     "id": "unfinished-forms-dec25",
     "title": "A form left unfinished becomes a lead",
     "date": "2026-12-25",
@@ -284,6 +298,34 @@
       "Checkout opens filled in for a customer who is signed in.",
       "The phone app has pictures on its tabs, and the home screen fills iPhone Duo and iPad from edge to edge.",
       "One name for each print method on orders, emails, proofs, jobs and invoices."
+    ]
+  },
+  {
+    "id": "nothing-silent-dec26",
+    "title": "Nothing fails or waits in silence",
+    "date": "2026-12-26",
+    "summary": "a visitor who waits in the chat always hears back, and refunds, timed jobs and card pages check themselves.",
+    "points": [
+      "A chat without an answer from a person for two hours tells the visitor that we still have the question, and alerts every Admin.",
+      "Refunds approved for several problem reports of one order never pass what was paid.",
+      "A timed job that did not run starts again by itself. One that stays away is reported.",
+      "Emails about a moment that is over are no longer sent.",
+      "A customer can be set to hear only from a person.",
+      "The quote, contact and partner forms are filled in for a signed-in customer."
+    ]
+  },
+  {
+    "id": "mail-comes-back-dec26",
+    "title": "Nobody waits for an email that never arrives",
+    "date": "2026-12-26",
+    "summary": "the team hears it at once when a customer does not get our emails.",
+    "points": [
+      "When emails to a customer with an open order, quote or request do not arrive, Admin, Sales and Support get an alert, and the customer's page says it.",
+      "Admins get an alert on the phone when emails from the site stop going out.",
+      "News follows the quiet hours of Toronto in summer too, and waiting for the morning no longer counts as a fault.",
+      "An answer in the live chat to a visitor who left goes out by email each time, and staff read in the chat where it goes, or that they must call.",
+      "The pictures of a bug report open in the staff app.",
+      "The app and the site say the same things in the same look: short page texts, black for the chosen tab, round badges, dates picked from a calendar. The staff guide in the app is a list of sections..."
     ]
   },
   {
@@ -581,6 +623,15 @@
     "points": [
       "A visitor in the live chat gets an answer from the Support agent after about two minutes when nobody on the team has the chat.",
       "A person who takes a chat keeps it. The agent stays out while a person writes, and helps only after ten minutes with no answer."
+    ]
+  },
+  {
+    "id": "agents-always-answer-dec26",
+    "title": "December 26, 2026: everybody who writes gets an answer",
+    "date": "2026-12-26",
+    "summary": "Change record: docs/changes/2026-12-26-agents-always-answer.md.",
+    "points": [
+      "Everybody who writes gets an answer: when an agent cannot give it, they hear at once that a person replies, and that person gets a To do. No agent gives money, days or a credit in any words (0176)."
     ]
   },
   {

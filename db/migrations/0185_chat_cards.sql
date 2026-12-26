@@ -1,4 +1,4 @@
--- 0176 The live chat answers with items as cards, and keeps what a visitor liked or turned down (REQ-136; kit sql/chat-cards.sql.tmpl).
+-- 0185 The live chat answers with items as cards, and keeps what a visitor liked or turned down (REQ-136; kit sql/chat-cards.sql.tmpl).
 -- Only an item this chat was shown can be kept, under the name that was shown.
 
 create or replace function pg_temp.patch_fn(p_sig regprocedure, p_old text, p_new text) returns void language plpgsql as $$
@@ -78,4 +78,4 @@ select pg_temp.patch_fn('app.outbox_due(integer)'::regprocedure, $old$
 select pg_temp.patch_fn('app.outbox_due(integer)'::regprocedure, $old$(select * from app.notification_outbox where status = 'queued' and send_after <= now() order by category = 'marketing', send_after limit least(greatest(p_limit, 1), 200)) o)$old$,
   $new$app.notification_outbox o where o.id in (select id from taken))$new$);
 
-update app.schema_marker set version = 176, applied_at = now();
+update app.schema_marker set version = 185, applied_at = now();

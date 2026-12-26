@@ -10,7 +10,7 @@ const TZ = 'America/Toronto', UUID = /^[0-9a-f]{8}(-[0-9a-f]{4}){3}-[0-9a-f]{12}
 const TONE = { signed: 'ok', expired: 'bad', draft: 'accent', withdrawn: 'accent' } as const;
 export const documents: Builder = async ({ staff, path }) => {
   const rows = (await read<DocRow[]>(staff, 'staff_read', 'sign_docs')) ?? [];
-  return { path, title: 'Documents to sign', purpose: 'Upload a PDF and mark its places on the website. Here you follow it until everyone has signed.', up: '/staff', blocks: [
+  return { path, title: 'Documents to sign', purpose: 'Follow each document until everyone has signed. Upload a PDF on the website.', up: '/staff', blocks: [
     { t: 'list', search: true, empty: 'No documents yet.', rows: rows.map((r) => row(r.id, r.title, { detail: join(r.number, ...r.signers.map((x) => x.name), stateLine(r, TZ)), path: `/staff/documents/${r.id}`,
       badge: { text: STATE_WORD[r.state], tone: (TONE as Record<string, 'ok' | 'bad' | 'accent'>)[r.state] ?? 'warn' } })) }] };
 };

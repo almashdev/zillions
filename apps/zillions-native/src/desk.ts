@@ -49,6 +49,18 @@ export function besides(blocks: readonly DBlock[]): DBlock[][] {
   return out;
 }
 
+/** The React keys of the parts of a page: what a part is, never its place. The page is read again every few seconds, and with its place as the key a
+ *  line that came in above an open form closed it, or left the typed words in the form of another record. */
+export function blockKeys(blocks: readonly DBlock[]): string[] {
+  const seen = new Map<string, number>();
+  return blocks.map((b) => {
+    const k = b.t === 'form' ? `form:${b.act.action}:${b.act.label}:${JSON.stringify(b.act.fields ?? {})}` : 'title' in b && b.title ? `${b.t}:${b.title.replace(/\s*\(\d+\)/, '')}` : b.t;   // a count in a title moves, the block stays
+    const n = seen.get(k) ?? 0;
+    seen.set(k, n + 1);
+    return n ? `${k}#${n}` : k;
+  });
+}
+
 /** What is missing from a form: the labels of required fields left empty and required ticks not set (the site lists them beside the send button). */
 export function missing(inputs: DField[], values: Record<string, string>): string[] {
   return inputs.filter((f) => f.required && (f.kind === 'check' ? (values[f.name] ?? f.value) !== 'true' : !(values[f.name] ?? f.value ?? '').trim())).map((f) => f.label);

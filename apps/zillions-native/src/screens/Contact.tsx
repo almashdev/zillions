@@ -15,7 +15,7 @@ export function Contact() {
   const email = info?.email, phone = info?.phone;
   const [f, setF] = useState({ name: '', email: '', phone: '', message: '' });
   const [sent, setSent] = useState(false);
-  const send = useSend(); const unsent = useUnsent('contact', '/contact', f);
+  const send = useSend(f); const unsent = useUnsent('contact', '/contact', f);
   if (sent) return <Done title="Message Sent" body="Thanks for reaching out. We'll get back to you as soon as possible." />;
   const set = (k: keyof typeof f) => (v: string) => setF((x) => ({ ...x, [k]: v }));
   return (

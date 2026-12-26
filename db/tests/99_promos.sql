@@ -62,7 +62,7 @@ begin
   insert into zil.reward_ledger (customer_id, kind, points, label) values (c, 'adjust', 6000, 'Test tier');
   update zil.customers set birthday = v_today - interval '30 years' where id = c;
   update zil.promos set code = 'TESTGIFT31' where code = 'TESTGIFT30';
-  o := app.order_create(p || '{"promo_code": "TESTGIFT31"}');
+  o := app.order_create(p || jsonb_build_object('promo_code', 'TESTGIFT31', 'member', c));
   perform test.ok('never added to the birthday or holiday discount', (o ->> 'discount_cents')::bigint = 400 * (app.rewards_occasion(c, v_today) ->> 'pct')::integer and (select promo_code is null and reward_occasion is not null from zil.orders where id = (o ->> 'id')::uuid));
 
   -- the points

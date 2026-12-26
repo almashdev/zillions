@@ -23,9 +23,11 @@ export function RemindAct({ subject, id }: { subject: CheckSubject; id: string }
   return <Act action="data_check_remind" label={subject === 'shop' ? 'Email the shop' : 'Email the customer'} tone="plain" fields={{ id, subject }} done="Reminder sent." />;
 }
 
+/** An order and its customer both miss the same phone number: one card, the one that can write to the customer. */
+const said = (key: string, all: Array<{ key: string }>) => key === "order_phone" && all.some((i) => i.key === "customer_phone");
 /** The pop-up on an order's or a print shop's staff page. `ids` gives the record id for each subject the list covers. */
 export function StaffDataChecks({ issues, who, ids, remind }: { issues: unknown; who: string; ids: Partial<Record<CheckSubject, string>>; remind?: { subject: CheckSubject; id: string } }) {
-  const list = readIssues(issues);
+  const all = readIssues(issues), list = all.filter((i) => !said(i.key, all));
   if (!list.length) return null;
   const answers = Object.fromEntries(list.flatMap((i) => { const id = ids[subjectOf(i.key)]; return id ? [[i.key, <AnswerForms key={i.key} issue={i} subjectId={id} />]] : []; }));
   return <DataCheckPopup issues={list} who={who} answers={answers}>{remind ? <RemindAct {...remind} /> : null}</DataCheckPopup>;
