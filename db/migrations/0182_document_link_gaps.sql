@@ -1,4 +1,4 @@
--- 0179 Documents to sign, gaps closed (REQ-112). A link to sign no longer stays in an email that was stopped or that failed, a deleted
+-- 0182 Documents to sign, gaps closed (REQ-112). A link to sign no longer stays in an email that was stopped or that failed, a deleted
 -- account also withdraws what waited for the same person as a lead or a typed name, and the activity list links a document only
 -- for the desk that may open it.
 -- Test: db/tests/99_zzzzzzzzz_documents_to_sign.sql.
@@ -38,4 +38,4 @@ begin
 end $$;
 
 revoke all on function app.sign_mail_empty(), app.sign_doc_email_gone(text) from public, anon, authenticated, service_role;
-update app.schema_marker set version = 179, applied_at = now();
+update app.schema_marker set version = 182, applied_at = now();
