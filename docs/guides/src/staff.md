@@ -448,4 +448,4 @@ Who: Support, Finance and Admin.
 2. Read the answer under **Your requests, and what your agent gave to a person**. "Needs a person" means that you must finish it: the answer says what is left.
 3. An agent never moves money, never promises a reprint or money back, never takes a chat or a lead from you, and never sends or closes a quote you made.
 
-When an agent answered a customer you see it in the chat, the lead or the order, signed by the team agent. If an answer is wrong, write to the customer yourself and tell an Admin. If no agent is on, the page says so.
+When an agent answered a customer you see it in the chat, the lead or the order, signed by the team agent. If an answer is wrong, write to the customer yourself and tell an Admin. If no agent is on, the page says so. The assistant shows products as cards in the live chat. A visitor can press I like it or Not for me on each. You read both beside the chat, as Likes and Not for them: offer what they liked and leave out the rest.
