@@ -46,7 +46,7 @@ export function ShopStore() {
     <Loaded ready={!!r} err={err} load={load}>
       <Pull onRefresh={load}>
         <H1>Your store</H1>
-        <P quiet>{`Your own branded store with our catalogue, editor, checkout and proofs. Your customers see only your name. You set your prices above ours; we keep a ${s?.platform_fee_pct ?? r?.defaults.platform_fee_pct}% platform fee and the blanks cost, and pay you the rest per job.`}</P>
+        <P quiet>{`You set your prices. We keep a ${s?.platform_fee_pct ?? r?.defaults.platform_fee_pct}% platform fee and the blanks cost.`}</P>
         {r && r.shop_status !== 'active' && r.shop_status !== 'paused' ? <P>Your store opens once your shop is active.</P> : r ? (
           <>
             <Card>

@@ -1,3 +1,4 @@
+import { plain } from '@/features/learn/guide-find';
 import 'server-only';
 import { BUG_SEVERITY_LABEL, BUG_STATUS_LABEL } from '@almash/kit/bug-report';
 import { learnError, type Scene, type Visual } from '@almash/kit/learn';
@@ -36,7 +37,7 @@ export const chat: Builder = async ({ staff, path, query }) => {
   }
   const filter = ['open', 'waiting', 'mine', 'closed'].includes(query.get('filter') ?? '') ? query.get('filter')! : 'open';
   const r = (await staffChatDb.inbox(staff.id, { status: filter })) as unknown as { chats?: ChatRow[] };
-  return { path, title: 'Live chat', kicker: 'Support', purpose: 'Visitors chatting with the site. Chats that need a person come first.', live: ['chat'], up: '/staff',
+  return { path, title: 'Live chat', kicker: 'Support', purpose: 'Chats that need a person come first.', live: ['chat'], up: '/staff',
     chips: ['open', 'waiting', 'mine', 'closed'].map((f) => ({ label: f[0]!.toUpperCase() + f.slice(1), path: `/staff/chat?filter=${f}`, on: f === filter })),
     blocks: [{ t: 'list', search: true, empty: 'No chats here.', rows: (r.chats ?? []).map((c) => row(c.id, c.name ?? c.number, { path: `/staff/chat?id=${c.id}`, detail: c.last_body ?? '', trailing: c.unread > 0 ? String(c.unread) : undefined,
       badge: { text: CHAT_WORDS[c.status] ?? c.status, tone: c.needs_reply ? 'warn' : tone(c.status) } })) }] };
@@ -54,7 +55,8 @@ export const bugReports: Builder = async ({ staff, path, query }) => {
     const b = await call<Bug>('bug_reports_read', staff.id, { id }).catch(() => null);
     if (!b) return null;
     return { path, title: b.number, kicker: BUG_STATUS_LABEL[b.status], purpose: `${BUG_SEVERITY_LABEL[b.severity]}, from ${b.reporter?.name ?? 'staff'}, ${at(b.created_at)}, on ${b.page_path}`, up: '/staff/bug-reports', blocks: [
-      { t: 'card', title: 'What happened', blocks: [text(b.happened), { t: 'kv', rows: [['Expected', b.expected ?? ''], ['Steps', b.steps ?? ''], ['Fixed in', b.fixed_in ?? ''], ['Pictures', b.screenshots?.length ? `${b.screenshots.length} (open the report on the web to see them)` : 'None']] }] },
+      { t: 'card', title: 'What happened', blocks: [text(b.happened), { t: 'kv', rows: [['Expected', b.expected ?? ''], ['Steps', b.steps ?? ''], ['Fixed in', b.fixed_in ?? '']] },
+        ...(b.screenshots?.length ? [{ t: 'links' as const, items: b.screenshots.map((_, n) => ({ label: `Picture ${n + 1}`, file: 'bug_picture', query: { id: b.id, n: String(n) } })) }] : [])] },
       { t: 'card', title: 'Last errors in the browser', blocks: [b.client_logs?.length ? { t: 'table', head: ['When', 'Kind', 'Message'], rows: b.client_logs.map((l) => [at(l.at), `${l.kind}${l.status ? ` ${l.status}` : ''}`, l.msg]) } : text('None.', true)] },
       { t: 'card', title: 'Browser', blocks: [text(JSON.stringify(b.context ?? {}, null, 2), true)] },
       ...(admin ? [{ t: 'card' as const, title: 'Triage', blocks: [{ t: 'form' as const, act: act('bug_report_update', 'Save', { fields: { id: b.id }, done: 'Saved.', inputs: [
@@ -71,7 +73,11 @@ export const guides: Builder = async ({ staff, path, query }) => {
   const list = (await learn.guides(staff.id)) as Array<{ portal: string; title: string; blurb: string; sections: Array<{ slug: string; title: string; blurb: string; html: string }> }>;
   const portal = query.get('portal');
   const one = portal ? list.find((g) => g.portal === portal) : null;
-  if (one) return { path, title: one.title, purpose: one.blurb, up: '/staff/guides', blocks: one.sections.map((s): DBlock => ({ t: 'card', title: s.title, blocks: [page(s.html)] })) };
+  // one row for each section, as in the customer's guide: the search reads every word of it
+  const here = (p: string, s?: string) => `/staff/guides?portal=${encodeURIComponent(p)}${s ? `&section=${encodeURIComponent(s)}` : ''}`;
+  const part = one?.sections.find((s) => s.slug === query.get('section'));
+  if (one && part) return { path, title: part.title, purpose: part.blurb, up: here(one.portal), blocks: [page(part.html)] };
+  if (one) return { path, title: one.title, purpose: one.blurb, up: '/staff/guides', blocks: [{ t: 'list', search: true, empty: 'No sections yet.', rows: one.sections.map((s) => row(s.slug, s.title, { path: here(one.portal, s.slug), detail: s.blurb, search: plain(s.html) })) }] };
   return { path, title: 'Guide', purpose: 'How each part of the staff portal works.', up: '/staff', blocks: [{ t: 'list', search: true, empty: 'No guides yet.', rows: list.map((g) => row(g.portal, g.title, { path: `/staff/guides?portal=${encodeURIComponent(g.portal)}`, detail: g.blurb })) }] };
 };
 

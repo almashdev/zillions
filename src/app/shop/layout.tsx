@@ -4,6 +4,7 @@ import { SignOutForm } from "@/features/uploads/SignOutForm";
 import Link from "next/link";
 import { headers } from "next/headers";
 import { redirect } from "next/navigation";
+import { PhoneBar } from "@/features/layout/PhoneBar";
 import { currentCustomer } from "@/server/session";
 import { AccountChecks, AccountTerms } from "@/features/r48/AccountPopups";
 import { StaffMenu } from "@/features/staff/StaffMenu";
@@ -37,6 +38,7 @@ export default async function ShopLayout({ children }: { children: React.ReactNo
       <AccountTerms />
       <KeepPlace />
       <AccountTray user={me.id} />
+      <PhoneBar bar="shop" />
     </div>
   );
 }

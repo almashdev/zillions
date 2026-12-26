@@ -2,6 +2,7 @@
 
 import { AppleRelayNote } from "@almash/kit/forms/relay-note"
 import { useKept } from "@almash/kit/forms/keep"
+import { useKnownContact, withKnown } from "@/features/forms/known";
 import { CaptureForm } from "@almash/kit/leads/capture";
 import { useState } from "react";
 import { StorefrontLayout } from "@/features/layout/StorefrontLayout";
@@ -15,6 +16,7 @@ export default function ContactPage() {
   const [submitted, setSubmitted] = useState(false);
   const [result, setResult] = useState<LeadResult | null>(null);
   const [form, setForm, forget] = useKept("contact", { name: "", email: "", phone: "", message: "" });
+  useKnownContact((k) => setForm((f) => withKnown(f, k)));
 
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();

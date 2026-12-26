@@ -2,7 +2,7 @@ import { useState } from 'react';
 import { Platform, View, Text } from 'react-native';
 import { BugReport } from '@almash/kit/native-app/BugReport';
 import { LiveMap } from '@almash/kit/native-app/LiveMap';
-import { deskAddress, emptyWords, matches, plainDates, startCase, type DAct, type DBlock, type DLink, type DRow, type Tone } from '../desk';
+import { blockKeys, deskAddress, emptyWords, matches, plainDates, startCase, type DAct, type DBlock, type DLink, type DRow, type Tone } from '../desk';
 import { Badge, Button, Card, Chips, Cols, Empty, Field, H2, Note, P, Row, useTheme } from '../ui';
 import { font, HIT, space, type } from '../theme';
 import { useFrame } from '../frame';
@@ -54,8 +54,10 @@ export function BlockView({ b, ctx }: { b: DBlock; ctx: Ctx }) {
           ))}
         </View>
       );
-    case 'card':
-      return <Card><View style={{ gap: space.m }}><H2>{b.title}</H2>{b.blocks.map((x, i) => <BlockView key={i} b={x} ctx={{ ...ctx, inCard: true }} />)}</View></Card>;
+    case 'card': {
+      const keys = blockKeys(b.blocks);
+      return <Card><View style={{ gap: space.m }}><H2>{b.title}</H2>{b.blocks.map((x, i) => <BlockView key={keys[i]} b={x} ctx={{ ...ctx, inCard: true }} />)}</View></Card>;
+    }
     case 'text':
       return <View style={{ maxWidth: max }}>{b.tone ? <Note kind={b.tone === 'accent' ? 'ok' : b.tone}>{plainDates(b.text)}</Note> : <P quiet={b.quiet}>{plainDates(b.text)}</P>}</View>;
     case 'page':

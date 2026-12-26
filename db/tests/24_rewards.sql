@@ -61,12 +61,28 @@ begin
   -- today: an order placed in the window gets the discount, the promo code is set aside when smaller
   update zil.customers set birthday = make_date(1990, extract(month from v_today)::integer, least(extract(day from v_today)::integer, 28)) where id = cid;
   insert into zil.promo_codes (code, amount_cents, expires_at, source) values ('SMALLCODE1', 1000, now() + interval '1 day', 'test');
-  o := app.order_create(jsonb_build_object('name', 'Rory Points', 'email', 'rory.points@example.test', 'speed_tier', 'standard', 'items', v_items, 'promo_code', 'SMALLCODE1',
+  o := app.order_create(jsonb_build_object('name', 'Rory Points', 'email', 'rory.points@example.test', 'speed_tier', 'standard', 'items', v_items, 'promo_code', 'SMALLCODE1', 'member', cid,
     'shipping_address', '{"line1":"1 Points St","city":"Toronto","province":"ON","postal_code":"M5V 2T6"}'::jsonb));
   perform test.eq('the 20% occasion beats a $10 code', (o ->> 'discount_cents')::bigint, 12000::bigint);
   perform test.ok('the code is not used and the order names the occasion', (select promo_code is null and reward_occasion is not null from zil.orders where id = (o ->> 'id')::uuid));
+  -- checkout shows what the order takes; a stranger with the email neither gets it nor learns of it (0178)
+  perform test.eq('checkout shows the same discount', (app.checkout_reward(cid, '', 60000, 1000) #>> '{discount,cents}')::bigint, 12000::bigint);
+  perform test.eq('and its reason', app.checkout_reward(cid, 'Rory.Points@example.test', 60000, 0) #>> '{discount,name}', 'your birthday');
+  perform test.ok('not signed in: the same line for every email', app.checkout_reward(null, 'rory.points@example.test', 60000, 0) = app.checkout_reward(null, 'nobody@example.test', 60000, 0));
+  perform test.ok('another email: told which one, no discount', app.checkout_reward(cid, 'sam@example.test', 60000, 0) ->> 'note' like '%email of your account%' and app.member_discount(cid, 'sam@example.test', 60000, 0) is null);
+  r := jsonb_build_object('name', 'Rory Points', 'email', 'rory.points@example.test', 'speed_tier', 'standard', 'items', jsonb_build_array(v_items -> 0 || '{"specs":{}}'), 'shipping_address', '{"line1":"2 Points St","city":"Toronto","province":"ON","postal_code":"M5V 2T6"}'::jsonb);
+  o := app.order_place(r);
+  perform test.eq('an order with the email alone pays the full price', (o ->> 'discount_cents')::bigint, 0::bigint);
+  perform test.ok('the same cart signed in is a new order at the price shown', app.order_place(r || jsonb_build_object('member', cid)) ->> 'discount_cents' = '12000');
+  perform test.ok('sent twice it is one order', app.order_place(r || jsonb_build_object('member', cid)) ->> 'id' = app.order_place(r || jsonb_build_object('member', cid)) ->> 'id' and app.order_place(r) ->> 'id' = o ->> 'id');
+  perform test.ok('a smaller code typed twice is one order too', app.order_place(r || jsonb_build_object('member', cid, 'promo_code', 'SMALLCODE1')) ->> 'id' = app.order_place(r || jsonb_build_object('member', cid, 'promo_code', 'SMALLCODE1')) ->> 'id');
+  declare v_store uuid;
+  begin
+    insert into zil.tenants (slug, name, contact_email, is_active, is_zillions) values ('twin-store', 'Twin Store', 'twin-store@example.test', true, false) returning id into v_store;
+    perform test.ok('a member in a store that has no member discount: twice is one order', app.order_place(r || jsonb_build_object('member', cid, 'tenant_id', v_store)) ->> 'id' = app.order_place(r || jsonb_build_object('member', cid, 'tenant_id', v_store)) ->> 'id');
+  end;
   insert into zil.promo_codes (code, amount_cents, expires_at, source) values ('BIGCODE001', 20000, now() + interval '1 day', 'test');
-  o := app.order_create(jsonb_build_object('name', 'Rory Points', 'email', 'rory.points@example.test', 'speed_tier', 'standard', 'items', v_items, 'promo_code', 'BIGCODE001',
+  o := app.order_create(jsonb_build_object('name', 'Rory Points', 'email', 'rory.points@example.test', 'speed_tier', 'standard', 'items', v_items, 'promo_code', 'BIGCODE001', 'member', cid,
     'shipping_address', '{"line1":"1 Points St","city":"Toronto","province":"ON","postal_code":"M5V 2T6"}'::jsonb));
   perform test.eq('a bigger code wins, never both', (o ->> 'discount_cents')::bigint, 20000::bigint);
   perform test.ok('and no occasion is named', (select promo_code = 'BIGCODE001' and reward_occasion is null from zil.orders where id = (o ->> 'id')::uuid));

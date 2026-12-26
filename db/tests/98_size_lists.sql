@@ -25,6 +25,8 @@ begin
   update zil.size_lists set closes_on = current_date - 3 where manage_token = m;
   perform test.throws('past its last day it is closed', format('select app.size_list_answer(%L, %L, %L)', t, a, '{"name":"Ann","size":"M"}'), 'closed');
 
+  r := app.size_list_make('{"title":"Cap","sizes":["S/M","L/XL"],"cart_line":{"id":"y"}}');
+  perform test.eq('a cap: sizes with a slash are sizes too', app.size_list_view(r ->> 'token') -> 'sizes', '["S/M","L/XL"]'::jsonb);
   -- from a quote line: the count must equal the quote, and the sizes reach the order
   r := app.door(sal, 'aal2', 'staff_do', 'quote_save', jsonb_build_object('lead', app.lead_create('{"kind":"quote","name":"Tia Team","email":"tia@example.test","detail":{"product_type":"hoodie","quantity":3,"method":"dtf"}}') ->> 'id', 'lines', v_lines));
   perform app.door(sal, 'aal2', 'staff_do', 'quote_send', jsonb_build_object('id', r ->> 'id'));

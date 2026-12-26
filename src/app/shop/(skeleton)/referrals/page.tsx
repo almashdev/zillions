@@ -18,7 +18,7 @@ export default async function ShopReferrals() {
   if (!r) return <NotMember email={me.email} />;
   return (
     <>
-      <PageHead title="Referrals" purpose={`Send a print shop your link. You earn ${cad(r.reward_cents)} once it ships ${r.after_jobs} jobs.`} />
+      <PageHead title="Referrals" purpose={`Send a print shop your link. You earn ${cad(r.reward_cents)} once it ships ${r.after_jobs === 1 ? "its first job" : `its first ${r.after_jobs} jobs`}.`} />
       {r.enabled ? (
         <Card title="Your link" tone="next">
           <div data-testid="referral-link"><ShareLink url={r.link} title="Print for Zillions" label="Your link" /></div>

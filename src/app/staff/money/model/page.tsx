@@ -30,7 +30,7 @@ export default async function ModelPage() {
         <Card title="Assumptions">
           {staff.role === "admin" ? <ActionForm run={modelSaveAction} label="Save the assumptions">
             {INPUT_FIELDS.map((f) => <label key={f.key}>{f.label}{f.hint ? ` (${f.hint})` : ""}<br /><input name={f.key} defaultValue={val(inputs[f.key])} className={input} /></label>)}
-            {(["hires", "raises", "oneTime"] as const).map((k) => <label key={k} className="basis-full">{k === "hires" ? "Hires, like [{\"role\":\"Production\",\"monthly\":2500,\"start\":\"2027-04\"}]" : k === "raises" ? "Planned raises, like [{\"month\":\"2027-03\",\"amount\":25000}]" : "One-time costs, like [{\"label\":\"Press\",\"month\":\"2027-02\",\"amount\":8000}]"}<br />
+            {(["hires", "raises", "oneTime"] as const).map((k) => <label key={k} className="basis-full [overflow-wrap:anywhere]">{k === "hires" ? "Hires, like [{\"role\":\"Production\",\"monthly\":2500,\"start\":\"2027-04\"}]" : k === "raises" ? "Planned raises, like [{\"month\":\"2027-03\",\"amount\":25000}]" : "One-time costs, like [{\"label\":\"Press\",\"month\":\"2027-02\",\"amount\":8000}]"}<br />
               <textarea name={k} defaultValue={inputs[k].length ? JSON.stringify(inputs[k]) : ""} className="w-full h-20 px-3 py-2 border border-brand-grey-dark font-body text-sm bg-white" /></label>)}
           </ActionForm> : <ul className="font-body text-sm">{INPUT_FIELDS.map((f) => <li key={f.key}>{f.label}: {val(inputs[f.key]) || "from the actuals"}</li>)}</ul>}
         </Card>

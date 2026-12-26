@@ -62,7 +62,8 @@ import XCTest
     let words = any.value as? String ?? ""
     print("SEEN \(who): field \(any.frame), keyboard \(keys.frame), words \(words)")
     XCTAssertTrue(words.contains("on time"), "the words did not arrive in the field")
-    // a tall box may go under the keyboard with its end, never with the line being typed
-    XCTAssertLessThan(any.frame.minY + min(any.frame.height, 44), keys.frame.minY, "the keyboard covers the field")
+    // the whole box stands above the keyboard; one taller than the room left may go under it with its end
+    let room = keys.frame.minY - app.frame.height * 0.15
+    XCTAssertLessThanOrEqual(any.frame.minY + min(any.frame.height, room), keys.frame.minY + 1, "the keyboard covers the field")
   }
 }

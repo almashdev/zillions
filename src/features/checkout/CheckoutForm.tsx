@@ -14,6 +14,7 @@ import { Problems, type LeadResult } from "@/features/forms/lead";
 import { botToken } from "@/features/forms/bot-check";
 
 interface Totals { subtotal_cents: number; discount_cents: number; shipping_cents: number; tax_cents: number; tax_rate_bps: number; total_cents: number }
+interface Reward { discount?: { pct: number; tier: string; name: string }; note?: string }
 const cad = (cents: number) => new Intl.NumberFormat("en-CA", { style: "currency", currency: "CAD" }).format(cents / 100);
 const field = "w-full h-11 px-3 border border-brand-grey-dark font-body text-base focus:outline-none focus:border-brand-black";
 const DRAFT_KEY = "zillions-checkout";
@@ -25,7 +26,8 @@ export function CheckoutForm({ provinces, eTransfer, known = null }: { known?: K
   const items = useCartItems(), cartReady = useCartReady(), promo = usePromo();
   const [f, setF] = useState(() => filled(known));
   const [totals, setTotals] = useState<Totals | null>(null);
-  const [promoNote, setPromoNote] = useState<string | null>(null);
+  const [promoNote, setPromoNote] = useState<{ ok: boolean; words: string } | null>(null);
+  const [reward, setReward] = useState<Reward | null>(null);
   const [result, setResult] = useState<LeadResult | null>(null);
   const [busy, setBusy] = useState(false);
   const [ready, setReady] = useState(false);
@@ -37,15 +39,15 @@ export function CheckoutForm({ provinces, eTransfer, known = null }: { known?: K
   }, []);
   useEffect(() => { if (ready) try { sessionStorage.setItem(DRAFT_KEY, keepDraft(f, known)); } catch { /* storage is full or off */ } }, [f, ready, known]);
 
-  // a rewards or friend code is checked with the email it was made for
-  const codeEmail = f.promoCode.trim() ? f.email.trim() : "";
+  // a rewards or friend code, and the discount of a member, is checked with the email of the account
+  const codeEmail = known || f.promoCode.trim() ? f.email.trim() : "";
   useEffect(() => {
     if (!ready || items.length === 0) return;
     const t = setTimeout(() => {
       fetch("/api/checkout/quote", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ items, province: f.province, promoCode: f.promoCode, email: codeEmail }) })
         .then((r) => r.json())
-        .then((d: { ok: boolean; totals?: Totals; promo?: { ok: boolean; message?: string } | null; message?: string }) => {
-          if (d.ok && d.totals) { setTotals(d.totals); setPromoNote(d.promo ? (d.promo.ok ? "Code applied." : d.promo.message ?? null) : null); }
+        .then((d: { ok: boolean; totals?: Totals; reward?: Reward | null; promo?: { ok: boolean; message?: string } | null; message?: string }) => {
+          if (d.ok && d.totals) { setTotals(d.totals); setReward(d.reward ?? null); setPromoNote(d.promo ? { ok: d.promo.ok, words: d.promo.message ?? (d.promo.ok ? "Code applied." : "This code cannot be used.") } : null); }
           else setResult({ ok: false, message: d.message });
         })
         .catch(() => {});
@@ -93,7 +95,7 @@ export function CheckoutForm({ provinces, eTransfer, known = null }: { known?: K
           <label className="block"><span className="block label-red mb-1.5">Full name</span><input className={field} name="name" autoComplete="name" value={f.name} onChange={set("name")} /></label>
           <label className="block"><span className="block label-red mb-1.5">Email</span><input id="rl-checkoutform" className={field} name="email" type="email" autoComplete="email" value={f.email} onChange={set("email")} /></label><AppleRelayNote inputId="rl-checkoutform" className="font-body text-xs text-brand-grey-dark" />
         </div>
-        <label className="block"><span className="block label-red mb-1.5">Phone (optional)</span><input className={field} name="phone" type="tel" autoComplete="tel" value={f.phone} onChange={set("phone")} /></label>
+        <label className="block"><span className="block label-red mb-1.5">Phone (optional, the carrier asks for one)</span><input className={field} name="phone" type="tel" autoComplete="tel" value={f.phone} onChange={set("phone")} /></label>
         <h2 className="text-2xl mt-4">Ship to</h2>
         <label className="block"><span className="block label-red mb-1.5">Street address</span><input className={field} name="line1" autoComplete="address-line1" value={f.line1} onChange={set("line1")} /></label>
         <label className="block"><span className="block label-red mb-1.5">Unit or suite (optional)</span><input className={field} name="line2" autoComplete="address-line2" value={f.line2} onChange={set("line2")} /></label>
@@ -113,10 +115,11 @@ export function CheckoutForm({ provinces, eTransfer, known = null }: { known?: K
         </ul>
         <label className="block"><span className="block label-red mb-1.5">Discount code</span><input className={field} name="promo" value={f.promoCode} onChange={set("promoCode")} maxLength={20} autoCapitalize="characters" /></label>
         {promo && !f.promoCode.trim() && <p className="font-body text-sm" data-testid="promo">{promoWords(promo)}<br /><button type="button" data-bm="sm" className="underline min-h-11" onClick={() => setF({ ...f, promoCode: promo.code })}>Use {promo.code}</button></p>}
-        {promoNote && <p className="font-body text-sm" role="status">{promoNote}</p>}
+        {promoNote && <p className="font-body text-sm" role="status">{promoNote.words}{!promoNote.ok && <><br /><button type="button" data-bm="sm" className="underline min-h-11" onClick={() => setF({ ...f, promoCode: "" })}>Go on without a code</button></>}</p>}
+        {reward?.note && <p className="font-body text-sm text-brand-black/70">{reward.note}{!known && <> <Link href="/account/login?next=/checkout" className="underline">Sign in</Link></>}</p>}
         <dl className="font-body text-sm flex flex-col gap-1.5 border-t border-brand-grey-dark pt-3" aria-live="polite">
           <div className="flex justify-between"><dt>Subtotal</dt><dd>{totals ? cad(totals.subtotal_cents) : "..."}</dd></div>
-          {totals && totals.discount_cents > 0 && <div className="flex justify-between"><dt>Discount</dt><dd>-{cad(totals.discount_cents)}</dd></div>}
+          {totals && totals.discount_cents > 0 && <div className="flex justify-between gap-3"><dt>{reward?.discount ? `${reward.discount.tier} discount (${reward.discount.pct}%, ${reward.discount.name})` : "Discount"}</dt><dd>-{cad(totals.discount_cents)}</dd></div>}
           <div className="flex justify-between"><dt>Shipping</dt><dd>{totals ? (totals.shipping_cents === 0 ? "Free" : cad(totals.shipping_cents)) : "..."}</dd></div>
           <div className="flex justify-between"><dt>Tax{totals ? ` (${totals.tax_rate_bps / 100}%)` : ""}</dt><dd>{totals ? cad(totals.tax_cents) : "..."}</dd></div>
           <div className="flex justify-between font-semibold text-base border-t border-brand-grey-dark pt-2"><dt>Total (CAD)</dt><dd>{totals ? cad(totals.total_cents) : "..."}</dd></div>

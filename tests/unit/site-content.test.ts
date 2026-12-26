@@ -21,7 +21,7 @@ const read = (f: string) => readFileSync(join(ROOT, f), "utf8");
 
 describe("public pages", () => {
   test("no picture is loaded from another site: the policy allows our own only", () => {
-    expect(read("src/proxy.ts")).toContain("\"img-src 'self' data: blob:\"");
+    expect(read("src/lib/csp.ts")).toContain("\"img-src 'self' data: blob:\"");
     const remote = /(?:<(?:Image|img)\b[^>]*?\bsrc=\{?["'`]|url\(["']?|\b(?:src|image|imageUrl|poster)\s*[:=]\s*\{?["'`])(https?:)?\/\/|https?:\/\/(?:images\.unsplash|picsum|placehold|via\.placeholder)/;
     expect(files("src").filter((f) => remote.test(read(f)))).toEqual([]);
   });

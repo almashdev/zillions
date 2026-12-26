@@ -1,6 +1,6 @@
 import { CartProblem, readBuyer, startCheckout } from '@/server/checkout';
 import { call } from '@/server/db';
-import { allowed, callerKey } from '@/server/session';
+import { allowed, callerKey, currentCustomer } from '@/server/session';
 import { body, dbRefusal, humanCheck, json, originOf, refuse, tooMany } from '@/server/http';
 import { currentTenant } from '@/server/tenant';
 import { creditPartner } from '@/server/partners';
@@ -15,10 +15,10 @@ export async function POST(req: Request) {
   const { buyer, missing } = readBuyer(b);
   if (missing.length) return json({ ok: false, missing, message: 'Some details are missing.' }, 422);
   try {
-    const tenant = await currentTenant();
+    const [tenant, me] = await Promise.all([currentTenant(), currentCustomer()]);
     const store = tenant && !tenant.is_platform ? tenant : null;
     // a print shop store: its prices (the markup), its name on the payment page and its own address to come back to
-    const r = await startCheckout(b.items, { ...buyer, tenantId: tenant?.id, markupPct: store?.markup_pct ?? 0, storeName: store?.name }, store ? store.origin : originOf(req));
+    const r = await startCheckout(b.items, { ...buyer, member: me?.id, tenantId: tenant?.id, markupPct: store?.markup_pct ?? 0, storeName: store?.name }, store ? store.origin : originOf(req));
     if (!store) await creditPartner(r.order.id);
     await call('track_event', { visitor: await callerKey(), kind: 'checkout', path: '/checkout' }).catch(() => {});
     return json({ ok: true, payUrl: r.payUrl, number: r.order.number, token: r.order.token });

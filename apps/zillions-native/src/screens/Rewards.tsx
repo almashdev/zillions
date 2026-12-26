@@ -40,7 +40,7 @@ export function Rewards() {
                   <H2>{r.tier.name}, {num(r.balance)} points to use.</H2>
                   <P quiet>{r.next ? `${num(r.next.needs)} more points in 12 months to reach ${r.next.name}.` : 'You are in our top tier. Thank you.'}</P>
                 </Card>
-                {r.occasion ? <Note kind="ok">It is {r.occasion.name === 'your birthday' ? 'your birthday week' : `${r.occasion.name} week`}: orders you place now get {r.occasion.pct}% off the products at checkout.</Note> : null}
+                {r.occasion ? <Note kind="ok">It is {r.occasion.name === 'your birthday' ? 'your birthday week' : `${r.occasion.name} week`}: orders you place now get {r.occasion.pct}% off the products at checkout while you are signed in.</Note> : null}
                 <H2>Use your points</H2>
                 <P quiet>{r.rules.min_redeem} points or more, in hundreds. 100 points take {money(r.rules.cents_per_100)} off an order. The code is yours for {r.rules.code_days} days; enter it at checkout.</P>
                 <Field label="Points" value={points} onChangeText={setPoints} keyboardType="number-pad" />

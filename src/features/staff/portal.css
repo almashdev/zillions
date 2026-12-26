@@ -95,12 +95,12 @@
 .zil-portal details[open] > summary::before { content: "\2212"; }
 .zil-portal .akag details > summary::before, .zil-portal .akag details[open] > summary::before { border: 0; transform: none; } /* the Agents page of the kit brings its own arrow: the portal keeps one sign */
 
-/* On a phone a list table is a list of rows: the name first, then each value with its label (data-l). No sideways scroll. */
-@media (max-width: 47.99rem) {
+/* On a phone a list table is a list of rows: the name first, then each value with its label (data-l). No sideways scroll. Printed paper keeps the table. */
+@media screen and (max-width: 47.99rem) {
   .zil-portal .adm-tile__k { letter-spacing: 0.03em; font-size: 0.7rem; }
   .zil-portal table:has(tbody [data-l]) { display: block; }
   .zil-portal table:has(tbody [data-l]) > caption { display: block; }
-  .zil-portal table:has(tbody [data-l]) > thead { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
+  .zil-portal table:has(tbody [data-l]) > thead, .zil-portal table:has(> tbody > tr:only-child > td[colspan]:only-child) > thead { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
   .zil-portal table:has(tbody [data-l]) > tbody { display: block; }
   .zil-portal tbody > tr:has(> [data-l]) { display: flex; flex-wrap: wrap; align-items: baseline; gap: 0.3rem 1rem; padding: 0.75rem; border-bottom: 1px solid var(--line); }
   .zil-portal table:has(tbody [data-l]) > tbody > tr:not(:has(> [data-l])) { display: block; }

@@ -158,6 +158,23 @@ export function OrderByLink({ token }: { token: string }) {
     <Loaded busy={busy} err={err} hasData={!!p} retry={reload}>
       {p ? (() => {
         const o = p.order;
+        // a proof that waits for a yes is what this person came for: it stands first
+        const asked = p.proofs.some((pr) => pr.status === 'sent'), proofs = p.proofs.length > 0 ? (
+          <>
+            <H2>Artwork proofs</H2>
+            {pmsg ? <Note kind="bad">{pmsg}</Note> : null}
+            {p.proofs.map((pr) => (
+              <Card key={pr.id}>
+                <P>Proof {pr.version}: {PROOF_STATE[pr.status] ?? pr.status}{pr.decided_at ? `, ${day(pr.decided_at)}` : ''}</P>
+                {pr.note ? <P quiet>{pr.note}</P> : null}
+                {pr.changes_note ? <P quiet>Your changes: {pr.changes_note}</P> : null}
+                <Row title={`See proof ${pr.version}`} onPress={() => open(`/order/${token}/files/${pr.document_id}`, `proof-${pr.version}`)} />
+                {pr.signed_document_id ? <Row title="Signed approval (PDF)" onPress={() => open(`/order/${token}/files/${pr.signed_document_id}`, `approval-${pr.version}`)} /> : null}
+                {pr.status === 'sent' ? <Button title="Review and approve" busy={asking === pr.version} onPress={async () => { setAsking(pr.version); setPmsg(null); const r = await shop.freshProof(token); setAsking(null); if (r.ok) go(`/sign/${r.data.sign_token}`); else setPmsg(r.error); }} /> : null}
+              </Card>
+            ))}
+          </>
+        ) : null;
         return (
           <Screen wide onRefresh={reload}>
             <Kicker>{STATUS_LABEL[o.status] ?? o.status}</Kicker>
@@ -165,6 +182,7 @@ export function OrderByLink({ token }: { token: string }) {
             <Note kind={o.status === 'cancelled' || o.status === 'refunded' ? 'bad' : o.owed_cents > 0 ? 'warn' : 'ok'}>{p.lead}</Note>
             {o.status !== 'new' && o.owed_cents > 0 ? <P bold>Still to pay: {cad(o.owed_cents)}. The price of this order changed after you paid. The list below shows what was added.</P> : null}
             {o.credit_cents > 0 ? <P>{cad(o.credit_cents)} comes back to you, because the price of this order went down. Our team checks it and sends it the way you paid.</P> : null}
+            {asked ? proofs : null}
             <Pair>
               <>
                 <Pay t={token} p={p} reload={reload} fallback={() => setOff(true)} />
@@ -203,22 +221,7 @@ export function OrderByLink({ token }: { token: string }) {
                 {p.can_review ? <Button kind="quiet" title="Leave a review" onPress={() => go(`/review/${token}`)} /> : null}
                 {o.status !== 'cancelled' ? <Button kind="quiet" title="Download your invoice (PDF)" onPress={() => void open(`/order/${token}/invoice`, `invoice-${o.number}`)} /> : null}
                 {file ? <Note kind="bad">{file}</Note> : null}
-                {p.proofs.length > 0 ? (
-                  <>
-                    <H2>Artwork proofs</H2>
-                    {pmsg ? <Note kind="bad">{pmsg}</Note> : null}
-                    {p.proofs.map((pr) => (
-                      <Card key={pr.id}>
-                        <P>Proof {pr.version}: {PROOF_STATE[pr.status] ?? pr.status}{pr.decided_at ? `, ${day(pr.decided_at)}` : ''}</P>
-                        {pr.note ? <P quiet>{pr.note}</P> : null}
-                        {pr.changes_note ? <P quiet>Your changes: {pr.changes_note}</P> : null}
-                        <Row title={`See proof ${pr.version}`} onPress={() => open(`/order/${token}/files/${pr.document_id}`, `proof-${pr.version}`)} />
-                        {pr.signed_document_id ? <Row title="Signed approval (PDF)" onPress={() => open(`/order/${token}/files/${pr.signed_document_id}`, `approval-${pr.version}`)} /> : null}
-                        {pr.status === 'sent' ? <Button title="Review and approve" busy={asking === pr.version} onPress={async () => { setAsking(pr.version); setPmsg(null); const r = await shop.freshProof(token); setAsking(null); if (r.ok) go(`/sign/${r.data.sign_token}`); else setPmsg(r.error); }} /> : null}
-                      </Card>
-                    ))}
-                  </>
-                ) : null}
+                {asked ? null : proofs}
                 <Button kind="quiet" title="All your orders" onPress={() => go('/account/orders')} />
               </>
             </Pair>

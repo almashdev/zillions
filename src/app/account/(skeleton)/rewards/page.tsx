@@ -40,7 +40,7 @@ export default async function AccountRewards() {
         {!r.on && <p className="font-body mb-6" role="status">Rewards are paused. Your points are kept.</p>}
         <p className="font-body mb-2 text-lg"><strong>{r.tier.name}</strong>, {r.balance.toLocaleString("en-CA")} points to use.</p>
         <p className="font-body mb-6">{r.next ? `${r.next.needs.toLocaleString("en-CA")} more points in 12 months to reach ${r.next.name}.` : "You are in our top tier. Thank you."}</p>
-        {r.occasion && <p className="font-body mb-6 border border-brand-red p-4" role="status">It is {r.occasion.name === "your birthday" ? "your birthday week" : `${r.occasion.name} week`}: orders you place now get {r.occasion.pct}% off the products at checkout.</p>}
+        {r.occasion && <p className="font-body mb-6 border border-brand-red p-4" role="status">It is {r.occasion.name === "your birthday" ? "your birthday week" : `${r.occasion.name} week`}: orders you place now get {r.occasion.pct}% off the products at checkout while you are signed in.</p>}
 
         <section className="mb-8"><h2 className="font-subheading font-semibold uppercase tracking-wide mb-3">Use your points</h2>
           <p className="font-body text-sm mb-3">{r.rules.min_redeem} points or more, in hundreds. 100 points take {cad(r.rules.cents_per_100)} off an order. The code is yours for {r.rules.code_days} days; enter it at checkout.</p>

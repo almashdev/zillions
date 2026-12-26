@@ -1,4 +1,5 @@
 import 'server-only';
+import { createHash } from 'node:crypto';
 import { knownAnswer, rulesAgent, type ChatDb, type StaffDb, type VisitorDeps } from '@almash/kit/chat';
 import { call } from './db';
 import { zillionsChat } from '@/features/chat/brand';
@@ -12,8 +13,8 @@ export const chatDb: ChatDb = {
 };
 export const staffChatDb: StaffDb = {
   inbox: (by, p) => call<J>('chat_inbox', by, p), counts: (by) => call<J>('chat_counts', by), thread: (by, p) => call<J>('chat_thread', by, p), act: (by, a, p) => call<J>('chat_staff_do', by, a, p),
-  // the visitor has left the page: the answer goes to the email they gave, once per ten minutes (REQ-035)
-  away: (m) => call('email_enqueue', 'customer_chat_reply', m.email, { first_name: m.name?.split(' ')[0] ?? '', message: m.body }, 'transactional', m.once)
+  // the visitor has left the page: each answer goes to the email they gave (REQ-035). A second press of the same words within ten minutes sends one.
+  away: (m) => call('email_enqueue', 'customer_chat_reply', m.email, { first_name: m.name?.split(' ')[0] ?? '', message: m.body }, 'transactional', `${m.once}:${createHash('sha256').update(m.body).digest('hex').slice(0, 16)}`)
 };
 const GREETING = 'Hi, I am the Zillions assistant. Ask about products, prices or shipping, or ask for a person any time.';
 

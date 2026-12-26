@@ -34,8 +34,10 @@ describe('academy in the app', () => {
     for (const w of ['0 of 1 right', '80 percent', 'Wrong last time. Today lists your work.', 'Take the quiz again']) expect(t).toContain(w);
   });
   it('keeps the steps of a guide as a list', async () => {
-    const d = (await visit(guides, '/staff/guides', [], 'portal=staff'))!;
-    expect((d.blocks[0] as Extract<DBlock, { t: 'card' }>).blocks[0]).toMatchObject({ t: 'page', blocks: [{ t: 'list', ordered: true, items: [[{ text: 'Open the ' }, { text: 'order', bold: true }, { text: '.' }], [{ text: 'Press Save.' }]] }] });
+    const all = (await visit(guides, '/staff/guides', [], 'portal=staff'))!;
+    expect(all.blocks[0]).toMatchObject({ t: 'list', rows: [{ title: 'Orders', path: '/staff/guides?portal=staff&section=a' }] });
+    const d = (await visit(guides, '/staff/guides', [], 'portal=staff&section=a'))!;
+    expect(d.blocks[0]).toMatchObject({ t: 'page', blocks: [{ t: 'list', ordered: true, items: [[{ text: 'Open the ' }, { text: 'order', bold: true }, { text: '.' }], [{ text: 'Press Save.' }]] }] });
   });
   it('sends a person to the agreement before the academy, and to the academy while the gate is on, with no way round in a circle', async () => {
     state.signed = false; state.blocked = true;

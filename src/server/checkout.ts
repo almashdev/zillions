@@ -112,8 +112,11 @@ export async function priceCart(rawItems: unknown, markupPct = 0): Promise<Price
 
 export interface Totals { subtotal_cents: number; discount_cents: number; shipping_cents: number; tax_cents: number; tax_rate_bps: number; total_cents: number; province: string }
 
-/** The totals the checkout page shows before paying: the same functions the order uses. */
-export async function quoteCart(rawItems: unknown, province: string, promoCode?: string | null, markupPct = 0, email?: string | null): Promise<{ cart: PricedCart; totals: Totals; promo: { ok: boolean; message?: string; code?: string } | null }> {
+/** What a signed-in rewards member gets by themselves, or one line on how to get it (0178). */
+export interface Reward { discount?: { cents: number; pct: number; tier: string; name: string }; note?: string }
+
+/** The totals the checkout page shows before paying: the same functions the order uses. member: who is signed in; undefined where no order can take a member's discount. */
+export async function quoteCart(rawItems: unknown, province: string, promoCode?: string | null, markupPct = 0, email?: string | null, member?: string | null): Promise<{ cart: PricedCart; totals: Totals; promo: { ok: boolean; message?: string; code?: string } | null; reward: Reward | null }> {
   const cart = await priceCart(rawItems, markupPct);
   let discount = 0;
   let promo: { ok: boolean; message?: string; code?: string } | null = null;
@@ -122,11 +125,16 @@ export async function quoteCart(rawItems: unknown, province: string, promoCode?:
     promo = { ok: r.ok, message: r.message, code: r.code };
     if (r.ok) discount = r.discount_cents ?? 0;
   }
+  const reward = member === undefined ? null : await call<Reward>('checkout_reward', member, email?.trim() || null, cart.subtotalCents, discount);
+  if (reward?.discount) {
+    if (promo?.ok) promo.message = 'Your member discount is bigger, so this code stays unused.';
+    discount = reward.discount.cents;
+  }
   const totals = await call<Totals>('order_totals', cart.subtotalCents, discount, province);
-  return { cart, totals, promo };
+  return { cart, totals, promo, reward };
 }
 
-export interface Buyer { name: string; email: string; phone?: string; address: { line1: string; line2?: string; city: string; province: string; postal_code: string }; notes?: string; promoCode?: string; tenantId?: string; markupPct?: number; storeName?: string }
+export interface Buyer { name: string; email: string; phone?: string; address: { line1: string; line2?: string; city: string; province: string; postal_code: string }; notes?: string; promoCode?: string; /** the customer who is signed in */ member?: string | null; tenantId?: string; markupPct?: number; storeName?: string }
 
 /** The card processor for checkout (kit seam, REQ-064: Airwallex, nothing on Stripe or Helcim). Airwallex is on only
  *  with its keys (src/server/airwallex.ts); off: the order page shows Interac e-Transfer steps. */
@@ -140,7 +148,7 @@ export async function startCheckout(rawItems: unknown, b: Buyer, origin: string)
   const cart = await priceCart(rawItems, b.markupPct ?? 0);
   const win = expectedWindow(cart.speedTier);
   const p = {
-    tenant_id: b.tenantId ?? null, name: b.name, email: b.email, phone: b.phone ?? null, speed_tier: cart.speedTier, notes: b.notes ?? null, promo_code: b.promoCode?.trim() || null,
+    tenant_id: b.tenantId ?? null, name: b.name, email: b.email, phone: b.phone ?? null, speed_tier: cart.speedTier, notes: b.notes ?? null, promo_code: b.promoCode?.trim() || null, member: b.member ?? null,
     shipping_address: { ...b.address, country: 'CA' }, items: cart.items, expected_from: win.from, expected_to: win.to
   };
   // the same cart sent twice (the back button, a second press, a slow line) opens the order that already waits for payment
@@ -164,7 +172,7 @@ export async function payForOrder(order: Pick<Order, 'id' | 'number' | 'token' |
 }
 
 /** The buyer from a checkout request, and what is missing in plain words (the site's /api/checkout and the app read it here). */
-export function readBuyer(b: Record<string, unknown>): { buyer: Omit<Buyer, 'tenantId' | 'markupPct' | 'storeName'>; missing: string[] } {
+export function readBuyer(b: Record<string, unknown>): { buyer: Omit<Buyer, 'member' | 'tenantId' | 'markupPct' | 'storeName'>; missing: string[] } {
   const a = (b.address && typeof b.address === 'object' ? b.address : {}) as Record<string, unknown>;
   const buyer = { name: str(b.name, 120) ?? '', email: str(b.email, 200) ?? '', phone: str(b.phone, 40), notes: str(b.notes, 2000), promoCode: str(b.promoCode, 20),
     address: { line1: str(a.line1, 200) ?? '', line2: str(a.line2, 200), city: str(a.city, 100) ?? '', province: (str(a.province, 2) ?? '').toUpperCase(), postal_code: str(a.postal_code, 10) ?? '' } };

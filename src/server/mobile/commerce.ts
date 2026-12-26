@@ -109,7 +109,7 @@ async function priceDesign(raw: Record<string, unknown>) {
 }
 
 const publicOrder = (o: Order) => ({ number: o.number, status: o.status, speed_tier: o.speed_tier, customer_name: o.customer_name, shipping_address: o.shipping_address, subtotal_cents: o.subtotal_cents,
-  discount_cents: o.discount_cents, promo_code: o.promo_code, shipping_cents: o.shipping_cents, tax_cents: o.tax_cents, total_cents: o.total_cents, paid_cents: o.paid_cents, refunded_cents: o.refunded_cents, owed_cents: o.owed_cents, credit_cents: o.credit_cents, charges: o.charges,
+  discount_cents: o.discount_cents, promo_code: o.promo_code, member_discount: o.member_discount, shipping_cents: o.shipping_cents, tax_cents: o.tax_cents, total_cents: o.total_cents, paid_cents: o.paid_cents, refunded_cents: o.refunded_cents, owed_cents: o.owed_cents, credit_cents: o.credit_cents, charges: o.charges,
   expected_from: o.expected_from, expected_to: o.expected_to, tracking: o.tracking, created_at: o.created_at,
   items: o.items.map((i) => ({ id: i.id, product_name: i.product_name, color: i.color, sizes: i.sizes, quantity: i.quantity, print_method: i.print_method, locations: i.locations, line_total_cents: i.line_total_cents, has_design: i.has_design, from_catalogue: !!i.product_id, ...linePicture(i.specs) })) });
 
@@ -174,20 +174,20 @@ export const COMMERCE_HANDLERS: Record<string, Handler> = {
     const provider = checkoutProvider();
     return ok({ provinces: tax.filter((t) => t.ships).map((t) => ({ code: t.province, name: t.name })), provider, test_pay: provider === 'fake' });
   },
-  'POST /shop/totals': async ({ req }) => {
+  'POST /shop/totals': async ({ req, me }) => {
     const b = await readJson(req, 400_000);
     try {
-      const q = await quoteCart(b.items, text(b.province, 2).toUpperCase() || 'ON', text(b.promoCode, 20), 0, text(b.email, 200));
+      const q = await quoteCart(b.items, text(b.province, 2).toUpperCase() || 'ON', text(b.promoCode, 20), 0, text(b.email, 200), me?.id ?? null);
       const { promo: offer } = await siteData();
-      return ok({ totals: q.totals, promo: q.promo, offer: offer && { code: offer.code, words: promoWords(offer) } });
+      return ok({ totals: q.totals, promo: q.promo, reward: q.reward, offer: offer && { code: offer.code, words: promoWords(offer) } });
     } catch (e) { if (e instanceof CartProblem) return fail('bad_request', e.message); throw e; }
   },
-  'POST /shop/checkout': async ({ req }) => {
+  'POST /shop/checkout': async ({ req, me }) => {
     const b = await readJson(req, 400_000);
     const { buyer, missing } = readBuyer(b);
     if (missing.length) return fail('bad_request', missingText(missing), 422);
     try {
-      const r = await startCheckout(b.items, buyer, env.origin);
+      const r = await startCheckout(b.items, { ...buyer, member: me?.id }, env.origin);
       await call('track_event', { visitor: await callerKey(), kind: 'checkout', path: '/checkout' }).catch(() => {});
       return ok({ number: r.order.number, token: r.order.token, mode: payMode(r.order, checkoutProvider()) });
     } catch (e) { if (e instanceof CartProblem) return fail('bad_request', e.message); throw e; }

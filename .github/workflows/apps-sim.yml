@@ -40,7 +40,7 @@ jobs:
         with: { persist-credentials: false }
       - uses: actions/setup-node@v4
         with: { node-version: 22, cache: npm, cache-dependency-path: '**/package-lock.json' }
-      - run: npm ci --no-audit --no-fund && npx next build && npx playwright install --with-deps chromium
+      - run: npm ci --no-audit --no-fund && npm run build && npx playwright install --with-deps chromium
       - name: Made-up orders, jobs, quotes and people
         run: mkdir -p "$LOCAL_FILES_DIR" && bash apps/zillions-native/scripts/preview/fill.sh
       - name: Web preview of the app
@@ -92,6 +92,7 @@ jobs:
       - name: Build the app for the Simulator
         run: |
           npm ci --no-audit --no-fund
+          npx almash-live-map-assets ../../public   # the Visitors map draws its outlines from the site's own files
           npx expo prebuild --platform ios --clean
           ws=$(ls -d ios/*.xcworkspace | head -1)
           xcodebuild -workspace "$ws" -scheme "$(basename "$ws" .xcworkspace)" -configuration Release -sdk iphonesimulator \
@@ -118,9 +119,11 @@ jobs:
             for _ in $(seq 1 40); do [ "$(sysctl -n vm.loadavg | awk '{print int($2)}')" -lt 20 ] && break; sleep 15; done
             xcrun simctl install "$id" "$app"
             # a photo sent, words typed low on a page, and pages opened again with no signal: once, on the iPhone
-            [ "$1" != iphone ] || command -v xcodegen >/dev/null || brew install -q xcodegen   # the Intel image lacks it
+            [ "$1" = ipad ] || command -v xcodegen >/dev/null || brew install -q xcodegen   # the Intel image lacks it
             [ "$1" != iphone ] || node scripts/preview/use.mjs --screens "$RUNNER_TEMP/walk/screens.json" --out build/shots --ios "$id" || bad=1
             node scripts/preview/devices.mjs --screens "$RUNNER_TEMP/walk/screens.json" --out build/shots --ios "$id" --name "$1" --looks "$LOOKS" "${@:3}" || bad=1
+            # the iPhone Duo: words typed low on a page, closed and opened wide, after its pictures
+            [ "$1$FOLD" != duotrue ] || node scripts/preview/use.mjs --screens "$RUNNER_TEMP/walk/screens.json" --out build/shots --ios "$id" --duo "$RUNNER_TEMP/duoctl/bin/duoctl" || bad=1
             xcrun simctl shutdown "$id"
           }
           case ${{ matrix.device }} in
@@ -152,6 +155,7 @@ jobs:
       - name: Build the app for the emulator
         run: |
           npm ci --no-audit --no-fund
+          npx almash-live-map-assets ../../public   # the Visitors map draws its outlines from the site's own files
           npx expo prebuild --platform android --clean
           cd android && ./gradlew --no-daemon -q :app:assembleRelease -PreactNativeArchitectures=x86_64
       - name: Start an emulator

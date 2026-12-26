@@ -1,3 +1,4 @@
+import { contentPolicy, takesCards } from '@/lib/csp';
 import { permissionsPolicy } from '@/lib/permissions-policy';
 import { NextResponse, type NextRequest } from 'next/server';
 import { EDGE_HEADER, edgeCache } from '@/lib/edge-cache';
@@ -32,16 +33,7 @@ export function proxy(req: NextRequest) {
     return NextResponse.redirect(to, 307);
   }
   const nonce = Buffer.from(crypto.randomUUID()).toString('base64');
-  const dev = process.env.NODE_ENV === 'development';
-  // Airwallex's payment form (REQ-064: card, Apple Pay and Google Pay in Airwallex's own frames) loads only on the pages that take a card
-  const awx = /^\/(order|pay)\//.test(pathname) ? ' https://*.airwallex.com https://pay.google.com' : '';
-  // the PDF pages: pdf.js reads some scanned pictures (JPEG 2000) with WebAssembly. Without it such a page shows blank.
-  const wasm = /^\/(document\/|staff\/documents\/|staff\/supplier-prices|vendor\/pdfjs\/)/.test(pathname) ? " 'wasm-unsafe-eval'" : '';
-  const csp = [
-    "default-src 'self'", `script-src 'self' 'nonce-${nonce}' 'strict-dynamic' https://challenges.cloudflare.com${awx}${awx && ' https://applepay.cdn-apple.com'}${dev ? " 'unsafe-eval'" : ''}${wasm}`, "style-src 'self' 'unsafe-inline'",
-    "img-src 'self' data: blob:", "font-src 'self' data:", `connect-src 'self'${awx}`, `frame-src https://challenges.cloudflare.com${awx}`, "worker-src 'self'", "object-src 'none'", "base-uri 'none'",
-    "form-action 'self'", pathname.startsWith('/partner-widget/') ? 'frame-ancestors *' : "frame-ancestors 'none'"
-  ].join('; ');
+  const csp = contentPolicy(pathname, nonce, process.env.NODE_ENV === 'development');
   const h = new Headers(req.headers);
   for (const k of [...h.keys()]) if (k.startsWith('x-tenant') || k === 'x-is-zillions') h.delete(k);
   h.set('x-nonce', nonce);
@@ -55,7 +47,7 @@ export function proxy(req: NextRequest) {
   res.headers.set('strict-transport-security', 'max-age=31536000; includeSubDomains');
   res.headers.set('x-content-type-options', 'nosniff');
   res.headers.set('referrer-policy', 'strict-origin-when-cross-origin');
-  res.headers.set('permissions-policy', permissionsPolicy(pathname, awx !== ''));
+  res.headers.set('permissions-policy', permissionsPolicy(pathname, takesCards(pathname)));
   return res;
 }
 
