@@ -1,6 +1,7 @@
-import { forwardRef, useRef, useState, type ComponentRef, type ReactNode } from 'react';
+import { forwardRef, useEffect, useRef, useState, type ComponentRef, type ReactNode } from 'react';
 import { Image, PanResponder, PixelRatio, Text, View, type GestureResponderEvent } from 'react-native';
 import Svg, { Path } from 'react-native-svg';
+import { holdPage } from '@almash/kit/native-app/hold-page';
 import { areaBox, BLACK_INK } from '../design';
 import type { PrintArea } from '../shop-api';
 import { useTheme } from '../ui';
@@ -60,15 +61,18 @@ function LayerView({ l, size, box, selected, exporting, onSelect, onMove, onPinc
   live.current = { l, size, box, onMove, onPinch, onSelect };
   const start = useRef({ x: 0, y: 0, scale: 1, dist: 0 });
   const dist = (e: GestureResponderEvent) => { const t = e.nativeEvent.touches; return t.length > 1 ? Math.hypot(t[0]!.pageX - t[1]!.pageX, t[0]!.pageY - t[1]!.pageY) : 0; };
+  const layer = useRef<ComponentRef<typeof View>>(null), letGo = useRef<() => void>(() => undefined);   // the page stands still under a finger on a layer
+  useEffect(() => () => letGo.current(), []);
   const pan = useRef(PanResponder.create({
     onStartShouldSetPanResponder: () => true, onMoveShouldSetPanResponder: () => true, onPanResponderTerminationRequest: () => false,
-    onPanResponderGrant: (e) => { const v = live.current; v.onSelect(); start.current = { x: v.l.x, y: v.l.y, scale: v.l.scale, dist: dist(e) }; },
+    onPanResponderGrant: (e) => { letGo.current = holdPage(layer.current); const v = live.current; v.onSelect(); start.current = { x: v.l.x, y: v.l.y, scale: v.l.scale, dist: dist(e) }; },
     onPanResponderMove: (e, g) => {
       const v = live.current, d = dist(e);
       if (d > 0) { if (!start.current.dist) start.current = { ...start.current, dist: d, scale: v.l.scale }; v.onPinch(Math.min(8, Math.max(0.1, start.current.scale * (d / start.current.dist)))); return; }
       const keep = (n: number, lo: number, len: number) => Math.min(lo + len, Math.max(lo, n));   // the centre stays in the print area
       v.onMove(keep(start.current.x + g.dx / v.size, v.box.left, v.box.width), keep(start.current.y + g.dy / v.size, v.box.top, v.box.height));
-    }
+    },
+    onPanResponderRelease: () => letGo.current(), onPanResponderTerminate: () => letGo.current()
   })).current;
   const [words, setWords] = useState({ w: 0, h: 0 });   // the drawn size of a text, so it sits on its centre like the rest
   const s = l.kind === 'text' ? words : layerSize(l, size, box);
@@ -76,10 +80,10 @@ function LayerView({ l, size, box, selected, exporting, onSelect, onMove, onPinc
   const outline = selected && !exporting ? { borderWidth: 1, borderColor: c.accent, borderStyle: 'dashed' as const } : null;
   const common = { position: 'absolute' as const, left: l.x * size, top: l.y * size, transform: [{ translateX: -s.w / 2 }, { translateY: -s.h / 2 }, { rotate: `${l.rot}deg` }] };
   if (l.kind === 'text') {
-    return <View {...pan.panHandlers} accessibilityLabel={`Text: ${l.text}`} onLayout={(e) => { const { width: w, height: h } = e.nativeEvent.layout; if (Math.abs(w - words.w) > 0.5 || Math.abs(h - words.h) > 0.5) setWords({ w, h }); }} style={[common, { width: 'auto', maxWidth: size }, outline]}><Text numberOfLines={1} style={{ fontFamily: family(l.font ?? 'Impact'), fontSize: fs, color: l.color ?? BLACK_INK, fontWeight: 'bold' }}>{l.text}</Text></View>;
+    return <View ref={layer} {...pan.panHandlers} accessibilityLabel={`Text: ${l.text}`} onLayout={(e) => { const { width: w, height: h } = e.nativeEvent.layout; if (Math.abs(w - words.w) > 0.5 || Math.abs(h - words.h) > 0.5) setWords({ w, h }); }} style={[common, { width: 'auto', maxWidth: size }, outline]}><Text numberOfLines={1} style={{ fontFamily: family(l.font ?? 'Impact'), fontSize: fs, color: l.color ?? BLACK_INK, fontWeight: 'bold' }}>{l.text}</Text></View>;
   }
   return (
-    <View {...pan.panHandlers} accessibilityLabel={l.kind === 'image' ? 'Your artwork' : 'Clipart'} style={[common, { width: s.w, height: s.h }, outline]}>
+    <View ref={layer} {...pan.panHandlers} accessibilityLabel={l.kind === 'image' ? 'Your artwork' : 'Clipart'} style={[common, { width: s.w, height: s.h }, outline]}>
       {l.kind === 'image' && !l.uri ? <FileCard name={l.text ?? 'Your file'} width={s.w} />
         : l.kind === 'image' ? <Image source={{ uri: l.uri }} style={{ width: '100%', height: '100%' }} resizeMode="contain" />
         : <Svg width="100%" height="100%" viewBox="-1 -1 26 26"><Clip path={l.path} line={l.line} color={l.color ?? BLACK_INK} /></Svg>}

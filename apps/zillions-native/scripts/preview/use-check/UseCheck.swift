@@ -1,6 +1,6 @@
 import XCTest
 
-// Uses the app the way a person does, where a picture of a page proves nothing: a real photo goes up, and a field low on a page is
+// Uses the app the way a person does, where a picture of a page proves nothing: a real photo goes up and is moved, and a field low on a page is
 // typed in (REQ-037). Started by use.mjs, which has already opened the page. From its environment: OUT (folder), NAME (the
 // picture's name), FIELD (the field's label).
 @MainActor final class UseCheck: XCTestCase {
@@ -38,6 +38,18 @@ import XCTest
     let there = done.waitForExistence(timeout: 60) || app.otherElements.matching(NSPredicate(format: "label CONTAINS 'Uploaded'")).firstMatch.exists
     wait(1); shot("after")
     XCTAssertTrue(there, "the page does not say that the photo is uploaded")
+    // a finger on the artwork moves the artwork: the page neither scrolls away under it nor closes on a sideways stroke
+    let art = app.descendants(matching: .any).matching(NSPredicate(format: "label == 'Your artwork'")).firstMatch
+    reach(art, "Your artwork")
+    let title = app.descendants(matching: .any).matching(NSPredicate(format: "label == 'Proof preview of your design on the product'")).firstMatch
+    for (way, by) in [("down", CGVector(dx: 0, dy: 45)), ("side", CGVector(dx: 40, dy: 0))] {
+      let was = art.frame, page = title.frame, from = art.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.5))
+      from.press(forDuration: 0.1, thenDragTo: from.withOffset(by)); wait(1.5); shot("dragged-\(way)")
+      XCTAssertTrue(art.exists, "the page closed under a stroke \(way)")
+      print("SEEN \(who): artwork \(way) \(was) to \(art.frame), garment \(page) to \(title.frame)")
+      XCTAssertEqual(title.frame.minY, page.minY, accuracy: 2, "the page moved under a stroke \(way)")
+      XCTAssertGreaterThan(by.dy > 0 ? art.frame.midY - was.midY : art.frame.midX - was.midX, 10, "the artwork did not move \(way)")
+    }
   }
 
   func testTyping() {
