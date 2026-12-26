@@ -1,0 +1,265 @@
+Attributes: Application, 0x112c52f80, pid: 2431, label: ' '
+Element subtree:
+ →Application, 0x112c52f80, pid: 2431, label: ' '
+    Window, 0x112c530c0, {{0.0, 0.0}, {402.0, 874.0}}
+      Other, 0x112c53200, {{0.0, 0.0}, {402.0, 874.0}}
+        Other, 0x112c53340, {{0.0, 0.0}, {402.0, 874.0}}
+          Other, 0x112c53480, {{0.0, 0.0}, {402.0, 100.0}}
+        Other, 0x112c535c0, {{0.0, 0.0}, {402.0, 874.0}}, identifier: 'Home screen icons'
+          Other, 0x112c53700, {{0.0, 0.0}, {402.0, 874.0}}
+            Other, 0x112c53840, {{0.0, 0.0}, {402.0, 874.0}}
+              Other, 0x112c53980, {{1206.0, 0.0}, {402.0, 874.0}}
+              Icon, 0x112c53ac0, {{0.0, 0.0}, {0.0, 0.0}}
+                Icon, 0x112c53c00, {{24.3, 88.0}, {168.3, 191.0}}, identifier: 'Zillions', label: 'Zillions', value: Widget
+                  Other, 0x112c53d40, {{26.3, 90.0}, {164.3, 178.3}}
+                    Other, 0x112c53e80, {{26.3, 90.0}, {164.3, 164.3}}
+                      Other, 0x112c51a40, {{26.3, 90.0}, {164.3, 164.3}}
+                        Other, 0x112c51900, {{26.3, 90.0}, {164.3, 164.3}}
+                          ScrollView, 0x112c517c0, {{26.3, 90.0}, {164.3, 164.3}}
+                            Other, 0x112c51680, {{26.3, 90.0}, {164.3, 164.3}}
+                              Other, 0x112c51540, {{26.3, 90.0}, {164.3, 164.3}}
+                                Other, 0x112c51400, {{26.3, 90.0}, {164.3, 164.3}}
+                                  Other, 0x112c512c0, {{26.3, 90.0}, {164.3, 164.3}}
+                                    Other, 0x112c51040, {{26.3, 90.0}, {164.3, 164.3}}
+                                      Other, 0x112c508c0, {{26.3, 90.0}, {164.3, 164.3}}
+                                        Other, 0x112c50000, {{26.3, 90.0}, {164.3, 164.3}}
+                                          Other, 0x112c50280, {{26.3, 90.0}, {164.3, 164.3}}, label: 'Zillions'
+                                            Other, 0x112c50780, {{26.3, 90.0}, {164.3, 164.3}}
+                                              Other, 0x112c50640, {{26.3, 90.0}, {164.3, 164.3}}
+                                                Other, 0x112c50500, {{26.3, 90.0}, {164.3, 164.3}}
+                                                  Other, 0x112c503c0, {{0.0, 0.0}, {0.0, 0.0}}
+                                                  Other, 0x112c50140, {{44.3, 108.0}, {127.0, 128.3}}
+                                                    Image, 0x1029e3340, {{44.3, 108.0}, {56.0, 40.0}}
+                                                    StaticText, 0x1029e3480, {{126.0, 111.0}, {38.7, 13.3}}, label: '2 to do'
+                                                    StaticText, 0x1029e35c0, {{44.3, 196.7}, {56.7, 24.0}}, label: 'Today'
+                                                    StaticText, 0x1029e3700, {{44.3, 222.7}, {127.0, 13.7}}, label: 'Order Z-1042, shipped'
+                                            Other, 0x1029e3840, {{26.3, 90.0}, {164.3, 164.3}}, label: 'Zillions'
+                                  Other, 0x1029e3980, {{26.3, 90.0}, {164.3, 164.3}}
+                                    Other, 0x1029e3ac0, {{26.3, 90.0}, {164.3, 164.3}}
+                                      Other, 0x1029e3c00, {{26.3, 90.0}, {164.3, 164.3}}
+                            Other, 0x1029e3d40, {{26.3, 221.3}, {164.3, 30.0}}, label: 'Horizontal scroll bar, 1 page', value: 0%
+                              Other, 0x1029e3e80, {{29.3, 248.3}, {155.3, 3.0}}
+                            Other, 0x105bedcc0, {{26.3, 221.3}, {164.3, 30.0}}, label: 'Horizontal scroll bar, 1 page', value: 0%
+                              Other, 0x105bede00, {{29.3, 248.3}, {155.3, 3.0}}
+                    Other, 0x105bedf40, {{79.3, 257.3}, {57.7, 19.7}}, identifier: 'label-view'
+                      Other, 0x105bee080, {{79.3, 257.3}, {57.7, 19.7}}
+                        Image, 0x105bee1c0, {{62.7, 238.7}, {91.7, 55.7}}
+                        Image, 0x105bee300, {{79.3, 257.3}, {57.7, 19.7}}
+                Icon, 0x105bee440, {{24.3, 288.7}, {353.7, 391.7}}, identifier: 'Zillions', label: 'Zillions', value: Widget
+                  Other, 0x105bee580, {{26.3, 290.7}, {349.7, 379.0}}
+                    Other, 0x105bee6c0, {{26.3, 290.7}, {349.7, 365.0}}
+                      Other, 0x105bee800, {{26.3, 290.7}, {349.7, 365.0}}
+                        Other, 0x105bee940, {{26.3, 290.7}, {349.7, 365.0}}
+                          ScrollView, 0x105beea80, {{26.3, 290.7}, {349.7, 365.0}}
+                            Other, 0x105beebc0, {{26.3, 290.7}, {349.7, 365.0}}
+                              Other, 0x105beee40, {{26.3, 290.7}, {349.7, 365.0}}
+                                Other, 0x105beef80, {{26.3, 290.7}, {349.7, 365.0}}
+                                  Other, 0x105bef0c0, {{26.3, 290.7}, {349.7, 365.0}}
+                                    Other, 0x105bef840, {{26.3, 290.7}, {349.7, 365.0}}
+                                      Other, 0x105bef980, {{26.3, 290.7}, {349.7, 365.0}}
+                                        Other, 0x105befac0, {{26.3, 290.7}, {349.7, 365.0}}
+                                          Other, 0x105befc00, {{26.3, 290.7}, {349.7, 365.0}}, label: 'Zillions'
+                                            Other, 0x105befd40, {{26.3, 290.7}, {349.7, 365.0}}
+                                              Other, 0x105bef200, {{26.3, 290.7}, {349.7, 365.0}}
+                                                Other, 0x105bef340, {{26.3, 290.7}, {349.7, 365.0}}
+                                                  Other, 0x105bef480, {{0.0, 0.0}, {0.0, 0.0}}
+                                                  Other, 0x105bef5c0, {{44.3, 310.7}, {313.7, 316.0}}
+                                                    Image, 0x105bef700, {{44.3, 311.3}, {18.3, 14.3}}, label: 'tshirt.fill'
+                                                    StaticText, 0x105becc80, {{67.7, 310.7}, {75.3, 15.7}}, label: 'Your orders'
+                                                    Image, 0x105becdc0, {{238.0, 313.3}, {8.3, 10.0}}, label: 'Refresh'
+                                                    StaticText, 0x105becf00, {{249.3, 312.3}, {46.0, 12.0}}, label: '3:47 p.m.'
+                                                    StaticText, 0x105bed040, {{311.3, 311.7}, {38.7, 13.3}}, label: '2 to do'
+                                                    StaticText, 0x105bed180, {{44.3, 381.7}, {98.0, 42.0}}, label: 'Today'
+                                                    StaticText, 0x105bed2c0, {{44.3, 425.7}, {144.0, 15.7}}, label: 'Order Z-1042, shipped'
+                                                    Button, 0x105bed400, {{238.0, 369.3}, {120.0, 84.0}}
+                                                      Image, 0x105bed540, {{238.0, 369.3}, {120.0, 84.0}}
+                                                    Button, 0x105bed680, {{56.3, 505.7}, {32.0, 32.0}}, label: 'Quote Q-2031, Ready for your answer', Selected
+                                                      Image, 0x105bed7c0, {{65.0, 515.7}, {15.0, 15.0}}, label: 'Selected', Selected
+                                                      StaticText, 0x105bed900, {{98.3, 505.7}, {107.7, 19.3}}, label: 'Quote Q-2031'
+                                                      StaticText, 0x105beda40, {{98.3, 525.0}, {135.0, 15.7}}, label: 'Ready for your answer'
+                                                    Button, 0x105bec000, {{56.3, 548.7}, {289.7, 35.0}}, label: 'Order Z-1050, In production, Tue, Dec 29'
+                                                      Image, 0x105bec140, {{56.3, 549.0}, {46.0, 34.0}}
+                                                      StaticText, 0x105bec280, {{112.3, 548.7}, {103.3, 19.3}}, label: 'Order Z-1050'
+                                                      StaticText, 0x105bec3c0, {{112.3, 568.0}, {80.3, 15.7}}, label: 'In production'
+                                                      StaticText, 0x105bec500, {{258.7, 557.0}, {87.3, 18.0}}, label: 'Tue, Dec 29'
+                                                    Button, 0x105bec640, {{56.3, 591.7}, {289.7, 35.0}}, label: 'Order Z-1057, Waiting for payment'
+                                                      Image, 0x105bec780, {{56.3, 592.0}, {46.0, 34.0}}
+                                                      StaticText, 0x105bec8c0, {{112.3, 591.7}, {102.3, 19.3}}, label: 'Order Z-1057'
+                                                      StaticText, 0x105beca00, {{112.3, 611.0}, {121.7, 15.7}}, label: 'Waiting for payment'
+                                            Other, 0x105befe80, {{26.3, 290.7}, {349.7, 365.0}}, label: 'Zillions'
+                                  Other, 0x112c14dc0, {{26.3, 290.7}, {349.7, 365.0}}
+                                    Other, 0x112c14f00, {{26.3, 290.7}, {349.7, 365.0}}
+                                      Other, 0x112c17200, {{26.3, 290.7}, {349.7, 365.0}}
+                            Other, 0x112c15040, {{26.3, 622.7}, {349.7, 30.0}}, label: 'Horizontal scroll bar, 1 page', value: 0%
+                              Other, 0x112c15180, {{29.3, 649.7}, {340.7, 3.0}}
+                            Other, 0x112c152c0, {{26.3, 622.7}, {349.7, 30.0}}, label: 'Horizontal scroll bar, 1 page', value: 0%
+                              Other, 0x112c15540, {{29.3, 649.7}, {340.7, 3.0}}
+                    Other, 0x112c16d00, {{172.0, 658.7}, {57.7, 19.7}}, identifier: 'label-view'
+                      Other, 0x112c170c0, {{172.0, 658.7}, {57.7, 19.7}}
+                        Image, 0x112c16f80, {{155.4, 640.1}, {91.7, 55.7}}
+                        Image, 0x112c16e40, {{172.0, 658.7}, {57.7, 19.7}}
+              Icon, 0x112c166c0, {{0.0, 0.0}, {0.0, 0.0}}
+                Icon, 0x112c16bc0, {{0.0, 0.0}, {0.0, 0.0}}, identifier: 'Zillions', label: 'Zillions'
+                Icon, 0x112c16a80, {{0.0, 0.0}, {0.0, 0.0}}, identifier: 'Maps', label: 'Maps'
+                Icon, 0x112c16940, {{0.0, 0.0}, {0.0, 0.0}}, identifier: 'Calendar', label: 'Calendar'
+                Icon, 0x112c16800, {{0.0, 0.0}, {0.0, 0.0}}, identifier: 'Calendar', label: 'Calendar', value: Saturday, December...
+                Icon, 0x112c161c0, {{0.0, 0.0}, {0.0, 0.0}}, identifier: 'Photos', label: 'Photos'
+                Icon, 0x112c16580, {{0.0, 0.0}, {0.0, 0.0}}, identifier: 'Reminders', label: 'Reminders'
+                Icon, 0x112c16440, {{0.0, 0.0}, {0.0, 0.0}}, identifier: 'News', label: 'News'
+                Icon, 0x112c16300, {{0.0, 0.0}, {0.0, 0.0}}, identifier: 'Maps', label: 'Maps'
+                Icon, 0x112c15f40, {{0.0, 0.0}, {0.0, 0.0}}, identifier: 'Health', label: 'Health'
+                Icon, 0x112c16080, {{0.0, 0.0}, {0.0, 0.0}}, identifier: 'Wallet', label: 'Wallet'
+                Icon, 0x112c15e00, {{0.0, 0.0}, {0.0, 0.0}}, identifier: 'Settings', label: 'Settings'
+              Icon, 0x112c15cc0, {{0.0, 0.0}, {0.0, 0.0}}
+                Icon, 0x112c15b80, {{0.0, 0.0}, {0.0, 0.0}}, identifier: 'Fitness', label: 'Fitness'
+                Icon, 0x112c15a40, {{0.0, 0.0}, {0.0, 0.0}}, identifier: 'Watch', label: 'Watch'
+                Icon, 0x112c15900, {{0.0, 0.0}, {0.0, 0.0}}, identifier: 'Contacts', label: 'Contacts'
+                Icon, 0x112c157c0, {{0.0, 0.0}, {0.0, 0.0}}, identifier: 'Files', label: 'Files'
+                Icon, 0x112c15680, {{0.0, 0.0}, {0.0, 0.0}}, identifier: 'Preview', label: 'Preview'
+                Icon, 0x112c15400, {{0.0, 0.0}, {0.0, 0.0}}, identifier: 'Utilities', label: 'Utilities folder'
+                  Icon, 0x112c14000, {{0.0, 0.0}, {0.0, 0.0}}, identifier: 'Shortcuts', label: 'Shortcuts'
+                  Icon, 0x112c14c80, {{0.0, 0.0}, {0.0, 0.0}}, identifier: 'Passwords', label: 'Passwords'
+                Icon, 0x112c14140, {{0.0, 0.0}, {0.0, 0.0}}, identifier: 'Zillions', label: 'Zillions'
+                Icon, 0x112c14280, {{0.0, 0.0}, {0.0, 0.0}}, identifier: 'WidgetCheck-Runner', label: 'WidgetCheck-Runner'
+              Other, 0x112c143c0, {{162.0, 703.7}, {78.0, 30.0}}, identifier: 'spotlight-pill', label: 'Search', value: Page 1 of 3
+                PageIndicator, 0x112c14640, {{162.0, 703.7}, {78.0, 35.0}}, identifier: 'Page control', value: Page 1 of 3
+                Other, 0x112c14b40, {{162.0, 703.7}, {78.0, 30.0}}, identifier: 'spotlight-pill'
+                  Other, 0x112c14a00, {{162.0, 703.7}, {78.0, 30.0}}
+                    Image, 0x112c148c0, {{173.7, 713.0}, {11.3, 10.7}}, identifier: 'magnifyingglass', label: 'Search'
+                    StaticText, 0x112c14780, {{188.0, 711.3}, {40.3, 14.3}}, label: 'Search'
+              Other, 0x112c14500, {{0.0, 753.7}, {402.0, 120.3}}
+                Other, 0x112c17340, {{17.0, 753.7}, {368.0, 103.3}}
+                  Other, 0x112c41900, {{0.0, 753.7}, {402.0, 103.3}}, label: 'Dock'
+                    Other, 0x112c42bc0, {{0.0, 753.7}, {402.0, 103.3}}
+                    Icon, 0x112c417c0, {{123.0, 771.3}, {68.0, 68.0}}, identifier: 'Safari', label: 'Safari'
+                      Other, 0x112c40780, {{125.0, 773.3}, {64.0, 64.0}}
+                        Other, 0x112c42940, {{125.0, 773.3}, {64.0, 64.0}}
+                          Other, 0x112cb4640, {{125.0, 773.3}, {64.0, 64.0}}
+                            Other, 0x112cb4780, {{125.0, 773.3}, {64.0, 64.0}}
+                    Icon, 0x112cb6a80, {{211.0, 771.3}, {68.0, 68.0}}, identifier: 'Messages', label: 'Messages'
+                      Other, 0x112cb48c0, {{213.0, 773.3}, {64.0, 64.0}}
+                        Other, 0x112cb4a00, {{213.0, 773.3}, {64.0, 64.0}}
+                          Other, 0x112cb4b40, {{213.0, 773.3}, {64.0, 64.0}}
+                            Other, 0x112cb4dc0, {{213.0, 773.3}, {64.0, 64.0}}
+          Other, 0x112cb6580, {{0.0, 0.0}, {402.0, 874.0}}
+            Other, 0x112cb6940, {{0.0, 0.0}, {402.0, 874.0}}
+              Other, 0x112cb6800, {{0.0, 0.0}, {402.0, 874.0}}
+                Other, 0x112cb66c0, {{0.0, 0.0}, {402.0, 874.0}}
+                  Other, 0x112cb5f40, {{0.0, 0.0}, {402.0, 874.0}}
+                    Other, 0x112cb6440, {{0.0, 0.0}, {402.0, 874.0}}
+                Other, 0x112cb6300, {{0.0, 0.0}, {402.0, 874.0}}
+                  Other, 0x112cb61c0, {{0.0, 0.0}, {402.0, 874.0}}
+            Other, 0x112cb6080, {{0.0, 0.0}, {402.0, 874.0}}
+              Other, 0x112cb5a40, {{0.0, 0.0}, {402.0, 874.0}}
+                Other, 0x112cb5e00, {{0.0, 0.0}, {402.0, 874.0}}
+                  Other, 0x112cb5cc0, {{0.0, 0.0}, {402.0, 874.0}}
+                    Other, 0x112cb5b80, {{0.0, 0.0}, {402.0, 874.0}}
+                Other, 0x112cb57c0, {{0.0, 0.0}, {402.0, 874.0}}
+                  Other, 0x112cb5900, {{0.0, 0.0}, {402.0, 874.0}}
+        Other, 0x112cb5680, {{0.0, 0.0}, {402.0, 874.0}}
+    Window, 0x112cb5540, {{0.0, 0.0}, {402.0, 874.0}}
+      Other, 0x112cb5400, {{0.0, 0.0}, {402.0, 874.0}}
+        Other, 0x112cb52c0, {{0.0, 0.0}, {402.0, 874.0}}
+    Window, 0x112cb5180, {{0.0, 0.0}, {402.0, 874.0}}
+      Other, 0x112cb5040, {{0.0, 0.0}, {402.0, 874.0}}
+        Other, 0x112cb4f00, {{0.0, 0.0}, {402.0, 874.0}}
+          Other, 0x112cb4c80, {{138.3, 14.0}, {125.3, 36.7}}
+            Other, 0x112cb4500, {{138.3, 14.0}, {125.3, 36.7}}
+    Window, 0x112cb43c0, {{0.0, 0.0}, {402.0, 874.0}}
+      Other, 0x112cb4280, {{0.0, 0.0}, {402.0, 874.0}}
+        Other, 0x112cb4140, {{0.0, 0.0}, {402.0, 874.0}}
+          Other, 0x112cb4000, {{0.0, -74.0}, {402.0, 360.0}}
+          Other, 0x112ca9540, {{0.0, 0.0}, {402.0, 874.0}}
+            Other, 0x112ca9680, {{14.0, 14.0}, {374.0, 132.0}}
+              Other, 0x112ca97c0, {{12.3, 12.3}, {377.3, 135.3}}
+              Other, 0x112ca9900, {{14.0, 14.0}, {374.0, 132.0}}
+              Other, 0x112ca9a40, {{14.0, 14.0}, {374.0, 132.0}}
+                Other, 0x112ca9b80, {{14.0, 14.0}, {374.0, 132.0}}
+              Other, 0x112ca9cc0, {{15.0, 15.0}, {372.0, 130.0}}
+          Other, 0x112ca9e00, {{0.0, 0.0}, {402.0, 874.0}}
+            Other, 0x112ca9f40, {{14.0, 14.0}, {374.0, 132.0}}
+              Other, 0x112caa080, {{14.7, 14.7}, {372.7, 130.7}}
+            Other, 0x112caa1c0, {{138.3, 14.0}, {125.3, 36.7}}
+              Other, 0x112caa300, {{138.3, 14.0}, {125.3, 36.7}}
+          Other, 0x112caa440, {{0.0, 0.0}, {402.0, 874.0}}
+            Other, 0x112caa6c0, {{14.0, 14.0}, {374.0, 132.0}}, identifier: 'jindo-container-view:1,client-identifier:com.apple.chrono.WidgetRenderer-Activities,element-identifier:activity:C8347CA4-B331-452F-BC7A-07610CD2FB48:0x11949bc00'
+              Other, 0x112caa800, {{0.0, 10.0}, {402.0, 142.0}}
+              Other, 0x112caa940, {{14.0, 14.0}, {374.0, 132.0}}
+                Other, 0x112cab0c0, {{14.0, 14.0}, {374.0, 132.0}}
+                  Other, 0x112cab200, {{14.0, 14.0}, {374.0, 132.0}}
+                    Other, 0x112cab340, {{14.0, 14.0}, {374.0, 132.0}}
+                      Other, 0x112cab480, {{14.0, 14.0}, {374.0, 132.0}}, identifier: 'regular.view', label: 'Box, Today, Order Z-1042, Shipped, expected today'
+                        Other, 0x112cab5c0, {{14.0, 14.0}, {374.0, 132.0}}
+                          Other, 0x112caaa80, {{14.0, 14.0}, {374.0, 160.0}}
+                            Other, 0x112caabc0, {{14.0, 14.0}, {374.0, 160.0}}
+                              Other, 0x112caad00, {{14.0, 14.0}, {374.0, 160.0}}
+                                Other, 0x112caae40, {{14.0, 14.0}, {374.0, 160.0}}
+                                  Other, 0x112caaf80, {{-0.3, 0.0}, {374.0, 131.9}}
+                                    Other, 0x112ca8500, {{-0.3, 0.0}, {374.0, 131.9}}
+                                      Other, 0x112ca8640, {{-0.3, 0.0}, {374.0, 131.9}}
+                                        Other, 0x112ca8780, {{-0.3, 0.0}, {374.0, 131.9}}
+                                          Other, 0x112ca88c0, {{-0.3, 0.0}, {374.0, 131.9}}
+                                            Image, 0x112ca8a00, {{39.7, 40.0}, {30.0, 29.0}}, label: 'Box'
+                                            StaticText, 0x112ca8b40, {{318.7, 40.0}, {43.0, 18.0}}, label: 'Today'
+                                            StaticText, 0x112ca8c80, {{39.7, 83.0}, {105.7, 19.3}}, label: 'Order Z-1042'
+                                            StaticText, 0x112ca8dc0, {{39.7, 104.3}, {151.0, 15.7}}, label: 'Shipped, expected today'
+                        Other, 0x112ca8f00, {{41.0, 61.7}, {28.0, 36.7}}
+                          Other, 0x112ca9040, {{41.0, 61.7}, {28.0, 36.7}}
+                            Other, 0x112ca9180, {{41.0, 61.7}, {28.0, 36.7}}
+                        Other, 0x112ca92c0, {{41.0, 61.7}, {28.0, 36.7}}
+                          Other, 0x112ca8000, {{41.0, 61.7}, {28.0, 36.7}}
+                            Other, 0x112ca8140, {{41.0, 61.7}, {28.0, 36.7}}
+                        Other, 0x112ca8280, {{323.0, 61.7}, {47.7, 36.7}}
+                          Other, 0x112cab700, {{323.0, 61.7}, {47.7, 36.7}}
+                            Other, 0x112cab840, {{323.0, 61.7}, {47.7, 36.7}}
+          Other, 0x112cab980, {{218.0, 28.0}, {9.0, 9.0}}
+    Window, 0x112cabac0, {{0.0, 0.0}, {402.0, 874.0}}
+      Other, 0x112cabc00, {{0.0, 0.0}, {402.0, 874.0}}
+        Other, 0x112cabe80, {{0.0, 0.0}, {402.0, 874.0}}
+          Other, 0x112cabd40, {{0.0, 0.0}, {402.0, 874.0}}
+            Other, 0x112ce8000, {{0.0, 0.0}, {402.0, 874.0}}
+              Other, 0x112ce8140, {{0.0, 0.0}, {402.0, 874.0}}
+              Other, 0x112ce8280, {{0.0, 0.0}, {402.0, 874.0}}
+              Other, 0x112ce83c0, {{0.0, 0.0}, {402.0, 874.0}}
+              Other, 0x112ce8500, {{0.0, 0.0}, {402.0, 874.0}}
+              Other, 0x112ce8640, {{0.0, 0.0}, {402.0, 874.0}}
+              Other, 0x112ce8780, {{0.0, 0.0}, {402.0, 874.0}}
+              Other, 0x112ce88c0, {{0.0, 0.0}, {402.0, 874.0}}
+        Other, 0x112ce8a00, {{0.0, 0.0}, {402.0, 874.0}}
+          Other, 0x112ce8b40, {{0.0, 0.0}, {402.0, 874.0}}
+            Other, 0x112ce8c80, {{0.0, 0.0}, {402.0, 874.0}}
+              Other, 0x112ce8dc0, {{0.0, 0.0}, {402.0, 874.0}}
+              Other, 0x112ce8f00, {{0.0, 0.0}, {402.0, 874.0}}
+        Other, 0x112ce9040, {{0.0, 0.0}, {402.0, 874.0}}
+          Other, 0x112ce9180, {{0.0, 0.0}, {402.0, 874.0}}
+            Other, 0x112ce92c0, {{0.0, 0.0}, {402.0, 874.0}}
+              Other, 0x112ce9400, {{0.0, 0.0}, {402.0, 874.0}}
+              Other, 0x112ce9540, {{0.0, 0.0}, {402.0, 874.0}}
+    Window (Main), 0x112ce9680, {{0.0, 0.0}, {402.0, 874.0}}
+      Other, 0x112ce97c0, {{0.0, 0.0}, {402.0, 874.0}}
+    Window, 0x112ce9900, {{0.0, 0.0}, {402.0, 874.0}}
+      Other, 0x112ce9a40, {{0.0, 0.0}, {402.0, 874.0}}
+        Other, 0x112ce9b80, {{0.0, 0.0}, {402.0, 874.0}}
+    Window, 0x112ce9cc0, {{0.0, 0.0}, {402.0, 874.0}}
+      Other, 0x112ce9e00, {{0.0, 0.0}, {402.0, 874.0}}
+        Other, 0x112ce9f40, {{0.0, 0.0}, {402.0, 874.0}}
+    Window, 0x112cea080, {{0.0, 0.0}, {134.0, 291.3}}
+      Other, 0x112cea1c0, {{0.0, 0.0}, {134.0, 291.3}}
+        Other, 0x112cea300, {{0.0, 0.0}, {134.0, 291.3}}
+    Window, 0x112cea440, {{0.0, 0.0}, {402.0, 874.0}}
+      StatusBar, 0x112cea580, {{0.0, 0.0}, {402.0, 54.0}}
+        Other, 0x112cea6c0, {{0.0, 0.0}, {402.0, 54.0}}
+          Other, 0x112cea800, {{0.0, 0.0}, {402.0, 54.0}}
+    Window, 0x112cea940, {{0.0, 0.0}, {402.0, 874.0}}
+      Other, 0x112ceaa80, {{0.0, 0.0}, {402.0, 874.0}}
+    Window, 0x112ceabc0, {{0.0, 0.0}, {402.0, 874.0}}
+      Other, 0x112cead00, {{0.0, 0.0}, {402.0, 874.0}}
+    Window, 0x112ceae40, {{0.0, 0.0}, {402.0, 874.0}}
+      Other, 0x112ceaf80, {{0.0, 0.0}, {402.0, 874.0}}
+Path to element:
+ →Application, 0x112c52f80, pid: 2431, label: ' '
+Query chain:
+ →Find: Application 'com.apple.springboard'
+  Output: {
+    Application, 0x112ceb0c0, pid: 2431, label: ' '
+  }
