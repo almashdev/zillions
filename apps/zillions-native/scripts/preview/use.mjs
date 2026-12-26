@@ -13,7 +13,9 @@ const ID = arg('ios'), OUT = path.resolve(arg('out'), 'use'), DUO = process.argv
 const screens = JSON.parse(readFileSync(arg('screens'), 'utf8'));
 const nap = (ms) => new Promise((r) => setTimeout(r, ms));
 const simctl = (...a) => execFileSync('xcrun', ['simctl', ...a], { encoding: 'utf8', timeout: 180_000 });
-const post = (p, x) => fetch(`${SERVER}${p}`, { method: 'POST', body: JSON.stringify(x) });
+// a test of minutes leaves the kept connection closed at the other end: ask once more
+const ask = (p, o) => fetch(`${SERVER}${p}`, o).catch(() => nap(500).then(() => fetch(`${SERVER}${p}`, o)));
+const post = (p, x) => ask(p, { method: 'POST', body: JSON.stringify(x) });
 let bad = 0, n = Date.now();
 const fail = (m) => { bad++; console.log(`::error::${m}`); };
 mkdirSync(OUT, { recursive: true });
@@ -22,7 +24,7 @@ async function show(who, at) {
   const s = screens.find((x) => x.who === who && at.test(x.path));
   if (!s) throw new Error(`no kept page of ${who} fits ${at}`);
   await post('/tour', { n: ++n, path: s.path, tokens: s.tokens });
-  for (let i = 0; i < 400; i++) { if ((await (await fetch(`${SERVER}/tour/seen`)).json()).n === n) { await nap(2500); return; } await nap(250); }
+  for (let i = 0; i < 400; i++) { if ((await (await ask('/tour/seen')).json()).n === n) { await nap(2500); return; } await nap(250); }
   fail(`${who} ${s.path} was never shown`);
 }
 const xcode = (action, more, env = {}) => spawnSync('xcodebuild', [action, '-project', 'UseCheck.xcodeproj', '-scheme', 'UseCheck', '-destination', `id=${ID}`, '-derivedDataPath', 'build', ...more, 'CODE_SIGN_IDENTITY=-'],
@@ -51,7 +53,7 @@ else if (DUO) {
   await show('visitor', /^\/contact$/); use('testTyping', 'contact-form', 'Message *');
   await show('admin', /^\/staff\/leads\/./); use('testTyping', 'staff-text', 'Message (signed with your first name)');
 }
-const got = await (await fetch(`${SERVER}/uploaded`)).json();
+const got = await (await ask('/uploaded')).json();
 console.log(`photos the server got: ${JSON.stringify(got)}`);
 if (!got.length) fail('no photo reached the server');
 
