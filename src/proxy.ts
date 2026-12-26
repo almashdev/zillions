@@ -37,7 +37,7 @@ export function proxy(req: NextRequest) {
   const awx = /^\/(order|pay)\//.test(pathname) ? ' https://*.airwallex.com https://pay.google.com' : '';
   const csp = [
     "default-src 'self'", `script-src 'self' 'nonce-${nonce}' 'strict-dynamic' https://challenges.cloudflare.com${awx}${awx && ' https://applepay.cdn-apple.com'}${dev ? " 'unsafe-eval'" : ''}`, "style-src 'self' 'unsafe-inline'",
-    "img-src 'self' data: blob:", "font-src 'self' data:", `connect-src 'self'${awx}`, `frame-src https://challenges.cloudflare.com${awx}`, "object-src 'none'", "base-uri 'none'",
+    "img-src 'self' data: blob:", "font-src 'self' data:", `connect-src 'self'${awx}`, `frame-src https://challenges.cloudflare.com${awx}`, "worker-src 'self'", "object-src 'none'", "base-uri 'none'",
     "form-action 'self'", pathname.startsWith('/partner-widget/') ? 'frame-ancestors *' : "frame-ancestors 'none'"
   ].join('; ');
   const h = new Headers(req.headers);

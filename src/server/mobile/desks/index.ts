@@ -12,6 +12,7 @@ import { today } from './today';
 import { alerts } from './alerts';
 import { chat, bugReports, guides, academy, academySection, noAccess } from './misc';
 import { order, fulfilment, job, claims, claim } from './ops';
+import { documents, documentToSign } from './documents';
 import { replies } from './replies';
 import { leads, lead, quotes, quoteNew, quote, customers, customer, reviews, disputes, agreement, workChats, notifications } from './people';
 import { money, model, accounting, investors, investor, partners, partner, printShops, printShop, shopStatement } from './finance';
@@ -27,6 +28,7 @@ export const DESKS: ReadonlyArray<{ pattern: string; build: Builder }> = [
   { pattern: '/staff/academy', build: academy }, { pattern: '/staff/academy/:slug', build: academySection }, { pattern: '/staff/no-access', build: noAccess },
   { pattern: '/staff/orders', build: orders }, { pattern: '/staff/orders/:id', build: order },
   { pattern: '/staff/fulfilment', build: fulfilment }, { pattern: '/staff/fulfilment/:id', build: job },
+  { pattern: '/staff/documents', build: documents }, { pattern: '/staff/documents/:id', build: documentToSign },
   { pattern: '/staff/claims', build: claims }, { pattern: '/staff/claims/:id', build: claim },
   { pattern: '/staff/leads', build: leads }, { pattern: '/staff/leads/:id', build: lead },
   { pattern: '/staff/quotes', build: quotes }, { pattern: '/staff/quotes/new', build: quoteNew }, { pattern: '/staff/quotes/:id', build: quote },

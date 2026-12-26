@@ -6,6 +6,7 @@ import { type Job } from '@almash/kit/platform';
 import { tickWithHeal } from '@almash/kit/heal';
 import { adminDigest, type DigestLine } from '@almash/kit/email';
 import { call, callRows, clearCache } from './db';
+import { signDocs } from './sign-docs';
 import { renderEmailJobs, sendOutbox } from './email';
 import { env } from './env';
 import { hubPost } from './session';
@@ -122,6 +123,10 @@ export const JOBS: Job[] = [
   { name: 'store_domain_plans', every: 5, run: storeDomainPlans },
   { name: 'plans', every: 5, run: runPlans },
   { name: 'signed_copies', every: 1, run: runSignedCopies },
+  // documents to sign (REQ-112): the signed copies and their emails, PDFs of withdrawn ones, and a daily look at the signatures
+  { name: 'sign_copies', every: 1, run: () => signDocs.copies() },
+  { name: 'sign_files', every: 60, run: () => signDocs.clearFiles() },
+  { name: 'sign_check', dailyAt: '03:45', run: () => signDocs.check() },
   { name: 'texts', every: 1, run: sendTexts },
   { name: 'push', every: 1, run: () => runPush() },
   { name: 'notices_purge', dailyAt: '03:40', run: () => call('customer_notices_purge') },

@@ -14,6 +14,14 @@ const said = (r: { ok: boolean; message: string }): CustomResult => { if (!r.ok)
 const UUID = /^[0-9a-f-]{36}$/;
 const needAdmin = (staff: Staff) => { if (staff.role !== 'admin') throw new Error('This page is for Admin.'); };
 
+const documentAct = async (staff: Staff, what: 'remind' | 'withdraw', f: Record<string, string>): Promise<CustomResult> => {
+  if (!UUID.test(String(f.id ?? ''))) throw new Error('That document was not found.');
+  const d = await (await import('../sign-docs')).signDocs.act(staff, f.id!, { what, signer: f.signer, note: f.note });
+  if (!d.ok) throw new Error(d.message);
+  if (d.lost?.length) throw new Error(`Saved, but the email to ${d.lost.join(' and ')} did not go out. Check the address.`);
+  return { message: what === 'remind' ? 'Reminder sent.' : 'Withdrawn. Its links do not work any more.' };
+};
+
 export const DESK_CUSTOM: Record<string, Custom> = {
   // A search form that is only a new address (the accounting period): the app opens the same page with the query.
   async go_search(_staff, f) {
@@ -37,6 +45,9 @@ export const DESK_CUSTOM: Record<string, Custom> = {
     if (r.ok === false) throw new Error(r.error === 'action' ? 'That action is not available.' : String(r.error ?? 'That did not work. Try again.'));
     return { message: 'Done.' };
   },
+  // /staff/documents/[id], a reminder and a withdrawal: the email goes out with the change, and staff read at once when it cannot
+  async sign_remind(staff, f) { return documentAct(staff, 'remind', f); },
+  async sign_withdraw(staff, f) { return documentAct(staff, 'withdraw', f); },
   // /staff/bug-reports, Triage (the page's own server action: Admin only)
   async bug_report_update(staff, f) {
     needAdmin(staff);

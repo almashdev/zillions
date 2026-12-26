@@ -5,7 +5,7 @@ const ALL: Role[] = ["admin", "sales", "support", "production", "finance"];
 const GROUPS = ["Customers", "Production", "Money", "Grow", "Help and you", "Admin"] as const;
 type Page = readonly [href: string, label: string, group: (typeof GROUPS)[number], roles?: Role[]];
 const PAGES: Page[] = [
-  ["/staff", "Today", "Help and you"], ["/staff/orders", "Orders", "Customers"], ["/staff/leads", "Leads", "Customers"], ["/staff/quotes", "Quotes", "Customers"], ["/staff/customers", "Customers", "Customers"],
+  ["/staff", "Today", "Help and you"], ["/staff/orders", "Orders", "Customers"], ["/staff/leads", "Leads", "Customers"], ["/staff/quotes", "Quotes", "Customers"], ["/staff/customers", "Customers", "Customers"], ["/staff/documents", "Documents to sign", "Customers"],
   ["/staff/chat", "Live chat", "Customers", ["admin", "sales", "support"]], ["/staff/replies", "Saved replies", "Customers", ["admin", "sales", "support", "production"]], ["/staff/reviews", "Reviews", "Customers"],
   ["/staff/fulfilment", "Fulfilment", "Production"], ["/staff/claims", "Problems", "Production"], ["/staff/print-shops", "Print shops", "Production"], ["/staff/blanks", "Blanks", "Production", ["admin", "production"]], ["/staff/stores", "Stores", "Production"], ["/staff/data-checks", "Data checks", "Production"],
   ["/staff/invoices", "Invoices", "Money", ["admin", "finance", "sales", "support"]], ["/staff/payouts", "Payouts", "Money", ["admin", "finance"]], ["/staff/money", "Money", "Money", ["admin", "finance"]], ["/staff/accounting", "Accounting", "Money", ["admin", "finance"]],

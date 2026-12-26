@@ -11,7 +11,7 @@ import { callerKey, currentStaff, type Staff } from './session';
 // Visitors, so every role reads the map, and the hub reads it on its signed route. The database checks the person again.
 const rpc: LiveMapRpc = <T,>(fn: string, a: Record<string, unknown>) => callNamed<T>(fn as never, a as never);
 /** Pages that hold a private link or a person's own things: never a visit. The cart, the checkout and the quote form are. */
-export const PRIVATE = /^\/(q|sizes|po|order|review|notifications|unsubscribe|shop|link-expired|staff-restore|sign|files|app-links|investors?|partner|partner-widget|cancellations)(\/|$)/i;
+export const PRIVATE = /^\/(q|sizes|po|order|review|notifications|unsubscribe|shop|link-expired|staff-restore|sign|document|files|app-links|investors?|partner|partner-widget|cancellations)(\/|$)/i;
 const staffCookies = () => [cookieName(env.slug), 'zil_staff'];
 
 /** One sign of life of a public page. A staff browser, a bot and a private page are left out; it never fails the visitor. */

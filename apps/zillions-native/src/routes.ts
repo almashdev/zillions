@@ -30,7 +30,7 @@ export function matchPath(defs: readonly RouteDef[], address: string, origin = '
 }
 
 /** Private areas never open in the reader. */
-export const PRIVATE = ['/account', '/staff', '/admin', '/shop', '/investor', '/api', '/internal', '/sso', '/order', '/po', '/sign', '/q', '/sizes', '/partner', '/review', '/notifications', '/checkout', '/cart', '/unsubscribe', '/staff-restore'];
+export const PRIVATE = ['/account', '/staff', '/admin', '/shop', '/investor', '/api', '/internal', '/sso', '/order', '/po', '/sign', '/document', '/q', '/sizes', '/partner', '/review', '/notifications', '/checkout', '/cart', '/unsubscribe', '/staff-restore'];
 export const isPrivate = (path: string) => PRIVATE.some((x) => path === x || path.startsWith(`${x}/`));
 
 /** The screen for an address: a listed route, else the reader for a public page, else null (open nothing). */
