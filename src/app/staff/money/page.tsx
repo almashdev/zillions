@@ -3,6 +3,7 @@ import { notFound } from "next/navigation";
 import { Act } from "@/features/staff/Act";
 import { Badge, Card, PageHead } from "@/features/staff/kit";
 import { needStaff, read } from "@/features/staff/need";
+import { Listed } from "@almash/kit/list/listed";
 import { cad } from "@/features/orders/OrderSummary";
 import { PayoutFileImport } from "@/features/money/PayoutFileImport";
 import { longMonth } from "@/lib/clock";
@@ -34,7 +35,7 @@ export default async function Money({ searchParams }: { searchParams: Promise<{ 
   const r = d.reconcile;
   return (
     <>
-      <PageHead title="Money" purpose="Money in and out by ledger account for a month, the checks that tie each order to its payments, and the expenses behind it. Last month's statement is drafted on the 1st; an Admin finalises it, and a final month takes no more changes." />
+      <PageHead title="Money" purpose="One month of money in and out. A final month takes no more changes." />
       <nav aria-label="Months" className="flex flex-wrap gap-3 font-body text-sm mb-4">
         <Link className="underline" href={`/staff/money?month=${prev}`}>Month before</Link>
         <Link className="underline" href="/staff/money">This month</Link>
@@ -65,7 +66,7 @@ export default async function Money({ searchParams }: { searchParams: Promise<{ 
               <label className="font-body text-sm">Paid to<br /><input name="vendor" required maxLength={120} className={input} /></label>
               <label className="font-body text-sm">Note (optional)<br /><input name="note" maxLength={300} className={input} /></label>
             </Act>}
-            <div role="region" aria-label="Expenses" tabIndex={0} className="overflow-x-auto mt-4">
+            <Listed id="expenses"><div role="region" aria-label="Expenses" tabIndex={0} className="overflow-x-auto mt-4">
               <table className="w-full font-body text-sm"><caption className="sr-only">Expenses of the month, newest first</caption>
                 <thead><tr className="text-left"><th scope="col" className="p-2">Date</th><th scope="col" className="p-2">Category</th><th scope="col" className="p-2">Paid to</th><th scope="col" className="p-2 text-right">Amount</th><th scope="col" className="p-2"><span className="sr-only">Remove</span></th></tr></thead>
                 <tbody>
@@ -74,7 +75,7 @@ export default async function Money({ searchParams }: { searchParams: Promise<{ 
                     <td data-l="Remove" className="p-2">{d.status !== "final" && <Act action="expense_remove" label="Remove" tone="plain" fields={{ id: e.id }} done="Removed." />}</td></tr>)}
                 </tbody>
               </table>
-            </div>
+            </div></Listed>
           </Card>
         </div>
         <aside className="flex flex-col gap-6">

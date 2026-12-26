@@ -3,6 +3,7 @@ import { Card, PageHead } from "@/features/staff/kit";
 import { cad } from "@/features/orders/OrderSummary";
 import { paidAsk, stuck, type StuckPayout } from "@/features/staff/stuck-payout";
 import { needStaff, read, when } from "@/features/staff/need";
+import { Listed } from "@almash/kit/list/listed";
 
 export const metadata = { title: "Payouts to banks" };
 interface Data {
@@ -21,7 +22,7 @@ export default async function AdminPayouts() {
   if (!d) return <PageHead title="Payouts to banks" purpose="This page is for Admin." />;
   return (
     <>
-      <PageHead title="Payouts to banks" purpose="Verify a shop's bank account, then approve each payout. Nothing is sent through Airwallex without your approval." />
+      <PageHead title="Payouts to banks" purpose="Verify a shop's bank account, then approve each payout." />
       <div className="grid gap-6">
         <Card title="Sending">
           <Act action="payout_desk_do" label={d.on ? "Turn off" : "Turn on"} tone="plain" fields={{ what: "switch", on: d.on ? "false" : "true" }} done="Saved.">
@@ -35,10 +36,10 @@ export default async function AdminPayouts() {
               <Act action="payout_desk_do" label="Verified with the shop" fields={{ what: "verify", id: b.id }} done="Verified." /></li>))}</ul>}
         </Card>
         <Card title={`Payouts to approve (${d.waiting.length})`}>
-          {d.waiting.length === 0 ? <p className="font-body">None waiting.</p> : <ul className="grid gap-3 font-body">{d.waiting.map((w) => (
+          {d.waiting.length === 0 ? <p className="font-body">None waiting.</p> : <Listed id="payouts-to-approve" order="usual" filters={["Bank"]} by={d.waiting.map((w) => ({ Shop: w.shop ?? "Payee", Bank: w.bank_verified ? "Bank verified" : "Paid by hand" }))}><ul className="grid gap-3 font-body">{d.waiting.map((w) => (
             <li key={w.id} className="flex flex-wrap items-center justify-between gap-3 border-b border-brand-grey-dark pb-3">
               <span className="min-w-0 break-words"><strong>{w.shop ?? "Payee"}</strong>: {cad(w.amount_cents)} for {w.reference}, due {when(w.eligible_at)}</span>
-              {w.bank_verified ? <Act action="payout_desk_do" label="Approve" fields={{ what: "approve", id: w.id }} done="Approved. It is sent on the next run." /> : w.hand ? null : <span>No verified bank account: paid by hand</span>}{w.hand && <Paid p={w} />}</li>))}</ul>}
+              {w.bank_verified ? <Act action="payout_desk_do" label="Approve" fields={{ what: "approve", id: w.id }} done="Approved. It is sent on the next run." /> : w.hand ? null : <span>No verified bank account: paid by hand</span>}{w.hand && <Paid p={w} />}</li>))}</ul></Listed>}
         </Card>
         {d.failed.length > 0 && <Card title="Payouts that did not go">
           <p className="font-body mb-3">Release sends it back to be approved again. Cancel ends it: the money stays with Zillions.</p>

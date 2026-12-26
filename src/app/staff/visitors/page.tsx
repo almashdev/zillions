@@ -6,6 +6,7 @@ import { LensPanel } from "@/features/staff/ClientPanels";
 import { Live } from "@/features/staff/Live";
 import { PageHead } from "@/features/staff/kit";
 import { needStaff, read, when } from "@/features/staff/need";
+import { Listed } from "@almash/kit/list/listed";
 import { liveMap } from "@/server/live-map";
 
 export const metadata = { title: "Visitors" };
@@ -22,7 +23,7 @@ export default async function Visitors() {
       <PageHead title="Visitors" purpose="Who is on the site and how likely each is to order." />
       <LiveMap endpoint="/api/staff/live-map" initial={now} home={SOUTHERN_ONTARIO} theme="light" words={{ area: "Ontario", order: "Order", leads: "Leads and orders" }} />
       <h2 className="font-heading text-xl mt-8 mb-3">Last 30 minutes, by intent</h2>
-      <div role="region" aria-label="Visitors" tabIndex={0} className="overflow-x-auto bg-white border border-brand-grey-dark">
+      <Listed id="visitors" filters={["Place", "Came from"]}><div role="region" aria-label="Visitors" tabIndex={0} className="overflow-x-auto bg-white border border-brand-grey-dark">
         <table className="w-full font-body text-sm">
           <caption className="sr-only">Visitors in the last 30 minutes, most recent first</caption>
           <thead><tr className="text-left bg-brand-grey"><th scope="col" className="p-3">Visitor</th><th scope="col" className="p-3">Looking at</th><th scope="col" className="p-3 text-right">Pages</th><th scope="col" className="p-3 text-right">Intent</th><th scope="col" className="p-3">Place</th><th scope="col" className="p-3">Came from</th><th scope="col" className="p-3">Last seen</th></tr></thead>
@@ -32,7 +33,7 @@ export default async function Visitors() {
               <td data-l="Intent" className={`p-3 text-right font-semibold ${v.score >= 15 ? "text-brand-red" : ""}`}>{v.score}</td><td data-l="Place" className="p-3">{v.place ?? ""}</td><td data-l="Came from" className="p-3">{v.source ?? "Direct"}</td><td data-l="Last seen" className="p-3">{when(v.last_at)}</td></tr>)}
           </tbody>
         </table>
-      </div>
+      </div></Listed>
       {(staff.role === "admin" || staff.role === "sales") && <section aria-labelledby="lens-h" className="mt-8"><h2 id="lens-h" className="font-heading text-xl mb-3">Lens</h2><LensPanel admin={staff.role === "admin"} /></section>}
     </>
   );

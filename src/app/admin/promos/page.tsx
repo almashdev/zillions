@@ -1,6 +1,7 @@
 import { Act } from "@/features/staff/Act";
 import { Card, PageHead } from "@/features/staff/kit";
 import { needStaff, read } from "@/features/staff/need";
+import { Listed } from "@almash/kit/list/listed";
 import { PROMO_PURPOSE, PROMO_STATE, promoDetail, type PromoRow } from "@/lib/promo";
 
 export const metadata = { title: "Promos" };
@@ -28,11 +29,11 @@ export default async function AdminPromos() {
         </Card>
         <Card title="Planned, running and ended">
           {rows.length === 0 ? <p className="font-body text-sm">No promo yet.</p> : (
-            <ul className="flex flex-col gap-4">{rows.map((p) => (
+            <Listed id="promos" by={rows.map((p) => ({ Name: p.headline, Status: PROMO_STATE[p.state] }))}><ul className="flex flex-col gap-4">{rows.map((p) => (
               <li key={p.id} className="border-t border-brand-grey-dark pt-3 first:border-t-0 first:pt-0 font-body text-sm flex flex-col gap-2">
                 <p><strong>{p.headline}, {p.percent}% off</strong> ({PROMO_STATE[p.state]})<br />{promoDetail(p)}</p>
                 {p.state !== "ended" && <Act action="promo_save" label="End it now" tone="plain" fields={{ what: "end", id: p.id }} done="Ended." ask={`End ${p.code} now?`} />}
-              </li>))}</ul>
+              </li>))}</ul></Listed>
           )}
         </Card>
       </div>

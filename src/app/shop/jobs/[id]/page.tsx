@@ -32,6 +32,7 @@ export default async function ShopJobPage({ params }: { params: Promise<{ id: st
       <p className="label-red mb-1">{SHOP_JOB_STATUS[j.status] ?? j.status}{canPrint(j) ? ", ready to print" : ""}</p>
       <h1 className="font-display text-4xl tracking-widest mb-2">{j.reprint ? "Reprint" : "Job"} {j.number}</h1>
       <p className="font-body mb-6">{j.item}</p>
+      {/* density-allow: most cards show only at their own step of the job, so a page holds five or six */}
       {j.issue && !isSourcing(j.issue) && <Card title={shopIssue(j.issue)} tone="warn"><p className="font-body text-sm">{j.issue_note} Our production team is on it.</p></Card>}
       <div className="grid grid-cols-1 lg:grid-cols-3 gap-6 mt-4">
         <div className="lg:col-span-2 flex flex-col gap-6">

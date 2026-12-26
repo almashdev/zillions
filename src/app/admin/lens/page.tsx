@@ -11,7 +11,7 @@ export default async function LensPage() {
   await requireLearnAdmin();
   return (
     <>
-      <PageHead title="Lens" kicker="Admin" purpose="Where people click, where they get stuck and how far they read on the public pages. Watch a live visitor's page." />
+      <PageHead title="Lens" kicker="Admin" purpose="Where people click, get stuck and stop reading on the public pages." />
       <Card title="Lens"><LensPanel admin /></Card>
     </>
   );

@@ -1,5 +1,5 @@
--- 0163 (almash REQ-112): only the visitor who started an unfinished form can change, close or delete that lead.
--- See docs/changes/2026-12-26-0163_lead_guard.md. Test: db/tests/99_unfinished_forms.sql
+-- 0165 (almash REQ-112): only the visitor who started an unfinished form can change, close or delete that lead.
+-- See docs/changes/2026-12-26-0165_lead_guard.md. Test: db/tests/99_unfinished_forms.sql
 -- locks-ok: the few unfinished leads are updated once, by key, in milliseconds.
 create function pg_temp.patch_fn(p_sig regprocedure, p_old text, p_new text) returns void
 language plpgsql as $$
@@ -85,4 +85,4 @@ select pg_temp.patch_fn('app.lead_follow(timestamptz)'::regprocedure, 'set lead_
 select pg_temp.patch_fn('app.lead_create(jsonb)'::regprocedure, 'perform app.lead_todo(v_lead.id, null);', $q$perform app.lead_todo(v_lead.id, null);
       if v_lead.name is distinct from v_name or v_lead.phone is distinct from v_phone then perform app.lead_say(v_lead.id, null, 'Before this form was sent, the lead said: ' || concat_ws(', ', v_lead.name, v_lead.phone) || '.'); end if;$q$);
 
-update app.schema_marker set version = 163, applied_at = now();
+update app.schema_marker set version = 165, applied_at = now();
