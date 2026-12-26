@@ -14,7 +14,7 @@ export default async function WorkChats() {
   const v = await call<View>("staff_work_chats", staff.id);
   return (
     <>
-      <PageHead title="Work chats" purpose="Join each group for your role, then set your member tag in it. Keep customer details out of the chats: they belong on the order." />
+      <PageHead title="Work chats" purpose="Join each group, then set your member tag. Customer details stay on the order." />
       {!v.signed && <p role="status" className="font-body bg-white border border-brand-grey-dark p-4 mb-6">Sign your <Link href="/staff/agreement" className="underline hover:text-brand-red">staff agreement</Link> first. The group links show after it.</p>}
       <p className="font-body mb-4">Your member tag: <strong data-testid="member-tag">{v.tag}</strong>. In WhatsApp: open the group, tap its name, then your own name, and set the tag.</p>
       {v.groups.length === 0 ? <p className="font-body">No group is set up for your role yet. An Admin adds them in Settings, work chats.</p> : (

@@ -15,7 +15,7 @@ export default async function Blanks() {
   const admin = staff.role === "admin";
   return (
     <>
-      <PageHead title="Blanks providers" purpose="Each provider's catalogue: style, colour, size, cost and stock. Import their CSV after each price or stock update; a stock column left blank means they confirm each order." />
+      <PageHead title="Blanks providers" purpose="Import a provider's CSV after each price or stock update." />
       <div className="flex flex-col gap-6">
         {rows.length === 0 && <p className="font-body">No provider yet. Add the first one below.</p>}
         {rows.map((p) => (

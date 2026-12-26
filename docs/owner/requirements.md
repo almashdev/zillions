@@ -526,7 +526,7 @@ REQ-028 addendum, Dec 5 15:49 and 15:49 Toronto. Owner: "How is it that few when
 
 ### REQ-048 A greeting on every holiday, with a small code and points (platform REQ-132)
 - Status: in progress
-- Proof: db/migrations/0159_holiday_greetings.sql, db/migrations/0161_text_stop.sql (a text STOP also stops marketing email), src/server/email.ts, src/app/admin/promos/page.tsx, docs/changes/2026-12-25-0159_holiday_greetings.md
+- Proof: db/migrations/0166_holiday_greetings.sql, db/migrations/0167_text_stop.sql (a text STOP also stops marketing email), src/server/email.ts, src/app/admin/promos/page.tsx, docs/changes/2026-12-26-0166_holiday_greetings.md
 - Test: db/tests/99_text_stop.sql, db/tests/99_promos.sql, tests/unit/emails.test.ts, tests/unit/greetings.test.ts
 - Asked: Dec 25 2026
 - Owner: "Send an email blast on every holiday that says Merry Christmas or Happy New Year, stuff like that, and offers them a small discount, as well as points on their profile." Then: "Implement that across all businesses and for all holidays."

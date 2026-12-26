@@ -96,6 +96,8 @@ Signed in? Checkout opens with your name, email and phone, and the address of yo
    - On the day a shipped order is expected, a card stands on the Lock Screen (and in the Dynamic Island on an iPhone). Swipe it away and it stays away.
    - Hold the app icon for a short menu: your orders, the shop, your cart and your updates.
    - A Lock Screen can be read by anyone, so it shows an order number and a step, never a name, a price or an address.
+   - No signal? The pages and orders you opened in the last seven days still open, with the time they were loaded. What is still to pay and your private links show with a signal.
+   - Press **Speak instead of typing** under a long box, or **Fill by voice** on a long form such as a quote. Read the words before you send.
 4. To close your account, press **Delete my account** on the same page. Changed your mind? Press **Keep my account**.
 
 ## Zillions Rewards {#rewards}

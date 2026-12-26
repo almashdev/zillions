@@ -5,6 +5,7 @@ import { useGo } from '../nav';
 import { Button, Note, Sheet, success } from '../ui';
 import { staffApi, startStaffSignIn } from '../staff-session';
 import { sendFile } from '../uploads';
+import { FormVoice } from '@almash/kit/native-app/voice-slot';
 import { FieldInput } from './Fields';
 
 /** One door action. No inputs: it runs on a tap (after a confirm when the server asks for one). Inputs: a sheet opens with
@@ -41,6 +42,7 @@ export function ActButton({ act, path, onDone }: { act: DAct; path: string; onDo
       <Button title={openLabel(act)} kind={act.quiet ? 'quiet' : 'primary'} busy={busy && !open} onPress={press} />
       {err && !open ? <><Note kind="bad">{err}</Note>{again}</> : null}
       <Sheet open={open} onClose={() => { setOpen(false); setErr(null); }} title={openLabel(act)}>
+        <FormVoice fields={(act.inputs ?? []).map((f) => ({ ...f, id: f.name }))} values={{ ...Object.fromEntries((act.inputs ?? []).map((f) => [f.name, f.value])), ...vals }} onFill={(got) => setVals((s) => ({ ...s, ...got }))} />
         {(act.inputs ?? []).map((f) => <FieldInput key={f.name} f={f} value={vals[f.name] ?? f.value ?? (f.kind === 'check' ? 'false' : '')} onChange={(v) => setVals((s) => ({ ...s, [f.name]: v }))} />)}
         {need.length ? <Note kind="warn">{`Still needed: ${need.join(', ')}.`}</Note> : null}
         {err ? <Note kind="bad">{err}</Note> : null}

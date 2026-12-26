@@ -1,4 +1,4 @@
-# 0159 A greeting on every holiday (REQ-048, platform REQ-132, Dec 25 2026)
+# 0166 A greeting on every holiday (REQ-048, platform REQ-132, Dec 25 2026)
 
 - The tables, the 25 holidays with their days to 2036 and the sending rules are the kit's (`sql/holiday-greetings.sql.tmpl`, 0.85.0), copied as they are. Off until a STOP text reaches this business; then an Admin or a later migration turns it on.
 - The code is a promo (`zil.promos`, 0133), so its rules hold: one paid order a person, one code an order, the bigger of a code and a Rewards discount. New columns: `max_discount_cents` (the cap) and `by_email` (the site does not show it). `percent` takes fractions; Admin still plans 5 to 25.

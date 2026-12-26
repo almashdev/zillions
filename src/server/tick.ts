@@ -90,7 +90,7 @@ async function sanmarOrders(): Promise<string> {
 // failing never stops the next, and a failure is recorded and emailed to staff once a day (app.job_ran).
 export const JOBS: Job[] = [
   { name: 'email_render', every: 1, run: () => renderEmailJobs() },
-  { name: 'greetings', every: 1, run: () => sendGreetings() },   // the day of a holiday (0159)
+  { name: 'greetings', every: 1, run: () => sendGreetings() },   // the day of a holiday (0166)
   { name: 'outbox', every: 1, run: () => sendOutbox() },
   { name: 'glance', every: 1, run: () => runGlance() },   // the Lock Screen card of a closed app
   { name: 'leads_unassigned', every: 1, run: () => call('leads_unassigned_alert') },
@@ -159,7 +159,7 @@ export async function runTick(now = new Date(), only?: string) {
   const out = await tickWithHeal(jobs, {
     report: (r) => call<string[]>('heal_tick_report', r.map((x) => ({ name: x.name, ok: x.ok, error: x.error }))),
     heal: () => call('job_heal')
-  }, now, -300);
+  }, now, -300, 'zillions');
   for (const r of out) await call('job_ran', r.name, r.ok, r.ms, r.error ?? null).catch(() => {});
   return out;
 }

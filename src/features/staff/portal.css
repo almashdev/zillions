@@ -142,3 +142,7 @@
 /* Holiday greetings (kit greetings.css): titles and buttons as on the other Admin pages */
 .zil-portal .zil-greetings .hgr__head h2 { font-size: 1.25rem; }
 .zil-portal .zil-greetings .hgr__edit button { padding: 0 1rem; border: 1px solid var(--black); font-family: var(--font-barlow-condensed, inherit); font-size: 0.75rem; font-weight: 600; letter-spacing: 0.1em; text-transform: uppercase; }
+
+/* The tools above a list (kit list): the portal's square white fields. */
+.zil-portal .lt { --lt-bg: var(--white); --lt-line: var(--grey-600, #6b6b6b); --lt-round: 0; font-family: var(--font-barlow), sans-serif; }
+.zil-portal .lt__find input::placeholder { color: var(--text-2); opacity: 1; }

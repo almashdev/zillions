@@ -5,7 +5,7 @@ import { PullActionsList } from '@almash/kit/native-app/PullActions';
 import type { Answer } from './api';
 import type { FileRef } from './portal-api';
 import { imageSource } from './portal-session';
-import { Button, Card, Chips, Empty, Enter, Field, H1, Note, P, Row, Screen, Sheet, Skeleton, success, Switch, useLatest, useTheme } from './ui';
+import { Button, Card, Chips, Empty, Enter, Field, H1, Note, P, Row, Screen, Sheet, Skeleton, success, Switch, useLatest, useTheme, Said } from './ui';
 import { font, space, type } from './theme';
 import { useFrame } from './frame';
 import { inRows } from './frame-size';
@@ -20,11 +20,11 @@ export const num = (n: number) => n.toLocaleString('en-CA');
 
 /** Load once, again on pull or focus; the last answer stays while a fresh one loads. */
 export function useLoad<T>(fn: () => Promise<Answer<T>>) {
-  const [data, setData] = useState<T | null>(null); const [err, setErr] = useState<{ code: string; text: string } | null>(null);
-  const load = useCallback(async () => { const r = await fn(); if (r.ok) { setData((was) => same(was, r.data)); setErr(null); } else setErr({ code: r.code, text: r.error }); }, [fn]);
+  const [data, setData] = useState<T | null>(null); const [err, setErr] = useState<{ code: string; text: string } | null>(null); const [copy, setCopy] = useState(false);
+  const load = useCallback(async () => { const r = await fn(); if (r.ok) { setCopy(!!r.savedAt); setData((was) => same(was, r.data)); setErr(null); } else setErr({ code: r.code, text: r.error }); }, [fn]);
   useEffect(() => { Promise.resolve().then(load); }, [load]);
   useBack(load); useOnShow(load);
-  return { data, err, load, setData };
+  return { data, err, load, setData, /** this is the copy on the phone: some of it is left out */ copy };
 }
 
 /** A scrolling screen that refreshes on pull. */
@@ -49,7 +49,7 @@ export function useAct() {
   }, []);
   return { msg, setMsg, busy, run };
 }
-export const Msg = ({ m }: { m: { kind: 'ok' | 'bad'; text: string } | null }) => (m ? <Note kind={m.kind}>{m.text}</Note> : null);
+export const Msg = ({ m }: { m: { kind: 'ok' | 'bad'; text: string } | null }) => (m ? <Said ok={m.kind === 'ok'}>{m.text}</Said> : null);
 
 /** A picture the server sends as bytes: the phone adds the token. */
 export function AuthImage({ file, alt, ratio = 4 / 3 }: { file: FileRef; alt: string; ratio?: number }) {

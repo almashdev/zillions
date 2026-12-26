@@ -28,7 +28,7 @@ export async function queueEmail(template: string, to: string, vars: Record<stri
 
 const unsubscribeLink = async (s: Sender, to: string): Promise<string> => `${s.origin}/unsubscribe?t=${await call<string>('unsubscribe_token', to)}`;
 
-/** Tick job: the greeting of today's holiday (kit greetings, 0159). The database says how many may go now: none while the mailing
+/** Tick job: the greeting of today's holiday (kit greetings, 0166). The database says how many may go now: none while the mailing
  *  address is not a full one, and never so many that the day's emails about orders would have to wait. The start runs every minute
  *  whatever it says: it also takes a greeting that was held back out of the outbox once its day is over. */
 export async function sendGreetings(): Promise<unknown> {

@@ -186,7 +186,7 @@ export const TEMPLATES: Record<string, Template> = {
       blocks: [h('You won'), p(hi(v)), p(`Here is your code for ${s(v.prize)}.`), { kind: 'code', text: s(v.code) },
         p(`Enter it at checkout. It works once and is valid until ${s(v.expires)}.`), button('Start your order', `${c.origin}/catalog`)] })
   },
-  // The one marketing email (0159): the day of a holiday. Its variables are a row of app.greeting_next (kit greetings).
+  // The one marketing email (0166): the day of a holiday. Its variables are a row of app.greeting_next (kit greetings).
   holiday_greeting: {
     trigger: 'The day of a holiday, from 10 in the morning, to customers who agreed to news and offers', category: 'marketing',
     build: (v, c) => {

@@ -5,6 +5,7 @@ import { Badge, PageHead } from "@/features/staff/kit";
 import { Live } from "@/features/staff/Live";
 import { needStaff, read, when } from "@/features/staff/need";
 import { KIND, phoneWords } from "@/features/staff/leads";
+import { Listed } from "@almash/kit/list/listed";
 import { customerTotals, type CustomerPage } from "@/features/customers/page-data";
 import { cad, STATUS_LABEL } from "@/features/orders/OrderSummary";
 import { CLAIM_KIND, CLAIM_STATUS } from "@/features/shop/claims";
@@ -20,7 +21,7 @@ export default async function StaffCustomer({ params }: { params: Promise<{ id: 
   const c = /^[0-9a-f-]{36}$/.test(id) ? await read<CustomerPage>(staff, "staff_read", "customer", { id }) : null;
   if (!c) notFound();
   const t = customerTotals(c), mayQuote = ["admin", "sales", "support"].includes(staff.role);
-  const list = (title: string, empty: string, rows: React.ReactNode[]) => <section className={box}><h2 className="text-xl mb-2">{title}</h2>{rows.length === 0 ? <p className="font-body text-sm">{empty}</p> : <ul className="font-body text-sm">{rows}</ul>}</section>;
+  const list = (title: string, empty: string, rows: React.ReactNode[]) => <section className={box}><h2 className="text-xl mb-2">{title}</h2>{rows.length === 0 ? <p className="font-body text-sm">{empty}</p> : <Listed id={`customer-${title.toLowerCase()}`} order="newest"><ul className="font-body text-sm">{rows}</ul></Listed>}</section>;
   return (
     <>
       <Live topics={["orders", "leads", "quotes", "claims"]} />

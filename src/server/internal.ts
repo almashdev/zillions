@@ -47,7 +47,7 @@ const routes: Record<string, Route> = {
     if (!r) throw new ApiFailure(404, 'not_found', 'Not found.');
     return { data: r };
   } },
-  // the whole list of numbers on STOP from the shared line: their marketing email stops too (0161, REQ-048)
+  // the whole list of numbers on STOP from the shared line: their marketing email stops too (0167, REQ-048)
   'POST /comms/stops': textStopsRoute((numbers) => call('text_stops_set', numbers)),
   'POST /staff/revoke': { async handle(c) {
     const b = (c.body ?? {}) as { sid?: unknown; staff_id?: unknown; suspend?: unknown };

@@ -1,4 +1,4 @@
--- 0159 A greeting on every holiday, with a small code and points (REQ-048, platform REQ-132; kit 0.85.0 sql/holiday-greetings.sql.tmpl).
+-- 0166 A greeting on every holiday, with a small code and points (REQ-048, platform REQ-132; kit 0.85.0 sql/holiday-greetings.sql.tmpl).
 -- First what the greeting needs here, then the kit's text as it is, then what this business adds to it.
 --   * The code is a promo (0133): one paid order a person, never added to another discount. New: a cap, and a code that goes by email only.
 --   * The points are a new kind of the rewards ledger, 'gift': no tier, and no activity that keeps older points alive.
@@ -404,4 +404,4 @@ end $$;
 grant execute on function app.greeting_room(), app.greeting_start(timestamptz) to service_role;
 
 -- Off until a STOP text reaches this business (it is kept at the shared phone line today). An Admin or a later migration turns it on.
-update app.schema_marker set version = 159, applied_at = now();
+update app.schema_marker set version = 166, applied_at = now();

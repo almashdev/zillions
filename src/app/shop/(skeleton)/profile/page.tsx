@@ -13,7 +13,7 @@ export default async function ShopProfile() {
   if (!home) return <NotMember email={me?.email ?? ""} />;
   return (
     <>
-      <PageHead title="Profile and rates" purpose="Jobs are matched to you by method, area and room. Your rates are what Zillions pays you per piece; the blanks are supplied." />
+      <PageHead title="Profile and rates" purpose="Jobs match your method, area and room. Rates are what we pay you per piece." />
       {home.shop.role === "owner" ? <ShopForm action={shopProfileAction} v={{ ...home.shop, rates: home.rates }} /> : <p className="font-body">Only the shop owner changes the profile. Ask them, or write to us.</p>}
     </>
   );

@@ -23,7 +23,7 @@ export default async function ShopHomePage({ searchParams }: { searchParams: Pro
   const owed = home.payouts.filter((p) => ["pending", "held", "sending"].includes(p.status)).reduce((a, p) => a + p.amount_cents, 0);
   return (
     <>
-      <PageHead title={s.name} kicker={SHOP_STATUS[s.status] ?? s.status} purpose="New jobs arrive here with the blanks shipped to you. Mark each step so the customer and our team see where it is." />
+      <PageHead title={s.name} kicker={SHOP_STATUS[s.status] ?? s.status} purpose="Mark each step, so the customer and our team see where the job is." />
       {(await searchParams).agreement === "unavailable" && <p role="alert" className="font-body text-brand-red mb-4">The agreement could not be opened. Add your rates first, then try again.</p>}
       {setup.some(([done]) => !done) && (
         <Card title="Set up your shop" tone="next">

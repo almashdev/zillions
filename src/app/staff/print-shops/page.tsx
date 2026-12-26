@@ -2,6 +2,7 @@ import Link from "next/link";
 import { Badge, Card, PageHead } from "@/features/staff/kit";
 import { Live } from "@/features/staff/Live";
 import { needStaff, read, when } from "@/features/staff/need";
+import { Listed } from "@almash/kit/list/listed";
 import { METHOD, SHOP_STATUS } from "@/features/shop/labels";
 import { ShopForm } from "@/features/shop/ShopForm";
 import { printShopSave } from "@/server/fulfilment-actions";
@@ -19,11 +20,11 @@ export default async function PrintShops({ searchParams }: { searchParams: Promi
   return (
     <>
       <Live topics={["fulfilment"]} />
-      <PageHead title="Print shops" purpose="Partner shops print and ship each job. A shop is active once it is approved, has signed the partner agreement and has its methods, rates and address." />
+      <PageHead title="Print shops" purpose="Active once approved, signed, and complete with methods, rates and address." />
       <nav aria-label="Shop status" className="flex flex-wrap gap-2 mb-4 font-subheading text-xs uppercase tracking-widest">
         {FILTERS.map(([k, t]) => <Link key={k} href={k ? `/staff/print-shops?status=${k}` : "/staff/print-shops"} aria-current={k === status ? "page" : undefined} className={`px-3 py-2 border ${k === status ? "bg-brand-black text-white border-brand-black" : "bg-white border-brand-grey-dark hover:border-brand-red"}`}>{t}</Link>)}
       </nav>
-      <div role="region" aria-label="Print shops" tabIndex={0} className="overflow-x-auto bg-white border border-brand-grey-dark mb-8">
+      <Listed id="print-shops" filters={["Area"]}><div role="region" aria-label="Print shops" tabIndex={0} className="overflow-x-auto bg-white border border-brand-grey-dark mb-8">
         <table className="w-full font-body text-sm" data-testid="print-shops">
           <caption className="sr-only">Print shops, newest first</caption>
           <thead><tr className="text-left bg-brand-grey"><th scope="col" className="p-3">Shop</th><th scope="col" className="p-3">Status</th><th scope="col" className="p-3">Methods</th><th scope="col" className="p-3">Area</th><th scope="col" className="p-3 text-right">Open pieces</th><th scope="col" className="p-3">Since</th></tr></thead>
@@ -40,7 +41,7 @@ export default async function PrintShops({ searchParams }: { searchParams: Promi
             ))}
           </tbody>
         </table>
-      </div>
+      </div></Listed>
       {staff.role === "admin" && <Card title="Add a print shop"><ShopForm action={printShopSave} v={{}} admin isNew /></Card>}
     </>
   );
