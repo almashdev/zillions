@@ -3,7 +3,7 @@ import { Act } from "@/features/staff/Act";
 import { Live } from "@/features/staff/Live";
 import { needStaff, read, when } from "@/features/staff/need";
 import { Badge, PageHead, Tiles } from "@/features/staff/kit";
-import { Listed } from "@/features/staff/Listed";
+import { Listed } from "@almash/kit/list/listed";
 
 export const metadata = { title: "Reviews" };
 interface Row { id: string; rating: number; comment: string | null; name: string; status: string; created_at: string; order_id: string; order_number: string }

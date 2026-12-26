@@ -2,7 +2,7 @@ import Link from "next/link";
 import { Badge, PageHead, Tiles } from "@/features/staff/kit";
 import { Live } from "@/features/staff/Live";
 import { needStaff, read, when } from "@/features/staff/need";
-import { Listed } from "@/features/staff/Listed";
+import { Listed } from "@almash/kit/list/listed";
 import { CLAIM_KIND, CLAIM_STATUS } from "@/features/shop/claims";
 
 export const metadata = { title: "Problems" };

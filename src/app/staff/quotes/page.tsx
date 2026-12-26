@@ -2,7 +2,7 @@ import Link from "next/link";
 import { Live } from "@/features/staff/Live";
 import { Badge, PageHead } from "@/features/staff/kit";
 import { needStaff, read, when } from "@/features/staff/need";
-import { Listed } from "@/features/staff/Listed";
+import { Listed } from "@almash/kit/list/listed";
 import { cad } from "@/features/orders/OrderSummary";
 import type { StaffQuote } from "@/server/quotes";
 

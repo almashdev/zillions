@@ -1,4 +1,4 @@
--- 0160 (platform REQ-112): each person's sort of a list, and the late and unpaid orders on Today, equal to the lists they open.
+-- 0159 (platform REQ-112): each person's sort of a list, and the late and unpaid orders on Today, equal to the lists they open.
 select test.suite('list sorts');
 select test.mk_staff('ls_' || r, r) from unnest(array['admin', 'sales', 'support', 'production', 'finance']) r;
 create function pg_temp.d(p_who text, p_name text, p jsonb default '{}') returns jsonb language sql as $$ select app.door(test.id('staff:ls_' || p_who), 'aal2', 'staff_read', p_name, p) $$;

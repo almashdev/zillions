@@ -1,5 +1,6 @@
 import 'server-only';
 import { dropUnusedClaimPhotos } from './claims';
+import { dropUnusedFiles } from './storage';
 import { runNotes } from './notes';
 import { type Job } from '@almash/kit/platform';
 import { tickWithHeal } from '@almash/kit/heal';
@@ -125,6 +126,7 @@ export const JOBS: Job[] = [
   { name: 'push', every: 1, run: () => runPush() },
   { name: 'notices_purge', dailyAt: '03:40', run: () => call('customer_notices_purge') },
   { name: 'claim_photos', dailyAt: '03:50', run: () => dropUnusedClaimPhotos() },
+  { name: 'unused_files', dailyAt: '03:55', run: () => dropUnusedFiles() },
   { name: 'site_watch', every: 5, run: () => call('site_watch') },
   { name: 'ops_watch', every: 5, run: () => call('ops_watch', env.isProduction) },
   { name: 'indexnow', every: 10, run: announce },

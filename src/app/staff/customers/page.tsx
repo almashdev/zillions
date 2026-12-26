@@ -3,7 +3,7 @@ import { phoneWords } from "@/features/staff/leads";
 import { ImportForm } from "@/features/customers/ImportForm";
 import { Badge, PageHead } from "@/features/staff/kit";
 import { needStaff, read, when } from "@/features/staff/need";
-import { Listed } from "@/features/staff/Listed";
+import { Listed } from "@almash/kit/list/listed";
 import { cad } from "@/features/orders/OrderSummary";
 
 export const metadata = { title: "Customers" };

@@ -2,7 +2,7 @@ import { longDay } from "@/lib/clock";
 import { Act } from "@/features/staff/Act";
 import { Badge, Card, Kv, PageHead, Tiles } from "@/features/staff/kit";
 import { needStaff, read, when } from "@/features/staff/need";
-import { Listed } from "@/features/staff/Listed";
+import { Listed } from "@almash/kit/list/listed";
 import { rewriteReasonText } from "@almash/kit/seo";
 import { env } from "@/server/env";
 

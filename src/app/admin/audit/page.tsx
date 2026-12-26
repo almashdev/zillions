@@ -1,7 +1,7 @@
 import { needStaff, read, when } from "@/features/staff/need";
 import { PageHead } from "@/features/staff/kit";
 import { auditWords } from "@/features/staff/audit-words";
-import { Listed } from "@/features/staff/Listed";
+import { Listed } from "@almash/kit/list/listed";
 
 export const metadata = { title: "Audit log" };
 

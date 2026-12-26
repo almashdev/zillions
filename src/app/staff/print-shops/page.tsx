@@ -2,7 +2,7 @@ import Link from "next/link";
 import { Badge, Card, PageHead } from "@/features/staff/kit";
 import { Live } from "@/features/staff/Live";
 import { needStaff, read, when } from "@/features/staff/need";
-import { Listed } from "@/features/staff/Listed";
+import { Listed } from "@almash/kit/list/listed";
 import { METHOD, SHOP_STATUS } from "@/features/shop/labels";
 import { ShopForm } from "@/features/shop/ShopForm";
 import { printShopSave } from "@/server/fulfilment-actions";

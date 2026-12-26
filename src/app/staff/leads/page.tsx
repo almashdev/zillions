@@ -9,7 +9,7 @@ import "@almash/kit/lead-dashboard/lead-dashboard.css";
 import { BulkBar, Pick } from "@/features/staff/Bulk";
 import { kindWords, LEAD_FILTERS, leadFilter, type Lead } from "@/features/staff/leads";
 import { HEAT_WORD } from "@/features/staff/today";
-import { Listed } from "@/features/staff/Listed";
+import { Listed } from "@almash/kit/list/listed";
 
 export const metadata = { title: "Leads" };
 export default async function StaffLeads({ searchParams }: { searchParams: Promise<{ status?: string; view?: string; range?: string }> }) {

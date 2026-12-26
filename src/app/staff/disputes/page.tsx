@@ -1,7 +1,7 @@
 import Link from "next/link";
 import { Badge, PageHead } from "@/features/staff/kit";
 import { needStaff, read, when } from "@/features/staff/need";
-import { Listed } from "@/features/staff/Listed";
+import { Listed } from "@almash/kit/list/listed";
 import { cad } from "@/features/orders/OrderSummary";
 
 export const metadata = { title: "Card disputes" };

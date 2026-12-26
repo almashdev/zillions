@@ -3,7 +3,7 @@ import { readIssues } from "@almash/kit/data-checks";
 import { PageHead } from "@/features/staff/kit";
 import { needStaff, read, whenEnd } from "@/features/staff/need";
 import { AnswerForms, RemindAct, type CheckSubject } from "@/features/staff/DataChecks";
-import { Listed } from "@/features/staff/Listed";
+import { Listed } from "@almash/kit/list/listed";
 
 export const metadata = { title: "Data checks" };
 interface Row { id: string; name?: string; number?: string; issues: unknown; reminded_at: string | null }

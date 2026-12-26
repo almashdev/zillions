@@ -3,12 +3,12 @@ import { lineFiles } from '@/lib/editor/sides';
 import { CLAIM_FAULT, CLAIM_KIND, CLAIM_STATUS } from '@/features/shop/claims';
 import { JOB_ISSUE, JOB_STATUS, METHOD, PAYOUT_STATUS, PO_STATUS } from '@/features/shop/labels';
 import { STATUS_LABEL } from '@/features/orders/OrderSummary';
-import { extraWords, PAY_WORDS } from '@/features/orders/payment-words';
+import { extraWords, PAY_WORDS, refundWarning } from '@/features/orders/payment-words';
 import type { Qc } from '@/server/fulfilment';
 import type { Order } from '@/types/database';
 import type { DAct, DBlock } from '@/features/mobile/desk';
 import type { Builder } from './kit';
-import { act, cad, input, join, read, row, text, tone, when, whenEnd } from './kit';
+import { act, cad, input, join, read, row, TELL, text, tone, when, whenEnd } from './kit';
 import { phoneWords, type Replies } from '@/features/staff/leads';
 import { replyActs } from './replies';
 import { dataCheckCard, type Issue } from './queues';
@@ -21,7 +21,7 @@ interface Proof { id: string; version: number; status: string; note: string | nu
   signed_document_id: string | null; signed_at: string | null; signed_name: string | null; created_by_name: string | null; opened_at: string | null; link_status: string | null }
 type Detail = Order & { data_checks?: Issue[]; customer_id: string;
   customer_phone: string | null; next: string[]; events: Array<{ at: string; kind: string; to: string | null; note: string | null; by: string | null }>;
-  proofs: Proof[]; proof_required: boolean; print_by?: string | null; documents: Array<{ id: string; kind: string; filename: string | null; created_at: string }>;
+  proofs: Proof[]; proof_required: boolean; untold: boolean; price_open: boolean; print_by?: string | null; documents: Array<{ id: string; kind: string; filename: string | null; created_at: string }>;
   payments: Array<{ kind: string; amount_cents: number; method: string; at: string }>; etransfer_cents: number; etransfer_answer?: string | null; extra_payments: Array<{ ref: string; amount_cents: number; returned_cents: number; reason: string; at: string }>; refund_suggestion: { stage: string; pct: number; cents: number } | null; designs: Array<{ item_id: string; product_name: string; design_key: string | null; render_key: string | null }>;
 };
 const PROOF: Record<string, string> = { draft: 'Not sent', sent: 'Waiting for the customer', approved: 'Approved', changes: 'Changes asked', replaced: 'Replaced' };
@@ -31,7 +31,7 @@ export const order: Builder = async ({ staff, path, segs }) => {
   if (!UUID.test(id)) return null;
   const [o, jobs, replies] = await Promise.all([read<Detail>(staff, 'staff_read', 'order', { id }), read<Job[]>(staff, 'staff_read', 'order_fulfilment', { id }), read<Replies>(staff, 'staff_read', 'replies')]);
   if (!o) return null;
-  const mayMove = staff.role === 'admin' || staff.role === 'production', mayPay = staff.role === 'admin' || staff.role === 'finance', mayText = !!o.customer_phone && !['delivered', 'cancelled', 'refunded'].includes(o.status);
+  const mayMove = staff.role === 'admin' || staff.role === 'production', mayPay = staff.role === 'admin' || staff.role === 'finance', mayPrice = ['admin', 'sales', 'support'].includes(staff.role), mayText = !!o.customer_phone && !['delivered', 'cancelled', 'refunded'].includes(o.status);
   const mayProof = staff.role !== 'finance' && ['new', 'paid', 'in_production'].includes(o.status);
   const texts = (await read<Array<{ id: string; body: string; signer: string; status: string; created_at: string }>>(staff, 'staff_read', 'texts', { kind: 'order', id })) ?? [];
   const waitingProof = o.proof_required && o.next.includes('in_production') && !o.proofs.some((p) => p.status === 'approved');
@@ -54,15 +54,25 @@ export const order: Builder = async ({ staff, path, segs }) => {
       ...(mayProof ? [{ t: 'buttons' as const, acts: [act('proof_upload', 'Send a proof', { fields: { order_id: o.id }, inputs: [{ name: 'file', label: 'Proof file (PDF or image)', kind: 'file', required: true }, input('note', 'Note to the customer', { kind: 'long' })], done: 'Proof sent to the customer.' })] }] : [text(staff.role === 'finance' ? 'Production, Sales, Support and Admin send proofs.' : 'Proofs are sent before an order ships.', true)])] },
     { t: 'card', title: 'Print shops', blocks: [!jobs || jobs.length === 0 ? text(o.status === 'new' ? 'Each line goes to a print shop once the order is paid.' : 'No job yet.', true)
       : { t: 'list', empty: '', rows: jobs.map((j) => row(j.id, `Job ${j.number}: ${JOB_STATUS[j.status] ?? j.status}`, { detail: join(j.item, j.shop_name ?? 'No shop yet', j.provider_name ? `blanks from ${j.provider_name}` : null, j.ship_due ? `ship by ${j.ship_due}` : null, j.tracking ? `${j.carrier ?? ''} ${j.tracking}` : null, j.issue ? (JOB_ISSUE[j.issue] ?? j.issue) : null), badge: { text: j.late ? 'Late' : (JOB_STATUS[j.status] ?? j.status), tone: j.late ? 'bad' : tone(j.status) }, path: `/staff/fulfilment/${j.id}` })) }] },
+    { t: 'card', title: 'Price', blocks: [
+      ...(o.charges.length === 0 ? [text('Nothing was added or taken off after the order was made.', true)] : [{ t: 'list' as const, empty: '', rows: o.charges.map((c) => row(c.id, c.what, { detail: `${when(c.at)}, before tax`, trailing: `${c.amount_cents < 0 ? '-' : ''}${cad(Math.abs(c.amount_cents))}`,
+        acts: mayPrice && o.price_open ? [act('order_charge', 'Take it back', { fields: { id: o.id, do: 'remove', charge: c.id }, quiet: true, inputs: [TELL], done: 'Taken back. The order has its old price for this again.' })] : undefined })) }]),
+      ...(o.untold ? [text('The customer was not emailed about the last change of price.', false, 'warn')] : []),
+      ...(mayPrice && !['cancelled', 'refunded'].includes(o.status) && (o.price_open || o.untold) ? [{ t: 'buttons' as const, acts: [
+        ...(o.price_open ? [act('order_charge', 'Change the price', { fields: { id: o.id }, done: 'The order has its new price.', inputs: [
+          input('do', 'What changes', { kind: 'select', required: true, value: 'add', options: [{ value: 'add', label: 'Add a charge' }, { value: 'less', label: 'Take money off' }] }), input('amount', 'Amount before tax ($)', { required: true, max: 12 }),
+          input('what', 'What it is for (the customer reads it)', { required: true, max: 200 }), input('message', 'Message in the email', { kind: 'long', max: 1000 }), TELL] })] : []),
+        ...(o.untold ? [act('order_charge', 'Email the new price now', { fields: { id: o.id, do: 'tell' }, quiet: true, done: 'Sent. The customer has the new price by email.' })] : [])] }] : []),
+      ...(mayPrice && !o.price_open && !['cancelled', 'refunded'].includes(o.status) ? [text("A print shop's own store sold this order. Change its quote while it is not paid, or make a new quote.", true)] : [])] },
     { t: 'card', title: 'Payment', blocks: [
-      text(`Total ${cad(o.total_cents)}. Paid ${cad(o.paid_cents)}${o.refunded_cents > 0 ? `. Refunded ${cad(o.refunded_cents)}` : ''}.${o.status === 'new' ? ' Waiting for payment.' : ''}`),
+      text(`Total ${cad(o.total_cents)}. Paid ${cad(o.paid_cents)}${o.refunded_cents > 0 ? `. Refunded ${cad(o.refunded_cents)}` : ''}.${o.status === 'new' ? ' Waiting for payment.' : ''}${o.status !== 'new' && o.owed_cents > 0 ? ` Still to pay: ${cad(o.owed_cents)}.` : ''}${o.credit_cents > 0 ? ` ${cad(o.credit_cents)} goes back to the customer: it waits as a To do for Finance.` : ''}`),
       ...(o.refund_suggestion && o.paid_cents > o.refunded_cents && !['cancelled', 'refunded'].includes(o.status) ? [text(`If the customer cancels now (${o.refund_suggestion.stage.replace('_', ' ')}), the refund settings suggest giving back ${o.refund_suggestion.pct}%: ${cad(o.refund_suggestion.cents)}. A printing fault is a problem report instead (a reprint or a full refund).`, true)] : []),
       ...(o.payments.length === 0 ? [text('No payment yet.', true)] : [{ t: 'table' as const, head: ['When', 'What', 'Amount'], rows: o.payments.map((p) => [when(p.at), `${p.kind === 'refund' ? 'Refund' : 'Payment'}, ${p.method}`, `${p.kind === 'refund' ? '-' : ''}${cad(p.amount_cents)}`]) }]),
       ...o.extra_payments.map((x) => text(extraWords(x))),
-      ...(mayPay && o.status === 'new' && o.etransfer_answer ? [text(`Security answer to accept the e-Transfer: ${o.etransfer_answer}`)] : []),
-      ...(mayPay && o.status === 'new' ? [{ t: 'buttons' as const, acts: [act('order_payment', 'Record an e-Transfer', { fields: { id: o.id, do: 'payment' }, done: 'Payment recorded.',
-        inputs: [input('amount', `Amount received ($), ${cad(o.total_cents - o.paid_cents)} is owed`, { required: true }), input('reference', 'e-Transfer reference', { required: true }), input('accepted', 'I accepted it and the money is in the bank account', { kind: 'check', required: true })] })] }] : []),
-      ...(mayPay && o.etransfer_cents > 0 && o.status !== 'new' ? [{ t: 'buttons' as const, acts: [act('order_payment', 'Record a refund sent', { fields: { id: o.id, do: 'refund' }, quiet: true, done: 'Refund recorded.',
+      ...(mayPay && o.owed_cents > 0 && o.etransfer_answer ? [text(`Security answer to accept the e-Transfer: ${o.etransfer_answer}`)] : []),
+      ...(mayPay && o.owed_cents > 0 ? [{ t: 'buttons' as const, acts: [act('order_payment', 'Record an e-Transfer', { fields: { id: o.id, do: 'payment' }, done: 'Payment recorded.',
+        inputs: [input('amount', `Amount received ($), ${cad(o.owed_cents)} is owed`, { required: true }), input('reference', 'e-Transfer reference', { required: true }), input('accepted', 'I accepted it and the money is in the bank account', { kind: 'check', required: true })] })] }] : []),
+      ...(mayPay && o.etransfer_cents > 0 && o.status !== 'new' ? [...(refundWarning(o) ? [text(refundWarning(o)!, false, 'warn')] : []), { t: 'buttons' as const, acts: [act('order_payment', 'Record a refund sent', { fields: { id: o.id, do: 'refund' }, quiet: true, done: 'Refund recorded.',
         inputs: [input('amount', `Amount sent back ($), at most ${cad(o.etransfer_cents)}`, { required: true }), input('reference', 'e-Transfer reference', { required: true })] })] }] : []),
       text(PAY_WORDS, true)] },
     { t: 'card', title: 'Shipping', blocks: [text([a.line1, a.line2, a.city, a.province, a.postal_code].filter(Boolean).join(', ')), ...(o.tracking ? [text(`Tracking: ${o.tracking}`)] : []),

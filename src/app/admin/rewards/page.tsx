@@ -2,7 +2,7 @@ import Link from "next/link";
 import { Act } from "@/features/staff/Act";
 import { Card, PageHead } from "@/features/staff/kit";
 import { needStaff, read, when } from "@/features/staff/need";
-import { Listed } from "@/features/staff/Listed";
+import { Listed } from "@almash/kit/list/listed";
 
 export const metadata = { title: "Rewards" };
 export const dynamic = "force-dynamic";

@@ -7,6 +7,11 @@ import { SCHEMA_MARKER } from './src/lib/schema-marker';
 const noindex = [{ key: 'X-Robots-Tag', value: 'noindex, nofollow' }];
 const PRIVATE = ['/app', '/account', '/staff', '/admin', '/api', '/internal', '/sso', '/cart', '/checkout', '/order', '/q', '/files', '/sign', '/unsubscribe', '/shop', '/po', '/partner', '/partner-feed', '/partner-widget', '/r'];
 
+// The place tables and the kit's facts about places (people, income, weather) are read from disk at run time, so the build must
+// carry them. Without the kit's files the cards were missing on the live site only (almash REQ-112).
+const PLACE_DATA = ['./data/places/*', './node_modules/@almash/kit/data/place-data/*'];
+const PLACE_ROUTES = [...['brands', 'decoration', 'placement', 'compare', 'for', 'in', 'shops'].map((r) => `/${r}/[...slug]`), '/in', '/sitemap.xml', '/sitemap-places.xml', '/sitemaps/[file]', '/shops-sitemaps/[file]'];
+
 const config: NextConfig = {
   output: 'standalone',
   reactStrictMode: true,
@@ -16,7 +21,7 @@ const config: NextConfig = {
   htmlLimitedBots: /.*/,
   transpilePackages: ['@almash/kit'],
   // the portal's guides are the Markdown files of docs/guides, read at run time (src/server/guides.ts)
-  outputFileTracingIncludes: { '/brands/[...slug]': ['./data/places/*'], '/decoration/[...slug]': ['./data/places/*'], '/placement/[...slug]': ['./data/places/*'], '/compare/[...slug]': ['./data/places/*'], '/for/[...slug]': ['./data/places/*'], '/in/[...slug]': ['./data/places/*'], '/in': ['./data/places/*'], '/sitemap-places.xml': ['./data/places/*'], '/sitemaps/[file]': ['./data/places/*'], '/sitemap.xml': ['./data/places/*'], '/staff/guides': ['./docs/guides/*.md'], '/staff/guides/[slug]': ['./docs/guides/*.md'] },
+  outputFileTracingIncludes: { ...Object.fromEntries(PLACE_ROUTES.map((r) => [r, PLACE_DATA])), '/staff/guides': ['./docs/guides/*.md'], '/staff/guides/[slug]': ['./docs/guides/*.md'] },
   serverExternalPackages: ['postgres'],
   images: { unoptimized: true },
   // the Search Console and Bing verification slot (kit 0.1.7)

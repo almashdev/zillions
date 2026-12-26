@@ -1,7 +1,7 @@
 #!/usr/bin/env node
 // Walk the test build (app.config.js with ZIL_TEST_SITE) on a Simulator or an emulator, page by page, and take a picture of each.
 // The test server (server.mjs) says which made-up person and page to show; the app opens it by itself (src/tour.ts).
-//   node scripts/preview/devices.mjs --screens screens.json --out shots --ios <udid> --name iphone [--duo <path of duoctl>] [--looks light,dark,large] [--minutes 40]
+//   node scripts/preview/devices.mjs --screens screens.json --out shots --ios <udid> --name iphone [--duo <path of duoctl>] [--looks light,dark,large] [--minutes 40] [--only '^/brands$']
 //   node scripts/preview/devices.mjs --screens screens.json --out shots --android --name tablet --window 1600x2560@320
 // iPhone Duo: every page closed, open and turned, then a fold in the middle of a few pages. Ends with 1 when a page was never shown.
 import { execFileSync, spawnSync } from 'node:child_process';
@@ -41,6 +41,17 @@ function start() {
   if (IOS) { spawnSync('xcrun', ['simctl', 'terminate', IOS, APP], { stdio: 'ignore' }); simctl('launch', IOS, APP); }
   else { adb('reverse', 'tcp:4600', 'tcp:4600'); adb('shell', 'am', 'force-stop', APP); adb('shell', 'monkey', '-p', APP, '-c', 'android.intent.category.LAUNCHER', '1'); }
 }
+/** The picture of a page that is done: two in a row must be the same, or the page was still sliding in or loading. */
+async function still(to, s) {
+  const from = Date.now();
+  shot(to);
+  for (let i = 0, last = readFileSync(to); i < 12; i++) {
+    await nap(500); shot(to);
+    const now = readFileSync(to); if (now.equals(last)) { if (i > 2) console.log(`${s.path}: still after ${Math.round((Date.now() - from) / 100) / 10} s`); return; }
+    last = now;
+  }
+  console.log(`::warning::${s.path}: still moving after ${Math.round((Date.now() - from) / 1000)} s`);
+}
 let n = Date.now(), never = 0, taken = 0;
 /** Ask the app for a page and wait until it says that it opened it. */
 async function show(s, wait = 60) {
@@ -52,13 +63,14 @@ const file = (dir, s) => { mkdirSync(`${OUT}/${dir}`, { recursive: true }); retu
 
 // a page the staff functions share looks the same for each: one picture of it, for the first who may open it
 const all = JSON.parse(readFileSync(arg('screens'), 'utf8')).map((s, i) => ({ ...s, n: i })), seen = new Set();
-const screens = has('all') ? all : all.filter((s) => { const k = `${/^\/(staff|admin)/.test(s.path) && s.who !== 'visitor' ? 'staff' : s.who} ${s.path.replace(/[0-9a-f-]{36}/g, ':id')}`; return !seen.has(k) && seen.add(k); });
+const only = arg('only', process.env.ONLY), picked = only ? all.filter((s) => new RegExp(only).test(s.path)) : all;
+const screens = has('all') ? picked : picked.filter((s) => { const k = `${/^\/(staff|admin)/.test(s.path) && s.who !== 'visitor' ? 'staff' : s.who} ${s.path.replace(/[0-9a-f-]{36}/g, ':id')}`; return !seen.has(k) && seen.add(k); });
 async function walk(dir, list) {
   for (const s of list) {
     if (Date.now() > until) { console.log(`::warning::${dir}: out of time at page ${s.n}`); return; }
     let ok = await show(s); if (!ok) { start(); ok = await show(s, 90); }
     if (!ok) { never++; console.log(`::error::${dir}: ${s.who} ${s.path} was never shown`); if (never > 5) throw new Error('the app does not answer'); continue; }
-    shot(file(dir, s)); taken++;
+    await still(file(dir, s), s); taken++;
   }
 }
 if (arg('window')) { const [size, dpi] = arg('window').split('@'); adb('shell', 'wm', 'size', size); adb('shell', 'wm', 'density', dpi); }

@@ -27,17 +27,17 @@ export default async function OrderPage({ params, searchParams }: { params: Prom
   // cards off (or sent here to pay by e-Transfer): the steps instead of a card form
   const provider = checkoutProvider();
   // Airwallex on: the order's one Airwallex payment and its card window (made once per order and amount owed)
-  const h = order.status === "new" && sp.pay !== "etransfer" && provider === "airwallex" ? airwallexOnly() : null;
+  const h = order.owed_cents > 0 && sp.pay !== "etransfer" && provider === "airwallex" ? airwallexOnly() : null;
   const card = h ? await orderIntent(h, order).catch(() => null) : null;
   // the card went through while nobody was looking (the browser was closed): orderIntent just settled it
   if (card?.status === "succeeded") order = await call<Order | null>("order_by_token", token) ?? order;
-  const unpaid = order.status === "new", inHand = card?.status === "succeeded" || card?.status === "processing";
+  const first = order.status === "new", unpaid = order.owed_cents > 0, inHand = card?.status === "succeeded" || card?.status === "processing";
   const eTransfer = unpaid && !card?.clientSecret && !inHand && (sp.pay === "etransfer" || provider !== "fake");
   return (
     <StorefrontLayout>
-      {(!unpaid || eTransfer) && <ClearCart token={token} />}
+      {(!first || eTransfer) && <ClearCart token={token} />}
       <div className="max-w-4xl mx-auto px-4 sm:px-6 lg:px-8 py-10">
-        <OrderView order={order} token={token} eTransfer={eTransfer} pay={(p) => eTransfer ? <ETransferPay token={token} sentAt={p.etransfer_sent_at} canCancel={!p.from_quote} />
+        <OrderView order={order} token={token} eTransfer={eTransfer} pay={(p) => eTransfer ? <ETransferPay token={token} sentAt={p.etransfer_sent_at} canCancel={first && !p.from_quote} balance={!first} />
           : unpaid && !inHand && card?.clientSecret ? <AirwallexCard checkoutToken={card.clientSecret} token={token} total={new Intl.NumberFormat("en-CA", { style: "currency", currency: "CAD" }).format(card.amountCents / 100)} settle={settleOrderPayment} trouble={cardFormTrouble} />
           : unpaid && inHand ? <p className="mb-8 font-body">Your card payment is being checked. This page updates when it is done.</p>
           : unpaid ? <p className="mb-8"><Link href={`/checkout/test-pay?token=${token}`} className="underline hover:text-brand-red font-body">Finish the payment</Link></p> : null} />

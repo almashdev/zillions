@@ -562,4 +562,30 @@ update app.agent_setting set swept_at = now() - interval '51 seconds';
 select test.ok('the list is made again after a minute', not (app._agent_sweep() ? 'why'));
 select test.eq('and not sooner', app._agent_sweep() ->> 'why', 'just ran');
 
+
+-- what the agents changed, and undo (almash REQ-112)
+create function pg_temp.change(p_tool text, p_id uuid) returns jsonb language sql volatile as $$
+  select x from jsonb_array_elements(app.agent_overview(test.id('staff:ag_admin')) -> 'did') x join app.agent_call c on c.id::text = x ->> 'id' where c.tool = p_tool and c.args ->> 'id' = p_id::text $$;
+create function pg_temp.undo(p_tool text, p_id uuid, p_as text default 'ag_admin') returns text language sql volatile as $$
+  select app.agent_desk_do(test.id('staff:' || p_as), 'undo', jsonb_build_object('id', pg_temp.change(p_tool, p_id) ->> 'id')) ->> 'ok' $$;
+select test.ok('every tool with an undo names real columns', not exists (select 1 from app.agent_tool t, jsonb_array_elements_text(t.undo -> 'cols') k
+  where not exists (select 1 from pg_attribute a where a.attrelid = to_regclass(t.undo ->> 'table') and a.attname = k)) and (select count(*) from app.agent_tool where undo ? 'cols') = 8);
+select test.eq('the change shows the lead, and what it was', (select concat_ws(':', c ->> 'path' = '/staff/leads/' || test.id('ag:m2'), c #>> '{after,status}', c ->> 'why') from pg_temp.change('lead_lost', test.id('ag:m2')) c), 't:lost');
+select test.throws('Sales undo nothing', $$select pg_temp.undo('lead_lost', test.id('ag:m2'), 'ag_sales')$$);
+select test.eq('an Admin puts the lead back', pg_temp.undo('lead_lost', test.id('ag:m2')), 'true');
+select test.ok('it is open again', (select status in ('new', 'contacted') from app.lead where id = test.id('ag:m2')));
+select test.ok('with a line in the activity', exists (select 1 from app.activity where object_id = test.id('ag:m2')::text and summary like 'Undid what the agent changed. Status: lost to%'));
+select test.throws('and only once', $$select pg_temp.undo('lead_lost', test.id('ag:m2'))$$, 'already undone');
+insert into app.lead (id, kind, name, email, status, follow_up_at) values (test.id('ag:back'), 'quote', 'Back Example', 'back-agent@example.test', 'new', now() + interval '1 hour');
+insert into app.todo (id, title, role, source) values (test.id('ag:backdo'), 'Answer Back Example', 'sales', 'lead:' || test.id('ag:back'));
+select pg_temp.give('sales', 'staff', null, 'Is this one still open');
+select pg_temp.use('sales', 'lead', jsonb_build_object('id', test.id('ag:back')));
+select test.eq('a lead with a follow-up and a To do is marked lost', pg_temp.write('sales', 'lead_lost', jsonb_build_object('id', test.id('ag:back'))) #>> '{result,ok}', 'true');
+select test.ok('both are over', (select follow_up_at is null from app.lead where id = test.id('ag:back')) and (select done_at is not null from app.todo where id = test.id('ag:backdo')));
+select test.eq('undo', pg_temp.undo('lead_lost', test.id('ag:back')), 'true');
+select test.ok('brings back both', (select status = 'new' and follow_up_at > now() from app.lead where id = test.id('ag:back')) and (select done_at is null from app.todo where id = test.id('ag:backdo')));
+select test.ok('a change without undo still names its record', (select bool_and(x ->> 'path' ~ '^/staff/' and x ->> 'label' !~ '^[0-9a-f]{8}-') from jsonb_array_elements(app.agent_overview(test.id('staff:ag_admin')) -> 'did') x where x ->> 'tool' in ('order_note', 'lead_message', 'job_route', 'quote_send')));
+select test.eq('a message has no undo', (select distinct x ->> 'why' from jsonb_array_elements(app.agent_overview(test.id('staff:ag_admin')) -> 'did') x where x ->> 'tool' = 'lead_message'), 'Already sent');
+select test.throws('a review a person hid since stays hidden', $$select pg_temp.undo('review_publish', test.id('ag:review'))$$, 'changed again since');
+
 select app._agent_switch(role, false) from app.agent_role;

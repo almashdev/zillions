@@ -3,7 +3,7 @@ import { notFound, redirect } from "next/navigation";
 import { revalidatePath } from "next/cache";
 import { BUG_SEVERITY_LABEL, BUG_STATUS_LABEL } from "@almash/kit/bug-report";
 import { Badge, Card, Kv, PageHead } from "@/features/staff/kit";
-import { Listed } from "@/features/staff/Listed";
+import { Listed } from "@almash/kit/list/listed";
 import { call } from "@/server/db";
 import { currentStaff } from "@/server/session";
 

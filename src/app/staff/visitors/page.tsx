@@ -6,7 +6,7 @@ import { LensPanel } from "@/features/staff/ClientPanels";
 import { Live } from "@/features/staff/Live";
 import { PageHead } from "@/features/staff/kit";
 import { needStaff, read, when } from "@/features/staff/need";
-import { Listed } from "@/features/staff/Listed";
+import { Listed } from "@almash/kit/list/listed";
 import { liveMap } from "@/server/live-map";
 
 export const metadata = { title: "Visitors" };

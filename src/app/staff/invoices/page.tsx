@@ -2,7 +2,7 @@ import Link from "next/link";
 import { Live } from "@/features/staff/Live";
 import { needStaff, read, when } from "@/features/staff/need";
 import { Badge, PageHead, Tiles } from "@/features/staff/kit";
-import { Listed } from "@/features/staff/Listed";
+import { Listed } from "@almash/kit/list/listed";
 import { cad, STATUS_LABEL } from "@/features/orders/OrderSummary";
 
 export const metadata = { title: "Invoices" };

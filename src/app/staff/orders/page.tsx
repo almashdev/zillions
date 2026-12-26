@@ -4,7 +4,7 @@ import { Badge, PageHead } from "@/features/staff/kit";
 import { Live } from "@/features/staff/Live";
 import { needStaff, read, when } from "@/features/staff/need";
 import { BulkBar, Pick } from "@/features/staff/Bulk";
-import { Listed } from "@/features/staff/Listed";
+import { Listed } from "@almash/kit/list/listed";
 import { JOB_ISSUE } from "@/features/shop/labels";
 import { cad, ORDER_FILTERS, STATUS_LABEL } from "@/features/orders/OrderSummary";
 

@@ -1,7 +1,7 @@
 import { Act } from "@/features/staff/Act";
 import { Badge, PageHead } from "@/features/staff/kit";
 import { needStaff, read, when } from "@/features/staff/need";
-import { Listed } from "@/features/staff/Listed";
+import { Listed } from "@almash/kit/list/listed";
 
 export const metadata = { title: "Staff access" };
 interface Row { id: string; name: string; role: string; owner: boolean; contractor: boolean; last_seen_at: string | null; suspended_at: string | null; suspend_reason: string | null; agreement_signed: boolean; academy_blocked: boolean; chats_done: boolean; asked: string | null }

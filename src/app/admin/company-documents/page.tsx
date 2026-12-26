@@ -5,7 +5,7 @@ import { FileForm } from "@/features/staff/FileForm";
 import { Live } from "@/features/staff/Live";
 import { Badge, Card, PageHead } from "@/features/staff/kit";
 import { needStaff, read, when } from "@/features/staff/need";
-import { Listed } from "@/features/staff/Listed";
+import { Listed } from "@almash/kit/list/listed";
 import { companyDocumentFile } from "@/server/company-documents-actions";
 
 export const metadata = { title: "Company documents" };

@@ -9,7 +9,7 @@ import { JOB_STATUS, METHOD, PAYOUT_STATUS, REWARD_STATUS, SHOP_STATUS, type Ref
 import { ShopForm, type ShopFormValues } from "@/features/shop/ShopForm";
 import { printShopSave } from "@/server/fulfilment-actions";
 import { StaffDataChecks } from "@/features/staff/DataChecks";
-import { Listed } from "@/features/staff/Listed";
+import { Listed } from "@almash/kit/list/listed";
 import { longMonth } from "@/lib/clock";
 
 export const metadata = { title: "Print shop" };

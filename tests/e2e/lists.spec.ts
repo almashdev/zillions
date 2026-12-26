@@ -5,7 +5,7 @@ import { checkPage, signInAs } from './helpers';
 const DB = `${(process.env.ZIL_PGURL ?? '').replace(/\/[^/]*$/, '')}/${process.env.ZIL_E2E_DB ?? 'zillions_e2e'}`;
 const sql = (q: string) => { const r = spawnSync('psql', ['-X', '-q', '-At', DB, '-c', q], { encoding: 'utf8' }); if (r.status !== 0) throw new Error(r.stderr); return r.stdout.trim(); };
 
-// 0160 (REQ-112): the tools above a staff list, the sort kept for the person, and Today's late and unpaid numbers equal to their lists.
+// 0159 (REQ-112): the tools above a staff list, the sort kept for the person, and Today's late and unpaid numbers equal to their lists.
 test.beforeAll(() => {
   sql(`insert into app.lead (id, kind, name, email, status, created_at) select md5('list-lead' || n)::uuid, case when n % 3 = 0 then 'quote' else 'contact' end, 'Listed Person ' || lpad(n::text, 2, '0'), 'list' || n || '@example.test', 'won', now() - n * interval '1 day' from generate_series(1, 70) n on conflict do nothing`);
   sql(`insert into zil.customers (id, email, name) values (md5('list-cust')::uuid, 'list-cust@example.test', 'Lena List') on conflict do nothing`);

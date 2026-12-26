@@ -2,7 +2,7 @@ import { Act } from "@/features/staff/Act";
 import { PageHead } from "@/features/staff/kit";
 import { needStaff, read } from "@/features/staff/need";
 import type { Replies, Reply } from "@/features/staff/leads";
-import { Listed } from "@/features/staff/Listed";
+import { Listed } from "@almash/kit/list/listed";
 
 export const metadata = { title: "Saved replies" };
 const input = "h-11 px-3 border border-brand-grey-dark font-body text-sm bg-white w-full";

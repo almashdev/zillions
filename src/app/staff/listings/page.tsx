@@ -3,7 +3,7 @@ import { CopyButton } from "@/features/ui/CopyLine";
 import { Act } from "@/features/staff/Act";
 import { Badge, PageHead } from "@/features/staff/kit";
 import { needStaff, read, when } from "@/features/staff/need";
-import { Listed } from "@/features/staff/Listed";
+import { Listed } from "@almash/kit/list/listed";
 
 export const metadata = { title: "Listings" };
 interface Row { id: string; code: string; kind: string; channel: string; area: string; service: string | null; title: string; body: string; status: string; posted_url: string | null; created_at: string; posted_at: string | null; by: string | null; leads: number; won: number }

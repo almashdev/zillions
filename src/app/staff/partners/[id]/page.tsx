@@ -3,7 +3,7 @@ import { notFound } from "next/navigation";
 import { Act } from "@/features/staff/Act";
 import { Badge, Card, Kv } from "@/features/staff/kit";
 import { needStaff, read, when } from "@/features/staff/need";
-import { Listed } from "@/features/staff/Listed";
+import { Listed } from "@almash/kit/list/listed";
 import { cad } from "@/features/orders/OrderSummary";
 import { PartnerForm } from "@/features/shop/PartnerForm";
 import { ChannelKeyForm } from "@/features/money/ChannelKeyForm";

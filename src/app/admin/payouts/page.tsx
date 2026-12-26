@@ -3,7 +3,7 @@ import { Card, PageHead } from "@/features/staff/kit";
 import { cad } from "@/features/orders/OrderSummary";
 import { paidAsk, stuck, type StuckPayout } from "@/features/staff/stuck-payout";
 import { needStaff, read, when } from "@/features/staff/need";
-import { Listed } from "@/features/staff/Listed";
+import { Listed } from "@almash/kit/list/listed";
 
 export const metadata = { title: "Payouts to banks" };
 interface Data {

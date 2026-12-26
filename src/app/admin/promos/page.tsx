@@ -1,7 +1,7 @@
 import { Act } from "@/features/staff/Act";
 import { Card, PageHead } from "@/features/staff/kit";
 import { needStaff, read } from "@/features/staff/need";
-import { Listed } from "@/features/staff/Listed";
+import { Listed } from "@almash/kit/list/listed";
 import { PROMO_PURPOSE, PROMO_STATE, promoDetail, type PromoRow } from "@/lib/promo";
 
 export const metadata = { title: "Promos" };

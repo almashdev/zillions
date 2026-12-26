@@ -1,9 +1,9 @@
 import type { Metadata } from "next";
 import Link from "next/link";
 import { notFound } from "next/navigation";
-import { QuoteAnswer } from "@/features/quotes/QuoteAnswer";
+import { AskAgain, QuoteAnswer } from "@/features/quotes/QuoteAnswer";
 import { cad } from "@/features/orders/OrderSummary";
-import { quoteByToken } from "@/server/quotes";
+import { quoteByToken, quoteClosed } from "@/server/quotes";
 import { siteData } from "@/server/settings";
 import { longDay } from "@/lib/clock";
 import { StorefrontLayout } from "@/features/layout/StorefrontLayout";
@@ -29,11 +29,7 @@ export default async function QuotePage({ params }: { params: Promise<{ token: s
   if (!q) notFound();
   const [{ tax }, tenant] = await Promise.all([siteData(), currentTenant()]);
   const origin = tenant?.origin ?? "";
-  const closed: Record<string, string> = {
-    expired: `This quote expired on ${day(q.expires_at)}. Prices may have changed since. Ask us for a new one and we will send it.`,
-    declined: "You declined this quote. If you change your mind, ask us for a new one.",
-    withdrawn: "We withdrew this quote. Ask us for a new one, or reply to our email."
-  };
+  const closed = quoteClosed(q, day);
   const lists = q.status === "sent" || q.status === "approved" ? await call<QuoteList[]>("size_lists_of_quote", token) : [];
   const eTransfer = checkoutProvider() === "off";
   return (
@@ -61,12 +57,16 @@ export default async function QuotePage({ params }: { params: Promise<{ token: s
       </dl>
       {q.note && <p className="font-body whitespace-pre-line break-words bg-brand-grey border-l-4 border-brand-red px-4 py-3 mb-6">{q.note}</p>}
       {q.status === "sent" && <details className="mb-8 font-body border border-brand-grey-dark px-4"><summary className="cursor-pointer py-3 font-semibold">Someone else approves this?</summary><div className="pb-4"><p className="text-sm mb-3">Send them this link. Whoever has it can read the quote, approve it and pay.</p><ShareLink url={`${origin}/q/${q.token}`} title={`Quote ${q.number} to approve`} label="Link to this quote" /></div></details>}
-      {q.status === "sent" && <QuoteAnswer eTransfer={eTransfer} token={q.token} name={q.customer_name} provinces={tax.filter((t) => t.ships).map((t) => ({ code: t.province, name: t.name }))} />}
-      {q.status === "approved" && q.order_paid && q.order_token && (
-        <p className="font-body" role="status">You approved and paid this quote. <Link href={`/order/${q.order_token}`} className="underline text-brand-red">Follow your order</Link>.</p>
+      {q.status === "sent" && <QuoteAnswer eTransfer={eTransfer} token={q.token} version={q.version} name={q.customer_name} provinces={tax.filter((t) => t.ships).map((t) => ({ code: t.province, name: t.name }))} />}
+      {!closed && q.status === "approved" && q.order_paid && q.order_token && (
+        <p className="font-body" role="status">You approved and paid this quote. <Link href={`/order/${q.order_token}`} className="underline text-brand-red">{q.order_due_cents ? `The price changed since. See your order and pay the ${cad(q.order_due_cents)} that is left` : "Follow your order"}</Link>.</p>
       )}
-      {q.status === "approved" && !q.order_paid && <QuoteAnswer eTransfer={eTransfer} token={q.token} name={q.customer_name} provinces={[]} payOnly />}
-      {closed[q.status] && <p className="font-body" role="status">{closed[q.status]} <Link href="/quote" className="underline text-brand-red">Ask for a quote</Link>.</p>}
+      {!closed && q.status === "approved" && !q.order_paid && <QuoteAnswer eTransfer={eTransfer} token={q.token} version={q.version} name={q.customer_name} provinces={[]} payOnly />}
+      {closed && <div className="flex flex-col gap-4">
+        <p className="font-body" role="status">{closed}</p>
+        <AskAgain token={q.token} asked={q.asked_again} />
+        <p className="font-body text-sm">Something else in mind? <Link href="/quote" className="underline text-brand-red">Ask for a new quote</Link>.</p>
+      </div>}
     </div>
     </StorefrontLayout>
   );

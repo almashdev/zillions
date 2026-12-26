@@ -1,7 +1,7 @@
 import { Act } from "@/features/staff/Act";
 import { PageHead } from "@/features/staff/kit";
 import { needStaff, read, when } from "@/features/staff/need";
-import { Listed } from "@/features/staff/Listed";
+import { Listed } from "@almash/kit/list/listed";
 
 export const metadata = { title: "Terms updates" };
 interface Row { audience: string; version: number; summary: string; published_at: string; accepted: number }
