@@ -14,7 +14,7 @@ export default async function Documents({ searchParams }: { searchParams: Promis
   const rows = (await read<DocRow[]>(staff, "staff_read", "sign_docs", { q })) ?? [];
   return (
     <>
-      <PageHead title="Documents to sign" purpose="Send any PDF to be signed: a form, a letter, a contract with a company. An artwork proof is approved on its order, not here." />
+      <PageHead title="Documents to sign" purpose="Send any PDF to be signed. An artwork proof is approved on its order, not here." />
       <Card title="New document"><SignDocUpload words={SIGN_WORDS} /></Card>
       <form method="get" action="/staff/documents" className="mb-6 flex flex-wrap items-end gap-3">
         <label className="font-body text-sm grid gap-1">Search<input type="search" name="q" defaultValue={q} maxLength={60} placeholder="Title, number, name or email" className="h-11 px-3 border border-brand-grey-dark font-body text-sm bg-white" /></label>
