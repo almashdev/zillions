@@ -8,3 +8,4 @@ Change record: `docs/changes/2026-12-26-agents-always-answer.md`.
 - An agent never promises a bonus, a better price or money by a day, in any of these words.
 - A chat that ended leaves no To do behind. A visitor who left an address still gets an answer.
 - Every reply goes code, the website's AI, an agent, then a person. Someone who writes again after our answer is seen.
+- `docs/changes/0198-emails-answered.md`: an email to one of our desks becomes a lead and is answered like a form, and a new lead waits one minute, not ten (REQ-142).
