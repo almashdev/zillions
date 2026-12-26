@@ -10,9 +10,10 @@ on:
       looks: { description: 'light, dark and large (larger text), in this order; the first one gets every page', required: true, default: 'light,dark,large' }
       fold: { description: 'only the iPhone Duo: fold, open and turn it with duoctl (an outside tool); off shows it closed', required: false, default: false, type: boolean }
       intel: { description: 'only the iPhone, on an Intel Mac: for a day when GitHub has no free Apple silicon Macs', required: false, default: false, type: boolean }
+      only: { description: 'only the pages whose address fits this pattern, for example ^/(brands|staff/visitors)$; the web walks are left out', required: false, default: '' }
 permissions:
   contents: read
-concurrency: { group: 'apps-sim-${{ inputs.platform }}-${{ inputs.intel }}-${{ inputs.fold }}', cancel-in-progress: true }
+concurrency: { group: 'apps-sim-${{ inputs.platform }}-${{ inputs.intel }}-${{ inputs.fold }}-${{ inputs.only }}', cancel-in-progress: true }
 env:
   NEXT_TELEMETRY_DISABLED: '1'
   ZIL_TEST_SITE: http://localhost:4600
@@ -59,6 +60,7 @@ jobs:
 
   # the same pages at every size, in dark, with large text, folded, and every control pressed: side by side, the phones do not wait for them
   looks:
+    if: ${{ !inputs.only }}
     runs-on: ${{ vars.RUNNER || 'ubuntu-24.04' }}
     timeout-minutes: 150
     strategy: { fail-fast: false, matrix: { part: [light-visitor, light-people, dark, large, fold, taps-visitor, taps-people, taps-staff] } }
@@ -100,7 +102,7 @@ jobs:
           git clone -q https://github.com/skarol/duoctl.git "$RUNNER_TEMP/duoctl"
           git -C "$RUNNER_TEMP/duoctl" checkout -q c6ff3e961a9858fb061907448e702d7d1617dc4a
       - name: Walk every page
-        env: { LOOKS: '${{ inputs.looks }}', FOLD: '${{ inputs.fold }}' }
+        env: { LOOKS: '${{ inputs.looks }}', FOLD: '${{ inputs.fold }}', ONLY: '${{ inputs.only }}' }
         run: |
           nohup node scripts/preview/server.mjs --replay "$RUNNER_TEMP/walk/kept" > build/server.log 2>&1 &
           app=$(ls -d build/sim/Build/Products/Release-iphonesimulator/*.app | head -1)
@@ -162,7 +164,7 @@ jobs:
           timeout 600 adb wait-for-device shell 'while [ "$(getprop sys.boot_completed)" != 1 ]; do sleep 2; done' || { tail -40 /tmp/emulator.log; exit 1; }
           adb install -r android/app/build/outputs/apk/release/app-release.apk
       - name: Walk every page
-        env: { LOOKS: '${{ inputs.looks }}' }
+        env: { LOOKS: '${{ inputs.looks }}', ONLY: '${{ inputs.only }}' }
         run: |
           mkdir -p build; nohup node scripts/preview/server.mjs --replay "$RUNNER_TEMP/walk/kept" > build/server.log 2>&1 &
           sleep 2; bad=0
