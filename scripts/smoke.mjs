@@ -472,7 +472,9 @@ try {
     const say = (body, origin = BASE) => fetch(`${BASE}/api${link}`, { method: 'POST', headers: { 'content-type': 'application/json', origin, 'sec-fetch-site': origin === BASE ? 'same-origin' : 'cross-site' }, body: JSON.stringify(body) });
     check('documents: a signature from another website, or without a yes, is refused', (await say(answer, 'https://evil.example.test')).status === 403 && (await say({ ...answer, consent: false })).status >= 400 && state() === 'sent');
     const done = await say(answer); await tick('sign_copies');
-    const copy = await get(`${at}?what=signed`), codes = dbo(`select string_agg(template, ',' order by template) from app.notification_outbox where subject like 'Signed: DOC-%, ${title}'`);
+    // the site may be making the copy itself, just after its answer: the tick then finds nothing to take
+    let copy; for (let i = 0; i < 40; i++) { copy = await get(`${at}?what=signed`); if (copy.ok) break; await new Promise((r) => setTimeout(r, 250)); }
+    const codes = dbo(`select string_agg(template, ',' order by template) from app.notification_outbox where subject like 'Signed: DOC-%, ${title}'`);
     check('documents: signed, and the signed copy reaches both', done.status === 200 && state() === 'signed' && copy.headers.get('content-type') === 'application/pdf' && (await copy.arrayBuffer()).byteLength > 3000 && codes === 'document_signed,staff_document_signed', `${done.status} ${codes}`);
     for (const p of ['/staff/documents', `/staff/documents/${made.id}`]) { const r = await get(p); check(`${p.replace(made.id, ':id')} shows it`, r.status === 200 && (await r.text()).includes(title)); }
   }
