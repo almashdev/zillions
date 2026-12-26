@@ -118,6 +118,7 @@ Source: this repo's email catalogue plus the kit investor emails. Reference: the
 | `customer_rewards_birthday` | customer | transactional | Daily: a customer's birthday | yes |
 | `customer_rewards_expiring` | customer | transactional | Daily: a customer's points end in 30 days | yes |
 | `staff_ledger_statement` | staff | staff | Monthly (the day in Settings, ledger): last month's statement from the books, to each Finance person | yes |
+| `account_deleted` | account | transactional | Support removes an account its owner asked to delete | yes |
 | `account_alerts_stopped` | account | transactional | A person's last phone stopped taking alerts | yes |
 | `account_terms_updated` | account | transactional | An Admin publishes new terms for one kind of person | yes |
 | `notify_digest` | notify | transactional | Daily or weekly, for a person who chose a digest: the emails held since the last one | yes |

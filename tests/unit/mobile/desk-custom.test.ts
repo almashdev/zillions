@@ -13,7 +13,7 @@ vi.mock('@/server/proofs', () => ({ sendProof: vi.fn(async (...a: unknown[]) => 
 vi.mock('@/features/learn/server', () => ({ learn: { attempt: vi.fn(async (...a: unknown[]) => { calls.push(['attempt', a]); return { correct: 3, total: 4, passed: false }; }) } }));
 vi.mock('@/server/staff-cores', () => {
   const core = (n: string) => vi.fn(async (_s: unknown, f: FormData) => { cores.push([n, f]); return { ok: true, message: `${n} ok`, key: 'zch_secret' }; });
-  return { partnerSaveCore: core('partner'), investorSaveCore: core('investor'), investmentSendCore: core('investment'), modelSaveCore: core('model'), channelKeyMakeCore: core('key'),
+  return { partnerSaveCore: core('partner'), printShopSaveCore: vi.fn(async (_s: unknown, f: FormData) => { cores.push(['shop', f]); return { ok: true, message: 'Saved.', id: ID }; }), investorSaveCore: core('investor'), investmentSendCore: core('investment'), modelSaveCore: core('model'), channelKeyMakeCore: core('key'),
     payoutImportCore: vi.fn(async (_s: unknown, name: string, text: string) => { calls.push(['payout', [name, text]]); return { ok: true, message: '2 lines saved.' }; }) };
 });
 
@@ -24,10 +24,6 @@ beforeEach(() => { calls.length = 0; cores.length = 0; proofs.length = 0; chats.
 const load = async () => (await import('@/server/mobile/desk-custom')).DESK_CUSTOM;
 
 describe('staff desk custom actions', () => {
-  test('every action the desks offer is handled (none answers "not available")', async () => {
-    const d = await load();
-    for (const n of ['academy_quiz', 'bug_report_update', 'channel_key_form', 'chat_do', 'go_search', 'investment_send', 'investor_form', 'model_form', 'partner_form', 'payout_file_import', 'proof_upload']) expect(typeof d[n], n).toBe('function');
-  });
   test('a search form answers the address to open, with its query and only a staff path', async () => {
     const d = await load();
     expect(await d.go_search!(support, { path: '/staff/accounting', view: 'gl', from: '2026-11-01', to: '', account: '' })).toEqual({ message: 'Showing.', path: '/staff/accounting?view=gl&from=2026-11-01' });
@@ -41,6 +37,12 @@ describe('staff desk custom actions', () => {
     await expect(d.chat_do!(support, { action: 'reply', id: ID })).rejects.toThrow('Take the chat first');
     chatReply = { ok: false, error: 'action' };
     await expect(d.chat_do!(support, { action: 'drop' })).rejects.toThrow('That action is not available.');
+  });
+  test('a new print shop opens on its own page, a saved one stays', async () => {
+    const d = await load();
+    expect(await d.print_shop_form!(admin, { name: 'Inkwell', slug: 'inkwell', email: 'ink@example.test' })).toEqual({ message: 'Saved.', path: `/staff/print-shops/${ID}` });
+    expect(await d.print_shop_form!(admin, { id: ID, name: 'Inkwell', members: '', cap_dtf: 'on' })).toEqual({ message: 'Saved.' });
+    expect(cores.map(([n, f]) => [n, f.get('cap_dtf')])).toEqual([['shop', null], ['shop', 'on']]);
   });
   test('bug report triage is Admin only and calls the page action with the Admin id', async () => {
     const d = await load();

@@ -68,6 +68,8 @@ Signed in? Checkout opens with your name, email and phone, and the address of yo
 5. Did we change the quote? Your link stays the same and shows the new price.
 6. Not for you? Press **Decline this quote** and tell us what would have made it work.
 
+Rather ask first? Press **Chat** on any page of the website. In the app, open **Live chat** under More, or ask from the page of a product. Tap a card to see a product or to tell us what you like.
+
 > Tip: An Apple Hide My Email address may not get our messages. Use your real email address so your quote and proof reach you.
 
 ## Approve your proof {#proof}

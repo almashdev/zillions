@@ -6,7 +6,7 @@ import { Live } from "@/features/staff/Live";
 import { needStaff, read, when } from "@/features/staff/need";
 import { KIND, phoneWords } from "@/features/staff/leads";
 import { Listed } from "@almash/kit/list/listed";
-import { customerTotals, MAIL_BACK, type CustomerPage } from "@/features/customers/page-data";
+import { customerTotals, MAIL_BACK, REMOVAL, removalWords, type CustomerPage } from "@/features/customers/page-data";
 import { cad, STATUS_LABEL } from "@/features/orders/OrderSummary";
 import { CLAIM_KIND, CLAIM_STATUS } from "@/features/shop/claims";
 
@@ -20,7 +20,7 @@ export default async function StaffCustomer({ params }: { params: Promise<{ id: 
   const staff = await needStaff();
   const c = /^[0-9a-f-]{36}$/.test(id) ? await read<CustomerPage>(staff, "staff_read", "customer", { id }) : null;
   if (!c) notFound();
-  const t = customerTotals(c), mayQuote = ["admin", "sales", "support"].includes(staff.role);
+  const t = customerTotals(c), mayQuote = ["admin", "sales", "support"].includes(staff.role), mayRemove = ["admin", "support"].includes(staff.role);
   const list = (title: string, empty: string, rows: React.ReactNode[]) => <section className={box}><h2 className="text-xl mb-2">{title}</h2>{rows.length === 0 ? <p className="font-body text-sm">{empty}</p> : <Listed id={`customer-${title.toLowerCase()}`} order="newest"><ul className="font-body text-sm">{rows}</ul></Listed>}</section>;
   return (
     <>
@@ -29,6 +29,10 @@ export default async function StaffCustomer({ params }: { params: Promise<{ id: 
       <PageHead title={c.name ?? c.email} purpose={[c.email, phoneWords(c.phone), `customer since ${when(c.created_at)}`].filter(Boolean).join(", ")} />
       <p className="font-body mb-4" data-testid="customer-totals"><strong>{t.paidOrders}</strong> paid {t.paidOrders === 1 ? "order" : "orders"}, <strong>{cad(t.paidCents)}</strong> after refunds{t.openClaims > 0 ? <>, <strong className="text-brand-red">{t.openClaims} open {t.openClaims === 1 ? "problem" : "problems"}</strong></> : null}.</p>
       {c.mail_back && <p role="status" className="font-body bg-white border-l-4 border-brand-red p-4 mb-4">{MAIL_BACK}</p>}
+      {c.removal && <section className={`${box} mb-6 border-l-4 border-l-brand-red`} aria-labelledby="removal-h"><h2 id="removal-h" className="text-xl mb-2">{REMOVAL.title}</h2>
+        <p className="font-body text-sm mb-3">{removalWords(c.removal)}</p>
+        {c.removal.waits.length === 0 && mayRemove && <Act action="customer_remove" label="Remove the account" fields={{ id: c.id }} ask={REMOVAL.ask} />}
+        {!mayRemove && <p className="font-body text-sm">Support or an Admin removes it.</p>}</section>}
       {mayQuote && <p className="mb-6"><Link data-bm="sm" href={`/staff/quotes/new?customer=${c.id}`} className="inline-flex items-center h-11 px-4 bg-brand-red text-white font-subheading font-semibold uppercase tracking-widest text-xs">New quote</Link></p>}
       <div className="grid grid-cols-1 lg:grid-cols-3 gap-6 items-start">
         <div className="lg:col-span-2 flex flex-col gap-6 min-w-0">

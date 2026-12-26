@@ -108,6 +108,7 @@
   "customer_rewards_birthday": {"roles": ["customer"], "channels": ["email", "push", "inbox"], "surfaces": ["alert"], "opens": "/account/rewards"},
   "customer_rewards_expiring": {"roles": ["customer"], "channels": ["email", "push", "inbox"], "surfaces": ["alert"], "opens": "/account/rewards"},
   "staff_ledger_statement": {"roles": ["staff"], "channels": ["email"], "surfaces": [], "opens": null, "why": "a monthly file, read at the desk"},
+  "account_deleted": {"roles": ["customer"], "channels": ["email"], "surfaces": [], "opens": null, "why": "the account is gone"},
   "account_alerts_stopped": {"roles": ["customer"], "channels": ["email", "push", "inbox"], "surfaces": ["alert"], "opens": "/account/updates"},
   "account_terms_updated": {"roles": ["customer"], "channels": ["email", "push", "inbox"], "surfaces": ["alert"], "opens": "/account/orders"},
   "notify_digest": {"roles": ["customer"], "channels": ["email"], "surfaces": [], "opens": null, "why": "the emails a person chose to get together; each event had its own alert"},

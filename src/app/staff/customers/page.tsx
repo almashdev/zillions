@@ -3,19 +3,22 @@ import { phoneWords } from "@/features/staff/leads";
 import { ImportForm } from "@/features/customers/ImportForm";
 import { Badge, PageHead } from "@/features/staff/kit";
 import { needStaff, read, when } from "@/features/staff/need";
+import { SaidOnce } from "@almash/kit/ui/said";
 import { Listed } from "@almash/kit/list/listed";
+import { REMOVAL } from "@/features/customers/page-data";
 import { cad } from "@/features/orders/OrderSummary";
 
 export const metadata = { title: "Customers" };
 interface Row { id: string; email: string; name: string | null; phone: string | null; created_at: string; imported: boolean; notes: string | null; orders: number; paid_cents: number; last_order_at: string | null }
 
-export default async function StaffCustomers({ searchParams }: { searchParams: Promise<{ q?: string }> }) {
+export default async function StaffCustomers({ searchParams }: { searchParams: Promise<{ q?: string; removed?: string }> }) {
   const staff = await needStaff();
-  const q = ((await searchParams).q ?? "").slice(0, 100);
+  const sp = await searchParams, q = (sp.q ?? "").slice(0, 100);
   const r = (await read<{ total: number; rows: Row[] }>(staff, "staff_read", "customers", { q }))!;
   return (
     <>
       <PageHead title="Customers" purpose={`${r.total} in all, newest first.`} />
+      {sp.removed === "1" && <SaidOnce text={REMOVAL.done} params={["removed"]} className="font-body text-sm mb-3" />}
       <form action="/staff/customers" role="search" className="flex flex-wrap gap-2 mb-4">
         <label className="font-body text-sm w-full sm:w-auto">Search by name, email or phone<br /><input name="q" defaultValue={q} className="h-11 px-3 border border-brand-grey-dark font-body text-sm bg-white w-full sm:w-72" /></label>
         <button className="h-11 px-4 self-end border border-brand-black font-subheading font-semibold uppercase tracking-widest text-xs">Search</button>

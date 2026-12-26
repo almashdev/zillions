@@ -8,6 +8,8 @@ export const dynamic = 'force-dynamic';
 export async function POST(req: Request) {
   const b = await body(req, 20_000);
   if (!b) return json({ ok: false, error: 'bad_request' }, 400);
-  if (!(await allowed('chat', b.action === 'poll' || b.action === 'typing' ? 120 : 30, '1 minute'))) return tooMany();
+  // counted apart: reading every few seconds never uses up what a visitor may send
+  const reads = b.action === 'poll' || b.action === 'typing';
+  if (!(await allowed(reads ? 'chat-read' : 'chat', reads ? 120 : 30, '1 minute'))) return tooMany();
   return json(await visitorAction(visitorDeps, b));
 }

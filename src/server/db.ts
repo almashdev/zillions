@@ -51,6 +51,14 @@ export async function callNamed<T = unknown>(fn: AppFunction, args: Record<strin
   return (rows[0] as unknown as { r: T } | undefined)?.r as T;
 }
 
+/** The field a check of one column refused, in words: Postgres names such a check table_column_check. */
+function refusedField({ table, constraint }: { table?: string; constraint?: string }): string | null {
+  const column = table && constraint?.startsWith(`${table}_`) ? /^([a-z][a-z_]*?)_check\d*$/.exec(constraint.slice(table.length + 1))?.[1] : undefined;
+  if (!column) return null;
+  const words = column.replace(/_(cents|bps)$/, '').replace(/_pct$/, '_percent').replace(/(^|_)url$/, '$1link').replaceAll('_', ' ');
+  return words[0]!.toUpperCase() + words.slice(1);
+}
+
 /** The database's refusal as a plain sentence (the functions raise with wording meant for people). */
 export function dbMessage(e: unknown): string {
   const m = (e as { message?: string })?.message ?? '';
@@ -58,7 +66,7 @@ export function dbMessage(e: unknown): string {
   // raised by a function of ours (Postgres names the routine), whatever code it gave, or by one of the codes only ours use
   if (m && (['42501', '22023', 'P0001', 'P0002', '42883'].includes(code) || (e as { routine?: string })?.routine === 'exec_stmt_raise')) return m;
   if (code === '23505') return 'That already exists.';
-  if (code === '23514') return 'A value is not in the allowed form.';
+  if (code === '23514') return `${refusedField(e as { table?: string; constraint?: string }) ?? 'A value'} is not in the allowed form.`;
   if (code === '23503') return 'That refers to something that does not exist.';
   return 'Something went wrong. Try again.';
 }

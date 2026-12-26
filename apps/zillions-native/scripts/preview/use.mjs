@@ -45,12 +45,14 @@ else if (DUO) {
   for (const pose of ['close', 'open']) {
     execFileSync('python3', [DUO, '-d', ID, pose], { timeout: 120_000 }); await nap(5000);
     await show('visitor', /^\/contact$/); use('testTyping', `duo-${pose}-contact-form`, 'Message *');
+    await show('visitor', /^\/chat$/); use('testTyping', `duo-${pose}-chat`, 'Your message');
     await show('admin', /^\/staff\/leads\/./); use('testTyping', `duo-${pose}-staff-text`, 'Message (signed with your first name)');
   }
   process.exit(bad ? 1 : 0);
 } else {
   await show('visitor', /^\/product\//); use('testUpload', 'upload');
   await show('visitor', /^\/contact$/); use('testTyping', 'contact-form', 'Message *');
+  await show('visitor', /^\/chat$/); use('testTyping', 'chat', 'Your message');
   await show('admin', /^\/staff\/leads\/./); use('testTyping', 'staff-text', 'Message (signed with your first name)');
 }
 const got = await (await ask('/uploaded')).json();

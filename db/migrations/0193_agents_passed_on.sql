@@ -1,4 +1,4 @@
--- 0190 "We have passed your question on" leaves it to a person too, so that person gets a To do (REQ-050). The kit's sql/agents-always-answer.sql.tmpl.
+-- 0193 "We have passed your question on" leaves it to a person too, so that person gets a To do (REQ-050). The kit's sql/agents-always-answer.sql.tmpl.
 -- Test: 99_zzzzzzzzzzzz_agents_always.sql, at its end.
 create function pg_temp.patch_fn(p_sig regprocedure, p_old text, p_new text) returns void
 language plpgsql as $$
@@ -16,4 +16,4 @@ select pg_temp.patch_fn('app._agent_says_person(text)'::regprocedure, $o$\m(i|we
       or s ~ '\m(i|we)\M.{0,15}\m(pass|passed|passing) (on|along) (this|that|your)\M' or s ~ '\myour (\w+ )?(message|question|request|note|case|details)s? (has|have) been (passed|forwarded|handed|sent|flagged)\M'
       or s ~ '\m(i|we)\M.{0,15}\m(asked|asking|told|alerted|notified|messaged|checked with|checking with) (a|our|the|my) (team|staff|colleagues?|person|manager|owner|team member|(support|sales) team)\M(?! to (always|never|wear|lock|use|bring|leave))' or s ~ '\m(i|we)\M.{0,15}\mlet (our|the|my) (team|staff|colleagues?|person|manager|owner|team member|(support|sales) team) know\M'$n$);
 
-update app.schema_marker set version = 190, applied_at = now();
+update app.schema_marker set version = 193, applied_at = now();
