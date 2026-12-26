@@ -1,6 +1,7 @@
 // The email catalogue of Zillions. Each template is a pure function of its variables; the database queues a job with the
 // template code and variables (zil.email_jobs) and the minute tick renders it here in the Zillions theme.
 // Ported from the platform catalogue this business copies from (see docs/handoff/BUILD_PLAN.md, "Emails"), with the nouns of a merch shop.
+import { greetingWords, type GreetingRow } from '@almash/kit/greetings/model';
 import type { Block, EmailContent } from './theme.ts';
 
 type V = Record<string, unknown>;
@@ -185,6 +186,19 @@ export const TEMPLATES: Record<string, Template> = {
     build: (v, c) => ({ subject: 'Your Zillions discount code', preheader: `${s(v.prize)}. Valid until ${s(v.expires)}.`,
       blocks: [h('You won'), p(hi(v)), p(`Here is your code for ${s(v.prize)}.`), { kind: 'code', text: s(v.code) },
         p(`Enter it at checkout. It works once and is valid until ${s(v.expires)}.`), button('Start your order', `${c.origin}/catalog`)] })
+  },
+  // The one marketing email (0168): the day of a holiday. Its variables are a row of app.greeting_next (kit greetings).
+  holiday_greeting: {
+    trigger: 'The day of a holiday, from 10 in the morning, to customers who agreed to news and offers', category: 'marketing',
+    build: (v, c) => {
+      const r = v as unknown as GreetingRow, w = greetingWords(r);
+      return { subject: w.subject, preheader: w.code ? `${w.code.saves} your next order, until ${w.code.until}.` : w.message,
+        blocks: [h(r.greeting), p(w.hello), p(w.message),
+          ...(w.code ? [p(`A small gift for your next order: ${w.code.saves}. Enter this code at checkout until ${w.code.until}.`), { kind: 'code', text: w.code.code } as Block] : []),
+          ...(w.points ? [p(`We ${w.code ? 'also ' : ''}added ${w.points} to your Zillions Rewards.`)] : []),
+          ...(r.solemn ? [] : [button('Visit Zillions', c.origin)]),
+          ...(w.code ? [note('The code works on one paid order for each person. It does not add up with another discount, and it is not for bundles or quotes.')] : [])] };
+    }
   },
   customer_quote_ready: {
     trigger: 'Staff send a quote', category: 'transactional',

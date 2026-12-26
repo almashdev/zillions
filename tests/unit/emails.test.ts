@@ -26,7 +26,7 @@ describe("email catalogue", () => {
     expect(privateName(r.html + r.text + r.subject)).toBeNull();   // no owner name in any email (REQ-007)
     expect(r.html + r.text + r.subject).not.toMatch(/[\u2013\u2014]/);
     expect(r.html + r.text).not.toMatch(/undefined|null|\[object/);
-    expect(r.html).not.toMatch(/unsubscribe/i);          // transactional and staff mail carries no unsubscribe link
+    if (t.category === "marketing") expect(r.html).toContain("/unsubscribe?t=x"); else expect(r.html).not.toMatch(/unsubscribe/i);   // transactional and staff mail carries no unsubscribe link
     expect(r.text.length).toBeGreaterThan(40);
     expect(r.html + r.text).not.toMatch(/\b(vehicle|rental|renter|trip)s?\b/i);
   });
@@ -65,6 +65,12 @@ describe("email catalogue", () => {
   });
   test("a marketing layout carries the unsubscribe link", () => {
     expect(layout({ subject: "News from Zillions", preheader: "", blocks: [] }, sender, "https://zillions.example.test/unsubscribe?t=x").html).toContain("Unsubscribe from Zillions news");
+  });
+  test("a holiday greeting names a gift only when there is one, and none on a day of remembrance", () => {
+    const words = (o: Record<string, unknown>) => layout(TEMPLATES.holiday_greeting!.build({ ...sampleFor("holiday_greeting"), ...o }, { origin: sender.origin }), sender, "https://zillions.example.test/unsubscribe?t=x").text;
+    expect(words({})).toMatch(/5% off, up to \$50.*THANKSGIVINGGIFT27.*100 points/s);
+    expect(words({ offer: {}, points: 0 })).not.toMatch(/off|points|code/i);
+    expect(words({ solemn: true })).not.toMatch(/% off|points|GIFT|Visit/);
   });
   test("every template the database queues exists", () => {
     const sql = readdirSyncSql();
