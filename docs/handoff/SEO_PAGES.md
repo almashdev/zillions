@@ -13,14 +13,16 @@ Read first: `docs/handoff/SEO_STRATEGY.md` in the Almash repo (shared approach, 
 
 ## 0. What is built (counted Dec 25 2026)
 
-The rest of this file is the plan of November. This is what the site serves. Counts come from `addressable()`, `basePaths()` and `coreCount()` in `src/lib/seo`, and from the live sitemaps.
+The rest of this file is the plan of November. This is what the site serves. Counts come from `addressable()` in `src/lib/seo/localized.ts`.
 
 | | |
 |---|---|
-| Addresses the site can answer | 3,869,571,913 (the owner's cap is 5 billion) |
-| In the sitemaps | 692,298: 1,565 main pages, 636 place hubs, 690,060 pages of a base in a core place, 37 print shop pages |
-| Core places (indexed) | 636: Canada and its provinces, Ontario's municipalities, the United States, its states and largest cities |
-| Every other place | answers with `noindex, follow`, in no sitemap |
+| Pages, every one offered to search | about 778 million (the owner's cap is 5 billion) |
+| Made of | 11,494 base pages, alone and for the use cases that fit, alone and in 4,023 served places, and a hub for each place |
+| Print shop pages | 37, and 36 in each served place |
+| Not a page | other names of a method, places that are not served: they move for good to the page that says the same |
+
+The rule of the plan below that kept weak pages out of search is gone (owner, Dec 26: "offering every single page"). `docs/seo/places.md` says how it works.
 
 | Built family | Address | Base pages | Planned as |
 |---|---|---|---|
@@ -35,7 +37,7 @@ The rest of this file is the plan of November. This is what the site serves. Cou
 | Product in a place | `/custom/<product>/<place>` | on the main sitemap | ZI1 |
 | Cost of a quantity | `/cost/custom-<product>/<method>/<quantity>` | on the main sitemap | ZI6 |
 | Shipping to a place | `/shipping/<place>` | on the main sitemap | ZI6b |
-| For print shops | `/shops/...` | 145,836 addresses, 37 indexed | new (platform REQ-082) |
+| For print shops | `/shops/...` | 37, and 144,828 in the served places | new (platform REQ-082) |
 
 Not built: pages about another merch platform (`/alternatives/`), and ZI4 as its own family. Rush, no minimum and bulk are pages and lines of the pages above, because a page for each in every town would say the same thing.
 

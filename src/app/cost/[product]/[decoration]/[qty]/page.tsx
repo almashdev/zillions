@@ -11,7 +11,7 @@ import { VizBoard, VizFaq } from "@almash/kit/seo-viz";
 import { siteData } from "@/server/settings";
 import { dynamicMeta } from "@/lib/pages";
 import { METHOD_SLUG, SLUG_METHOD } from "@/lib/site-seo";
-import { ASSUMPTION, bandTable, costSlug, gate, METHOD_LABEL, METHOD_NOTES, money, priceAt, PRODUCT_TYPES, QTY_BANDS, shippingFacts, speedDays } from "@/lib/seo-pages";
+import { ASSUMPTION, bandTable, costSlug, METHOD_LABEL, METHOD_NOTES, money, priceAt, PRODUCT_TYPES, QTY_BANDS, shippingFacts, speedDays } from "@/lib/seo-pages";
 
 // ZI6 cost pages: /cost/custom-<product>/<decoration>/<qty>. The price is the same everywhere in Canada, so the page
 // takes no place. Generated on demand from one settings read; an unknown product, method or quantity answers 404.
@@ -54,9 +54,6 @@ export default async function CostPage({ params }: Props) {
     { question: `What does shipping cost on this order?`, answer: shipsFree ? `Nothing. Orders of ${money(ship.freeFrom)} or more ship free in Canada, and this order is ${money(x.total)}.` : `${money(ship.flat)} flat in Canada. Orders of ${money(ship.freeFrom)} or more ship free; this order is ${money(x.total)}.` },
     { question: `How much more is a rush order?`, answer: `This order at rush speed is ${money(rush.total)}, ${money(Math.round((rush.total - x.total) * 100) / 100)} more than standard, and arrives in ${speeds[2]!.days[0]} to ${speeds[2]!.days[1]} business days in place of ${speeds[1]!.days[0]} to ${speeds[1]!.days[1]}.` }
   ];
-  // page-specific facts on this page: unit, setup, total, all-in, garment, decoration, 7 bands, shipping, rush, 3 speeds
-  const indexable = gate({ facts: 6 + rows.length + 2 + speeds.length, hasPrice: x.total > 0 });
-  if (!indexable) notFound();
   return (
     <StorefrontLayout>
       <JsonLd path={path} trail={trail} nodes={[faqLd(faqs)]} />

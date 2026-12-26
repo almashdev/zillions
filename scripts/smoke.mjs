@@ -81,10 +81,16 @@ try {
   for (const p of ['/product/no-such-product-here', '/blog/no-such-post-here', '/catalog/no-such-category-here', '/notifications/' + 'b'.repeat(64)]) { const r = await get(p); check(`missing ${p} answers a real 404`, r.status === 404 && !/http-equiv="refresh"/.test(await r.text()), String(r.status)); }
   { const r = await fetch(`${BASE}/account/rewards`, { redirect: 'manual' }); check('a signed-out account page is a real 307 to sign-in', r.status === 307 && (r.headers.get('location') ?? '').includes('/account/login'), `${r.status} ${r.headers.get('location')}`); }
   check('an unknown cost page answers 404 (no soft 404)', (await get('/cost/custom-t-shirts/embroidery/13')).status === 404 && (await get('/cost/custom-polos/screen-printing/50')).status === 404);
-  const place = await get('/custom/hoodies/toronto'); const placeHtml = await place.text();
-  check('a place page below the quality gate is noindex with no canonical', place.status === 200 && /name="robots" content="noindex/.test(placeHtml) && !/rel="canonical"/.test(placeHtml));
-  const sitemap = await (await get('/sitemap.xml')).text();
-  check('the sitemap leaves gated place pages out and lists cost pages', !sitemap.includes('/custom/hoodies/toronto') && sitemap.includes('/cost/custom-hoodies/embroidery/100'));
+  // every page is offered to search (REQ-134): it says index, names itself and is in a sitemap file
+  const offered = async (p) => { const r = await get(p); const h = await r.text(); return r.status === 200 && !/name="robots" content="noindex/.test(h) && h.includes(`<link rel="canonical" href="${/<link rel="canonical" href="(https?:\/\/[^/"]+)/.exec(h)?.[1]}${p}"`); };
+  for (const p of ['/custom/hoodies/toronto', '/shipping/toronto', '/brands/gildan/hoodies/embroidery/for/team-uniforms/in/france', '/shops/dtf/payouts/in/toronto-on-ca']) check(`${p} is offered to search`, await offered(p));
+  const own = await (await get('/sitemaps/own.xml')).text(); const index = await (await get('/sitemap.xml')).text();
+  check('the first sitemap file lists the price, place and base pages', ['/custom/hoodies/toronto', '/cost/custom-hoodies/embroidery/100', '/brands/gildan/hoodies/embroidery'].every((p) => own.includes(`${p}</loc>`)));
+  check('the index names every kind of file', ['own', 'places-1', 'uses-1', 'near-1', 'uses-near-1'].every((n) => index.includes(`/sitemaps/${n}.xml</loc>`)));
+  for (const [from, to] of [['/decoration/silkscreen-printing', '/decoration/screen-printing'], ['/brands/gildan/hoodies/machine-embroidery/in/paris-75c-fr', '/brands/gildan/hoodies/embroidery/in/france'], ['/sitemap-places.xml', '/sitemap.xml']]) {
+    const r = await fetch(BASE + from, { redirect: 'manual' }); check(`${from} moves for good to ${to}`, r.status === 308 && new URL(r.headers.get('location') ?? '/', BASE).pathname === to, `${r.status} ${r.headers.get('location')}`); }
+  { const o = await new Promise((res) => { let out = ''; const c = spawn('node', ['node_modules/@almash/kit/bin/sitemap-check.mjs', BASE, '--per-kind=6']); for (const x of [c.stdout, c.stderr]) x.on('data', (d) => { out += d; }); c.on('close', (code) => res({ code, out })); });
+    check('random addresses of every kind of sitemap file answer, say index and name themselves', o.code === 0, o.out.slice(-2500)); }
   check('private pages answer noindex', /noindex/.test((await get('/checkout')).headers.get('x-robots-tag') ?? '') && /noindex/.test((await get('/account/login')).headers.get('x-robots-tag') ?? ''));
   check('a tenant header from the client is ignored', (await get('/', { headers: { 'x-tenant-id': 'evil', 'x-is-zillions': '0' } })).status === 200);
 
@@ -255,7 +261,7 @@ try {
   const ADMIN_DB = process.env.ZIL_PGURL ? `${process.env.ZIL_PGURL.replace(/\/[^/]*$/, '')}/${new URL(DB).pathname.slice(1)}` : null;
   const dbo = (q) => { const r = spawnSync('psql', ['-X', '-q', '-At', '-v', 'ON_ERROR_STOP=1', ADMIN_DB, '-c', q], { encoding: 'utf8' }); if (r.status !== 0) throw new Error(`sql: ${r.stderr.split('\n')[0]}`); return r.stdout.trim(); };
   const partners = await get('/print-shops'); const partnersHtml = await partners.text();
-  check('the partner print shops page is public with its questions as FAQ data', partners.status === 200 && /"@type":"FAQPage"/.test(partnersHtml) && (await (await fetch(`${BASE}/sitemap.xml`)).text()).includes('/print-shops'));
+  check('the partner print shops page is public with its questions as FAQ data', partners.status === 200 && /"@type":"FAQPage"/.test(partnersHtml) && (await (await fetch(`${BASE}/sitemaps/own.xml`)).text()).includes("/print-shops</loc>"));
   check('the print shop portal asks a signed-out visitor to sign in', [302, 303, 307].includes((await fetch(`${BASE}/shop`, { redirect: 'manual' })).status));
   check('an unknown purchase order link answers 404', (await fetch(`${BASE}/po/${'a'.repeat(48)}`)).status === 404);
   if (!ADMIN_DB) check('ZIL_PGURL is set for the R4 smoke (the seed runs as the database owner)', false);
@@ -455,7 +461,9 @@ try {
   check('a suspended staff member is refused on the next request', [302, 303, 307].includes((await get('/staff/orders')).status) && (await get('/api/live')).status === 401);
 
   // ---- SEO audit over the sitemap of the production build
-  const audit = await runAudit({ base: BASE, siteTypes: ['Organization', 'WebSite'], noindexPaths: ['/account/login', '/checkout', '/cart', '/staff/no-access'], extraPaths: ['/'],
+  // the audit reads whole files, so it gets the site's own pages and the places; the sitemap check above draws from every kind of file
+  const few = async (p) => { const r = await fetch(BASE + p, { redirect: 'manual', signal: AbortSignal.timeout(30_000) }); let n = 0; const body = await r.text(); return { status: r.status, headers: r.headers, body: p === '/sitemap.xml' ? body.replace(/<sitemap>[\s\S]*?<\/sitemap>\s*/g, (x) => (n++ < 2 ? x : '')) : body }; };
+  const audit = await runAudit({ base: BASE, fetcher: few, siteTypes: ['Organization', 'WebSite'], noindexPaths: ['/account/login', '/checkout', '/cart', '/staff/no-access'], extraPaths: ['/'],
     mustDisallow: ['/staff', '/admin', '/api/', '/internal', '/account', '/checkout'], rulesFor: (p) => (p === '/' ? {} : { requireTypes: ['BreadcrumbList'] }), limit: 400 });
   for (const p of audit.problems.slice(0, 25)) console.log(`     seo: ${p.where}  ${p.message}`);
   check(`SEO audit: ${audit.pages} pages, ${audit.sitemapUrls} sitemap URLs, ${audit.problems.length} problems`, audit.problems.length === 0);

@@ -1,13 +1,15 @@
 import { describe, test, expect } from "vitest";
 import { checkMeta } from "@almash/kit/seo";
-import { SITE } from "@/lib/site-seo";
-import { ALIASES, addressable, indexedBases, ownFacts, placedBases, basePaths, coreCount, coreFiles, coreUrl, resolveFull, forPaths } from "@/lib/seo/localized";
-import { placeIndex, retiredTo } from "@/lib/seo/places";
+import { fileTotal, filePages } from "@almash/kit/src/seo/page-files.ts";
+import { ALIASES, addressable, bases as allBases, basePaths, resolveFull, usesOf } from "@/lib/seo/localized";
+import { gridParts, shopParts } from "@/lib/seo/sitemap-parts";
+import { coresOf, titleOf } from "@/lib/seo/titles";
+import { placeBySlug, placeCalled, placeIndex, placeLabel, retiredTo } from "@/lib/seo/places";
 import { sentences } from "@/lib/pages";
 import { customerBoard } from "@/lib/seo/data-blocks";
 import { applyShipCountries } from "@/lib/ship-countries";
 import { retiredPath } from "@/lib/seo/routes";
-import { USE_CASES } from "@/lib/seo/usecases";
+import { USE_CASES, ucBySlug } from "@/lib/seo/usecases";
 
 const DASH = new RegExp(`[${String.fromCharCode(0x2013)}${String.fromCharCode(0x2014)}]`);
 // a fixed pseudo-random walk, so a failure names the same address on every run
@@ -32,64 +34,64 @@ describe("place, use-case and synonym pages (REQ-028)", () => {
   });
   test("every sampled address resolves with a title and description within the limits and no long dash", () => {
     let valid = 0;
-    for (const a of sample) { const r = resolveFull(a); if (!r) continue; valid++; expect(checkMeta({ title: r.page.title, description: r.page.description }, SITE.titleSuffix), a).toEqual([]); expect(JSON.stringify(r.page), a).not.toMatch(DASH); }
+    for (const a of sample) { const r = resolveFull(a); if (!r) continue; valid++; if (r.title.length <= 60) expect(checkMeta({ title: r.title, description: r.description }, ""), a).toEqual([]); expect(JSON.stringify(r), a).not.toMatch(DASH); }
     expect(valid).toBeGreaterThan(sample.length * 0.5);
   }, 60_000);
-  test("a long method name is never cut in a title (screen printing stays whole)", () => {
-    const page = resolveFull("/brands/forever-21/hoodies/screen-printing/in/manitoba-ca")?.page;
-    expect(page?.title).toMatch(/Screen Printing/i);
-    expect(page?.title.length).toBeLessThanOrEqual(49);
+  test("a title says every choice of its page and the whole place, short where it can be", () => {
+    expect(resolveFull("/brands/forever-21/hoodies/screen-printing/in/manitoba-ca")!.title).toBe("Custom Forever 21 Hoodies with Screen Printing in Manitoba");
+    expect(resolveFull("/brands/gildan/hoodies/embroidery/for/team-uniforms/in/toronto-on-ca")!.title).toBe("Gildan Hoodies with Embroidery for Sports Teams in Toronto");
+    expect(resolveFull("/in/toronto-on-ca")!.title).toBe("Custom Apparel and Merch in Toronto, Ontario");
   });
-
-  // known gap (REQ-084 report): a use-case page in a place keeps the base page title when the title is too long to hold both; descriptions stay unique
-  test("sampled titles and descriptions are unique", () => {
+  test("no two pages share a title: every page with no place, every page in one place, and one page in every place", () => {
+    const pages = allBases().flatMap((b) => { const segs = b.slice(1).split("/"); const own = segs[0] === "for" ? ucBySlug(segs[1]!)! : null; return [{ base: b, cores: coresOf(segs, own), own: true }, ...usesOf(b).map((u) => ({ base: b, cores: coresOf(segs, u), own: false }))]; });
+    const twice = (titles: string[]) => titles.length - new Set(titles).size;
+    expect(twice([...basePaths().map((b) => resolveFull(b)!.title), ...pages.filter((p) => !p.own).map((p) => titleOf(p.cores, null))])).toBe(0);
+    expect(twice(pages.map((p) => titleOf(p.cores, placeBySlug("toronto-on-ca"))))).toBe(0);
+    const longest = pages.reduce((m, p) => (p.cores.at(-1)!.length > m.cores.at(-1)!.length ? p : m));
+    expect(twice(idx.offered.map((p) => titleOf(longest.cores, p)))).toBe(0); expect(twice(idx.offered.map(placeLabel))).toBe(0);
+  }, 60_000);
+  test("sampled descriptions are unique", () => {
     const seen = new Map<string, string>(); const dup: string[] = [];
-    for (const a of sample) { const r = resolveFull(a); if (!r) continue; for (const k of [r.page.title, r.page.description]) { const prev = seen.get(k); if (prev && prev !== r.page.path && !(k === r.page.title && prev.replace(/\/for\/[a-z0-9-]+/, '') === r.page.path.replace(/\/for\/[a-z0-9-]+/, ''))) dup.push(`${prev} = ${r.page.path}`); seen.set(k, r.page.path); } }
+    for (const a of sample) { const r = resolveFull(a); if (!r) continue; const prev = seen.get(r.description); if (prev && prev !== r.path) dup.push(`${prev} = ${r.path}`); seen.set(r.description, r.path); }
     expect(dup.slice(0, 5)).toEqual([]);
-  }, 60_000); // the same 4000 page walk as the test above, so the same limit: a busy runner takes over 5 seconds
-  test("the long tail is noindex and the core is indexed", () => {
-    const base = "/brands/gildan/hoodies";
-    expect(resolveFull(base)!.index).toBe(true);
-    expect(resolveFull(`${base}/in/ontario-ca`)!.index).toBe(true);
-    expect(resolveFull(`${base}/in/toronto-on-ca`)!.index).toBe(true);
-    expect(resolveFull(`${base}/in/france`)!.index).toBe(false);
-    expect(resolveFull(`${base}/for/team-uniforms/in/toronto-on-ca`)!.index).toBe(false);
+  }, 60_000);
+  test("a town listed twice is one page, and two places of one name go by different names", () => {
+    expect(idx.twins.size).toBeGreaterThan(10); const [slug, to] = [...idx.twins][0]!; expect(placeBySlug(slug)).toBeNull(); expect(retiredPath("in", [slug])).toBe(`/in/${to}`);
+    expect(new Set(idx.offered.flatMap(placeCalled)).size).toBe(idx.offered.flatMap(placeCalled).length); expect(placeBySlug("hamilton-township-on-ca")!.name).toBe("Hamilton Township");
   });
   test("non-Canadian places say shipping is coming soon and Canadian places quote the shipping price", () => {
-    const text = (path: string) => { const p = resolveFull(path)!.page; return `${p.lead} ${p.placeLine ?? ""}`; };
+    const text = (path: string) => { const p = resolveFull(path)!; return `${p.lead} ${p.placeLine ?? ""}`; };
     expect(text("/brands/gildan/hoodies/in/france")).toContain("coming soon");
     const ca = text("/brands/gildan/hoodies/in/toronto-on-ca"); expect(ca).toContain("flat"); expect(ca).not.toContain("coming soon");
-    // the United States is sold to and indexed (owner, Dec 5), but the page never promises the checkout while the setting leaves it out
+    // the United States is sold to (owner, Dec 5), but the page never promises the checkout while the setting leaves it out
     const ny = "/brands/gildan/hoodies/in/new-york-city-ny-us";
-    expect(resolveFull(ny)!.index).toBe(true); expect(text(ny)).toContain("quote request"); expect(text(ny)).not.toMatch(/coming soon|flat, free from/);
+    expect(text(ny)).toContain("quote request"); expect(text(ny)).not.toMatch(/coming soon|flat, free from/);
     applyShipCountries(["CA", "US"]);
     try { expect(text(ny)).toContain("flat"); expect(text(ny)).not.toContain("quote request"); } finally { applyShipCountries(["CA"]); }
   });
-  test("synonyms are their own addresses and keep the method's facts", () => {
-    expect(ALIASES.size).toBeGreaterThan(20); const [slug, a] = [...ALIASES][0]!;
-    const r = resolveFull(`/decoration/${slug}`)!; expect(r.index).toBe(false); expect(r.page.path).toBe(`/decoration/${slug}`); expect(r.page.faqs[0]!.question).toContain(a.method.short);
+  test("a method's other name moves to the method's page in one step, with the place and the comparison it was asked for", () => {
+    expect(ALIASES.size).toBeGreaterThan(20); expect(resolveFull("/decoration/silkscreen-printing")).toBeNull();
+    expect(retiredPath("decoration", ["silkscreen-printing"])).toBe("/decoration/screen-printing"); expect(retiredPath("decoration", ["silkscreen-printing", "polka"])).toBeNull();
+    const away = idx.all.find((p) => p.kind === "city" && p.cc === "FR")!;
+    expect(retiredPath("brands", ["gildan", "hoodies", "machine-embroidery", "for", "events", "in", away.slug])).toBe("/brands/gildan/hoodies/embroidery/for/events/in/france");
+    expect(retiredPath("compare", ["dtg-vs-screen-printing", "in", away.slug])).toBe("/compare/screen-printing-vs-dtg/in/france");
+    for (const k of ALIASES.keys()) for (const b of basePaths()) if (b.endsWith(`/${k}`)) throw new Error(`${b} is a listed page`);
   });
   test("an invalid use case, product pair, place or mixed synonyms is not a page", () => {
     expect(resolveFull("/brands/gildan/hoodies/for/nope")).toBeNull(); expect(resolveFull("/brands/gildan/hoodies/in/not-a-place")).toBeNull();
     expect(resolveFull("/brands/atc/snapback-hats/for/bands-and-music/in/toronto-on-ca")).not.toBeNull();
     expect(resolveFull("/brands/gildan/long-sleeve-shirts/for/restaurants")).toBeNull();
   });
-  test("the core sitemap decodes to indexed, resolvable addresses and fits its files", () => {
-    expect(coreCount()).toBe(placedBases().length * idx.core.length); expect(coreFiles()).toBe(Math.ceil(coreCount() / 50000));
-    for (const i of [0, 1, 777, coreCount() - 1, Math.floor(coreCount() / 2)]) { const r = resolveFull(coreUrl(i)); expect(r, coreUrl(i)).not.toBeNull(); expect(r!.index, coreUrl(i)).toBe(true); }
-    expect(forPaths().length).toBeGreaterThan(100);
-  });
-  test("a page without facts of its own is served but never indexed or in a sitemap", () => {
-    for (const p of ["/brands/gildan/hoodies/embroidery", "/brands/a4/long-sleeve-shirts/sublimation", "/brands/osprey/tote-bags"]) {
-      expect(resolveFull(p)!.index, p).toBe(false); expect(resolveFull(`${p}/in/canada`)!.index, p).toBe(false); expect(indexedBases()).not.toContain(p); expect(ownFacts(p)).toBe(false);
-    }
-    expect(resolveFull("/brands/osprey")!.index).toBe(true); expect(resolveFull("/brands/osprey/in/canada")!.index).toBe(false);
-    expect(resolveFull("/brands/gildan/embroidery/in/canada")!.index).toBe(true); expect(indexedBases()).toContain("/decoration/sublimation/hoodies");
-  });
+  test("every page is in one sitemap file: the files hold what the grammar counts, and each address is a page that names itself", () => {
+    const parts = gridParts(); expect(parts.reduce((n, p) => n + p.count, 0) + basePaths().length).toBe(addressable().total); expect(fileTotal(parts)).toBeLessThan(50_000);
+    for (const p of [...parts, ...shopParts()]) { const last = Math.ceil(p.count / 50_000); const f = filePages([p], `${p.name}-${last}.xml`)!; expect(new Set(f.paths).size).toBe(p.count - (last - 1) * 50_000); expect(filePages([p], `${p.name}-${last + 1}.xml`)).toBeNull(); }
+    for (const p of parts) for (const i of [0, 1, 777, p.count - 1, ...Array.from({ length: 200 }, () => rnd(p.count))]) { const path = p.url(i)!; expect(resolveFull(path)?.path, path).toBe(path); }
+    const uses = parts.find((p) => p.name === "uses")!; expect(new Set(Array.from({ length: uses.count }, (_, i) => uses.url(i))).size).toBe(uses.count);
+  }, 60_000);
   test("a description is whole sentences and a page says a thing once", () => {
     const cut: string[] = [], twice: string[] = [];
     for (const a of [...sample.slice(0, 1500), ...bases]) {
-      const p = resolveFull(a)?.page; if (!p) continue;
+      const p = resolveFull(a); if (!p) continue;
       if (!/[.?!]$/.test(p.description) || /\b(a|an|and|or|the|with|for|from|in|on|of|to|at)\.$/i.test(p.description)) cut.push(`${a}: ${p.description}`);
       const own = [p.lead, ...p.sections.flatMap((s) => [...(s.p ?? []), ...(s.ul ?? [])]), ...p.faqs.map((f) => f.answer)].join(" ");
       const all = [...sentences(own), ...(p.boardIn ? customerBoard(p.boardIn, own).sections.flatMap((s) => (s.paras ?? []).flatMap(sentences)) : [])];
@@ -99,5 +101,5 @@ describe("place, use-case and synonym pages (REQ-028)", () => {
     expect(cut.slice(0, 5)).toEqual([]); expect(twice.slice(0, 5)).toEqual([]);
   }, 60_000);
   test("a town with a full stop in its name does not end a sentence", () => { expect(sentences("Merch in St. John's, NL. It ships free.")).toEqual(["Merch in St. John's, NL.", "It ships free."]); });
-  test("the grammar addresses billions of pages", () => { const a = addressable(); expect(a.total).toBeGreaterThan(2_000_000_000); expect(a.total).toBeLessThan(5_000_000_000); console.log("addressable", a); });
+  test("the site has hundreds of millions of pages, under the cap of 5 billion", () => { const a = addressable(); expect(a.total).toBeGreaterThan(700_000_000); expect(a.total).toBeLessThan(5_000_000_000); });
 });

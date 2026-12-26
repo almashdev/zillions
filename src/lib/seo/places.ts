@@ -5,7 +5,10 @@ import { readFileSync } from "node:fs";
 import { join } from "node:path";
 import { gunzipSync } from "node:zlib";
 import { places as ontario } from "@almash/kit/places";
+import { municipality } from "@/lib/seo-pages";
 import { shipsToCountry } from "@/lib/ship-countries";
+import { onePerTown, placeNames } from "@almash/kit/src/seo/place-titles.ts";
+import type { WorldPlace } from "@almash/kit/world-places";
 
 export type PlaceKind = "country" | "region" | "city" | "neighbourhood";
 export interface Place {
@@ -24,6 +27,10 @@ const rows = (file: string) => readFileSync(join(dir(), file), "utf8").split("\n
 
 export interface PlaceIndex {
   all: Place[]; bySlug: Map<string, Place>; countries: Place[]; regions: Place[]; core: Place[]; served: Set<string>;
+  /** a town listed twice: the second entry and the one it moves to */
+  twins: Map<string, string>;
+  /** every served place, the strongest first: the core, then towns, then neighbourhoods by population, then the other countries */
+  offered: Place[]; called: Map<string, string[]>;
   nearby(p: Place, n?: number): Place[]; children(p: Place, n?: number): Place[];
   /** the nearest towns and neighbourhoods that have no page of their own: their names stay on the page (REQ-030, folded in) */
   around(p: Place, n?: number): Array<{ name: string; km: number }>;
@@ -51,7 +58,7 @@ export function placeIndex(): PlaceIndex {
   for (const [ri, name, lat, lng] of cityRows) { const r = regionRows[Number(ri)]!; if (r[0] === "CA" && r[1] === "ON") coords.set(norm(name!), [Number(lat), Number(lng)]); }
   for (const m of ontario.all()) {
     const c = coords.get(norm(m.name)); ontarioNames.set(norm(m.name), true);
-    add({ slug: `${m.slug}-on-ca`, name: m.name, kind: "city", cc: "CA", country: "Canada", regionCode: "ON", regionName: on.name, lat: c?.[0] ?? null, lng: c?.[1] ?? null, parent: on.slug });
+    add({ slug: `${m.slug}-on-ca`, name: municipality(m.slug, m.name), kind: "city", cc: "CA", country: "Canada", regionCode: "ON", regionName: on.name, lat: c?.[0] ?? null, lng: c?.[1] ?? null, parent: on.slug });
   }
   for (const [ri, name, lat, lng] of cityRows) {
     const r = regionRows[Number(ri)]!; const rp = regionPlace[Number(ri)]!;
@@ -69,8 +76,8 @@ export function placeIndex(): PlaceIndex {
   for (const p of all) if ((p.kind === "city" || p.kind === "neighbourhood") && p.lat !== null && p.lng !== null) { const k = cell(p.lat, p.lng); (grid.get(k) ?? grid.set(k, []).get(k)!).push(p); }
   const byParent = new Map<string, Place[]>(); for (const p of all) if (p.parent) (byParent.get(p.parent) ?? byParent.set(p.parent, []).get(p.parent)!).push(p);
   const idx: PlaceIndex = {
-    all, bySlug, countries, regions: regionPlace, served: new Set<string>(),
-    // the indexed core: Canada, its provinces and territories, Ontario's municipalities, the United States, its states and its largest cities, and Canadian neighbourhoods that have a 2021 census population
+    all, bySlug, countries, regions: regionPlace, served: new Set<string>(), twins: new Map(), offered: [], called: new Map(),
+    // the core: Canada, its provinces and territories, Ontario's municipalities, the United States, its states and its largest cities, and Canadian neighbourhoods that have a 2021 census population
     core: [bySlug.get("canada")!, bySlug.get("united-states")!, ...regionPlace.filter((r) => r.cc === "CA" || r.cc === "US"), ...all.filter((p) => p.kind === "city" && p.cc === "CA" && p.regionCode === "ON" && p.slug.endsWith("-on-ca") && ontario.bySlug(p.slug.slice(0, -6))), ...US_MAJOR.map((c) => { const [n, st] = c.split("|"); return all.find((p) => p.kind === "city" && p.cc === "US" && p.regionCode === st && p.name === n); }).filter((p): p is Place => !!p)],
     nearby(p, n = 8) {
       if (p.lat === null || p.lng === null) return [];
@@ -96,21 +103,35 @@ export function placeIndex(): PlaceIndex {
   for (const p of all) if (p.cc === "CA" && (p.kind === "city" || (p.kind === "neighbourhood" && p.pop != null))) idx.served.add(p.slug);
   // the States ship too: their most populated neighbourhoods fill the set up to 4,700 places
   for (const p of all.filter((q) => q.cc === "US" && q.kind === "neighbourhood" && q.pop != null).sort((a, b) => (b.pop ?? 0) - (a.pop ?? 0) || a.id - b.id)) { if (idx.served.size >= 4700) break; idx.served.add(p.slug); }
+  // REQ-134: every served place is offered to search, so a town listed twice is one page and each place has a name of its own
+  const known = (p: Place): WorldPlace => ({ slug: p.slug, name: p.name, country: p.cc, admin1: p.regionCode, feature: p.kind, lat: p.lat, lng: p.lng, population: p.pop ?? null } as WorldPlace);
+  const served = all.filter((p) => idx.served.has(p.slug)); const { places: once, twins } = onePerTown(served.map(known));
+  for (const slug of twins.keys()) idx.served.delete(slug);
+  idx.core = idx.core.filter((p) => idx.served.has(p.slug)); idx.twins = twins; idx.called = placeNames(once);
+  for (const p of served) { const names = idx.called.get(p.slug); if (p.cc === "US" && p.regionCode && names && names[0] === `${p.name}, ${p.regionName}`) names.splice(1, 0, `${p.name}, ${p.regionCode}`); }
+  // a neighbourhood whose name another place of the province has too goes by its town: "Fairfield, Victoria"
+  const sharing = new Map<string, Place[]>(); for (const p of served) if (idx.served.has(p.slug) && (p.kind === "city" || p.kind === "neighbourhood")) { const k = `${p.cc}:${p.regionCode}:${p.name}`; (sharing.get(k) ?? sharing.set(k, []).get(k)!).push(p); }
+  for (const same of sharing.values()) if (same.length > 1) for (const p of same) { const town = p.kind === "neighbourhood" && p.parent ? bySlug.get(p.parent) : undefined; if (town) idx.called.set(p.slug, [`${p.name}, ${town.name}`]); }
+  const inCore = new Set(idx.core); const rest = served.filter((p) => idx.served.has(p.slug) && !inCore.has(p)); const rank = { region: 0, city: 1, neighbourhood: 2, country: 3 };
+  idx.offered = [...idx.core, ...rest.sort((a, b) => rank[a.kind] - rank[b.kind] || (b.pop ?? 0) - (a.pop ?? 0) || a.id - b.id)];
   return (cache = idx);
 }
 export const placeBySlug = (s: string) => { const p = placeIndex().bySlug.get(s) ?? null; return p && placeIndex().served.has(p.slug) ? p : null; };
+/** What a title may call a served place, the fullest first; no two places share a name. */
+export const placeCalled = (p: Place): string[] => placeIndex().called.get(p.slug) ?? [p.name];
 /** The slug of the nearest served parent of a place that is no longer served, or null when the slug is unknown or still served. */
 export function retiredTo(slug: string): string | null {
   const idx = placeIndex(); let p = idx.bySlug.get(slug) ?? null; if (!p || idx.served.has(p.slug)) return null;
+  const twin = idx.twins.get(slug); if (twin) return twin;
   while (p && !idx.served.has(p.slug)) p = p.parent ? idx.bySlug.get(p.parent) ?? null : null;
   if (p) return p.slug;
   const o = idx.bySlug.get(slug)!; return idx.countries.find((c) => c.cc === o.cc)?.slug ?? null;
 }
-/** The label of a place in running text: "Toronto, Ontario", "Ontario, Canada", "Canada". */
-export const placeLabel = (p: Place) => (p.kind === "country" ? p.name : p.kind === "region" ? `${p.name}, ${p.country}` : `${p.name}, ${p.regionName || p.country}`);
-/** True when the checkout ships to the country of a place (the shipping setting). Every other place says so and is not indexed. */
+/** The label of a place in running text: "Toronto, Ontario", "Ontario, Canada", "Canada"; a name used twice in a province says its town. */
+export const placeLabel = (p: Place) => { const called = placeCalled(p); return called.length === 1 && p.kind === "neighbourhood" ? `${called[0]}, ${p.regionName || p.country}` : plainLabel(p); };
+const plainLabel = (p: Place) => (p.kind === "country" ? p.name : p.kind === "region" ? `${p.name}, ${p.country}` : `${p.name}, ${p.regionName || p.country}`);
 /** The checkout takes this address today (the shipping.countries setting). */
 export const shipsTo = (p: Place) => shipsToCountry(p.cc);
-/** The countries Zillions sells to (owner, Dec 5): their pages are indexed. Where the checkout does not take the address yet, the page says so and asks for a quote request. */
+/** The countries Zillions sells to (owner, Dec 5): a place elsewhere says that shipping is coming soon. Where the checkout does not take the address yet, the page says so and asks for a quote request. */
 export const SELLS_TO = new Set(["CA", "US"]);
 export const closedNote = (p: Place) => (SELLS_TO.has(p.cc) ? `Our online checkout takes Canadian addresses only today. For an order to ${p.name}, send a quote request and a person replies.` : `We do not ship to ${p.country} yet. Shipping there is coming soon.`);

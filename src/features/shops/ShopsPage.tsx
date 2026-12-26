@@ -7,11 +7,9 @@ import "@/features/seo/viz-theme.css";
 import { VizBoard } from "@almash/kit/seo-viz";
 import { JsonLd, Crumbs } from "@/features/seo/JsonLd";
 import { dynamicMeta } from "@/lib/pages";
-import { ANGLES, SHOP_METHODS, basePaths, indexable, parse, pathOf, shopPage } from "@/lib/seo/shops";
+import { ANGLES, SHOP_METHODS, parse, pathOf, shopPage } from "@/lib/seo/shops";
 import { methodBySlug } from "@/lib/seo/methods";
 import { placeBySlug, retiredTo } from "@/lib/seo/places";
-import { shopPlaces } from "@/server/shops";
-import { stays } from "@/server/earned";
 
 const ZILLIONS_LOGO = "/zillions-logo-white.webp";
 // REQ-082: the print shops' pages. Own shell: the brand mark and the legal pages, nothing that links or names the customer side.
@@ -19,12 +17,11 @@ function load(parts: string[]) {
   const a = parse(parts); if (!a) notFound();
   const place = a.place ? placeBySlug(a.place) : null; if (a.place && !place) { const to = retiredTo(a.place); if (to) permanentRedirect(pathOf({ ...a, place: to })); notFound(); }
   const page = shopPage(a, place); if (!page) notFound();
-  const hasLocal = !!place && shopPlaces().some((p) => p.slug === place.slug);
-  return { a, page, index: indexable(a, place, hasLocal) };
+  return page;
 }
 export const shopsMetadata = async (parts: string[]) => {
   if (!parse(parts)) return { title: "Page not found", robots: { index: false, follow: false } };
-  const { page, index } = load(parts); return dynamicMeta({ path: page.path, title: page.title, description: page.description, index: await stays(page.path, index) });
+  const page = load(parts); return dynamicMeta({ path: page.path, title: page.title, rawTitle: page.rawTitle, description: page.description });
 };
 function Shell({ children }: { children: React.ReactNode }) {
   return (
@@ -38,7 +35,7 @@ function Shell({ children }: { children: React.ReactNode }) {
 const chip = "inline-flex items-center px-4 min-h-11 border border-brand-grey-dark font-body text-sm hover:border-brand-red";
 
 export function ShopsPage({ parts }: { parts: string[] }) {
-  const { page: d } = load(parts);
+  const d = load(parts);
   const trail = d.trail.map(([n, p]) => (p ? ([n, p] as const) : ([n] as const)));
   return (
     <Shell>
@@ -68,5 +65,4 @@ export function ShopsHub() {
     </Shell>
   );
 }
-export const shopsHubMetadata = () => dynamicMeta({ path: "/shops", title: "Work for print shops: paid jobs and payouts", description: "Print shops get paid jobs, blanks delivered, proofs approved before printing and a payout for every shipped job. See how it works by method.", index: true });
-export { basePaths };
+export const shopsHubMetadata = () => dynamicMeta({ path: "/shops", title: "Work for print shops: paid jobs and payouts", description: "Print shops get paid jobs, blanks delivered, proofs approved before printing and a payout for every shipped job. See how it works by method." });
