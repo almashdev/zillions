@@ -1,6 +1,7 @@
 import 'server-only';
 import { browseWords, matching, type BrandChat, type ChatTool, type Faq } from '@almash/kit/chat';
 import { call } from '@/server/db';
+import { siteData } from '@/server/settings';
 import { faqItems } from '@/features/site/faq';
 import { PRODUCT_TYPES, METHOD_LABEL } from '@/lib/site-seo';
 import { fromPrice, money, priceAt, shippingFacts, speedDays } from '@/lib/seo-pages';
@@ -70,8 +71,10 @@ export const zillionsChat: BrandChat = {
   faqs: faqs(),
   // the products as cards, with the same "from" price their pages show (REQ-136)
   async items({ text, passed }) {
+    if (/\b(ship\w*|deliver\w*|rush|how fast|methods?|minimum|turnaround|artwork|sizes?)\b/i.test(text)) return null;   // the FAQ and the price tool answer these
     const words = browseWords(text)?.filter((w) => !['print', 'printing', 'printed', 'make', 'custom', 'customize', 'embroider', 'decorate', 'merch', 'logo'].includes(w));
     if (!words) return null;
+    await siteData();   // the prices an Admin set, as the product page reads them
     const cards = (words.length ? matching(PRODUCT_TYPES, words, (p) => `${p.plural} ${p.singular} ${p.slug} ${p.type.startsWith('hat') ? 'hats caps' : ''} ${p.type === 't-shirt' ? 'tshirts tees' : ''}`) : PRODUCT_TYPES)
       .map((p) => ({ id: p.slug, name: `Custom ${p.plural}`, meta: p.methods.map((m) => METHOD_LABEL[m]).join(', '), price: `From ${money(fromPrice(p, 50).perPiece)} a piece at 50`, href: `/custom/${p.slug}`, photo: `/garment/${p.type}.front.1f2937.svg` }));
     const left = cards.filter((c) => !passed.includes(c.id));
