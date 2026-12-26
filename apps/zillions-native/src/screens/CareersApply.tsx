@@ -1,5 +1,6 @@
 import { useState } from 'react';
 import { ScrollView, View } from 'react-native';
+import { fit } from '@almash/kit/select/match';
 import { countriesFor, EMPTY_FORM, formProblems } from '../careers';
 import { shop } from '../shop-session';
 import type { Role } from '../shop-api';
@@ -13,7 +14,7 @@ const VOICE = [{ id: 'name', label: 'Name', kind: 'text' }, { id: 'email', label
 // Almash hiring pipeline. What is missing is listed beside Send and nothing typed is lost on an error.
 export function CareersApply({ role, onBack }: { role: Role; onBack: () => void }) {
   const [f, setF] = useState(EMPTY_FORM);
-  const [pick, setPick] = useState(false);
+  const [pick, setPick] = useState(false); const [find, setFind] = useState('');
   const [sent, setSent] = useState(false);
   const [tried, setTried] = useState(false);
   const send = useSend();
@@ -37,7 +38,7 @@ export function CareersApply({ role, onBack }: { role: Role; onBack: () => void 
         <Field label="Email *" value={f.email} onChangeText={set('email')} keyboardType="email-address" autoCapitalize="none" autoComplete="email" textContentType="emailAddress" />
         {isAppleRelay(f.email) ? <Note kind="warn">{APPLE_RELAY_NOTE}</Note> : null}
         <Field label="Phone" value={f.phone} onChangeText={set('phone')} keyboardType="phone-pad" autoComplete="tel" textContentType="telephoneNumber" />
-        <Row title="Country *" detail={countries.find((c) => c.code === f.country)?.name ?? 'Choose where you live'} onPress={() => setPick(true)} />
+        <Row title="Country *" detail={countries.find((c) => c.code === f.country)?.name ?? 'Choose where you live'} onPress={() => { setFind(''); setPick(true); }} />
         <Field label="Experience *" value={f.experience} onChangeText={set('experience')} multiline numberOfLines={5} style={{ minHeight: 120, textAlignVertical: 'top' }} placeholder="Tell us about your experience in a few sentences." />
         <Field label="Anything else we should know" value={f.about} onChangeText={set('about')} multiline numberOfLines={4} style={{ minHeight: 96, textAlignVertical: 'top' }} />
         {tried && problems.length ? <Note kind="bad">{`Before you send:\n${problems.join('\n')}`}</Note> : null}
@@ -45,8 +46,9 @@ export function CareersApply({ role, onBack }: { role: Role; onBack: () => void 
         <Button kind="accent" title="Send application" busy={send.busy} onPress={submit} />
       </Card>
       <Sheet open={pick} onClose={() => setPick(false)} title="Where do you live?">
+        <Field label="Search" value={find} onChangeText={setFind} autoCorrect={false} returnKeyType="search" />
         <View style={{ maxHeight: 360 }}>
-          <ScrollView>{countries.map((c) => <Row key={c.code} title={c.name} trailing={c.code === f.country ? 'Chosen' : undefined} onPress={() => { set('country')(c.code); setPick(false); }} />)}</ScrollView>
+          <ScrollView>{fit(countries, find, (c) => c.name).map((c) => <Row key={c.code} title={c.name} trailing={c.code === f.country ? 'Chosen' : undefined} onPress={() => { set('country')(c.code); setPick(false); }} />)}</ScrollView>
         </View>
       </Sheet>
     </Screen>

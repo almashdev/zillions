@@ -1,6 +1,7 @@
 // Small pieces the portal screens share, built only from the kit's components (no new button, row or card style).
 import { useCallback, useEffect, useState, type ReactNode } from 'react';
 import { Image, Text, View } from 'react-native';
+import { fit } from '@almash/kit/select/match';
 import { PullActionsList } from '@almash/kit/native-app/PullActions';
 import type { Answer } from './api';
 import type { FileRef } from './portal-api';
@@ -72,14 +73,16 @@ export function Toggle({ label, value, onChange }: { label: string; value: boole
   );
 }
 
-/** One choice from a short list, in a bottom sheet. */
+/** One choice from a list, in a bottom sheet. More than five can be searched. */
 export function Pick({ label, value, options, onChange }: { label: string; value: string; options: Array<[string, string]>; onChange: (v: string) => void }) {
-  const [open, setOpen] = useState(false);
+  const [open, setOpen] = useState(false); const [q, setQ] = useState('');
+  const close = () => { setOpen(false); setQ(''); };
   return (
     <>
       <Row title={label} detail={options.find(([v]) => v === value)?.[1] ?? 'Choose'} trailing="Change" onPress={() => setOpen(true)} />
-      <Sheet open={open} onClose={() => setOpen(false)} title={label}>
-        {options.map(([v, t]) => <Row key={v} title={t} trailing={v === value ? 'Chosen' : undefined} onPress={() => { onChange(v); setOpen(false); }} />)}
+      <Sheet open={open} onClose={close} title={label}>
+        {options.length > 5 ? <Field label="Search" value={q} onChangeText={setQ} autoCorrect={false} returnKeyType="search" /> : null}
+        {fit(options, q, ([, t]) => t).map(([v, t]) => <Row key={v} title={t} trailing={v === value ? 'Chosen' : undefined} onPress={() => { onChange(v); close(); }} />)}
       </Sheet>
     </>
   );
