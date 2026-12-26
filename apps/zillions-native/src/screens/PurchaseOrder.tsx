@@ -4,7 +4,7 @@ import { Loaded, useSend } from '../shop-ui';
 import { Button, Card, Field, H1, Kicker, H2, P, Row, Screen, Said } from '../ui';
 
 function Step({ t, step, onDone }: { t: string; step: 'confirm' | 'shipped' | 'problem'; onDone: () => void }) {
-  const [f, setF] = useState<Record<string, string>>({}); const send = useSend();
+  const [f, setF] = useState<Record<string, string>>({}); const send = useSend(f);
   const set = (k: string) => (v: string) => setF((x) => ({ ...x, [k]: v }));
   const label = { confirm: 'Confirm the order', shipped: 'Save the tracking', problem: 'Report the problem' }[step];
   return (

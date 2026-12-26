@@ -2,13 +2,14 @@
 // What a picture of a page cannot prove, done on the iPhone Simulator the way a person does it (REQ-037): a photo from the library
 // goes up in the designer, words are typed in the lowest field of a form and of a staff page, and pages opened before open again
 // with no signal. The app and server.mjs are already there (apps-sim.yml).
-//   node scripts/preview/use.mjs --screens screens.json --out shots --ios <udid>
+//   node scripts/preview/use.mjs --screens screens.json --out shots --ios <udid> [--duo <path of duoctl>]
+// With --duo only the typing, on the iPhone Duo closed and then opened wide.
 import { execFileSync, spawnSync } from 'node:child_process';
 import { mkdirSync, readFileSync } from 'node:fs';
 import path from 'node:path';
 
 const arg = (k) => process.argv[process.argv.indexOf(`--${k}`) + 1];
-const ID = arg('ios'), OUT = path.resolve(arg('out'), 'use'), SERVER = 'http://localhost:4600', HERE = path.join(import.meta.dirname, 'use-check');
+const ID = arg('ios'), OUT = path.resolve(arg('out'), 'use'), DUO = process.argv.includes('--duo') && arg('duo'), SERVER = 'http://localhost:4600', HERE = path.join(import.meta.dirname, 'use-check');
 const screens = JSON.parse(readFileSync(arg('screens'), 'utf8'));
 const nap = (ms) => new Promise((r) => setTimeout(r, ms));
 const simctl = (...a) => execFileSync('xcrun', ['simctl', ...a], { encoding: 'utf8', timeout: 180_000 });
@@ -34,11 +35,18 @@ function use(test, name, field = '') {
 }
 
 simctl('launch', ID, 'ink.zillions.app'); await nap(8000);
-simctl('addmedia', ID, path.resolve(import.meta.dirname, '../../../zillions/assets/icon-only.png'));
+if (!DUO) simctl('addmedia', ID, path.resolve(import.meta.dirname, '../../../zillions/assets/icon-only.png'));
 execFileSync('xcodegen', ['-q'], { cwd: HERE });
 const built = xcode('build-for-testing', []);
 if (built.status !== 0) fail(`the use check did not build\n${said(built)}`);
-else {
+else if (DUO) {
+  for (const pose of ['close', 'open']) {
+    execFileSync('python3', [DUO, '-d', ID, pose], { timeout: 120_000 }); await nap(5000);
+    await show('visitor', /^\/contact$/); use('testTyping', `duo-${pose}-contact-form`, 'Message *');
+    await show('admin', /^\/staff\/leads\/./); use('testTyping', `duo-${pose}-staff-text`, 'Message (signed with your first name)');
+  }
+  process.exit(bad ? 1 : 0);
+} else {
   await show('visitor', /^\/product\//); use('testUpload', 'upload');
   await show('visitor', /^\/contact$/); use('testTyping', 'contact-form', 'Message *');
   await show('admin', /^\/staff\/leads\/./); use('testTyping', 'staff-text', 'Message (signed with your first name)');

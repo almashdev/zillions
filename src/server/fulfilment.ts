@@ -44,8 +44,8 @@ export interface ShopHome {
   payouts: Array<{ reference: string; amount_cents: number; status: string; eligible_at: string; sent_at: string | null }>;
 }
 
-/** The artwork of a job is the shop's only once the customer approved the proof: until then its files are taken out of the specs too. */
-const guarded = <T extends ShopJob>(j: T): T => { if (j.ready_to_print || !j.specs) return j; const specs = { ...j.specs }; delete specs.sides; return { ...j, specs }; };
+/** What a shop gets of a line's specs: no amount the customer paid, and the artwork only once the customer approved the proof. */
+export const guarded = <T extends ShopJob>(j: T): T => (j.specs ? { ...j, specs: Object.fromEntries(Object.entries(j.specs).filter(([k]) => !k.endsWith('_cents') && (j.ready_to_print || k !== 'sides'))) } : j);
 export async function shopHome(customerId: string): Promise<ShopHome | null> {
   const h = await call<ShopHome | null>('shop_home', customerId);
   return h && { ...h, jobs: h.jobs.map(guarded) };

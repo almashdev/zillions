@@ -2,6 +2,7 @@
 
 import { AppleRelayNote } from "@almash/kit/forms/relay-note"
 import { useKept } from "@almash/kit/forms/keep"
+import { useKnownContact, withKnown } from "@/features/forms/known";
 import { useState, useCallback, useEffect } from "react";
 import { useSearchParams } from "next/navigation";
 import { StorefrontLayout } from "@/features/layout/StorefrontLayout";
@@ -223,6 +224,7 @@ export default function QuotePage() {
   // the first item has a fixed id, so an untouched form is known to be untouched after a refresh
   const [items, setItems, forgetItems] = useKept<QuoteItem[]>("quote-items", [{ ...makeItem(), id: "first" }]);
   const [contact, setContact, forgetContact] = useKept("quote-contact", { name: "", email: "", phone: "", notes: "" });
+  useKnownContact((k) => setContact((c) => withKnown(c, k)));
   const [bundle, setBundle] = useState<string | null>(null);
 
   // Pre-fill from bundle param

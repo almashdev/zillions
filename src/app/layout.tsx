@@ -15,8 +15,10 @@ import "@almash/kit/motion/motion.css";
 import "@almash/kit/loader/loader.css";
 import "./globals.css";
 import "@almash/kit/ui/button-motion.css";
+import "@almash/kit/select/select.css";
 import "@almash/kit/ui/pill.css";
 import { ButtonMotion } from "@almash/kit/ui/button-motion";
+import { SelectSearch } from "@almash/kit/select";
 import { MotionRuntime } from "@almash/kit/motion";
 import { RouteProgress } from "@/features/loader/RouteProgress";
 import { StaleGuard } from "@almash/kit/client-error/StaleGuard";
@@ -78,7 +80,7 @@ export default async function RootLayout({ children }: { children: React.ReactNo
   const [tenant, data, h] = await Promise.all([currentTenant(), siteData().catch(() => null), headers()]);
   if (!tenant) {
     // a host that is not a storefront (the server only routes known hosts here, so this is a retired storefront)
-    return (<html lang="en-CA"><body><main style={{ padding: "4rem 1rem", textAlign: "center", fontFamily: "sans-serif" }}><h1>Storefront not found</h1><p>This address is not an active store.</p></main></body></html>);
+    return (<html lang="en-CA"><body><main style={{ padding: "4rem 1rem", textAlign: "center", fontFamily: "sans-serif" }}><h1>Storefront not found</h1><p>This address is not an active store.</p></main><SelectSearch /></body></html>);
   }
   const nonce = h.get("x-nonce") ?? undefined;
   const currency = data?.settings.currency;
@@ -103,7 +105,7 @@ export default async function RootLayout({ children }: { children: React.ReactNo
           <Lens />
         </TenantProvider>
         <MotionRuntime hooks={MOTION_HOOKS} />
-        <ButtonMotion />
+        <ButtonMotion /><SelectSearch />
         <EmailsAsWritten mark="/email_off" />
         {/* what a portal page sends after its loading picture comes after the body's end: it stays as written too */}
         <EmailsAsWritten mark="email_off" />

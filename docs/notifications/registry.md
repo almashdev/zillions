@@ -27,6 +27,7 @@ Source: this repo's email catalogue plus the kit investor emails. Reference: the
 | `customer_order_confirmed` | customer | transactional | An order is paid | yes |
 | `customer_order_in_production` | customer | transactional | Staff start production on an order | yes |
 | `customer_order_shipped` | customer | transactional | Staff mark an order shipped | yes |
+| `customer_chat_waiting` | customer | transactional | A live chat waited two hours for a person and the visitor left the page and an email (once per question, 8:00 to 21:00) | yes |
 | `customer_chat_reply` | customer | transactional | Staff answer a live chat after the visitor left the page and left an email (once per ten minutes) | yes |
 | `customer_message` | customer | transactional | The team writes to a customer about an order or a request | yes |
 | `customer_order_delivered` | customer | transactional | Staff mark an order delivered | yes |

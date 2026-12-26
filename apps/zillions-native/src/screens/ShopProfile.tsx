@@ -35,7 +35,7 @@ export function ShopProfile() {
     <Loaded ready={!!data} err={err} load={load}>
       <Pull onRefresh={load}>
         <H1>Profile and rates</H1>
-        <P quiet>Jobs are matched to you by method, area and room. Your rates are what Zillions pays you per piece; the blanks are supplied.</P>
+        <P quiet>Jobs match your method, area and room. Rates are what we pay you per piece.</P>
         {home?.shop.role !== 'owner' ? <P>Only the shop owner changes the profile. Ask them, or write to us.</P> : (
           <>
             <Card>

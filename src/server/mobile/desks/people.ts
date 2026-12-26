@@ -4,7 +4,7 @@ import { call } from '@/server/db';
 import type { StaffQuote } from '@/server/quotes';
 import { HEAT_WORD } from '@/features/staff/today';
 import { askedLine, askedRows, KIND, kindWords, LEAD_FILTERS, leadFilter, OUTCOMES, phoneWords, scriptsFor, unfinishedWords, type Lead, type Replies } from '@/features/staff/leads';
-import { customerTotals, type CustomerPage } from '@/features/customers/page-data';
+import { customerTotals, MAIL_BACK, type CustomerPage } from '@/features/customers/page-data';
 import { STATUS_LABEL } from '@/features/orders/OrderSummary';
 import { CLAIM_KIND, CLAIM_STATUS } from '@/features/shop/claims';
 import { replyActs } from './replies';
@@ -87,7 +87,7 @@ export const quotes: Builder = async ({ staff, path, query }) => {
   const r = (await read<{ rows: StaffQuote[] }>(staff, 'staff_read', 'quotes', { status }))!;
   const may = ['admin', 'sales', 'support'].includes(staff.role);
   return {
-    path, title: 'Quotes', purpose: 'Quotes, newest first. Open a lead and press Make a quote, or start one here for someone who has not asked through the site. A quote nobody answers expires and its lead comes back to the list.', live: ['quotes'], up: '/staff',
+    path, title: 'Quotes', purpose: 'Newest first. An unanswered quote expires and its lead comes back to the list.', live: ['quotes'], up: '/staff',
     chips: QUOTE_FILTERS.map((f) => ({ label: f || 'All', path: f ? `/staff/quotes?status=${f}` : '/staff/quotes', on: f === status })),
     blocks: [
       ...(may ? [{ t: 'links' as const, items: [{ label: 'New quote', path: '/staff/quotes/new' }] }] : []),
@@ -101,7 +101,7 @@ const lineCols: DField[] = [input('description', 'Item', { required: true, max: 
   input('quantity', 'Pieces', { kind: 'number', required: true }), input('unit', 'Price each ($), 2XL extra counted in', { kind: 'number', required: true }), input('setup', 'Setup fee ($)', { kind: 'number' })];
 const quoteInputs = (o: { lines?: string; discount?: string; valid_days: number; note?: string | null; speed?: string; tell?: boolean; who?: boolean; name?: string | null; email?: string; phone?: string | null }): DField[] => [
   ...(o.who ? [input('customer_name', 'Name', { required: true, max: 120, value: o.name ?? '' }), input('customer_email', 'Email', { kind: 'email', required: true, max: 200, value: o.email ?? '' }), input('customer_phone', 'Mobile', { max: 40, value: o.phone ?? '' })] : []),
-  { name: 'lines', label: 'Lines', kind: 'rows', required: true, cols: lineCols, value: o.lines ?? '[]' }, input('discount', 'Discount ($)', { kind: 'number', value: o.discount ?? '' }), input('valid_days', 'Open for (days)', { kind: 'number', value: String(o.valid_days) }),
+  { name: 'lines', label: 'Lines', kind: 'rows', required: true, cols: lineCols, value: o.lines ?? JSON.stringify([Object.fromEntries(lineCols.map((c) => [c.name, c.value ?? '']))]) }, input('discount', 'Discount ($)', { kind: 'number', value: o.discount ?? '' }), input('valid_days', 'Open for (days)', { kind: 'number', value: String(o.valid_days) }),
   { name: 'speed_tier', label: 'Production speed', kind: 'select', value: o.speed ?? 'standard', options: [{ value: 'economy', label: 'Economy' }, { value: 'standard', label: 'Standard' }, { value: 'rush', label: 'Rush' }] }, input('note', o.tell ? 'Note the customer reads, also in the email' : 'Note the customer reads', { kind: 'long', max: 2000, value: o.note ?? '' }),
   ...(o.tell ? [TELL] : [])];
 
@@ -109,7 +109,7 @@ export const quoteNew: Builder = async ({ staff, path, query }) => {
   const id = query.get('lead') ?? '';
   const days = Number((await setting<{ valid_days?: number }>('quote')).valid_days ?? 14);
   const cid = query.get('customer') ?? '', who = !id && /^[0-9a-f-]{36}$/.test(cid) ? await read<CustomerPage>(staff, 'staff_read', 'customer', { id: cid }) : null;
-  if (!id) return { path, title: 'New quote', kicker: 'For someone who has not asked through the site', purpose: 'Save a draft first. Nothing reaches the customer until you press Send. A lead is made for this person so the quote has a history.', up: '/staff/quotes',
+  if (!id) return { path, title: 'New quote', kicker: 'For someone who has not asked through the site', purpose: 'Save a draft first. The customer sees it only when you press Send.', up: '/staff/quotes',
     blocks: [{ t: 'form', act: act('quote_save', 'Save the draft', { inputs: quoteInputs({ valid_days: days, who: true, name: who?.name, email: who?.email, phone: who?.phone }), done: 'Saved.', go: true }) }] };
   const l = /^[0-9a-f-]{36}$/.test(id) ? await read<Lead>(staff, 'staff_read', 'lead', { id }) : null;
   if (!l) return null;
@@ -151,7 +151,7 @@ export const quote: Builder = async ({ staff, path, segs }) => {
 export const customers: Builder = async ({ staff, path, query }) => {
   const q = (query.get('q') ?? '').slice(0, 100);
   const r = (await read<{ total: number; rows: Array<{ id: string; email: string; name: string | null; phone: string | null; created_at: string; imported: boolean; notes: string | null; orders: number; paid_cents: number; last_order_at: string | null }> }>(staff, 'staff_read', 'customers', { q }))!;
-  return { path, title: 'Customers', purpose: `Everyone who ordered, signed in or was imported: ${r.total} in all, newest first.`, up: '/staff', blocks: [
+  return { path, title: 'Customers', purpose: `${r.total} in all, newest first.`, up: '/staff', blocks: [
     { t: 'search', label: 'Search by name, email or phone', path: '/staff/customers', param: 'q', value: q },
     { t: 'list', search: true, empty: q ? 'Nobody matches that search.' : 'No customers yet.', rows: r.rows.map((c) => row(c.id, c.name ?? c.email, {
       detail: join(c.email, phoneWords(c.phone), `${count(c.orders, 'order')}, ${cad(c.paid_cents)} paid`, c.last_order_at ? `last order ${when(c.last_order_at)}` : null, `since ${when(c.created_at)}`, c.notes), badge: c.imported ? { text: 'Imported', tone: 'accent' } : undefined, path: `/staff/customers/${c.id}` })) },
@@ -167,12 +167,15 @@ export const customer: Builder = async ({ staff, path, segs }) => {
   return { path, title: c.name ?? c.email, purpose: join(c.email, phoneWords(c.phone), `customer since ${when(c.created_at)}`), live: ['orders', 'leads', 'quotes', 'claims'], up: '/staff/customers', blocks: [
     text(`${t.paidOrders} paid ${t.paidOrders === 1 ? 'order' : 'orders'}, ${cad(t.paidCents)} after refunds.${t.openClaims ? ` ${t.openClaims} open ${t.openClaims === 1 ? 'problem' : 'problems'}.` : ''}`),
     ...(['admin', 'sales', 'support'].includes(staff.role) ? [{ t: 'links' as const, items: [{ label: 'New quote', path: `/staff/quotes/new?customer=${c.id}` }] }] : []),
+    ...(c.mail_back ? [{ t: 'text' as const, tone: 'bad' as const, text: MAIL_BACK }] : []),
     { t: 'list', title: 'Orders', empty: 'No order yet.', rows: c.orders.map((o) => row(o.id, o.number, { detail: join(o.items, when(o.created_at)), trailing: cad(o.total_cents), badge: { text: STATUS_LABEL[o.status] ?? o.status, tone: tone(o.status) }, path: `/staff/orders/${o.id}` })) },
     ...(c.claims.length ? [{ t: 'list' as const, title: 'Problems', empty: '', rows: c.claims.map((k) => row(k.id, k.number, { detail: CLAIM_KIND[k.kind] ?? k.kind, badge: { text: CLAIM_STATUS[k.status] ?? k.status, tone: tone(k.status === 'open' ? 'waiting' : k.status) }, path: `/staff/claims/${k.id}` })) }] : []),
     { t: 'list', title: 'Quotes', empty: 'No quote yet.', rows: c.quotes.map((q) => row(q.id, q.number, { detail: when(q.created_at), trailing: cad(q.total_cents), badge: { text: q.status, tone: tone(q.status) }, path: `/staff/quotes/${q.id}` })) },
     { t: 'list', title: 'Requests', empty: 'No request yet.', rows: c.leads.map((l) => row(l.id, KIND[l.kind] ?? l.kind, { detail: join(l.message, when(l.created_at)), badge: { text: l.status, tone: tone(l.status) }, path: `/staff/leads/${l.id}` })) },
     ...(c.reviews.length ? [{ t: 'kv' as const, rows: c.reviews.map((r): [string, string] => [`${r.rating} of 5`, r.comment ?? '']) }] : []),
-    { t: 'form', title: 'Notes (only staff see this)', act: act('customer_note', 'Save', { fields: { id: c.id }, done: 'Saved.', inputs: [input('notes', 'Notes', { kind: 'long', max: 2000, value: c.notes ?? '' })] }) }] };
+    { t: 'form', title: 'Notes (only staff see this)', act: act('customer_note', 'Save', { fields: { id: c.id }, done: 'Saved.', inputs: [input('notes', 'Notes', { kind: 'long', max: 2000, value: c.notes ?? '' }),
+      input('person_only', 'Who writes to them', { kind: 'select', value: String(c.person_only), options: [{ value: 'false', label: 'The team and automatic messages' }, { value: 'true', label: 'Only a person on the team' }] })] }) },
+    text('With only a person: no news, no reminders and no agent. What they must know about an order still goes.', true)] };
 };
 
 // ---- reviews (src/app/staff/reviews/page.tsx)
@@ -180,7 +183,7 @@ const REVIEW_FILTERS = ['', 'new', 'published', 'hidden'];
 export const reviews: Builder = async ({ staff, path, query }) => {
   const status = REVIEW_FILTERS.includes(query.get('status') ?? '') ? (query.get('status') ?? '') : '';
   const d = (await read<{ new: number; average: number | null; rows: Array<{ id: string; rating: number; comment: string | null; name: string; status: string; created_at: string; order_id: string; order_number: string }> }>(staff, 'staff_read', 'reviews', { status }))!;
-  return { path, title: 'Reviews', purpose: 'What customers said after delivery, newest first. Publish the good ones; low ratings also alert the team.', live: ['reviews'], up: '/staff',
+  return { path, title: 'Reviews', purpose: 'Newest first. Publish the good ones.', live: ['reviews'], up: '/staff',
     chips: REVIEW_FILTERS.map((f) => ({ label: f || 'all', path: f ? `/staff/reviews?status=${f}` : '/staff/reviews', on: f === status })),
     blocks: [
       { t: 'tiles', items: [{ k: 'Waiting for a decision', v: String(d.new), path: '/staff/reviews?status=new', warn: d.new > 0 }, { k: 'Average of published', v: d.average ? String(d.average) : 'None yet', path: '/staff/reviews?status=published' }] },
@@ -193,7 +196,7 @@ const DISPUTE: Record<string, string> = { needs_response: 'Answer needed', warni
 export const disputes: Builder = async ({ staff, path }) => {
   const v = await read<{ rows: Array<{ id: string; status: string; amount_cents: number; reason: string | null; evidence_due_at: string | null; updated_at: string; order_number: string | null; order_id: string | null }> }>(staff, 'staff_read', 'disputes');
   if (!v) return closed(path, 'Card disputes');
-  return { path, title: 'Card disputes', purpose: 'When a customer disputes a card payment, print the kit and send it to the card provider before the due date. Reminders come 7, 3 and 1 day before.', up: '/staff', blocks: [
+  return { path, title: 'Card disputes', purpose: 'Send the kit to the card provider before the answer is due.', up: '/staff', blocks: [
     { t: 'list', search: true, empty: 'No card dispute. Good news.', rows: v.rows.map((d) => row(d.id, d.order_number ?? 'Not matched to an order', { detail: join((d.reason ?? '').replace(/_/g, ' '), d.evidence_due_at ? `answer due ${when(d.evidence_due_at)}` : null), trailing: cad(d.amount_cents),
       badge: { text: DISPUTE[d.status] ?? words(d.status), tone: d.status.includes('needs_response') ? 'bad' : d.status === 'won' ? 'ok' : 'accent' }, path: d.order_id ? `/staff/orders/${d.order_id}` : undefined })) },
     { t: 'links', items: v.rows.map((d) => ({ label: `Dispute kit (PDF) ${d.order_number ?? ''}`.trim(), file: 'dispute_kit', query: { id: d.id } })) }] };
@@ -204,7 +207,7 @@ interface Agreement { version: number; contractor: boolean; body: string; signed
 export const agreement: Builder = async ({ staff, path }) => {
   const a = await call<Agreement>('staff_agreement_view', staff.id);
   const paras = a.body.split(/\n\n+/);
-  return { path, title: 'Staff agreement', purpose: 'Read it, type your full name and agree. The academy and your work chats open once it is signed.', up: '/staff', blocks: [
+  return { path, title: 'Staff agreement', purpose: 'Read it and sign with your full name. The academy and your work chats then open.', up: '/staff', blocks: [
     { t: 'card', title: paras[0] ?? 'Staff agreement', blocks: [...paras.slice(1).map((p) => text(p)), text(`Version ${a.version}${a.contractor ? ', contractor' : ''}.`, true)] },
     ...(a.signed_at ? [text(`Signed by ${a.signed_name} on ${whenEnd(a.signed_at)} A copy is in your email.`, false, 'ok' as const)] : [{ t: 'form' as const, act: act('staff_agreement_sign', 'I agree', { done: 'Signed. A copy is on its way to your email.', inputs: [input('name', `Your full name, as on your account (${a.name})`, { required: true }), { name: 'agree', label: 'I have read the agreement and I agree to it.', kind: 'check' as const, required: true }] }) }])] };
 };
@@ -212,7 +215,7 @@ export const agreement: Builder = async ({ staff, path }) => {
 interface WorkChats { signed: boolean; tag: string; groups: Array<{ key: string; name: string; link: string | null; joined_at: string | null; tagged_at: string | null }> }
 export const workChats: Builder = async ({ staff, path }) => {
   const v = await call<WorkChats>('staff_work_chats', staff.id);
-  return { path, title: 'Work chats', purpose: 'Join each group for your role, then set your member tag in it. Keep customer details out of the chats: they belong on the order.', up: '/staff', blocks: [
+  return { path, title: 'Work chats', purpose: 'Join each group, then set your member tag. Customer details stay on the order.', up: '/staff', blocks: [
     ...(!v.signed ? [{ t: 'links' as const, items: [{ label: 'Sign your staff agreement first. The group links show after it.', path: '/staff/agreement' }] }] : []),
     text(`Your member tag: ${v.tag}. In WhatsApp: open the group, tap its name, then your own name, and set the tag.`),
     ...(v.groups.length === 0 ? [text('No group is set up for your role yet. An Admin adds them in Settings, work chats.')] : v.groups.map((g): DBlock => ({ t: 'card', title: g.name, blocks: [
@@ -230,7 +233,7 @@ export const notifications: Builder = async ({ staff, path }) => {
     ...v.topics.filter((t) => !t.locked).flatMap((t) => t.channels.map((c): DField => ({ name: `t_${t.topic}_${c}`, label: `${t.label}: ${CH[c] ?? c}`, kind: 'check', value: String(!!t.on[c]), hint: t.hint }))),
     { name: 'cadence', label: 'How often', kind: 'select', value: v.profile.cadence, options: [{ value: 'instant', label: 'At once' }, { value: 'daily', label: 'Daily digest' }, { value: 'weekly', label: 'Weekly digest' }] },
     { name: 'quiet_on', label: 'Quiet hours', kind: 'check', value: String(v.profile.quiet_on) }, input('quiet_from', 'Quiet from (HH:MM)', { value: hhmm(v.profile.quiet_from) }), input('quiet_until', 'Quiet until (HH:MM)', { value: hhmm(v.profile.quiet_until) })];
-  return { path, title: 'Notifications', purpose: 'The emails sent to your own address. Alerts in the portal always come. Emails about your access, site health and money stay on.', up: '/staff', blocks: [
+  return { path, title: 'Notifications', purpose: 'The emails to your own address. Alerts in the portal always come.', up: '/staff', blocks: [
     { t: 'card', title: 'Your staff account', blocks: [
       ...(v.topics.some((t) => t.locked) ? [text(`Always on: ${v.topics.filter((t) => t.locked).map((t) => t.label).join(', ')}.`, true)] : []),
       { t: 'form', act: act('staff_notify_save', 'Save my choices', { inputs, done: 'Saved.' }) }] }] };

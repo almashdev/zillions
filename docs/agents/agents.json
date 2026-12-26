@@ -1,6 +1,6 @@
 {
   "business": "Zillions",
-  "banned": "\\m(our|the) (margin|markup|cost price|wholesale price)\\M|\\mpromo(tion)? ?codes?\\M|\\mguarantee[ds]?\\M|\\mI('m| am) (a )?(human|real person)\\M|\\mas an ai\\M|\\msanmar\\M",
+  "banned": "\\m(our|the) (margin|markup|cost price|wholesale price)\\M|\\mpromo(tion)? ?codes?\\M|\\mguarantee[ds]?\\M|\\mI('m| am) (a )?(human|real person)\\M|\\mas an ai\\M|\\msanmar\\M|\\mwaiv(e|ed|es|ing)( the| your| any| all)? (charge|payment|invoice|bill|balance|fee)s?\\M",
   "roles": [
     {"role": "admin", "label": "Admin", "preview_only": true, "tools": [
       {"tool": "site_health", "call": "admin_read", "name": "ops", "about": "What the server and the timed jobs report: open problems, backup, disk and jobs that failed.", "tag": "record"},
