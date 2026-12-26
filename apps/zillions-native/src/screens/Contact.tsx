@@ -23,6 +23,7 @@ export function Contact() {
       <Kicker>Get in Touch</Kicker>
       <H1>Contact Us</H1>
       <P quiet>Questions about an order, custom work, or anything else, send us a message and we'll follow up shortly.</P>
+      <Button title="Chat with us" onPress={() => go('/chat')} />
       {email ? <Button kind="quiet" title={email} onPress={() => go(`mailto:${email}`)} /> : null}
       {phone ? <Button kind="quiet" title={phone} onPress={() => go(`tel:${phone}`)} /> : null}
       <Card>

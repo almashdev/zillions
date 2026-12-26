@@ -27,6 +27,7 @@ export async function doorAction(_prev: ActionState, form: FormData): Promise<Ac
   let r: unknown;
   try { r = await door(staff, kind, name, fixed.p); if (name === "store_set") clearCache("tenant_map"); await afterStaffAction(name, fixed.p); }
   catch (e) { return { ok: false, message: dbMessage(e) }; }
+  if (name === "customer_remove") redirect("/staff/customers?removed=1");   // the page of that person is gone
   revalidatePath("/", "layout");   // the portals, and the public pages kept for five minutes
   return { ok: true, message: doneWords(r, String(form.get("_done") ?? "Saved.")) };
 }

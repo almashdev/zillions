@@ -31,6 +31,7 @@ export const COMMERCE_ROUTES: readonly MobileRoute[] = [
   { method: 'POST', path: '/shop/cart-link/decide', auth: 'public', perMinute: 6, what: 'Approve a shared cart, or ask for a change' },
   { method: 'GET', path: '/shop/quote-form', auth: 'public', perMinute: 30, what: 'Quote form lists and a bundle pre-fill: ?bundle=' },
   { method: 'POST', path: '/shop/estimate', auth: 'public', perMinute: 60, what: 'Price range of each quote item' },
+  { method: 'POST', path: '/shop/chat', auth: 'public', perMinute: 120, what: 'The live chat of a visitor: open, hello, poll, typing, taste, send, contact, person (the site\'s /api/chat)' },
   { method: 'GET', path: '/shop/contact', auth: 'public', perMinute: 30, what: 'The contact email and phone of the contact page' },
   { method: 'POST', path: '/shop/lead', auth: 'public', perMinute: 3, what: 'Contact message, quote request, print shop or partner application' },
   { method: 'POST', path: '/shop/typed', auth: 'public', perMinute: 10, what: 'A contact typed into a form that was not sent yet (op typed), or the form went through (op sent)' },

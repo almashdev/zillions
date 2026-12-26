@@ -2,6 +2,14 @@ import type { ReleaseNote } from '@almash/kit/whatsnew';
 
 // What staff see once after a release (newest by date). Add a note when a release changes what staff do; the release name is unique.
 export const STAFF_NOTES: ReleaseNote[] = [
+  { release: 'p2026-12-26-app-chat', date: '2026-12-26', summary: 'Customers chat with you from the phone app, and every To do can be finished by the person who gets it.',
+    items: [
+      'Sales and Support: chats from the phone app arrive in Live chat like the ones from the website, with the same cards.',
+      'Support: when a customer asks to delete their account, open the To do, read what has to end first, and press Remove the account.',
+      'Production: press Done on a rewards kit once it is in the mail.',
+      'Sales: Leads has two new filters, No owner and Follow up now. The numbers on Today open them.',
+      'Admins: you can add and change a print shop in the app, and payouts by e-Transfer now come to you.'
+    ] },
   { release: 'p2026-12-26-chat-cards', date: '2026-12-26', summary: 'The live chat shows products as cards, and you see what a visitor liked.',
     items: [
       'A visitor who asks what we have gets cards with View, Ask about this, I like it and Not for me.',

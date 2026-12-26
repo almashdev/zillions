@@ -1,4 +1,5 @@
 import 'server-only';
+import { visitorAction } from '@almash/kit/chat';
 import { CONSENT_TEXT } from '@almash/kit/esign';
 import { eTransferSteps, readDropInToken } from '@almash/kit/payments';
 import { call } from '../db';
@@ -21,7 +22,8 @@ import { askChanges, freshProofLink, proofForSign, signFacts, signProof } from '
 import { approveQuote, askQuoteAgain, quoteByToken, quoteClosed, readApprover } from '../quotes';
 import { acceptTerms, saveNotify } from '../r48-actions';
 import { reviewSubmit } from '../parity-actions';
-import { callerKey, sha256 } from '../session';
+import { allowed, callerKey, sha256 } from '../session';
+import { visitorDeps } from '../chat';
 import { currentTenant } from '../tenant';
 import { homeProducts, siteData } from '../settings';
 import { promoWords } from '@/lib/promo';
@@ -284,6 +286,12 @@ export const COMMERCE_HANDLERS: Record<string, Handler> = {
     }) });
   },
   'GET /shop/contact': async () => { const t = await currentTenant(); return ok({ email: t?.contact_email ?? null, phone: t?.contact_phone ?? null }); },
+  // the site's chat bubble, for the app's chat page: the same words, the same limits
+  'POST /shop/chat': async ({ req }) => {
+    const b = await readJson(req, 20_000);
+    if (b.action !== 'poll' && b.action !== 'typing' && !(await allowed('chat', 30, '1 minute'))) return fail('rate', 'Too many requests. Try again in a minute.', 429);
+    return ok(await visitorAction(visitorDeps, b));
+  },
   'POST /shop/lead': async ({ req }) => {
     const b = await readJson(req, 60_000);
     const kind = LEAD_KINDS.find((k) => k === b.kind) ?? 'contact';

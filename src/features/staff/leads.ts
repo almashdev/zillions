@@ -12,7 +12,7 @@ export const kindWords = (l: { kind: string; unfinished?: string | null }) => (l
 /** What staff read on such a lead. */
 export const unfinishedWords = (form: string, page?: string | null) => `They left their contact in the ${form}${page ? ` on ${page}` : ""} and did not send it. Reach out once: say who you are, ask if something was unclear, and offer to finish it with them.`;
 /** "To work" is every new or contacted lead, hottest first. The other lists are newest first. */
-export const LEAD_FILTERS: ReadonlyArray<readonly [status: string, label: string]> = [["open", "To work"], ["new", "New"], ["contacted", "Contacted"], ["won", "Won"], ["lost", "Lost"], ["all", "All"]];
+export const LEAD_FILTERS: ReadonlyArray<readonly [status: string, label: string]> = [["open", "To work"], ["unowned", "No owner"], ["due", "Follow up now"], ["new", "New"], ["contacted", "Contacted"], ["won", "Won"], ["lost", "Lost"], ["all", "All"]];
 export const leadFilter = (v: string | null | undefined) => (LEAD_FILTERS.some(([k]) => k === v) ? v! : "open");
 export const OUTCOMES = [["reached", "Spoke with them"], ["voicemail", "Left a voicemail"], ["no_answer", "No answer"], ["wrong_number", "Wrong number"]] as const;
 

@@ -61,7 +61,7 @@ for (const p of parity) {
 const deep = (p) => { const x = p.split('/').filter(Boolean); return `${x[0]}/${x.length}`; };
 const map = [...(await (await fetch(`${SITE}/sitemaps/own.xml`)).text()).matchAll(/<loc>[^<]*?:\/\/[^/<]+([^<]*)<\/loc>/g)].map((m) => m[1]).filter(Boolean);
 for (const k of new Set(map.map(deep))) if (!list.some((x) => deep(x.path) === k)) add('visitor', map.find((p) => deep(p) === k));
-add('visitor', '/account/login'); add('visitor', '/investor/sign-in'); add('visitor', '/staff'); add('visitor', '/no-such-page');
+add('visitor', '/chat'); add('visitor', '/account/login'); add('visitor', '/investor/sign-in'); add('visitor', '/staff'); add('visitor', '/no-such-page');
 add('visitor', `/order/${one("select token from zil.orders where status = 'new' limit 1")}`);
 // a customer and a print shop
 for (const p of parity) if (/^\/account\//.test(p) && !p.includes('[') && p !== '/account/login') add('customer', p);

@@ -742,6 +742,12 @@ export const TEMPLATES: Record<string, Template> = {
         button('Open Accounting', `${c.origin}/staff/accounting?view=pl&from=${s(v.from)}&to=${s(v.to)}`), note('Check the bank and card provider statements, then close the month on the Manual entries view. The CSV and PDF are on the same page for the accountant.')] })
   },
   // ---------------------------------------------------------------- release 48 port
+  account_deleted: {
+    trigger: 'Support removes an account its owner asked to delete (0191)', category: 'transactional',
+    build: (v, c) => ({ subject: 'Your Zillions account is removed', preheader: 'You asked us to delete it, and it is done.',
+      blocks: [h('Your account is removed'), p(hi(v)), p('You asked us to delete your Zillions account. It is done: your contact details, requests, chats and points are removed, and we send you no more news. Files that no paid order uses go too.'),
+        p('We keep the records of paid orders, as the law requires.'), p('You are welcome back at any time with the same email address.'), button('Visit Zillions', c.origin)] })
+  },
   account_alerts_stopped: {
     trigger: 'A person\'s last phone stopped taking alerts', category: 'transactional',
     build: (v, c) => ({ subject: 'Phone alerts from Zillions stopped', preheader: 'Open the app and turn alerts on again to keep getting them.',
