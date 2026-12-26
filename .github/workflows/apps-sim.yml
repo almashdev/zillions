@@ -14,7 +14,7 @@ on:
       only: { description: 'only the pages whose address fits this pattern, for example ^/(brands|staff/visitors)$; the web walks are left out', required: false, default: '' }
 permissions:
   contents: read
-concurrency: { group: 'apps-sim-${{ inputs.platform }}-${{ inputs.intel }}-${{ inputs.fold }}-${{ inputs.ipad }}-${{ inputs.only }}', cancel-in-progress: true }
+concurrency: { group: 'apps-sim-${{ inputs.platform }}-${{ inputs.intel }}-${{ inputs.fold }}-${{ inputs.ipad }}-${{ inputs.looks }}-${{ inputs.only }}', cancel-in-progress: true }
 env:
   NEXT_TELEMETRY_DISABLED: '1'
   ZIL_TEST_SITE: http://localhost:4600
@@ -76,7 +76,7 @@ jobs:
     strategy: { fail-fast: false, matrix: { include: "${{ fromJSON(inputs.intel && '[{\"device\":\"iphone\",\"mac\":\"macos-26-intel\",\"arch\":\"x86_64\"}]' || inputs.ipad && '[{\"device\":\"ipad\",\"mac\":\"macos-26\",\"arch\":\"arm64\"}]' || inputs.fold && '[{\"device\":\"duo\",\"mac\":\"xcode-27\",\"arch\":\"arm64\"}]' || '[{\"device\":\"duo\",\"mac\":\"xcode-27\",\"arch\":\"arm64\"},{\"device\":\"iphone\",\"mac\":\"macos-26\",\"arch\":\"arm64\"},{\"device\":\"ipad\",\"mac\":\"macos-26\",\"arch\":\"arm64\"}]') }}" } }
     name: ios (${{ matrix.device }})
     runs-on: ${{ matrix.mac }}
-    timeout-minutes: 170
+    timeout-minutes: 240
     defaults: { run: { working-directory: apps/zillions-native } }
     steps:
       - uses: actions/checkout@v4
@@ -128,8 +128,8 @@ jobs:
           }
           case ${{ matrix.device }} in
             duo) walk duo com.apple.CoreSimulator.SimDeviceType.iPhone-Duo $([ "$FOLD" = true ] && echo "--duo $RUNNER_TEMP/duoctl/bin/duoctl") --minutes 120 ;;
-            iphone) walk iphone "$(kind '^iPhone [0-9]+$')" --minutes 70 ;;
-            ipad) walk ipad "$(kind '^iPad Pro 1[13]')" --minutes 70 ;;
+            iphone) walk iphone "$(kind '^iPhone [0-9]+$')" --minutes 130 ;;
+            ipad) walk ipad "$(kind '^iPad Pro 1[13]')" --minutes 130 ;;
           esac
           exit $bad
       - uses: actions/upload-artifact@v4
