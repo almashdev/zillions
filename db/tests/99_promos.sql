@@ -102,8 +102,7 @@ begin
     (select string_agg(email, ',' order by email) from app.greeting_people() where email like '%greet%' or email like 'gwen%'), 'ann.greet@example.test,gwen@example.test');
 
   -- a whole greeting
-  perform test.eq('off as it ships', (select enabled from app.greeting_settings), false);
-  update app.greeting_settings set enabled = true where id;
+  perform test.eq('greetings are on (0176)', (select enabled from app.greeting_settings), true);
   perform app.text_stops_set('[]');   -- the hub sent the STOP list: greetings wait for it (0169)
   perform test.ok('it opens on the day', app.greeting_open(pg_temp.at('2031-10-13 10:30')) like 'thanksgiving: %');
   w := (select e from jsonb_array_elements(app.greeting_next(200, pg_temp.at('2031-10-13 10:31'))) e where e ->> 'email' = 'ann.greet@example.test');
