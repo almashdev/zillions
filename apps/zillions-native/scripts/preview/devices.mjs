@@ -14,10 +14,15 @@ const until = Date.now() + Number(arg('minutes', '40')) * 60_000;
 const nap = (ms) => new Promise((r) => setTimeout(r, ms));
 const run = (cmd, ...a) => execFileSync(cmd, a, { encoding: 'utf8', timeout: 120_000 });
 const simctl = (...a) => run('xcrun', 'simctl', ...a), adb = (...a) => run('adb', ...a);
-// just after a start or a fold the Duo can answer "no display is active" for some seconds: that answer alone is asked again
+// just after a start or a fold the Duo can answer "no display is active" for some seconds: that answer alone is asked again. A fold
+// that left the other screen dark is done once more from the other side.
 function duo(...a) {
   for (let i = 0; ; i++) {
-    try { return run('python3', DUO, '-d', IOS, ...a); } catch (e) { if (i === 5 || !`${e.stdout}${e.stderr}`.includes('no display is active')) throw e; }
+    try { return run('python3', DUO, '-d', IOS, ...a); } catch (e) {
+      const said = `${e.stdout}${e.stderr}`, dark = said.includes('did not become active');
+      if (i === 5 || !(dark || said.includes('no display is active'))) throw e;
+      if (dark) spawnSync('python3', [DUO, '-d', IOS, a[0] === 'close' ? 'open' : 'close'], { stdio: 'ignore', timeout: 120_000 });
+    }
     Atomics.wait(new Int32Array(new SharedArrayBuffer(4)), 0, 0, 5000);
   }
 }
@@ -74,7 +79,7 @@ async function walk(dir, list) {
   }
 }
 if (arg('window')) { const [size, dpi] = arg('window').split('@'); adb('shell', 'wm', 'size', size); adb('shell', 'wm', 'density', dpi); }
-const POSES = DUO ? { open: ['open'], closed: ['close'], turned: ['open', 'portrait'] } : { '': [] };
+const POSES = DUO ? { closed: ['close'], open: ['open'], turned: ['open', 'portrait'] } : { '': [] };
 const pose = (p) => { const [hinge, turn] = POSES[p]; if (hinge) { duo(hinge); if (hinge === 'open') duo('rotate', turn ?? 'landscape'); } };
 look(LOOKS[0]); start(); await nap(8000);
 const main = screens.filter((s) => s.path === '/' || /^\/(catalog|quote|checkout|cart|contact|product\/.*|account\/orders.*|shop\/jobs\/.*|investor|staff|staff\/orders.*|staff\/leads.*|admin\/settings)$/.test(s.path));
