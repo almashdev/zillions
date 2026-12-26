@@ -60,6 +60,15 @@ export function readCartLine(raw: unknown): CartLine {
   };
 }
 
+/** A cart that is looked at keeps its files. Ones that were let go, because nobody opened the cart for 60 days, are said here: an order without its design cannot be printed. */
+async function keepFiles(lines: CartLine[], nameOf: (l: CartLine) => string): Promise<void> {
+  const of = (l: CartLine) => [l.designKey, l.renderKey, ...l.sides.flatMap((s) => [...s.files, s.render])].filter((k): k is string => !!k);
+  const keys = [...new Set(lines.flatMap(of))];
+  const gone = keys.length ? await call<string[]>('files_in_cart', keys) : [];
+  const line = gone.length ? lines.find((l) => of(l).some((k) => gone.includes(k))) : undefined;
+  if (line) throw new CartProblem(`The design on ${nameOf(line)} was not opened for 60 days, so we no longer have its files. Remove it and add your design again.`);
+}
+
 /** offered: the sizes each line can be ordered in, for the cart page. hexes: the colour of each line's picture. */
 export interface PricedCart { items: Array<Record<string, unknown>>; subtotalCents: number; speedTier: SpeedTier; offered: string[][]; hexes: Array<string | null> }
 
@@ -73,6 +82,7 @@ export async function priceCart(rawItems: unknown, markupPct = 0): Promise<Price
     const r = await call<{ product: Product } | null>('product_get', id);
     if (r) products.set(id, r.product);
   }));
+  await keepFiles(lines, (l) => products.get(l.productId)?.name ?? 'an item');
   const variantOf = (l: CartLine) => { const v = products.get(l.productId)?.variants; return v?.find((x) => x.color === l.color) ?? v?.[0]; };
   const hexOf = (l: CartLine) => variantOf(l)?.color_hex ?? null;
   let subtotalCents = 0;
