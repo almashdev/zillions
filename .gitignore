@@ -57,3 +57,6 @@ apps/zillions-native/node_modules
 
 # the Live map's files, copied from the kit by npm run build
 /public/live-map/
+
+# the PDF reader, copied from pdfjs-dist before each build
+/public/vendor/pdfjs/

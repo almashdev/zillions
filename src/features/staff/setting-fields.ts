@@ -57,7 +57,7 @@ export function settingValue(group: string, base: unknown, typed: Record<string,
 export const SETTING_AREAS: ReadonlyArray<{ label: string; keys: string[] }> = [
   { label: 'Prices and money', keys: ['pricing', 'bundles', 'shipping', 'currency', 'invoice', 'refunds', 'quote', 'money', 'ledger', 'finance_model', 'fee_audit', 'investors'] },
   { label: 'Orders and print shops', keys: ['order', 'proof', 'fulfilment', 'qc', 'claims', 'data_checks', 'sanmar', 'statements', 'shop_referral', 'white_label'] },
-  { label: 'Customers and leads', keys: ['lead', 'game', 'rewards', 'referral', 'partners', 'notify', 'texts', 'email'] },
+  { label: 'Customers and leads', keys: ['lead', 'game', 'rewards', 'referral', 'partners', 'notify', 'texts', 'email', 'documents'] },
   { label: 'Site and search', keys: ['site', 'seo', 'social', 'careers', 'attest'] },
   { label: 'Staff and server', keys: ['staff_access', 'work_chats', 'ops'] }
 ];
