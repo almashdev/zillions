@@ -3,6 +3,7 @@ import Link from "next/link";
 import { Badge, PageHead, Tiles } from "@/features/staff/kit";
 import { Live } from "@/features/staff/Live";
 import { needStaff, read, when } from "@/features/staff/need";
+import { Listed } from "@/features/staff/Listed";
 import { JOB_ISSUE, JOB_STATUS } from "@/features/shop/labels";
 
 export const metadata = { title: "Fulfilment" };
@@ -19,7 +20,7 @@ export default async function Fulfilment({ searchParams }: { searchParams: Promi
   return (
     <>
       <Live topics={["fulfilment"]} />
-      <PageHead title="Fulfilment" purpose="Each paid order line goes to a print shop, with blanks bought from a provider and shipped to the shop. The shop ships straight to the customer.">
+      <PageHead title="Fulfilment" purpose="Each paid order line, at the print shop that makes it.">
         <Link href="/staff/print-shops" className="underline font-body text-sm">Print shops</Link>
         <Link href="/staff/blanks" className="underline font-body text-sm">Blanks providers</Link>
       </PageHead>
@@ -28,7 +29,7 @@ export default async function Fulfilment({ searchParams }: { searchParams: Promi
       <nav aria-label="Job filter" className="flex flex-wrap gap-2 my-4 font-subheading text-xs uppercase tracking-widest">
         {FILTERS.map(([k, t]) => <Link key={k} href={k ? `/staff/fulfilment?filter=${k}` : "/staff/fulfilment"} aria-current={k === filter ? "page" : undefined} className={`px-3 py-2 border ${k === filter ? "bg-brand-black text-white border-brand-black" : "bg-white border-brand-grey-dark hover:border-brand-red"}`}>{t}</Link>)}
       </nav>
-      <div role="region" aria-label="Jobs" tabIndex={0} className="overflow-x-auto bg-white border border-brand-grey-dark">
+      <Listed id="jobs" order="newest" filters={["Shop"]}><div role="region" aria-label="Jobs" tabIndex={0} className="overflow-x-auto bg-white border border-brand-grey-dark">
         <table className="w-full font-body text-sm" data-testid="jobs">
           <caption className="sr-only">Jobs, newest first</caption>
           <thead><tr className="text-left bg-brand-grey"><th scope="col" className="p-3">Job</th><th scope="col" className="p-3">Order</th><th scope="col" className="p-3">Item</th><th scope="col" className="p-3">Shop</th><th scope="col" className="p-3">Status</th><th scope="col" className="p-3">Ship by</th></tr></thead>
@@ -45,7 +46,7 @@ export default async function Fulfilment({ searchParams }: { searchParams: Promi
             ))}
           </tbody>
         </table>
-      </div>
+      </div></Listed>
     </>
   );
 }

@@ -2,6 +2,7 @@ import Link from "next/link";
 import { Act } from "@/features/staff/Act";
 import { Badge, PageHead } from "@/features/staff/kit";
 import { needStaff, read, when } from "@/features/staff/need";
+import { Listed } from "@/features/staff/Listed";
 import { cad } from "@/features/orders/OrderSummary";
 
 export const metadata = { title: "Evidence" };
@@ -17,9 +18,9 @@ export default async function Evidence() {
   if (!v) return <PageHead title="Evidence" purpose="This page is for Finance, Support and Admin." />;
   return (
     <>
-      <PageHead title="Evidence" purpose="A charge to a print shop is taken from its next payout only when a photo proves it. Ask for photos on the problem report, then press Check again." />
+      <PageHead title="Evidence" purpose="A shop is charged only when a photo proves it. Photo added? Press Check again." />
       {v.rows.length === 0 ? <p className="font-body">No charge to a print shop yet.</p> : (
-        <ul className="flex flex-col gap-3" data-testid="evidence">
+        <Listed id="evidence" filters={["Status", "Shop"]} by={v.rows.map((c) => ({ Shop: c.shop, Status: STATE[c.evidence_state]?.[1] ?? c.evidence_state, Added: when(c.created_at) }))}><ul className="flex flex-col gap-3" data-testid="evidence">
           {v.rows.map((c) => (
             <li key={c.id} className="bg-white border border-brand-grey-dark p-4 font-body min-w-0" data-state={c.evidence_state}>
               <p className="flex flex-wrap items-center gap-2 mb-1"><Badge s={STATE[c.evidence_state]?.[0] ?? "queued"}>{STATE[c.evidence_state]?.[1] ?? c.evidence_state}</Badge><strong>{cad(c.amount_cents)}</strong><span>{c.shop}</span><span className="text-brand-black/70">{when(c.created_at)}</span></p>
@@ -36,7 +37,7 @@ export default async function Evidence() {
               )}
             </li>
           ))}
-        </ul>
+        </ul></Listed>
       )}
     </>
   );

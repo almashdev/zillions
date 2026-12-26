@@ -29,7 +29,7 @@ export default async function Accounting({ searchParams }: { searchParams: Promi
   return (
     <>
       <Live topics={["money", "orders"]} />
-      <PageHead title="Accounting" purpose="Zillions keeps its own books. Every order payment, refund, print shop payout, purchase order, card fee, expense, referral reward and investor movement is posted as a balanced entry within minutes, once. Amounts are in CAD." />
+      <PageHead title="Accounting" purpose="Every money event is posted by itself, within minutes. Amounts are in CAD." />
       <nav aria-label="Accounting views" className="flex flex-wrap gap-3 font-body text-sm mb-4">
         {Object.entries(VIEWS).map(([k, label]) => <Link key={k} className={k === view ? "font-semibold underline" : "underline"} href={`/staff/accounting?${qs(k)}`} aria-current={k === view ? "page" : undefined}>{label}</Link>)}
         <Link className="underline" href="/staff/money">Money</Link>
@@ -60,7 +60,7 @@ export default async function Accounting({ searchParams }: { searchParams: Promi
         ))}
         {view === "journal" && <>
           <Card title="Write a manual entry">
-            <p className="font-body text-sm mb-3">For what Zillions does not post itself: a remittance to the CRA, a transfer between accounts, an opening balance, a bill paid outside the expenses. Debits must equal credits. Entries are never changed; reverse one instead.</p>
+            <p className="font-body text-sm mb-3">For what Zillions does not post itself, such as a CRA payment or an opening balance. Debits equal credits. To correct an entry, reverse it.</p>
             <Act action="ledger_entry" label="Post the entry" done="Posted.">
               <label className="font-body text-sm">Date<br /><input type="date" name="posted_on" className={input} /></label>
               <label className="font-body text-sm">What it is for<br /><input name="memo" required minLength={2} maxLength={300} className={input} /></label>

@@ -2,6 +2,7 @@ import Link from "next/link";
 import { Act } from "@/features/staff/Act";
 import { Badge, PageHead } from "@/features/staff/kit";
 import { needStaff, read } from "@/features/staff/need";
+import { Listed } from "@/features/staff/Listed";
 import { cad } from "@/features/orders/OrderSummary";
 import { planState, type PlanStore } from "@/features/shop/plan-words";
 import { call } from "@/server/db";
@@ -19,13 +20,13 @@ export default async function Stores() {
   const input = "h-11 px-3 border border-brand-grey-dark font-body text-sm bg-white w-24";
   return (
     <>
-      <PageHead title="Shop stores" purpose="Each print shop's own branded store. Orders there go to that shop; Zillions keeps the platform fee and the blanks cost." />
+      <PageHead title="Shop stores" purpose="Each print shop's own store. We keep the platform fee and the blanks cost." />
       <section aria-labelledby="pro-h" className="mb-6 bg-white border border-brand-grey-dark p-4 font-body text-sm" data-testid="pro-price">
         <h2 id="pro-h" className="font-display text-2xl tracking-widest mb-1">Pro plan</h2>
         <p className="mb-3">Pro opens a store on the shop&apos;s own web address, for {cad(price)} a month. A new price is for shops that choose Pro from then on: a plan that runs keeps its price.</p>
         {admin && <Act action="shop_plan_price" label="Save the price" tone="plain" done="Saved."><label className="flex items-center gap-2">Price a month, in dollars<input name="price" inputMode="decimal" required defaultValue={(price / 100).toFixed(2)} className={input} /></label></Act>}
       </section>
-      <div role="region" aria-label="Stores" tabIndex={0} className="overflow-x-auto bg-white border border-brand-grey-dark">
+      <Listed id="stores" order="newest"><div role="region" aria-label="Stores" tabIndex={0} className="overflow-x-auto bg-white border border-brand-grey-dark">
         <table className="w-full font-body text-sm" data-testid="stores">
           <caption className="sr-only">Stores, newest first</caption>
           <thead><tr className="text-left bg-brand-grey"><th scope="col" className="p-3">Store</th><th scope="col" className="p-3">Shop</th><th scope="col" className="p-3">Domain and plan</th><th scope="col" className="p-3 text-right">Sales</th><th scope="col" className="p-3">Fee and markup</th></tr></thead>
@@ -50,7 +51,7 @@ export default async function Stores() {
             ))}
           </tbody>
         </table>
-      </div>
+      </div></Listed>
     </>
   );
 }

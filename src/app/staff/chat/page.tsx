@@ -9,5 +9,5 @@ export const metadata = { title: "Live chat" };
 // Sales and Support. Staff take it, reply, hand it back, add a note only staff see, and close it.
 export default async function StaffChat() {
   await needStaff();
-  return (<><PageHead title="Live chat" purpose="Visitors chatting with the site. Chats that need a person come first. It refreshes by itself." /><ChatInbox /></>);
+  return (<><PageHead title="Live chat" purpose="Chats that need a person come first." /><ChatInbox /></>);
 }

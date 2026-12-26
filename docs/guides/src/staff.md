@@ -9,7 +9,7 @@ sort: 1
 > blurb: Sign in, read Today, know your menu.
 
 1. Open the Zillions staff portal. You are sent to the Almash hub to sign in with your two steps, then brought back.
-2. You land on **Today**. The boxes count what waits: leads with no owner, follow-ups due, chats, problems, proofs, late orders, refunds. Only boxes with work in them show, and a red edge means now.
+2. You land on **Today**. The boxes count what waits: leads with no owner, follow-ups due, chats, problems, proofs, late orders, unpaid orders, refunds. Only boxes with work in them show, and a red edge means now. Press one to open its list.
 3. **To do** is your own list. Open one to do it; most close by themselves when the work is done. **Tomorrow** hides one until 8 the next morning. **Also:** on a To do means that the same person has more than one thing waiting. Do them all in one contact, then press **Done**.
 4. The menu shows the pages your role uses most. Everything else is under **More** (on a phone: **Menu**), in groups.
 5. **Search** (or the / key) finds an order, a quote or a job by its number, a person by name, email or phone, and any page.
@@ -23,12 +23,32 @@ sort: 1
 | Finance | Invoices, Payouts, Money, Accounting, Disputes |
 | Admin | Everything, plus Settings |
 
+## Find, filter and sort a list {#lists}
+> blurb: The tools above each list, and the sort that stays yours.
+
+A list with 8 rows or more has tools above it.
+
+1. Type in **Find in this list** to keep only the rows with those words.
+2. Pick a value in a filter, such as **Owner: all**. The number beside each value says how many rows have it.
+3. Change the order with the last box: **Newest first**, **Oldest first** or **A to Z**. The site remembers it for you, on every device.
+4. Press **Show all** to clear the filters. They stay on this device until you do.
+5. A long list opens with 50 rows. Press the line at the foot of the list to see the rest.
+
+A tick box counts only while its row is on the screen: filter first, then tick.
+
+> Good to know: when the line above a list says that only the first rows are loaded, older ones exist. Use **Search** at the top of the page to find those.
+
 ## Orders {#orders}
 Who: every staff role reads orders. Production and Admin move them.
 
 ### See new orders
 
 Open **Orders**. The list is newest first and updates by itself: a paid order appears within two seconds. "All paid" hides checkouts that were started and never paid; choose **Waiting for payment** to see those.
+
+### See late and unpaid orders
+
+- **Late**: paid, not shipped yet, and the delivery date has passed. Sales, Support, Production and Admin have the number on **Today**.
+- **Unpaid**: money is owed on an order the customer agreed to: an e-Transfer we wait for, an approved quote, a part paid, or a price that went up. The amount owing is in red. Sales, Support, Finance and Admin have the number on **Today**.
 
 ### See orders by step
 

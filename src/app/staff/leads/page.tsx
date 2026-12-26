@@ -9,6 +9,7 @@ import "@almash/kit/lead-dashboard/lead-dashboard.css";
 import { BulkBar, Pick } from "@/features/staff/Bulk";
 import { kindWords, LEAD_FILTERS, leadFilter, type Lead } from "@/features/staff/leads";
 import { HEAT_WORD } from "@/features/staff/today";
+import { Listed } from "@/features/staff/Listed";
 
 export const metadata = { title: "Leads" };
 export default async function StaffLeads({ searchParams }: { searchParams: Promise<{ status?: string; view?: string; range?: string }> }) {
@@ -31,7 +32,7 @@ export default async function StaffLeads({ searchParams }: { searchParams: Promi
       <Live topics={["leads"]} />
       <PageHead title="Leads" purpose={status === "open" ? "Hottest first, with the reason. Start at the top." : "Newest first."} />
       {nav}
-      <div role="region" aria-label="Leads" tabIndex={0} className="overflow-x-auto bg-white border border-brand-grey-dark">
+      <Listed id="leads" order={status === "open" ? "usual" : "newest"} filters={["Kind", "Owner"]}><div role="region" aria-label="Leads" tabIndex={0} className="overflow-x-auto bg-white border border-brand-grey-dark">
         <table className="w-full font-body text-sm" data-testid="leads">
           <caption className="sr-only">{status === "open" ? "Open leads, hottest first" : "Leads, newest first"}</caption>
           <thead><tr className="text-left bg-brand-grey"><th scope="col" className="p-3">Lead</th><th scope="col" className="p-3">Kind</th><th scope="col" className="p-3">Status</th><th scope="col" className="p-3">Owner</th><th scope="col" className="p-3 text-right">Value</th><th scope="col" className="p-3">Received</th></tr></thead>
@@ -48,7 +49,7 @@ export default async function StaffLeads({ searchParams }: { searchParams: Promi
             ))}
           </tbody>
         </table>
-      </div>
+      </div></Listed>
       {mayBulk && r.rows.length > 0 && <BulkBar action="leads_bulk" noun={["lead", "leads"]} options={[{ label: "Take", fields: { do: "take" } }, { label: "Contacted", fields: { do: "contacted" } }, { label: "Lost", fields: { do: "lost" }, ask: "Mark {n} as lost?" }, { label: "Spam", fields: { do: "spam" }, ask: "Mark {n} as spam? They leave every list." }]} />}
     </>
   );

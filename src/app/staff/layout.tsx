@@ -15,12 +15,15 @@ import { firstStep } from "@/features/staff/first-step";
 import { StaffSearch } from "@/features/search/StaffSearch";
 import { staffMenu } from "@/features/staff/nav";
 import { StaffMenu } from "@/features/staff/StaffMenu";
+import { SortPrefs } from "@almash/kit/list/tools";
+import { sortsOf } from "@/server/list-sorts";
 import { StaffHelp } from "@/features/guide-me/StaffHelp";
 import { WhatsNew } from "@/features/whats-new/WhatsNew";
 import "@almash/kit/bug-report/bug-report.css";
 import { VoiceEnhancer } from "@almash/kit/dictation/enhancer";
 import "@almash/kit/ui/tokens.css";
 import "@almash/kit/ui/ui-kit.css";
+import "@almash/kit/list/list.css";
 import "@/features/staff/portal.css";
 
 export const metadata: Metadata = { title: { default: "Staff", template: "%s | Zillions staff" }, robots: { index: false, follow: false } };
@@ -37,9 +40,9 @@ export default async function StaffLayout({ children }: { children: React.ReactN
   if (!staff) redirect((await suspendedStaffId()) ? "/staff-restore" : `/sso/start?next=${encodeURIComponent(path)}`);
   const first = await firstStep(staff.id, path);
   if (first) redirect(first);
-  const terms = await call<TermsPending | null>("staff_terms", staff.id).catch(() => null);
+  const [terms, sorts] = await Promise.all([call<TermsPending | null>("staff_terms", staff.id).catch(() => null), sortsOf(staff.id)]);
   return (
-    <div className="min-h-screen bg-brand-grey">
+    <SortPrefs saved={sorts}><div className="min-h-screen bg-brand-grey">
       <header className="zil-head relative bg-brand-black text-white">
         <div className="max-w-7xl mx-auto px-4 py-2 flex flex-wrap items-center justify-between gap-x-6 gap-y-1">
           <Link href="/staff" className="font-display text-2xl tracking-widest inline-flex items-center min-h-11">Zillions staff</Link>
@@ -55,6 +58,6 @@ export default async function StaffLayout({ children }: { children: React.ReactN
       <TermsPopup terms={terms} />
       <StaffTray user={staff.id} />
       <VoiceEnhancer buttonClass="underline py-2" />
-    </div>
+    </div></SortPrefs>
   );
 }

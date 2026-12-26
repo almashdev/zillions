@@ -7,7 +7,8 @@ import { doorAction } from "@/server/staff-actions";
 export function Pick({ id, label }: { id: string; label: string }) {
   return <label className="zil-pick"><input type="checkbox" data-pick value={id} aria-label={`Choose ${label}`} /></label>;
 }
-const boxes = () => [...document.querySelectorAll<HTMLInputElement>("input[data-pick]")];
+// a row that a filter leaves out may stay on the page, hidden with its tick: it is not one of the chosen
+const boxes = () => [...document.querySelectorAll<HTMLInputElement>("input[data-pick]")].filter((b) => !b.closest("[hidden]"));
 
 /** One step for several rows (0094): shows once a row is ticked. The database checks each row on its own and says which were refused. */
 export function BulkBar({ action, noun, options }: { action: string; noun: [one: string, many: string]; options: Array<{ label: string; fields: Record<string, string>; ask?: string }> }) {
@@ -19,7 +20,10 @@ export function BulkBar({ action, noun, options }: { action: string; noun: [one:
     const count = () => setN(boxes().filter((b) => b.checked).length);
     const on = (e: Event) => { if ((e.target as HTMLElement).matches?.("input[data-pick]")) { setSaid(null); count(); } };
     document.addEventListener("change", on); count();
-    return () => document.removeEventListener("change", on);
+    // a filter, a search or Show more changes the rows: the number is of the rows on the screen
+    const seen = new MutationObserver(count);
+    document.querySelectorAll("[data-list]").forEach((l) => seen.observe(l, { childList: true, subtree: true, attributeFilter: ["hidden"] }));
+    return () => { document.removeEventListener("change", on); seen.disconnect(); };
   }, []);
   const clear = (v: boolean) => { boxes().forEach((b) => { b.checked = v; }); setN(v ? boxes().length : 0); };
   const run = (o: (typeof options)[number]) => {

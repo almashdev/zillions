@@ -9,6 +9,7 @@ import { JOB_STATUS, METHOD, PAYOUT_STATUS, REWARD_STATUS, SHOP_STATUS, type Ref
 import { ShopForm, type ShopFormValues } from "@/features/shop/ShopForm";
 import { printShopSave } from "@/server/fulfilment-actions";
 import { StaffDataChecks } from "@/features/staff/DataChecks";
+import { Listed } from "@/features/staff/Listed";
 import { longMonth } from "@/lib/clock";
 
 export const metadata = { title: "Print shop" };
@@ -54,7 +55,7 @@ export default async function PrintShop({ params }: { params: Promise<{ id: stri
               </Act></div>}</li>)}</ul>}
           </Card>}
           <Card title="Jobs">
-            {s.jobs.length === 0 ? <p className="font-body text-sm">No jobs yet.</p> : <ul className="font-body text-sm flex flex-col gap-1">{s.jobs.map((j) => <li key={j.id}><Link href={`/staff/fulfilment/${j.id}`} className="underline">{j.number}</Link> {JOB_STATUS[j.status] ?? j.status}, {j.quantity} pieces, {cad(j.payout_cents)} <span className="text-brand-black/70">{when(j.created_at)}</span></li>)}</ul>}
+            {s.jobs.length === 0 ? <p className="font-body text-sm">No jobs yet.</p> : <Listed id="shop-jobs" filters={["Status"]} by={s.jobs.map((j) => ({ Job: j.number, Status: JOB_STATUS[j.status] ?? j.status, Added: when(j.created_at) }))}><ul className="font-body text-sm flex flex-col gap-1">{s.jobs.map((j) => <li key={j.id}><Link href={`/staff/fulfilment/${j.id}`} className="underline">{j.number}</Link> {JOB_STATUS[j.status] ?? j.status}, {j.quantity} pieces, {cad(j.payout_cents)} <span className="text-brand-black/70">{when(j.created_at)}</span></li>)}</ul></Listed>}
           </Card>
         </div>
         <aside className="flex flex-col gap-6">
@@ -67,7 +68,7 @@ export default async function PrintShop({ params }: { params: Promise<{ id: stri
               </Act>}</div>}
           </Card>
           <Card title="Payouts">
-            {s.payouts.length === 0 ? <p className="font-body text-sm">None yet. A payout is scheduled when a job ships.</p> : <ul className="font-body text-sm flex flex-col gap-1">{s.payouts.map((p) => <li key={p.id}>{p.reference} {cad(p.amount_cents)} <Badge s={p.status}>{PAYOUT_STATUS[p.status] ?? p.status}</Badge></li>)}</ul>}
+            {s.payouts.length === 0 ? <p className="font-body text-sm">None yet. A payout is scheduled when a job ships.</p> : <Listed id="shop-payout-list" order="newest" by={s.payouts.map((p) => ({ Job: p.reference, Status: PAYOUT_STATUS[p.status] ?? p.status }))}><ul className="font-body text-sm flex flex-col gap-1">{s.payouts.map((p) => <li key={p.id}>{p.reference} {cad(p.amount_cents)} <Badge s={p.status}>{PAYOUT_STATUS[p.status] ?? p.status}</Badge></li>)}</ul></Listed>}
             {(staff.role === "finance" || admin) && <p className="font-body text-sm mt-3"><Link href="/staff/payouts" className="underline">Hold or release payouts</Link></p>}
           </Card>
           {s.notes && <Card title="From the application"><p className="font-body text-sm whitespace-pre-line">{s.notes}</p></Card>}

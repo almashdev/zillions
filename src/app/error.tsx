@@ -9,7 +9,7 @@ export default function PageError({ error, reset }: { error: Error & { digest?: 
   // a crash that is not a stale page is kept in site errors (0064), one To do per error; the path never has a query string
   useEffect(() => {
     if (reloading) return;
-    const body = JSON.stringify({ path: window.location.pathname, message: error.message, digest: error.digest });
+    const body = JSON.stringify({ path: window.location.pathname, message: error.message, stack: error.stack?.slice(0, 4000), digest: error.digest });
     try { navigator.sendBeacon("/api/client-error", new Blob([body], { type: "application/json" })); } catch { /* never in the visitor's way */ }
   }, [error, reloading]);
   return (

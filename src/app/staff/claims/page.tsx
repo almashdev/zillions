@@ -2,6 +2,7 @@ import Link from "next/link";
 import { Badge, PageHead, Tiles } from "@/features/staff/kit";
 import { Live } from "@/features/staff/Live";
 import { needStaff, read, when } from "@/features/staff/need";
+import { Listed } from "@/features/staff/Listed";
 import { CLAIM_KIND, CLAIM_STATUS } from "@/features/shop/claims";
 
 export const metadata = { title: "Problems" };
@@ -18,12 +19,12 @@ export default async function Claims({ searchParams }: { searchParams: Promise<{
   return (
     <>
       <Live topics={["claims"]} />
-      <PageHead title="Problems" purpose="Customers report a print problem, damage or missing pieces from their order page, with photos. Decide each one within a business day." />
+      <PageHead title="Problems" purpose="Decide each one within a business day." />
       <Tiles items={[{ k: "Waiting for a decision", v: r.counts.open, href: "/staff/claims?filter=open", warn: r.counts.open > 0 }, { k: "Being made right", v: r.counts.working, href: "/staff/claims" }]} />
       <nav aria-label="Problem filter" className="flex flex-wrap gap-2 my-4 font-subheading text-xs uppercase tracking-widest">
         {FILTERS.map(([k, t]) => <Link key={k} href={k ? `/staff/claims?filter=${k}` : "/staff/claims"} aria-current={k === filter ? "page" : undefined} className={`px-3 py-2 border ${k === filter ? "bg-brand-black text-white border-brand-black" : "bg-white border-brand-grey-dark hover:border-brand-red"}`}>{t}</Link>)}
       </nav>
-      <div role="region" aria-label="Problems" tabIndex={0} className="overflow-x-auto bg-white border border-brand-grey-dark">
+      <Listed id="problems" filters={["Kind", "Shop"]} by={r.rows.map((c) => ({ Report: c.number, Kind: CLAIM_KIND[c.kind] ?? c.kind, Shop: c.shop_name ?? "None", Sent: when(c.created_at) }))}><div role="region" aria-label="Problems" tabIndex={0} className="overflow-x-auto bg-white border border-brand-grey-dark">
         <table className="w-full font-body text-sm" data-testid="claims">
           <caption className="sr-only">Problems, newest first</caption>
           <thead><tr className="text-left bg-brand-grey"><th scope="col" className="p-3">Report</th><th scope="col" className="p-3">Order</th><th scope="col" className="p-3">What</th><th scope="col" className="p-3">Shop</th><th scope="col" className="p-3">Status</th></tr></thead>
@@ -40,7 +41,7 @@ export default async function Claims({ searchParams }: { searchParams: Promise<{
             ))}
           </tbody>
         </table>
-      </div>
+      </div></Listed>
     </>
   );
 }

@@ -3,6 +3,7 @@ import { CopyButton } from "@/features/ui/CopyLine";
 import { Act } from "@/features/staff/Act";
 import { Badge, PageHead } from "@/features/staff/kit";
 import { needStaff, read, when } from "@/features/staff/need";
+import { Listed } from "@/features/staff/Listed";
 
 export const metadata = { title: "Listings" };
 interface Row { id: string; code: string; kind: string; channel: string; area: string; service: string | null; title: string; body: string; status: string; posted_url: string | null; created_at: string; posted_at: string | null; by: string | null; leads: number; won: number }
@@ -23,7 +24,7 @@ export default async function Listings({ searchParams }: { searchParams: Promise
   const rows = v.rows.filter((l) => l.status === (show || "draft"));
   return (
     <>
-      <PageHead title="Listings" purpose="Choose an area, get one listing for each print service, copy it to the marketplace, then mark it posted. Each link counts its leads." />
+      <PageHead title="Listings" purpose="Write a set for an area, copy it to the marketplace, then mark it posted." />
       <p className="font-body text-sm mb-4">Active print shops: {v.shops.length ? v.shops.map((s) => `${s.province ?? 'no province set'} ${s.active}`).join(", ") : "none yet"}. Recruit where there are few.</p>
       <section className="bg-white border border-brand-grey-dark p-4 mb-6" aria-label="New listing">
         <Act action="listing_act" label="Write the set" fields={{ what: "set" }} done="Written. Check them below.">
@@ -34,7 +35,7 @@ export default async function Listings({ searchParams }: { searchParams: Promise
       </section>
       <nav aria-label="Listing status" className="flex flex-wrap gap-2 mb-4 font-subheading text-xs uppercase tracking-widest">{SHOW.map(([k, t]) => <Link key={k} href={k ? `/staff/listings?show=${k}` : "/staff/listings"} aria-current={k === show ? "page" : undefined} className={`px-3 py-2 border ${k === show ? "bg-brand-black text-white border-brand-black" : "bg-white border-brand-grey-dark hover:border-brand-red"}`}>{t} ({v.rows.filter((l) => l.status === (k || "draft")).length})</Link>)}</nav>
       {rows.length === 0 ? <p className="adm-empty">{show ? "None here yet." : "Nothing to post. Write a set above."}</p> : (
-        <ul className="flex flex-col gap-4" data-testid="listings">
+        <Listed id="listings" filters={["Service", "Channel", "Area"]} by={rows.map((l) => ({ Title: l.title, Service: l.service ? SERVICE[l.service] ?? l.service : "", Channel: CHANNEL[l.channel] ?? l.channel, Area: l.area, Added: when(l.posted_at ?? l.created_at) }))}><ul className="flex flex-col gap-4" data-testid="listings">
           {rows.map((l) => (
             <li key={l.id} className="bg-white border border-brand-grey-dark p-4 font-body min-w-0">
               <p className="flex flex-wrap items-center gap-2 mb-2"><Badge s={l.status === "posted" ? "ok" : l.status === "ended" ? "withdrawn" : "queued"}>{l.status === "posted" ? "Posted" : l.status === "ended" ? "Ended" : "Draft"}</Badge>
@@ -53,7 +54,7 @@ export default async function Listings({ searchParams }: { searchParams: Promise
               </div>
             </li>
           ))}
-        </ul>
+        </ul></Listed>
       )}
     </>
   );

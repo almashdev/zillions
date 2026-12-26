@@ -2,6 +2,7 @@ import { longDay } from "@/lib/clock";
 import { Act } from "@/features/staff/Act";
 import { Badge, Card, Kv, PageHead, Tiles } from "@/features/staff/kit";
 import { needStaff, read, when } from "@/features/staff/need";
+import { Listed } from "@/features/staff/Listed";
 import { rewriteReasonText } from "@almash/kit/seo";
 import { env } from "@/server/env";
 
@@ -23,7 +24,7 @@ export default async function AdminSeo({ searchParams }: { searchParams: Promise
   const canConnect = env.gscFake || (!!env.google.clientId && !!env.google.clientSecret);
   return (
     <>
-      <PageHead title="Search" kicker="Admin" purpose="What Google shows and what people click, read once a day from Search Console. Changed pages are announced to other search engines through IndexNow.">
+      <PageHead title="Search" kicker="Admin" purpose="What Google shows and what people click, read once a day.">
         {l.status === "not_connected" ? (canConnect ? <a data-bm="sm" href="/admin/seo/connect" className="h-11 px-4 inline-flex items-center bg-brand-red text-white font-subheading font-semibold uppercase tracking-widest text-xs">Connect Google Search Console</a> : null)
           : <Act action="gsc_disconnect" label="Disconnect" tone="plain" done="Disconnected." />}
       </PageHead>
@@ -36,14 +37,14 @@ export default async function AdminSeo({ searchParams }: { searchParams: Promise
       {l.last_sync_at && <Tiles items={[{ k: "Clicks", v: String(l.clicks) }, { k: "Times shown", v: String(l.impressions) }, { k: "Click rate", v: l.ctr === null ? "" : `${(l.ctr * 100).toFixed(1)}%` }, { k: "Average position", v: n1(l.position) }]} />}
       <Card title="Pages">
         {d.pages.length === 0 ? <p className="small muted">No figures yet.</p> : (
-          <div className="adm-scroll" tabIndex={0}><table className="adm-table"><thead><tr><th>Page</th><th className="num">Clicks</th><th className="num">Shown</th><th className="num">Position</th></tr></thead>
-            <tbody>{d.pages.map((p) => <tr key={p.path}><td data-l="Page">{p.path}</td><td data-l="Clicks" className="num">{p.clicks}</td><td data-l="Shown" className="num">{p.impressions}</td><td data-l="Position" className="num">{n1(p.position)}</td></tr>)}</tbody></table></div>
+          <Listed id="seo-pages"><div className="adm-scroll" tabIndex={0}><table className="adm-table"><thead><tr><th>Page</th><th className="num">Clicks</th><th className="num">Shown</th><th className="num">Position</th></tr></thead>
+            <tbody>{d.pages.map((p) => <tr key={p.path}><td data-l="Page">{p.path}</td><td data-l="Clicks" className="num">{p.clicks}</td><td data-l="Shown" className="num">{p.impressions}</td><td data-l="Position" className="num">{n1(p.position)}</td></tr>)}</tbody></table></div></Listed>
         )}
       </Card>
       <Card title="Searches">
         {d.queries.length === 0 ? <p className="small muted">No figures yet.</p> : (
-          <div className="adm-scroll" tabIndex={0}><table className="adm-table"><thead><tr><th>Search</th><th className="num">Clicks</th><th className="num">Shown</th></tr></thead>
-            <tbody>{d.queries.map((q) => <tr key={q.query}><td data-l="Search">{q.query}</td><td data-l="Clicks" className="num">{q.clicks}</td><td data-l="Shown" className="num">{q.impressions}</td></tr>)}</tbody></table></div>
+          <Listed id="seo-searches"><div className="adm-scroll" tabIndex={0}><table className="adm-table"><thead><tr><th>Search</th><th className="num">Clicks</th><th className="num">Shown</th></tr></thead>
+            <tbody>{d.queries.map((q) => <tr key={q.query}><td data-l="Search">{q.query}</td><td data-l="Clicks" className="num">{q.clicks}</td><td data-l="Shown" className="num">{q.impressions}</td></tr>)}</tbody></table></div></Listed>
         )}
       </Card>
       <Card title="Pages worth rewriting" aside={<span className="small muted">Position 8 to 20, or shown 50 times with under 1% clicks</span>}>

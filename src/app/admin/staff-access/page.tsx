@@ -1,6 +1,7 @@
 import { Act } from "@/features/staff/Act";
 import { Badge, PageHead } from "@/features/staff/kit";
 import { needStaff, read, when } from "@/features/staff/need";
+import { Listed } from "@/features/staff/Listed";
 
 export const metadata = { title: "Staff access" };
 interface Row { id: string; name: string; role: string; owner: boolean; contractor: boolean; last_seen_at: string | null; suspended_at: string | null; suspend_reason: string | null; agreement_signed: boolean; academy_blocked: boolean; chats_done: boolean; asked: string | null }
@@ -13,8 +14,8 @@ export default async function StaffAccess() {
   if (!v) return <PageHead title="Staff access" purpose="This page is for Admin." />;
   return (
     <>
-      <PageHead title="Staff access" purpose={`Access pauses after ${v.idle_days} days without opening the portal (Settings, staff access). A paused person asks for it back; restore it here.`} />
-      <div role="region" aria-label="Staff" tabIndex={0} className="overflow-x-auto bg-white border border-brand-grey-dark">
+      <PageHead title="Staff access" purpose={`Access pauses after ${v.idle_days} days without the portal. Restore it here.`} />
+      <Listed id="staff-access" filters={["Role", "Access"]} by={v.rows.map((s) => ({ Person: s.name, Role: s.owner ? "Owner" : s.role, Access: s.suspended_at ? "Paused" : "Active", "Last seen": when(s.last_seen_at) }))}><div role="region" aria-label="Staff" tabIndex={0} className="overflow-x-auto bg-white border border-brand-grey-dark">
         <table className="w-full font-body text-sm" data-testid="staff-access">
           <caption className="sr-only">Staff, paused first</caption>
           <thead><tr className="text-left bg-brand-grey"><th scope="col" className="p-3">Person</th><th scope="col" className="p-3">Last seen</th><th scope="col" className="p-3">Onboarding</th><th scope="col" className="p-3">Access</th><th scope="col" className="p-3">Action</th></tr></thead>
@@ -34,7 +35,7 @@ export default async function StaffAccess() {
             ))}
           </tbody>
         </table>
-      </div>
+      </div></Listed>
     </>
   );
 }

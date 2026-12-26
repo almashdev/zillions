@@ -3,6 +3,7 @@ import { Act } from "@/features/staff/Act";
 import { Badge, PageHead } from "@/features/staff/kit";
 import { Live } from "@/features/staff/Live";
 import { needStaff, read, when } from "@/features/staff/need";
+import { Listed } from "@/features/staff/Listed";
 import { cad } from "@/features/orders/OrderSummary";
 import { PAYOUT_STATUS } from "@/features/shop/labels";
 
@@ -18,8 +19,8 @@ export default async function Payouts() {
   return (
     <>
       <Live topics={["fulfilment"]} />
-      <PageHead title="Shop payouts" purpose="Scheduled when a job ships, sent after the hold days to the shop's payout account. Hold one while a complaint is open." />
-      <div role="region" aria-label="Payouts" tabIndex={0} className="overflow-x-auto bg-white border border-brand-grey-dark">
+      <PageHead title="Shop payouts" purpose="Sent after the hold days. Hold one while a complaint is open." />
+      <Listed id="shop-payouts" order="newest" filters={["Status", "Shop"]} by={rows.map((p) => ({ Job: p.reference, Status: PAYOUT_STATUS[p.status] ?? p.status, Shop: p.shop_name }))}><div role="region" aria-label="Payouts" tabIndex={0} className="overflow-x-auto bg-white border border-brand-grey-dark">
         <table className="w-full font-body text-sm" data-testid="payouts">
           <caption className="sr-only">Payouts, newest first</caption>
           <thead><tr className="text-left bg-brand-grey"><th scope="col" className="p-3">Job</th><th scope="col" className="p-3">Shop</th><th scope="col" className="p-3 text-right">Amount</th><th scope="col" className="p-3">Status</th><th scope="col" className="p-3">Action</th></tr></thead>
@@ -37,7 +38,7 @@ export default async function Payouts() {
             ))}
           </tbody>
         </table>
-      </div>
+      </div></Listed>
     </>
   );
 }

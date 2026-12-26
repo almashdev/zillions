@@ -1,6 +1,7 @@
 import Link from "next/link";
 import { Badge, PageHead } from "@/features/staff/kit";
 import { needStaff, read, when } from "@/features/staff/need";
+import { Listed } from "@/features/staff/Listed";
 import { cad } from "@/features/orders/OrderSummary";
 
 export const metadata = { title: "Card disputes" };
@@ -15,8 +16,8 @@ export default async function Disputes() {
   if (!v) return <PageHead title="Card disputes" purpose="This page is for Finance, Support and Admin." />;
   return (
     <>
-      <PageHead title="Card disputes" purpose="When a customer disputes a card payment, print the kit and send it to the card provider before the due date. Reminders come 7, 3 and 1 day before." />
-      <div role="region" aria-label="Disputes" tabIndex={0} className="overflow-x-auto bg-white border border-brand-grey-dark">
+      <PageHead title="Card disputes" purpose="Send the kit to the card provider before the answer is due." />
+      <Listed id="disputes" order="newest" filters={["Status", "Reason"]}><div role="region" aria-label="Disputes" tabIndex={0} className="overflow-x-auto bg-white border border-brand-grey-dark">
         <table className="w-full font-body text-sm" data-testid="disputes">
           <caption className="sr-only">Card disputes, newest first</caption>
           <thead><tr className="text-left bg-brand-grey"><th scope="col" className="p-3">Order</th><th scope="col" className="p-3 text-right">Amount</th><th scope="col" className="p-3">Reason</th><th scope="col" className="p-3">Status</th><th scope="col" className="p-3">Answer due</th><th scope="col" className="p-3">Kit</th></tr></thead>
@@ -34,7 +35,7 @@ export default async function Disputes() {
             ))}
           </tbody>
         </table>
-      </div>
+      </div></Listed>
     </>
   );
 }

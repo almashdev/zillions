@@ -10,7 +10,7 @@
     "dev": "next dev --port 3102",
     "build": "almash-live-map-assets public && next build",
     "start": "next start --port 3102",
-    "lint": "eslint src tests scripts --max-warnings 0 && almash-component-rules",
+    "lint": "eslint src tests scripts --max-warnings 0 && almash-component-rules && node node_modules/@almash/kit/bin/density-rules.mjs",
     "typecheck": "tsc --noEmit",
     "test:unit": "vitest run",
     "test:native": "node --test --experimental-strip-types --no-warnings apps/zillions-native/src/*.test.ts",

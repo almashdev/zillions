@@ -3,6 +3,7 @@ import { notFound } from "next/navigation";
 import { Act } from "@/features/staff/Act";
 import { Badge, Card, Kv } from "@/features/staff/kit";
 import { needStaff, read, when } from "@/features/staff/need";
+import { Listed } from "@/features/staff/Listed";
 import { cad } from "@/features/orders/OrderSummary";
 import { PartnerForm } from "@/features/shop/PartnerForm";
 import { ChannelKeyForm } from "@/features/money/ChannelKeyForm";
@@ -37,9 +38,9 @@ export default async function PartnerPage({ params }: { params: Promise<{ id: st
         <div className="lg:col-span-2 flex flex-col gap-6">
           <Card title="Orders and commission">
             {p.commissions.length === 0 ? <p className="font-body text-sm">No orders yet.</p> : (
-              <ul className="flex flex-col gap-2 font-body text-sm">{p.commissions.map((c) => (
+              <Listed id="commissions" by={p.commissions.map((c) => ({ Order: c.order_number, Status: c.status, Added: when(c.created_at) }))}><ul className="flex flex-col gap-2 font-body text-sm">{p.commissions.map((c) => (
                 <li key={c.id} className="border-t border-brand-grey-dark pt-2"><Link className="underline" href={`/staff/orders/${c.order_id}`}>{c.order_number}</Link> ({c.order_status}): {cad(c.amount_cents)}, {c.pct}% of {cad(c.base_cents)} <Badge s={c.status}>{c.status}</Badge>
-                  <span className="block text-brand-black/70">{when(c.created_at)}{c.paid_reference ? `, paid ${c.paid_reference}` : ""}</span></li>))}</ul>
+                  <span className="block text-brand-black/70">{when(c.created_at)}{c.paid_reference ? `, paid ${c.paid_reference}` : ""}</span></li>))}</ul></Listed>
             )}
           </Card>
           <Card title="Reseller channel">

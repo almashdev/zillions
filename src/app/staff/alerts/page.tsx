@@ -21,7 +21,7 @@ export default async function StaffAlerts({ searchParams }: { searchParams: Prom
   return (
     <>
       <Live topics={["alerts"]} />
-      <PageHead title="Alerts" purpose="Everything the system raised for you, newest first. Urgent ones also reach your phone. It updates by itself." />
+      <PageHead title="Alerts" purpose="Newest first. Urgent ones also reach your phone." />
       <Tiles items={[{ k: "Unread", v: String(d.unread), ...back }, { k: "Urgent and unread", v: String(d.urgent), ...back, warn: d.urgent > 0 }]} />
       <nav aria-label="Alert filter" className="flex flex-wrap items-center gap-2 mb-4 font-subheading text-xs uppercase tracking-widest">
         {(["unread", "all"] as const).map((f) => <Link key={f} href={f === "all" ? "/staff/alerts?show=all" : "/staff/alerts"} aria-current={f === show ? "page" : undefined} className={`px-3 py-2 border ${f === show ? "bg-brand-black text-white" : "bg-white"}`}>{f === "all" ? "All" : "Unread"}</Link>)}

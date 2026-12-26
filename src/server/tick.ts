@@ -156,7 +156,7 @@ export async function runTick(now = new Date(), only?: string) {
   const out = await tickWithHeal(jobs, {
     report: (r) => call<string[]>('heal_tick_report', r.map((x) => ({ name: x.name, ok: x.ok, error: x.error }))),
     heal: () => call('job_heal')
-  }, now, -300);
+  }, now, -300, 'zillions');
   for (const r of out) await call('job_ran', r.name, r.ok, r.ms, r.error ?? null).catch(() => {});
   return out;
 }

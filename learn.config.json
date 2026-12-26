@@ -24,7 +24,9 @@
     "node_modules/@almash/kit/src/ui",
     "node_modules/@almash/kit/src/push",
     "node_modules/@almash/kit/src/motion",
-    "node_modules/@almash/kit/src/loader"
+    "node_modules/@almash/kit/src/loader",
+    "node_modules/@almash/kit/src/list",
+    "node_modules/@almash/kit/src/sort"
   ],
   "ignoreLabels": [],
   "sql": {

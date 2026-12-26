@@ -3,6 +3,7 @@ import { notFound } from "next/navigation";
 import { Act } from "@/features/staff/Act";
 import { Badge, Card, PageHead } from "@/features/staff/kit";
 import { needStaff, read } from "@/features/staff/need";
+import { Listed } from "@/features/staff/Listed";
 import { cad } from "@/features/orders/OrderSummary";
 import { ActionForm } from "@/features/investors/ActionForm";
 import { investorSaveAction } from "@/server/investor-actions";
@@ -24,7 +25,7 @@ export default async function Investors() {
   const s = d.settings;
   return (
     <>
-      <PageHead title="Investors" purpose={`The register: each investor, their signed agreements, the money received and the Returns (${s.yearly_bps / 100}% a year after ${s.lockup_months} months of lockup, paid on day ${s.payment_day} of the next month). Finance records money in and out; an Admin adds investors and sends agreements.`} />
+      <PageHead title="Investors" purpose={`${s.yearly_bps / 100}% a year after ${s.lockup_months} months, paid on day ${s.payment_day} of the next month.`} />
       {!d.on && <Card title="Investors are off" tone="next"><p className="font-body text-sm">Zillions takes no investors yet. An Admin turns this on in <Link className="underline" href="/admin/settings">Settings</Link>, investors, enabled true. The register, the agreements and the investor pages then open.</p></Card>}
       {d.on && staff.role === "admin" && <Card title="Add an investor"><ActionForm run={investorSaveAction} label="Add the investor">
         <label>Full name<br /><input name="name" required maxLength={120} className={input} /></label>
@@ -37,7 +38,7 @@ export default async function Investors() {
           <Act action="investor_return_pay" label="Record the payment" fields={{ investment_id: r.investment_id, month: r.month }} done="Recorded. The investor is emailed.">
             <label className="font-body text-sm">Transfer reference<br /><input name="reference" required minLength={3} maxLength={120} className={input} /></label></Act></li>)}</ul></Card>}
       <Card title="Register">
-        <div role="region" aria-label="Investors" tabIndex={0} className="overflow-x-auto">
+        <Listed id="investors" order="newest"><div role="region" aria-label="Investors" tabIndex={0} className="overflow-x-auto">
           <table className="w-full font-body text-sm"><caption className="sr-only">Investors, newest first</caption>
             <thead><tr className="text-left"><th scope="col" className="p-2">Investor</th><th scope="col" className="p-2">Investments</th><th scope="col" className="p-2 text-right">Invested now</th><th scope="col" className="p-2 text-right">Owing</th></tr></thead>
             <tbody>
@@ -48,7 +49,7 @@ export default async function Investors() {
                 <td data-l="Owing" className="p-2 text-right">{cad(v.investments.reduce((t, i) => t + i.owing_cents, 0))}</td></tr>)}
             </tbody>
           </table>
-        </div>
+        </div></Listed>
       </Card>
     </>
   );

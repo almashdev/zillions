@@ -5,6 +5,7 @@ import { FileForm } from "@/features/staff/FileForm";
 import { Live } from "@/features/staff/Live";
 import { Badge, Card, PageHead } from "@/features/staff/kit";
 import { needStaff, read, when } from "@/features/staff/need";
+import { Listed } from "@/features/staff/Listed";
 import { companyDocumentFile } from "@/server/company-documents-actions";
 
 export const metadata = { title: "Company documents" };
@@ -25,7 +26,7 @@ export default async function AdminCompanyDocuments() {
   return (
     <>
       <Live topics={["company_documents"]} />
-      <PageHead title="Company documents" kicker="Admin" purpose="Articles, insurance, the lease and the agreements of the company. Add a new version instead of replacing a file: the old ones stay in the history." />
+      <PageHead title="Company documents" kicker="Admin" purpose="Add a new version of a document: the old ones stay in its history." />
       {ending.length > 0 && <p role="status" className="font-body mb-4 border border-brand-red p-4">{ending.length === 1 ? "One document ends" : `${ending.length} documents end`} within 30 days: {ending.map((r) => r.title).join(", ")}.</p>}
       <Card title="Add a document">
         <Act action="company_document_save" label="Add document" done="Added. Now add its file." >
@@ -36,7 +37,7 @@ export default async function AdminCompanyDocuments() {
         </Act>
       </Card>
       {d.rows.length === 0 ? <p className="font-body bg-white border border-brand-grey-dark p-4 mt-4">No company documents yet.</p> : (
-        <ul className="flex flex-col gap-3 mt-4">
+        <Listed id="company-documents" filters={["Kind", "Status"]} by={d.rows.map((r) => ({ Title: r.title, Kind: label(r.kind), Status: r.archived ? "Archived" : "In use" }))}><ul className="flex flex-col gap-3 mt-4">
           {d.rows.map((r) => (
             <li key={r.id} className="bg-white border border-brand-grey-dark p-4 flex flex-col gap-3">
               <p className="font-subheading font-semibold">{r.title} <span className="font-normal text-sm">({label(r.kind)})</span> {r.archived && <Badge s="archived" />}</p>
@@ -55,7 +56,7 @@ export default async function AdminCompanyDocuments() {
               <Act action="company_document_save" label={r.archived ? "Bring back" : "Archive"} tone="plain" done={r.archived ? "Brought back." : "Archived."}
                 fields={{ id: r.id, title: r.title, kind: r.kind, expires_on: r.expires_on ?? "", notes: r.notes ?? "", archived: String(!r.archived) }} />
             </li>))}
-        </ul>
+        </ul></Listed>
       )}
     </>
   );
