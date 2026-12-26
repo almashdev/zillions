@@ -3,7 +3,8 @@
 import { cad } from './shop-session';
 import { useState, type ReactNode } from 'react';
 import { Pressable, Text, TextInput, View } from 'react-native';
-import { Button, Empty, H1, Note, P, Pressy, Row, Screen, Sheet, Skeleton, useTheme, Said } from './ui';
+import { fit } from '@almash/kit/select/match';
+import { Button, Empty, Field, H1, Note, P, Pressy, Row, Screen, Sheet, Skeleton, useTheme, Said } from './ui';
 import { brand, font, HIT, space, type } from './theme';
 import { useFrame } from './frame';
 import { useGo } from './nav';
@@ -22,11 +23,15 @@ function Choice({ title, hint, on, onPress, role }: { title: string; hint?: stri
 
 /** One of several: a wrapping row of boxes, or for a long list (provinces) one line that opens a sheet. */
 export function Choices<T extends string | number>({ options, value, onChange, label }: { options: Array<{ value: T; label: string; hint?: string }>; value: T; onChange: (v: T) => void; label: string }) {
-  const [open, setOpen] = useState(false);
+  const [open, setOpen] = useState(false); const [q, setQ] = useState('');
+  const close = () => { setOpen(false); setQ(''); };
   if (options.length > 10) return (
     <>
       <Row title={label} detail={options.find((o) => o.value === value)?.label ?? 'Choose'} trailing="Change" onPress={() => setOpen(true)} />
-      <Sheet open={open} onClose={() => setOpen(false)} title={label}>{options.map((o) => <Row key={String(o.value)} title={o.label} detail={o.hint} trailing={o.value === value ? 'Chosen' : undefined} onPress={() => { onChange(o.value); setOpen(false); }} />)}</Sheet>
+      <Sheet open={open} onClose={close} title={label}>
+        <Field label="Search" value={q} onChangeText={setQ} autoCorrect={false} returnKeyType="search" />
+        {fit(options, q, (o) => o.label).map((o) => <Row key={String(o.value)} title={o.label} detail={o.hint} trailing={o.value === value ? 'Chosen' : undefined} onPress={() => { onChange(o.value); close(); }} />)}
+      </Sheet>
     </>
   );
   return (
