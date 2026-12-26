@@ -1,6 +1,7 @@
 import 'server-only';
 import { isoDay } from '@almash/kit/time';
 import { dbMessage } from './db';
+import { env } from './env';
 import { door, type Staff } from './session';
 import { files, ownFile, serveStored } from './storage';
 
@@ -188,8 +189,11 @@ const investorVersion: StaffFile = async (staff, q) => {
 
 const design: StaffFile = (_staff, q) => ownFile(q.key ?? '');
 
+/** The signed PDF of a document to sign, with its certificate. The database checks the desk. */
+const signedDocument: StaffFile = async (staff, q) => (await import('./sign-docs')).signDocs.staffDoc(new Request(`${env.origin}/api/staff/sign-doc/${encodeURIComponent(q.id ?? '')}?what=signed`), staff, q.id ?? '');
+
 /** The names a staff desk link may ask for (the contract lists them too: src/features/mobile/contract.ts STAFF_FILE_NAMES). */
 export const STAFF_FILES: Readonly<Record<string, StaffFile>> = {
   money_export: moneyExport, money_pdf: moneyPdf, model_excel: modelExcel, accounting_export: accountingExport, order_invoice: orderInvoice, dispute_kit: disputeKit,
-  company_document_file: companyDocument, order_document: orderDocument, qc_photo: qcPhoto, claim_photo: claimPhoto, design, investor_version: investorVersion
+  company_document_file: companyDocument, order_document: orderDocument, qc_photo: qcPhoto, claim_photo: claimPhoto, design, investor_version: investorVersion, sign_doc_file: signedDocument
 };
