@@ -302,6 +302,17 @@
     ]
   },
   {
+    "id": "lead-guard-dec26",
+    "title": "Only the visitor who started a form can change that lead",
+    "date": "2026-12-26",
+    "summary": "Built 2026-12-26 (almash REQ-112). Change record: docs/changes/2026-12-26-0161_lead_guard.md.",
+    "points": [
+      "Leads, Unfinished form: a person who types somebody else's address leaves a note marked \"not checked\". The lead itself stays as it was.",
+      "A form that was sent stays when the visitor chooses \"only what is needed\" afterwards.",
+      "At most ten new unfinished leads a day from one visitor, and 300 in all."
+    ]
+  },
+  {
     "id": "garments-app-dec25",
     "title": "Garments, the new home page, Pro and the phone app",
     "date": "2026-12-25",
