@@ -46,7 +46,8 @@ export default async function CustomPlace({ params }: Props) {
   const tax = place.tax_rate_bps / 100;
   // the same window the checkout shows: it counts from the order and has the carrier's days in it
   const arrive = { from: addBusinessDays(new Date(), std.days[0]), to: addBusinessDays(new Date(), std.days[1]) };
-  const fmt = (d: Date) => new Intl.DateTimeFormat("en-CA", { month: "long", day: "numeric", timeZone: "UTC" }).format(d);
+  const day = (month: "long" | "short") => (d: Date) => new Intl.DateTimeFormat("en-CA", { month, day: "numeric", timeZone: "UTC" }).format(d);
+  const fmt = day("long"), short = day("short"); // short in the box of figures, which is half a phone wide
   const faqs = [
     { question: `What do custom ${p.plural} cost shipped to ${place.name}?`, answer: `From ${from.map((f) => `${money(f.perPiece)} a piece at ${f.q}`).join(", ")}, setup included. Shipping to ${place.name} is ${money(ship.flat)}, free from ${money(ship.freeFrom)}. Sales tax in ${place.province_name} is ${tax}%.` },
     { question: `When would an order placed today arrive in ${place.name}?`, answer: `Between ${fmt(arrive.from)} and ${fmt(arrive.to)} at standard speed: ${std.days[0]} to ${std.days[1]} business days from the order.` },
@@ -67,7 +68,7 @@ export default async function CustomPlace({ params }: Props) {
               { value: money(ship.flat), unit: "flat", label: `Free from ${money(ship.freeFrom)}`, key: true, icon: "truck" },
               { value: `${tax}%`, label: `Sales tax in ${place.province_name}`, key: true, icon: "receipt" },
               { value: `${std.days[0]} to ${std.days[1]}`, unit: "days", label: "Delivery at standard speed", key: true, icon: "clock" },
-              { value: `${fmt(arrive.from)} to ${fmt(arrive.to)}`, label: "If ordered today", key: true, icon: "calendar" },
+              { value: `${short(arrive.from)} to ${short(arrive.to)}`, label: "If ordered today", key: true, icon: "calendar" },
               ...(place.orders_12m >= 3 ? [{ value: String(place.orders_12m), label: `Orders shipped here in 12 months`, icon: "box" }] : [])
             ] },
         ]} />

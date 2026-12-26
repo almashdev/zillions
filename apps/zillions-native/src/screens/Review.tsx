@@ -22,7 +22,7 @@ export function Review({ token }: { token: string }) {
             : !data.delivered ? <P>You can review this order once it is delivered. We email you then.</P>
             : (
               <Card>
-                <Choices label="Your rating" options={[1, 2, 3, 4, 5].map((n) => ({ value: n, label: `${n} ${n === 1 ? 'star' : 'stars'}` }))} value={rating} onChange={setRating} />
+                <Choices label="Your rating, in stars (5 is best)" options={[1, 2, 3, 4, 5].map((n) => ({ value: n, label: `${n}` }))} value={rating} onChange={setRating} />
                 <Field label="Your review, if you like (up to 2,000 characters)" value={comment} onChangeText={setComment} multiline maxLength={2000} style={{ minHeight: 120, textAlignVertical: 'top' }} />
                 {send.msg ? <Said ok={send.msg.kind === 'ok'}>{send.msg.text}</Said> : null}
                 <Button kind="accent" title="Send my review" busy={send.busy} onPress={() => { if (!rating) { send.setMsg({ kind: 'bad', text: 'Choose a rating from 1 to 5 stars.' }); return; } void send.run(() => shop.reviewSend(token, rating, comment), () => setSent(rating)); }} />
