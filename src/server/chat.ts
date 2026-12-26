@@ -8,7 +8,8 @@ type J = Record<string, unknown>;
 export const chatDb: ChatDb = {
   open: (p) => call<J>('chat_open', p), poll: (t, after) => call<J>('chat_poll', t, after), typing: (t) => call<boolean>('chat_typing', t),
   visitorMessage: (t, b) => call<J>('chat_visitor_message', t, b), aiReply: (t, p) => call<J>('chat_ai_reply', t, p),
-  handoff: (t, r, m) => call<J>('chat_handoff', t, r, m ?? null), contact: (t, p) => call<J>('chat_contact', t, p), staffNote: (t, n) => call<J>('chat_staff_note', t, n)
+  handoff: (t, r, m) => call<J>('chat_handoff', t, r, m ?? null), contact: (t, p) => call<J>('chat_contact', t, p), staffNote: (t, n) => call<J>('chat_staff_note', t, n),
+  taste: (t, p) => call<J>('chat_taste_set', t, p)
 };
 export const staffChatDb: StaffDb = {
   inbox: (by, p) => call<J>('chat_inbox', by, p), counts: (by) => call<J>('chat_counts', by), thread: (by, p) => call<J>('chat_thread', by, p), act: (by, a, p) => call<J>('chat_staff_do', by, a, p),
@@ -21,7 +22,8 @@ const GREETING = 'Hi, I am the Zillions assistant. Ask about products, prices or
 export const visitorDeps: VisitorDeps = {
   db: chatDb,
   greeting: () => GREETING,
+  choices: () => ['What can you print on?', 'Is there a minimum order?', 'How long does an order take?'],
   // while the chat waits for a person, a question the site already answers in words is answered at once
   known: (st, text) => knownAnswer(zillionsChat, { history: st.history, text }),
-  answer: (st, text) => rulesAgent(zillionsChat, { history: st.history, text, page: st.page, item: st.item, name: st.name, email: st.email, phone: st.phone })
+  answer: (st, text) => rulesAgent(zillionsChat, { history: st.history, text, liked: st.liked, passed: st.passed, page: st.page, item: st.item, name: st.name, email: st.email, phone: st.phone })
 };

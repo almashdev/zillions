@@ -1,9 +1,9 @@
 import 'server-only';
-import type { BrandChat, ChatTool, Faq } from '@almash/kit/chat';
+import { browseWords, matching, type BrandChat, type ChatTool, type Faq } from '@almash/kit/chat';
 import { call } from '@/server/db';
 import { faqItems } from '@/features/site/faq';
 import { PRODUCT_TYPES, METHOD_LABEL } from '@/lib/site-seo';
-import { money, priceAt, shippingFacts, speedDays } from '@/lib/seo-pages';
+import { fromPrice, money, priceAt, shippingFacts, speedDays } from '@/lib/seo-pages';
 import { BIG_SIZE_EXTRA, RUSH_MINIMUM_SURCHARGE, SPEED_MULTIPLIERS } from '@/lib/pricing/matrices';
 import type { PrintMethod } from '@/types/database';
 import { HOLD } from './topics';
@@ -68,6 +68,15 @@ export const zillionsChat: BrandChat = {
   // Instant reply (REQ-103): a damage, misprint or payment question reads a fixed answer at once, then a person replies.
   hold: HOLD,
   faqs: faqs(),
+  // the products as cards, with the same "from" price their pages show (REQ-136)
+  async items({ text, passed }) {
+    const words = browseWords(text)?.filter((w) => !['print', 'printing', 'printed', 'make', 'custom', 'customize', 'embroider', 'decorate', 'merch', 'logo'].includes(w));
+    if (!words) return null;
+    const cards = (words.length ? matching(PRODUCT_TYPES, words, (p) => `${p.plural} ${p.singular} ${p.slug} ${p.type.startsWith('hat') ? 'hats caps' : ''} ${p.type === 't-shirt' ? 'tshirts tees' : ''}`) : PRODUCT_TYPES)
+      .map((p) => ({ id: p.slug, name: `Custom ${p.plural}`, meta: p.methods.map((m) => METHOD_LABEL[m]).join(', '), price: `From ${money(fromPrice(p, 50).perPiece)} a piece at 50`, href: `/custom/${p.slug}`, photo: `/garment/${p.type}.front.1f2937.svg` }));
+    const left = cards.filter((c) => !passed.includes(c.id));
+    return cards.length ? { cards: left.length ? left : cards, reply: (shown) => `We make ${shown.map((c) => c.name.replace('Custom ', 'custom ')).join(', ')}. Tap View for prices, or Ask about this for a quote.` } : null;
+  },
   tools: { estimate: estimateTool },
   async lead(a) {
     const name = String(a.name ?? '').trim(), email = String(a.email ?? '').trim(), phone = String(a.phone ?? '').trim();
