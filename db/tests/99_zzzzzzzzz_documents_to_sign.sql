@@ -89,3 +89,4 @@ select test.eq('two leads of one person: the document follows', (select party_id
 update zil.customers set deleted_at = now() where id in (:'gid', :'oid');
 select test.eq('a removed account: the unsigned one is withdrawn, the signed one stays', (select string_agg(status, ',' order by status) from app.sign_doc where id in (:'d3', :'d5')), 'signed,withdrawn');
 select test.eq('the chain of signatures is whole', app.sign_docs_chain_check(), null::bigint);
+select test.eq('the activity list of every desk does not say who signed', (select count(*) filter (where summary ~ '^DOC-[0-9]+: signed$') > 0 and count(*) filter (where summary ~ 'DOC-[0-9]+: (signed|opened) by') = 0 from app.activity), true);

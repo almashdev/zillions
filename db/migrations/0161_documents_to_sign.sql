@@ -34,8 +34,9 @@ create function app.sign_people(p_role text) returns table (kind text, id uuid, 
       and not exists (select 1 from zil.customers c where lower(c.email) = lower(l.email) and c.deleted_at is null and coalesce(btrim(c.name), '') <> '') order by lower(l.email), l.created_at desc, l.id) x $$;
 create function app.sign_doc_setting(p_key text) returns integer language sql stable security definer set search_path = app, pg_temp as $$
   select case when v ~ '^\d{1,5}$' then v::integer end from (select app.setting('documents') ->> p_key as v) x $$;
+-- every desk reads the activity list, so it says what happened and not who signed
 create function app.sign_doc_said(p_id uuid, p_number text, p_what text, p_staff uuid) returns void language sql security definer set search_path = app, pg_temp as $$
-  select app.activity_add('sign', 'document', p_id::text, p_number || ': ' || p_what, '/staff/documents/' || p_id, p_staff) $$;
+  select app.activity_add('sign', 'document', p_id::text, p_number || ': ' || regexp_replace(p_what, '^(signed|opened) by .*$', '\1'), '/staff/documents/' || p_id, p_staff) $$;
 create function app.sign_doc_todo(p_id uuid, p_title text, p_desk text) returns void language plpgsql security definer set search_path = app, pg_temp as $$
 begin
   if exists (select 1 from app.todo where source = 'sign_doc:' || p_id and title = p_title and done_at is null) then return; end if;
