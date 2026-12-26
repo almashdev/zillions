@@ -5,7 +5,7 @@ import type { SizeListManage } from '../shop-api';
 import { cart, shop, siteFile, useLoad } from '../shop-session';
 import { useGo } from '../nav';
 import { Choices, Line, Loaded, Stepper, useSend } from '../shop-ui';
-import { Badge, Button, Card, Field, H1, H2, Note, P, Screen } from '../ui';
+import { Badge, Button, Card, Field, H1, H2, Note, P, Screen, Said } from '../ui';
 import { space } from '../theme';
 
 // The site's /sizes/manage/[token]: the organizer's private page. Send the link, see who answered, use the sizes in the cart
@@ -35,7 +35,7 @@ export function SizeManage({ token }: { token: string }) {
             <H2>{l.pieces} {l.pieces === 1 ? 'piece' : 'pieces'}{l.target ? ` of ${l.target}` : ''}, {l.answers.length} {l.answers.length === 1 ? 'person' : 'people'}</H2>
             <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: space.s }}>{l.sizes.filter((z) => l.counts[z]).map((z) => <Badge key={z} kind="ok">{`${z}: ${l.counts[z]}`}</Badge>)}</View>
             {l.target !== null && l.pieces > 0 && l.pieces !== l.target ? <P quiet>Your quote is for {l.target} pieces. {l.pieces < l.target ? `${l.target - l.pieces} more to go.` : `Take off ${l.pieces - l.target}, or reply to our email and we change the quote.`}</P> : null}
-            {send.msg ? <Note kind={send.msg.kind}>{send.msg.text}</Note> : null}
+            {send.msg ? <Said ok={send.msg.kind === 'ok'}>{send.msg.text}</Said> : null}
             {!l.used_at || l.open ? <Button kind="accent" title={l.quote_token ? 'Use these sizes on my quote' : 'Put these sizes in my cart'} busy={send.busy} disabled={l.pieces === 0 || (l.target !== null && l.pieces !== l.target)} onPress={use} /> : null}
             <Button kind="quiet" title={l.open ? 'Close the list' : 'Open the list again'} disabled={send.busy} onPress={() => act(l.open ? 'close' : 'open')} />
             <Button kind="quiet" title="See new answers" disabled={send.busy} onPress={() => act('manage')} />

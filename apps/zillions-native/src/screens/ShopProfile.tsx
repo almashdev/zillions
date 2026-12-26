@@ -3,7 +3,7 @@ import { dollars, profileFields, toCents } from '../portal-api';
 import { portal } from '../portal-session';
 import { METHOD, PROVINCES } from '../portal-labels';
 import { Loaded, Msg, Pick, Pull, Toggle, useAct } from '../portal-ui';
-import { Button, Card, Field, H1, H2, P } from '../ui';
+import { Button, Card, Field, H1, H2, P, Screen } from '../ui';
 import { NotMember, useShop } from './ShopHome';
 
 type M = Record<string, { on: boolean; rate: string; extra: string; setup: string }>;
@@ -11,7 +11,7 @@ type M = Record<string, { on: boolean; rate: string; extra: string; setup: strin
 // (site: /shop/profile). Only the owner changes it.
 export function ShopProfile() {
   const act = useAct();
-  const { data, err, load } = useShop();
+  const { data, err, load, copy } = useShop();
   const [v, setV] = useState({ contact_name: '', phone: '', line1: '', line2: '', city: '', province: 'ON', postal_code: '', capacity_per_day: '100', turnaround_days: '', service_provinces: '' });
   const [m, setM] = useState<M>({});
   const home = data?.home;
@@ -23,6 +23,7 @@ export function ShopProfile() {
     setM(Object.fromEntries(Object.keys(METHOD).map((k) => { const r = home.rates.find((x) => x.method === k); return [k, { on: home.shop.capabilities.includes(k), rate: dollars(r?.unit_cents), extra: dollars(r?.extra_location_cents), setup: dollars(r?.setup_cents) }]; })));
   }, [home]);
   if (data && !home) return <NotMember email={data.email} />;
+  if (copy) return <Screen><H1>Profile and rates</H1><P>Your profile opens again with a signal.</P></Screen>;
   const set = (k: keyof typeof v) => (t: string) => setV((x) => ({ ...x, [k]: t }));
   const setMethod = (k: string, p: Partial<M[string]>) => setM((x) => ({ ...x, [k]: { ...x[k]!, ...p } }));
   async function save() {

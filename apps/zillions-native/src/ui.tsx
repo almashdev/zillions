@@ -12,6 +12,8 @@ import { usePageTitle } from './page-top';
 import { StayScroll } from './stay';
 import { brand, font, HIT, space, type, zillionsTheme } from './theme';
 
+import { Done } from '@almash/kit/native-app/Done';
+import { voice } from '@almash/kit/native-app/voice-slot';
 export { Photo, Pressy, Reveal, success } from '@almash/kit/native-app/ui';
 export { useTheme } from '@almash/kit/native-app/theme';
 export const ThemeProvider = ({ children }: { children: ReactNode }) => <KitTheme theme={zillionsTheme}>{children}</KitTheme>;
@@ -40,7 +42,8 @@ export function Button({ title, onPress, kind = 'primary', busy = false, disable
   );
 }
 
-export function Field(p: TextInputProps & { label: string; error?: string }) {
+export function Field({ speak = true, ...p }: TextInputProps & { label: string; error?: string; /** "Speak instead of typing" under a long box; off for a list of lines */ speak?: boolean }) {
+  const Speak = voice.parts?.Speak;
   const { c } = useTheme();
   const [on, setOn] = useState(false);
   return (
@@ -48,6 +51,7 @@ export function Field(p: TextInputProps & { label: string; error?: string }) {
       <Text style={[s.label, { color: c.accentInk }]}>{p.label}</Text>
       <TextInput placeholderTextColor={c.text2} accessibilityLabel={p.label} {...p} onFocus={(e) => { setOn(true); p.onFocus?.(e); }} onBlur={(e) => { setOn(false); p.onBlur?.(e); }}
         style={[s.input, { color: c.text, borderColor: p.error ? c.bad : on ? c.accent : c.line, backgroundColor: c.card }, p.multiline ? { minHeight: 96, textAlignVertical: 'top' } : null, p.style]} />
+      {Speak && p.multiline && speak && p.value !== undefined && p.onChangeText && p.editable !== false ? <Speak value={p.value} onText={p.onChangeText} max={p.maxLength} /> : null}
       {p.error ? <Text accessibilityLiveRegion="polite" style={{ color: c.bad, fontSize: type.small, fontFamily: font.body }}>{p.error}</Text> : null}
     </View>
   );
@@ -95,6 +99,8 @@ export function Note({ kind, children }: { kind: 'ok' | 'warn' | 'bad'; children
   const { c } = useTheme();
   return <View accessibilityLiveRegion="polite" style={{ borderLeftWidth: 4, borderLeftColor: c[kind], backgroundColor: c.surface, padding: space.m }}><Text style={{ fontFamily: font.body, fontSize: type.body, lineHeight: 22, color: c[kind] }}>{children}</Text></View>;
 }
+/** What came of a save: the tick when it is done, or why not. */
+export const Said = ({ ok, children }: { ok: boolean; children: string }) => (ok ? <Done tap={false}>{children}</Done> : <Note kind="bad">{children}</Note>);
 export function Badge({ children, kind = 'accent' }: { children: ReactNode; kind?: 'accent' | 'ok' | 'warn' | 'bad' }) {
   const { c } = useTheme();
   const fg = kind === 'accent' ? c.text : c[kind];

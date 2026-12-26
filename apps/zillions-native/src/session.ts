@@ -3,7 +3,7 @@ import * as LocalAuthentication from 'expo-local-authentication';
 import { Platform } from 'react-native';
 import { createApi } from './api';
 import { setSignedIn } from './auth-state';
-import { API, BUILD, net, SITE } from './net-session';
+import { API, BUILD, forget, net, SITE } from './net-session';
 
 // The token lives in the Keychain or Keystore only (never AsyncStorage), readable only while the phone is unlocked.
 const KEY = 'zillions.token';
@@ -11,7 +11,7 @@ const LOCK = 'zillions.biometric';
 const opts: SecureStore.SecureStoreOptions = { keychainAccessible: SecureStore.WHEN_UNLOCKED_THIS_DEVICE_ONLY };
 let cached: string | null | undefined;
 export async function getToken(): Promise<string | null> { if (cached === undefined) cached = await SecureStore.getItemAsync(KEY, opts); return cached; }
-export async function setToken(t: string | null): Promise<void> { cached = t; if (t) await SecureStore.setItemAsync(KEY, t, opts); else await SecureStore.deleteItemAsync(KEY, opts); }
+export async function setToken(t: string | null): Promise<void> { const was = await getToken(); cached = t; if (was && was !== t) await forget(was); if (t) await SecureStore.setItemAsync(KEY, t, opts); else await SecureStore.deleteItemAsync(KEY, opts); }
 
 export { SITE };
 /** Requests with the customer's token: a refused token (signed out elsewhere, 30 days passed) is dropped, so the app shows the sign-in. */
@@ -53,7 +53,7 @@ export async function unlock(): Promise<boolean> {
 /** The app was away long enough to ask again. */
 export const lockAgain = () => { unlockedAt = 0; };
 /** Sign out here: the token and every kept page go. */
-export async function forgetCustomer(): Promise<void> { await setToken(null); await net.clear(); setSignedIn(false); }
+export async function forgetCustomer(): Promise<void> { await setToken(null); setSignedIn(false); }
 /** A sign-in link pasted by hand goes the same way as one that opened the app (App.tsx listens). */
 let onLink: ((url: string) => Promise<void>) | null = null;
 export const onSignInLink = (f: ((url: string) => Promise<void>) | null) => { onLink = f; };

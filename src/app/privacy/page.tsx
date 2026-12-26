@@ -13,7 +13,7 @@ export default async function Privacy() {
   const tenant = await currentTenant().catch(() => null);
   if (tenant && !tenant.is_platform) return <StoreLegal kind="privacy" tenant={tenant} />;
   return (
-    <ContentPage path="/privacy" title="Privacy policy" lead="Last updated December 25, 2026. How Zillions collects, uses and protects personal information, under Canada&rsquo;s Personal Information Protection and Electronic Documents Act (PIPEDA).">
+    <ContentPage path="/privacy" title="Privacy policy" lead="Last updated December 26, 2026. How Zillions collects, uses and protects personal information, under Canada&rsquo;s Personal Information Protection and Electronic Documents Act (PIPEDA).">
       <h2>What we collect</h2>
       <ul>
         <li>What you give us: your name, email, phone, company, shipping address, artwork and the details of your order or quote request.</li>
@@ -27,6 +27,8 @@ export default async function Privacy() {
       <p>We may send you news and offers by email when Canada&rsquo;s Anti-Spam Legislation (CASL) allows it, for example after you order or ask for a quote. Every marketing email has a one-click unsubscribe link, and unsubscribing never stops the emails your order needs.</p>
       <h2>Who we share it with</h2>
       <p>Only the service providers that help us run Zillions, each bound to protect it: our payment processor, our email providers, our shipping carriers and our hosting. We do not sell personal information. A print shop storefront on Zillions receives the orders placed in its own store.</p>
+      <h2>Voice in the app</h2>
+      <p>When you press &quot;Speak instead of typing&quot; or &quot;Fill by voice&quot;, the recording goes through our server to Cloudflare, whose speech service turns it into words. We do not keep the recording.</p>
       <h2>Cookies</h2>
       <p>We use cookies to keep your cart and your sign-in, and a first-party cookie to count visits. If you choose "all" in the cookie notice, we also keep where you click and how far you read on our public pages, with the page text masked and nothing you type, and a signed-in customer keeps clicks only. It is kept for a short time (30 days unless we change it) and then deleted. You can choose in the cookie notice and clear cookies in your browser at any time.</p>
       <h2>Your choices</h2>
