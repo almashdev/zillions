@@ -5,7 +5,7 @@ import { SCHEMA_MARKER } from './src/lib/schema-marker';
 // which schema the build was made for. Private trees answer noindex. No cross-origin API access (the old site sent
 // Access-Control-Allow-Origin: * with credentials on every API route).
 const noindex = [{ key: 'X-Robots-Tag', value: 'noindex, nofollow' }];
-const PRIVATE = ['/app', '/account', '/staff', '/admin', '/api', '/internal', '/sso', '/cart', '/checkout', '/order', '/q', '/files', '/sign', '/unsubscribe', '/shop', '/po', '/partner', '/partner-feed', '/partner-widget', '/r'];
+const PRIVATE = ['/app', '/account', '/staff', '/admin', '/api', '/internal', '/sso', '/cart', '/checkout', '/order', '/q', '/files', '/sign', '/document', '/unsubscribe', '/shop', '/po', '/partner', '/partner-feed', '/partner-widget', '/r'];
 
 // The place tables and the kit's facts about places (people, income, weather) are read from disk at run time, so the build must
 // carry them. Without the kit's files the cards were missing on the live site only (almash REQ-112).
@@ -22,6 +22,8 @@ const config: NextConfig = {
   transpilePackages: ['@almash/kit'],
   // the portal's guides are the Markdown files of docs/guides, read at run time (src/server/guides.ts)
   outputFileTracingIncludes: { ...Object.fromEntries(PLACE_ROUTES.map((r) => [r, PLACE_DATA])), '/staff/guides': ['./docs/guides/*.md'], '/staff/guides/[slug]': ['./docs/guides/*.md'] },
+  // a file a person sends (artwork, a proof, a PDF to sign) passes the proxy whole: without this it is cut at 10 MB
+  experimental: { proxyClientMaxBodySize: '52mb' },
   serverExternalPackages: ['postgres'],
   images: { unoptimized: true },
   // the Search Console and Bing verification slot (kit 0.1.7)

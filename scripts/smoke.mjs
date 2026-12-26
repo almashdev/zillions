@@ -5,6 +5,7 @@
 // sign-in through the hub, live order list, suspension, the internal API contract, security refusals, and the SEO audit.
 //
 //   DATABASE_URL=postgresql://zil_app:...@127.0.0.1:55402/zillions PORT=3102 node --experimental-strip-types scripts/smoke.mjs
+import { samplePdf } from '@almash/kit/sign-docs/sample';
 import { spawn, spawnSync } from 'node:child_process';
 import { cpSync, existsSync } from 'node:fs';
 import { FakeHub } from '@almash/kit/src/sso/fake-hub.ts';
@@ -451,6 +452,30 @@ try {
   const act = await internal('/internal/v1/actions', { method: 'POST', actor: actorMoney, headers: { 'idempotency-key': 'smoke-1' }, body: { action: 'lead.assign', target: { kind: 'lead', id: leadId }, params: { staff_id: STAFF_ID } } });
   const act2 = await internal('/internal/v1/actions', { method: 'POST', actor: actorMoney, headers: { 'idempotency-key': 'smoke-1' }, body: { action: 'lead.assign', target: { kind: 'lead', id: leadId }, params: { staff_id: STAFF_ID } } });
   check('a hub action runs once and replays the same answer', act.status === 200 && act2.status === 200 && (await act.text()).replace(/"as_of":"[^"]+"/, '') === (await act2.text()).replace(/"as_of":"[^"]+"/, ''));
+
+  // ---- documents to sign (REQ-112): a PDF goes up and out, is signed by its private link, and comes back with its certificate
+  if (ADMIN_DB) {
+    const pdf = await samplePdf(), to = 'wes@example.test', title = 'Wholesale terms smoke', mine = async (path, body) => (await post(path, body)).json();
+    const form = () => { const f = new FormData(); f.set('file', new Blob([Buffer.from(pdf)], { type: 'application/pdf' }), 'terms.pdf'); f.set('title', title); f.set('signers', JSON.stringify([{ name: 'Wes Writer', email: to, party_kind: 'other' }])); return f; };
+    const up = (headers) => fetch(`${BASE}/api/staff/sign-doc`, { method: 'POST', headers: { origin: BASE, 'sec-fetch-site': 'same-origin', ...headers }, body: form() });
+    const made = await (await up({ cookie: cookie() })).json(), at = `/api/staff/sign-doc/${made.id}`, state = () => dbo(`select status from app.sign_doc where id = '${made.id}'`);
+    const saved = await mine(at, { what: 'save', fields: [{ id: 'a', kind: 'signature', who: 'signer', n: 0, page: 1, x: 0.1, y: 0.8, w: 0.3, h: 0.05 }] }), sent = await mine(at, { what: 'send', updated_at: saved.updated_at });
+    check('documents: a PDF is uploaded, saved and sent', state() === 'sent' && sent.lost?.length === 0, JSON.stringify([made, saved, sent]).slice(0, 300));
+    check('documents: nobody uploads or reads it without a sign-in', (await up({})).status === 401 && (await fetch(BASE + at)).status === 401);
+    const link = /\/document\/[0-9a-f]{64}/.exec(dbo(`select html from app.notification_outbox where to_address = '${to}'`))?.[0] ?? '';
+    await tick('outbox');
+    check('documents: the email went out, and neither queue keeps the link', dbo(`select status || length(concat(html, body_text)) from app.notification_outbox where to_address = '${to}'`) === 'sent0' && dbo(`select vars::text from zil.email_jobs where to_address = '${to}'`) === '{}');
+    const opened = await fetch(BASE + link), page = await opened.text();
+    check('documents: the link opens the page, closed to search engines and to shared caches', opened.status === 200 && page.includes(title) && (opened.headers.get('x-robots-tag') ?? '').includes('noindex') && !opened.headers.get('cdn-cache-control') && (await fetch(`${BASE}/api${link}`)).headers.get('content-type') === 'application/pdf');
+    check('documents: a wrong link shows nothing, and a print shop store does not have the page', /This link does not work/.test(await (await fetch(`${BASE}/document/${'0'.repeat(64)}`)).text()) && (await fetch(`${BASE}/document/abc`)).status === 404 && (await fetch(BASE + link, { headers: { 'x-forwarded-host': 'shop.harbour.example.test' } })).status === 404);
+    const answer = { method: 'typed', signed_name: 'Wes Writer', consent: true, file_sha256: dbo(`select sent_sha256 from app.sign_doc where id = '${made.id}'`), values: {} };
+    const say = (body, origin = BASE) => fetch(`${BASE}/api${link}`, { method: 'POST', headers: { 'content-type': 'application/json', origin, 'sec-fetch-site': origin === BASE ? 'same-origin' : 'cross-site' }, body: JSON.stringify(body) });
+    check('documents: a signature from another website, or without a yes, is refused', (await say(answer, 'https://evil.example.test')).status === 403 && (await say({ ...answer, consent: false })).status >= 400 && state() === 'sent');
+    const done = await say(answer); await tick('sign_copies');
+    const copy = await get(`${at}?what=signed`), codes = dbo(`select string_agg(template, ',' order by template) from app.notification_outbox where subject like 'Signed: DOC-%, ${title}'`);
+    check('documents: signed, and the signed copy reaches both', done.status === 200 && state() === 'signed' && copy.headers.get('content-type') === 'application/pdf' && (await copy.arrayBuffer()).byteLength > 3000 && codes === 'document_signed,staff_document_signed', `${done.status} ${codes}`);
+    for (const p of ['/staff/documents', `/staff/documents/${made.id}`]) { const r = await get(p); check(`${p.replace(made.id, ':id')} shows it`, r.status === 200 && (await r.text()).includes(title)); }
+  }
 
   // ---- cards: Airwallex switched on, on a second copy of the site
   if (ADMIN_DB) await cardSmoke({ env: siteEnv, port: PORT + 1, buyer, check, dbo });

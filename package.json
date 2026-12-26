@@ -8,7 +8,7 @@
   },
   "scripts": {
     "dev": "next dev --port 3102",
-    "build": "almash-live-map-assets public && next build",
+    "build": "almash-live-map-assets public && almash-vendor-pdfjs && next build",
     "start": "next start --port 3102",
     "lint": "eslint src tests scripts --max-warnings 0 && almash-component-rules && node node_modules/@almash/kit/bin/density-rules.mjs",
     "typecheck": "tsc --noEmit",
@@ -32,7 +32,7 @@
     "check": "bash scripts/check-all.sh"
   },
   "dependencies": {
-    "@almash/kit": "github:almashdev/almash#kit-v0.95.0",
+    "@almash/kit": "github:almashdev/almash#kit-v0.95.1",
     "clsx": "^2.1.1",
     "fabric": "^7.2.0",
     "lucide-react": "^0.577.0",
@@ -56,6 +56,7 @@
     "autoprefixer": "^10.4.20",
     "eslint": "^9.39.0",
     "eslint-config-next": "16.4.6",
+    "pdfjs-dist": "4.10.38",
     "postcss": "^8",
     "tailwindcss": "^3.4.1",
     "typescript": "^5.9.3",
