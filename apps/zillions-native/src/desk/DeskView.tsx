@@ -4,7 +4,7 @@ import { useFrame } from '../frame';
 import { stay } from '../stay';
 import { useBarAct } from '@almash/kit/native-app/bar';
 import { PullActionsList } from '@almash/kit/native-app/PullActions';
-import { besides, startCase, type Desk } from '../desk';
+import { besides, blockKeys, startCase, type Desk } from '../desk';
 import { Button, Chips, Cols, Empty, Enter, Field, H1, Kicker, Note, P, Screen, Skeleton, useLatest, useTheme, Said } from '../ui';
 import { space } from '../theme';
 import { useGo, useOnShow, useShown } from '../nav';
@@ -65,12 +65,13 @@ export function DeskView({ path }: { path: string }) {
     return <Screen><Skeleton rows={5} /></Screen>;
   }
   const hasSearch = desk.blocks.some((b) => b.t === 'list' && b.search && b.rows.length > 5) && !desk.blocks.some((b) => b.t === 'search');
+  const lines = besides(desk.blocks), lineKeys = blockKeys(lines.map((l) => (l[0]!.t === 'card' || l[0]!.t === 'form' ? { t: 'card', title: 'side by side', blocks: [] } : l[0]!)));
   const ctx = { path, done: (m: string) => { setNote(m); void load(); }, search, hasSearch };
   return (
     <PullActionsList
       renderScrollComponent={stay}
-      data={besides(desk.blocks)}
-      keyExtractor={(_, i) => String(i)}
+      data={lines}
+      keyExtractor={(_, i) => lineKeys[i]!}
       onRefresh={again}
       keyboardShouldPersistTaps="handled" automaticallyAdjustKeyboardInsets
       onAction={(id) => { if (id === 'menu') go('/staff'); else void again(); }}
@@ -91,7 +92,7 @@ export function DeskView({ path }: { path: string }) {
         </View>
       }
       ListEmptyComponent={<Empty title="Nothing here" />}
-      renderItem={({ item, index }) => <Enter index={index}>{item.length === 1 ? <BlockView b={item[0]!} ctx={ctx} /> : <Cols items={item} gap={space.l} id={(_, i) => String(i)} render={(b) => <BlockView b={b} ctx={ctx} />} />}</Enter>}
+      renderItem={({ item, index }) => { const keys = blockKeys(item); return <Enter index={index}><Cols one={item.length === 1} items={item} gap={space.l} id={(_, i) => keys[i]!} render={(b) => <BlockView b={b} ctx={ctx} />} /></Enter>; }}
     />
   );
 }
