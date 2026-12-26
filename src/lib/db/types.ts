@@ -1013,6 +1013,8 @@ export interface AppLeadCaptureRow {
   typed_at: string;
   sent_at: string | null;
   asked_at: string | null;
+  made: boolean;
+  retired: boolean;
 }
 
 /** app.lead_email_sent */
