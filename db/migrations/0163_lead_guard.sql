@@ -1,5 +1,6 @@
 -- 0163 (almash REQ-112): only the visitor who started an unfinished form can change, close or delete that lead.
 -- See docs/changes/2026-12-26-0163_lead_guard.md. Test: db/tests/99_unfinished_forms.sql
+-- locks-ok: the few unfinished leads are updated once, by key, in milliseconds.
 create function pg_temp.patch_fn(p_sig regprocedure, p_old text, p_new text) returns void
 language plpgsql as $$
 declare
