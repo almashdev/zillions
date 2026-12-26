@@ -68,7 +68,7 @@ insert into app.lead (id, kind, name, email, message, status, created_at, tenant
   (test.id('ag:contact'), 'contact', 'Cora Contact', 'cora-agent@example.test', 'Do you print on tote bags?', 'new', now() - interval '30 minutes', null),
   (test.id('ag:partner'), 'partner', 'Paul Partner', 'paul-agent@example.test', 'Our club would like to work with you', 'new', now() - interval '30 minutes', null),
   (test.id('ag:fresh'), 'quote', 'Fran Fresh', 'fran-agent@example.test', 'Just now', 'new', now(), null),
-  (test.id('ag:old'), 'quote', 'Olga Old', 'olga-agent@example.test', 'Long ago', 'new', now() - interval '20 days', null);
+  (test.id('ag:old'), 'quote', 'Olga Old', 'olga-agent@example.test', 'Long ago', 'new', now() - interval '70 days', null);
 insert into app.lead (id, kind, name, email, message, status, created_at, owner_id) values (test.id('ag:owned'), 'quote', 'Otto Owned', 'otto-agent@example.test', 'Hello', 'new', now() - interval '30 minutes', test.id('staff:ag_admin'));
 insert into zil.print_shops (id, slug, name, status, contact_name, email, address, capabilities, service_provinces, capacity_per_day, created_at)
   values (test.id('ag:shop'), 'agent-press', 'Agent Press', 'applied', 'Sam Shop', 'sam-agent@example.test', '{}', '{dtf}', '{ON}', 50, now() - interval '1 hour');
