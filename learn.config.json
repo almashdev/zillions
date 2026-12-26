@@ -21,6 +21,8 @@
     "node_modules/@almash/kit/src/native",
     "node_modules/@almash/kit/src/greetings",
     "node_modules/@almash/kit/src/sign-docs",
+    "node_modules/@almash/kit/src/supplier-quotes",
+    "node_modules/@almash/kit/src/steps",
     "node_modules/@almash/kit/src/heal",
     "node_modules/@almash/kit/src/live-map",
     "node_modules/@almash/kit/src/ui",

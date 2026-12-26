@@ -36,6 +36,19 @@
     ]
   },
   {
+    "id": "suppliers-dec26",
+    "title": "Suppliers",
+    "date": "2026-12-26",
+    "summary": "Print shops join step by step with reminders, and prices of suppliers are compared on one page.",
+    "points": [
+      "A print shop sees its next step, why it matters and how long it takes. Reminders go out after 2, 5 and 10 days, then a person calls.",
+      "Production, Finance and Admin compare the prices of suppliers for blanks and print work side by side. A person confirms each price.",
+      "Admin can make one print shop the first choice for new jobs.",
+      "A referral partner sees the money first.",
+      "Change record: docs/changes/2026-12-26-0171_suppliers.md."
+    ]
+  },
+  {
     "id": "still-to-pay-dec25",
     "title": "Still to pay at the top of Your orders, an alarm for phone alerts that cannot go out",
     "date": "2026-12-25",

@@ -20,6 +20,13 @@ export const STAFF_NOTES: ReleaseNote[] = [
       'In the phone app, Speak instead of typing stands under every long box, and Fill by voice on a long form. Read the words before you save.',
       'Customers and print shops can open the orders and jobs they saw before when they have no signal.'
     ] },
+  { release: 'p2026-12-26-suppliers', date: '2026-12-26', summary: 'Print shops join step by step, and supplier prices stand side by side.',
+    items: [
+      'A print shop sees the one thing to do now, why and how long it takes. It gets a reminder email after 2, 5 and 10 days. After the last one, Production gets a To do to call.',
+      'A shop\'s page shows whose turn it is, what is missing and what to say. Production and Admin can press Email a reminder, once a day.',
+      'Production, Finance and Admin: Supplier prices compares blanks and print work. Paste an email or add a PDF, check what the page read, then confirm the price.',
+      'Admin: make one print shop the first choice. It gets each new job it can print. A shop you pick by hand stays.'
+    ] },
   { release: 'p2026-12-26-sign-docs', date: '2026-12-26', summary: 'Send any PDF to be signed, and get it back with its certificate.',
     items: [
       'Everyone: open Documents to sign, add a PDF and up to 10 people. Type a name to find a customer, a print shop, a lead or a partner. The page finds the places to fill in and to sign.',

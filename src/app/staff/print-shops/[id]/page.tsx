@@ -1,4 +1,7 @@
 import Link from "next/link";
+import "@almash/kit/steps/steps.css";
+import type { Track } from "@almash/kit/steps";
+import { StepsCard } from "@almash/kit/steps/StepsCard";
 import { notFound } from "next/navigation";
 import { Act } from "@/features/staff/Act";
 import { Badge, Card, Kv } from "@/features/staff/kit";
@@ -13,7 +16,7 @@ import { Listed } from "@almash/kit/list/listed";
 import { longMonth } from "@/lib/clock";
 
 export const metadata = { title: "Print shop" };
-type Shop = ShopFormValues & { id: string; name: string; status: string; email: string; slug: string; open_pieces: number; jobs_done: number; agreement_signed_at: string | null; notes: string | null; created_at: string; data_checks: unknown;
+type Shop = ShopFormValues & { id: string; name: string; status: string; email: string; slug: string; open_pieces: number; jobs_done: number; agreement_signed_at: string | null; notes: string | null; created_at: string; data_checks: unknown; first_choice: boolean; steps: Track | null;
   payout_account: { payouts_enabled: boolean; currently_due: string[] } | null; jobs: Array<{ id: string; number: string; status: string; quantity: number; payout_cents: number; created_at: string }>;
   payouts: Array<{ id: string; reference: string; amount_cents: number; status: string; eligible_at: string }> };
 const MOVES: Record<string, Array<[string, string]>> = { applied: [["approved", "Approve"], ["declined", "Decline"]], approved: [["active", "Activate"], ["paused", "Pause"]], active: [["paused", "Pause"], ["ended", "End"]], paused: [["active", "Activate"], ["ended", "End"]], declined: [["approved", "Approve"]] };
@@ -32,7 +35,7 @@ export default async function PrintShop({ params }: { params: Promise<{ id: stri
     <>
       <Live topics={["fulfilment"]} />
       <p className="font-body text-sm mb-3"><Link href="/staff/print-shops" className="underline">All print shops</Link></p>
-      <p className="label-red mb-1">{SHOP_STATUS[s.status] ?? s.status}</p>
+      <p className="label-red mb-1">{SHOP_STATUS[s.status] ?? s.status}{s.first_choice && s.status === "active" ? ", first choice for new jobs" : ""}</p>
       <h1 className="font-display text-4xl tracking-widest mb-2">{s.name}</h1>
       <p className="font-body text-sm mb-6">{s.is_test ? "Test shop: emails go to the test inbox. " : ""}{s.email}{s.phone ? `, ${s.phone}` : ""}. Applied {when(s.created_at)}</p>
       <StaffDataChecks issues={s.data_checks} who={s.name} ids={{ shop: s.id }} remind={{ subject: "shop", id: s.id }} />
@@ -59,13 +62,17 @@ export default async function PrintShop({ params }: { params: Promise<{ id: stri
           </Card>
         </div>
         <aside className="flex flex-col gap-6">
+          {s.steps?.stage && <Card title="Joining"><StepsCard t={s.steps} viewer="staff" brand="Zillions" supplier="the shop" script={{ first_name: (s.contact_name ?? "").split(" ")[0] || "there" }}
+            actions={s.steps.actor === "owner" && (admin || staff.role === "production") && <Act action="shop_step_nudge" label="Email a reminder" tone="plain" fields={{ id: s.id }} done="Reminder sent." />} /></Card>}
           <Card title="Status">
             <Kv rows={[["Agreement", s.agreement_signed_at ? `Signed ${when(s.agreement_signed_at)}` : "Not signed yet"], ["Payout account", s.payout_account?.payouts_enabled ? "Ready" : "Not set up yet"],
               ["Open pieces", String(s.open_pieces)], ["Jobs shipped", String(s.jobs_done)]]} />
             {admin && <div className="flex flex-col gap-3 mt-4">{(MOVES[s.status] ?? []).map(([to, label]) => <Act key={to} action="print_shop_status" label={label} tone={to === "approved" || to === "active" ? "red" : "plain"} fields={{ id: s.id, status: to }} done={`${SHOP_STATUS[to]}.`} />)}
               {(s.status === "applied" || s.status === "approved") && <Act action="print_shop_ask" label="Ask for more" tone="plain" fields={{ id: s.id }} done="Emailed to the shop.">
                 <label className="font-body text-sm basis-full">What you need from them<br /><textarea name="note" required minLength={10} maxLength={1000} className="h-20 w-full px-3 py-2 border border-brand-grey-dark font-body text-sm bg-white" /></label>
-              </Act>}</div>}
+              </Act>}
+              {(s.status === "active" || s.first_choice) && <><Act action="print_shop_first" label={s.first_choice ? "No first choice" : "Make it the first choice"} tone="plain" fields={{ id: s.id, on: String(!s.first_choice) }} done={s.first_choice ? "New jobs go to the lowest rate again." : "Saved. It gets each new job it can print."} />
+                <p className="font-body text-sm">{s.first_choice && s.status !== "active" ? "It is the first choice, but it gets no jobs until it is active again." : s.first_choice ? "Each new job it can print goes here first. Without a first choice, the lowest rate wins." : "It then gets each new job it can print, before a lower rate. You can still pick another shop on a job."}</p></>}</div>}
           </Card>
           <Card title="Payouts">
             {s.payouts.length === 0 ? <p className="font-body text-sm">None yet. A payout is scheduled when a job ships.</p> : <Listed id="shop-payout-list" order="newest" by={s.payouts.map((p) => ({ Job: p.reference, Status: PAYOUT_STATUS[p.status] ?? p.status }))}><ul className="font-body text-sm flex flex-col gap-1">{s.payouts.map((p) => <li key={p.id}>{p.reference} {cad(p.amount_cents)} <Badge s={p.status}>{PAYOUT_STATUS[p.status] ?? p.status}</Badge></li>)}</ul></Listed>}

@@ -337,6 +337,11 @@ export const TEMPLATES: Record<string, Template> = {
       blocks: [h('You are live'), p(`${s(v.shop_name, 'Your shop')} is now active. Jobs that match your methods, area and capacity are sent to you, with the blanks shipped to your door.`),
         button('Open your portal', `${c.origin}/shop`), note('Set up your payout account in the portal so payments for finished jobs reach you.')] })
   },
+  shop_step_reminder: {
+    trigger: 'A step of joining waits for the print shop: after 2, 5 and 10 days, or when staff press Email a reminder', category: 'transactional',
+    build: (v, c) => ({ subject: `Next step for ${s(v.shop_name, 'your shop')}: ${s(v.action, 'finish your setup')}`, preheader: s(v.time) ? `It takes about ${s(v.time)}.` : 'It takes a few minutes.',
+      blocks: [h(s(v.action, 'Finish your setup')), p(hi(v)), p(s(v.why)), ...(s(v.time) ? [p(`It takes about ${s(v.time)}.`)] : []), button('Do it now', `${c.origin}${/^\/shop\/[a-z]+$/.test(s(v.href)) ? s(v.href) : '/shop'}`), note('Something not clear? Reply to this email and a person helps you.')] })
+  },
   shop_agreement_signed: {
     trigger: 'A print shop signs the partner agreement', category: 'transactional',
     build: (v, c) => ({ subject: 'Your Zillions partner agreement is signed', preheader: v.active === true ? 'Your shop is live.' : 'We finish your setup next.',

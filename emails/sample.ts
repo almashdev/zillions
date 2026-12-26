@@ -27,6 +27,7 @@ export const SAMPLE: Record<string, unknown> = {
 /** Values that mean something else in one template than in the rest. */
 const DOCUMENT = { document_number: 'DOC-1042', document_title: 'Wholesale terms for Example Dental Group', sign_by: 'January 9, 2027', document_url: `${origin}/document/${'d'.repeat(64)}`, withdrawn_why: 'The order is cancelled.' };
 const ONLY: Record<string, Record<string, unknown>> = {
+  shop_step_reminder: { shop_name: 'Example Press', first_name: 'Pria', action: 'Add your methods, rates and delivery address', why: 'We match each job to a shop by method and price, and we ship the blanks to your address.', time: '10 minutes', href: '/shop/profile' },
   document_to_sign: DOCUMENT, document_reminder: DOCUMENT, document_signed: DOCUMENT, document_withdrawn: DOCUMENT, staff_document_signed: { ...DOCUMENT, document_url: `${origin}/staff/documents/00000000-0000-0000-0000-000000000004` },
   staff_claim_new: { kind: 'Damaged pieces', note: 'Three shirts arrived with a tear at the seam.' },
   staff_fulfilment_issue: { note: 'Size M is out of stock at the supplier.' },

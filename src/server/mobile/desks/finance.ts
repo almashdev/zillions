@@ -1,4 +1,5 @@
 import 'server-only';
+import { actionWords, fillScript, progressWords, waitsOn, type Track } from '@almash/kit/steps';
 import { INPUT_FIELDS, OPEX_LINES, readInputs, runModel } from '@/features/investors/model';
 import { VIEWS, ledgerQuery, ledgerTables } from '@/features/money/ledger';
 import { JOB_STATUS, METHOD, PAYOUT_STATUS, PROVINCES, REWARD_STATUS, SHOP_STATUS, type Referrals } from '@/features/shop/labels';
@@ -231,7 +232,7 @@ export const partner: Builder = async ({ staff, path, segs }) => {
 };
 
 // ---- print shops
-interface Shop { id: string; name: string; status: string; email: string; capabilities: string[]; service_provinces: string[]; capacity_per_day: number; open_pieces: number; address: Record<string, string>; is_test: boolean; created_at: string }
+interface Shop { first_choice?: boolean; id: string; name: string; status: string; email: string; capabilities: string[]; service_provinces: string[]; capacity_per_day: number; open_pieces: number; address: Record<string, string>; is_test: boolean; created_at: string }
 const SHOP_FILTERS: Array<[string, string]> = [['', 'All'], ['applied', 'Applications'], ['approved', 'Setting up'], ['active', 'Active'], ['paused', 'Paused']];
 export const printShops: Builder = async ({ staff, path, query }) => {
   const st = query.get('status') ?? '';
@@ -239,14 +240,14 @@ export const printShops: Builder = async ({ staff, path, query }) => {
   const r = await read<{ rows: Shop[] }>(staff, 'staff_read', 'print_shops', { status });
   if (!r) return closed(path, 'Print shops');
   const blocks: DBlock[] = [{ t: 'list', search: true, empty: 'No print shops here yet.', rows: r.rows.map((s) => row(s.id, `${s.name}${s.is_test ? ' (test)' : ''}`, { path: `/staff/print-shops/${s.id}`,
-    detail: `${s.address?.city ?? ''}. ${s.capabilities.map((c) => METHOD[c] ?? c).join(', ') || 'No methods yet'}. ${s.service_provinces.length ? s.service_provinces.join(', ') : 'All Canada'}`, trailing: `${s.open_pieces} of ${s.capacity_per_day}/day`, badge: { text: SHOP_STATUS[s.status] ?? s.status, tone: tone(s.status) } })) }];
+    detail: `${s.first_choice ? 'First choice. ' : ''}${s.address?.city ?? ''}. ${s.capabilities.map((c) => METHOD[c] ?? c).join(', ') || 'No methods yet'}. ${s.service_provinces.length ? s.service_provinces.join(', ') : 'All Canada'}`, trailing: `${s.open_pieces} of ${s.capacity_per_day}/day`, badge: { text: SHOP_STATUS[s.status] ?? s.status, tone: tone(s.status) } })) }];
   if (staff.role === 'admin') blocks.push({ t: 'card', title: 'Add a print shop', blocks: [{ t: 'form', act: act('print_shop_form', 'Add the shop', { go: true, done: 'Saved.', inputs: [input('name', 'Shop name', { required: true }), input('slug', 'Web name (letters, numbers, dashes)', { required: true }), input('email', 'Owner email', { kind: 'email', required: true })] }) }] });
   return { path, title: 'Print shops', kicker: 'Production', purpose: 'Partner shops print and ship each job. A shop is active once it is approved, has signed the partner agreement and has its methods, rates and address.', live: ['fulfilment'], up: '/staff',
     chips: SHOP_FILTERS.map(([k, t]) => ({ label: t, path: k ? `/staff/print-shops?status=${k}` : '/staff/print-shops', on: k === status })), blocks };
 };
 
 interface ShopFull extends Shop { data_checks?: Issue[]; contact_name?: string | null; phone?: string | null; turnaround_days?: number | null; rates?: Array<{ method: string; unit_cents: number; setup_cents?: number; extra_location_cents?: number }>; members?: Array<{ email: string; role: string }>;
-  slug: string; jobs_done: number; agreement_signed_at: string | null; notes: string | null; payout_account: { payouts_enabled: boolean } | null;
+  slug: string; jobs_done: number; steps?: Track | null; agreement_signed_at: string | null; notes: string | null; payout_account: { payouts_enabled: boolean } | null;
   jobs: Array<{ id: string; number: string; status: string; quantity: number; payout_cents: number; created_at: string }>; payouts: Array<{ id: string; reference: string; amount_cents: number; status: string }> }
 const MOVES: Record<string, Array<[string, string]>> = { applied: [['approved', 'Approve'], ['declined', 'Decline']], approved: [['active', 'Activate'], ['paused', 'Pause']], active: [['paused', 'Pause'], ['ended', 'End']], paused: [['active', 'Activate'], ['ended', 'End']], declined: [['approved', 'Approve']] };
 const METHOD_KEYS = ['screen_print', 'embroidery', 'dtf', 'dtg'];
@@ -264,6 +265,14 @@ function shopInputs(s: ShopFull): DField[] {
     input('members', 'Staff of the shop who may sign in (emails)', { kind: 'long', value: (s.members ?? []).filter((m) => m.role === 'staff').map((m) => m.email).join(', ') }),
     { name: 'is_test', label: 'Test shop: its emails go to the test inbox', kind: 'check', value: s.is_test ? 'true' : '' }];
 }
+/** Where a shop stands in joining: whose turn it is, what is missing, what to say, and the reminder. */
+function joining(s: ShopFull, may: boolean): DBlock[] {
+  const t = s.steps, cur = t?.stages.find((x) => x.state === 'current');
+  if (!t || !cur) return [];
+  return [{ t: 'card', title: 'Joining', blocks: [text(`${waitsOn(t.actor, 'staff', 'Zillions').replace('the owner', 'the shop')}. ${actionWords(cur, 'staff')}`), { t: 'kv', rows: [['Progress', progressWords(t)], ['At this step', `${t.days_in_stage} day${t.days_in_stage === 1 ? '' : 's'}`], ...(cur.blockers.length ? [['Still missing', cur.blockers.join(', ')] as [string, string]] : [])] },
+    ...(t.actor === 'owner' ? [text(`When you call: ${fillScript(cur.call_script, { first_name: (s.contact_name ?? '').split(' ')[0] || 'there' })}`, true)] : []),
+    ...(t.actor === 'owner' && may ? [{ t: 'buttons' as const, acts: [act('shop_step_nudge', 'Email a reminder', { fields: { id: s.id }, quiet: true, done: 'Reminder sent.' })] }] : [])] }];
+}
 export const printShop: Builder = async ({ staff, path, segs }) => {
   const id = segs[0]!;
   const s = UUID.test(id) ? await read<ShopFull>(staff, 'staff_read', 'print_shop', { id }) : null;
@@ -274,9 +283,11 @@ export const printShop: Builder = async ({ staff, path, segs }) => {
   const blocks: DBlock[] = [
     text(`${s.is_test ? 'Test shop: emails go to the test inbox. ' : ''}${s.email}${s.phone ? `, ${s.phone}` : ''}. Applied ${when(s.created_at)}`, true),
     ...dataCheckCard(s.data_checks, { shop: s.id }, { subject: 'shop', id: s.id }),
-    { t: 'card', title: 'Status', blocks: [{ t: 'kv', rows: [['Agreement', s.agreement_signed_at ? `Signed ${when(s.agreement_signed_at)}` : 'Not signed yet'], ['Payout account', s.payout_account?.payouts_enabled ? 'Ready' : 'Not set up yet'], ['Open pieces', String(s.open_pieces)], ['Jobs shipped', String(s.jobs_done)]] },
+    ...joining(s, admin || staff.role === 'production'),
+    { t: 'card', title: 'Status', blocks: [{ t: 'kv', rows: [...(s.first_choice ? [['First choice', s.status === 'active' ? 'Gets each new job it can print' : 'Gets no jobs until it is active again'] as [string, string]] : []), ['Agreement', s.agreement_signed_at ? `Signed ${when(s.agreement_signed_at)}` : 'Not signed yet'], ['Payout account', s.payout_account?.payouts_enabled ? 'Ready' : 'Not set up yet'], ['Open pieces', String(s.open_pieces)], ['Jobs shipped', String(s.jobs_done)]] },
       ...(admin ? [{ t: 'buttons' as const, acts: [...(MOVES[s.status] ?? []).map(([to, label]) => act('print_shop_status', label, { fields: { id: s.id, status: to }, quiet: to !== 'approved' && to !== 'active', done: `${SHOP_STATUS[to]}.` })),
-        ...(s.status === 'applied' || s.status === 'approved' ? [act('print_shop_ask', 'Ask for more', { fields: { id: s.id }, quiet: true, done: 'Emailed to the shop.', inputs: [input('note', 'What you need from them', { kind: 'long', required: true, max: 1000 })] })] : [])] }] : [])] },
+        ...(s.status === 'applied' || s.status === 'approved' ? [act('print_shop_ask', 'Ask for more', { fields: { id: s.id }, quiet: true, done: 'Emailed to the shop.', inputs: [input('note', 'What you need from them', { kind: 'long', required: true, max: 1000 })] })] : []),
+        ...(s.status === 'active' || s.first_choice ? [act('print_shop_first', s.first_choice ? 'No first choice' : 'Make it the first choice', { fields: { id: s.id, on: String(!s.first_choice) }, quiet: true, done: s.first_choice ? 'New jobs go to the lowest rate again.' : 'Saved. It gets each new job it can print.' })] : [])] }] : [])] },
     { t: 'card', title: 'Profile and rates', blocks: admin ? [{ t: 'form', act: act('print_shop_form', 'Save', { fields: { id: s.id, members: '' }, done: 'Saved.', inputs: shopInputs(s) }) }]
       : [{ t: 'kv', rows: [['Methods', (s.capabilities ?? []).map((c) => METHOD[c] ?? c).join(', ')], ['Rates', (s.rates ?? []).map((r) => `${METHOD[r.method] ?? r.method} ${cad(r.unit_cents)}`).join(', ')], ['Capacity', `${s.capacity_per_day} pieces a day`], ['Area', (s.service_provinces ?? []).join(', ') || 'All Canada']] }] }
   ];

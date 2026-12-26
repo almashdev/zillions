@@ -7,8 +7,8 @@ import { Button, Card, H1, Kicker, H2, P, Screen, Said } from '../ui';
 
 const STATUS: Record<string, string> = { pending: 'Waiting for delivery', approved: 'Approved, to be paid', paid: 'Paid', reversed: 'Refunded, no commission' };
 
-// The site's /partner/[token]: a referral partner's own page, opened by the private link in its welcome email. Its link, the
-// clicks, and each order it brought with its commission. No customer name or address is ever shown.
+// The site's /partner/[token]: a referral partner's own page, opened by the private link in its welcome email. The money
+// first, then its link and each order it brought with its commission. No customer name or address is ever shown.
 export function Partner({ token }: { token: string }) {
   const go = useGo();
   const { data, err, busy, reload } = useLoad(() => shop.partner(token), [token]);
@@ -22,16 +22,16 @@ export function Partner({ token }: { token: string }) {
         <Screen>
           <Kicker>Zillions partner</Kicker>
           <H1>{p.name}</H1>
+          <Card>
+            <Line strong label="Paid to you" value={cad(p.paid_cents)} />
+            <Line label="Approved" value={cad(p.approved_cents)} />
+            <Line label="Waiting" value={cad(p.pending_cents)} />
+            <Line label="Clicks" value={String(p.clicks)} />
+          </Card>
           <P>Share your link. Every order placed within {p.cookie_days} days of a click on it earns you {p.commission_pct}% of the order before tax and shipping, approved {p.approve_days} days after delivery.</P>
           <Card>
             <P>Your link: {data.link}</P>
             <Button title="Share your link" onPress={() => { void Share.share({ message: data.link }); }} />
-          </Card>
-          <Card>
-            <Line label="Clicks" value={String(p.clicks)} />
-            <Line label="Waiting" value={cad(p.pending_cents)} />
-            <Line label="Approved" value={cad(p.approved_cents)} />
-            <Line strong label="Paid to you" value={cad(p.paid_cents)} />
           </Card>
           <H2>Orders you brought</H2>
           {p.commissions.length === 0 ? <P>No orders yet. They appear here the day they are paid.</P> : p.commissions.map((c) => (

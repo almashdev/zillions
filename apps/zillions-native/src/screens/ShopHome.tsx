@@ -1,4 +1,5 @@
-import { useCallback } from 'react';
+import { useCallback, useState } from 'react';
+import { nextCard, progressWords, STATE_WORDS } from '@almash/kit/steps';
 import { View } from 'react-native';
 import { money } from '../api';
 import type { ShopHome as Home, ShopJob } from '../portal-api';
@@ -30,7 +31,7 @@ export function useShop() {
 }
 
 const DONE = ['shipped', 'delivered', 'cancelled'];
-// The shop's home: what to set up first, then the jobs (open first, newest first) and what is owed (site: /shop).
+// The shop's home: the one thing to set up now, then the jobs (open first, newest first) and what is owed (site: /shop).
 export function ShopHome() {
   const go = useGo();
   const { data, err, load, copy } = useShop();
@@ -38,11 +39,8 @@ export function ShopHome() {
   if (data && !home) return <NotMember email={data.email} />;
   const s = home?.shop;
   const open = home?.jobs.filter((j) => !DONE.includes(j.status)) ?? [];
-  const setup: Array<[boolean, string, string]> = home && !copy ? [
-    [s!.capabilities.length > 0 && home.rates.length > 0 && !!s!.address?.line1, 'Add your methods, rates and delivery address', '/shop/profile'],
-    [!!s!.agreement_signed_at, 'Sign the partner agreement', '/shop/agreement'],
-    [!!home.payout_account?.payouts_enabled || home.bank_added, 'Add your bank account', '/shop/payouts']
-  ] : [];
+  const [all, setAll] = useState(false);
+  const step = home?.steps && !copy ? nextCard(home.steps) : null;
   const owed = home?.payouts.filter((p) => ['pending', 'held', 'sending'].includes(p.status)).reduce((a, p) => a + p.amount_cents, 0) ?? 0;
   const rows = home ? [...home.jobs].sort((a, b) => Number(DONE.includes(a.status)) - Number(DONE.includes(b.status))) : null;
   return (
@@ -55,11 +53,16 @@ export function ShopHome() {
         header={s ? (
           <View style={{ gap: space.m }}>
             <P quiet>{SHOP_STATUS[s.status] ?? s.status}. New jobs arrive here with the blanks shipped to you. Mark each step so the customer and our team see where it is.</P>
-            {setup.some(([d]) => !d) ? (
+            {step ? (
               <Card>
-                <H2>Set up your shop</H2>
-                {setup.map(([d, t, href]) => <Row key={href} title={t} badge={<Badge kind={d ? 'ok' : 'warn'}>{d ? 'Done' : 'To do'}</Badge>} onPress={() => go(href)} />)}
-                {s.status === 'approved' ? <P quiet>Your shop goes live as soon as the agreement is signed and your rates and address are in.</P> : null}
+                <P quiet>{step.yours ? 'Your next step' : 'With Zillions'}, {progressWords(home!.steps!)}</P>
+                <H2>{step.title}</H2>
+                {step.why ? <P>{step.why}</P> : null}
+                {step.left.map((t) => <P key={t}>{t}</P>)}
+                <P quiet>{`Time: ${step.time}.${step.bring ? ` Have ready: ${step.bring}.` : ''}${step.after ? ` After this: ${step.after}.` : ''}`}</P>
+                {step.href ? <Button title="Do it now" onPress={() => go(step.href!)} /> : null}
+                <Button kind="quiet" title={all ? 'Hide the steps' : 'All steps'} onPress={() => setAll(!all)} />
+                {all ? home!.steps!.stages.map((x) => <P key={x.code} quiet={x.state !== 'current'}>{x.label}: {STATE_WORDS[x.state]}</P>) : null}
               </Card>
             ) : null}
             <Card><P>Open jobs: {open.length}</P><P>Pieces in hand: {s.open_pieces} of {s.capacity_per_day} a day</P>{copy ? null : <P>Scheduled to you: {money(owed)}</P>}</Card>

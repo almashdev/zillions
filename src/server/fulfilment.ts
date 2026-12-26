@@ -1,4 +1,5 @@
 import 'server-only';
+import type { Track } from '@almash/kit/steps';
 import { createHash } from 'node:crypto';
 import { createSignRequest } from '@almash/kit/esign';
 import { airwallexPayoutsApi, connectOnboarding, connectRefresh, fakePayments, queueManualPayouts, runAirwallexPayouts, runPayouts, type AirwallexPayoutsApi, type FakePayments, type PaymentsAdapter, type PaymentsDb } from '@almash/kit/payments';
@@ -37,6 +38,8 @@ export interface ShopHome {
   rates: Array<{ method: string; unit_cents: number; extra_location_cents: number; setup_cents: number }>;
   payout_account: { payouts_enabled: boolean; details_submitted: boolean; currently_due: string[] } | null;
   bank_added: boolean;
+  /** Its guided steps: null when the shop is paused or ended. */
+  steps: Track | null;
   jobs: ShopJob[];
   payouts: Array<{ reference: string; amount_cents: number; status: string; eligible_at: string; sent_at: string | null }>;
 }

@@ -166,3 +166,5 @@ html:root { --bm-ledge: rgb(110 0 0 / 0.6); --bm-glow: rgb(255 255 255 / 0.28); 
 
 /* the kit's documents to sign in this brand's colours (REQ-112) */
 :root { --sd-accent: #cc0000; --sd-on: #ffffff; --sd-ink: #0a0a0a; --sd-muted: #595959; --sd-line: #e0e0e0; --sd-strong: #6b6b6b; --sd-card: #ffffff; --sd-input: #ffffff; --sd-soft: #f5f5f5; --sd-bad: #aa0000; --sd-radius: 4px; --sd-radius-in: 0px; --sd-focus: #0a0a0a; --sd-top: 16px; }
+/* the kit's guided steps of a print shop */
+:root { --stp-accent: #cc0000; --stp-on: #ffffff; --stp-text: #0a0a0a; --stp-card: #ffffff; --stp-line: #e0e0e0; --stp-muted: #595959; --stp-radius: 4px; --stp-radius-in: 0px; }

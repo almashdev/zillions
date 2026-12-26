@@ -124,6 +124,8 @@ export const JOBS: Job[] = [
   { name: 'store_domain_plans', every: 5, run: storeDomainPlans },
   { name: 'plans', every: 5, run: runPlans },
   { name: 'signed_copies', every: 1, run: runSignedCopies },
+  // print shops (REQ-112): their guided steps, the reminder emails and the To dos that follow them
+  { name: 'shop_steps', every: 60, run: () => call('shop_steps_tick') },
   // documents to sign (REQ-112): the signed copies and their emails, PDFs of withdrawn ones, and a daily look at the signatures
   { name: 'sign_copies', every: 1, run: () => signDocs.copies() },
   { name: 'sign_files', every: 60, run: () => signDocs.clearFiles() },

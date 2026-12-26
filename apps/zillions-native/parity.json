@@ -154,6 +154,7 @@
   "/staff/reports": "StaffDesk",
   "/staff/reviews": "StaffDesk",
   "/staff/social": "StaffDesk",
+  "/staff/supplier-prices": "StaffDesk",
   "/staff/stores": "StaffDesk",
   "/staff/visitors": "StaffDesk",
   "/staff/work-chats": "StaffDesk",
