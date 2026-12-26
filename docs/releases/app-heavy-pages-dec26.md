@@ -1,6 +1,6 @@
 # The app: one bar on every opened page, and heavy pages that show at once (REQ-112, REQ-037)
 
-Built 2026-12-26. No migration. Kit 0.86.1.
+Built 2026-12-26. No migration. Kit 0.87.1.
 
 - Every page opened over the tabs has the same bar: Back on the left, that page's own buttons on the right, and the page's name once its large title has scrolled away. iPhone uses the system's own bar, Android a drawn one in the brand's letters. The tabs keep the black header with the logo.
 - The buttons follow the page: Share on public pages, Cart with its count in an account, Alerts for staff, and a menu with Refresh, the start and help. A page whose address is a key (an order link, a quote, a pay link) never offers Share.
