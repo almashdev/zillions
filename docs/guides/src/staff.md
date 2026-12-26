@@ -120,7 +120,7 @@ A quote is our price for a lead's request. Sales, Support and Admin can make one
 
 ### Make and send a quote
 
-1. Open the lead and press **Make a quote**. The first line is filled in from what the person asked for on the site.
+1. Open the lead and press **Make a quote**. A caller who left no email address: ask for it, type it under **Their email address** and press **Save email address** first. The first line is filled in from what the person asked for on the site.
 2. Add a line for each item: what it is, the print method, the pieces, the price each and the setup fee if there is one. If they need 2XL or larger, add a line for the extra: $3 a piece today (Admin: **Settings**, the price tables).
 3. Add a discount if you agreed one, set how many days the quote stays open (14 unless you change it) and write a note if it helps. A discount above 30 percent needs an Admin. After the quote is sent, a lower price on a line counts as a discount.
 4. Press **Save the draft**. Check the total, then press **Send to the customer**.
