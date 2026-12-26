@@ -34,7 +34,7 @@ Production, Finance; Supplier; White-label brand owner; Customer.
 | Emails | `emails/theme.ts` (the Zillions layout), `emails/templates.ts` (catalogue), `src/server/email.ts` (render jobs, outbox) |
 | Timed work | `src/server/tick.ts` (jobs), `POST /api/tick` with `TICK_SECRET` |
 | Internal API for the hub | `src/server/internal.ts`, `/internal/v1/*`, read models in `db/migrations/0012_internal_api.sql` |
-| SEO | `src/lib/pages.ts` (fixed pages), `src/lib/seo-pages.ts` (programmatic facts and the quality gate), `src/server/sitemap.ts`, `/robots.txt`, `/llms.txt`, `/og` |
+| SEO | `src/lib/pages.ts` (fixed pages), `src/lib/seo-pages.ts` (programmatic facts), `src/lib/seo/sitemap-parts.ts` (every crossed page), `src/server/sitemap.ts` (own pages), `docs/seo/places.md`, `/robots.txt`, `/llms.txt`, `/og` |
 | Settings an Admin may change | `zil.settings` (Admin > Settings): site, shipping, currency, lead, email, order, careers, game, bundles, pricing |
 | Code of the old site | Git history, `ccc3203bd:legacy/` (decorator portal, admin pages with the cookie sign-in, their API routes, SanMar stub, old migrations). Not built. Each part returns in the release named in BUILD_PLAN |
 
@@ -43,7 +43,7 @@ Production, Finance; Supplier; White-label brand owner; Customer.
 `/`, `/catalog` (type, method, search), `/product/<slug>` (designer), `/cart`, `/checkout`, `/order/<token>`, `/quote`,
 `/contact`, `/bundles`, `/services` and four method pages, `/for-print-shops`, `/blog`, `/careers` (from the hub feed),
 `/cost` and `/cost/custom-<product>/<method>/<qty>` (189 pages), `/custom`, `/custom/<product>`, `/custom/<product>/<place>`
-and `/shipping`, `/shipping/<place>` (place pages are noindex until carrier rates exist), `/account/login`, `/account/orders`,
+and `/shipping`, `/shipping/<place>`, `/account/login`, `/account/orders`,
 `/q/<token>` (a customer's quote, by link only, noindex).
 
 ## Staff portal
@@ -82,7 +82,7 @@ Done and checked locally (`bash scripts/check-all.sh`: text check, lint, types, 
 - Section 9: outbox with SES and Resend fallback, Zillions theme, 16 templates, suppression webhook, consent per business, one-click unsubscribe.
 - Section 10: customer lookup by phone for the shared line; staff text the person of an open lead or order through the hub gateway (`zil.text_outbox`, tick job `texts`, `src/integrations/hub-text`). The site holds no phone key.
 - Section 12: beacon, live visitors with intent score, leads from every form, unassigned alerts, discount game (five games: wheel, scratch card, cups, coin flip, dice roll).
-- Section 13 and 14: kit SEO wired, fixed pages, product pages, cost pages, place and shipping pages behind the quality gate (the 444 Ontario municipalities of the official list, from the kit's place set; a place page also needs the place's facts), careers from the hub feed, blog from own database, Search Console daily sync (Admin > Search, `src/integrations/gsc`), IndexNow (`/indexnow.txt`, queue filled by triggers), edge cache header with last-good copy (`src/lib/edge-cache.ts`, `infra/edge-cache.md`).
+- Section 13 and 14: kit SEO wired, fixed pages, product pages, cost pages, place and shipping pages (the 444 Ontario municipalities of the official list, from the kit's place set), careers from the hub feed, blog from own database, Search Console daily sync (Admin > Search, `src/integrations/gsc`), IndexNow (`/indexnow.txt`, queue filled by triggers), edge cache header with last-good copy (`src/lib/edge-cache.ts`, `infra/edge-cache.md`).
 - Section 16 and 17 (R1 part): quote request, checkout with tax and shipping, payment webhook with stored event ids, receipts.
 - Internal API v1 passing the contract test.
 - Imports: `scripts/import-shopify.mjs` and `scripts/import-blog.mjs`, dry run unless `--apply`, from a file unless `--live`.
@@ -93,7 +93,7 @@ Left from R1 (needs a live server, a live source or another team):
 1. First CI run of the browser tests and Lighthouse; fix what they find.
 2. The live Shopify and blog imports (after the token is rotated), carrier rates for the place pages.
 3. Web push and the call pop-up data beyond lookup (with the hub phone gateway), money step-up (arrives with refunds in R2).
-4. Population and coordinates for the 444 places from a named source (2021 census), and carrier rates: until both exist every place page stays noindex.
+4. Population and coordinates for the 444 places from a named source (2021 census), and carrier rates: the place pages say less until both exist. They are offered to search all the same (REQ-049).
 5. The kit style sheet covers only part of the portal classes; `src/features/staff/portal.css` fills the rest and should move into the kit.
 
 ## R2 status (BUILD_PLAN "R2. Quotes, order flow and customer portal", 189 inventory rows)

@@ -327,8 +327,8 @@ Each item: ID (REQ-###), Status, Proof, Test, Asked, Owner (his words, or record
 - Done when: every SanMar Canada brand (read from sanmarcanada.com, Dec 5) and the well-known apparel, hat, hoodie, tee, workwear, outdoor, golf, streetwear and blank brands has its pages, the suite is green, and the pages are live. Brands are listed in src/lib/seo/brands.ts (302 on Dec 5, from SanMar Canada, SanMar, Wikidata clothing brands and trade knowledge; luxury houses and footwear-only brands left out on purpose). Vinyl, heat press, sublimation and patches have no engine price: their pages say quote on request and show no price. Open: more brands are one line each; brand x place and audience pages are not built.
 
 REQ-028 addendum, Dec 5 15:49 and 15:49 Toronto. Owner: "How is it that few when I've told you that I want it for every single neighborhood? It doesn't make sense that it's that little. It should be like in the billions, if not trillions of pages." and "I just want to confirm that you're doing all of these different brands of clothing with their items multiplied by a decoration method or one of its synonyms and whatever, multiplied by the decoration location, and multiplied by a neighborhood. And maybe multiply it by a use case."
-- Rule: every page address is `<base page>[/for/<use case>][/in/<place>]`, any method name may be one of its synonyms, and a place is any country, state or province, city (and neighbourhood once its data file is loaded). Pages are rendered on demand from data tables. Only the core scope (Canada, its provinces and territories, Ontario's municipalities) is indexed and in the sitemaps; the rest is served `noindex, follow`. Places outside Canada say shipping is coming soon until it is true.
-- Done when: the grammar is live, the core sitemaps are submitted, `addressable()` is in the billions, and neighbourhoods are loaded (31,010 from GeoNames on Dec 5; OpenStreetMap ones are open).
+- Rule: every page address is `<base page>[/for/<use case>][/in/<place>]`, any method name may be one of its synonyms, and a place is any country, state or province, city (and neighbourhood once its data file is loaded). Pages are rendered on demand from data tables. Every page is offered to search (REQ-048 replaced the core scope on Dec 26); a synonym moves to its method. Places outside Canada say shipping is coming soon until it is true.
+- Done when: the grammar is live, the sitemap is submitted, and neighbourhoods are loaded (31,010 from GeoNames on Dec 5; OpenStreetMap ones are open).
 
 
 ### REQ-029 Connect the SanMar Canada API: catalogue, price, stock and orders (platform REQ pending)
@@ -358,7 +358,7 @@ REQ-028 addendum, Dec 5 15:49 and 15:49 Toronto. Owner: "How is it that few when
 - Folded (08:14 "merge data"): a place page lists the nearby towns and neighbourhoods that have no page of their own, with distances.
 - Rule (5B): served places are the core, every country, every Canadian city, Canadian neighbourhoods with a census population and the most populated US neighbourhoods, 4,050 places, 3.9B addressable. Other places still answer 301 to the nearest served parent. Earlier cut rule follows.
 - Rule: every product, brand, method, synonym and use case stays (they are the searches). Places become the 883 that matter: every country, Canada and the States with their provinces and states, Ontario's municipalities (where the shop's customers are) and the largest US cities. 11,483 base pages x synonyms x use cases x 884 places = 0.845B (was 203B), plus 28M print-shop pages. A neighbourhood, town or foreign region (about 211,600 places) answers a permanent redirect to its nearest served parent: no live address ends in an error. The core sitemap drops from 23.9M to 7.3M addresses; the removed ones are all redirected.
-- Done when: the count is measured under 1B, the suite passes, and it is deployed (then resubmit /sitemap-places.xml in Search Console).
+- Done when: the count is measured under 1B, the suite passes, and it is deployed (then resubmit /sitemap.xml in Search Console).
 
 ### REQ-031 One notification pill replaces every toast (platform REQ-095, CarmaCars REQ-842)
 - Status: done in code
@@ -532,3 +532,12 @@ REQ-028 addendum, Dec 5 15:49 and 15:49 Toronto. Owner: "How is it that few when
 - Owner: "Send an email blast on every holiday that says Merry Christmas or Happy New Year, stuff like that, and offers them a small discount, as well as points on their profile." Then: "Implement that across all businesses and for all holidays."
 - Rule: only customers who agreed to news and offers, once a person and holiday, never late, never to somebody who owes money or has an open problem report. The code follows the rules of Promos (one paid order a person, never added to another discount) and has a cap. The points never count toward a tier and never keep old points alive. A day of remembrance has the words only. Nothing goes out while the mailing address in Settings is not a full one.
 - Done when: live, the first holiday after the release greeted the customers who may be greeted, the code works at checkout, and Admin sees the count under Promos, Holiday greetings.
+
+### REQ-049 Every page is offered to search (platform REQ-112, REQ-134)
+- Status: in progress
+- Proof: src/lib/seo/sitemap-parts.ts, src/lib/seo/titles.ts, src/lib/seo/routes.ts, docs/changes/2026-12-26-every-page-offered.md
+- Test: tests/unit/seo-localized.test.ts, tests/unit/seo-shops.test.ts, scripts/smoke.mjs
+- Asked: Dec 26 2026.
+- Owner (02:44 UTC, for every business): "Make sure [it] is offering every single page, then use the same rules for the other Almash builds."
+- Rule: every page that answers at its own address says index, names itself and is in one sitemap file. Nothing is held back for being thin, small or far away. Another name of a page moves to it for good. Private pages, stores of print shops and tools of a person stay out.
+- Done when: live, `/sitemap.xml` names every file and random addresses of every kind of file answer, say index and name themselves.

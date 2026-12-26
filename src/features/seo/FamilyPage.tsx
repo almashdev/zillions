@@ -22,7 +22,8 @@ export function FamilyPage({ page: d }: { page: SeoPage }) {
   const trail = d.trail.map(([n, p]) => (p ? ([n, p] as const) : ([n] as const)));
   // one price card: the kit board's "price drops" chart repeats the table's own chart
   const cards = (board?.sections ?? []).filter((s) => s.id !== "price-breaks").map((s) => ({ ...s, stats: s.stats?.map((x) => ({ ...x, key: false })) }));
-  const price = d.prices ? priceSection("price", "Price by quantity", d.prices.rows, d.prices.caption) : null;
+  // a brand's garment has no price of its own: the box beside the title prices any quantity, the table of our standard garment is on its own page
+  const price = d.prices && !d.calc?.brand ? priceSection("price", "Price by quantity", d.prices.rows, d.prices.caption) : null;
   const low = d.prices?.rows[d.prices.rows.length - 1];
   return (
     <StorefrontLayout>

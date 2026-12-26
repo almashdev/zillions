@@ -26,7 +26,7 @@ export function Footer({ tenant }: { tenant: { name: string; contact_email: stri
           <div className="col-span-2 md:col-span-3 lg:col-span-1">
             {tenant.is_platform ? (
               <Image
-                src="/zillions-logo-white.png"
+                src="/zillions-logo-white.webp"
                 alt="Zillions"
                 width={160}
                 height={44}

@@ -3,7 +3,8 @@ import { readdirSync, readFileSync, statSync } from "node:fs";
 import { join } from "node:path";
 import { checkMeta } from "@almash/kit/seo";
 import { SITE } from "@/lib/site-seo";
-import { ANGLES, SHOP_METHODS, addressable, basePaths, coreCount, coreFiles, coreUrl, indexable, localPlaces, parse, pathOf, shopPage } from "@/lib/seo/shops";
+import { ANGLES, SHOP_METHODS, bases, parse, pathOf, shopPage } from "@/lib/seo/shops";
+import { shopParts } from "@/lib/seo/sitemap-parts";
 import { customerBoard, kitRef, priceBreaks, turnaround, planCard } from "@/lib/seo/data-blocks";
 import { priceAt } from "@/lib/seo-pages";
 import { methodBySlug } from "@/lib/seo/methods";
@@ -32,21 +33,15 @@ describe("print shop pages (REQ-082)", () => {
       for (const k of [p.title, p.description]) { expect(seen.has(k), `duplicate: ${k}`).toBe(false); seen.add(k); }
     }
   });
-  test("a place page says what is real: shops are taken in Canada and the United States, other countries are coming soon and not indexed", () => {
+  test("a place page says what is real: shops are taken in Canada and the United States, other countries are coming soon", () => {
     const fr = placeIndex().all.find((p) => p.cc === "FR" && p.kind === "region")!;
     const ca = shopPage({ method: "dtf", angle: "join-the-network", place: toronto.slug }, toronto)!; const out = shopPage({ method: "dtf", angle: "join-the-network", place: fr.slug }, fr)!;
     expect(ca.h1).toContain("Toronto"); expect(out.lead).toContain("coming soon");
-    expect(indexable({ method: "dtf", angle: "join-the-network", place: toronto.slug }, toronto, true)).toBe(true);
-    expect(indexable({ method: "dtf", angle: "join-the-network", place: toronto.slug }, toronto, false)).toBe(false);
-    expect(indexable({ method: "dtf", angle: "join-the-network", place: fr.slug }, fr, true)).toBe(false);
-    expect(indexable({ method: "dtf", angle: "join-the-network", place: null }, null, false)).toBe(true);
   });
-  test("sitemap files list the base pages, and place pages only for places with a dataset; the count is arithmetic", () => {
-    expect(basePaths().length).toBe(36);
-    const pl = localPlaces((s) => s === toronto.slug); expect(pl.map((p) => p.slug)).toEqual([toronto.slug]);
-    expect(coreCount(pl)).toBe(36); expect(coreFiles(pl)).toBe(1); expect(new Set(Array.from({ length: 36 }, (_, i) => coreUrl(pl, i))).size).toBe(36);
-    expect(coreCount(localPlaces(() => false))).toBe(0);
-    expect(addressable()).toBe(36 * (1 + placeIndex().served.size)); expect(addressable()).toBeGreaterThan(20_000);
+  test("the sitemap files list the hub, every method and angle, and each of them in every served place; no two share a title", () => {
+    const [base, near] = shopParts() as [ReturnType<typeof shopParts>[0], ReturnType<typeof shopParts>[0]]; const places = placeIndex().offered; expect(base.count).toBe(37); expect(base.url(0)).toBe("/shops"); expect(near.count).toBe(36 * places.length);
+    const titles = new Set<string>(); for (const p of [toronto, ...places.slice(0, 100)]) for (const b of bases()) titles.add(shopPage({ ...b, place: p.slug }, p)!.title);
+    expect(titles.size).toBe(36 * new Set([toronto, ...places.slice(0, 100)]).size);
   });
   test("a shop page links only to shop pages, the signup and legal pages, and names no customer-side page", () => {
     for (const m of SHOP_METHODS) for (const a of ANGLES) {
@@ -56,7 +51,7 @@ describe("print shop pages (REQ-082)", () => {
   });
   test("no customer-side file links to the shop tree", () => {
     const root = join(process.cwd(), "src"); const walk = (d: string): string[] => readdirSync(d).flatMap((f) => { const p = join(d, f); return statSync(p).isDirectory() ? walk(p) : /\.(ts|tsx)$/.test(f) ? [p] : []; });
-    const ours = ["lib/seo/shops.ts", "features/shops/ShopsPage.tsx", "app/shops/page.tsx", "app/shops/[...slug]/page.tsx", "app/sitemap-shops.xml/route.ts", "app/shops-sitemaps/[file]/route.ts", "server/shops.ts", "app/robots.txt/route.ts"].map((f) => join(root, f));
+    const ours = ["lib/seo/shops.ts", "features/shops/ShopsPage.tsx", "app/shops/page.tsx", "app/shops/[...slug]/page.tsx", "app/sitemap-shops.xml/route.ts", "app/shops-sitemaps/[file]/route.ts", "lib/seo/sitemap-parts.ts", "app/robots.txt/route.ts"].map((f) => join(root, f));
     for (const f of walk(root)) { if (ours.includes(f)) continue; expect(/["'`]\/shops(["'`/?#]|-sitemaps)/.test(readFileSync(f, "utf8")), `${f} links to the shop tree`).toBe(false); }
   });
 });
@@ -70,8 +65,9 @@ describe("customer data cards (REQ-082, section I)", () => {
   test("turnaround, use case and place cards carry real text; place cards show once the kit holds a dataset (kit 0.14 does)", () => {
     expect(turnaround(toronto)!.timeline!.length).toBe(3); expect(planCard(USE_CASES[0])!.table!.rows.length).toBe(USE_CASES[0]!.tips.length); expect(planCard(undefined)).toBeNull();
     const b = customerBoard({ method: methodBySlug("embroidery"), use: USE_CASES[0], place: toronto });
-    expect(resolveFull("/decoration/embroidery/for/corporate-merch/in/toronto-on-ca")!.page.boardIn?.place?.slug).toBe("toronto-on-ca");
-    expect(b.sections.map((s) => s.id)).toEqual(["method-facts", "fabric-fit", "use-case", "turnaround", "people", "age", "income", "languages", "climate", "bylaws", "holidays", "observances", "nearby"]);
+    expect(resolveFull("/decoration/embroidery/for/corporate-merch/in/toronto-on-ca")!.boardIn?.place?.slug).toBe("toronto-on-ca");
+    expect(b.sections.map((s) => s.id)).toEqual(["method-facts", "fabric-fit", "use-case", "turnaround", "people", "age", "income", "languages", "climate", "bylaws", "nearby"]);
+    const on = customerBoard({ place: placeBySlug("ontario-ca")! }).sections.map((s) => s.id); expect(on).toContain("observances"); expect(customerBoard({ method: methodBySlug("embroidery") }).sections.map((s) => s.id)).not.toContain("turnaround");
     expect(DASH.test(JSON.stringify(b))).toBe(false); expect(kitRef(toronto).slug).toBe("canada-ontario-toronto");
   });
 });

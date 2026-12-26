@@ -24,6 +24,8 @@ export interface SeoPage {
   art?: { product: string; placement?: string; method?: PrintMethod };
   /** One line for the place, when the page is about one (src/lib/seo/localized.ts). */
   placeLine?: string;
+  /** The title stands without the site's name after it (a crossed page needs the room for its choices). */
+  rawTitle?: boolean;
   /** REQ-082: what the data cards of the page are built from (src/lib/seo/data-blocks.ts); the cards are built when the page renders. */
   boardIn?: BoardInput;
 }

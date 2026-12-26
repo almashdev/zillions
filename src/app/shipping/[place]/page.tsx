@@ -6,23 +6,22 @@ import { OfferBand } from "@/features/seo/OfferBand";
 import { JsonLd, Crumbs } from "@/features/seo/JsonLd";
 import { linkSection } from "@/features/seo/viz";
 import { VizBoard } from "@almash/kit/seo-viz";
+import { placeTitle } from "@almash/kit/src/seo/place-titles.ts";
 import { call } from "@/server/db";
 import { siteData } from "@/server/settings";
 import { dynamicMeta } from "@/lib/pages";
-import { stays } from "@/server/earned";
-import { gate, money, PRODUCT_TYPES, shippingFacts, speedDays, type PlaceFacts } from "@/lib/seo-pages";
+import { money, PRODUCT_TYPES, dbPlaceNames, placeNamed, shippingFacts, speedDays, type PlaceFacts } from "@/lib/seo-pages";
 
-// ZI6b: /shipping/<place>. Indexable only with a real carrier row for the place (the quality gate).
+// ZI6b: /shipping/<place>. Offered to search for every place we ship to (REQ-134); the carrier's days show once a carrier row exists.
 interface Props { params: Promise<{ place: string }> }
-const facts = (slug: string) => (/^[a-z0-9-]{2,60}$/.test(slug) ? call<PlaceFacts | null>("seo_place", slug) : Promise.resolve(null));
-const indexable = (place: PlaceFacts) => gate({ facts: 8, hasPrice: true, place, needsPlace: true });
+const facts = (slug: string) => (/^[a-z0-9-]{2,60}$/.test(slug) ? call<PlaceFacts | null>("seo_place", slug).then((p) => p && placeNamed(p)) : Promise.resolve(null));
 
 export async function generateMetadata({ params }: Props): Promise<Metadata> {
   const place = await facts((await params).place);
   if (!place) return { title: "Page not found", robots: { index: false, follow: false } };
   await siteData();
   const s = shippingFacts();
-  return dynamicMeta({ path: `/shipping/${place.slug}`, index: await stays(`/shipping/${place.slug}`, indexable(place)), title: `Custom Merch Shipping to ${place.name}`.slice(0, 49),
+  return dynamicMeta({ path: `/shipping/${place.slug}`, rawTitle: true, title: placeTitle(["Custom Merch Shipping", "Merch Shipping"], dbPlaceNames(place), ""),
     description: `Zillions ships custom merch to ${place.name}, ${place.province_name}: ${money(s.flat)} flat, free from ${money(s.freeFrom)}. See delivery times and the ${place.tax_rate_bps / 100}% sales tax.`.slice(0, 160) });
 }
 
@@ -31,7 +30,6 @@ export default async function ShippingPlace({ params }: Props) {
   if (!place) notFound();
   await siteData();
   const s = shippingFacts();
-  const ok = indexable(place);
   const trail = [["Home", "/"], ["Shipping", "/shipping"], [place.name]] as const;
   return (
     <StorefrontLayout>
@@ -51,7 +49,7 @@ export default async function ShippingPlace({ params }: Props) {
               ...speedDays().map((d) => ({ value: `${d.days[0]} to ${d.days[1]}`, unit: "days", label: `${d.label} delivery`, icon: "clock" })),
               ...(place.orders_12m >= 3 ? [{ value: String(place.orders_12m), label: "Orders shipped here in 12 months", icon: "box" }] : [])
             ] },
-          ...(ok ? [linkSection("custom", `Custom merch shipped to ${place.name}`, PRODUCT_TYPES.map((p) => ({ href: `/custom/${p.slug}/${place.slug}`, label: `Custom ${p.plural} in ${place.name}` })))] : [])
+          linkSection("custom", `Custom merch shipped to ${place.name}`, PRODUCT_TYPES.map((p) => ({ href: `/custom/${p.slug}/${place.slug}`, label: `Custom ${p.plural} in ${place.name}` })))
         ]} />
         <p className="mt-8"><Link href="/shipping" className="underline underline-offset-2 hover:text-brand-red">Shipping across Canada</Link></p>
         <OfferBand />

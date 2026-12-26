@@ -1,7 +1,6 @@
 import { describe, test, expect } from "vitest";
 import { checkMeta } from "@almash/kit/seo";
 import { SITE } from "@/lib/site-seo";
-import { gate } from "@/lib/seo-pages";
 import { BRANDS } from "@/lib/seo/brands";
 import { METHODS, LOCATIONS } from "@/lib/seo/methods";
 import { familyPaths, resolvePath } from "@/lib/seo/families";
@@ -17,8 +16,8 @@ describe("SEO families (REQ-028)", () => {
     const dup = (k: "title" | "description") => { const seen = new Map<string, string>(); return pages.flatMap((p) => { const prev = seen.get(p![k]); seen.set(p![k], p!.path); return prev ? [`${prev} = ${p!.path}`] : []; }); };
     expect(dup("title")).toEqual([]); expect(dup("description")).toEqual([]);
   });
-  test("every page passes the gate with a real price and carries enough text", () => {
-    for (const p of pages) { const quoteOnly = p!.price === 0; if (quoteOnly) expect(p!.facts, p!.path).toBeGreaterThanOrEqual(8); else expect(gate({ facts: p!.facts, hasPrice: true }), p!.path).toBe(true); const words = [p!.lead, ...p!.sections.flatMap((s) => [...(s.p ?? []), ...(s.ul ?? [])]), ...(p!.grid?.rows.flat() ?? []), ...p!.faqs.map((f) => f.answer)].join(" ").split(/\s+/).length; expect(words, p!.path).toBeGreaterThan(100); }
+  test("every page says at least 8 facts and carries enough text", () => {
+    for (const p of pages) { expect(p!.facts, p!.path).toBeGreaterThanOrEqual(8); const words = [p!.lead, ...p!.sections.flatMap((s) => [...(s.p ?? []), ...(s.ul ?? [])]), ...(p!.grid?.rows.flat() ?? []), ...p!.faqs.map((f) => f.answer)].join(" ").split(/\s+/).length; expect(words, p!.path).toBeGreaterThan(100); }
   });
   test("no long dashes and no logos in the copy", () => {
     for (const p of pages) { const all = JSON.stringify(p); expect(all, p!.path).not.toMatch(DASH); }

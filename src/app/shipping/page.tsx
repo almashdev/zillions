@@ -6,12 +6,12 @@ import { VizBoard } from "@almash/kit/seo-viz";
 import { call } from "@/server/db";
 import { siteData } from "@/server/settings";
 import { staticMeta } from "@/lib/pages";
-import { money, shippingFacts, speedDays } from "@/lib/seo-pages";
+import { money, placeNamed, shippingFacts, speedDays } from "@/lib/seo-pages";
 
 export const metadata = staticMeta("/shipping");
 
 export default async function ShippingHub() {
-  const [{ tax }, places] = await Promise.all([siteData(), call<Array<{ slug: string; name: string; has_carrier: boolean; has_facts: boolean }>>("seo_places")]);
+  const [{ tax }, places] = await Promise.all([siteData(), call<Array<{ slug: string; name: string }>>("seo_places")]);
   const ship = shippingFacts();
   const trail = [["Home", "/"], ["Shipping"]] as const;
   return (
@@ -27,7 +27,7 @@ export default async function ShippingHub() {
           (() => { const rows = tax.filter((t) => t.ships); return { id: "tax", heading: "Sales tax by province", icon: "receipt", paras: ["Tax is worked out at checkout from the province you ship to."],
             chart: { caption: "Sales tax charged by ship-to province", bars: [...rows].sort((a, b) => b.rate_bps - a.rate_bps).map((t) => ({ label: t.name, value: t.rate_bps, text: `${t.rate_bps / 100}%` })) },
             table: { head: ["Province or territory", "Tax charged"], rows: rows.map((t) => [t.name, `${t.rate_bps / 100}%`]) } }; })(),
-          ...(places.some((p) => p.has_carrier && p.has_facts) ? [linkSection("cities", "Shipping by city", places.filter((p) => p.has_carrier && p.has_facts).map((p) => ({ href: `/shipping/${p.slug}`, label: `Shipping to ${p.name}` })))] : [])
+          ...(places.length ? [linkSection("cities", "Shipping by city", places.map((p) => ({ href: `/shipping/${p.slug}`, label: `Shipping to ${placeNamed(p).name}` })))] : [])
         ]} />
         <OfferBand />
       </div>

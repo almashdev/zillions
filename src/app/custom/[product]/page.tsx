@@ -15,10 +15,10 @@ import { call } from "@/server/db";
 import { siteData } from "@/server/settings";
 import { dynamicMeta, fit } from "@/lib/pages";
 import { METHOD_SLUG, SITE } from "@/lib/site-seo";
-import { costSlug, fromPrice, gate, METHOD_LABEL, METHOD_NOTES, money, productBySlug, shippingFacts, speedDays } from "@/lib/seo-pages";
+import { costSlug, fromPrice, METHOD_LABEL, METHOD_NOTES, money, placeNamed, productBySlug, shippingFacts, speedDays } from "@/lib/seo-pages";
 import type { Product } from "@/types/database";
 
-// The national page of a product: /custom/<product>. Hub of its cost pages and of the place pages that pass the gate.
+// The national page of a product: /custom/<product>. Hub of its cost pages and of its place pages.
 interface Props { params: Promise<{ product: string }> }
 
 export async function generateMetadata({ params }: Props): Promise<Metadata> {
@@ -33,7 +33,7 @@ export async function generateMetadata({ params }: Props): Promise<Metadata> {
 export default async function CustomProduct({ params }: Props) {
   const p = productBySlug((await params).product);
   if (!p) notFound();
-  const [, list, places] = await Promise.all([siteData(), call<{ rows: Product[] }>("products_list", { type: p.type, limit: 8 }), call<Array<{ slug: string; name: string; has_carrier: boolean; has_facts: boolean }>>("seo_places")]);
+  const [, list, places] = await Promise.all([siteData(), call<{ rows: Product[] }>("products_list", { type: p.type, limit: 8 }), call<Array<{ slug: string; name: string }>>("seo_places")]);
   const path = `/custom/${p.slug}`;
   const trail = [["Home", "/"], ["Custom merch", "/custom"], [`Custom ${p.plural}`]] as const;
   const from = [12, 50, 100].map((q) => ({ q, ...fromPrice(p, q) }));
@@ -46,9 +46,6 @@ export default async function CustomProduct({ params }: Props) {
     { question: `Which decoration methods work on ${p.plural}?`, answer: `${p.methods.map((m) => METHOD_LABEL[m]).join(", ")}. The cheapest at 50 pieces is ${METHOD_LABEL[from[1]!.method]}.` },
     { question: `What does shipping cost?`, answer: `${money(ship.flat)} flat in Canada, and free on orders of ${money(ship.freeFrom)} or more.` }
   ];
-  // only places that pass the gate are linked from this indexed page
-  const gated = places.filter((pl) => pl.has_carrier && pl.has_facts);
-  if (!gate({ facts: 3 + speeds.length + p.methods.length + 2, hasPrice: true })) notFound();
   return (
     <StorefrontLayout>
       <JsonLd path={path} trail={trail} nodes={[siteService(serviceLd(SITE, { name: `Custom ${p.plural}`, path, serviceType: "Custom apparel decoration", areaServed: ["Canada"], fromPriceCents: Math.round(from[2]!.perPiece * 100), currency: "CAD" })), faqLd(faqs)]} />
@@ -70,7 +67,7 @@ export default async function CustomProduct({ params }: Props) {
         <section className="my-10"><h2 className="text-3xl mb-4">Every method, by quantity</h2><MethodChart type={p.type} />
           <ul className="mt-4 grid grid-cols-1 sm:grid-cols-2 gap-4">{p.methods.map((m) => <li key={m}><a href={`/cost/${costSlug(p)}/${METHOD_SLUG[m]}/50`} className="block h-full border border-brand-grey-dark p-4 hover:border-brand-red"><span className="block font-subheading text-xl font-semibold">{METHOD_LABEL[m]!.replace(/^./, (c) => c.toUpperCase())}</span><span className="block font-body text-sm text-brand-black/80 mt-1">{METHOD_NOTES[m].best} {METHOD_NOTES[m].setup}</span><span className="block font-body text-sm underline underline-offset-2 mt-2">Price guide for {p.plural}</span></a></li>)}</ul></section>
         <VizFaq items={faqs} />
-        <div className="mt-8"><VizBoard idPrefix="vzl" sections={gated.length ? [linkSection("ships", `Custom ${p.plural} shipped to`, gated.slice(0, 60).map((pl) => ({ href: `/custom/${p.slug}/${pl.slug}`, label: `Custom ${p.plural} in ${pl.name}` })))] : []} /></div>
+        <div className="mt-8"><VizBoard idPrefix="vzl" sections={places.length ? [linkSection("ships", `Custom ${p.plural} shipped to`, places.slice(0, 60).map((pl) => ({ href: `/custom/${p.slug}/${pl.slug}`, label: `Custom ${p.plural} in ${placeNamed(pl).name}` })))] : []} /></div>
         <OfferBand />
       </div>
     </StorefrontLayout>

@@ -42,15 +42,11 @@ export const shippingFacts = () => ({ flat: FLAT_SHIPPING_RATE, freeFrom: FREE_S
 
 export interface PlaceFacts { slug: string; name: string; province: string; province_name: string; tax_rate_bps: number; carrier: { carrier: string; days_min: number; days_max: number } | null; orders_12m: number; has_facts?: boolean; official_name?: string; area?: string; population?: number | null }
 
-/** The quality gate (SEO_PAGES.md section 3): at least 8 page-specific facts including a real price; a place page also
- *  needs the delivery time to that place from a real carrier row and the place's facts. Below the gate the page is noindex, follow, has no
- *  canonical, is in no sitemap and is linked from no indexed page. */
-export function gate(o: { facts: number; hasPrice: boolean; place?: PlaceFacts | null; needsPlace?: boolean }): boolean {
-  if (!o.hasPrice || o.facts < 8) return false;
-  // a place page also needs the place's own facts (population and coordinates from a named source, kit places hasFacts)
-  if (o.needsPlace && (!o.place?.carrier || !o.place.has_facts)) return false;
-  return true;
-}
+/** A municipality by the name that tells it apart: the county, township or region of a name a town has too says so ("Hamilton Township"). */
+export const municipality = (slug: string, name: string): string => { const kind = /-(county|township|region)$/.exec(slug)?.[1]; return kind && !name.toLowerCase().includes(kind) ? `${name} ${kind[0]!.toUpperCase()}${kind.slice(1)}` : name; };
+export const placeNamed = <T extends { slug: string; name: string }>(p: T): T => ({ ...p, name: municipality(p.slug, p.name) });
+/** What a title may call a place of the shipping table. */
+export const dbPlaceNames = (p: Pick<PlaceFacts, "name" | "province" | "province_name">): string[] => [`${p.name}, ${p.province_name}`, `${p.name}, ${p.province}`];
 
 export const METHOD_NOTES: Record<PrintMethod, { best: string; priced: string; setup: string }> = {
   screen_print: { best: "Screen printing pushes ink through a mesh screen, one screen per colour. It costs least on larger runs of one or two colours, and gives bold, lasting colour on cotton and blends.",

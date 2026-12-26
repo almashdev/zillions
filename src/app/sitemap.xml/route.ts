@@ -1,8 +1,8 @@
-import { urlset } from '@almash/kit/seo';
-import { sitemapUrls } from '@/server/sitemap';
+import { indexResponse } from '@almash/kit/src/seo/page-files.ts';
+import { gridParts } from '@/lib/seo/sitemap-parts';
 import { guarded } from '@/lib/sitemap-guard';
 import { SITE } from '@/lib/site-seo';
 
+// The index of every sitemap file (REQ-134): the site's own pages and base pages first, then the crossed pages, the strongest first.
 export const dynamic = 'force-dynamic';
-export const GET = () => guarded(async () =>
-  new Response(urlset(SITE.origin, await sitemapUrls()), { headers: { 'content-type': 'application/xml; charset=utf-8', 'cache-control': 'public, max-age=3600' } }), '/sitemap.xml');
+export const GET = () => guarded(async () => indexResponse(SITE.origin, gridParts(), 1, { first: ['/sitemaps/own.xml'] }), '/sitemap.xml');

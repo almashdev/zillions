@@ -10,7 +10,7 @@ const PRIVATE = ['/app', '/account', '/staff', '/admin', '/api', '/internal', '/
 // The place tables and the kit's facts about places (people, income, weather) are read from disk at run time, so the build must
 // carry them. Without the kit's files the cards were missing on the live site only (almash REQ-112).
 const PLACE_DATA = ['./data/places/*', './node_modules/@almash/kit/data/place-data/*'];
-const PLACE_ROUTES = [...['brands', 'decoration', 'placement', 'compare', 'for', 'in', 'shops'].map((r) => `/${r}/[...slug]`), '/in', '/sitemap.xml', '/sitemap-places.xml', '/sitemaps/[file]', '/shops-sitemaps/[file]'];
+const PLACE_ROUTES = [...['brands', 'decoration', 'placement', 'compare', 'for', 'in', 'shops'].map((r) => `/${r}/[...slug]`), '/in', '/sitemap.xml', '/sitemap-shops.xml', '/sitemaps/[file]', '/shops-sitemaps/[file]'];
 
 const config: NextConfig = {
   output: 'standalone',
@@ -38,7 +38,9 @@ const config: NextConfig = {
     ];
   },
   // /admin has no page of its own: everyone starts on Today
-  async redirects() { return [{ source: '/admin', destination: '/staff', permanent: false }]; },
+  async redirects() {
+    return [{ source: '/admin', destination: '/staff', permanent: false }, { source: '/sitemap-places.xml', destination: '/sitemap.xml', permanent: true }, ...['Icon01', 'Icon_201', 'Logo01', 'Logo_201'].map((n) => ({ source: `/${n}.jpg`, destination: `/${n}.webp`, permanent: true }))];
+  },
   async headers() {
     return [
       { source: '/:path*', headers: [{ key: 'x-almash-schema', value: SCHEMA_MARKER }, { key: 'x-almash-contract', value: 'v1' }] },
