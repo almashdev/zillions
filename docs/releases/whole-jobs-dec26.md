@@ -14,4 +14,4 @@ Investor update: Rewards members see their discount before they pay, and a job g
 - Change records: `docs/changes/2026-12-26-0177_cap_sizes.md`, `docs/changes/2026-12-26-0178_member_discount_shown.md`.
 
 Roles: customers, print shops, Admin and every staff role.
-- A caller who left no email address can be sent a quote now: staff add the address on the lead, on the website and in the app. Change record: `docs/changes/0198-lead-email-add.md`.
+- A caller who left no email address can be sent a quote now: staff add the address on the lead, on the website and in the app. Change record: `docs/changes/0200-lead-email-add.md`.
