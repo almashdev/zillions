@@ -146,3 +146,29 @@ test('a changed quote, a later charge, Still to pay, money that comes back, and 
   await customer.reload();
   await expect(customer.getByRole('button', { name: 'Approve and pay' })).toBeVisible();
 });
+
+// A refund that no lower price asked for is a gift: the form says so, and not while a refund waits.
+test('the refund form warns when no refund waits', async ({ page }) => {
+  const n = `Z-GIFT-${Date.now()}`, id = sql(`with c as (select app.customer_upsert('${n.toLowerCase()}@example.test', 'Gia Example', null) id)
+    insert into zil.orders (number, token, tenant_id, customer_id, customer_name, shipping_address, province, subtotal_cents, shipping_cents, tax_cents, total_cents)
+    select '${n}', encode(public.gen_random_bytes(24), 'hex'), (select id from zil.tenants where is_zillions), c.id, 'Gia Example', '{"line1": "100 Example St", "city": "Toronto", "province": "ON", "postal_code": "M5V 2T6"}', 'ON', 10000, 0, 1300, 11300 from c returning id`).split('\n')[0];
+  await signInAs(page, 'admin');
+  await page.goto(`/staff/orders/${id}`);
+  const paid = page.getByTestId('record-payment'), refund = page.getByTestId('record-refund'), warning = page.getByTestId('refund-warning');
+  await paid.getByLabel(/^Amount received/).fill('113');
+  await paid.getByLabel(/reference/i).fill(`CA${n}`);
+  await paid.getByRole('checkbox').check();
+  await paid.getByRole('button', { name: 'Record an e-Transfer' }).click();
+  await expect(refund).toBeVisible();
+  await expect(warning).toContainText('the customer does not owe it again');
+  await checkPage(page, 'order with a refund form');
+  // shot:staff-refund-warning
+  const price = page.getByTestId('change-price');
+  await price.getByLabel('What changes').selectOption('less');
+  await price.getByLabel('Amount before tax ($)').fill('20');
+  await price.getByLabel('What it is for (the customer reads it)').fill('One piece short');
+  await price.getByRole('button', { name: 'Change the price' }).click();
+  await expect(page.getByText('goes back to the customer: it waits as a To do for Finance.')).toBeVisible();
+  await expect(warning).toHaveCount(0);
+  await expect(refund).toBeVisible();
+});
