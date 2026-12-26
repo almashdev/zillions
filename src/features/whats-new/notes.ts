@@ -2,6 +2,10 @@ import type { ReleaseNote } from '@almash/kit/whatsnew';
 
 // What staff see once after a release (newest by date). Add a note when a release changes what staff do; the release name is unique.
 export const STAFF_NOTES: ReleaseNote[] = [
+  { release: 'p2026-12-26-caller-address', date: '2026-12-26', summary: 'Add the email address of a caller to their lead.',
+    items: [
+      'Sales and Support: a lead who called and left no email address has a field for it now, on the website and in the app. Ask for it, type it and press Save email address. Then press Make a quote.'
+    ] },
   { release: 'p2026-12-26-app-chat', date: '2026-12-26', summary: 'Customers chat with you from the phone app, and every To do can be finished by the person who gets it.',
     items: [
       'Sales and Support: chats from the phone app arrive in Live chat like the ones from the website, with the same cards.',
