@@ -441,6 +441,18 @@
     ]
   },
   {
+    "id": "app-iphone-lists-dec26",
+    "title": "The iPhone app: every staff page opens again, and an opened Duo shows Back",
+    "date": "2026-12-26",
+    "summary": "Built 2026-12-26 (REQ-037, platform REQ-120). No migration.",
+    "points": [
+      "On an iPhone, each opened page with a list said \"This page did not open\": the shared bar used a part that iPhone builds leave out. Kit 0.95.1 has it built in, and a page never fails because of the...",
+      "iPhone Duo, closed or open: the black strip beside the page covered the bar's Back and menu buttons. The strip is now part of each page, under the bar.",
+      "A store build compiles the bar's library itself, never Expo's ready-made copy.",
+      "The Simulator walk fails when the app reports an error on any page, and names the error. Its test server gives the visitors map its files."
+    ]
+  },
+  {
     "id": "app-iphone-dec25",
     "title": "The phone app on a real iPhone",
     "date": "2026-12-25",
