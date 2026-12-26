@@ -18,7 +18,7 @@ const count = (n: number) => n.toLocaleString("en-CA");
 export const PRICE_FORM = {
   quick: [12, 24, 50, 100, 250, 500],
   products: PRODUCT_TYPES.map((p) => ({ value: p.type, label: cap(p.plural), dark: p.methods.includes("dtg") })),
-  colours: [...[1, 2, 3, 4, 5, 6].map((n) => ({ value: n, label: String(n) })), { value: FULL_COLOUR, label: "7 or more, or a photo" }],
+  colours: [...[1, 2, 3, 4, 5, 6].map((n) => ({ value: n, label: String(n) })), { value: FULL_COLOUR, label: "7+ or photo" }],
   sizes: (["small", "medium", "large"] as const).map((k) => ({ value: k, label: SIZE_TEXT[k] })),
   places: [1, 2, 3].map((n) => ({ value: n, label: String(n) })),
   speeds: (["economy", "standard", "rush"] as const).map((k) => ({ value: k, label: cap(k) }))

@@ -24,8 +24,11 @@
     box-sizing: border-box;
   }
 
-  html {
-    scroll-behavior: smooth;
+  /* a person who asked their device for less motion jumps straight there */
+  @media (prefers-reduced-motion: no-preference) {
+    html {
+      scroll-behavior: smooth;
+    }
   }
 
   body {

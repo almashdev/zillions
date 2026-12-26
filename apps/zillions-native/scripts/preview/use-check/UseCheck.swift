@@ -31,9 +31,13 @@ import XCTest
     let choose = called(app.buttons, "Choose a photo")
     reach(choose, "Choose a photo"); shot("before"); choose.tap(); wait(6); shot("library")
     // the phone's own picker is another program: its pictures show as images named by their date
-    let photo = app.images.matching(NSPredicate(format: "label BEGINSWITH[c] 'Photo' OR label BEGINSWITH[c] 'Screenshot' OR identifier CONTAINS 'PXGGridLayout'")).firstMatch
-    XCTAssertTrue(photo.waitForExistence(timeout: 20), "the photo library shows no photo")
-    photo.tap()
+    let photos = app.images.matching(NSPredicate(format: "label BEGINSWITH[c] 'Photo' OR label BEGINSWITH[c] 'Screenshot' OR identifier CONTAINS 'PXGGridLayout'"))
+    XCTAssertTrue(photos.firstMatch.waitForExistence(timeout: 60), "the photo library shows no photo")
+    wait(3); shot("photos")
+    // the first ones can lie under the picker's bar, and the picker answers "not hittable" for pictures a finger does reach: press the middle of one in full view
+    let page = app.frame
+    let seen = photos.allElementsBoundByIndex.map { $0.frame }.first { $0.minY > page.height * 0.2 && $0.maxY < page.height * 0.9 } ?? photos.firstMatch.frame
+    app.coordinate(withNormalizedOffset: .zero).withOffset(CGVector(dx: seen.midX, dy: seen.midY)).tap()
     let done = app.staticTexts.matching(NSPredicate(format: "label CONTAINS 'Uploaded'")).firstMatch
     let there = done.waitForExistence(timeout: 60) || app.otherElements.matching(NSPredicate(format: "label CONTAINS 'Uploaded'")).firstMatch.exists
     wait(1); shot("after")

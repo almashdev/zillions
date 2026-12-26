@@ -88,7 +88,7 @@ function ItemForm({
       </div>
 
       {/* Product + Qty */}
-      <div className="grid grid-cols-[repeat(auto-fit,minmax(min(100%,7rem),1fr))] gap-3">
+      <div className="grid grid-cols-[repeat(auto-fit,minmax(min(100%,8rem),1fr))] gap-3">
         <div>
           <label htmlFor={`q${index}-product-type`} className="block label-red mb-1">Product Type</label>
           <select id={`q${index}-product-type`} className="w-full h-10 px-3 border border-brand-grey-dark font-body text-sm bg-white focus:outline-none focus:border-brand-black"
@@ -107,7 +107,7 @@ function ItemForm({
         <label htmlFor={`q${index}-brand-style`} className="block label-red mb-1">Brand / Style (optional)</label>
         <input id={`q${index}-brand-style`} type="text"
           className="w-full h-10 px-3 border border-brand-grey-dark font-body text-sm focus:outline-none focus:border-brand-black"
-          placeholder="e.g. Gildan 18500 Heavy Blend Hoodie, Black"
+          placeholder="e.g. Gildan 18500, black"
           value={item.productStyle} onChange={(e) => set({ productStyle: e.target.value })} />
       </div>
 
