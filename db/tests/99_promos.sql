@@ -102,7 +102,8 @@ begin
     (select string_agg(email, ',' order by email) from app.greeting_people() where email like '%greet%' or email like 'gwen%'), 'ann.greet@example.test,gwen@example.test');
 
   -- a whole greeting
-  perform test.eq('the live site greets', (select enabled from app.greeting_settings), true);
+  perform test.eq('off as it ships', (select enabled from app.greeting_settings), false);
+  update app.greeting_settings set enabled = true where id;
   perform test.ok('it opens on the day', app.greeting_open(pg_temp.at('2031-10-13 10:30')) like 'thanksgiving: %');
   w := (select e from jsonb_array_elements(app.greeting_next(200, pg_temp.at('2031-10-13 10:31'))) e where e ->> 'email' = 'ann.greet@example.test');
   perform test.ok('with the code and the points', w #>> '{offer,code}' = 'THANKSGIVINGGIFT31' and (w ->> 'points')::integer = 100 and (select by_email and percent = 5 and max_discount_cents = 5000 and ends_on = '2031-10-27' from zil.promos where code = 'THANKSGIVINGGIFT31'));

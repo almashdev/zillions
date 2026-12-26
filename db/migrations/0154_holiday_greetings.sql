@@ -403,5 +403,5 @@ begin
 end $$;
 grant execute on function app.greeting_room(), app.greeting_start(timestamptz) to service_role;
 
-update app.greeting_settings set enabled = true where id;
+-- Off until a STOP text reaches this business (it is kept at the shared phone line today). An Admin or a later migration turns it on.
 update app.schema_marker set version = 154, applied_at = now();
