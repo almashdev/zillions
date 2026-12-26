@@ -3,7 +3,7 @@
 // The test server (server.mjs) says which made-up person and page to show; the app opens it by itself (src/tour.ts).
 //   node scripts/preview/devices.mjs --screens screens.json --out shots --ios <udid> --name iphone [--duo <path of duoctl>] [--looks light,dark,large] [--minutes 40] [--only '^/brands$']
 //   node scripts/preview/devices.mjs --screens screens.json --out shots --android --name tablet --window 1600x2560@320
-// iPhone Duo: every page closed, open and turned, then a fold in the middle of a few pages. Ends with 1 when a page was never shown.
+// iPhone Duo: every page closed, open and turned, then a fold in the middle of a few pages. Ends with 1 when a page was never shown or the app reported an error.
 import { execFileSync, spawnSync } from 'node:child_process';
 import { mkdirSync, readFileSync } from 'node:fs';
 
@@ -91,4 +91,6 @@ if (DUO) {   // a fold in the middle of a page: the same page, before and after
   }
 }
 console.log(`${NAME}: ${taken} pictures of ${screens.length} pages, ${never} pages never shown`);
-process.exit(never || !taken ? 1 : 0);
+const errors = await (await fetch(`${SERVER}/errors`)).json();
+for (const e of errors) console.log(`::error::the app reported on ${e.path}: ${e.message}\n${e.stack}`);
+process.exit(never || !taken || errors.length ? 1 : 0);

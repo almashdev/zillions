@@ -1,0 +1,8 @@
+name: UseCheck
+options: { bundleIdPrefix: ink.zillions.check, deploymentTarget: { iOS: '17.0' } }
+settings: { GENERATE_INFOPLIST_FILE: YES, SWIFT_VERSION: '5.9' }
+targets:
+  Host: { type: application, platform: iOS, sources: [Host.swift] }
+  UseCheck: { type: bundle.ui-testing, platform: iOS, sources: [UseCheck.swift], dependencies: [{ target: Host }] }
+schemes:
+  UseCheck: { build: { targets: { Host: all, UseCheck: [test] } }, test: { targets: [UseCheck] } }

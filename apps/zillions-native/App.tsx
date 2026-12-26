@@ -57,7 +57,7 @@ const taps = { initial: () => getInitialNotification(getMessaging()), opened: (l
 
 function Main({ at, setAt, roles }: { at: { portal: string; tab: string }; setAt: (x: { portal: string; tab: string }) => void; roles: string[] }) {
   const pieces = useCartItems().reduce((a, i) => a + i.quantity, 0);
-  return <Shell portals={PORTALS.filter((p) => p.role === 'public' || roles.includes(p.role))} at={at} setAt={setAt} pieces={pieces} shown={useIsFocused()} />;
+  return <><Shell portals={PORTALS.filter((p) => p.role === 'public' || roles.includes(p.role))} at={at} setAt={setAt} pieces={pieces} shown={useIsFocused()} /><ClockStrip /></>;
 }
 function RoutePage({ address }: { address: string }) {
   const i = useSafeAreaInsets(); const focused = useIsFocused();
@@ -65,6 +65,7 @@ function RoutePage({ address }: { address: string }) {
     <BarFrame at={{ path: address }}><PageTop>
       <OfflineBar />
       <View style={{ flex: 1, paddingLeft: i.left, paddingRight: i.right, paddingBottom: Platform.OS === 'ios' ? 0 : i.bottom }}><ShownContext.Provider value={focused}><ScreenGuard><Routed address={address} /></ScreenGuard></ShownContext.Provider></View>
+      <ClockStrip />
     </PageTop></BarFrame>
   );
 }
@@ -173,7 +174,6 @@ function Root() {
             <S.Screen name="Route" options={{ statusBarStyle: dark || side || locked ? 'light' : 'dark' }}>{({ route }) => <RoutePage address={route.params.address} />}</S.Screen>
           </S.Navigator>
         </NavigationContainer></BarProvider>
-        <ClockStrip />
         <UploadTray box={uploads} user={phone} open={go} bottom={TAB_BAR} />
         {locked ? <Cover title="Zillions is locked" action="Unlock" onAction={tryUnlock} /> : null}
       </SignInProblem.Provider>

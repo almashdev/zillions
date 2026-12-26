@@ -10,10 +10,11 @@ on:
       looks: { description: 'light, dark and large (larger text), in this order; the first one gets every page', required: true, default: 'light,dark,large' }
       fold: { description: 'only the iPhone Duo: fold, open and turn it with duoctl (an outside tool); off shows it closed', required: false, default: false, type: boolean }
       intel: { description: 'only the iPhone, on an Intel Mac: for a day when GitHub has no free Apple silicon Macs', required: false, default: false, type: boolean }
+      ipad: { description: 'only the iPad', required: false, default: false, type: boolean }
       only: { description: 'only the pages whose address fits this pattern, for example ^/(brands|staff/visitors)$; the web walks are left out', required: false, default: '' }
 permissions:
   contents: read
-concurrency: { group: 'apps-sim-${{ inputs.platform }}-${{ inputs.intel }}-${{ inputs.fold }}-${{ inputs.only }}', cancel-in-progress: true }
+concurrency: { group: 'apps-sim-${{ inputs.platform }}-${{ inputs.intel }}-${{ inputs.fold }}-${{ inputs.ipad }}-${{ inputs.only }}', cancel-in-progress: true }
 env:
   NEXT_TELEMETRY_DISABLED: '1'
   ZIL_TEST_SITE: http://localhost:4600
@@ -72,7 +73,7 @@ jobs:
     needs: pages
     if: ${{ !cancelled() && contains(fromJSON('["all","ios"]'), inputs.platform) }}
     # iPhone Duo needs the newest Xcode, and those Macs are few; the iPhone and the iPad run beside it on the common ones
-    strategy: { fail-fast: false, matrix: { include: "${{ fromJSON(inputs.intel && '[{\"device\":\"iphone\",\"mac\":\"macos-26-intel\",\"arch\":\"x86_64\"}]' || inputs.fold && '[{\"device\":\"duo\",\"mac\":\"xcode-27\",\"arch\":\"arm64\"}]' || '[{\"device\":\"duo\",\"mac\":\"xcode-27\",\"arch\":\"arm64\"},{\"device\":\"iphone\",\"mac\":\"macos-26\",\"arch\":\"arm64\"},{\"device\":\"ipad\",\"mac\":\"macos-26\",\"arch\":\"arm64\"}]') }}" } }
+    strategy: { fail-fast: false, matrix: { include: "${{ fromJSON(inputs.intel && '[{\"device\":\"iphone\",\"mac\":\"macos-26-intel\",\"arch\":\"x86_64\"}]' || inputs.ipad && '[{\"device\":\"ipad\",\"mac\":\"macos-26\",\"arch\":\"arm64\"}]' || inputs.fold && '[{\"device\":\"duo\",\"mac\":\"xcode-27\",\"arch\":\"arm64\"}]' || '[{\"device\":\"duo\",\"mac\":\"xcode-27\",\"arch\":\"arm64\"},{\"device\":\"iphone\",\"mac\":\"macos-26\",\"arch\":\"arm64\"},{\"device\":\"ipad\",\"mac\":\"macos-26\",\"arch\":\"arm64\"}]') }}" } }
     name: ios (${{ matrix.device }})
     runs-on: ${{ matrix.mac }}
     timeout-minutes: 170
@@ -116,6 +117,8 @@ jobs:
             # a Simulator's first start keeps the Mac busy for minutes, and the app looks stuck until it is over
             for _ in $(seq 1 40); do [ "$(sysctl -n vm.loadavg | awk '{print int($2)}')" -lt 20 ] && break; sleep 15; done
             xcrun simctl install "$id" "$app"
+            # a photo sent, words typed low on a page, and pages opened again with no signal: once, on the iPhone
+            [ "$1" != iphone ] || node scripts/preview/use.mjs --screens "$RUNNER_TEMP/walk/screens.json" --out build/shots --ios "$id" || bad=1
             node scripts/preview/devices.mjs --screens "$RUNNER_TEMP/walk/screens.json" --out build/shots --ios "$id" --name "$1" --looks "$LOOKS" "${@:3}" || bad=1
             xcrun simctl shutdown "$id"
           }
