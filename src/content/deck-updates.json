@@ -456,6 +456,18 @@
     ]
   },
   {
+    "id": "design-edge-dec26",
+    "title": "A design stops at the edge of its print",
+    "date": "2026-12-26",
+    "summary": "what a customer sees in the designer is what gets printed, on the website and in the app.",
+    "points": [
+      "In the designer a picture, words or clipart can no longer be moved past the dashed box, so nothing is cut off without a word. The website and the phone app follow one rule (holdIn in...",
+      "A design that is larger than the box can still be used, for example for a print up to every edge. The designer then says: \"Larger than the box: a part will not be printed\".",
+      "The five stars of a review in the app stand in one row.",
+      "The box \"If ordered today\" on a city page shows its dates in one line on a phone."
+    ]
+  },
+  {
     "id": "cut-words-dec26",
     "title": "No words on the picture, no cut words in the price forms",
     "date": "2026-12-26",

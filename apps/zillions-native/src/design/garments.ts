@@ -314,3 +314,15 @@ export function garmentSvg(type: string, side: GarmentSide, hex: string, size = 
   });
   return `<svg xmlns="http://www.w3.org/2000/svg" width="${size}" height="${size}" viewBox="0 0 ${CANVAS} ${CANVAS}">${parts.join("")}</svg>`;
 }
+
+/** Where the middle of a design may stand: whole inside its print while it fits, so nothing is cut off without a word. One that is
+ *  larger keeps its middle inside and is `over`: a part of it will not be printed. Any unit, as long as the box and the design share it. */
+export function holdIn(b: PrintBox, o: { x: number; y: number; w: number; h: number; rot: number }): { x: number; y: number; over: boolean } {
+  const rad = Math.PI / 180, turn = (b.turn ?? 0) * rad, lean = o.rot * rad - turn, cos = Math.cos(turn), sin = Math.sin(turn);
+  const mx = b.x + b.w / 2, my = b.y + b.h / 2, dx = o.x - mx, dy = o.y - my;
+  const c = Math.abs(Math.cos(lean)), s = Math.abs(Math.sin(lean)), freeX = (b.w - o.w * c - o.h * s) / 2, freeY = (b.h - o.w * s - o.h * c) / 2;
+  const slack = Math.min(b.w, b.h) * 0.005, overX = freeX < -slack, overY = freeY < -slack;
+  const keep = (n: number, free: number, over: boolean, half: number) => { const most = over ? half : Math.max(0, free); return Math.max(-most, Math.min(most, n)); };
+  const x = keep(dx * cos + dy * sin, freeX, overX, b.w / 2), y = keep(-dx * sin + dy * cos, freeY, overY, b.h / 2);
+  return { x: mx + x * cos - y * sin, y: my + x * sin + y * cos, over: overX || overY };
+}

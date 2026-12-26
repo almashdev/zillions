@@ -2,7 +2,7 @@ import XCTest
 
 // Uses the app the way a person does, where a picture of a page proves nothing: a real photo goes up and is moved, and a field low on a page is
 // typed in (REQ-037). Started by use.mjs, which has already opened the page. From its environment: OUT (folder), NAME (the
-// picture's name), FIELD (the field's label).
+// picture's name), FIELD (the start of the field's label), OPEN (the button to press first).
 @MainActor final class UseCheck: XCTestCase {
   private let app = XCUIApplication(bundleIdentifier: "ink.zillions.app")
   private let env = ProcessInfo.processInfo.environment

@@ -2,7 +2,7 @@
 
 import { useCallback, useEffect, useRef, useState } from "react";
 import type { Canvas, FabricImage, FabricObject, PathProps } from "fabric";
-import { CANVAS, garmentSvg, printBox, sideOf, type PrintBox } from "@/lib/garments";
+import { CANVAS, garmentSvg, holdIn, printBox, sideOf, type PrintBox } from "@/lib/garments";
 import { fontStack, type Clip } from "@/lib/editor/assets";
 import type { CartSide } from "@/lib/cart/cartStore";
 import { hasLightBox, type Box, type Edit } from "@/lib/artwork-pixels";
@@ -49,6 +49,7 @@ export function useDesigner(type: string, first: PrintLocation, ink: string) {
   const [place, setPlaceState] = useState<PrintLocation>(first);
   const [art, setArt] = useState<OnCanvas[]>([]);
   const [picked, setPicked] = useState<Picked | null>(null);
+  const [over, setOver] = useState<PrintLocation[]>([]);   // places with a design larger than its print
   const [canUndo, setCanUndo] = useState(false), [ready, setReady] = useState(false);
 
   // edited pictures live on this page until the design goes in the cart; only then are they sent
@@ -66,13 +67,20 @@ export function useDesigner(type: string, first: PrintLocation, ink: string) {
     setPicked({ place: o.art.place, kind: o.art.kind, text: o.text, font: o.fontFamily?.split(",")[0], colour: String((o.art.line ? o.stroke : o.fill) ?? ""),
       url: o.art.url, editable: o.art.kind === "image" && RASTER.test(o.art.url ?? ""), lightBox: o.art.lightBox, edit: o.art.edit });
   }, []);
+  /** A design that fits its print stands whole inside it; true for one that is larger, of which a part will not be printed. */
+  const hold = useCallback((o: Art): boolean => {
+    const at = o.getCenterPoint(), k = holdIn(boxOf(o.art.place), { x: at.x, y: at.y, w: o.getScaledWidth(), h: o.getScaledHeight(), rot: o.angle });
+    if (Math.abs(k.x - at.x) > 0.01 || Math.abs(k.y - at.y) > 0.01) { o.set({ left: o.left + k.x - at.x, top: o.top + k.y - at.y }); o.setCoords(); canvas.current?.requestRenderAll(); }
+    return k.over;
+  }, [boxOf]);
   /** After every change: what is on which side, and one step of undo. */
   const changed = useCallback((keep = true) => {
     const c = canvas.current; if (!c || quiet.current) return;
+    setOver([...new Set(objects().filter((o) => !noWords(o) && hold(o)).map((o) => o.art.place))]);
     setArt(objects().filter((o) => !noWords(o)).map((o) => (o.art.kind === "image" ? { ...o.art, picture: (o as unknown as FabricImage).getSrc() } : o.art)));
     if (keep) { const now = JSON.stringify(c.toObject(KEEP)); if (now !== history.current.at(-1)) history.current = [...history.current, now].slice(-HISTORY); }
     setCanUndo(history.current.length > 1);
-  }, []);
+  }, [hold]);
   /** Only the objects of the side in view show and can be touched. */
   const showSide = useCallback((p: PrintLocation) => {
     const c = canvas.current; if (!c) return;
@@ -93,7 +101,7 @@ export function useDesigner(type: string, first: PrintLocation, ink: string) {
     const el = holder.current; if (!el) return;
     let gone = false, watch: ResizeObserver | null = null, made: Canvas | null = null;
     void (async () => {
-      const { Canvas: FabricCanvas, InteractiveFabricObject, Point } = await import("fabric");
+      const { Canvas: FabricCanvas, InteractiveFabricObject } = await import("fabric");
       if (gone) return;
       // corners a finger can take hold of
       Object.assign(InteractiveFabricObject.ownDefaults, { cornerSize: 13, touchCornerSize: 40, transparentCorners: false, cornerStyle: "circle", cornerColor: "#ffffff", cornerStrokeColor: "#cc0000", borderColor: "#cc0000", borderScaleFactor: 1.5, padding: 4 });
@@ -106,17 +114,11 @@ export function useDesigner(type: string, first: PrintLocation, ink: string) {
       const drop = ({ deselected }: { deselected?: FabricObject[] }) => { const none = quiet.current ? [] : (deselected ?? []).filter((o) => noWords(o as Art)); if (none.length) { c.remove(...none); changed(); } };
       c.on("selection:created", readPicked); c.on("selection:updated", (e) => { drop(e); readPicked(); }); c.on("selection:cleared", (e) => { drop(e); setPicked(null); });
       c.on("object:modified", () => changed()); c.on("text:changed", () => { readPicked(); changed(); });
-      // the middle of an object never leaves its print box
-      c.on("object:moving", ({ target }) => {
-        const o = target as Art; if (!o.art) return;
-        const b = boxOf(o.art.place), mid = new Point(b.x + b.w / 2, b.y + b.h / 2), a = ((b.turn ?? 0) * Math.PI) / 180, at = o.getCenterPoint().subtract(mid);
-        const x = Math.max(-b.w / 2, Math.min(b.w / 2, at.x * Math.cos(a) + at.y * Math.sin(a))), y = Math.max(-b.h / 2, Math.min(b.h / 2, -at.x * Math.sin(a) + at.y * Math.cos(a)));
-        o.setPositionByOrigin(new Point(mid.x + x * Math.cos(a) - y * Math.sin(a), mid.y + x * Math.sin(a) + y * Math.cos(a)), "center", "center");
-      });
+      c.on("object:moving", ({ target }) => { if ((target as Art).art) hold(target as Art); });
       changed(); setReady(true);
     })();
     return () => { gone = true; watch?.disconnect(); canvas.current = null; void made?.dispose(); };
-  }, [boxOf, changed, readPicked]);
+  }, [changed, hold, readPicked]);
 
   /** Puts an object in the print box in view, no larger than `share` of it, cut off where the print ends. */
   const put = useCallback(async (o: FabricObject, info: Omit<ArtInfo, "place">, share: number, most = Infinity) => {
@@ -294,6 +296,6 @@ export function useDesigner(type: string, first: PrintLocation, ink: string) {
     return Promise.all(out);
   }, [boxOf, type, upload]);
 
-  return [holder, { ready, place, setPlace, art, picked, canUndo, addText, addClip, addUpload, editPicture, working, refused, update, remove, centre, layer, undo, save }] as const;
+  return [holder, { ready, place, setPlace, art, over, picked, canUndo, addText, addClip, addUpload, editPicture, working, refused, update, remove, centre, layer, undo, save }] as const;
 }
 export type Designer = ReturnType<typeof useDesigner>[1];

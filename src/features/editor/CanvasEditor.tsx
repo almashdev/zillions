@@ -201,7 +201,9 @@ export function CanvasEditor({ product, printAreas, tenantPricing, start }: Canv
             <div ref={holder} className="absolute inset-0" />
           </div>
           {/* under the picture, never on it: a hoodie reaches the bottom edge. Its line stays when the words go, so nothing moves */}
-          <p className={`text-center font-body text-xs text-brand-black/70 ${designer.ready && !art.some((a) => a.place === activeSide) ? "" : "invisible"}`}>Your design prints inside the dashed box</p>
+          {designer.over.some((p) => sideOf(product.product_type, p) === view)
+            ? <p role="status" className="text-center font-body text-xs font-semibold text-brand-red">Larger than the box: a part will not be printed</p>
+            : <p className={`text-center font-body text-xs text-brand-black/70 ${designer.ready && !art.some((a) => a.place === activeSide) ? "" : "invisible"}`}>Your design prints inside the dashed box</p>}
 
           {/* Color selector */}
           <div className="mx-auto w-full max-w-[640px]">
