@@ -1,6 +1,6 @@
 # The app: pages without a signal, voice for long forms, and a tick (REQ-112)
 
-Built 2026-12-26. Migrations 0156 (a print shop no longer gets our cost of the blanks) and 0157 (guides and academy). Kit 0.91.2.
+Built 2026-12-26. Migrations 0161 (a print shop no longer gets our cost of the blanks) and 0162 (guides and academy). Kit 0.91.2.
 
 - The site's pages, and a customer's orders and updates or a print shop's jobs, open without a signal once they were opened before. The line on top says when they were loaded, and they load again by themselves when the signal is back.
 - The copies are now sealed with a key in the phone's Keychain or Keystore, last seven days, and go on sign-out, when another person signs in and when the site ends the sign-in. The unsealed copies of the app before this one are deleted.

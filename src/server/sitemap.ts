@@ -1,6 +1,7 @@
 import 'server-only';
 import type { SitemapUrl } from '@almash/kit/seo';
 import { call } from './db';
+import { earnedUrls } from './earned';
 import { publishedNotes } from './notes';
 import { NOTES_PATH } from '@/features/notes/config';
 import { STATIC_PAGES } from '@/lib/pages';
@@ -19,6 +20,7 @@ export async function sitemapUrls(): Promise<SitemapUrl[]> {
     call<Array<{ slug: string; has_carrier: boolean; has_facts: boolean }>>('seo_places')]);
   const notes = await publishedNotes();
   const gated = places.filter((p) => p.has_carrier && p.has_facts);
+  const weak = places.filter((p) => !(p.has_carrier && p.has_facts)).flatMap((pl) => [`/shipping/${pl.slug}`, ...PRODUCT_TYPES.map((p) => `/custom/${p.slug}/${pl.slug}`)]);
   return [
     ...STATIC_PAGES.map((p) => ({ path: p.path, lastmod: TEMPLATE_EPOCH })),
     { path: '/custom', lastmod: TEMPLATE_EPOCH },
@@ -29,6 +31,7 @@ export async function sitemapUrls(): Promise<SitemapUrl[]> {
     ...PRODUCT_TYPES.flatMap((p) => p.methods.flatMap((m) => QTY_BANDS.map((q) => ({ path: `/cost/${costSlug(p)}/${METHOD_SLUG[m]}/${q}`, lastmod: TEMPLATE_EPOCH })))),
     ...indexedBases().map((path) => ({ path, lastmod: TEMPLATE_EPOCH })),
     ...gated.map((pl) => ({ path: `/shipping/${pl.slug}`, lastmod: TEMPLATE_EPOCH })),
-    ...gated.flatMap((pl) => PRODUCT_TYPES.map((p) => ({ path: `/custom/${p.slug}/${pl.slug}`, lastmod: TEMPLATE_EPOCH })))
+    ...gated.flatMap((pl) => PRODUCT_TYPES.map((p) => ({ path: `/custom/${p.slug}/${pl.slug}`, lastmod: TEMPLATE_EPOCH }))),
+    ...await earnedUrls(weak, TEMPLATE_EPOCH)
   ];
 }

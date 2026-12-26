@@ -9,6 +9,7 @@ import { VizBoard } from "@almash/kit/seo-viz";
 import { call } from "@/server/db";
 import { siteData } from "@/server/settings";
 import { dynamicMeta } from "@/lib/pages";
+import { stays } from "@/server/earned";
 import { gate, money, PRODUCT_TYPES, shippingFacts, speedDays, type PlaceFacts } from "@/lib/seo-pages";
 
 // ZI6b: /shipping/<place>. Indexable only with a real carrier row for the place (the quality gate).
@@ -21,7 +22,7 @@ export async function generateMetadata({ params }: Props): Promise<Metadata> {
   if (!place) return { title: "Page not found", robots: { index: false, follow: false } };
   await siteData();
   const s = shippingFacts();
-  return dynamicMeta({ path: `/shipping/${place.slug}`, index: indexable(place), title: `Custom Merch Shipping to ${place.name}`.slice(0, 49),
+  return dynamicMeta({ path: `/shipping/${place.slug}`, index: await stays(`/shipping/${place.slug}`, indexable(place)), title: `Custom Merch Shipping to ${place.name}`.slice(0, 49),
     description: `Zillions ships custom merch to ${place.name}, ${place.province_name}: ${money(s.flat)} flat, free from ${money(s.freeFrom)}. See delivery times and the ${place.tax_rate_bps / 100}% sales tax.`.slice(0, 160) });
 }
 

@@ -396,7 +396,7 @@
     "id": "app-offline-voice-dec26",
     "title": "The app: pages without a signal, voice for long forms, and a tick (REQ-112)",
     "date": "2026-12-26",
-    "summary": "Built 2026-12-26. Migrations 0156 (a print shop no longer gets our cost of the blanks) and 0157 (guides and academy). Kit 0.88.0.",
+    "summary": "Built 2026-12-26. Migrations 0161 (a print shop no longer gets our cost of the blanks) and 0162 (guides and academy). Kit 0.91.2.",
     "points": [
       "The site's pages, and a customer's orders and updates or a print shop's jobs, open without a signal once they were opened before. The line on top says when they were loaded, and they load again by...",
       "The copies are now sealed with a key in the phone's Keychain or Keystore, last seven days, and go on sign-out, when another person signs in and when the site ends the sign-in. The unsealed copies...",
@@ -463,6 +463,18 @@
     "points": [
       "A visitor in the live chat gets an answer from the Support agent after about two minutes when nobody on the team has the chat.",
       "A person who takes a chat keeps it. The agent stays out while a person writes, and helps only after ten minutes with no answer."
+    ]
+  },
+  {
+    "id": "agent-undo-dec26",
+    "title": "See what an agent changed and undo it, and pages people found stay in search",
+    "date": "2026-12-26",
+    "summary": "Built 2026-12-26 (almash REQ-112, REQ-050). Change record: docs/changes/2026-12-26-0156_agent_undo_earned_pages.md.",
+    "points": [
+      "Admins, site and app: What the agents changed on the Agents page shows each change with its record and what it was before. Undo puts it back, once.",
+      "Search: a page that people already found on Google stays in search, even when it is one of the thin pages we otherwise keep out.",
+      "Storage: artwork and previews that nothing uses are deleted after 8 days, and 60 days after a cart with them was last opened (0158).",
+      "Town pages show people, income, languages and weather again: the live build did not carry those facts."
     ]
   }
 ]

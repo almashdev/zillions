@@ -32,6 +32,8 @@ export function parse(parts: string[]): ShopAddr | null {
   return { method: method!, angle: angle as AngleSlug, place };
 }
 export const pathOf = (a: ShopAddr): string => `/shops/${a.method}/${a.angle}${a.place ? `/in/${a.place}` : ""}`;
+/** Is this the address of a page of this tree. */
+export const isPage = (path: string): boolean => { const a = path.startsWith("/shops/") ? parse(path.slice(7).split("/")) : null; return !!a && pathOf(a) === path && (!a.place || !!placeBySlug(a.place)); };
 /** A shop is taken from the countries Zillions ships to (the same list as customer shipping). */
 export const taken = (p: Place): boolean => SELLS_TO.has(p.cc);
 let coreCache: { idx: object; set: Set<string> } | null = null;

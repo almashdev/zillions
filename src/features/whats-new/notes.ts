@@ -2,10 +2,15 @@ import type { ReleaseNote } from '@almash/kit/whatsnew';
 
 // What staff see once after a release (newest by date). Add a note when a release changes what staff do; the release name is unique.
 export const STAFF_NOTES: ReleaseNote[] = [
-  { release: 'p2026-12-26a', date: '2026-12-26', summary: 'Speak instead of typing in the app.',
+  { release: 'p2026-12-26b', date: '2026-12-26', summary: 'Speak instead of typing in the app.',
     items: [
       'In the phone app, Speak instead of typing stands under every long box, and Fill by voice on a long form. Read the words before you save.',
       'Customers and print shops can open the orders and jobs they saw before when they have no signal.'
+    ] },
+  { release: 'p2026-12-26a', date: '2026-12-26', summary: 'Admins see what an agent changed, and can undo it.',
+    items: [
+      'Agents has a new list, What the agents changed. Each line links to the record and says what it was before.',
+      'Undo puts it back once: a lead marked lost or spam, a review put on the site, a closed To do. A message that was sent stays sent.'
     ] },
   { release: 'p2026-12-25p', date: '2026-12-25', summary: 'Change the price of a sent quote or a paid order.',
     items: [

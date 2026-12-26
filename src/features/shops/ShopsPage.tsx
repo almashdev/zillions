@@ -11,6 +11,7 @@ import { ANGLES, SHOP_METHODS, basePaths, indexable, parse, pathOf, shopPage } f
 import { methodBySlug } from "@/lib/seo/methods";
 import { placeBySlug, retiredTo } from "@/lib/seo/places";
 import { shopPlaces } from "@/server/shops";
+import { stays } from "@/server/earned";
 
 const ZILLIONS_LOGO = "/zillions-logo-white.png";
 // REQ-082: the print shops' pages. Own shell: the brand mark and the legal pages, nothing that links or names the customer side.
@@ -21,9 +22,9 @@ function load(parts: string[]) {
   const hasLocal = !!place && shopPlaces().some((p) => p.slug === place.slug);
   return { a, page, index: indexable(a, place, hasLocal) };
 }
-export const shopsMetadata = (parts: string[]) => {
+export const shopsMetadata = async (parts: string[]) => {
   if (!parse(parts)) return { title: "Page not found", robots: { index: false, follow: false } };
-  const { page, index } = load(parts); return dynamicMeta({ path: page.path, title: page.title, description: page.description, index });
+  const { page, index } = load(parts); return dynamicMeta({ path: page.path, title: page.title, description: page.description, index: await stays(page.path, index) });
 };
 function Shell({ children }: { children: React.ReactNode }) {
   return (
