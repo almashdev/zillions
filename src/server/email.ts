@@ -10,8 +10,9 @@ import { runGreetings, type GreetingRow } from '@almash/kit/greetings/model';
 interface EmailSetting { from_name: string; from_address: string; reply_to: string; staff_address: string; daily_cap: number; footer_address: string }
 interface Job { id: string; template: string; to: string; vars: Record<string, unknown>; category: 'transactional' | 'marketing' | 'staff' }
 
-async function sender(): Promise<Sender & { cap: number }> {
-  const [e, site] = await Promise.all([setting<EmailSetting>('email'), setting<{ origin: string; support_email: string }>('site')]);
+/** fresh: the sender and the mailing address as they are now, not up to a minute old. */
+async function sender(fresh = false): Promise<Sender & { cap: number }> {
+  const [e, site] = await Promise.all([fresh ? call<EmailSetting>('setting', 'email') : setting<EmailSetting>('email'), setting<{ origin: string; support_email: string }>('site')]);
   return { origin: env.isProduction ? site.origin : env.origin, fromName: e.from_name, fromAddress: e.from_address, replyTo: e.reply_to, footerAddress: e.footer_address, supportEmail: site.support_email, cap: e.daily_cap };
 }
 
@@ -28,13 +29,15 @@ export async function queueEmail(template: string, to: string, vars: Record<stri
 const unsubscribeLink = async (s: Sender, to: string): Promise<string> => `${s.origin}/unsubscribe?t=${await call<string>('unsubscribe_token', to)}`;
 
 /** Tick job: the greeting of today's holiday (kit greetings, 0154). The database says how many may go now: none while the mailing
- *  address is not a full one, and never so many that the day's emails about orders would have to wait. */
+ *  address is not a full one, and never so many that the day's emails about orders would have to wait. The start runs every minute
+ *  whatever it says: it also takes a greeting that was held back out of the outbox once its day is over. */
 export async function sendGreetings(): Promise<unknown> {
+  await call('greeting_start');
   const room = await call<number>('greeting_room');
   if (room <= 0) return 'nothing may go out now';
-  const s = await sender(), t = TEMPLATES.holiday_greeting!;
+  const s = await sender(true), t = TEMPLATES.holiday_greeting!;
   return runGreetings({
-    open: () => call('greeting_open'),
+    open: async () => {},   // done above
     next: (n) => call<GreetingRow[]>('greeting_next', n),
     queue: async (row) => {
       const unsub = await unsubscribeLink(s, row.email), tok = await call<string | null>('notify_link_token', 'holiday_greeting', row.email);

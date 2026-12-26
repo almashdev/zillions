@@ -1,4 +1,4 @@
--- 0154 A greeting on every holiday, with a small code and points (REQ-048, platform REQ-132; kit 0.83.0 sql/holiday-greetings.sql.tmpl).
+-- 0154 A greeting on every holiday, with a small code and points (REQ-048, platform REQ-132; kit 0.85.0 sql/holiday-greetings.sql.tmpl).
 -- First what the greeting needs here, then the kit's text as it is, then what this business adds to it.
 --   * The code is a promo (0133): one paid order a person, never added to another discount. New: a cap, and a code that goes by email only.
 --   * The points are a new kind of the rewards ledger, 'gift': no tier, and no activity that keeps older points alive.
@@ -52,6 +52,9 @@ select pg_temp.patch_fn('app.rewards_job()'::regprocedure, $o$  for r in select 
              from zil.reward_ledger l join zil.customers c on c.id = l.customer_id
              where l.kind in ('earn', 'redeem', 'adjust', 'gift') and c.deleted_at is null group by l.customer_id, c.email, c.name loop
     v_bal := app.rewards_balance(r.customer_id) - r.gifts;$n$);
+-- the kept gift ends later, with no new activity in between: its own date is in the key, or that second expiry would count as done already
+select pg_temp.patch_fn('app.rewards_job()'::regprocedure, $o$'expire:' || r.customer_id || ':' || r.last_at)$o$, $n$'expire:' || r.customer_id || ':' || r.last_at || coalesce(':' ||
+        (select max(l.created_at) from zil.reward_ledger l where l.customer_id = r.customer_id and l.kind = 'gift' and l.created_at <= now() - make_interval(months => v_months)), ''))$n$);
 
 -- ---------------------------------------------------------------- the people: one address of each, who may be greeted now
 create function app.greeting_people() returns table (email text, name text)
@@ -72,7 +75,7 @@ begin
 end $$;
 
 -- ================================================================ the kit's text, not changed
--- A greeting on every holiday, with a small code and points (kit 0.83.0, REQ-132). After platform.sql.tmpl and
+-- A greeting on every holiday, with a small code and points (kit 0.85.0, REQ-132). After platform.sql.tmpl and
 -- telephony.sql.tmpl (app.notification_outbox, app.contact_consent, app.email_suppression). No placeholders. Nothing is sent until the business turns
 -- it on (app.greeting_settings.enabled) and its minute tick calls runGreetings (@almash/kit/greetings).
 --   * 25 holidays with their words, their days to the end of 2036. Ramadan and Eid follow the calculated calendar; an Admin can
@@ -229,6 +232,9 @@ begin
   update app.greeting_send w set status = 'skipped', at = p_now, reason = case when r.on_date < v_day or v_hour >= s.until_hour then 'the holiday was over' else 'switched off' end
     from app.greeting_run r join app.greeting_holiday x on x.code = r.code
    where r.id = w.run_id and w.status = 'waiting' and (r.on_date < v_day or v_hour >= s.until_hour or not s.enabled or not x.enabled);
+  -- an email held back (the day's sending limit, a switch) never leaves after its day
+  update app.notification_outbox o set status = 'suppressed', last_error = 'the holiday was over'
+   where o.template = 'holiday_greeting' and o.status = 'queued' and (o.created_at at time zone 'America/Toronto')::date < v_day;
   if not s.enabled then return 'off'; end if;
   if v_hour < s.from_hour or v_hour >= s.until_hour then return 'outside the hours'; end if;
   select x.* into h from app.greeting_date d join app.greeting_holiday x on x.code = d.code
@@ -298,8 +304,8 @@ language plpgsql security definer set search_path = app, pg_temp as $$
 begin
   update app.greeting_send set status = 'queued', at = p_now where run_id = p_run and email = p_email and status = 'waiting';
   if not found then return false; end if;
-  insert into app.notification_outbox (to_address, subject, html, body_text, category, template, unsubscribe_url)
-  values (p_email, p_subject, p_html, p_text, 'marketing', 'holiday_greeting', p_unsubscribe);
+  insert into app.notification_outbox (to_address, subject, html, body_text, category, template, unsubscribe_url, created_at)
+  values (p_email, p_subject, p_html, p_text, 'marketing', 'holiday_greeting', p_unsubscribe, p_now);
   return true;
 end $$;
 
@@ -354,6 +360,11 @@ end $$;
 -- a full mailing address has a postal code. The one in the migrations names the city only: the real one is a setting on the server.
 create function app.greeting_address_ok() returns boolean
 language sql stable security definer set search_path = pg_catalog, pg_temp as $$ select coalesce(app.setting('email') ->> 'footer_address', '') ~* '[a-z][0-9][a-z][ -]?[0-9][a-z][0-9]' $$;
+-- every minute, whatever the hour, the switch, the room or the address: what was held back is closed after its day. Without the address it is
+-- asked as at midnight, before the hours begin: that closes and opens nothing.
+create function app.greeting_start(p_now timestamptz default now()) returns text
+language sql security definer set search_path = pg_catalog, pg_temp as $$
+  select app.greeting_open(case when app.greeting_address_ok() then p_now else date_trunc('day', p_now at time zone 'America/Toronto') at time zone 'America/Toronto' end) $$;
 -- how many greetings may be written this minute: none without the address, and never the last fifth of the day's emails
 create function app.greeting_room() returns integer
 language sql stable security definer set search_path = pg_catalog, pg_temp as $$
@@ -386,11 +397,11 @@ do $$
 declare f text;
 begin
   foreach f in array array['app.greeting_address_ok()', 'app.greeting_admin_save(jsonb,uuid)', 'app.greeting_people()', 'app.greeting_may(text)', 'app.greeting_list()', 'app.greeting_save(jsonb)',
-      'app.greeting_code(text,text,integer,bigint,timestamptz,timestamptz)', 'app.greeting_points(text,integer,text,text)', 'app.greeting_gift(text,integer,text,text)', 'app.greeting_room()'] loop
+      'app.greeting_code(text,text,integer,bigint,timestamptz,timestamptz)', 'app.greeting_points(text,integer,text,text)', 'app.greeting_gift(text,integer,text,text)', 'app.greeting_room()', 'app.greeting_open(timestamptz)', 'app.greeting_start(timestamptz)'] loop
     execute format('revoke all on function %s from public, anon, authenticated, service_role', f);
   end loop;
 end $$;
-grant execute on function app.greeting_room() to service_role;
+grant execute on function app.greeting_room(), app.greeting_start(timestamptz) to service_role;
 
 update app.greeting_settings set enabled = true where id;
 update app.schema_marker set version = 154, applied_at = now();

@@ -75,6 +75,13 @@ begin
   update zil.reward_ledger set created_at = now() - interval '13 months' where customer_id = c and kind = 'adjust';
   perform app.rewards_job();
   perform test.eq('older points still end on their day; the new gift stays', app.rewards_balance(c), 100);
+  update zil.reward_ledger set created_at = now() - interval '13 months' where customer_id = c and kind = 'gift';
+  perform app.greeting_points('gwen@example.test', 40, 'greeting:test:3', 'Test: a gift');
+  perform app.rewards_job(); perform app.rewards_job();
+  perform test.eq('that gift ends on its own day too, once, and a newer one stays', app.rewards_balance(c), 40);
+  update zil.reward_ledger set created_at = now() - interval '12 months 1 day' where source_key = 'greeting:test:3';
+  perform app.rewards_job();
+  perform test.eq('and so does the last one', app.rewards_balance(c), 0);
 
   -- the people: each one agreed; only Ann and Gwen may be greeted
   foreach x in array array['ann', 'ann+b', 'part', 'claim', 'shopper', 'noreward', 'silent', 'gone'] loop
@@ -103,6 +110,19 @@ begin
   insert into app.notification_outbox (to_address, subject, html, body_text, category, send_after) values ('late.receipt@example.test', 's', 'h', 't', 'transactional', now() - interval '1 second');
   update app.notification_outbox set send_after = now() - interval '1 day' where template = 'holiday_greeting';
   perform test.ok('a receipt goes before a greeting that waits', (select max(n) filter (where r ->> 'category' <> 'marketing') < min(n) filter (where r ->> 'category' = 'marketing') from jsonb_array_elements(app.outbox_due(200) -> 'rows') with ordinality y(r, n)));
+
+
+  -- a greeting that was held back never leaves after its day: not at night, not with the switch off, not without an address
+  perform test.ok('it waits on its own day', app.greeting_start(pg_temp.at('2031-10-13 20:00')) = 'outside the hours' and exists (select 1 from app.notification_outbox where template = 'holiday_greeting' and status = 'queued'));
+  foreach x in array array['at night', 'switched off', 'no address'] loop
+    update app.notification_outbox set status = 'queued' where template = 'holiday_greeting';
+    update app.greeting_settings set enabled = x <> 'switched off' where id;
+    if x = 'no address' then update zil.settings set value = value || '{"footer_address": "Zillions, Toronto"}' where key = 'email'; end if;
+    perform app.greeting_start(pg_temp.at(case x when 'at night' then '2031-10-14 00:01' else '2031-11-11 10:30' end));
+    perform test.ok('closed after its day: ' || x, not exists (select 1 from app.notification_outbox where template = 'holiday_greeting' and status = 'queued'));
+  end loop;
+  perform test.ok('and no holiday is opened without the address or the switch', not exists (select 1 from app.greeting_run where on_date = '2031-11-11'));
+  update app.greeting_settings set enabled = true where id;
 
   perform test.throws('only an Admin changes it', format('select app.door(%L, ''aal2'', ''admin_do'', ''greeting_save'', ''{"enabled": false}'')', test.mk_staff('Sy Greet', 'sales')));
   perform app.door(adm, 'aal2', 'admin_do', 'greeting_save', '{"points": 150}');
