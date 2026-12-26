@@ -1,5 +1,6 @@
 import 'server-only';
 import type { SitemapUrl } from '@almash/kit/seo';
+import { sharedRead } from '@almash/kit/db';
 import { call } from './db';
 import { publishedNotes } from './notes';
 import { NOTES_PATH } from '@/features/notes/config';
@@ -19,7 +20,9 @@ async function allProducts(): Promise<Product[]> {
   for (;;) { const r = await call<{ rows: Product[]; total: number }>('products_list', { limit: 200, offset: out.length }); out.push(...r.rows); if (r.rows.length < 200 || out.length >= r.total) return out; }
 }
 
-export async function sitemapUrls(): Promise<SitemapUrl[]> {
+/** The list, kept: when the database cannot answer, the last good one stands, never one with pages missing. */
+export const sitemapUrls = (): Promise<SitemapUrl[]> => sharedRead('sitemap_own', readUrls);
+async function readUrls(): Promise<SitemapUrl[]> {
   const [products, posts, places] = await Promise.all([
     allProducts(), call<Array<{ slug: string; updated_at: string }>>('posts_list'),
     call<Array<{ slug: string }>>('seo_places')]);
