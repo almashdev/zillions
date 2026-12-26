@@ -17,7 +17,7 @@ export function Orders({ open }: { open: (number: string) => void }) {
     if (o.ok) { setRows(o.data.rows); setErr(null); } else setErr(o.error);
   }, []);
   useEffect(() => { Promise.resolve().then(load); }, [load]);
-  const owed = (rows ?? []).filter((o) => o.status === 'new').map((o) => ({ key: o.id, title: o.number, cents: o.total_cents, currency: o.currency, number: o.number })), total = owedTotal(owed);
+  const owed = (rows ?? []).filter((o) => o.owed_cents > 0).map((o) => ({ key: o.id, title: o.number, cents: o.owed_cents, currency: o.currency, number: o.number, isNew: o.status === 'new' })), total = owedTotal(owed);
   const first = me?.name?.split(' ')[0];
   return (
     <PullList<Order>
@@ -36,7 +36,7 @@ export function Orders({ open }: { open: (number: string) => void }) {
         {owed.length ? (
           <Card>
             <P bold>Still to pay{total ? `: ${money(total.cents, total.currency)}` : ''}</P>
-            <P quiet>We start on an order once it is paid.</P>
+            <P quiet>{owed.some((o) => o.isNew) ? 'We start on an order once it is paid.' : 'The price changed after you paid.'}</P>
             {owed.map((o) => <Button key={o.key} title={`Pay ${money(o.cents, o.currency)} for ${o.number}`} onPress={() => open(o.number)} />)}
           </Card>
         ) : null}

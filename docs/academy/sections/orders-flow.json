@@ -41,6 +41,14 @@
             "A part of the amount counts, and the order waits for the rest",
             "The receipt goes out when the whole amount is in"
           ]
+        },
+        {
+          "caption": "Something changed after the order was made? Under Price, Sales, Support or an Admin adds a charge or takes money off.",
+          "points": [
+            "Dearer: the customer gets a Pay button for the rest",
+            "Cheaper: one To do for Finance, nothing is refunded by itself",
+            "Turn off Tell the customer by email for a quiet change"
+          ]
         }
       ]
     },

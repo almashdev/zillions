@@ -38,7 +38,7 @@ export interface Totals { subtotal_cents: Money; discount_cents: Money; shipping
 export interface Buyer { name: string; email: string; phone: string; notes: string; promoCode: string; address: { line1: string; line2: string; city: string; province: string; postal_code: string } }
 export interface OrderView {
   number: string; status: string; speed_tier: string; customer_name: string; shipping_address: { line1: string; line2?: string | null; city: string; province: string; postal_code: string };
-  subtotal_cents: Money; discount_cents: Money; promo_code: string | null; shipping_cents: Money; tax_cents: Money; total_cents: Money; paid_cents: Money; refunded_cents: Money;
+  subtotal_cents: Money; discount_cents: Money; promo_code: string | null; shipping_cents: Money; tax_cents: Money; total_cents: Money; paid_cents: Money; refunded_cents: Money; owed_cents: Money; credit_cents: Money; charges: Array<{ id: string; what: string; amount_cents: Money; at: string }>;
   expected_from: string | null; expected_to: string | null; tracking: string | null; created_at: string;
   items: Array<{ id: string; product_name: string; color: string; sizes: Record<string, number>; quantity: number; print_method: string; locations: string[]; line_total_cents: Money; has_design: boolean; from_catalogue: boolean; product_type?: string | null; hex?: string | null; sides?: Side[] }>;
 }
@@ -70,6 +70,7 @@ export interface Role { id: string; title: string; summary: string | null; locat
 export interface PublicQuote {
   number: string; token: string; customer_name: string; lines: Array<{ description: string; print_method: string; quantity: number; unit_cents: Money; setup_cents: Money; line_total_cents: Money }>;
   subtotal_cents: Money; discount_cents: Money; note: string | null; status: 'sent' | 'approved' | 'declined' | 'expired' | 'withdrawn'; expires_at: string | null; order_token: string | null; order_paid: boolean | null;
+  version: number; order_due_cents: Money | null; asked_again: boolean;
 }
 export interface PurchaseOrder { number: string; status: string; provider_name: string; ship_to: Record<string, string>; total_cents: Money; expected_on: string | null; carrier: string | null; tracking: string | null; provider_ref: string | null; lines: Array<{ provider_sku: string | null; style: string; color: string; size: string; qty: number; cost_cents: Money }> }
 export type SignBlock = { t: 'h' | 'li' | 'p'; text: string };
@@ -156,10 +157,11 @@ export function createShopApi(base: string, build: number, f: Fetch = fetch as u
     unsubscribe: (t: string) => call<{ done: boolean }>('POST', '/unsubscribe', { t }),
     notifyView: (t: string) => call<NotifyView>('GET', `/notify-link${q(t)}`),
     notifySave: (t: string, b: { topics: Record<string, { email: boolean; push: boolean; text: boolean }>; cadence: string; quiet_on: boolean; quiet_from: string; quiet_until: string }) => call<NotifyView>('POST', '/notify-link', { t, ...b }),
-    quote: (t: string) => call<{ quote: PublicQuote; provinces: Province[]; lists: QuoteListRow[]; etransfer: boolean }>('GET', `/quote-link${q(t)}`),
+    quote: (t: string) => call<{ quote: PublicQuote; /** what happened, when it is closed */ closed: string | null; provinces: Province[]; lists: QuoteListRow[]; etransfer: boolean }>('GET', `/quote-link${q(t)}`),
     quoteTotals: (t: string, province: string) => call<{ totals: Totals }>('POST', '/quote-link/totals', { t, province }),
-    quoteApprove: (t: string, b: { name: string; phone: string; address: Buyer['address'] }) => call<{ number: string; order_token: string | null; mode: PayMode }>('POST', '/quote-link/approve', { t, ...b }),
+    quoteApprove: (t: string, b: { version: number; name: string; phone: string; address: Buyer['address'] }) => call<{ number: string; order_token: string | null; mode: PayMode }>('POST', '/quote-link/approve', { t, ...b }),
     quoteDecline: (t: string, reason: string) => call<{ declined: boolean }>('POST', '/quote-link/decline', { t, reason }),
+    quoteAgain: (t: string) => call<{ message: string }>('POST', '/quote-link/again', { t }),
     po: (t: string) => call<{ po: PurchaseOrder; status_label: string; status_labels: Record<string, string> }>('GET', `/purchase-order${q(t)}`),
     poAct: (t: string, step: 'confirm' | 'shipped' | 'problem', fields: Record<string, string>) => call<{ message: string }>('POST', '/purchase-order', { t, step, ...fields }),
     proof: (t: string) => call<ProofPage>('GET', `/proof${q(t)}`),

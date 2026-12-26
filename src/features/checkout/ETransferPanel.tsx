@@ -10,7 +10,7 @@ const cad = (cents: number) => new Intl.NumberFormat("en-CA", { style: "currency
 
 /** How to pay an order by Interac e-Transfer: the three things to type in the bank app, each with a copy button, what
  *  happens next, and the buyer's own answer (sent it, or cancel). */
-export function ETransferPanel({ token, number, cents, email, answer, contact, partPaid, sentAt, canCancel }: { token: string; number: string; cents: number; email: string | null; answer: string | null; contact: string | null; partPaid: boolean; sentAt: string | null; canCancel: boolean }) {
+export function ETransferPanel({ token, number, cents, email, answer, contact, partPaid, sentAt, canCancel, balance = false }: { token: string; number: string; cents: number; email: string | null; answer: string | null; contact: string | null; partPaid: boolean; sentAt: string | null; canCancel: boolean; /** the rest of an order that was paid before */ balance?: boolean }) {
   const router = useRouter();
   const [busy, setBusy] = useState<"sent" | "cancel" | null>(null), [asking, setAsking] = useState(false);
   const [own, setOwn] = useState("");
@@ -38,7 +38,7 @@ export function ETransferPanel({ token, number, cents, email, answer, contact, p
         <ol className="list-decimal pl-5 space-y-1 mb-5">
           <li>Send the exact amount, with <strong>{number}</strong> in the message so we can match it to you.</li>
           <li>Press the button below once it is sent. We accept it by hand, then you get a receipt by email.</li>
-          <li>We email you a proof of your artwork. We print once you approve it.</li>
+          {!balance && <li>We email you a proof of your artwork. We print once you approve it.</li>}
         </ol>
       </>) : <p className="mb-5">Write to {contact ? <a href={`mailto:${contact}?subject=${encodeURIComponent(`Pay for order ${number}`)}`} className="underline break-all hover:text-brand-red">{contact}</a> : "us"} with order {number} and we will send you a way to pay {cad(cents)}.{partPaid ? "" : " Nothing has been charged."}</p>}
       {email && answer && !sentAt && <label className="block font-body text-sm mb-4 max-w-md">Did your bank keep another security answer? Type it here.<input value={own} onChange={(e) => setOwn(e.target.value)} maxLength={60} autoComplete="off" autoCapitalize="none" className="mt-1 w-full h-12 px-3 border border-brand-grey-dark bg-white text-base" data-testid="et-own-answer" /></label>}

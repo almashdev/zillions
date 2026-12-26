@@ -111,9 +111,17 @@ export const TEMPLATES: Record<string, Template> = {
   },
   customer_payment_receipt: {
     trigger: 'A payment succeeds', category: 'transactional',
-    build: (v, c) => ({ subject: `Receipt for Zillions order ${s(v.order_number)}`, preheader: `We received ${s(v.total)}. Thank you.`,
-      blocks: [h('Payment received'), p(hi(v)), p(`We received your payment of ${s(v.total)} (CAD) for order ${s(v.order_number)}.`), { kind: 'table', rows: orderRows(v) },
+    build: (v, c) => ({ subject: `Receipt for Zillions order ${s(v.order_number)}`, preheader: `We received ${s(v.received, s(v.total))}. Thank you.`,
+      blocks: [h('Payment received'), p(hi(v)), p(`We received your payment of ${s(v.received, s(v.total))} (CAD) for order ${s(v.order_number)}.${s(v.left) ? ` ${s(v.left)} is still to pay. You can pay it on your order page.` : ''}`), { kind: 'table', rows: orderRows(v) },
         button('View your order', orderLink(v, c)), p('Need an invoice for your records?'), button('Download the invoice (PDF)', `${orderLink(v, c)}/invoice`), note('Keep this email as your receipt.')] })
+  },
+  customer_order_price_changed: {
+    trigger: 'Staff change the price of an order (or its quote) after the customer approved or paid it, with Tell the customer by email on', category: 'transactional',
+    build: (v, c) => ({ subject: `The price of order ${s(v.order_number)} changed`, preheader: s(v.left) ? `${s(v.left)} is left to pay.` : s(v.credit) ? `${s(v.credit)} comes back to you.` : `The new total is ${s(v.total)}.`,
+      blocks: [h('The price of your order changed'), p(hi(v)), p(`${s(v.what)}.`), ...(s(v.note) ? [p(s(v.note))] : []),
+        { kind: 'table', rows: ([['It was', s(v.old_total)], ['New total, tax and shipping included', s(v.total)], ['You paid', s(v.paid)], ['Left to pay', s(v.left)], ['Comes back to you', s(v.credit)]] as Array<[string, string]>).filter(([, x]) => x) },
+        ...(s(v.left) ? [p('You can pay what is left on your order page. An older payment page or amount no longer works.')] : s(v.credit) ? [p('Our team checks the refund and sends it the way you paid. You do not have to do anything.')] : [p('There is nothing more to pay.')]),
+        button(s(v.left) ? 'See your order and pay' : 'See your order', orderLink(v, c)), note('Is something not right? Reply to this email.')] })
   },
   customer_payment_failed: {
     trigger: 'A payment fails', category: 'transactional',
@@ -183,22 +191,28 @@ export const TEMPLATES: Record<string, Template> = {
       blocks: [h('Your quote is ready'), p(hi(v)), p(`Here is quote ${s(v.quote_number)}. It is open until ${s(v.expires)}.`), { kind: 'table', rows: quoteRows(v) }, ...(s(v.note) ? [p(s(v.note))] : []),
         button('See the quote and approve it', quoteLink(v, c)), note('Shipping and tax are added for your province when you approve. Questions? Reply to this email.')] })
   },
+  customer_quote_changed: {
+    trigger: 'Staff change a quote the customer already has, with Tell the customer by email on', category: 'transactional',
+    build: (v, c) => ({ subject: `Your Zillions quote ${s(v.quote_number)} changed`, preheader: `${s(v.total_before_tax)} before shipping and tax. Open until ${s(v.expires)}.`,
+      blocks: [h('Your quote changed'), p(hi(v)), p(`We changed quote ${s(v.quote_number)}.${s(v.old_total) ? ` It is now ${s(v.total_before_tax)} before shipping and tax. It was ${s(v.old_total)}.` : ''} Your link is the same, and it is open until ${s(v.expires)}.`), ...(s(v.note) ? [p(s(v.note))] : []),
+        { kind: 'table', rows: quoteRows(v) }, button('See the quote and approve it', quoteLink(v, c)), note('Shipping and tax are added for your province when you approve. Questions? Reply to this email.')] })
+  },
   customer_quote_reminder: {
     trigger: 'A sent quote is close to its last day and has no answer', category: 'transactional',
     build: (v, c) => ({ subject: `Your quote ${s(v.quote_number)} is open until ${s(v.expires)}`, preheader: `${s(v.total_before_tax)} before shipping and tax.`,
       blocks: [h('Your quote is still open'), p(hi(v)), p(`Quote ${s(v.quote_number)} for ${s(v.total_before_tax)} (before shipping and tax) is open until ${s(v.expires)}. After that day the prices may change.`),
-        button('See the quote', quoteLink(v, c)), note('Want a change to the quote? Reply to this email and we will send a new one.')] })
+        button('See the quote', quoteLink(v, c)), note('Want a change to the quote? Reply to this email and we will change it. Your link stays the same.')] })
   },
   customer_quote_expired: {
     trigger: 'A sent quote passes its last day with no answer', category: 'transactional',
-    build: (v, c) => ({ subject: `Your quote ${s(v.quote_number)} has expired`, preheader: 'Ask for a new one at any time.',
-      blocks: [h('Your quote has expired'), p(hi(v)), p(`Quote ${s(v.quote_number)} was open until ${s(v.expires)} and has now closed.`), p('Still planning the order? Ask for a new quote and we will send it the same business day.'),
-        button('Ask for a new quote', `${c.origin}/quote`)] })
+    build: (v, c) => ({ subject: `Your quote ${s(v.quote_number)} has expired`, preheader: 'Ask for it again in one tap.',
+      blocks: [h('Your quote has expired'), p(hi(v)), p(`Quote ${s(v.quote_number)} was open until ${s(v.expires)} and has now closed.`), p('Still planning the order? Open the quote and press Ask for this quote again. We look at it the same business day.'),
+        button('Open the quote', quoteLink(v, c))] })
   },
   customer_quote_withdrawn: {
     trigger: 'Staff withdraw a sent quote', category: 'transactional',
-    build: (v, c) => ({ subject: `Quote ${s(v.quote_number)} was withdrawn`, preheader: 'A new quote will follow, or reply to this email.',
-      blocks: [h('We withdrew your quote'), p(hi(v)), p(`Quote ${s(v.quote_number)} is no longer open. If a new quote is on its way you will get it by email.`), button('Ask for a quote', `${c.origin}/quote`)] })
+    build: (v, c) => ({ subject: `Quote ${s(v.quote_number)} was withdrawn`, preheader: 'You can ask for it again in one tap.',
+      blocks: [h('We withdrew your quote'), p(hi(v)), p(`Quote ${s(v.quote_number)} is no longer open. If a new quote is on its way you will get it by email.`), button('Open the quote or ask for it again', quoteLink(v, c))] })
   },
   staff_quote_approved: {
     trigger: 'A customer approves a quote', category: 'staff',

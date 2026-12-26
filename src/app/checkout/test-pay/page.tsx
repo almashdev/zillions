@@ -15,6 +15,8 @@ export default async function TestPay({ searchParams }: { searchParams: Promise<
   if (!env.paymentsFake) notFound();
   const order = await call<Order | null>("order_by_token", (await searchParams).token ?? "");
   if (!order) notFound();
+  // paid in another tab: the order's page shows it
+  if (order.owed_cents <= 0) redirect(`/order/${order.token}`);
 
   async function settle(form: FormData) {
     "use server";
@@ -26,7 +28,7 @@ export default async function TestPay({ searchParams }: { searchParams: Promise<
   return (
     <main className="max-w-lg mx-auto px-4 py-16">
       <h1 className="font-display text-4xl tracking-widest mb-2">Test payment</h1>
-      <p className="font-body mb-6">Order {order.number}, total {new Intl.NumberFormat("en-CA", { style: "currency", currency: "CAD" }).format(order.total_cents / 100)}. No card is charged on this page.</p>
+      <p className="font-body mb-6">Order {order.number}, total {new Intl.NumberFormat("en-CA", { style: "currency", currency: "CAD" }).format(order.owed_cents / 100)}. No card is charged on this page.</p>
       <form action={settle} className="flex gap-3">
         <input type="hidden" name="token" value={order.token ?? ""} />
         <button data-bm="primary" name="outcome" value="pay" className="h-12 px-6 bg-brand-red text-white font-subheading font-semibold uppercase tracking-widest text-sm">Pay</button>

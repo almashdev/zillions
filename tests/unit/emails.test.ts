@@ -9,7 +9,7 @@ const sender: Sender = SAMPLE_SENDER;
 const vars = SAMPLE;
 const OTHER_BRANDS = /carmacars|cleanguys|adrunners|tokenrocket|piggybank|boook|almash/i;
 const R1 = ["account_sign_in_link", "account_security_notice", "customer_account_created", "customer_continue_order", "staff_site_alert", "staff_site_recovered", "staff_job_failed", "customer_request_received",
-  "staff_quote_request_new", "staff_request_waiting", "customer_payment_receipt", "customer_payment_failed", "customer_order_confirmed", "staff_order_paid", "staff_payment_failed", "customer_game_code",
+  "staff_quote_request_new", "staff_request_waiting", "customer_payment_receipt", "customer_payment_failed", "customer_order_price_changed", "customer_quote_changed", "customer_order_confirmed", "staff_order_paid", "staff_payment_failed", "customer_game_code",
   "customer_order_in_production", "customer_order_shipped", "customer_order_delivered", "customer_order_cancelled", "customer_order_refunded"];
 
 describe("email catalogue", () => {

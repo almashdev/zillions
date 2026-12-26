@@ -22,6 +22,7 @@ Source: this repo's email catalogue plus the kit investor emails. Reference: the
 | `customer_cart_changes` | customer | transactional | The person a cart was shared with asks for a change | yes |
 | `customer_request_received` | customer | transactional | A quote request, contact message, print shop application or partner application is sent | yes |
 | `customer_payment_receipt` | customer | transactional | A payment succeeds | yes |
+| `customer_order_price_changed` | customer | transactional | Staff change the price of an order (or its quote) after the customer approved or paid it, with Tell the customer by email on | yes |
 | `customer_payment_failed` | customer | transactional | A payment fails | yes |
 | `customer_order_confirmed` | customer | transactional | An order is paid | yes |
 | `customer_order_in_production` | customer | transactional | Staff start production on an order | yes |
@@ -33,6 +34,7 @@ Source: this repo's email catalogue plus the kit investor emails. Reference: the
 | `customer_order_refunded` | customer | transactional | The payment provider records a full refund of an order | yes |
 | `customer_game_code` | customer | transactional | A discount game prize is claimed | yes |
 | `customer_quote_ready` | customer | transactional | Staff send a quote | yes |
+| `customer_quote_changed` | customer | transactional | Staff change a quote the customer already has, with Tell the customer by email on | yes |
 | `customer_quote_reminder` | customer | transactional | A sent quote is close to its last day and has no answer | yes |
 | `customer_quote_expired` | customer | transactional | A sent quote passes its last day with no answer | yes |
 | `customer_quote_withdrawn` | customer | transactional | Staff withdraw a sent quote | yes |

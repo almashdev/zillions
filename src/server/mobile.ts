@@ -1,6 +1,7 @@
 import 'server-only';
 import { linePicture } from '@/lib/editor/sides';
 import { call, dbMessage } from './db';
+import { myNotices, myOrders, readMyNotices } from './my-orders';
 import { glanceCard, glanceForget, glanceOpen } from './glance';
 import { queueEmail } from './email';
 import { env } from './env';
@@ -84,18 +85,18 @@ const HANDLERS: Record<string, Handler> = {
   },
   'POST /auth/sign-out': async ({ token }) => { await call('session_end', sha256(token!)); return ok({}); },
   'GET /me': async ({ me }) => {
-    const [n, terms, checks, shop] = await Promise.all([call<{ unread: number }>('customer_notices', me!.id, 1), call<unknown>('customer_terms', me!.id).catch(() => null), call<unknown[]>('customer_data_checks', me!.id).catch(() => []), call<string | null>('shop_of', me!.id).catch(() => null)]);
+    const [n, terms, checks, shop] = await Promise.all([myNotices(me!.id, 1), call<unknown>('customer_terms', me!.id).catch(() => null), call<unknown[]>('customer_data_checks', me!.id).catch(() => []), call<string | null>('shop_of', me!.id).catch(() => null)]);
     // the roles decide which portals the app shows: a shop member is a customer whose email is on a shop's member list (app.shop_of)
     return ok({ id: me!.id, name: me!.name, email: me!.email, unread: n.unread ?? 0, terms, data_checks: checks, roles: shop ? ['customer', 'shop'] : ['customer'] });
   },
-  'GET /orders': async ({ me }) => ok({ rows: await call<unknown[]>('customer_orders', me!.id, null) }),
+  'GET /orders': async ({ me }) => ok({ rows: await myOrders(me!.id) }),
   'GET /orders/:id': async ({ me, id }) => {
-    const [o] = await call<Array<{ items: Array<{ specs: Record<string, unknown> }> }>>('customer_orders', me!.id, id);
+    const [o] = await myOrders<{ items: Array<{ specs: Record<string, unknown> }> }>(me!.id, id);
     return o ? ok({ ...o, items: o.items.map((i) => ({ ...i, ...linePicture(i.specs) })) }) : fail('not_found', 'This order is not on your account.', 404);
   },
   'GET /updates': async ({ me, url }) => {
-    const n = await call<{ unread: number }>('customer_notices', me!.id, Math.min(50, Math.max(1, Number(url.searchParams.get('limit')) || 30)));
-    if (n.unread && url.searchParams.get('mark_read') === '1') await call('customer_notices_read', me!.id);
+    const n = await myNotices(me!.id, Math.min(50, Math.max(1, Number(url.searchParams.get('limit')) || 30)));
+    if (n.unread && url.searchParams.get('mark_read') === '1') await readMyNotices(me!.id);
     return ok(n);
   },
   // Support removes the account within 30 days (the same request as the site's button on /account/updates)

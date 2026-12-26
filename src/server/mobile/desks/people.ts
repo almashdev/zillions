@@ -10,7 +10,7 @@ import { CLAIM_KIND, CLAIM_STATUS } from '@/features/shop/claims';
 import { replyActs } from './replies';
 import type { DAct, DBlock, DField } from '@/features/mobile/desk';
 import type { Builder } from './kit';
-import { act, cad, closed, count, input, join, read, row, text, tone, when, whenEnd, words } from './kit';
+import { act, cad, closed, count, input, TELL, join, read, row, text, tone, when, whenEnd, words } from './kit';
 
 // Sales and Support pages: leads, quotes, customers, reviews, disputes, and the person's own pages (agreement, work chats,
 // notifications). Each cites the site page it follows.
@@ -99,10 +99,11 @@ export const quotes: Builder = async ({ staff, path, query }) => {
 const METHODS = [{ value: 'screen_print', label: 'Screen printing' }, { value: 'embroidery', label: 'Embroidery' }, { value: 'dtf', label: 'DTF transfer' }, { value: 'dtg', label: 'DTG print' }];
 const lineCols: DField[] = [input('description', 'Item', { required: true, max: 200, hint: 'Heavy hoodie, left chest logo' }), { name: 'print_method', label: 'Print method', kind: 'select', value: 'screen_print', options: METHODS },
   input('quantity', 'Pieces', { kind: 'number', required: true }), input('unit', 'Price each ($), 2XL extra counted in', { kind: 'number', required: true }), input('setup', 'Setup fee ($)', { kind: 'number' })];
-const quoteInputs = (o: { lines?: string; discount?: string; valid_days: number; note?: string | null; speed?: string; who?: boolean; name?: string | null; email?: string; phone?: string | null }): DField[] => [
+const quoteInputs = (o: { lines?: string; discount?: string; valid_days: number; note?: string | null; speed?: string; tell?: boolean; who?: boolean; name?: string | null; email?: string; phone?: string | null }): DField[] => [
   ...(o.who ? [input('customer_name', 'Name', { required: true, max: 120, value: o.name ?? '' }), input('customer_email', 'Email', { kind: 'email', required: true, max: 200, value: o.email ?? '' }), input('customer_phone', 'Mobile', { max: 40, value: o.phone ?? '' })] : []),
   { name: 'lines', label: 'Lines', kind: 'rows', required: true, cols: lineCols, value: o.lines ?? '[]' }, input('discount', 'Discount ($)', { kind: 'number', value: o.discount ?? '' }), input('valid_days', 'Open for (days)', { kind: 'number', value: String(o.valid_days) }),
-  { name: 'speed_tier', label: 'Production speed', kind: 'select', value: o.speed ?? 'standard', options: [{ value: 'economy', label: 'Economy' }, { value: 'standard', label: 'Standard' }, { value: 'rush', label: 'Rush' }] }, input('note', 'Note the customer reads', { kind: 'long', max: 2000, value: o.note ?? '' })];
+  { name: 'speed_tier', label: 'Production speed', kind: 'select', value: o.speed ?? 'standard', options: [{ value: 'economy', label: 'Economy' }, { value: 'standard', label: 'Standard' }, { value: 'rush', label: 'Rush' }] }, input('note', o.tell ? 'Note the customer reads, also in the email' : 'Note the customer reads', { kind: 'long', max: 2000, value: o.note ?? '' }),
+  ...(o.tell ? [TELL] : [])];
 
 export const quoteNew: Builder = async ({ staff, path, query }) => {
   const id = query.get('lead') ?? '';
@@ -122,18 +123,23 @@ export const quote: Builder = async ({ staff, path, segs }) => {
   const id = segs[0]!;
   const q = /^[0-9a-f-]{36}$/.test(id) ? await read<StaffQuote>(staff, 'staff_read', 'quote', { id }) : null;
   if (!q) return null;
-  const open = q.status === 'draft' || q.status === 'sent';
+  const open = q.status === 'draft' || q.status === 'sent', closed = !open && (q.status !== 'approved' || q.order_status === 'cancelled'), draft = q.status === 'draft';
+  const save = draft ? 'Save the draft' : q.order_open ? 'Save and change the order' : closed ? 'Open it again' : 'Save the change';
   // Sales open only their own leads and the ones nobody has
   const leadSeen = !!q.lead_id && (staff.role !== 'sales' || !!(await read<Lead>(staff, 'staff_read', 'lead', { id: q.lead_id })));
   const kv: Array<[string, string | null]> = [['Subtotal', cad(q.subtotal_cents)], ['Discount', q.discount_cents ? `-${cad(q.discount_cents)}` : null], ['Before shipping and tax', cad(q.subtotal_cents - q.discount_cents)],
-    ['Made by', q.created_by_name], ['Made', when(q.created_at)], ['Sent', q.sent_at ? when(q.sent_at) : null], ['Opened by the customer', q.viewed_at ? when(q.viewed_at) : q.status === 'sent' ? 'Not yet' : null],
+    ['Version', q.version > 1 ? String(q.version) : null], ['Made by', q.created_by_name], ['Made', when(q.created_at)], ['Sent', q.sent_at ? when(q.sent_at) : null], ['Opened by the customer', q.viewed_at ? when(q.viewed_at) : q.status === 'sent' ? 'Not yet' : null],
     ['Open until', q.expires_at ? when(q.expires_at) : null], ['Reminder sent', q.reminded_at ? when(q.reminded_at) : null], ['Closed', q.decided_at ? when(q.decided_at) : null], ['Reason', q.decline_reason],
-    ['Order', q.order_number ? `${q.order_number}${q.order_paid ? ' (paid)' : ' (waiting for payment)'}` : null]];
+    ['Order', q.order_number ? `${q.order_number}${q.order_status === 'cancelled' ? ' (cancelled)' : q.order_paid ? ' (paid)' : ' (waiting for payment)'}` : null]];
   const blocks: DBlock[] = [
     ...(open ? [{ t: 'buttons' as const, acts: [act('quote_send', q.status === 'draft' ? 'Send to the customer' : 'Send the email again', { fields: { id: q.id }, quiet: q.status !== 'draft', done: q.status === 'draft' ? 'Sent. The customer has the link by email.' : 'Sent again.' })] }] : []),
-    ...(q.status === 'draft' ? [{ t: 'card' as const, title: 'Change the draft', blocks: [{ t: 'form' as const, act: act('quote_save', 'Change the draft', { fields: { id: q.id }, done: 'Saved.', inputs: quoteInputs({ valid_days: q.valid_days, discount: q.discount_cents ? (q.discount_cents / 100).toFixed(2) : '', note: q.note, speed: q.speed_tier,
-      lines: JSON.stringify(q.lines.map((l) => ({ description: l.description, print_method: l.print_method, quantity: String(l.quantity), unit: (l.unit_cents / 100).toFixed(2), setup: l.setup_cents ? (l.setup_cents / 100).toFixed(2) : '' }))) }) }) }] }]
-      : [{ t: 'card' as const, title: 'Lines', blocks: [{ t: 'table' as const, head: ['Item', 'Method', 'Pieces', 'Each', 'Setup', 'Total'], rows: q.lines.map((l) => [l.description, METHODS.find((m) => m.value === l.print_method)?.label ?? l.print_method, String(l.quantity), cad(l.unit_cents), cad(l.setup_cents), cad(l.line_total_cents)]) }, ...(q.note ? [text(`Note to the customer: ${q.note}`, true)] : [])] }]),
+    ...(closed ? [{ t: 'buttons' as const, acts: [act('quote_send', 'Send it again', { fields: { id: q.id }, done: 'Sent. The customer can approve it again.' })] }] : []),
+    ...(q.untold ? [text('The customer was not emailed about the last change. Press Send the email again to send it.', false, 'warn')] : []),
+    ...(q.asked_again ? [text('The customer asks for this quote again. Send it as it is, or change it first.', false, 'warn')] : []),
+    ...(open || closed || q.order_open ? [{ t: 'card' as const, title: draft ? 'Change the draft' : 'Change the quote', blocks: [...(draft ? [] : [text(q.order_open ? 'The customer approved this quote and has not paid. Its order takes the new price; the other lines keep theirs.' : 'The customer keeps the same link. It shows the new price at once, and the old price can no longer be approved.', true)]),
+      { t: 'form' as const, act: act('quote_save', save, { fields: { id: q.id }, ...(draft ? { done: 'Saved.' } : {}), inputs: quoteInputs({ tell: !draft, valid_days: q.valid_days, discount: q.discount_cents ? (q.discount_cents / 100).toFixed(2) : '', note: q.note, speed: q.speed_tier,
+      lines: JSON.stringify(q.lines.map((l, i) => ({ was: String(i), description: l.description, print_method: l.print_method, quantity: String(l.quantity), unit: (l.unit_cents / 100).toFixed(2), setup: l.setup_cents ? (l.setup_cents / 100).toFixed(2) : '' }))) }) }) }] }]
+      : [{ t: 'card' as const, title: 'Lines', blocks: [{ t: 'table' as const, head: ['Item', 'Method', 'Pieces', 'Each', 'Setup', 'Total'], rows: q.lines.map((l) => [l.description, METHODS.find((m) => m.value === l.print_method)?.label ?? l.print_method, String(l.quantity), cad(l.unit_cents), cad(l.setup_cents), cad(l.line_total_cents)]) }, text('Money came in for this quote. Change the price on its order.', true), ...(q.note ? [text(`Note to the customer: ${q.note}`, true)] : [])] }]),
     { t: 'card', title: 'State', blocks: [{ t: 'kv', rows: kv.filter((r): r is [string, string] => r[1] !== null) }, ...(q.order_id ? [{ t: 'links' as const, items: [{ label: 'Open the order', path: `/staff/orders/${q.order_id}` }] }] : [])] },
     ...(open ? [{ t: 'card' as const, title: 'Withdraw', blocks: [{ t: 'buttons' as const, acts: [act('quote_withdraw', 'Withdraw the quote', { fields: { id: q.id }, quiet: true, confirm: 'Withdraw this quote? The customer can no longer approve it.', done: 'Withdrawn.', inputs: [input('reason', 'Reason (kept on the lead)', { max: 300 })] })] }] }] : []),
     ...(leadSeen ? [{ t: 'links' as const, items: [{ label: 'The lead', path: `/staff/leads/${q.lead_id}` }] }] : [])
