@@ -14,4 +14,6 @@ psql -X -q "$U" -f node_modules/@almash/kit/src/sql/test-helpers.sql >/dev/null
 for f in 08_quotes 10_proofs 15_white_label 17_statements_partners 20_invoices_referrals 22_investors 24_rewards 33_investor_portal 50_order_payments 98_size_lists 98_shared_carts 39_live_chat 93_staff_desk; do
   psql -X -q "$U" -f "db/tests/$f.sql" >/dev/null 2>&1 || echo "left out: $f"
 done
+# one person opens more pages in a minute here than anybody does: no limit in this database
+psql -X -q "$U" -c "create or replace function app.rate_check(p_key text, p_max integer, p_window text) returns boolean language sql security definer set search_path = app as 'select true'"
 psql -X -At "$U" -c "select 'orders ' || (select count(*) from zil.orders) || ', jobs ' || (select count(*) from zil.fulfilment_jobs) || ', quotes ' || (select count(*) from zil.quotes)"

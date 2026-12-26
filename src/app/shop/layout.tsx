@@ -8,6 +8,7 @@ import { currentCustomer } from "@/server/session";
 import { AccountChecks, AccountTerms } from "@/features/r48/AccountPopups";
 import { StaffMenu } from "@/features/staff/StaffMenu";
 import type { NavItem } from "@/features/staff/nav";
+import { KeepPlace } from "@almash/kit/ui/keep-place";
 import "@almash/kit/ui/tokens.css";
 import "@almash/kit/ui/ui-kit.css";
 import "@/features/staff/portal.css";
@@ -34,6 +35,7 @@ export default async function ShopLayout({ children }: { children: React.ReactNo
       </header>
       <main className="adm zil-portal max-w-6xl mx-auto px-4 py-8">{path === "/shop" && <AccountChecks only="shop" />}{children}</main>
       <AccountTerms />
+      <KeepPlace />
       <AccountTray user={me.id} />
     </div>
   );

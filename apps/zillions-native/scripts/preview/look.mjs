@@ -76,7 +76,7 @@ for (const s of screens) {
     page = await ctx.newPage(); cdp = await ctx.newCDPSession(page);
     page.on('pageerror', (e) => errors.push(`page error: ${String(e).slice(0, 160)}`));
     page.on('console', (m) => { if (m.type() === 'error' && !/Failed to load resource|navigator.vibrate/.test(m.text())) errors.push(`console: ${m.text().slice(0, 200)}`); });
-    page.on('response', (r) => { if (r.status() >= 500) errors.push(`answer ${r.status()}: ${r.url().slice(0, 120)}`); });
+    page.on('response', (r) => { if (r.status() >= 500 || r.status() === 429) errors.push(`answer ${r.status()}: ${r.url().slice(0, 120)}`); });
   }
   errors = [];
   let first = true;
