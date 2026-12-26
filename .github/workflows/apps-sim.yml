@@ -118,6 +118,7 @@ jobs:
             for _ in $(seq 1 40); do [ "$(sysctl -n vm.loadavg | awk '{print int($2)}')" -lt 20 ] && break; sleep 15; done
             xcrun simctl install "$id" "$app"
             # a photo sent, words typed low on a page, and pages opened again with no signal: once, on the iPhone
+            [ "$1" != iphone ] || command -v xcodegen >/dev/null || brew install -q xcodegen   # the Intel image lacks it
             [ "$1" != iphone ] || node scripts/preview/use.mjs --screens "$RUNNER_TEMP/walk/screens.json" --out build/shots --ios "$id" || bad=1
             node scripts/preview/devices.mjs --screens "$RUNNER_TEMP/walk/screens.json" --out build/shots --ios "$id" --name "$1" --looks "$LOOKS" "${@:3}" || bad=1
             xcrun simctl shutdown "$id"

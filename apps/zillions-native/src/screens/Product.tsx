@@ -2,6 +2,8 @@ import { useCallback, useEffect, useMemo, useLayoutEffect, useRef, useState, typ
 import { Image, ScrollView, Share, Text, View } from 'react-native';
 import { captureRef } from 'react-native-view-shot';
 import Svg from 'react-native-svg';
+import { useNavigation } from '@react-navigation/native';
+import { noSwipeBack } from '@almash/kit/native-app/hold-page';
 import { carrySizes, effectiveSize, initialBreakdown, inkOn, lineOf, METHOD_LABELS, noWords, printSizesFor, SPEEDS, STITCH_BY_SIZE, orderSides, sidesWithArt, STITCH_OPTIONS } from '../design';
 import { chooseFile, choosePhoto, previewable, ratioOf, takePhoto, type Picked } from '../design/artwork';
 import { Clip, DesignCanvas, PrintSheet, fits, type Layer } from '../design/Canvas';
@@ -100,6 +102,7 @@ function Designer({ full, fontsReady, link }: { full: ProductFull; fontsReady: b
 
 
   const ink = inkOn(variant?.hex);
+  const nav = useNavigation(); useEffect(() => noSwipeBack(nav), [nav]);   // artwork moved sideways must not close the page
   useEffect(() => setLayers((ls) => (ls.some((l) => l.auto && l.color !== ink) ? ls.map((l) => (l.auto ? { ...l, color: ink } : l)) : ls)), [ink]);   // black on white turns white on black
   const change = useCallback((lid_: string, patch: Partial<Layer>) => setLayers((ls) => ls.map((l) => (l.id === lid_ ? { ...l, ...patch } : l))), []);
   const add = (l: Omit<Layer, 'id' | 'side' | 'x' | 'y' | 'scale' | 'rot'>) => { const n: Layer = { id: lid(), side, ...fits(product.product_type, side, l), ...l }; setLayers((ls) => [...ls, n]); setSel(n.id); return n.id; };

@@ -502,6 +502,17 @@
     ]
   },
   {
+    "id": "app-iphone-drag-dec26",
+    "title": "The iPhone app: artwork moves without moving the page, and cards keep their space",
+    "date": "2026-12-26",
+    "summary": "Built 2026-12-26 (REQ-037, platform REQ-120 and REQ-135). No migration.",
+    "points": [
+      "In the designer on an iPhone, a finger moving artwork up or down also scrolled the page, and from iOS 26 a sideways move went back a page and the design was gone. The page now stands still while a...",
+      "Lists in the staff portal, the print shop portal and the catalogue had no space between their cards on an iPhone. The space is back (kit 0.98.2).",
+      "The Simulator check now also moves an uploaded picture down and sideways, and installs the tool it lacked on an Intel Mac."
+    ]
+  },
+  {
     "id": "app-iphone-dec25",
     "title": "The phone app on a real iPhone",
     "date": "2026-12-25",
