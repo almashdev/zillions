@@ -75,7 +75,7 @@ export const zillionsChat: BrandChat = {
     const cards = (words.length ? matching(PRODUCT_TYPES, words, (p) => `${p.plural} ${p.singular} ${p.slug} ${p.type.startsWith('hat') ? 'hats caps' : ''} ${p.type === 't-shirt' ? 'tshirts tees' : ''}`) : PRODUCT_TYPES)
       .map((p) => ({ id: p.slug, name: `Custom ${p.plural}`, meta: p.methods.map((m) => METHOD_LABEL[m]).join(', '), price: `From ${money(fromPrice(p, 50).perPiece)} a piece at 50`, href: `/custom/${p.slug}`, photo: `/garment/${p.type}.front.1f2937.svg` }));
     const left = cards.filter((c) => !passed.includes(c.id));
-    return cards.length ? { cards: left.length ? left : cards, reply: (shown) => `We make ${shown.map((c) => c.name.replace('Custom ', 'custom ')).join(', ')}. Tap View for prices, or Ask about this for a quote.` } : null;
+    return cards.length ? { cards: left.length ? left : cards, reply: 'We make these. View shows all prices, or ask about one for a quote.' } : null;
   },
   tools: { estimate: estimateTool },
   async lead(a) {
