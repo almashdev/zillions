@@ -63,6 +63,7 @@ grant execute on function app.jobs_watch(jsonb, timestamptz) to service_role;
 
 -- 3. a chat that waits for a person: after two hours one honest line to the visitor, in the chat and by email when they left one, and an urgent To do with an alert for every Admin
 alter table app.reply_event add column held_at timestamptz;
+-- locks-ok: reply_event holds one row for each chat or inbox thread (a few hundred), and only the unanswered ones are written
 update app.reply_event set held_at = now() where replied_at is null;   -- nobody who wrote before this gets a late line
 select pg_temp.patch_fn('app.reply_in(jsonb)'::regprocedure, 'alerted = false', 'alerted = false, held_at = null');
 -- an answer from a person ends the To do that asked for it
