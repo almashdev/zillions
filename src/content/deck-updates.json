@@ -456,6 +456,16 @@
     ]
   },
   {
+    "id": "cut-words-dec26",
+    "title": "No words on the picture, no cut words in the price forms",
+    "date": "2026-12-26",
+    "summary": "the designer and the price forms read cleanly on every screen size.",
+    "points": [
+      "In the designer the line about the dashed box stands under the garment. It lay on the edge of a hoodie before.",
+      "The price calculator, the service pages and the quote form show every choice of a drop-down in full, from 320 to 1440 wide."
+    ]
+  },
+  {
     "id": "chat-asks-person-dec25",
     "title": "A visitor who asks for a person is always picked up",
     "date": "2026-12-25",
