@@ -18,6 +18,7 @@
   "customer_order_in_production": {"roles": ["customer"], "channels": ["email", "push", "inbox"], "surfaces": ["alert", "widget"], "opens": "/account/orders/:id"},
   "customer_order_shipped": {"roles": ["customer"], "channels": ["email", "push", "inbox"], "surfaces": ["alert", "card", "widget"], "opens": "/account/orders/:id"},
   "customer_chat_reply": {"roles": ["customer"], "channels": ["email"], "surfaces": [], "opens": null, "why": "goes only to a visitor who left the chat, by the email they gave"},
+  "customer_chat_waiting": {"roles": ["customer"], "channels": ["email"], "surfaces": [], "opens": null, "why": "goes only to a visitor who left the chat, by the email they gave"},
   "customer_message": {"roles": ["customer"], "channels": ["email", "push", "inbox"], "surfaces": ["alert"], "opens": "/account/orders"},
   "customer_order_delivered": {"roles": ["customer"], "channels": ["email", "push", "inbox"], "surfaces": ["alert", "card", "widget"], "opens": "/account/orders/:id"},
   "customer_order_cancelled": {"roles": ["customer"], "channels": ["email", "push", "inbox"], "surfaces": ["alert", "widget"], "opens": "/account/orders/:id"},

@@ -71,6 +71,7 @@
 .post-body p { @apply mb-4; }
 .post-body ul { @apply list-disc pl-6 mb-4; }
 .post-body ol { @apply list-decimal pl-6 mb-4; }
+.post-body li > .gd-n { display: none; } /* the list draws its own numbers */
 .post-body a { @apply underline underline-offset-2 text-brand-red; }
 
 /* Phone net (ported from the reference platform's Release 46). At 375 and 320 px: every dialog and panel (the prize game, the proof

@@ -162,6 +162,12 @@ export const TEMPLATES: Record<string, Template> = {
       blocks: [h('We replied to your chat'), p(hi(v)), p('You left the chat before we could answer. Here is our reply:'), p(s(v.message)),
         button('Open the chat', c.origin), note('Reply to this email, or open the site in the same browser to keep talking in the chat.')] })
   },
+  customer_chat_waiting: {
+    trigger: 'A live chat waited two hours for a person: once, to a visitor who left the page', category: 'transactional',
+    build: (v, c) => ({ subject: 'We still have your question', preheader: 'A person on our team will answer you.',
+      blocks: [h('We still have your question'), p(hi(v)), p('You wrote to us in the chat on our site, and a person on our team has not answered you yet. They will, and you do not need to ask again.'),
+        p('Want to add something, or is there a date you need it by? Reply to this email.'), button('Open the chat', c.origin), note('Our answer comes to this address if you are no longer on the site.')] })
+  },
   customer_order_delivered: {
     trigger: 'Staff mark an order delivered', category: 'transactional',
     build: (v, c) => ({ subject: `Order ${s(v.order_number)} was delivered`, preheader: 'We hope it looks great. Tell us how we did.',
@@ -718,7 +724,7 @@ export const TEMPLATES: Record<string, Template> = {
     build: (v, c) => ({ subject: 'Happy birthday from Zillions', preheader: Number(v.pct ?? 0) > 0 ? `${s(String(v.pct))}% off orders this week.` : 'A little gift from us.',
       blocks: [h('Happy birthday'), p(`Hi ${s(v.name, 'there')},`), p(Number(v.points ?? 0) > 0 ? `We added ${s(String(v.points))} points to your account.` : 'Everyone at Zillions wishes you a great day.'),
         ...(s(v.code) ? [p(`Here is ${s(v.credit)} off your next order, our gift. Enter this code at checkout within ${s(String(v.credit_days ?? 30))} days:`), { kind: 'code', text: s(v.code) } as Block] : []),
-        ...(Number(v.pct ?? 0) > 0 ? [p(`As a thank-you for your tier, orders you place within ${s(String(v.days ?? 7))} days of today get ${s(String(v.pct))}% off the products at checkout.`)] : []),
+        ...(Number(v.pct ?? 0) > 0 ? [p(`As a thank-you for your tier, orders you place within ${s(String(v.days ?? 7))} days of today get ${s(String(v.pct))}% off the products at checkout. Sign in before you order.`)] : []),
         button('See your rewards', `${c.origin}/account/rewards`)] })
   },
   customer_rewards_expiring: {

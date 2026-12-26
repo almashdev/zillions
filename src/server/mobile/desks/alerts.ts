@@ -11,7 +11,7 @@ export const alerts: Builder = async ({ staff, path, query }) => {
   if (!d) return closed(path, 'Alerts');
   const back = show === 'all' ? { path: '/staff/alerts' } : {};   // the counts lead to the unread list, not to the page they stand on
   return {
-    path, title: 'Alerts', purpose: 'Everything the system raised for you, newest first. Urgent ones also reach your phone. It updates by itself.', live: ['alerts'], up: '/staff',
+    path, title: 'Alerts', purpose: 'Newest first. Urgent ones also reach your phone.', live: ['alerts'], up: '/staff',
     chips: [{ label: 'Unread', path: '/staff/alerts', on: show === 'unread' }, { label: 'All', path: '/staff/alerts?show=all', on: show === 'all' }],
     blocks: [
       { t: 'tiles', items: [{ k: 'Unread', v: String(d.unread), ...back }, { k: 'Urgent and unread', v: String(d.urgent), ...back, warn: d.urgent > 0 }] },

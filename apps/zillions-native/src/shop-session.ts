@@ -4,13 +4,14 @@ import { API, BUILD, net, SITE, useBack } from './net-session';
 import { createShopApi, type Money } from './shop-api';
 import { makeAttester } from './attest';
 import { createCart } from './cart';
+import { getToken } from './session';
 import { useOnShow } from './nav';
 import { same } from './same';
 
-// The shop client and the cart, one of each for the whole app. Nothing here holds a secret: every shop call is public.
+// The shop client and the cart, one of each for the whole app. Nothing here holds a secret: every shop call is public, and checkout also says who is signed in.
 const plain = createShopApi(API, BUILD, net.fetch);
 // the Careers form proves it comes from this app on a real device (kit attest); the challenge calls use the plain client
-export const shop = createShopApi(API, BUILD, net.fetch, makeAttester(plain));
+export const shop = createShopApi(API, BUILD, net.fetch, makeAttester(plain), getToken);
 export const cart = createCart({ get: () => AsyncStorage.getItem('zillions-cart'), set: (v) => AsyncStorage.setItem('zillions-cart', v) });
 void cart.load();
 

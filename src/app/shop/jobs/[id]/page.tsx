@@ -25,15 +25,27 @@ export default async function ShopJobPage({ params }: { params: Promise<{ id: st
   if (!j) notFound();
   const next = SHOP_NEXT[j.status];
   const done = ["shipped", "delivered", "cancelled"].includes(j.status);
+  const photos = j.qc?.enabled ? j.qc.shots.filter((s) => s.before === next?.to && !s.photo_id).map((s) => s.label) : [];
   const t = j.ship_to;
   return (
     <>
       <p className="font-body text-sm mb-3"><Link href="/shop" className="underline">All jobs</Link></p>
-      <p className="label-red mb-1">{SHOP_JOB_STATUS[j.status] ?? j.status}{canPrint(j) ? ", ready to print" : ""}</p>
+      <p className="label-red mb-1">{SHOP_JOB_STATUS[j.status] ?? j.status}{canPrint(j) && j.status !== "printing" ? ", ready to print" : ""}</p>
       <h1 className="font-display text-4xl tracking-widest mb-2">{j.reprint ? "Reprint" : "Job"} {j.number}</h1>
       <p className="font-body mb-6">{j.item}</p>
       {/* density-allow: most cards show only at their own step of the job, so a page holds five or six */}
       {j.issue && !isSourcing(j.issue) && <Card title={shopIssue(j.issue)} tone="warn"><p className="font-body text-sm">{j.issue_note} Our production team is on it.</p></Card>}
+      {!done && next && (
+        <Card title="Next step" tone="next">
+          {photos.length > 0 && <p className="font-body text-sm mb-3">First add {photos.join(" and ")}, under Quality check below.</p>}
+          {next.to === "printing" && !j.ready_to_print ? <p className="font-body text-sm">The customer still has to approve the artwork. The files show here then, and you can start printing.</p> : <ShopAct id={j.id} number={j.number} step={next.to} label={next.label}>
+            {next.to === "printed" && j.qc?.enabled && !j.qc.checked_at && <fieldset className="basis-full font-body text-sm flex flex-col gap-2"><legend className="font-semibold mb-1">Quality check</legend>
+              {j.qc.checks.map((c) => <label key={c.code} className="flex gap-2 items-start"><input type="checkbox" name="checks" value={c.code} className="mt-1" />{c.label.charAt(0).toUpperCase() + c.label.slice(1)}</label>)}</fieldset>}
+            {next.to === "shipped" && <><label className="font-body text-sm">Carrier<br /><input name="carrier" required className={input} /></label><label className="font-body text-sm">Tracking number<br /><input name="tracking" required className={input} /></label></>}
+          </ShopAct>}
+        </Card>
+      )}
+      {j.status === "shipped" && <Card title="Delivered?"><ShopAct id={j.id} number={j.number} step="delivered" label="Mark delivered" tone="plain" /></Card>}
       <div className="grid grid-cols-1 lg:grid-cols-3 gap-6 mt-4">
         <div className="lg:col-span-2 flex flex-col gap-6">
           <Card title="What to print">
@@ -63,16 +75,6 @@ export default async function ShopJobPage({ params }: { params: Promise<{ id: st
             {j.white_label && j.revenue_cents !== undefined && <Kv rows={[["Your store sold it for", cad(j.revenue_cents)], ["Blanks", cad(j.blanks_cost_cents ?? 0)], ["Platform fee", cad(j.platform_fee_cents ?? 0)]]} />}
             {!done && <p className="font-body text-sm mt-2">Scheduled when you mark it shipped.</p>}
           </Card>}
-          {!done && next && (
-            <Card title="Next step" tone="next">
-              <ShopAct id={j.id} number={j.number} step={next.to} label={next.label}>
-                {next.to === "printed" && j.qc?.enabled && !j.qc.checked_at && <fieldset className="basis-full font-body text-sm flex flex-col gap-2"><legend className="font-semibold mb-1">Quality check</legend>
-                  {j.qc.checks.map((c) => <label key={c.code} className="flex gap-2 items-start"><input type="checkbox" name="checks" value={c.code} className="mt-1" />{c.label.charAt(0).toUpperCase() + c.label.slice(1)}</label>)}</fieldset>}
-                {next.to === "shipped" && <><label className="font-body text-sm">Carrier<br /><input name="carrier" required className={input} /></label><label className="font-body text-sm">Tracking number<br /><input name="tracking" required className={input} /></label></>}
-              </ShopAct>
-            </Card>
-          )}
-          {j.status === "shipped" && <Card title="Delivered?"><ShopAct id={j.id} number={j.number} step="delivered" label="Mark delivered" tone="plain" /></Card>}
           {!done && (
             <Card title="Report a problem">
               <ShopAct id={j.id} number={j.number} step="issue" label="Send to Zillions" tone="plain">

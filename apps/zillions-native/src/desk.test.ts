@@ -2,7 +2,7 @@ import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import { join } from 'node:path';
-import { actFields, deskAddress, fileAddress, fileNameFrom, fileOf, matches, missing, packFile, pickedOf, type DAct } from './desk.ts';
+import { actFields, blockKeys, deskAddress, fileAddress, fileNameFrom, fileOf, matches, missing, packFile, pickedOf, type DAct, type DBlock } from './desk.ts';
 
 const between = (f: string) => { const s = readFileSync(join(import.meta.dirname, f), 'utf8'); return s.slice(s.indexOf('// desk-types:begin'), s.indexOf('// desk-types:end')); };
 
@@ -66,4 +66,14 @@ test('a button that opens fields says so, and dates and empty lists read as word
   assert.deepEqual(emptyWords('No jobs yet.'), { title: 'No jobs yet', body: undefined });
   assert.deepEqual(emptyWords('None yet. A payout is scheduled when a job ships.'), { title: 'None yet', body: 'A payout is scheduled when a job ships.' });
   assert.deepEqual(emptyWords('No shops have joined through their link yet.'), { body: 'No shops have joined through their link yet.' });
+});
+
+test('a form keeps its key when a line comes in above it, and the form of another record has another key', () => {
+  const note = (id: string): DBlock => ({ t: 'form', act: { action: 'lead_note', label: 'Add note', fields: { id } } }), words: DBlock = { t: 'text', text: 'New' };
+  assert.equal(blockKeys([note('a')])[0], blockKeys([words, words, note('a')])[2]);
+  assert.notEqual(blockKeys([note('a')])[0], blockKeys([note('b')])[0]);
+  const card = (title: string): DBlock => ({ t: 'card', title, blocks: [] });
+  assert.equal(blockKeys([card('Orders (12)')])[0], blockKeys([card('Orders (13)')])[0]);
+  const all = blockKeys([words, note('a'), words, note('a'), { t: 'card', title: 'Notes', blocks: [] }, { t: 'card', title: 'Notes', blocks: [] }]);
+  assert.equal(new Set(all).size, all.length);
 });

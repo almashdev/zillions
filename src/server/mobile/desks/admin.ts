@@ -73,7 +73,7 @@ export const companyDocuments: Builder = async ({ staff, path }) => {
         act('company_document_save', 'Save details', { fields: { id: r.id, archived: String(r.archived) }, quiet: true, done: 'Saved.', inputs: fields(r) }),
         act('company_document_save', r.archived ? 'Bring back' : 'Archive', { fields: { id: r.id, title: r.title, kind: r.kind, expires_on: r.expires_on ?? '', notes: r.notes ?? '', archived: String(!r.archived) }, quiet: true, done: r.archived ? 'Brought back.' : 'Archived.' })] }] });
   }
-  return { path, title: 'Company documents', kicker: 'Admin', purpose: 'Articles, insurance, the lease and the agreements of the company. Add a new version instead of replacing a file: the old ones stay in the history.', live: ['company_documents'], up: '/admin', blocks };
+  return { path, title: 'Company documents', kicker: 'Admin', purpose: 'Add a new version of a document: the old ones stay in its history.', live: ['company_documents'], up: '/admin', blocks };
 };
 
 // ---- the investor deck (and the return calculator)
@@ -111,7 +111,7 @@ export const academySetup: Builder = async ({ staff, path }) => {
   const q = (v?: { prompt: string; options: string[]; answer: number; explain: string }) => [
     input('prompt', 'Question', { required: true, value: v?.prompt, max: 400 }), input('options', 'Options (one per line, 2 to 6)', { kind: 'long', required: true, value: v?.options.join('\n') }),
     input('answer', 'Right option (its number in the list)', { kind: 'number', required: true, value: String(v ? v.answer + 1 : 1) }), input('explain', 'Why (shown after a try)', { value: v?.explain ?? '', max: 600 })];
-  return { path, title: 'Academy setup', kicker: 'Admin', purpose: 'The lessons and quizzes come from the repository (docs/academy). An edit here is kept when new content arrives; the section then shows Edited here.', up: '/admin', blocks: [
+  return { path, title: 'Academy setup', kicker: 'Admin', purpose: 'Change a lesson or a quiz here. Your edit stays when new content arrives.', up: '/admin', blocks: [
     { t: 'card', title: 'Pass mark and gate', blocks: [{ t: 'form', act: act('academy_setup', 'Save settings', { fields: { op: 'settings' }, done: 'Saved.', inputs: [
       input('pass_pct', 'Pass mark (%)', { kind: 'number', required: true, value: String(Math.round(d.settings.pass_bps / 100)) }),
       input('gate', 'Gate: staff open only the academy and the guide until they pass their path', { kind: 'check', value: String(d.settings.gate) })] }) }] },
@@ -166,7 +166,7 @@ export const ops: Builder = async ({ staff, path }) => {
   const d = await read<Ops>(staff, 'admin_read', 'ops');
   if (!d) return denied(path, 'Server', 'This page is for administrators.');
   const problems = [...d.problems.map((p) => ({ message: p.message, since: p.since })), ...(d.site?.problem ? [{ message: d.site.problem, since: d.site.since ?? '' }] : [])];
-  return { path, title: 'Server', kicker: 'Admin', purpose: 'Backups, the restore test, disk space, timed jobs and daily usage. A missing or failed report emails the team.', live: ['alerts'], up: '/admin', blocks: [
+  return { path, title: 'Server', kicker: 'Admin', purpose: 'A missing or failed report emails the team.', live: ['alerts'], up: '/admin', blocks: [
     { t: 'card', title: 'Problems now', blocks: problems.length === 0 ? [text('Nothing is wrong right now.', true)] : problems.map((p) => text(`${p.message} Since ${whenEnd(p.since)}`, false, 'warn')) },
     { t: 'card', title: `Reports from the server: database schema ${String(d.schema).padStart(4, '0')}`, blocks: d.heartbeats.length === 0 ? [text('No report yet. The server sends them once it is set up (docs/hosting).', true)] : [{ t: 'list', empty: '', rows: d.heartbeats.map((h) => row(h.name, HEARTBEAT[h.name] ?? h.name,
       { detail: `${whenEnd(h.at)} ${sentences(...Object.entries(h.detail).map(([k, v]) => (REPORT[k] ?? ((x) => `${startCase(words(k))}: ${x}`))(String(v))))}`, badge: { text: h.ok ? 'ok' : 'failed', tone: h.ok ? 'ok' : 'bad' } })) }] },
@@ -186,7 +186,7 @@ const paidAct = (p: { id: string; amount_cents: number; reference: string }) => 
 export const adminPayouts: Builder = async ({ staff, path }) => {
   const d = await read<Approvals>(staff, 'admin_read', 'payout_approvals');
   if (!d) return denied(path, 'Payouts to banks', 'This page is for Admin.');
-  return { path, title: 'Payouts to banks', purpose: "Verify a shop's bank account, then approve each payout. Nothing is sent through Airwallex without your approval.", up: '/admin', blocks: [
+  return { path, title: 'Payouts to banks', purpose: "Verify a shop's bank account, then approve each payout.", up: '/admin', blocks: [
     { t: 'card', title: 'Sending', blocks: [text(d.on ? 'On: approved payouts are sent through Airwallex.' : 'Off: nothing is sent through Airwallex; every payout is paid by hand.'),
       { t: 'buttons', acts: [act('payout_desk_do', d.on ? 'Turn off' : 'Turn on', { fields: { what: 'switch', on: d.on ? 'false' : 'true' }, quiet: true, money: true, done: 'Saved.' })] }] },
     { t: 'card', title: `Bank accounts to verify (${d.banks.length})`, blocks: [{ t: 'list', empty: 'None waiting.', rows: d.banks.map((b) => row(b.id, b.shop ?? 'Shop', { detail: `${b.holder}, institution ${b.institution_no}, transit ${b.transit_no}, account ending ${b.last4}`,
@@ -240,7 +240,7 @@ const n = (v: number) => v.toLocaleString('en-CA');
 export const rewards: Builder = async ({ staff, path }) => {
   const d = await read<RewardsView>(staff, 'admin_read', 'rewards');
   if (!d) return denied(path, 'Rewards', 'Rewards are for administrators.');
-  return { path, title: 'Rewards', kicker: 'Admin', up: '/admin', purpose: "Zillions Rewards: a point a dollar of products on delivered Zillions orders, tiers by points in 12 months, codes for checkout. Platinum and Black get their discount on orders placed around the customer's birthday or an Ontario holiday; it never adds up with a promo code (the bigger wins).", blocks: [
+  return { path, title: 'Rewards', kicker: 'Admin', up: '/admin', purpose: 'A point a dollar on delivered orders. A code and a birthday discount never add up.', blocks: [
     text('Points per dollar, code value, windows and expiry are in Settings, rewards.', true),
     { t: 'card', title: 'Tiers', blocks: [{ t: 'list', empty: '', rows: d.tiers.map((t) => row(t.code, t.name, { detail: `${n(t.min_points)} points in 12 months, ${t.occasion_pct}% birthday and holiday. ${t.perks.join(', ')}`,
       acts: [act('rewards_do', `Save ${t.name}`, { fields: { what: 'tier', code: t.code }, quiet: true, done: 'Saved.', inputs: [input('name', 'Name', { value: t.name }), input('min_points', 'Points in 12 months', { kind: 'number', value: String(t.min_points) }),
@@ -259,7 +259,7 @@ export const selfHealing: Builder = async ({ staff, path }) => {
   const { needs, fixing, fixed } = healSections(s);
   const c = s.counts;
   const at = (iso: string | null) => (iso ? new Date(iso).toLocaleString('en-CA', { timeZone: 'America/Toronto', month: 'short', day: 'numeric', hour: 'numeric', minute: '2-digit' }) : '');
-  return { path, title: 'Self-healing', kicker: 'Admin', up: '/admin', purpose: 'The site fixes its own problems from this library of fixes. What it cannot fix is listed first, with what was tried. Money is never fixed automatically.', blocks: [
+  return { path, title: 'Self-healing', kicker: 'Admin', up: '/admin', purpose: 'What the site cannot fix by itself stands first. Money is never fixed automatically.', blocks: [
     text(`${c.escalated} need you, ${c.open} being fixed, ${c.healed_7d} fixed this week (${c.healed_by_playbook_7d} by a fix), ${c.attempts_7d} fixes run this week.`, true),
     { t: 'card', title: 'Needs you', blocks: needs.length === 0 ? [text('Nothing. Every problem this week cleared by itself or with a fix.', true)] : [{ t: 'list', empty: '', rows: needs.map((i) => row(i.id, `#${i.number} ${i.title}${i.money ? ' (money)' : ''}`, {
       detail: [i.escalation_reason, i.detail, i.tried.length ? i.tried.map((t) => `${at(t.at)}: ${t.playbook ?? t.action} (${t.verified ? 'cleared' : t.verified === false ? 'did not clear' : t.result})`).join('; ') : 'Nothing tried yet.'].filter(Boolean).join(' '),
@@ -316,7 +316,7 @@ export const seo: Builder = async ({ staff, path, query }) => {
   blocks.push({ t: 'card', title: 'Searches', blocks: d.queries.length === 0 ? [text('No figures yet.', true)] : [{ t: 'table', head: ['Search', 'Clicks', 'Shown'], rows: d.queries.map((q) => [q.query, String(q.clicks), String(q.impressions)]) }] });
   blocks.push({ t: 'card', title: 'Pages worth rewriting', blocks: [text('Position 8 to 20, or shown 50 times with under 1% clicks', true), ...(d.rewrite.length === 0 ? [text('None right now.', true)] : [{ t: 'kv' as const, rows: d.rewrite.map((r) => [r.path, `${rewriteReasonText(r.reason)}, shown ${r.impressions} times, position ${n1(r.position)}`]) }])] });
   blocks.push({ t: 'card', title: 'Index state of inspected pages', blocks: Object.keys(d.index).length === 0 ? [text('No page inspected yet.', true)] : [{ t: 'kv', rows: Object.entries(d.index).map(([k, v]) => [k, String(v)]) }] });
-  return { path, title: 'Search', kicker: 'Admin', purpose: 'What Google shows and what people click, read once a day from Search Console. Changed pages are announced to other search engines through IndexNow.', up: '/admin', blocks };
+  return { path, title: 'Search', kicker: 'Admin', purpose: 'What Google shows and what people click, read once a day.', up: '/admin', blocks };
 };
 
 // ---- settings
@@ -341,7 +341,7 @@ interface Person { id: string; name: string; role: string; owner: boolean; contr
 export const staffAccess: Builder = async ({ staff, path }) => {
   const v = await read<{ idle_days: number; rows: Person[] }>(staff, 'admin_read', 'staff_access');
   if (!v) return denied(path, 'Staff access', 'This page is for Admin.');
-  return { path, title: 'Staff access', up: '/admin', purpose: `Access pauses after ${v.idle_days} days without opening the portal (Settings, staff access). A paused person asks for it back; restore it here.`, blocks: [{ t: 'list', search: true, empty: 'No staff yet.', rows: v.rows.map((s) => row(s.id, s.name, {
+  return { path, title: 'Staff access', up: '/admin', purpose: `Access pauses after ${v.idle_days} days without the portal. Restore it here.`, blocks: [{ t: 'list', search: true, empty: 'No staff yet.', rows: v.rows.map((s) => row(s.id, s.name, {
     detail: [`${s.owner ? 'Owner' : s.role}${s.contractor ? ', contractor' : ''}`, `Last seen ${s.last_seen_at ? when(s.last_seen_at) : 'Never'}`, `Agreement: ${s.agreement_signed ? 'signed' : 'not signed'}`, `Academy: ${s.academy_blocked ? 'not finished' : 'done or not required'}`, `Work chats: ${s.chats_done ? 'done' : 'not done'}`,
       ...(s.suspended_at ? [s.suspend_reason ?? '', ...(s.asked ? [`Asked back: ${s.asked}`] : [])] : [])].filter(Boolean).join('. '),
     badge: s.suspended_at ? { text: 'Paused', tone: 'warn' } : { text: 'Active', tone: 'ok' },
@@ -355,7 +355,7 @@ const WHO: Record<string, string> = { customer: 'Customers', shop: 'Print shops'
 export const terms: Builder = async ({ staff, path }) => {
   const rows = await read<Array<{ audience: string; version: number; summary: string; published_at: string; accepted: number }>>(staff, 'admin_read', 'terms');
   if (!rows) return denied(path, 'Terms updates', 'This page is for Admin.');
-  return { path, title: 'Terms updates', up: '/admin', purpose: 'Change the terms page first. Then publish the update here: each person is emailed and agrees with one click at their next sign-in.', blocks: [
+  return { path, title: 'Terms updates', up: '/admin', purpose: 'Change the terms page first, then publish the update here.', blocks: [
     { t: 'card', title: 'Publish an update', blocks: [{ t: 'form', act: act('terms_publish', 'Publish the update', { done: 'Published. The emails are on their way.', inputs: [
       input('audience', 'Who it is for', { kind: 'select', required: true, value: 'customer', options: Object.entries(WHO).map(([value, label]) => ({ value, label })) }), input('summary', 'What changed, in a sentence or two', { kind: 'long', required: true, max: 600 })] }) }] },
     { t: 'list', title: 'Versions', search: true, empty: 'Nothing published yet.', rows: rows.map((r) => row(`${r.audience}${r.version}`, `${WHO[r.audience] ?? r.audience}, version ${r.version}`, { detail: `${r.summary} Published ${whenEnd(r.published_at)}`, trailing: r.version === 1 ? undefined : `${r.accepted} agreed` })) }
@@ -367,7 +367,7 @@ type LensOverview = { totals: { views: number; sessions: number; rage: number; d
   pages: Array<{ path: string; device: LensDevice; views: number; rage: number; dead: number }>; channels: Array<{ channel: string; group: string; sessions: number }> };
 export const lens: Builder = async ({ path, staff }) => {
   const d = await call<LensOverview>('lens_read', staff.id, 'aal2', 'lens_overview', { days: 7 });
-  return { path, title: 'Lens', kicker: 'Admin', up: '/admin', purpose: "Where people click, where they get stuck and how far they read on the public pages. Replays and the Watch page are on the website.", blocks: [
+  return { path, title: 'Lens', kicker: 'Admin', up: '/admin', purpose: 'Where people click, get stuck and stop reading. Replays are on the website.', blocks: [
     { t: 'card', title: 'Last 7 days', blocks: [text(`${count(d.totals.views, 'page view')} in ${count(d.totals.sessions, 'visit')}, read ${d.totals.avg_depth}% on average`), text(`${count(d.totals.rage, 'rage click')}, ${count(d.totals.dead, 'dead click')}`, true)] },
     { t: 'list', empty: 'No page has a stuck click yet.', rows: d.pages.map((p) => row(`${p.path}|${p.device}`, pageName(p), { badge: { text: `${p.rage} rage, ${p.dead} dead`, tone: 'warn' }, detail: `${p.views} views` })) },
     { t: 'card', title: 'Where visits came from', blocks: d.channels.length ? d.channels.map((c) => text(`${CHANNEL_LABEL[c.channel] ?? c.channel}: ${c.sessions}${c.group === 'ai' ? ' (AI answer engine)' : ''}`)) : [text('No visits kept yet.', true)] }

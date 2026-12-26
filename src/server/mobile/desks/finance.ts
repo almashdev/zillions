@@ -68,7 +68,7 @@ export const money: Builder = async ({ staff, path, query }) => {
         acts: d.status === 'final' ? undefined : [act('expense_remove', 'Remove', { fields: { id: e.id }, money: true, confirm: 'Remove this expense?', quiet: true, done: 'Removed.' })] })) }] },
     { t: 'card', title: 'Ledger accounts', blocks: [{ t: 'table', head: ['Code', 'Name'], rows: d.accounts.map((a) => [a.code, a.name]) }] }
   ];
-  return { path, title: 'Money', kicker: 'Finance', purpose: 'Money in and out by ledger account for a month, the checks that tie each order to its payments, and the expenses behind it.', live: ['money', 'orders'], up: '/staff',
+  return { path, title: 'Money', kicker: 'Finance', purpose: 'One month of money in and out. A final month takes no more changes.', live: ['money', 'orders'], up: '/staff',
     chips: [{ label: 'Month before', path: `/staff/money?month=${monthOf(new Date(new Date(`${month}T12:00:00`).setMonth(new Date(`${month}T12:00:00`).getMonth() - 1)))}` }, { label: 'This month', path: '/staff/money' },
       ...d.months.slice(0, 12).map((m) => ({ label: `${longMonth(m.month)} (${m.status})`, path: `/staff/money?month=${m.month}`, on: m.month === month }))], blocks };
 };
@@ -98,7 +98,7 @@ export const model: Builder = async ({ staff, path }) => {
           { kind: 'long', value: inputs[k].length ? JSON.stringify(inputs[k]) : '' }))] }) }] }
       : { t: 'card', title: 'Assumptions', blocks: [{ t: 'kv', rows: INPUT_FIELDS.map((f) => [f.label, val(inputs[f.key as keyof typeof inputs]) || 'from the actuals']) }] }
   ];
-  return { path, title: 'Company model', kicker: 'Finance', purpose: 'Actual months from the company statement, then a five-year forecast from the assumptions, and the pro forma by year.', up: '/staff/money', blocks };
+  return { path, title: 'Company model', kicker: 'Finance', purpose: 'Actual months, then a five-year forecast.', up: '/staff/money', blocks };
 };
 
 // ---- accounting
@@ -135,7 +135,7 @@ export const accounting: Builder = async ({ staff, path, query }) => {
         text(periods.length === 0 ? 'No month is closed yet.' : `Closed: ${periods.map((p) => `${longMonth(p.month)}${p.by ? ` by ${p.by}` : ''}`).join(', ')}.`, true),
         ...(staff.role === 'admin' && periods.length ? [{ t: 'form' as const, act: act('ledger_period', 'Reopen', { money: true, fields: { action: 'reopen' }, done: 'Reopened.', inputs: [input('month', 'Month', { kind: 'select', value: periods[0]!.month, options: periods.map((p) => ({ value: p.month, label: longMonth(p.month) })) })] }) }] : [])] });
   }
-  return { path, title: 'Accounting', kicker: 'Finance', purpose: "Zillions keeps its own books. Every money event is posted as a balanced entry within minutes, once. Amounts are in CAD.", live: ['money', 'orders'], up: '/staff',
+  return { path, title: 'Accounting', kicker: 'Finance', purpose: 'Every money event is posted by itself, within minutes. Amounts are in CAD.', live: ['money', 'orders'], up: '/staff',
     chips: [...Object.entries(VIEWS).map(([k, label]) => ({ label, path: `/staff/accounting?${qs(k)}`, on: k === view })), { label: 'Money', path: '/staff/money' }], blocks };
 };
 
@@ -154,7 +154,7 @@ export const investors: Builder = async ({ staff, path }) => {
     acts: [act('investor_return_pay', 'Record the payment', { fields: { investment_id: r.investment_id, month: r.month }, money: true, done: 'Recorded. The investor is emailed.', inputs: [input('reference', 'Transfer reference', { required: true, max: 120 })] })] })) }] });
   blocks.push({ t: 'list', title: 'Register', search: true, empty: 'No investors yet.', rows: d.investors.map((v) => row(v.id, v.name, { path: `/staff/investors/${v.id}`, detail: v.investments.map((i) => `${i.number} ${STATUS[i.status] ?? i.status}`).join(', ') || 'No investments',
     trailing: `${cad(v.investments.filter((i) => i.status === 'active').reduce((t, i) => t + i.invested_now_cents, 0))}, owing ${cad(v.investments.reduce((t, i) => t + i.owing_cents, 0))}`, badge: v.status !== 'active' ? { text: 'closed', tone: 'warn' } : undefined })) });
-  return { path, title: 'Investors', kicker: 'Finance', purpose: `The register. Returns are ${s.yearly_bps / 100}% a year after ${s.lockup_months} months of lockup, paid on day ${s.payment_day} of the next month.`, up: '/staff', blocks };
+  return { path, title: 'Investors', kicker: 'Finance', purpose: `${s.yearly_bps / 100}% a year after ${s.lockup_months} months, paid on day ${s.payment_day} of the next month.`, up: '/staff', blocks };
 };
 
 interface Investor { id: string; name: string; email: string; phone: string | null; status: string; created_at: string; investments: Investment[] }
@@ -200,7 +200,7 @@ export const partners: Builder = async ({ staff, path }) => {
   if (may) blocks.push({ t: 'card', title: 'Add a partner', tone: 'next', blocks: [{ t: 'form', act: act('partner_form', 'Add the partner', { go: true, done: 'Partner added.', inputs: partnerInputs() }) }] });
   blocks.push({ t: 'list', title: 'Partners', search: true, empty: 'No partners yet.', rows: rows.map((p) => row(p.id, p.name, { path: `/staff/partners/${p.id}`, detail: `/r/${p.code}, ${p.kind}, ${p.commission_pct}%, ${count(p.clicks, 'click')}, ${count(p.orders, 'order')}`,
     trailing: `${cad(p.approved_cents)}${p.pending_cents > 0 ? ` (+${cad(p.pending_cents)})` : ''}`, badge: { text: p.status, tone: tone(p.status) } })) });
-  return { path, title: 'Partners', kicker: 'Referral partners', purpose: `Each partner has a link. Orders placed within ${cfg.cookie_days ?? 30} days of a click earn the partner its share, approved ${cfg.approve_days_after_delivery ?? 30} days after delivery and paid by Finance.`, up: '/staff', blocks };
+  return { path, title: 'Partners', kicker: 'Referral partners', purpose: `Orders within ${cfg.cookie_days ?? 30} days of a click count. Approved ${cfg.approve_days_after_delivery ?? 30} days after delivery.`, up: '/staff', blocks };
 };
 
 interface Partner { id: string; code: string; name: string; email: string; kind: string; status: string; commission_pct: number; clicks: number; orders: number; pending_cents: number; approved_cents: number; paid_cents: number; created_at: string; feed_on: boolean;
@@ -242,7 +242,7 @@ export const printShops: Builder = async ({ staff, path, query }) => {
   const blocks: DBlock[] = [{ t: 'list', search: true, empty: 'No print shops here yet.', rows: r.rows.map((s) => row(s.id, `${s.name}${s.is_test ? ' (test)' : ''}`, { path: `/staff/print-shops/${s.id}`,
     detail: `${s.first_choice ? 'First choice. ' : ''}${s.address?.city ?? ''}. ${s.capabilities.map((c) => METHOD[c] ?? c).join(', ') || 'No methods yet'}. ${s.service_provinces.length ? s.service_provinces.join(', ') : 'All Canada'}`, trailing: `${s.open_pieces} of ${s.capacity_per_day}/day`, badge: { text: SHOP_STATUS[s.status] ?? s.status, tone: tone(s.status) } })) }];
   if (staff.role === 'admin') blocks.push({ t: 'card', title: 'Add a print shop', blocks: [{ t: 'form', act: act('print_shop_form', 'Add the shop', { go: true, done: 'Saved.', inputs: [input('name', 'Shop name', { required: true }), input('slug', 'Web name (letters, numbers, dashes)', { required: true }), input('email', 'Owner email', { kind: 'email', required: true })] }) }] });
-  return { path, title: 'Print shops', kicker: 'Production', purpose: 'Partner shops print and ship each job. A shop is active once it is approved, has signed the partner agreement and has its methods, rates and address.', live: ['fulfilment'], up: '/staff',
+  return { path, title: 'Print shops', kicker: 'Production', purpose: 'Active once approved, signed, and complete with methods, rates and address.', live: ['fulfilment'], up: '/staff',
     chips: SHOP_FILTERS.map(([k, t]) => ({ label: t, path: k ? `/staff/print-shops?status=${k}` : '/staff/print-shops', on: k === status })), blocks };
 };
 

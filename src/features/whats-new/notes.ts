@@ -2,9 +2,29 @@ import type { ReleaseNote } from '@almash/kit/whatsnew';
 
 // What staff see once after a release (newest by date). Add a note when a release changes what staff do; the release name is unique.
 export const STAFF_NOTES: ReleaseNote[] = [
+  { release: 'p2026-12-26-mail-back', date: '2026-12-26', summary: 'You hear it when a customer does not get our emails.',
+    items: [
+      'Sales and Support: when emails to a customer with an open order, quote or request do not arrive, you get an alert. Call or text them, and ask for another address.',
+      'Admins: an alert on your phone when emails from the site stop going out.',
+      'Live chat: when the visitor left, each answer goes to their email, and a line only staff see tells you where it goes or that you must call.',
+      'Sales: the posts of the monthly plan open with the words people search for, such as custom t-shirts in Toronto.'
+    ] },
   { release: 'p2026-12-26-find-choice', date: '2026-12-26', summary: 'Type to find a choice in every long drop-down list.',
     items: [
       'Open a list with more than a few choices and type part of the name. It works on the website and in the app, on a phone and on a computer.'
+    ] },
+  { release: 'p2026-12-26-nothing-silent', date: '2026-12-26', summary: 'Nobody waits without an answer, and refunds stay inside what was paid.',
+    items: [
+      'Everyone: a live chat with no answer from a person for two hours tells the visitor that we still have the question, and alerts every Admin.',
+      'Support and Production: when an order has two problem reports, the page counts the refund you approved for the first one.',
+      'Sales and Support: on a customer, under Notes, choose Only a person on the team to stop all news, reminders and agents for them.',
+      'Admins: a timed job that did not run starts again by itself, and you get an email when it stays away.'
+    ] },
+  { release: 'p2026-12-26-whole-jobs', date: '2026-12-26', summary: 'Rewards discounts show at checkout, and print jobs start with the next step.',
+    items: [
+      'Sales and Support: a Platinum or Black customer gets the birthday or holiday discount when signed in with the email of the account. Checkout shows it before they pay. Not signed in, it does not count: ask them to sign in first.',
+      'Production: the page of a print job starts with the next step. While the customer has not approved the artwork, it says so.',
+      'Everyone: a cap with sizes such as S/M can be used in Collect team sizes.'
     ] },
   { release: 'p2026-12-26-price-check', date: '2026-12-26', summary: 'A large discount is checked before it goes out.',
     items: [
