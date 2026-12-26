@@ -10,6 +10,7 @@ import { orderDo } from '../order-help';
 import { sizesDo, type QuoteList } from '../sizes';
 import { orderLine, orderSteps, type Progress } from '@/lib/order-steps';
 import { trackingLink } from '@/lib/tracking';
+import { longDay } from '@/lib/clock';
 import { purchaseOrder } from '../fulfilment';
 import { LEAD_KINDS, makeLead } from '../leads';
 import { unsentFromApp } from '../unsent';
@@ -17,7 +18,7 @@ import { openRoles } from '../careers';
 import { careersApply } from './careers';
 import { partnerPortal } from '../partners';
 import { askChanges, freshProofLink, proofForSign, signFacts, signProof } from '../proofs';
-import { approveQuote, quoteByToken, readApprover } from '../quotes';
+import { approveQuote, askQuoteAgain, quoteByToken, quoteClosed, readApprover } from '../quotes';
 import { acceptTerms, saveNotify } from '../r48-actions';
 import { reviewSubmit } from '../parity-actions';
 import { callerKey, sha256 } from '../session';
@@ -108,7 +109,7 @@ async function priceDesign(raw: Record<string, unknown>) {
 }
 
 const publicOrder = (o: Order) => ({ number: o.number, status: o.status, speed_tier: o.speed_tier, customer_name: o.customer_name, shipping_address: o.shipping_address, subtotal_cents: o.subtotal_cents,
-  discount_cents: o.discount_cents, promo_code: o.promo_code, shipping_cents: o.shipping_cents, tax_cents: o.tax_cents, total_cents: o.total_cents, paid_cents: o.paid_cents, refunded_cents: o.refunded_cents,
+  discount_cents: o.discount_cents, promo_code: o.promo_code, shipping_cents: o.shipping_cents, tax_cents: o.tax_cents, total_cents: o.total_cents, paid_cents: o.paid_cents, refunded_cents: o.refunded_cents, owed_cents: o.owed_cents, credit_cents: o.credit_cents, charges: o.charges,
   expected_from: o.expected_from, expected_to: o.expected_to, tracking: o.tracking, created_at: o.created_at,
   items: o.items.map((i) => ({ id: i.id, product_name: i.product_name, color: i.color, sizes: i.sizes, quantity: i.quantity, print_method: i.print_method, locations: i.locations, line_total_cents: i.line_total_cents, has_design: i.has_design, from_catalogue: !!i.product_id, ...linePicture(i.specs) })) });
 
@@ -197,11 +198,11 @@ export const COMMERCE_HANDLERS: Record<string, Handler> = {
     const t = order.token!;
     const provider = checkoutProvider();
     const mode = payMode(order, provider);
-    const inv = order.status === 'new' && provider !== 'fake' ? await call<Invoice | null>('order_pay_facts', t).catch(() => null) : null;
+    const inv = order.owed_cents > 0 && provider !== 'fake' ? await call<Invoice | null>('order_pay_facts', t).catch(() => null) : null;
     const open = inv && inv.balance_cents > 0 ? inv : null;
     const steps = open ? eTransferSteps({ email: open.etransfer_email ?? '', reference: open.number, amountCents: open.balance_cents }) : null;
     const [proofs, p] = await Promise.all([call<unknown[]>('order_proofs_public', t).catch(() => []), call<Progress>('order_progress', t)]);
-    return ok({ order: publicOrder(order), mode, etransfer: open ? { steps: steps?.steps ?? null, contact: open.contact ?? null, reference: open.number, email: open.etransfer_email, answer: open.etransfer_answer ?? null, amount_cents: open.balance_cents, sent: !!p.etransfer_sent_at, can_cancel: !p.from_quote && !p.etransfer_sent_at && open.paid_cents <= 0, part_paid: open.paid_cents > 0 } : null, proofs, paid: mode === 'paid',
+    return ok({ order: publicOrder(order), mode, etransfer: open ? { steps: steps?.steps ?? null, contact: open.contact ?? null, reference: open.number, email: open.etransfer_email, answer: open.etransfer_answer ?? null, amount_cents: open.balance_cents, sent: !!p.etransfer_sent_at, can_cancel: order.status === 'new' && !p.from_quote && !p.etransfer_sent_at && open.paid_cents <= 0, part_paid: open.paid_cents > 0 } : null, proofs, paid: mode === 'paid',
       lead: orderLine(p, mode === 'etransfer'), timeline: ['cancelled', 'refunded'].includes(order.status) ? [] : orderSteps(p, order), artwork_open: p.artwork_open, can_review: order.status === 'delivered' && !p.reviewed, tracking_url: trackingLink(order.tracking)?.url ?? null });
   },
   'POST /shop/order/do': async ({ req }) => {
@@ -235,7 +236,7 @@ export const COMMERCE_HANDLERS: Record<string, Handler> = {
     const b = await readJson(req);
     const order = await orderOf(b.t);
     if (!order) return gone('This order');
-    if (order.status !== 'new') return fail('refused', 'This order does not need a payment.', 409);
+    if (order.owed_cents <= 0) return fail('refused', 'Nothing is owed on this order any more. Pull down to see it as it is now.', 409);
     const a = checkoutProvider() === 'airwallex' ? airwallexOnly() : null;
     if (!a) return fail('refused', 'Card payments are paused. Pay by Interac e-Transfer.', 409);
     const i = await orderIntent(a, order).catch(() => null);
@@ -318,10 +319,10 @@ export const COMMERCE_HANDLERS: Record<string, Handler> = {
   },
   'GET /quote-link': async ({ url }) => {
     const t = tokenOf('quote', url.searchParams.get('t'));
-    const q = t ? await call<unknown>('quote_by_token', t).catch(() => null) : null;
+    const q = t ? await quoteByToken(t).catch(() => null) : null;
     if (!q) return gone('This quote');
     const [{ tax }, lists] = await Promise.all([siteData(), call<QuoteList[]>('size_lists_of_quote', t!)]);
-    return ok({ quote: q, lists, etransfer: checkoutProvider() === 'off', provinces: tax.filter((x) => x.ships).map((x) => ({ code: x.province, name: x.name })) });
+    return ok({ quote: q, closed: quoteClosed(q, (d) => (d ? longDay(d) : '')), lists, etransfer: checkoutProvider() === 'off', provinces: tax.filter((x) => x.ships).map((x) => ({ code: x.province, name: x.name })) });
   },
   'POST /quote-link/totals': async ({ req }) => {
     const b = await readJson(req);
@@ -340,7 +341,7 @@ export const COMMERCE_HANDLERS: Record<string, Handler> = {
     try {
       const r = await approveQuote(t, approver, env.origin);
       await call('track_event', { visitor: await callerKey(), kind: 'checkout', path: '/q' }).catch(() => {});
-      return ok({ number: r.number, order_token: r.orderToken, mode: payMode({ status: 'new' }, checkoutProvider()) });
+      return ok({ number: r.number, order_token: r.orderToken, mode: payMode({ status: 'new', owed_cents: 1 }, checkoutProvider()) });
     } catch (e) { if (e instanceof CartProblem) return fail('bad_request', e.message); throw e; }
   },
   'POST /quote-link/decline': async ({ req }) => {
@@ -349,6 +350,12 @@ export const COMMERCE_HANDLERS: Record<string, Handler> = {
     if (!t) return gone('This quote');
     const r = await call<{ ok: boolean; message?: string }>('quote_decline', t, text(b.reason, 1000) || null);
     return r.ok ? ok({ declined: true }) : fail('refused', r.message ?? 'This quote could not be declined.', 409);
+  },
+  'POST /quote-link/again': async ({ req }) => {
+    const t = tokenOf('quote', (await readJson(req)).t);
+    if (!t) return gone('This quote');
+    const r = await askQuoteAgain(t);
+    return r.ok ? ok({ message: r.message }) : fail('refused', r.message, 409);
   },
   'GET /purchase-order': async ({ url }) => {
     const t = tokenOf('po', url.searchParams.get('t'));

@@ -23,6 +23,8 @@ export const closed = (path: string, title: string): Desk => ({ path, title, blo
 
 export const text = (t: string, quiet = false, tone?: Tone): DBlock => ({ t: 'text', text: t, quiet, tone });
 export const input = (name: string, label: string, o: Partial<DField> = {}): DField => ({ name, label, kind: 'text', ...o });
+/** The quiet edit: On is the default, Off sends no email about this change. */
+export const TELL: DField = { name: 'tell', label: 'Tell the customer by email', kind: 'select', value: 'on', options: [{ value: 'on', label: 'On' }, { value: 'off', label: 'Off' }] };
 export const act = (action: string, label: string, o: Partial<DAct> = {}): DAct => ({ action, label, ...o });
 export const row = (id: string, title: string, o: Partial<DRow> = {}): DRow => ({ id, title, ...o });
 export const join = (...p: Array<string | null | undefined | false>) => p.filter(Boolean).join(', ');

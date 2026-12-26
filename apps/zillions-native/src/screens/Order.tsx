@@ -12,7 +12,7 @@ import { useGo } from '../nav';
 import { CLAIM_KIND, CLAIM_STATUS, METHOD, ORDER_STEPS, PROOF_STATE } from '../portal-labels';
 import { Loaded, longDay, Msg, Pick, Pull, useAct, useLoad } from '../portal-ui';
 import { SITE } from '../session';
-import { Line, Steps } from '../shop-ui';
+import { Added, Line, Off, Rest, Steps } from '../shop-ui';
 import { Button, Card, Field, H1, Kicker, H2, Note, P, Pair } from '../ui';
 import { space } from '../theme';
 
@@ -41,7 +41,7 @@ export function Order({ number }: { number: string }) {
           </>
           <>
             {file ? <Note kind="bad">{file}</Note> : null}
-            {o?.token ? <Button title={o.status === 'new' ? 'See how to pay' : 'Timeline, artwork and order again'} onPress={() => go(`/order/${o.token}`)} /> : null}
+            {o?.token ? <Button title={o.owed_cents > 0 ? `Still to pay: ${money(o.owed_cents)}` : 'Timeline, artwork and order again'} onPress={() => go(`/order/${o.token}`)} /> : null}
             {x?.invoice ? <Button kind="quiet" title="Download your invoice (PDF)" onPress={() => open(portal.invoice(number), `invoice-${number}.pdf`)} /> : null}
             {x && x.proofs.length > 0 ? <Proofs number={number} proofs={x.proofs} open={open} reload={load} /> : null}
             {o && x?.shipped ? <Problems id={o.id} number={number} x={x} reload={load} /> : null}
@@ -66,14 +66,15 @@ function Summary({ o }: { o: OrderFull }) {
             <P quiet>{i.color}, {METHOD[i.print_method] ?? i.print_method}, {i.locations.map((l) => l.replace('_', ' ')).join(', ')}{'\n'}{Object.entries(i.sizes).map(([s, n]) => `${s} x ${n}`).join(', ')}</P>
           </View>
         ))}
+        <Added o={o} />
       </Card>
       <Card>
         <Line label="Subtotal" value={money(o.subtotal_cents)} />
-        {o.discount_cents > 0 ? <Line label={`Discount${o.promo_code ? ` (${o.promo_code})` : ''}`} value={`-${money(o.discount_cents)}`} /> : null}
+        <Off o={o} />
         <Line label="Shipping" value={o.shipping_cents === 0 ? 'Free' : money(o.shipping_cents)} />
         <Line label="Tax" value={money(o.tax_cents)} />
         <Line strong label="Total (CAD)" value={money(o.total_cents)} />
-        {o.refunded_cents > 0 ? <Line label="Refunded" value={money(o.refunded_cents)} /> : null}
+        <Rest o={o} />
       </Card>
       <Card>
         <H2>Ships to</H2>

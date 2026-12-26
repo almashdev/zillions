@@ -123,11 +123,12 @@ describe('mobile API v1 contract', () => {
   test('purchase order steps and pay modes', () => {
     expect(isPoStep('shipped')).toBe(true);
     expect(isPoStep('delete')).toBe(false);
-    expect(payMode({ status: 'new' }, 'airwallex')).toBe('card');
-    expect(payMode({ status: 'new' }, 'fake')).toBe('test');
-    expect(payMode({ status: 'new' }, 'off')).toBe('etransfer');
-    expect(payMode({ status: 'paid' }, 'airwallex')).toBe('paid');
-    expect(payMode({ status: 'cancelled' }, 'off')).toBe('closed');
+    expect(payMode({ status: 'new', owed_cents: 100 }, 'airwallex')).toBe('card');
+    expect(payMode({ status: 'new', owed_cents: 100 }, 'fake')).toBe('test');
+    expect(payMode({ status: 'new', owed_cents: 100 }, 'off')).toBe('etransfer');
+    expect(payMode({ status: 'paid', owed_cents: 0 }, 'airwallex')).toBe('paid');
+    expect(payMode({ status: 'in_production', owed_cents: 100 }, 'airwallex')).toBe('card');
+    expect(payMode({ status: 'cancelled', owed_cents: 0 }, 'off')).toBe('closed');
   });
 
   test('the shop handlers never read cookies', () => {
