@@ -5,3 +5,4 @@
 
 Change record: `docs/changes/2026-12-26-agents-always-answer.md`.
 - An agent that says "we have passed your question on" also gives a person the To do.
+- An agent never promises a bonus, a better price or money by a day, in any of these words.
