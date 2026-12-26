@@ -12,12 +12,12 @@ const say = {
   nLate: '{n} late', nToDo: '{n} to do', sales: 'Sales', production: 'Production', money: 'Money'
 } as const;
 /** The queue names of app.staff_today: a new one is left out of the widget until it is added here (a test reads them from the database's own function). */
-export const QUEUES = ['Leads with no owner', 'Follow-ups due', 'Chats waiting', 'Quotes ending soon', 'Problems to decide', 'Proofs to send', 'Ready to print', 'Late orders', 'Jobs with a problem', 'Refunds to send', 'Payouts that failed', 'Disputes to answer', 'Reviews to publish'] as const;
+export const QUEUES = ['Leads with no owner', 'Follow-ups due', 'Chats waiting', 'Quotes ending soon', 'Problems to decide', 'Proofs to send', 'Ready to print', 'Late orders', 'Jobs with a problem', 'Refunds to send', 'Payouts that failed', 'Disputes to answer', 'Reviews to publish', 'Unpaid orders'] as const;
 /** The boards an Admin can pick for a widget (hold it, Edit Widget, Show): the queues of one function each. The other roles have one function, so nothing to pick. */
 export const AREAS: ReadonlyArray<{ name: string; queues: ReadonlyArray<(typeof QUEUES)[number]> }> = [
   { name: say.sales, queues: ['Leads with no owner', 'Follow-ups due', 'Chats waiting', 'Quotes ending soon', 'Reviews to publish'] },
   { name: say.production, queues: ['Problems to decide', 'Proofs to send', 'Ready to print', 'Late orders', 'Jobs with a problem'] },
-  { name: say.money, queues: ['Refunds to send', 'Payouts that failed', 'Disputes to answer'] }
+  { name: say.money, queues: ['Refunds to send', 'Payouts that failed', 'Disputes to answer', 'Unpaid orders'] }
 ];
 export const VOCAB: Vocab = { phrases: say, items: QUEUES };
 const t = sayer(VOCAB);
