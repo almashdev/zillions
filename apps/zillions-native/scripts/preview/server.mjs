@@ -3,6 +3,7 @@
 //   node scripts/preview/server.mjs --site http://127.0.0.1:3102 --web /tmp/web --record /tmp/pages    in front of a local site, and keeps every answer
 //   node scripts/preview/server.mjs --replay /tmp/pages                                                 the kept answers, with no site (on the Mac)
 // GET /tour is the page the test server wants on the phone now (src/tour.ts); POST /tour sets it; GET /tour/seen says what the app shows.
+// GET /errors lists every error the app itself sent (kit problem.tsx): a page can be "shown" and still say that it did not open.
 import { createHash } from 'node:crypto';
 import { existsSync, mkdirSync, readFileSync, statSync, writeFileSync } from 'node:fs';
 import { createServer } from 'node:http';
@@ -15,6 +16,7 @@ const PUBLIC = path.resolve(import.meta.dirname, '../../../../public');
 const TYPE = { '.js': 'text/javascript', '.html': 'text/html; charset=utf-8', '.png': 'image/png', '.ttf': 'font/ttf', '.json': 'application/json', '.svg': 'image/svg+xml', '.ico': 'image/x-icon', '.css': 'text/css' };
 if (RECORD) mkdirSync(RECORD, { recursive: true });
 let tour = { n: 0 }, seen = { n: 0 };
+const errors = [];
 
 const short = (s) => createHash('sha256').update(s).digest('hex').slice(0, 24);
 const names = (req, url, body) => { const who = req.headers.authorization ?? '-'; const base = `${req.method} ${who} ${url}`; return [short(`${base} ${body}`), short(base)]; };
@@ -38,7 +40,9 @@ createServer(async (req, res) => {
   try {
     if (file === '/tour/seen') return req.method === 'POST' ? (seen = JSON.parse((await read(req)).toString() || '{}'), json(res, { ok: true })) : json(res, seen);
     if (file === '/tour') return req.method === 'POST' ? (tour = JSON.parse((await read(req)).toString() || '{}'), json(res, { ok: true })) : json(res, tour);
+    if (file === '/errors') return json(res, errors);
     const body = await read(req);
+    if (file === '/api/client-error' && req.method === 'POST') { errors.push(JSON.parse(body.toString() || '{}')); return json(res, { ok: true }); }
     if (WEB && !file.startsWith('/api/')) {
       const f = path.join(WEB, path.normalize(decodeURIComponent(file)));
       if (f.startsWith(WEB) && existsSync(f) && statSync(f).isFile()) {
