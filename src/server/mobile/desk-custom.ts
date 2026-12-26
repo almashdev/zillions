@@ -1,8 +1,9 @@
 import 'server-only';
 import { staffAction } from '@almash/kit/chat';
 import { readStaffPath } from '@/features/mobile/contract';
+import { REMOVAL } from '@/features/customers/page-data';
 import { call } from '../db';
-import type { Staff } from '../session';
+import { door, type Staff } from '../session';
 import type { Custom, CustomResult } from './custom';
 import { once } from '../uploads';
 
@@ -71,8 +72,15 @@ export const DESK_CUSTOM: Record<string, Custom> = {
       return { message: `${r.correct} of ${r.total} right. ${r.passed ? 'Passed.' : 'Not passed yet. Read the lessons again and try once more.'}` };
     } catch (e) { throw new Error(learnError(e)); }
   },
-  // the staff-cores forms (partner, investor, investment agreement, company model, channel key): the site's form actions call the same cores
+  // the staff-cores forms (partner, print shop, investor, investment agreement, company model, channel key): the site's form actions call the same cores
   async partner_form(staff, f) { return said(await (await import('../staff-cores')).partnerSaveCore(staff, form(f))); },
+  // /staff/customers/[id], an account its owner asked to delete: that page is gone afterwards
+  async customer_remove(staff, f) { await door(staff, 'staff_do', 'customer_remove', { id: String(f.id ?? '') }); return { message: REMOVAL.done, path: '/staff/customers' }; },
+  // /staff/print-shops, a new shop and its profile: a new one opens on its own page
+  async print_shop_form(staff, f) {
+    const r = await (await import('../staff-cores')).printShopSaveCore(staff, form(f));
+    return { ...said(r), ...(f.id || !r.id ? {} : { path: `/staff/print-shops/${r.id}` }) };
+  },
   async investor_form(staff, f) { return said(await (await import('../staff-cores')).investorSaveCore(staff, form(f))); },
   async investment_send(staff, f) { return said(await (await import('../staff-cores')).investmentSendCore(staff, form(f))); },
   async model_form(staff, f) { return said(await (await import('../staff-cores')).modelSaveCore(staff, form(f))); },

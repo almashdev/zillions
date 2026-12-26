@@ -32,6 +32,19 @@ begin
   perform test.eq('stuck mail alerts an Admin once, not only by email', (select count(*) from app.alert where code = 'site_problem' and staff_id = adm), 1::bigint);
   perform test.eq('no other role', (select count(*) from app.alert where code = 'site_problem' and staff_id = sal), 0::bigint);
   delete from app.notification_outbox where to_address = 'order-back@example.test'; perform app.site_watch();
+  -- one outage is one alert (0190): tried again and again, given up, an hour later, until an email goes out
+  delete from app.alert where code = 'site_problem'; delete from app.notification_outbox where sent_at is not null;
+  insert into app.notification_outbox (to_address, subject, html, body_text, category, attempts, send_after, created_at) values ('out-back@example.test', 's', 'h', 't', 'transactional', 2, now() + interval '5 minutes', now() - interval '40 minutes') returning id into oid;
+  perform test.ok('two tries are no problem yet', app.site_watch() ->> 'problem' is null);
+  update app.notification_outbox set attempts = 3, send_after = now() + interval '6 hours' where id = oid;
+  perform test.ok('mail that keeps failing is waiting, whatever its next try', app.site_watch() ->> 'problem' like 'Emails have been waiting%');
+  update app.notification_outbox set status = 'failed', attempts = 6, created_at = now() - interval '13 hours' where id = oid;
+  perform test.ok('time alone does not end it', app.site_watch() ->> 'problem' is not null);
+  update zil.site_state set since = now() - interval '2 hours' where id;
+  insert into app.notification_outbox (to_address, subject, html, body_text, category, status, sent_at) values ('sent-back@example.test', 's', 'h', 't', 'transactional', 'sent', now());
+  perform test.ok('an email that went out ends it', app.site_watch() ->> 'problem' is null);
+  perform test.eq('and the Admin heard of it once', (select count(*) from app.alert where code = 'site_problem' and staff_id = adm), 1::bigint);
+  delete from app.notification_outbox where to_address in ('out-back@example.test', 'sent-back@example.test');
 
   -- posts open with the words people search for
   for i in 0..60 loop

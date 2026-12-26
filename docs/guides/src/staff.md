@@ -247,7 +247,7 @@ The number comes from the record. If the box says there is no mobile number, add
    - The Zillions widget for the Home Screen and Lock Screen shows the queues of your role, the most pressing first, with counts only. A small label in the corner says how many orders are late. An Admin on an iPhone can hold the widget, tap Edit Widget and pick Sales, Production or Money under Show. Hold the app icon for a short menu of the pages your role uses most.
    - In the app, press **Speak instead of typing** under a long box, or **Fill by voice** on a long form. Read the words before you save. Staff pages need a signal: they are never kept on the phone.
 2. Customers get every update by email and in their account, as an app alert, and by text only for urgent ones (proof waiting, payment failed, quote ending, new sign-in). If a customer asks about a text, the same words are on their updates page.
-3. A customer who asks to delete their account makes a to-do for Support ("Account deletion asked"). Finish their open orders first, then remove the account within 30 days.
+3. A customer who asks to delete their account makes a to-do for Support ("Account deletion asked"). Open it: the page of the customer says what has to end first, such as an open order. Then press **Remove the account**, within 30 days. Paid orders stay in the books, everything else about the person goes, and they get an email that says it is done.
 
 ## Artwork proofs {#proofs}
 Who: Production, Support and Admin send proofs; the customer approves them.

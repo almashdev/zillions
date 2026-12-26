@@ -63,6 +63,28 @@ test('live chat opens, and a request for a person waits for staff', async ({ pag
   await checkPage(page, 'chat open');
 });
 
+test('live chat: words that did not go out go back to the box, and only a real contact is kept', async ({ page }) => {
+  await page.goto('/faq');
+  await page.locator('.akch-launch').click();
+  const panel = page.getByRole('dialog', { name: 'Chat with Zillions' }), box = panel.getByLabel('Your message'), send = panel.getByRole('button', { name: 'Send' });
+  await page.route('**/api/chat', (r) => (r.request().postDataJSON().action === 'send' ? r.abort() : r.continue()));
+  await box.fill('do you have hoodies?'); await send.click();
+  await expect(panel.getByText('Your message did not send.')).toBeVisible();
+  await expect(box).toHaveValue('do you have hoodies?');
+  await expect(panel.locator('.akch-msg--me')).toHaveCount(0);
+  await page.unroute('**/api/chat');
+  await send.click();
+  await expect(panel.getByText('Custom hoodies', { exact: true })).toBeVisible();
+  await expect(panel.locator('.akch-msg--me')).toHaveCount(1);
+  const contact = panel.getByLabel(/in case we get cut off/);
+  await contact.fill('call me later'); await panel.getByRole('button', { name: 'Save' }).click();
+  await expect(panel.getByText('That did not look like')).toBeVisible();
+  await contact.fill('sam.chat@example.test'); await panel.getByRole('button', { name: 'Save' }).click();
+  await expect(contact).toHaveCount(0);
+  await panel.getByRole('button', { name: 'Talk to a person' }).click();
+  await expect(panel.getByText('If you leave, we answer you at the email or phone you gave us.')).toBeVisible();
+});
+
 test('what is typed before the page is ready stays, and the form knows it', async ({ page }) => {
   let go = () => {}; const ready = new Promise<void>((r) => { go = r; });
   await page.route('**/_next/static/chunks/*.js', async (route) => { await ready; await route.continue(); });
