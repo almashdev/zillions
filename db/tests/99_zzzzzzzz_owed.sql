@@ -252,6 +252,27 @@ begin
   perform pg_temp.pay(o.id, 11300, 'int_cut_4');
   perform test.eq('the partner is not paid twice for money that went back and came in again', (select count(*) from zil.partner_commissions where order_id = o.id), 1::bigint);
 
+  -- after the partner was paid, more and then less again earns nothing more, however often
+  o := pg_temp.mk('Z-9110', c, zt, 'Apron', 100000, pa);
+  perform pg_temp.pay(o.id, 113000, 'int_rest_1');
+  update zil.partner_commissions set status = 'paid', paid_at = now() where order_id = o.id;
+  for i in 1..3 loop
+    perform app.door(sal, 'aal2', 'staff_do', 'order_charge', jsonb_build_object('id', o.id, 'do', 'add', 'what', 'More', 'amount', '500', 'tell', 'off'));
+    perform pg_temp.pay(o.id, 56500, 'int_rest_1' || i);
+    perform app.door(sal, 'aal2', 'staff_do', 'order_charge', jsonb_build_object('id', o.id, 'do', 'less', 'what', 'Fewer', 'amount', '500', 'tell', 'off'));
+    perform pg_temp.back(56500, 'int_rest_1' || i);
+  end loop;
+  perform test.eq('a charge that was given back leaves no second commission', (select string_agg(status || ' ' || amount_cents, ', ' order by amount_cents desc) from zil.partner_commissions where order_id = o.id), 'paid 10000, pending 0');
+  -- 600 off and refunded, the partner paid 40 on 400, then 500 more: 90 in all
+  o := pg_temp.mk('Z-9111', c, zt, 'Scarf', 100000, pa);
+  perform pg_temp.pay(o.id, 113000, 'int_rest_2');
+  perform app.door(sal, 'aal2', 'staff_do', 'order_charge', jsonb_build_object('id', o.id, 'do', 'less', 'what', 'Fewer', 'amount', '600', 'tell', 'off'));
+  perform pg_temp.back(67800, 'int_rest_2');
+  update zil.partner_commissions set status = 'paid', paid_at = now() where order_id = o.id;
+  perform app.door(sal, 'aal2', 'staff_do', 'order_charge', jsonb_build_object('id', o.id, 'do', 'add', 'what', 'More', 'amount', '500', 'tell', 'off'));
+  perform pg_temp.pay(o.id, 56500, 'int_rest_3');
+  perform test.eq('a charge after a price cut the partner was paid on is a new commission', (select string_agg(status || ' ' || amount_cents, ', ' order by amount_cents desc) from zil.partner_commissions where order_id = o.id), 'pending 5000, paid 4000');
+
   -- a closed order sends no email about a price
   o := pg_temp.mk('Z-9104', c, zt, 'Mug', 10000);
   perform pg_temp.pay(o.id, 11300, 'int_cut_5');
@@ -269,7 +290,7 @@ begin
   -- an unpaid order that was placed again
   o := pg_temp.mk('Z-9106', c, zt, 'Banner', 10000, null, '3 hours');
   perform test.ok('an unpaid order is on the list', exists (select 1 from jsonb_array_elements(pg_temp.owed(c, zt)) x where x ->> 'number' = 'Z-9106'));
-  o2 := pg_temp.mk('Z-9107', c, zt, 'Banner', 12000, null, '2 hours');
+  o2 := pg_temp.mk('Z-9107', c, zt, 'Banner', 10000, null, '2 hours');
   perform test.ok('placed again, only the last one is', (select string_agg(x ->> 'number', ',') from jsonb_array_elements(pg_temp.owed(c, zt)) x where x ->> 'number' in ('Z-9106', 'Z-9107')) = 'Z-9107');
   perform test.eq('the page of the first one still opens', app.customer_orders(c, 'Z-9106', zt) -> 0 ->> 'number', 'Z-9106');
   perform app.orders_unpaid_remind();
@@ -279,6 +300,35 @@ begin
   perform app.order_etransfer_sent(o.token);
   perform pg_temp.mk('Z-9108', c, zt, 'Banner', 10000);
   perform test.ok('an order whose e-Transfer is on its way is never left out', not app.order_replaced((select x from zil.orders x where x.id = o.id)));
+
+  -- only the same order again: another total, colour, size, print or artwork is another order
+  o := pg_temp.mk('Z-9112', c, zt, 'Poster', 10000, null, '3 hours'); o2 := pg_temp.mk('Z-9113', c, zt, 'Poster', 10000, null, '2 hours');
+  update zil.order_items set design_key = 'designs/a.png' where order_id in (o.id, o2.id);
+  perform test.ok('the same artwork again is the same order', app.order_replaced(o));
+  foreach j in array array['{"design_key": "designs/b.png"}', '{"design_key": null}', '{"color": "White"}', '{"sizes": {"L": 10}}', '{"print_method": "embroidery"}', '{"locations": ["back"]}', '{"specs": {"print_size": "large"}}']::jsonb[] loop
+    update zil.order_items i set design_key = r.design_key, color = r.color, sizes = r.sizes, print_method = r.print_method, locations = r.locations, specs = r.specs from zil.order_items y, jsonb_populate_record(y, j) r where i.order_id = o2.id and y.id = i.id;
+    perform test.ok('not the same order: ' || j::text, not app.order_replaced(o));
+    update zil.order_items i set design_key = y.design_key, color = y.color, sizes = y.sizes, print_method = y.print_method, locations = y.locations, specs = y.specs from zil.order_items y where i.order_id = o2.id and y.order_id = o.id;
+  end loop;
+  update zil.orders set total_cents = total_cents + 1500, shipping_cents = 1500 where id = o2.id;
+  perform test.ok('nor with another total', not app.order_replaced(o));
+  update zil.orders set total_cents = total_cents - 1500, shipping_cents = 0 where id = o2.id;
+  delete from zil.order_items where order_id in (o.id, o2.id);
+  perform test.ok('nor when nothing says what is in it', not app.order_replaced(o));
+
+  -- Finance looks for every e-Transfer that was not seen, also when the customer gets no email
+  o := pg_temp.mk('Z-9114', c, zt, 'Sticker', 10000); o2 := pg_temp.mk('Z-9115', c, zt, 'Sticker', 10000);
+  perform app.order_etransfer_tell(o.id);
+  update zil.orders set created_at = now() - interval '3 days' where id = o.id;
+  perform test.ok('it counts as placed again', app.order_replaced((select x from zil.orders x where x.id = o.id)));
+  o2 := pg_temp.mk('Z-9116', c, zt, 'Magnet', 10000);
+  perform app.order_etransfer_tell(o2.id);
+  perform app.door(sal, 'aal2', 'staff_do', 'order_charge', jsonb_build_object('id', o2.id, 'do', 'add', 'what', 'Rush', 'amount', '10', 'tell', 'off'));
+  update zil.orders set created_at = now() - interval '3 days' where id = o2.id;
+  perform app.orders_unpaid_remind();
+  perform test.eq('an order placed again and one with an untold price still get their To do', (select string_agg(title, ' | ' order by title) from app.todo where source in ('etransfer_in:' || o.id, 'etransfer_in:' || o2.id) and done_at is null),
+    'Look for an e-Transfer of $113.00 for order Z-9114 | Look for an e-Transfer of $124.30 for order Z-9116');
+  perform test.eq('and their customer no reminder', pg_temp.mails('Z-9114', 'customer_etransfer_reminder') + pg_temp.mails('Z-9116', 'customer_etransfer_reminder'), 0::bigint);
 
   -- one person in two stores
   o := pg_temp.mk('Z-9109', c, st, 'Store tee', 20000);

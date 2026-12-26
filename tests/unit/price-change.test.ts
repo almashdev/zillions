@@ -7,6 +7,7 @@ vi.mock("@/server/db", () => ({ call: async (...a: unknown[]) => { at.asked.push
 import { myNotices, myOrders, readMyNotices } from "@/server/my-orders";
 import { quoteClosed, type PublicQuote } from "@/server/quotes";
 import { SAVED, savedAs } from "@/server/quote-payload";
+import { refundWarning } from "@/features/orders/payment-words";
 import { TEMPLATES } from "../../emails/templates";
 
 test("a closed quote says what happened, an open one says nothing", () => {
@@ -35,4 +36,8 @@ test("a customer's orders and updates are those of the store of the page, and of
   at.store = { id: "s" };
   await myOrders("c", "Z-1"); await myNotices("c", 5); await readMyNotices("c");
   expect(at.asked).toEqual([["customer_orders", "c", "Z-1", "s"], ["customer_notices", "c", 5, "s"], ["customer_notices_read", "c", "s"]]);
+});
+test("the refund form warns when no lower price waits for its refund", () => {
+  expect(refundWarning({ status: "paid", credit_cents: 0 })).toContain("does not owe it again");
+  for (const o of [{ status: "paid", credit_cents: 2260 }, { status: "cancelled", credit_cents: 0 }]) expect(refundWarning(o)).toBeNull();
 });

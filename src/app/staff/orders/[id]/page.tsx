@@ -8,7 +8,7 @@ import { Badge } from "@/features/staff/kit";
 import { needStaff, read, when, whenEnd } from "@/features/staff/need";
 import { DesignFiles } from "@/features/orders/DesignFiles";
 import { OrderSummary, STATUS_LABEL, cad } from "@/features/orders/OrderSummary";
-import { extraWords, PAY_WORDS } from "@/features/orders/payment-words";
+import { extraWords, PAY_WORDS, refundWarning } from "@/features/orders/payment-words";
 import { ProofUpload } from "@/features/proofs/ProofUpload";
 import { phoneWords, type Replies } from "@/features/staff/leads";
 import type { Order } from "@/types/database";
@@ -134,7 +134,7 @@ export default async function StaffOrder({ params }: { params: Promise<{ id: str
             )}
             {o.extra_payments.map((x) => <p key={x.ref} className="font-body text-sm mt-3 text-brand-red" data-testid="extra-payment">{extraWords(x)}</p>)}
             {mayPay && o.owed_cents > 0 && <div className="mt-4" data-testid="record-payment">{o.etransfer_answer && <p className="font-body text-sm mb-3">Security answer to accept the e-Transfer: <strong className="break-words" data-testid="etransfer-answer">{o.etransfer_answer}</strong></p>}<Act action="order_payment" guide="order-payment-record" label="Record an e-Transfer" fields={{ id: o.id, do: "payment" }} done="Payment recorded."><PayFields amount={`Amount received ($), ${cad(o.owed_cents)} is owed`} /><label className="font-body text-sm flex items-center gap-2 min-h-11 basis-full"><input type="checkbox" name="accepted" required className="w-5 h-5" />I accepted it and the money is in the bank account</label></Act></div>}
-            {mayPay && o.status !== "new" && o.etransfer_cents > 0 && <div className="mt-4" data-testid="record-refund"><Act action="order_payment" guide="order-refund-record" label="Record a refund sent" tone="plain" fields={{ id: o.id, do: "refund" }} done="Refund recorded."><PayFields amount={`Amount sent back ($), at most ${cad(o.etransfer_cents)}`} /></Act></div>}
+            {mayPay && o.status !== "new" && o.etransfer_cents > 0 && <div className="mt-4" data-testid="record-refund">{refundWarning(o) && <p className="font-body text-sm mb-3" data-testid="refund-warning">{refundWarning(o)}</p>}<Act action="order_payment" guide="order-refund-record" label="Record a refund sent" tone="plain" fields={{ id: o.id, do: "refund" }} done="Refund recorded."><PayFields amount={`Amount sent back ($), at most ${cad(o.etransfer_cents)}`} /></Act></div>}
             <p className="font-body text-sm mt-3 text-brand-black/70">{PAY_WORDS}</p>
           </section>
           <section id="shipping" className={box} aria-labelledby="h-shipping">

@@ -6,7 +6,7 @@
 -- 3. A payment settles a balance only when it is exactly what is still owed; anything else goes to Finance as before.
 -- 4. A customer sees the orders and updates of the store they are in, and not an unpaid order they placed again.
 -- Orders of before this release owe nothing new: a balance can be paid only on an order whose price changed after this date, and no
--- job emails the customer of an unpaid order that was there before.
+-- job emails the customer of an unpaid order that was there before. Finance still looks for its e-Transfer.
 -- Test: db/tests/99_zzzzzzzz_owed.sql
 create or replace function pg_temp.patch_fn(p_sig regprocedure, p_old text, p_new text) returns void language plpgsql as $$
 declare d text := pg_get_functiondef(p_sig);
@@ -158,6 +158,13 @@ create index partner_commissions_order on zil.partner_commissions (order_id);
 select pg_temp.patch_fn('app.partner_commission_follow()'::regprocedure, 'on conflict (order_id) do nothing', 'on conflict do nothing');
 select pg_temp.patch_fn('app.partner_commission_follow()'::regprocedure, 'where order_id = new.id for update', $n$where order_id = new.id and status in ('pending', 'approved') for update$n$);
 select pg_temp.patch_fn('app.partner_json(zil.partners)'::regprocedure, $o$'orders', (select count(*)$o$, $n$'orders', (select count(distinct c.order_id)$n$);
+/* What a partner who was paid on this order may still earn on it: the commission on what the order keeps now, less what was paid. Null when
+   nothing was paid to the partner yet. */
+create function app.partner_rest(o zil.orders, p_pct numeric) returns bigint language sql stable security definer set search_path to 'pg_catalog', 'pg_temp' as $$
+  select greatest(round((o.paid_cents - o.refunded_cents)::numeric * (o.subtotal_cents - o.discount_cents) / greatest(o.total_cents, 1) * p_pct / 100.0) - sum(amount_cents), 0)::bigint
+    from zil.partner_commissions where order_id = o.id and status = 'paid' having count(*) > 0 $$;
+select pg_temp.patch_fn('app.partner_commission_follow()'::regprocedure, 'v_new := round(c.base_cents * (1 - new.refunded_cents::numeric / new.paid_cents) * c.pct / 100.0)::bigint;',
+  'v_new := coalesce(app.partner_rest(new, c.pct), round(c.base_cents * (1 - new.refunded_cents::numeric / new.paid_cents) * c.pct / 100.0)::bigint);');
 -- money that came in above the price counts in the base, so its refund takes it out once
 select pg_temp.patch_fn('app.partner_commission_follow()'::regprocedure, 'v_base := greatest(new.subtotal_cents - new.discount_cents, 0);',
   'v_base := greatest(round((new.subtotal_cents - new.discount_cents) * greatest(new.paid_cents, new.total_cents)::numeric / greatest(new.total_cents, 1)), 0)::bigint;');
@@ -173,11 +180,12 @@ begin
   update zil.card_forms set closed_at = now() where intent_id = p_ref;
   if app.order_due(o) = 0 then perform app.card_refused_done(o.number); end if;
   v_base := round(p_amount::numeric * (o.subtotal_cents - o.discount_cents) / o.total_cents)::bigint;
-  update zil.partner_commissions set base_cents = base_cents + v_base, amount_cents = amount_cents + round(v_base * pct / 100.0)::bigint where order_id = o.id and status in ('pending', 'approved');
-  if not found then   -- what was paid to the partner stays: the added money gets a row of its own, never for money the partner was paid on already
+  -- what was paid to the partner stays: the added money gets a row of its own, never for money the partner was paid on already
+  update zil.partner_commissions set base_cents = base_cents + v_base, amount_cents = least(amount_cents + round(v_base * pct / 100.0)::bigint, app.partner_rest(o, pct)) where order_id = o.id and status in ('pending', 'approved');
+  if not found then
     insert into zil.partner_commissions (partner_id, order_id, base_cents, pct, amount_cents)
-    select x.partner_id, o.id, x.base, x.pct, round(x.base * x.pct / 100.0)::bigint from (select partner_id, pct, least(v_base, round((o.paid_cents - o.refunded_cents)::numeric * (o.subtotal_cents - o.discount_cents) / o.total_cents)::bigint
-        - (sum(base_cents) over ())::bigint) base from zil.partner_commissions where order_id = o.id and status = 'paid' limit 1) x where x.base > 0;
+    select x.partner_id, o.id, v_base, x.pct, least(round(v_base * x.pct / 100.0)::bigint, app.partner_rest(o, x.pct))
+      from (select partner_id, pct from zil.partner_commissions where order_id = o.id and status = 'paid' order by created_at limit 1) x where app.partner_rest(o, x.pct) > 0;
   end if;
   perform app.email_enqueue('customer_payment_receipt', (select email from zil.customers where id = o.customer_id),
     app.order_email_vars(o) || jsonb_build_object('received', app.money(p_amount), 'left', case when app.order_due(o) > 0 then app.money(app.order_due(o)) end), 'transactional', 'receipt:' || v_pay);
@@ -186,13 +194,17 @@ begin
   return o;
 end $$;
 
-/* An unpaid order the customer left and placed again: a later order of the same store holds all its products. Not when money came in or
-   is on its way, not from a quote, and not when staff changed its price. */
+/* What an order is made of, the same parts app.order_twin compares: product, colour, sizes, print, artwork and price of every line. */
+create function app.order_made_of(p_order uuid) returns jsonb language sql stable security definer set search_path to 'pg_catalog', 'pg_temp' as $$
+  select jsonb_agg(x order by x) from (select jsonb_build_array(i.product_id, i.product_name, i.color, i.sizes, i.quantity, i.print_method, to_jsonb(i.locations), i.specs, i.line_total_cents, i.design_key, i.render_key) x from zil.order_items i where i.order_id = p_order) a $$;
+/* An unpaid order the customer left and placed again: a later order of the same store has the same total and the same lines, artwork
+   included. Any difference, or an order without lines, and it stays on the list. Not when money came in or is on its way, not from a
+   quote, and not when staff changed its price. */
 create function app.order_replaced(o zil.orders) returns boolean language sql stable security definer set search_path to 'pg_catalog', 'pg_temp' as $$
   select o.status = 'new' and o.paid_cents = 0 and o.price_changed_at is null and not exists (select 1 from zil.quotes q where q.order_id = o.id)
     and not exists (select 1 from zil.order_events e where e.order_id = o.id and e.kind = 'etransfer_sent')
-    and exists (select 1 from zil.orders n where n.customer_id = o.customer_id and n.tenant_id = o.tenant_id and n.created_at > o.created_at and n.status <> 'cancelled'
-      and not exists (select 1 from zil.order_items i where i.order_id = o.id and not exists (select 1 from zil.order_items k where k.order_id = n.id and k.product_id is not distinct from i.product_id and k.product_name = i.product_name))) $$;
+    and exists (select 1 from zil.orders n where n.customer_id = o.customer_id and n.tenant_id = o.tenant_id and n.created_at > o.created_at and n.status <> 'cancelled' and n.total_cents = o.total_cents
+      and app.order_made_of(n.id) = app.order_made_of(o.id)) $$;
 
 /* A customer sees the orders of the store they are in, not those of another one. The live build calls it without a store. */
 drop function app.customer_orders(uuid, text);
@@ -381,8 +393,20 @@ end $$;
 
 -- a reminder never carries a price the customer was not told
 select pg_temp.patch_fn('app.quotes_tick()'::regprocedure, $o$where status = 'sent' and reminded_at is null$o$, $n$where status = 'sent' and untold_from_cents is null and reminded_at is null$n$);
-select pg_temp.patch_fn('app.orders_unpaid_remind()'::regprocedure, $o$where status = 'new' and reminded_at is null$o$, $n$where status = 'new' and untold_from_cents is null and not app.order_replaced(x) and reminded_at is null$n$);
--- unpaid orders of before this migration: no job writes to their customers
+select pg_temp.patch_fn('app.orders_unpaid_remind()'::regprocedure, $o$where status = 'new' and reminded_at is null and created_at between now() - interval '24 hours'$o$,
+  $n$where status = 'new' and untold_from_cents is null and not app.order_replaced(x) and reminded_at is null and created_at between now() - interval '24 hours'$n$);
+-- Finance looks for every e-Transfer that was not seen: only the email is held back
+select pg_temp.patch_fn('app.orders_unpaid_remind()'::regprocedure, $o$    perform app.email_enqueue('customer_etransfer_reminder', v_email, app.order_etransfer_vars(o), 'transactional', 'etransfer_remind:' || o.id);$o$,
+  $n$    if o.untold_from_cents is null and not app.order_replaced(o) then
+      perform app.email_enqueue('customer_etransfer_reminder', v_email, app.order_etransfer_vars(o), 'transactional', 'etransfer_remind:' || o.id);
+    end if;$n$);
+select pg_temp.patch_fn('app.order_etransfer_todo(zil.orders, boolean)'::regprocedure, 'Not seen yet, and the customer has a reminder. If', 'Not seen yet. If');
+-- unpaid orders of before this migration: no job writes to their customers, and Finance gets the To do of an e-Transfer now, for the days the job looks back
+do $$ begin
+  perform app.order_etransfer_todo(x, false) from zil.orders x where status = 'new' and reminded_at is null
+    and created_at > now() - make_interval(days => coalesce((app.setting('order') ->> 'etransfer_remind_days')::integer, 2) + 7)
+    and exists (select 1 from zil.order_events e where e.order_id = x.id and e.kind = 'etransfer_told') and not exists (select 1 from zil.order_events e where e.order_id = x.id and e.kind = 'etransfer_sent');
+end $$;
 update zil.orders set reminded_at = now() where status = 'new' and reminded_at is null;
 
 -- ---- every reader and every payment uses the one amount -------------------------------------------------------------------
@@ -499,7 +523,7 @@ do $$
 declare f text;
 begin
   foreach f in array array['order_owed(zil.orders)', 'order_due(zil.orders)', 'order_credit(zil.orders)', 'order_charged(uuid, integer)', 'order_credit_todo(zil.orders)', 'order_price_vars(zil.orders, bigint, text, text)',
-    'order_repriced(uuid, bigint, text, uuid, boolean, text)', 'order_charge(jsonb, uuid)', 'order_balance_paid(uuid, bigint, text, text, uuid)', 'order_replaced(zil.orders)', 'notice_store(uuid, text)', 'customer_notices(uuid, integer, uuid)', 'customer_notices_read(uuid, uuid)', 'customer_orders(uuid, text, uuid)',
+    'order_repriced(uuid, bigint, text, uuid, boolean, text)', 'order_charge(jsonb, uuid)', 'order_balance_paid(uuid, bigint, text, text, uuid)', 'partner_rest(zil.orders, numeric)', 'order_made_of(uuid)', 'order_replaced(zil.orders)', 'notice_store(uuid, text)', 'customer_notices(uuid, integer, uuid)', 'customer_notices_read(uuid, uuid)', 'customer_orders(uuid, text, uuid)',
     'quote_order_follow(zil.quotes, zil.orders, integer[])', 'quote_opened(zil.quotes)', 'quote_change(zil.quotes, zil.quotes, jsonb, uuid)', 'quote_ask_again(text)'] loop
     execute 'revoke all on function app.' || f || ' from public, anon, authenticated';
   end loop;

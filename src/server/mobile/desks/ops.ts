@@ -3,7 +3,7 @@ import { lineFiles } from '@/lib/editor/sides';
 import { CLAIM_FAULT, CLAIM_KIND, CLAIM_STATUS } from '@/features/shop/claims';
 import { JOB_ISSUE, JOB_STATUS, METHOD, PAYOUT_STATUS, PO_STATUS } from '@/features/shop/labels';
 import { STATUS_LABEL } from '@/features/orders/OrderSummary';
-import { extraWords, PAY_WORDS } from '@/features/orders/payment-words';
+import { extraWords, PAY_WORDS, refundWarning } from '@/features/orders/payment-words';
 import type { Qc } from '@/server/fulfilment';
 import type { Order } from '@/types/database';
 import type { DAct, DBlock } from '@/features/mobile/desk';
@@ -72,7 +72,7 @@ export const order: Builder = async ({ staff, path, segs }) => {
       ...(mayPay && o.owed_cents > 0 && o.etransfer_answer ? [text(`Security answer to accept the e-Transfer: ${o.etransfer_answer}`)] : []),
       ...(mayPay && o.owed_cents > 0 ? [{ t: 'buttons' as const, acts: [act('order_payment', 'Record an e-Transfer', { fields: { id: o.id, do: 'payment' }, done: 'Payment recorded.',
         inputs: [input('amount', `Amount received ($), ${cad(o.owed_cents)} is owed`, { required: true }), input('reference', 'e-Transfer reference', { required: true }), input('accepted', 'I accepted it and the money is in the bank account', { kind: 'check', required: true })] })] }] : []),
-      ...(mayPay && o.etransfer_cents > 0 && o.status !== 'new' ? [{ t: 'buttons' as const, acts: [act('order_payment', 'Record a refund sent', { fields: { id: o.id, do: 'refund' }, quiet: true, done: 'Refund recorded.',
+      ...(mayPay && o.etransfer_cents > 0 && o.status !== 'new' ? [...(refundWarning(o) ? [text(refundWarning(o)!, false, 'warn')] : []), { t: 'buttons' as const, acts: [act('order_payment', 'Record a refund sent', { fields: { id: o.id, do: 'refund' }, quiet: true, done: 'Refund recorded.',
         inputs: [input('amount', `Amount sent back ($), at most ${cad(o.etransfer_cents)}`, { required: true }), input('reference', 'e-Transfer reference', { required: true })] })] }] : []),
       text(PAY_WORDS, true)] },
     { t: 'card', title: 'Shipping', blocks: [text([a.line1, a.line2, a.city, a.province, a.postal_code].filter(Boolean).join(', ')), ...(o.tracking ? [text(`Tracking: ${o.tracking}`)] : []),
