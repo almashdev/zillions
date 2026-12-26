@@ -4,7 +4,7 @@ import { call } from './db';
 import { env } from './env';
 import { setting } from './settings';
 import { layout, storeBrand, type Sender, type StoreBrand } from '../../emails/theme';
-import { TEMPLATES } from '../../emails/templates';
+import { TEMPLATES, together } from '../../emails/templates';
 import { runGreetings, type GreetingRow } from '@almash/kit/greetings/model';
 
 interface EmailSetting { from_name: string; from_address: string; reply_to: string; staff_address: string; daily_cap: number; footer_address: string }
@@ -22,7 +22,7 @@ export async function queueEmail(template: string, to: string, vars: Record<stri
   const id = await call<string | null>('email_enqueue', template, to, store ? { _brand: store } : {}, TEMPLATES[template]?.category ?? 'transactional', null);
   if (!id) return;
   const s = await sender();
-  const r = layout(TEMPLATES[template]!.build(vars, { origin: store?.origin ?? s.origin }), s, null, store);
+  const r = together(template, layout(TEMPLATES[template]!.build(vars, { origin: store?.origin ?? s.origin }), s, null, store));
   await call('email_job_done', id, r.subject, r.html, r.text, null, null);
 }
 
@@ -72,7 +72,7 @@ export async function renderEmailJobs(): Promise<number> {
       const store = t.category === 'staff' ? null : storeBrand(j.vars._brand);
       // every email to a customer, print shop, partner, investor or staff member carries the link to their own choices
       const tok = j.template === 'account_sign_in_link' ? null : await call<string | null>('notify_link_token', j.template, typeof j.vars._test_for === 'string' ? j.vars._test_for : j.to).catch(() => null);
-      const r = layout(t.build(j.vars, { origin: store?.origin ?? s.origin }), s, unsub, store, tok ? `${store?.origin ?? s.origin}/notifications/${tok}` : null);
+      const r = together(j.template, layout(t.build(j.vars, { origin: store?.origin ?? s.origin }), s, unsub, store, tok ? `${store?.origin ?? s.origin}/notifications/${tok}` : null));
       // a test print shop's notice comes to the test inbox, marked with who it was for
       const testFor = typeof j.vars._test_for === 'string' ? j.vars._test_for : null;
       await call('email_job_done', j.id, testFor ? `Test copy for ${testFor}: ${r.subject}` : r.subject, r.html, r.text, unsub, null);

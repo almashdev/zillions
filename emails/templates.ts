@@ -1,8 +1,9 @@
 // The email catalogue of Zillions. Each template is a pure function of its variables; the database queues a job with the
 // template code and variables (zil.email_jobs) and the minute tick renders it here in the Zillions theme.
 // Ported from the platform catalogue this business copies from (see docs/handoff/BUILD_PLAN.md, "Emails"), with the nouns of a merch shop.
+import { markTogether } from '@almash/kit/email';
 import { greetingWords, type GreetingRow } from '@almash/kit/greetings/model';
-import type { Block, EmailContent } from './theme.ts';
+import type { Block, EmailContent, Rendered } from './theme.ts';
 
 type V = Record<string, unknown>;
 type Ctx = { origin: string };
@@ -863,3 +864,8 @@ export const TEMPLATES: Record<string, Template> = {
 };
 
 export const TEMPLATE_CODES = Object.keys(TEMPLATES);
+/** Emails that go on their own beside the kinds the kit already keeps apart (sign-in, money, papers, late, safety,
+ *  summaries, marketing): the order a supplier works from. */
+export const GO_ALONE: readonly string[] = ['provider_purchase_order'];
+/** Emails to one person that are due in the same minute go as one (kit email/combine). */
+export const together = (code: string, r: Rendered): Rendered => ({ ...r, html: markTogether(r.html, code, TEMPLATES[code]?.category ?? 'transactional', GO_ALONE) });

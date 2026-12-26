@@ -1,7 +1,8 @@
+import { joinDue } from "@almash/kit/email";
 import { describe, test, expect } from "vitest";
 import { readdirSync, readFileSync } from "node:fs";
 import { BRAND, layout, type Sender } from "../../emails/theme";
-import { TEMPLATES, TEMPLATE_CODES } from "../../emails/templates";
+import { GO_ALONE, TEMPLATES, TEMPLATE_CODES, together } from "../../emails/templates";
 import { SAMPLE, SAMPLE_SENDER, sampleFor } from "../../emails/sample";
 import { privateName } from "@almash/kit/seo";
 
@@ -82,3 +83,13 @@ function readdirSyncSql(): string {
   const dir = new URL("../../db/migrations/", import.meta.url);
   return readdirSync(dir).filter((f) => f.endsWith(".sql")).map((f) => readFileSync(new URL(f, dir), "utf8")).join("\n");
 }
+
+describe("emails that are due together arrive as one (REQ-136)", () => {
+  const due = (code: string) => ({ to: "sam@example.test", attempts: 0, category: TEMPLATES[code]!.category, ...together(code, layout(TEMPLATES[code]!.build(sampleFor(code), { origin: sender.origin }), sender)) });
+  test("one header, one footer and both parts; sign-in, receipts and a supplier's order go alone", () => {
+    const sent = joinDue(["customer_request_received", "customer_quote_ready", "account_sign_in_link", "customer_payment_receipt", ...GO_ALONE].map(due));
+    expect(sent.map((x) => x.of.length)).toEqual([2, 1, 1, ...GO_ALONE.map(() => 1)]);
+    expect(sent[0]!.row.html.split(BRAND.logoPath)).toHaveLength(2);
+    expect(sent[0]!.row.html.split("</h1>")).toHaveLength(3);
+  });
+});
