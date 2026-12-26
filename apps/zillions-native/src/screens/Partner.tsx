@@ -3,7 +3,7 @@ import { Share } from 'react-native';
 import { cad, day, shop, useLoad } from '../shop-session';
 import { useGo } from '../nav';
 import { Line, Loaded, useSend } from '../shop-ui';
-import { Button, Card, H1, Kicker, H2, Note, P, Screen } from '../ui';
+import { Button, Card, H1, Kicker, H2, P, Screen, Said } from '../ui';
 
 const STATUS: Record<string, string> = { pending: 'Waiting for delivery', approved: 'Approved, to be paid', paid: 'Paid', reversed: 'Refunded, no commission' };
 
@@ -46,7 +46,7 @@ export function Partner({ token }: { token: string }) {
             <Card>
               <H2>Updated partner terms</H2>
               <P>{terms.summary}</P>
-              {send.msg ? <Note kind={send.msg.kind}>{send.msg.text}</Note> : null}
+              {send.msg ? <Said ok={send.msg.kind === 'ok'}>{send.msg.text}</Said> : null}
               <Button kind="accent" title="I agree" busy={send.busy} onPress={() => send.run(() => shop.partnerTerms(token, terms.version), () => setAgreed(true))} />
             </Card>
           ) : null}
