@@ -98,6 +98,8 @@ export const MOBILE_ROUTES: readonly MobileRoute[] = [
   { method: 'POST', path: '/investor/calc', auth: 'public', perMinute: 30, what: 'The return calculator' },
   { method: 'GET', path: '/investor/statement', auth: 'public', perMinute: 10, what: 'A yearly statement PDF: ?token=&year=' },
   // staff (REQ-094): the code from /staff/app-link on the site becomes an app staff token; every other call needs it
+  { method: 'GET', path: '/voice', auth: 'public', perMinute: 60, what: 'Is voice on for the person whose token this is (staff or customer)' },
+  { method: 'POST', path: '/voice', auth: 'public', perMinute: 20, what: 'A recording to words, for staff and customers (their token is checked by the handler)' },
   { method: 'POST', path: '/staff/auth/trade', auth: 'public', perMinute: 10, what: 'The one-time code from /staff/app-link to an app staff token' },
   { method: 'POST', path: '/staff/restore', auth: 'public', perMinute: 5, what: 'A paused staff member asks for access back (the app staff token proves who asks)' },
   { method: 'POST', path: '/staff/auth/sign-out', auth: 'staff', perMinute: 30, what: 'Ends this staff token' },

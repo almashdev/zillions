@@ -14,7 +14,7 @@ const KEY = 'zillions.investor';
 const opts: SecureStore.SecureStoreOptions = { keychainAccessible: SecureStore.WHEN_UNLOCKED_THIS_DEVICE_ONLY };
 let cached: string | null | undefined;
 export async function getInvestorToken(): Promise<string | null> { if (cached === undefined) cached = await SecureStore.getItemAsync(KEY, opts); return cached; }
-export async function setInvestorToken(t: string | null): Promise<void> { cached = t; if (t) await SecureStore.setItemAsync(KEY, t, opts); else await SecureStore.deleteItemAsync(KEY, opts); }
+export async function setInvestorToken(t: string | null): Promise<void> { if (cached && cached !== t) net.clear(); cached = t; if (t) await SecureStore.setItemAsync(KEY, t, opts); else await SecureStore.deleteItemAsync(KEY, opts); }
 
 const BASE = API;
 /** The investor's own token is refused (signed out, 14 days passed): drop it, so the sign-in shows. */

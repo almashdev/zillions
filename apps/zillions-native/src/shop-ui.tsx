@@ -3,7 +3,7 @@
 import { cad } from './shop-session';
 import { useState, type ReactNode } from 'react';
 import { Pressable, Text, TextInput, View } from 'react-native';
-import { Button, Empty, H1, Note, P, Pressy, Row, Screen, Sheet, Skeleton, useTheme } from './ui';
+import { Button, Empty, H1, Note, P, Pressy, Row, Screen, Sheet, Skeleton, useTheme, Said } from './ui';
 import { brand, font, HIT, space, type } from './theme';
 import { useFrame } from './frame';
 import { useGo } from './nav';
@@ -122,7 +122,7 @@ export function Loaded({ busy, err, hasData, retry, children, skeleton = 4 }: { 
 
 /** The page a link leads to once it is done: a title and a few plain words. */
 export function Done({ title, body, action, onAction }: { title: string; body: string; action?: string; onAction?: () => void }) {
-  return <Screen><H1>{title}</H1><P>{body}</P>{action && onAction ? <Button title={action} onPress={onAction} /> : null}</Screen>;
+  return <Screen><H1>{title}</H1><Said ok>{body}</Said>{action && onAction ? <Button title={action} onPress={onAction} /> : null}</Screen>;
 }
 
 /** A form that sends: shows what is missing beside the button and keeps what was typed. */
