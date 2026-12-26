@@ -37,7 +37,7 @@ select pg_temp.tick(:'shop', 5) is not null;
 select test.eq('no To do yet', pg_temp.todos(:'shop'), null);
 select pg_temp.tick(:'shop', 10) is not null; select pg_temp.tick(:'shop', 20) is not null;
 select test.eq('three emails in all', pg_temp.mails(:'shop'), 3::bigint);
-select test.eq('after the last one Production calls', pg_temp.todos(:'shop'), 'production: Call Joins Press: methods, rates and address');
+select test.eq('after the last one Production calls', pg_temp.todos(:'shop'), 'production: Call Joins Press, still open: methods, rates and address');
 
 -- it signs before its profile is in: the agreement does not switch it on, so an Admin is told once the rest is there
 update zil.print_shops set agreement_signed_at = now() where id = :'shop';
