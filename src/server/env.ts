@@ -34,6 +34,8 @@ export const env = {
   turnstileSiteKey: e.TURNSTILE_SITE_KEY || e['NEXT_PUBLIC_TURNSTILE_SITE_KEY'] || '',
   storage: { endpoint: e.STORAGE_ENDPOINT, bucket: e.STORAGE_BUCKET, accessKeyId: e.STORAGE_ACCESS_KEY_ID, secretAccessKey: e.STORAGE_SECRET_ACCESS_KEY, region: e.STORAGE_REGION ?? 'auto' },
   snsTopicArn: e.SES_SNS_TOPIC_ARN,
+  /** signs the emails our mail worker hands to /api/webhooks/mail (REQ-142) */
+  mailInSecret: e.MAIL_IN_SECRET ?? '',
   /** Test adapters for texts, IndexNow and Search Console: nothing leaves the server. Refused in production. */
   textsFake: flag(e.TEXTS_FAKE) && e.APP_ENV !== 'production',
   indexNowKey: e.INDEXNOW_KEY, indexNowFake: flag(e.INDEXNOW_FAKE) && e.APP_ENV !== 'production',

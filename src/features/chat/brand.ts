@@ -7,6 +7,7 @@ import { PRODUCT_TYPES, METHOD_LABEL } from '@/lib/site-seo';
 import { fromPrice, money, priceAt, shippingFacts, speedDays } from '@/lib/seo-pages';
 import { BIG_SIZE_EXTRA, RUSH_MINIMUM_SURCHARGE, SPEED_MULTIPLIERS } from '@/lib/pricing/matrices';
 import type { PrintMethod } from '@/types/database';
+import { priceAnswer, productWords } from './price';
 import { HOLD } from './topics';
 
 // The Zillions live chat assistant (kit chat): what it may say, the tools that read the same pricing the checkout uses,
@@ -71,11 +72,16 @@ export const zillionsChat: BrandChat = {
   faqs: faqs(),
   // the products as cards, with the same "from" price their pages show (REQ-136)
   async items({ text, passed }) {
+    if (/\b(how much|price|pricing|costs?|quote|estimate|rates?|charge)\b/i.test(text) && /\d/.test(text)) {
+      await siteData();   // the prices an Admin set
+      const p = priceAnswer(text);
+      if (p) return { cards: [], choices: ['Do you do rush orders?', 'Will I see a proof before you print?'], reply: p.reply, cents: p.cents };
+    }
     if (/\b(ship\w*|deliver\w*|rush|how fast|methods?|minimum|turnaround|artwork|sizes?)\b/i.test(text)) return null;   // the FAQ and the price tool answer these
     const words = browseWords(text)?.filter((w) => !['print', 'printing', 'printed', 'make', 'custom', 'customize', 'embroider', 'decorate', 'merch', 'logo'].includes(w));
     if (!words) return null;
     await siteData();   // the prices an Admin set, as the product page reads them
-    const cards = (words.length ? matching(PRODUCT_TYPES, words, (p) => `${p.plural} ${p.singular} ${p.slug} ${p.type.startsWith('hat') ? 'hats caps' : ''} ${p.type === 't-shirt' ? 'tshirts tees' : ''}`) : PRODUCT_TYPES)
+    const cards = (words.length ? matching(PRODUCT_TYPES, words, productWords) : PRODUCT_TYPES)
       .map((p) => ({ id: p.slug, name: `Custom ${p.plural}`, meta: p.methods.map((m) => METHOD_LABEL[m]).join(', '), price: `From ${money(fromPrice(p, 50).perPiece)} a piece at 50`, href: `/custom/${p.slug}`, photo: `/garment/${p.type}.front.1f2937.svg` }));
     const left = cards.filter((c) => !passed.includes(c.id));
     return cards.length ? { cards: left.length ? left : cards, reply: 'We make these. View shows all prices, or ask about one for a quote.' } : null;
