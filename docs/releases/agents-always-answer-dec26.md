@@ -4,3 +4,4 @@
 - An agent that says a person will reply hands the work to that person, with a To do (0188).
 
 Change record: `docs/changes/2026-12-26-agents-always-answer.md`.
+- An agent that says "we have passed your question on" also gives a person the To do.
