@@ -7,6 +7,11 @@ export const STAFF_NOTES: ReleaseNote[] = [
       'In the phone app, Speak instead of typing stands under every long box, and Fill by voice on a long form. Read the words before you save.',
       'Customers and print shops can open the orders and jobs they saw before when they have no signal.'
     ] },
+  { release: 'p2026-12-26b', date: '2026-12-26', summary: 'An agent can answer "does my code work?".',
+    items: [
+      'Sales and Support: your agent checks one code that a customer typed and says what it takes off, or what stops it. It never offers a code.',
+      'Admins: in What the agents changed, a step that wrote to the customer says Already sent.'
+    ] },
   { release: 'p2026-12-26a', date: '2026-12-26', summary: 'Admins see what an agent changed, and can undo it.',
     items: [
       'Agents has a new list, What the agents changed. Each line links to the record and says what it was before.',

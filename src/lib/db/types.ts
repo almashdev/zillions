@@ -141,6 +141,7 @@ export interface AppAgentCallRow {
   figures: string[];
   before: unknown | null;
   after: unknown | null;
+  sent: boolean;
 }
 
 /** app.agent_item */

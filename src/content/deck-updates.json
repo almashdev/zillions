@@ -476,5 +476,16 @@
       "Storage: artwork and previews that nothing uses are deleted after 8 days, and 60 days after a cart with them was last opened (0158).",
       "Town pages show people, income, languages and weather again: the live build did not carry those facts."
     ]
+  },
+  {
+    "id": "agent-codes-dec26",
+    "title": "An agent answers \"does my code work?\"",
+    "date": "2026-12-26",
+    "summary": "Built 2026-12-26 (almash REQ-112). Change record: docs/changes/2026-12-26-0159_agent_codes.md.",
+    "points": [
+      "Codes: the Sales and Support agents can check one code that a customer typed. They say if it works today, what it takes off and its rule, or what stops it. They never offer a code.",
+      "Private codes: a code that belongs to one person says nothing more than that.",
+      "Admins, site and app: in What the agents changed, a step that emailed or texted the customer says Already sent."
+    ]
   }
 ]
