@@ -93,7 +93,7 @@ Left from R1 (needs a live server, a live source or another team):
 1. First CI run of the browser tests and Lighthouse; fix what they find.
 2. The live Shopify and blog imports (after the token is rotated), carrier rates for the place pages.
 3. Web push and the call pop-up data beyond lookup (with the hub phone gateway), money step-up (arrives with refunds in R2).
-4. Population and coordinates for the 444 places from a named source (2021 census), and carrier rates: the place pages say less until both exist. They are offered to search all the same (REQ-048).
+4. Population and coordinates for the 444 places from a named source (2021 census), and carrier rates: the place pages say less until both exist. They are offered to search all the same (REQ-049).
 5. The kit style sheet covers only part of the portal classes; `src/features/staff/portal.css` fills the rest and should move into the kit.
 
 ## R2 status (BUILD_PLAN "R2. Quotes, order flow and customer portal", 189 inventory rows)

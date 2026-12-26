@@ -1,6 +1,6 @@
 # Every page is offered to search
 
-Built 2026-12-26 (almash REQ-112, REQ-134; REQ-048 here). No migration. Change record: `docs/changes/2026-12-26-every-page-offered.md`.
+Built 2026-12-26 (almash REQ-112, REQ-134; REQ-049 here). No migration. Change record: `docs/changes/2026-12-26-every-page-offered.md`.
 
 Investor update: About 778 million pages for brands, garments, print methods and places are now offered to search engines, each with a title of its own.
 

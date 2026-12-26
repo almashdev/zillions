@@ -1,4 +1,4 @@
-# Every page is offered to search (REQ-048, almash REQ-112, Dec 26 2026)
+# Every page is offered to search (REQ-049, almash REQ-112, Dec 26 2026)
 
 - **Every page is in.** About 778 million: each brand, method, garment, placement, comparison and use case, alone and in every served place. Before, 692,298 were offered; the rest said noindex. The place pages of `/custom` and `/shipping` wait for no carrier rate any more.
 - **Titles of their own.** A title says every choice of its page and the place. Before, about 61,000 use-case pages repeated the title of another page.

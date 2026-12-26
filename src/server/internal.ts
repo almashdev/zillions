@@ -1,5 +1,6 @@
 import 'server-only';
 import { ApiFailure, APPROVAL_ACTIONS, bridgeFailure, createInternalHandler, decodeCursor, parseApprovalAction, parseDoorCall, healthPayload, page, REQUIRED_ACTIONS, type Route, type RouteContext } from '@almash/kit/internal';
+import { textStopsRoute } from '@almash/kit/comms';
 import { HubKeys } from '@almash/kit/sso';
 import { call, dbMessage } from './db';
 import { liveMap } from './live-map';
@@ -46,6 +47,8 @@ const routes: Record<string, Route> = {
     if (!r) throw new ApiFailure(404, 'not_found', 'Not found.');
     return { data: r };
   } },
+  // the whole list of numbers on STOP from the shared line: their marketing email stops too (0169, REQ-048)
+  'POST /comms/stops': textStopsRoute((numbers) => call('text_stops_set', numbers)),
   'POST /staff/revoke': { async handle(c) {
     const b = (c.body ?? {}) as { sid?: unknown; staff_id?: unknown; suspend?: unknown };
     if (typeof b.sid === 'string' && b.sid.length <= 100) await call('session_revoke', b.sid, 'hub');

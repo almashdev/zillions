@@ -21,7 +21,8 @@ import { adminRead, longDate, shownKinds, versionLine } from '@almash/kit/invest
 import { settingFields, settingTitle } from '@/features/staff/setting-fields';
 import type { Builder } from './kit';
 import { auditWords } from '@/features/staff/audit-words';
-import { PROMO_PURPOSE, PROMO_STATE, promoDetail, type PromoRow } from '@/lib/promo';
+import { greetingDay, type GreetingList } from '@almash/kit/greetings/model';
+import { GREETING_NO_ADDRESS, GREETING_PURPOSE, PROMO_PURPOSE, PROMO_STATE, promoDetail, type PromoRow } from '@/lib/promo';
 import { act, cad, count, input, join, read, row, sentences, startCase, text, tone, when, whenEnd, words } from './kit';
 
 // The Admin pages (src/app/admin/<name>/page.tsx), each read the way its site page reads (the same admin_read names and the
@@ -201,10 +202,26 @@ export const adminPayouts: Builder = async ({ staff, path }) => {
 };
 
 // ---- promos
-export const promos: Builder = async ({ staff, path }) => {
+export const promos: Builder = async ({ staff, path, query }) => {
+  const greetings = query.get('view') === 'greetings';
+  const chips = [{ label: 'Promos', path: '/admin/promos', on: !greetings }, { label: 'Holiday greetings', path: '/admin/promos?view=greetings', on: greetings }];
+  if (greetings) {
+    const g = await read<GreetingList & { address_ok: boolean }>(staff, 'admin_read', 'greetings');
+    if (!g) return denied(path, 'Promos', 'Holiday greetings are for administrators.');
+    const s = g.settings;
+    return { path, title: 'Promos', kicker: 'Admin', up: '/admin', purpose: GREETING_PURPOSE, chips, blocks: [
+      ...(g.address_ok ? [] : [text(GREETING_NO_ADDRESS, false, 'bad')]),
+      { t: 'card', title: `The gift (${s.enabled ? 'on' : 'off'})`, blocks: [text(`${s.discount_bps / 100}% off, up to $${s.max_discount_cents / 100}, for ${s.valid_days} days, plus ${s.points} points.`),
+        { t: 'buttons', acts: [act('greeting_save', 'Change the gift', { quiet: true, done: 'Saved.', inputs: [input('enabled', 'Send a greeting on each holiday', { kind: 'check', value: String(s.enabled) }), input('discount', 'Percent off', { kind: 'number', required: true, value: String(s.discount_bps / 100) }),
+          input('most', 'Most it takes off ($)', { kind: 'number', required: true, value: String(s.max_discount_cents / 100) }), input('days', 'Days the code works', { kind: 'number', required: true, value: String(s.valid_days) }), input('points', 'Points', { kind: 'number', required: true, value: String(s.points) })] })] }] },
+      { t: 'card', title: 'Holidays', blocks: [{ t: 'list', empty: 'No holidays.', rows: g.rows.map((r) => row(r.code, r.name, { detail: sentences(r.next_on ? greetingDay(r.next_on) : 'No date', `${r.greeting}${r.solemn ? ', words only' : ''}`, r.last ? `Last: ${r.last.queued} of ${r.last.people} people` : 'Not sent yet'),
+        badge: r.enabled ? undefined : { text: 'Off', tone: 'accent' }, acts: [act('greeting_save', 'Edit', { fields: { code: r.code }, quiet: true, done: 'Saved.', inputs: [input('greeting', 'Greeting (the subject)', { required: true, max: 80, value: r.greeting }), input('message', 'Message', { kind: 'long', required: true, max: 400, value: r.message }),
+          ...(r.next_on ? [input('next_on', 'Next day (7 days either way)', { kind: 'date' as const, required: true, value: r.next_on })] : []), input('enabled', 'Send this greeting', { kind: 'check', value: String(r.enabled) })] })] })) }] }
+    ] };
+  }
   const d = await read<PromoRow[]>(staff, 'admin_read', 'promos');
   if (!d) return denied(path, 'Promos', 'Promos are for administrators.');
-  return { path, title: 'Promos', kicker: 'Admin', up: '/admin', purpose: PROMO_PURPOSE, blocks: [
+  return { path, title: 'Promos', kicker: 'Admin', up: '/admin', purpose: PROMO_PURPOSE, chips, blocks: [
     { t: 'card', title: 'Plan a promo', blocks: [{ t: 'form', act: act('promo_save', 'Plan the promo', { done: 'Planned.', inputs: [input('headline', 'What the site says', { required: true, max: 60, hint: 'Boxing Week' }), input('code', 'Code', { required: true, max: 16, hint: 'BOXING15' }),
       input('percent', 'Percent off (5 to 25)', { kind: 'number', required: true }), input('starts_on', 'First day', { kind: 'date', required: true }), input('ends_on', 'Last day', { kind: 'date', required: true }), input('min_order', 'Smallest order ($, optional)', { kind: 'number' })] }) }] },
     { t: 'card', title: 'Planned, running and ended', blocks: [{ t: 'list', empty: 'No promo yet.', rows: d.map((x) => row(x.id, `${x.headline}, ${x.percent}% off`, { detail: promoDetail(x), badge: { text: PROMO_STATE[x.state], tone: x.state === 'on' ? 'ok' : 'accent' },
