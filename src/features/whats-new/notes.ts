@@ -2,6 +2,13 @@ import type { ReleaseNote } from '@almash/kit/whatsnew';
 
 // What staff see once after a release (newest by date). Add a note when a release changes what staff do; the release name is unique.
 export const STAFF_NOTES: ReleaseNote[] = [
+  { release: 'p2026-12-26-lists', date: '2026-12-26', summary: 'Find, filter and sort in every list, and late and unpaid orders on Today.',
+    items: [
+      'A list with 8 rows or more has a box to find a row, filters and a sort. Your sort is kept for you on every device.',
+      'Today counts late orders and unpaid orders. Press the number to open exactly those orders.',
+      'Orders has two new buttons: Late, and Unpaid with the amount owing.',
+      'Pages say less at the top. The details are in the guide.'
+    ] },
   { release: 'p2026-12-26c', date: '2026-12-26', summary: 'Speak instead of typing in the app.',
     items: [
       'In the phone app, Speak instead of typing stands under every long box, and Fill by voice on a long form. Read the words before you save.',

@@ -18,7 +18,7 @@ export default async function StaffReports() {
   );
   return (
     <>
-      <PageHead title="Reports" purpose="Paid orders by week, orders by status and where leads came from. Money totals are for Finance and Admin." />
+      <PageHead title="Reports" purpose="Paid orders, orders by status and where leads came from." />
       <Card title="Paid orders, last 8 weeks (weeks start Monday)">{table("Paid orders by week", r.money ? ["Week of", "Orders", "Paid"] : ["Week of", "Orders"], r.weeks.map((w) => r.money ? [day(w.week), w.orders, cad(w.paid_cents ?? 0)] : [day(w.week), w.orders]))}</Card>
       <Card title="Orders by status">{table("Orders by status", ["Status", "Orders"], r.statuses.map((s) => [cap(s.status.replaceAll("_", " ")), s.orders]))}</Card>
       <Card title="Leads by source, last 30 days">{table("Leads by source", ["Source", "Leads", "Won"], r.sources.map((s) => [cap(s.source.replaceAll("_", " ")), s.leads, s.won]))}</Card>

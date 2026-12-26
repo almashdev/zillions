@@ -10,5 +10,5 @@ export const metadata = { title: "Notifications" };
 export default async function StaffNotifications() {
   const staff = await needStaff();
   const view = await call<NotifyView>("staff_notify", staff.id);
-  return (<><PageHead title="Notifications" purpose="The emails sent to your own address. Alerts in the portal always come. Emails about your access, site health and money stay on." /><NotifyChoices view={view} as="staff" /></>);
+  return (<><PageHead title="Notifications" purpose="The emails to your own address. Alerts in the portal always come." /><NotifyChoices view={view} as="staff" /></>);
 }

@@ -2,6 +2,7 @@ import Link from "next/link";
 import { notFound } from "next/navigation";
 import { Badge, Card, PageHead } from "@/features/staff/kit";
 import { needStaff, read } from "@/features/staff/need";
+import { Listed } from "@almash/kit/list/listed";
 import { cad } from "@/features/orders/OrderSummary";
 import { PartnerForm } from "@/features/shop/PartnerForm";
 import { setting } from "@/server/settings";
@@ -20,10 +21,10 @@ export default async function Partners() {
   const may = staff.role === "admin" || staff.role === "finance";
   return (
     <>
-      <PageHead title="Partners" purpose={`Each partner has a link. Orders placed within ${cfg.cookie_days ?? 30} days of a click earn the partner its share, approved ${cfg.approve_days_after_delivery ?? 30} days after delivery and paid by Finance. People apply on the public partner page.`} />
+      <PageHead title="Partners" purpose={`Orders within ${cfg.cookie_days ?? 30} days of a click count. Approved ${cfg.approve_days_after_delivery ?? 30} days after delivery.`} />
       {apps.length > 0 && <Card title={`Applications (${apps.length})`} tone="next"><ul className="font-body text-sm flex flex-col gap-2" data-testid="partner-applications">{apps.map((a) => <li key={a.id}><Link href={`/staff/leads/${a.id}`} className="underline font-semibold">{a.organisation || a.name}</Link>, {a.email}: {a.audience}</li>)}</ul><p className="font-body text-sm mt-2">Add the ones you accept below with the same email; mark the lead won or lost on its page.</p></Card>}
       {may && <Card title="Add a partner" tone="next"><PartnerForm /></Card>}
-      <div role="region" aria-label="Partners" tabIndex={0} className="overflow-x-auto bg-white border border-brand-grey-dark mt-6">
+      <Listed id="partners" order="newest" by={rows.map((p) => ({ Partner: p.name, Kind: p.kind, Status: p.status }))}><div role="region" aria-label="Partners" tabIndex={0} className="overflow-x-auto bg-white border border-brand-grey-dark mt-6">
         <table className="w-full font-body text-sm" data-testid="partners"><caption className="sr-only">Partners, newest first</caption>
           <thead><tr className="text-left bg-brand-grey"><th scope="col" className="p-3">Partner</th><th scope="col" className="p-3">Share</th><th scope="col" className="p-3">Clicks</th><th scope="col" className="p-3">Orders</th><th scope="col" className="p-3">To pay</th><th scope="col" className="p-3">Paid</th></tr></thead>
           <tbody>
@@ -36,7 +37,7 @@ export default async function Partners() {
             ))}
           </tbody>
         </table>
-      </div>
+      </div></Listed>
     </>
   );
 }

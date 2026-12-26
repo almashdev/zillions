@@ -22,7 +22,7 @@ export default async function AdminOps() {
   return (
     <>
       <Live topics={["alerts"]} />
-      <PageHead title="Server" kicker="Admin" purpose="Backups, the restore test, disk space, timed jobs and daily usage. A missing or failed report emails the team." />
+      <PageHead title="Server" kicker="Admin" purpose="A missing or failed report emails the team." />
       <Card title="Problems now" tone={problems.length ? "warn" : undefined}>
         {problems.length === 0 ? <p className="small muted">Nothing is wrong right now.</p> : <ul className="small">{problems.map((p) => <li key={p.message}>{p.message} Since {whenEnd(p.since)}</li>)}</ul>}
       </Card>

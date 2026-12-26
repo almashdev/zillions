@@ -23,7 +23,7 @@ export default async function ModelPage() {
   const val = (v: unknown) => (v === null || v === undefined ? "" : String(v));
   return (
     <>
-      <PageHead title="Company model" purpose="Actual months from the company statement, then a five-year forecast from the assumptions, and the pro forma by year. Blank assumptions use the last complete month." />
+      <PageHead title="Company model" purpose="Actual months, then a five-year forecast. A blank assumption uses the last full month." />
       <p className="font-body text-sm mb-4 flex flex-wrap gap-4"><Link className="underline" href="/staff/money">Money</Link><a className="underline" download href="/staff/money/model/excel">Download the model (Excel)</a></p>
       <div className="flex flex-col gap-6">
         <Card title="Sheets"><ModelSheets model={model} /></Card>

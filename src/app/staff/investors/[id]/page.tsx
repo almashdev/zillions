@@ -27,7 +27,7 @@ export default async function InvestorPage({ params }: { params: Promise<{ id: s
   const admin = staff.role === "admin";
   return (
     <>
-      <PageHead title={v.name} purpose="An investor on the register: their investments, the agreement of each, the money received and every Return." />
+      <PageHead title={v.name} purpose="Investments, agreements, money received and Returns." />
       <p className="font-body text-sm mb-4"><Link className="underline" href="/staff/investors">All investors</Link></p>
       <div className="grid grid-cols-1 lg:grid-cols-3 gap-6">
         <div className="lg:col-span-2 flex flex-col gap-6">

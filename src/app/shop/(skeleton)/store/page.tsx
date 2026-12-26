@@ -29,7 +29,7 @@ export default async function ShopStore() {
   const owner = home.shop.role === "owner";
   return (
     <>
-      <PageHead title="Your store" purpose={`Your own branded store with our catalogue, editor, checkout and proofs. Your customers see only your name. You set your prices above ours; we keep a ${s?.platform_fee_pct ?? r.defaults.platform_fee_pct}% platform fee and the blanks cost, and pay you the rest per job.`} />
+      <PageHead title="Your store" purpose={`You set your prices. We keep a ${s?.platform_fee_pct ?? r.defaults.platform_fee_pct}% platform fee and the blanks cost.`} />
       {home.shop.status !== "active" && home.shop.status !== "paused" ? <p className="font-body">Your store opens once your shop is active.</p> : (
         <div className="grid grid-cols-1 lg:grid-cols-3 gap-6">
           <div className="lg:col-span-2 flex flex-col gap-6">

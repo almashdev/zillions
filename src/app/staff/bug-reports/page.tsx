@@ -3,6 +3,7 @@ import { notFound, redirect } from "next/navigation";
 import { revalidatePath } from "next/cache";
 import { BUG_SEVERITY_LABEL, BUG_STATUS_LABEL } from "@almash/kit/bug-report";
 import { Badge, Card, Kv, PageHead } from "@/features/staff/kit";
+import { Listed } from "@almash/kit/list/listed";
 import { call } from "@/server/db";
 import { currentStaff } from "@/server/session";
 
@@ -60,9 +61,9 @@ export default async function BugReports({ searchParams }: { searchParams: Promi
   return (
     <>
       <PageHead title="Bug reports" purpose={admin ? "Everything staff sent with Report a bug, newest first. New ones are in the Almash hub inbox too." : "The bugs you reported, newest first, and where each one stands."} />
-      {r.reports.length ? <div className="overflow-x-auto bg-white border border-brand-grey-dark"><table className="w-full text-sm font-body"><thead><tr className="text-left"><th className="p-2">Report</th><th className="p-2">How bad</th><th className="p-2">What happened</th><th className="p-2">Status</th><th className="p-2">Sent</th></tr></thead><tbody>
+      {r.reports.length ? <Listed id="bug-reports"><div className="overflow-x-auto bg-white border border-brand-grey-dark"><table className="w-full text-sm font-body"><thead><tr className="text-left"><th className="p-2">Report</th><th className="p-2">How bad</th><th className="p-2">What happened</th><th className="p-2">Status</th><th className="p-2">Sent</th></tr></thead><tbody>
         {r.reports.map((b) => <tr key={b.id} className="border-t border-brand-grey-dark"><td data-l="Report" className="p-2"><Link href={`/staff/bug-reports?id=${b.id}`} className="underline" data-guide="bug-report-row">{b.number}</Link></td><td data-l="How bad" className="p-2">{BUG_SEVERITY_LABEL[b.severity]}</td><td data-l="What happened" className="p-2 break-words">{b.happened}</td><td data-l="Status" className="p-2"><Badge s={b.status}>{BUG_STATUS_LABEL[b.status]}</Badge></td><td data-l="Sent" className="p-2 whitespace-nowrap">{when(b.created_at)}</td></tr>)}
-      </tbody></table></div> : <p className="font-body">No bug reports yet.</p>}
+      </tbody></table></div></Listed> : <p className="font-body">No bug reports yet.</p>}
     </>
   );
 }
