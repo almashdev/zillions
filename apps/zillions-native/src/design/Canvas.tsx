@@ -8,7 +8,7 @@ import { useTheme } from '../ui';
 import { brand, font, radius, zillionsTheme } from '../theme';
 import { family } from './fonts';
 import { Garment, GROUND } from './Garment';
-import { CANVAS, printBox, sideOf } from './garments';
+import { CANVAS, holdIn, printBox, sideOf } from './garments';
 
 // The proof preview and layer editor: the garment in its colour, the print area as a dashed box, and the customer's artwork,
 // text and clipart as layers. One finger moves a layer, two fingers resize it. Each layer belongs to one side.
@@ -18,6 +18,7 @@ export interface Layer {
   scale: number; rot: number;    // 1 is the starting size; degrees
   uri?: string; ratio?: number;  // image: where it is and width / height
   text?: string; font?: string; color?: string; path?: string; line?: boolean;   // clip art made of strokes
+  over?: boolean;                // larger than its print: a part of it will not be printed
   auto?: boolean;                // painted in the ink that shows on the garment, until a colour is picked
 }
 const TEXT_PX = 36 / 500;        // the site's 36 px text on a 500 px canvas
@@ -55,10 +56,19 @@ const FileCard = ({ name, width }: { name: string; width: number }) => (
   </View>
 );
 
-function LayerView({ l, size, box, selected, exporting, onSelect, onMove, onPinch }: { l: Layer; size: number; box: { left: number; top: number; width: number; height: number }; selected: boolean; exporting: boolean; onSelect: () => void; onMove: (x: number, y: number) => void; onPinch: (scale: number) => void }) {
+function LayerView({ l, size, box, turn, selected, exporting, onSelect, onMove, onPinch, onOver }: { l: Layer; size: number; box: { left: number; top: number; width: number; height: number }; turn: number; selected: boolean; exporting: boolean; onSelect: () => void; onMove: (x: number, y: number) => void; onPinch: (scale: number) => void; onOver?: (over: boolean) => void }) {
   const { c } = useTheme();
-  const live = useRef({ l, size, box, onMove, onPinch, onSelect });
-  live.current = { l, size, box, onMove, onPinch, onSelect };
+  const [words, setWords] = useState({ w: 0, h: 0 });   // the drawn size of a text, so it sits on its centre like the rest
+  const s = l.kind === 'text' ? words : layerSize(l, size, box);
+  const hold = (x: number, y: number) => holdIn({ x: box.left, y: box.top, w: box.width, h: box.height, turn }, { x, y, w: s.w / size, h: s.h / size, rot: l.rot });
+  const live = useRef({ l, size, hold, onMove, onPinch, onSelect });
+  live.current = { l, size, hold, onMove, onPinch, onSelect };
+  useEffect(() => {   // also after it was made larger, turned or typed in
+    if (exporting || !onOver || !s.w) return;
+    const k = hold(l.x, l.y);
+    if (Math.abs(k.x - l.x) > 0.0005 || Math.abs(k.y - l.y) > 0.0005) onMove(k.x, k.y);
+    if (k.over !== !!l.over) onOver(k.over);
+  });
   const start = useRef({ x: 0, y: 0, scale: 1, dist: 0 });
   const dist = (e: GestureResponderEvent) => { const t = e.nativeEvent.touches; return t.length > 1 ? Math.hypot(t[0]!.pageX - t[1]!.pageX, t[0]!.pageY - t[1]!.pageY) : 0; };
   const layer = useRef<ComponentRef<typeof View>>(null), letGo = useRef<() => void>(() => undefined);   // the page stands still under a finger on a layer
@@ -69,13 +79,10 @@ function LayerView({ l, size, box, selected, exporting, onSelect, onMove, onPinc
     onPanResponderMove: (e, g) => {
       const v = live.current, d = dist(e);
       if (d > 0) { if (!start.current.dist) start.current = { ...start.current, dist: d, scale: v.l.scale }; v.onPinch(Math.min(8, Math.max(0.1, start.current.scale * (d / start.current.dist)))); return; }
-      const keep = (n: number, lo: number, len: number) => Math.min(lo + len, Math.max(lo, n));   // the centre stays in the print area
-      v.onMove(keep(start.current.x + g.dx / v.size, v.box.left, v.box.width), keep(start.current.y + g.dy / v.size, v.box.top, v.box.height));
+      const k = v.hold(start.current.x + g.dx / v.size, start.current.y + g.dy / v.size); v.onMove(k.x, k.y);
     },
     onPanResponderRelease: () => letGo.current(), onPanResponderTerminate: () => letGo.current()
   })).current;
-  const [words, setWords] = useState({ w: 0, h: 0 });   // the drawn size of a text, so it sits on its centre like the rest
-  const s = l.kind === 'text' ? words : layerSize(l, size, box);
   const fs = TEXT_PX * size * l.scale;
   const outline = selected && !exporting ? { borderWidth: 1, borderColor: c.accent, borderStyle: 'dashed' as const } : null;
   const common = { position: 'absolute' as const, left: l.x * size, top: l.y * size, transform: [{ translateX: -s.w / 2 }, { translateY: -s.h / 2 }, { rotate: `${l.rot}deg` }] };
@@ -117,11 +124,11 @@ export const DesignCanvas = forwardRef<ComponentRef<typeof View>, { type: string
         accessibilityLabel="Proof preview of your design on the product">
         <View pointerEvents="none" style={{ position: 'absolute', width: '100%', height: '100%' }}><Garment type={type} hex={hex} side={sideOf(type, area?.location ?? 'front')} box={exporting ? undefined : area?.location} /></View>
         {!exporting ? <View onTouchStart={() => onSelect(null)} style={{ position: 'absolute', width: '100%', height: '100%' }} pointerEvents="box-none" /> : null}
-        {layers.map((l) => (
-          <Cut key={l.id} size={size} box={boxOf(areas?.find((a) => a.location === l.side) ?? area)} turn={printBox(type, l.side)?.turn ?? 0}>
-          <LayerView l={l} size={size} box={boxOf(areas?.find((a) => a.location === l.side) ?? area)} selected={selected === l.id} exporting={exporting} onSelect={() => onSelect(l.id)} onMove={(x, y) => onChange(l.id, { x, y })} onPinch={(scale) => onChange(l.id, { scale })} />
+        {layers.map((l) => { const at = boxOf(areas?.find((a) => a.location === l.side) ?? area), turn = printBox(type, l.side)?.turn ?? 0; return (
+          <Cut key={l.id} size={size} box={at} turn={turn}>
+            <LayerView l={l} size={size} box={at} turn={turn} selected={selected === l.id} exporting={exporting} onSelect={() => onSelect(l.id)} onMove={(x, y) => onChange(l.id, { x, y })} onPinch={(scale) => onChange(l.id, { scale })} onOver={(over) => onChange(l.id, { over })} />
           </Cut>
-        ))}
+        ); })}
       </View>
     );
   });
@@ -133,7 +140,7 @@ export const PrintSheet = forwardRef<ComponentRef<typeof View>, { type: string; 
   return (
     <View ref={ref} collapsable={false} style={{ width, height, overflow: 'hidden' }}>
       <Whole size={size} left={box.left * size} top={box.top * size} width={width} height={height} turn={printBox(type, area.location)?.turn ?? 0}>
-        {layers.filter((l) => l.kind !== 'image' || l.uri).map((l) => <LayerView key={l.id} l={l} size={size} box={box} selected={false} exporting onSelect={() => {}} onMove={() => {}} onPinch={() => {}} />)}
+        {layers.filter((l) => l.kind !== 'image' || l.uri).map((l) => <LayerView key={l.id} l={l} size={size} box={box} turn={0} selected={false} exporting onSelect={() => {}} onMove={() => {}} onPinch={() => {}} />)}
       </Whole>
     </View>
   );

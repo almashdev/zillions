@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { CANVAS, draw, garmentSvg, printBox, sideOf, sidesOf, type Drawn } from "@/lib/garments";
+import { CANVAS, draw, garmentSvg, holdIn, printBox, sideOf, sidesOf, type Drawn } from "@/lib/garments";
 import { PRODUCT_TYPES } from "@/lib/site-seo";
 
 const TYPES = [...PRODUCT_TYPES.map((p) => p.type), "hat-fitted", "promo"];
@@ -51,5 +51,15 @@ describe("the garment drawings (REQ-036)", () => {
     const body = (hex: string) => draw("t-shirt", "front", hex)[0]!.fill;
     expect(body("#CC0000")).toBe("#cc0000"); expect(body("#000000")).not.toBe("#000000"); expect(body("#FFFFFF")).not.toBe("#ffffff");
     expect(garmentSvg("t-shirt", "front", "#1B2A4A")).toContain("#1b2a4a");
+  });
+
+  it("stops a design at the edge of its print, and says when it is too large for it", () => {
+    const b = { x: 100, y: 100, w: 200, h: 100 }, near = (k: object, x: number, y: number, over: boolean) => expect(k).toEqual({ x: expect.closeTo(x, 5), y: expect.closeTo(y, 5), over });
+    near(holdIn(b, { x: 150, y: 150, w: 50, h: 40, rot: 0 }), 150, 150, false);          // inside: left alone
+    near(holdIn(b, { x: 999, y: -99, w: 50, h: 40, rot: 0 }), 275, 120, false);          // dragged out at the top right: whole in the corner
+    near(holdIn(b, { x: 999, y: 150, w: 50, h: 40, rot: 90 }), 280, 150, false);         // turned: its own width is now its height
+    near(holdIn(b, { x: 150, y: 150, w: 200, h: 100, rot: 0 }), 200, 150, false);        // exactly as large as the print
+    near(holdIn(b, { x: 999, y: 150, w: 260, h: 40, rot: 0 }), 300, 150, true);          // wider than the print: it can move, with a warning
+    near(holdIn({ ...b, turn: 90 }, { x: 200, y: 999, w: 50, h: 40, rot: 90 }), 200, 225, false);   // a sleeve: the box is turned, so is its edge
   });
 });

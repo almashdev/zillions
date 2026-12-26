@@ -187,7 +187,9 @@ function Designer({ full, fontsReady, link }: { full: ProductFull; fontsReady: b
       <Choices label="Side" options={areas.map((a) => ({ value: a.location, label: printed.includes(a.location) ? `${a.label} \u2713` : a.label }))} value={side} onChange={(l) => { setSide(l); setSel(null); }} />
       {/* never taller than the window, so the whole garment is in view on a phone on its side */}
       <View style={{ width: '100%', maxWidth: Math.max(280, height - 200), alignSelf: 'center' }}><DesignCanvas type={product.product_type} hex={hex} area={area} areas={areas} layers={view} selected={sel} exporting={false} onSelect={select} onChange={change} /></View>
-      <P quiet>{hasContent ? `Printed on: ${printed.map(sideName).join(', ')}. ` : ''}Drag to move. Pinch with two fingers to resize.</P>
+      {view.some((l) => l.over && !noWords(l))   // in place of the help, so the page does not jump under the fingers
+        ? <Text accessibilityLiveRegion="polite" style={{ fontFamily: font.bodyBold, fontSize: type.body, lineHeight: 23, color: c.bad }}>Larger than the box: a part will not be printed.</Text>
+        : <P quiet>{hasContent ? `Printed on: ${printed.map(sideName).join(', ')}. ` : ''}Drag to move. Pinch with two fingers to resize.</P>}
     </>
   );
   const tools = (

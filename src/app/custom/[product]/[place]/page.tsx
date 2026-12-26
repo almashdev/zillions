@@ -68,7 +68,7 @@ export default async function CustomPlace({ params }: Props) {
               { value: money(ship.flat), unit: "flat", label: `Free from ${money(ship.freeFrom)}`, key: true, icon: "truck" },
               { value: `${tax}%`, label: `Sales tax in ${place.province_name}`, key: true, icon: "receipt" },
               { value: `${std.days[0]} to ${std.days[1]}`, unit: "days", label: "Delivery at standard speed", key: true, icon: "clock" },
-              { value: `${short(arrive.from)} to ${short(arrive.to)}`, label: "If ordered today", key: true, icon: "calendar" },
+              { value: `${short(arrive.from)} to ${arrive.from.getUTCMonth() === arrive.to.getUTCMonth() ? arrive.to.getUTCDate() : short(arrive.to)}`, label: "If ordered today", key: true, icon: "calendar" },
               ...(place.orders_12m >= 3 ? [{ value: String(place.orders_12m), label: `Orders shipped here in 12 months`, icon: "box" }] : [])
             ] },
         ]} />
