@@ -1,4 +1,4 @@
--- 0161: each person's sort of each list, and late and unpaid orders on Today, each with its own list (almash REQ-112).
+-- 0163: each person's sort of each list, and late and unpaid orders on Today, each with its own list (almash REQ-112).
 -- The first part is @almash/kit sql/list-sorts.sql.tmpl as it is. Tests: db/tests/99_zzzzzzzz_list_sorts.sql.
 -- The sort each person chose for each list (kit list, REQ-112; reference platform REQ-1336). Apply after platform.sql.tmpl.
 -- No placeholders. p_person is the id of the signed-in person, which the server reads from the session, never from the browser.
@@ -64,4 +64,4 @@ $n$  if v_role in ('admin', 'production', 'support', 'sales') then
   end if;
   return jsonb_build_object('queues',$n$);
 
-update app.schema_marker set version = 161, applied_at = now();
+update app.schema_marker set version = 163, applied_at = now();

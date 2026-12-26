@@ -14,7 +14,7 @@ import { useGo } from '../nav';
 import { useFrame } from '../frame';
 import { keepPlace } from '../frame-size';
 import { Bar, Choices, Line, Loaded, Stepper, Swatch } from '../shop-ui';
-import { Button, Card, Enter, Field, H1, H2, Note, P, Pressy, Row, Screen, Sheet, Skeleton, success, useTheme } from '../ui';
+import { Button, Card, Enter, Field, H1, H2, Note, P, Pressy, Row, Screen, Sheet, Skeleton, success, useTheme, Said } from '../ui';
 import { font, radius, space, type } from '../theme';
 import { sizesTotal } from '../cart';
 
@@ -296,7 +296,7 @@ function Designer({ full, fontsReady, link }: { full: ProductFull; fontsReady: b
         </Card>
 
         {notHere.length ? <Note kind="warn">{METHOD_LABELS[f.method].label} does not go on: {notHere.join(', ')}. Choose another print method, or take the artwork off that side.</Note> : null}
-        {msg ? <Note kind={msg.kind}>{msg.text}</Note> : null}
+        {msg?.kind === 'ok' ? <Said ok>{msg.text}</Said> : msg ? <Note kind={msg.kind}>{msg.text}</Note> : null}
         <Button kind="accent" title={adding ? 'Adding...' : `Add to Cart (${price ? cad(price.line_total_cents) : '...'})`} onPress={toCart} busy={adding} disabled={!hasContent || pricing || qty < 1 || notHere.length > 0} />
         {!hasContent ? <P quiet>Upload a design, add text, or choose clipart above</P> : null}
         <Button kind="quiet" title="Share this product" onPress={() => Share.share({ message: `Custom ${product.name}: ${full.share_url}`, url: full.share_url })} />

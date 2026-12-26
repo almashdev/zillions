@@ -22,9 +22,9 @@ export function Order({ number }: { number: string }) {
   const go = useGo();
   const fn = useCallback(async () => {
     const [o, x] = await Promise.all([portal.orderFull(number), portal.orderExtras(number)]);
-    return o.ok ? (x.ok ? { ok: true as const, data: { o: o.data, x: x.data } } : x) : o;
+    return o.ok ? (x.ok ? { ok: true as const, data: { o: o.data, x: x.data }, savedAt: o.savedAt } : x) : o;
   }, [number]);
-  const { data, err, load } = useLoad(fn);
+  const { data, err, load, copy } = useLoad(fn);
   const [file, setFile] = useState<string | null>(null);
   const open = async (r: ReturnType<typeof portal.invoice>, name: string) => { setFile(await openFile(r, name)); };
   const o = data?.o; const x = data?.x;
@@ -38,6 +38,7 @@ export function Order({ number }: { number: string }) {
         <Pair>
           <>
             {o ? <Summary o={o} /> : null}
+            {copy ? <P quiet>What is paid and what is still to pay show with a signal.</P> : null}
           </>
           <>
             {file ? <Note kind="bad">{file}</Note> : null}

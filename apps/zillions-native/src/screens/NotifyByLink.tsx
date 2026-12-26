@@ -5,7 +5,7 @@ import type { NotifyView } from '../shop-api';
 import { shop, useLoad } from '../shop-session';
 import { Choices, Loaded, useSend } from '../shop-ui';
 import { Toggle } from '../portal-ui';
-import { Button, Card, Field, H1, Note, P, Screen, success, Switch, useTheme } from '../ui';
+import { Button, Card, Field, H1, P, Screen, success, Switch, useTheme, Said } from '../ui';
 import { font, space, type } from '../theme';
 
 const CH: Record<string, string> = { email: 'Email', push: 'Phone alert', text: 'Text' };
@@ -52,7 +52,7 @@ export function NotifyByLink({ token }: { token: string }) {
             <Field label="From (HH:MM)" value={qf} onChangeText={setQf} maxLength={5} keyboardType="numbers-and-punctuation" />
             <Field label="Until (HH:MM)" value={qu} onChangeText={setQu} maxLength={5} keyboardType="numbers-and-punctuation" />
             <P quiet>What waits is sent when quiet hours end. A security notice is never held.</P>
-            {send.msg ? <Note kind={send.msg.kind}>{send.msg.text}</Note> : null}
+            {send.msg ? <Said ok={send.msg.kind === 'ok'}>{send.msg.text}</Said> : null}
             <Button kind="accent" title="Save my choices" busy={send.busy} onPress={save} />
           </Card>
         </Screen>

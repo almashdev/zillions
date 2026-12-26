@@ -4,7 +4,7 @@ import { sizesTotal, type CartItem } from '../cart';
 import { cart, shop } from '../shop-session';
 import { useGo } from '../nav';
 import { Stepper, useSend } from '../shop-ui';
-import { Button, Card, Field, H2, Note, P } from '../ui';
+import { Button, Card, Field, H2, P, Said } from '../ui';
 import { space } from '../theme';
 
 /** Change the pieces of a cart line by size, or let the team fill in their own sizes by link. */
@@ -27,7 +27,7 @@ export function LineTools({ item, offered }: { item: CartItem; offered: string[]
     <>
       <Button kind="quiet" title="Change sizes" onPress={() => setDraft({ ...item.sizeBreakdown })} />
       {item.sizeList ? <Button kind="quiet" title="Open the team size list" onPress={() => go(`/sizes/manage/${item.sizeList}`)} /> : sizes.length > 1 ? <Button kind="quiet" title="Collect team sizes" busy={send.busy} onPress={collect} /> : null}
-      {send.msg ? <Note kind={send.msg.kind}>{send.msg.text}</Note> : null}
+      {send.msg ? <Said ok={send.msg.kind === 'ok'}>{send.msg.text}</Said> : null}
     </>
   );
 }
@@ -53,7 +53,7 @@ export function ShareCart({ items }: { items: CartItem[] }) {
           <Field label="Your name" value={f.name} onChangeText={(v) => setF({ ...f, name: v })} autoComplete="name" />
           <Field label="Your email, for the answer" value={f.email} onChangeText={(v) => setF({ ...f, email: v })} autoComplete="email" keyboardType="email-address" autoCapitalize="none" />
           <Field label="A note they will read (optional)" value={f.note} onChangeText={(v) => setF({ ...f, note: v })} multiline maxLength={1000} />
-          {send.msg ? <Note kind={send.msg.kind}>{send.msg.text}</Note> : null}
+          {send.msg ? <Said ok={send.msg.kind === 'ok'}>{send.msg.text}</Said> : null}
           <Button title="Make the link" busy={send.busy} onPress={() => send.run(() => shop.cartLink(items, f), (d) => setUrl(d.url))} />
         </>
       ) : <Button kind="quiet" title="Save or share this cart" onPress={() => setOpen(true)} />}

@@ -3,7 +3,7 @@
 
 export const API_VERSION = 1;
 export type ApiError = { ok: false; error: string; code: 'auth' | 'not_found' | 'refused' | 'rate' | 'bad_request' | 'update_app' | 'step_up' | 'suspended' | 'in_hand' | 'offline' };
-export type Answer<T> = { ok: true; data: T } | ApiError;
+export type Answer<T> = { ok: true; data: T; /** read from the copy on this phone, made then */ savedAt?: number } | ApiError;
 
 export interface Terms { audience: 'customer' | 'shop'; version: number; summary: string; url: string; published: string }
 export interface DataCheck { code: string; level: 'blocking' | 'warning'; title: string; text: string; href?: string }

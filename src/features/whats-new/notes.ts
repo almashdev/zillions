@@ -9,6 +9,11 @@ export const STAFF_NOTES: ReleaseNote[] = [
       'Orders has two new buttons: Late, and Unpaid with the amount owing.',
       'Pages say less at the top. The details are in the guide.'
     ] },
+  { release: 'p2026-12-26c', date: '2026-12-26', summary: 'Speak instead of typing in the app.',
+    items: [
+      'In the phone app, Speak instead of typing stands under every long box, and Fill by voice on a long form. Read the words before you save.',
+      'Customers and print shops can open the orders and jobs they saw before when they have no signal.'
+    ] },
   { release: 'p2026-12-26b', date: '2026-12-26', summary: 'An agent can answer "does my code work?".',
     items: [
       'Sales and Support: your agent checks one code that a customer typed and says what it takes off, or what stops it. It never offers a code.',

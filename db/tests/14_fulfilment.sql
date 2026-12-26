@@ -99,6 +99,7 @@ begin
   perform test.eq('the shop hears the blanks are coming', (select count(*) from zil.email_jobs where template = 'shop_blanks_shipped' and to_address = 'remy@example.test'), 1::bigint);
 
   -- the shop works the job
+  perform test.ok('the shop sees the blanks, not what we pay for them', app.shop_job(cust, j.id) #>> '{blanks,lines,0,qty}' is not null and app.shop_job(cust, j.id)::text !~ '"cost_cents"');
   perform app.shop_job_act(cust, j.id, 'blanks_received');
   perform test.throws('printing waits for the approved artwork', format('select app.shop_job_act(%L, %L, ''printing'')', cust, j.id), 'not approved yet');
   update zil.settings set value = value || '{"required_before_production": false}' where key = 'proof';

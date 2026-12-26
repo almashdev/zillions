@@ -5,7 +5,7 @@ import { stay } from '../stay';
 import { useBarAct } from '@almash/kit/native-app/bar';
 import { PullActionsList } from '@almash/kit/native-app/PullActions';
 import { besides, startCase, type Desk } from '../desk';
-import { Button, Chips, Cols, Empty, Enter, Field, H1, Kicker, Note, P, Screen, Skeleton, useLatest, useTheme } from '../ui';
+import { Button, Chips, Cols, Empty, Enter, Field, H1, Kicker, Note, P, Screen, Skeleton, useLatest, useTheme, Said } from '../ui';
 import { space } from '../theme';
 import { useGo, useOnShow, useShown } from '../nav';
 import { useBack } from '../net-session';
@@ -86,7 +86,7 @@ export function DeskView({ path }: { path: string }) {
           {desk.purpose ? <P quiet>{desk.purpose}</P> : null}
           {desk.chips?.length ? <Chips label="Pages" options={desk.chips.map((x) => ({ value: x.path, label: startCase(x.label) }))} value={desk.chips.find((x) => x.on)?.path} onChange={go} /> : null}
           {hasSearch || showSearch || search ? <Field label="Search" value={search} onChangeText={setSearch} autoCapitalize="none" /> : null}
-          {note ? <Note kind="ok">{note}</Note> : null}
+          {note ? <Said ok>{note}</Said> : null}
           {err && !err.offline ? <Note kind="bad">{err.text}</Note> : null}
         </View>
       }

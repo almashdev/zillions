@@ -17,6 +17,7 @@ import { investorMe } from '@almash/kit/investor';
 import { bearerToken, matchRoute, MOBILE_API_VERSION, MOBILE_MIN_BUILD, notifyFields, readLink, readNotify, readVerify, type MobileRoute } from '@/features/mobile/contract';
 import { bugReport } from './bug-report';
 import { liveMap } from './live-map';
+import { mobileVoice } from './mobile/voice';
 import { staffHandlers, staffFromToken, type StaffCtx } from './mobile/staff';
 
 // The native app's API (/api/m/v1, contract in src/features/mobile/contract.ts). Every answer is JSON and no-store.
@@ -126,6 +127,8 @@ const HANDLERS: Record<string, Handler> = {
   'POST /glance': async ({ req, me, token }) => glanceOpen({ customer_id: me!.id, session: sha256(token!) }, await body(req)),
   'POST /glance/card': async ({ req, me }) => glanceCard(me!.id, await body(req)),
   'POST /glance/forget': async ({ req }) => glanceForget(await body(req)),
+  'GET /voice': ({ req }) => mobileVoice(req),
+  'POST /voice': ({ req }) => mobileVoice(req),
   ...COMMERCE_HANDLERS,
   // staff: src/server/mobile/staff.ts (the token is a staff token, never a customer token)
   'POST /staff/auth/trade': ({ req }) => staffHandlers.trade({ req }),
