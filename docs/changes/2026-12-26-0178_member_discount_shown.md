@@ -1,4 +1,4 @@
-# 0177: a rewards member sees the birthday or holiday discount before paying (platform REQ-135, REQ-035)
+# 0178: a rewards member sees the birthday or holiday discount before paying (platform REQ-135, REQ-035)
 
 Before: Platinum and Black got 10 or 20 percent off by themselves, but only the order knew. Checkout showed the full price, the order asked less, and its line said only "Discount". Anybody who ordered with a member's email got it too, and so learned when the birthday is.
 
@@ -8,4 +8,4 @@ The same cart sent twice opens the unpaid order only when that order has the pri
 
 Test: `db/tests/24_rewards.sql`. Rollback: the older site sends no member, so orders have no birthday or holiday discount until the new one is back.
 
-Migration 0178 publishes the guide pages with these words.
+Migration 0179 publishes the guide pages with these words.

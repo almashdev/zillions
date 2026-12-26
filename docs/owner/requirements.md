@@ -544,7 +544,7 @@ REQ-028 addendum, Dec 5 15:49 and 15:49 Toronto. Owner: "How is it that few when
 
 ### REQ-051 The searches that found faults on CarmaCars are repeated here
 - Status: in progress
-- Proof: db/migrations/0179_nothing_silent.sql, 0180_agents_no_promises.sql, src/server/tick.ts (jobs_watch, chat_hold), src/server/pay-watch.ts, src/server/fulfilment.ts (guarded), src/features/layout/PhoneBar.tsx, src/features/forms/known.ts; docs/changes/2026-12-26-0179_nothing_silent.md
+- Proof: db/migrations/0180_nothing_silent.sql, 0181_agents_no_promises.sql, src/server/tick.ts (jobs_watch, chat_hold), src/server/pay-watch.ts, src/server/fulfilment.ts (guarded), src/features/layout/PhoneBar.tsx, src/features/forms/known.ts; docs/changes/2026-12-26-0180_nothing_silent.md
 - Test: db/tests/99_zzzzzzzzzzzz_nothing_silent.sql, db/tests/99_role_agents.sql, tests/unit/nothing-silent.test.ts, tests/e2e/customer.spec.ts
 - Asked: Dec 26 2026, relayed by the thread that ports changes
 - Owner: "any of the work that we did to Karma Cars that resulted in edits that were effective, don't just do the edits, do the work that you did that helped you find those edits as well."

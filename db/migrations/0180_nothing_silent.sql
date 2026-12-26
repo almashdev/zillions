@@ -1,5 +1,5 @@
--- 0179 Refunds of problem reports never pass what was paid, a timed job that stopped is started again and reported, and a chat that waits
--- for a person never stays silent (REQ-035, platform REQ-135). docs/changes/2026-12-26-0179_nothing_silent.md
+-- 0180 Refunds of problem reports never pass what was paid, a timed job that stopped is started again and reported, and a chat that waits
+-- for a person never stays silent (REQ-035, platform REQ-135). docs/changes/2026-12-26-0180_nothing_silent.md
 -- Tests: db/tests/21_qc_claims.sql, db/tests/99_zzzzzzzzzzzz_nothing_silent.sql.
 create function pg_temp.patch_fn(p_sig regprocedure, p_old text, p_new text) returns void language plpgsql as $$
 declare d text := pg_get_functiondef(p_sig);
@@ -162,4 +162,4 @@ end $$;
 revoke execute on function app.note_topic_failed(text) from public, anon, authenticated;
 grant execute on function app.note_topic_failed(text) to service_role;
 
-update app.schema_marker set version = 179, applied_at = now();
+update app.schema_marker set version = 180, applied_at = now();

@@ -150,7 +150,7 @@ export const JOBS: Job[] = [
   { name: 'crash_sweep', every: 60, run: () => call('crash_todos_sweep') },
   { name: 'admin_digest', every: 15, run: () => sendAdminDigests() },
   { name: 'reply_watch', every: 1, run: () => call('reply_watch') },
-  { name: 'chat_hold', every: 5, run: () => call('chat_hold') },   // a chat nobody answered for two hours (0179)
+  { name: 'chat_hold', every: 5, run: () => call('chat_hold') },   // a chat nobody answered for two hours (0180)
   { name: 'jobs_watch', every: 15, run: () => call('jobs_watch', JOBS.filter((j) => j.name !== 'jobs_watch').map((j) => ({ name: j.name, minutes: staleAfter(j) }))) }
 ];
 /** The longest a job may stay away: a daily one 25 hours (a missed minute is made up an hour later), another one three times its own pace and at least 45 minutes. */

@@ -1,6 +1,6 @@
 # Whole jobs by hand, and forms that keep their words
 
-Built 2026-12-26 (REQ-035, REQ-037, platform REQ-120 and REQ-135, kit 0.99.16; migrations 0176 to 0178).
+Built 2026-12-26 (REQ-035, REQ-037, platform REQ-120 and REQ-135, kit 0.99.16; migrations 0177 to 0179).
 
 Investor update: Rewards members see their discount before they pay, and a job goes from design to delivery in the app without a stop.
 
@@ -11,6 +11,6 @@ Investor update: Rewards members see their discount before they pay, and a job g
 - A form that was refused gives the words back at once, so a quick correction never mixes with them.
 - A staff page in the app no longer closes an open form or moves typed words when a new line comes in.
 - iPhone and iPhone Duo: the whole box somebody types in stands above the keyboard.
-- Change records: `docs/changes/2026-12-26-0176_cap_sizes.md`, `docs/changes/2026-12-26-0177_member_discount_shown.md`.
+- Change records: `docs/changes/2026-12-26-0177_cap_sizes.md`, `docs/changes/2026-12-26-0178_member_discount_shown.md`.
 
 Roles: customers, print shops, Admin and every staff role.

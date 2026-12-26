@@ -1,8 +1,8 @@
--- 0177 The birthday or holiday discount of a rewards member is seen before paying (platform REQ-135, REQ-035).
+-- 0178 The birthday or holiday discount of a rewards member is seen before paying (platform REQ-135, REQ-035).
 -- Fault: an order took it off by itself while checkout still showed the full price, and anybody who ordered with a member's email got it,
 --   which told a stranger when the member's birthday is.
 -- Now it counts for a member who is signed in and orders with the email of the account. Checkout and the order ask the same function.
--- docs/changes/2026-12-26-0177_member_discount_shown.md. Test: db/tests/24_rewards.sql.
+-- docs/changes/2026-12-26-0178_member_discount_shown.md. Test: db/tests/24_rewards.sql.
 create function pg_temp.patch_fn(p_sig regprocedure, p_old text, p_new text) returns void language plpgsql as $$
 declare d text := pg_get_functiondef(p_sig);
 begin
@@ -53,4 +53,4 @@ revoke execute on function app.twin_price(zil.orders, jsonb) from public, anon, 
 select pg_temp.patch_fn('app.order_twin(jsonb)'::regprocedure, $o$     and coalesce(o.promo_code, '') = upper(coalesce(trim(p ->> 'promo_code'), ''))$o$,
   $n$     and app.twin_price(o, p)$n$);
 select pg_temp.patch_fn('app.order_json(zil.orders, boolean)'::regprocedure, $o$'promo_code', o.promo_code,$o$, $n$'promo_code', o.promo_code, 'member_discount', o.reward_occasion is not null,$n$);
-update app.schema_marker set version = 177, applied_at = now();
+update app.schema_marker set version = 178, applied_at = now();

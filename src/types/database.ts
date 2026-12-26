@@ -74,7 +74,7 @@ export type Order = {
   subtotal_cents: number;
   setup_cents: number;
   discount_cents: number;
-  /** the discount is that of a rewards member (0177) */
+  /** the discount is that of a rewards member (0178) */
   member_discount?: boolean;
   shipping_cents: number;
   tax_cents: number;

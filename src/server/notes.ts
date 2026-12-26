@@ -29,7 +29,7 @@ export const publishedNotes = cache(() => notesStore.list({ status: 'published' 
 export const publishedNote = cache(async (slug: string) => { const p = /^[a-z0-9][a-z0-9-]{1,119}$/.test(slug) ? await notesStore.get(slug).catch(() => null) : null; return p?.status === 'published' ? p : null; });
 
 let running = false;
-/** One post. A topic that could not be written rests for 30 days (0179) and staff read why. */
+/** One post. A topic that could not be written rests for 30 days (0180) and staff read why. */
 async function writeNote(): Promise<void> {
   const rest = await call<string[]>('note_topic_failed', null);
   const r = await blogTick({ cfg: { ...NOTES, topics: NOTES.topics.filter((t) => !rest.includes(t.id)) }, store: notesStore, seeds: {}, ask: aiAsk(process.env, { spend: aiSpend }) });

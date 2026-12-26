@@ -65,7 +65,7 @@ begin
     'shipping_address', '{"line1":"1 Points St","city":"Toronto","province":"ON","postal_code":"M5V 2T6"}'::jsonb));
   perform test.eq('the 20% occasion beats a $10 code', (o ->> 'discount_cents')::bigint, 12000::bigint);
   perform test.ok('the code is not used and the order names the occasion', (select promo_code is null and reward_occasion is not null from zil.orders where id = (o ->> 'id')::uuid));
-  -- checkout shows what the order takes; a stranger with the email neither gets it nor learns of it (0177)
+  -- checkout shows what the order takes; a stranger with the email neither gets it nor learns of it (0178)
   perform test.eq('checkout shows the same discount', (app.checkout_reward(cid, '', 60000, 1000) #>> '{discount,cents}')::bigint, 12000::bigint);
   perform test.eq('and its reason', app.checkout_reward(cid, 'Rory.Points@example.test', 60000, 0) #>> '{discount,name}', 'your birthday');
   perform test.ok('not signed in: the same line for every email', app.checkout_reward(null, 'rory.points@example.test', 60000, 0) = app.checkout_reward(null, 'nobody@example.test', 60000, 0));

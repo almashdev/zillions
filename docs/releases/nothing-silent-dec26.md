@@ -1,6 +1,6 @@
 # Nothing fails or waits in silence
 
-Built 2026-12-26 (REQ-051, REQ-035, REQ-037; migrations 0179 to 0181).
+Built 2026-12-26 (REQ-051, REQ-035, REQ-037; migrations 0180 to 0182).
 
 Investor update: a visitor who waits in the chat always hears back, and refunds, timed jobs and card pages check themselves.
 
@@ -12,6 +12,6 @@ Investor update: a visitor who waits in the chat always hears back, and refunds,
 - The quote, contact and partner forms are filled in for a signed-in customer.
 - On a phone, the account and the print shop portal have a bottom bar with the same places as the app.
 - The agents never promise money back or a stopped payment.
-- Change record: `docs/changes/2026-12-26-0179_nothing_silent.md`.
+- Change record: `docs/changes/2026-12-26-0180_nothing_silent.md`.
 
 Roles: customers, print shops, Admin, Sales, Support, Production and Finance.

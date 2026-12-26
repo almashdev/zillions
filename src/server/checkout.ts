@@ -112,7 +112,7 @@ export async function priceCart(rawItems: unknown, markupPct = 0): Promise<Price
 
 export interface Totals { subtotal_cents: number; discount_cents: number; shipping_cents: number; tax_cents: number; tax_rate_bps: number; total_cents: number; province: string }
 
-/** What a signed-in rewards member gets by themselves, or one line on how to get it (0177). */
+/** What a signed-in rewards member gets by themselves, or one line on how to get it (0178). */
 export interface Reward { discount?: { cents: number; pct: number; tier: string; name: string }; note?: string }
 
 /** The totals the checkout page shows before paying: the same functions the order uses. member: who is signed in; undefined where no order can take a member's discount. */

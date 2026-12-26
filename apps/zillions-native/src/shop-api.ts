@@ -94,7 +94,7 @@ export function createShopApi(base: string, build: number, f: Fetch = fetch as u
   async function call<T>(method: 'GET' | 'POST', path: string, body?: unknown, signed = false, key?: string, mine = false): Promise<Answer<T>> {
     const headers: Record<string, string> = { accept: 'application/json', 'x-zillions-build': String(build) };
     if (key) headers['idempotency-key'] = key;
-    // checkout names the signed-in customer, so a member's discount is shown and given (0177)
+    // checkout names the signed-in customer, so a member's discount is shown and given (0178)
     const token = mine && signedIn ? await signedIn().catch(() => null) : null;
     if (token) headers.authorization = `Bearer ${token}`;
     const multipart = typeof FormData !== 'undefined' && body instanceof FormData;
