@@ -1,4 +1,4 @@
-# 0159 Documents to sign: any PDF, one or more people, one signed copy (almash REQ-112)
+# 0161 Documents to sign: any PDF, one or more people, one signed copy (almash REQ-112)
 
 From the reference platform (REQ-1339) through kit 0.93.0 (`sign-docs`). Artwork proofs and the agreements of print shops and investors stay as they are.
 
@@ -14,4 +14,4 @@ From the reference platform (REQ-1339) through kit 0.93.0 (`sign-docs`). Artwork
 - pdf.js is served from the site itself (`public/vendor/pdfjs`, made before each build), with `worker-src 'self'` in the security policy.
 - A file over 10 MB passes the proxy whole (`proxyClientMaxBodySize`).
 - Test: `db/tests/99_zzzzzzzzz_documents_to_sign.sql`, `tests/e2e/documents.spec.ts`, `tests/unit/mobile/documents-desk.test.ts`, `scripts/smoke.mjs`; the rules and the PDFs in the kit.
-- Undo: put the previous site version back; it does not use these tables. Signed documents stay in the database and the storage. Migration 0160 brings the guide text.
+- Undo: put the previous site version back; it does not use these tables. Signed documents stay in the database and the storage. Migration 0162 brings the guide text.
