@@ -7,6 +7,7 @@ import { htmlToBlocks } from '@/features/mobile/screens';
 import { env } from '../../env';
 import type { DBlock } from '@/features/mobile/desk';
 import { call } from '../../db';
+import { replyReach, tasteLine } from '@almash/kit/chat';
 import { staffChatDb } from '../../chat';
 import type { Builder } from './kit';
 import { act, count, input, row, sentences, text, tone, words } from './kit';
@@ -19,7 +20,7 @@ const page = (html: string): DBlock => ({ t: 'page', blocks: htmlToBlocks(`<html
 
 // ---- live chat (src/app/staff/chat/page.tsx; the same chat_* database functions as the kit's inbox)
 type ChatRow = { id: string; number: string; status: string; name: string | null; email: string | null; last_body: string | null; unread: number; needs_reply: boolean };
-type ChatThread = { id: string; number: string; status: string; name: string | null; email: string | null; phone: string | null; page: string | null; reason: string | null; visitor_online: boolean; messages: Array<{ id: number; sender: string; body: string; staff: string | null; staff_only: boolean }> };
+type ChatThread = { id: string; number: string; status: string; name: string | null; email: string | null; phone: string | null; page: string | null; reason: string | null; tastes?: Array<{ name: string; liked: boolean }>; email_stopped?: boolean; visitor_online: boolean; messages: Array<{ id: number; sender: string; body: string; staff: string | null; staff_only: boolean }> };
 const CHAT_WORDS: Record<string, string> = { ai: 'Assistant', waiting: 'Waiting for a person', human: 'With a person', closed: 'Closed' };
 export const chat: Builder = async ({ staff, path, query }) => {
   const id = query.get('id') ?? query.get('c') ?? '';   // an alert's address says ?c=
@@ -28,7 +29,7 @@ export const chat: Builder = async ({ staff, path, query }) => {
     if (!t.id) return null;
     const mine = (a: string, label: string, quiet = true) => act('chat_do', label, { fields: { action: a, id: t.id }, quiet, done: 'Done.', go: false });
     return { path, title: t.name ?? t.number, kicker: CHAT_WORDS[t.status] ?? t.status, purpose: [t.email, t.phone, t.page].filter(Boolean).join(', ') || 'No contact yet', live: ['chat'], up: '/staff/chat', blocks: [
-      ...(t.reason ? [text(`Handed over: ${t.reason}`, false, 'warn')] : []), ...(t.visitor_online ? [text('On the site now.', true, 'ok')] : []),
+      ...(t.reason ? [text(`Handed over: ${t.reason}`, false, 'warn')] : []), ...(tasteLine(t.tastes) ? [text(tasteLine(t.tastes))] : []), ...(t.status !== 'closed' ? [text(replyReach(t).text, replyReach(t).ok, replyReach(t).ok ? undefined : 'warn')] : []),
       { t: 'buttons', acts: [...(t.status !== 'human' && t.status !== 'closed' ? [mine('take', 'Take this chat', false)] : []), ...(t.status === 'human' ? [mine('release', 'Hand back')] : []), ...(t.status !== 'closed' ? [mine('close', 'Close')] : [mine('reopen', 'Reopen')])] },
       { t: 'thread', lines: t.messages.map((m) => ({ who: `${m.staff_only ? 'Staff only: ' : ''}${m.sender === 'visitor' ? (t.name ?? 'Visitor') : (m.staff ?? 'Assistant')}`, text: m.body, at: '', mine: m.sender !== 'visitor' })),
         reply: t.status !== 'closed' ? act('chat_do', 'Send', { fields: { action: 'reply', id: t.id }, done: 'Sent.', inputs: [input('body', 'Reply to the visitor', { kind: 'long', required: true, max: 2000 })] }) : undefined },
