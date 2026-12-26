@@ -4,6 +4,7 @@
 //   node scripts/preview/server.mjs --replay /tmp/pages                                                 the kept answers, with no site (on the Mac)
 // GET /tour is the page the test server wants on the phone now (src/tour.ts); POST /tour sets it; GET /tour/seen says what the app shows.
 // GET /errors lists every error the app itself sent (kit problem.tsx): a page can be "shown" and still say that it did not open.
+// POST /offline {on} hangs up on everything but the tour; GET /uploaded lists the pictures that arrived in replay (use.mjs).
 import { createHash } from 'node:crypto';
 import { existsSync, mkdirSync, readFileSync, statSync, writeFileSync } from 'node:fs';
 import { createServer } from 'node:http';
@@ -16,7 +17,8 @@ const PUBLIC = path.resolve(import.meta.dirname, '../../../../public');
 const TYPE = { '.js': 'text/javascript', '.html': 'text/html; charset=utf-8', '.png': 'image/png', '.ttf': 'font/ttf', '.json': 'application/json', '.svg': 'image/svg+xml', '.ico': 'image/x-icon', '.css': 'text/css' };
 if (RECORD) mkdirSync(RECORD, { recursive: true });
 let tour = { n: 0 }, seen = { n: 0 };
-const errors = [];
+const errors = [], uploaded = [];
+let offline = false;
 
 const short = (s) => createHash('sha256').update(s).digest('hex').slice(0, 24);
 const names = (req, url, body) => { const who = req.headers.authorization ?? '-'; const base = `${req.method} ${who} ${url}`; return [short(`${base} ${body}`), short(base)]; };
@@ -41,6 +43,9 @@ createServer(async (req, res) => {
     if (file === '/tour/seen') return req.method === 'POST' ? (seen = JSON.parse((await read(req)).toString() || '{}'), json(res, { ok: true })) : json(res, seen);
     if (file === '/tour') return req.method === 'POST' ? (tour = JSON.parse((await read(req)).toString() || '{}'), json(res, { ok: true })) : json(res, tour);
     if (file === '/errors') return json(res, errors);
+    if (file === '/uploaded') return json(res, uploaded);
+    if (file === '/offline') { offline = JSON.parse((await read(req)).toString() || '{}').on === true; return json(res, { ok: true }); }
+    if (offline) return req.socket.destroy();
     const body = await read(req);
     if (file === '/api/client-error' && req.method === 'POST') { errors.push(JSON.parse(body.toString() || '{}')); return json(res, { ok: true }); }
     if (WEB && !file.startsWith('/api/')) {
@@ -56,6 +61,13 @@ createServer(async (req, res) => {
     if (REPLAY && file.startsWith('/live-map/')) {
       const f = path.join(PUBLIC, path.normalize(decodeURIComponent(file)));
       if (f.startsWith(path.join(PUBLIC, 'live-map')) && existsSync(f) && statSync(f).isFile()) return send(res, { status: 200, type: TYPE[path.extname(f)] ?? 'application/octet-stream', body: readFileSync(f) });
+    }
+    // a picture sent to the designer: kept answers hold none, so it is answered as the site does when a real picture came
+    if (REPLAY && req.method === 'POST' && file.endsWith('/shop/upload')) {
+      const picture = body.includes(Buffer.from([0x89, 0x50, 0x4e, 0x47])) || body.includes(Buffer.from([0xff, 0xd8, 0xff]));
+      if (!picture) return send(res, { status: 400, type: 'application/json', body: JSON.stringify({ ok: false, code: 'bad_file', error: 'This is not a picture.' }) });
+      uploaded.push({ bytes: body.length });
+      return json(res, { ok: true, data: { key: `designs/test-${uploaded.length}.png`, url: `${HERE}/api/files/designs/test-${uploaded.length}.png`, previewable: true } });
     }
     if (REPLAY) {
       for (const n of names(req, url, body.toString('latin1'))) {
