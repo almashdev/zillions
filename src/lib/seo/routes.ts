@@ -3,6 +3,7 @@ import { notFound, permanentRedirect } from "next/navigation";
 import { dynamicMeta } from "@/lib/pages";
 import { resolveFull, type Resolved } from "./localized";
 import { retiredTo } from "./places";
+import { stays } from "@/server/earned";
 
 /** Shared by the route trees: unknown or invalid combinations answer 404; a page outside the core scope is served noindex, follow. */
 export const resolveFor = (family: string, parts: string[]): Resolved | null => resolveFull(`/${family}/${parts.join("/")}`);
@@ -21,7 +22,7 @@ const placeMoved = (family: string, parts: string[]): string | null => {
   const to = retiredTo(last); return to ? `/${family}/${[...parts.slice(0, -1), to].join("/")}` : null;
 };
 export const pageFor = (family: string, parts: string[]): Resolved => { const r = resolveFor(family, parts); if (r) return r; const to = retiredPath(family, parts); if (to) permanentRedirect(to); return notFound(); };
-export const metaFor = (family: string, parts: string[]): Metadata => {
+export const metaFor = async (family: string, parts: string[]): Promise<Metadata> => {
   const r = resolveFor(family, parts);
-  return r ? dynamicMeta({ path: r.page.path, title: r.page.title, description: r.page.description, index: r.index }) : { title: "Page not found", robots: { index: false, follow: false } };
+  return r ? dynamicMeta({ path: r.page.path, title: r.page.title, description: r.page.description, index: await stays(r.page.path, r.index) }) : { title: "Page not found", robots: { index: false, follow: false } };
 };
