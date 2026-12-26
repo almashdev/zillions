@@ -35,7 +35,7 @@ begin
   perform test.throws('it cannot end twice', format('select app.door(%L, ''aal2'', ''admin_do'', ''promo_save'', %L)', adm, jsonb_build_object('what', 'end', 'id', pid)), 'over already');
 end $$;
 
--- Holiday greetings (0166, REQ-048): the code is a capped promo by email, once a person; points once and outside the tier; the right people only.
+-- Holiday greetings (0168, REQ-048): the code is a capped promo by email, once a person; points once and outside the tier; the right people only.
 create function pg_temp.at(p text) returns timestamptz language sql as $$ select p::timestamp at time zone 'America/Toronto' $$;
 do $$
 declare v_today date := app.promo_today(); adm uuid := test.mk_staff('Ada Greet', 'admin'); prod uuid := (select id from zil.products where sanmar_style = 'PC61'); p jsonb; o jsonb; o2 jsonb; w jsonb; c uuid; c2 uuid; x text; v_tier integer; v_set jsonb := app.setting('email');
@@ -104,7 +104,7 @@ begin
   -- a whole greeting
   perform test.eq('off as it ships', (select enabled from app.greeting_settings), false);
   update app.greeting_settings set enabled = true where id;
-  perform app.text_stops_set('[]');   -- the hub sent the STOP list: greetings wait for it (0167)
+  perform app.text_stops_set('[]');   -- the hub sent the STOP list: greetings wait for it (0169)
   perform test.ok('it opens on the day', app.greeting_open(pg_temp.at('2031-10-13 10:30')) like 'thanksgiving: %');
   w := (select e from jsonb_array_elements(app.greeting_next(200, pg_temp.at('2031-10-13 10:31'))) e where e ->> 'email' = 'ann.greet@example.test');
   perform test.ok('with the code and the points', w #>> '{offer,code}' = 'THANKSGIVINGGIFT31' and (w ->> 'points')::integer = 100 and (select by_email and percent = 5 and max_discount_cents = 5000 and ends_on = '2031-10-27' from zil.promos where code = 'THANKSGIVINGGIFT31'));

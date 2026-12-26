@@ -8,7 +8,7 @@ import { doorAction, type ActionState } from "@/server/staff-actions";
 
 export type GreetingView = GreetingList & { address_ok: boolean };
 
-/** Admin, Promos, Holiday greetings (0166): the kit's list, saved through the staff door. */
+/** Admin, Promos, Holiday greetings (0168): the kit's list, saved through the staff door. */
 export function Greetings({ data }: { data: GreetingView }) {
   const [state, run] = useActionState(doorAction, { ok: true, message: "" } as ActionState);
   const save = (f: FormData) => { f.set("_action", "greeting_save"); run(f); };

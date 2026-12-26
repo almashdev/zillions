@@ -1,4 +1,4 @@
--- 0167 A text STOP also stops marketing email (REQ-048, platform REQ-132; kit 0.95.0). The kit's text stands below, copied as it is.
+-- 0169 A text STOP also stops marketing email (REQ-048, platform REQ-132; kit 0.95.0). The kit's text stands below, copied as it is.
 --   * A person is matched by the phone numbers on file for their email address, whichever store they wrote to: customers (the
 --     number of an order or an approved quote is kept there), quotes, leads, forms left unfinished, the chat, consent records,
 --     print shops, stores, investors and blank providers.
@@ -150,4 +150,4 @@ revoke all on app.text_stop, app.text_stop_sync from service_role;
 select pg_temp.patch_fn('app.rewards_job()'::regprocedure, $o$app.email_enqueue('customer_rewards_birthday', r.email,$o$,
   $n$app.email_enqueue('customer_rewards_birthday', case when app.email_may_send(r.email, 'marketing') then r.email end,$n$);
 
-update app.schema_marker set version = 167, applied_at = now();
+update app.schema_marker set version = 169, applied_at = now();

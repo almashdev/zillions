@@ -1,5 +1,5 @@
 select test.suite('99 a text STOP stops marketing email');
--- 0167: the hub posts the numbers on STOP; marketing email of the person behind such a number stops, order email goes on
+-- 0169: the hub posts the numbers on STOP; marketing email of the person behind such a number stops, order email goes on
 do $$
 declare v_email jsonb := app.setting('email'); v_today date := (now() at time zone 'America/Toronto')::date; x text; r jsonb;
 begin
