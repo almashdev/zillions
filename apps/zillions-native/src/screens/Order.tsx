@@ -46,6 +46,7 @@ export function Order({ number }: { number: string }) {
           <>
             {file ? <Note kind="bad">{file}</Note> : null}
             {o?.token ? <Button title={o.owed_cents > 0 ? `Still to pay: ${money(o.owed_cents)}` : 'Timeline, artwork and order again'} onPress={() => go(`/order/${o.token}`)} /> : null}
+            {o?.token && o.owed_cents > 0 ? <Button kind="quiet" title="Timeline and artwork" onPress={() => go(`/order/${o.token}`)} /> : null}
             {x?.invoice ? <Button kind="quiet" title="Download your invoice (PDF)" onPress={() => open(portal.invoice(number), `invoice-${number}.pdf`)} /> : null}
             {asked ? null : proofs}
             {o && x?.shipped ? <Problems id={o.id} number={number} x={x} reload={load} /> : null}

@@ -52,7 +52,7 @@ export function ShopHome() {
         empty={{ title: 'No jobs yet', body: 'They arrive here and by email.' }}
         header={s ? (
           <View style={{ gap: space.m }}>
-            <P quiet>{SHOP_STATUS[s.status] ?? s.status}. New jobs arrive here with the blanks shipped to you. Mark each step so the customer and our team see where it is.</P>
+            <P quiet>{SHOP_STATUS[s.status] ?? s.status}. Mark each step, so the customer and our team see where the job is.</P>
             {step ? (
               <Card>
                 <P quiet>{step.yours ? 'Your next step' : 'With Zillions'}, {progressWords(home!.steps!)}</P>

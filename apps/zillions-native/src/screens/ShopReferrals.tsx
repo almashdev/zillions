@@ -23,7 +23,7 @@ export function ShopReferrals() {
         empty={{ title: 'No shops yet', body: 'No shops have joined through your link yet.' }}
         header={r ? (
           <>
-            <P quiet>Know a print shop that would like more work? Send them your link. Once we approve them and they ship {r.after_jobs === 1 ? 'their first job' : `their first ${r.after_jobs} jobs`}, you earn {money(r.reward_cents)}.</P>
+            <P quiet>Send a print shop your link. You earn {money(r.reward_cents)} once it ships {r.after_jobs === 1 ? 'its first job' : `its first ${r.after_jobs} jobs`}.</P>
             {r.enabled ? (
               <Card>
                 <H2>Your link</H2><P>{r.link}</P>

@@ -6,7 +6,7 @@ import { Live } from "@/features/staff/Live";
 import { needStaff, read, when } from "@/features/staff/need";
 import { KIND, phoneWords } from "@/features/staff/leads";
 import { Listed } from "@almash/kit/list/listed";
-import { customerTotals, type CustomerPage } from "@/features/customers/page-data";
+import { customerTotals, MAIL_BACK, type CustomerPage } from "@/features/customers/page-data";
 import { cad, STATUS_LABEL } from "@/features/orders/OrderSummary";
 import { CLAIM_KIND, CLAIM_STATUS } from "@/features/shop/claims";
 
@@ -28,6 +28,7 @@ export default async function StaffCustomer({ params }: { params: Promise<{ id: 
       <p className="font-body text-sm mb-3"><Link href="/staff/customers" className="underline">All customers</Link></p>
       <PageHead title={c.name ?? c.email} purpose={[c.email, phoneWords(c.phone), `customer since ${when(c.created_at)}`].filter(Boolean).join(", ")} />
       <p className="font-body mb-4" data-testid="customer-totals"><strong>{t.paidOrders}</strong> paid {t.paidOrders === 1 ? "order" : "orders"}, <strong>{cad(t.paidCents)}</strong> after refunds{t.openClaims > 0 ? <>, <strong className="text-brand-red">{t.openClaims} open {t.openClaims === 1 ? "problem" : "problems"}</strong></> : null}.</p>
+      {c.mail_back && <p role="status" className="font-body bg-white border-l-4 border-brand-red p-4 mb-4">{MAIL_BACK}</p>}
       {mayQuote && <p className="mb-6"><Link data-bm="sm" href={`/staff/quotes/new?customer=${c.id}`} className="inline-flex items-center h-11 px-4 bg-brand-red text-white font-subheading font-semibold uppercase tracking-widest text-xs">New quote</Link></p>}
       <div className="grid grid-cols-1 lg:grid-cols-3 gap-6 items-start">
         <div className="lg:col-span-2 flex flex-col gap-6 min-w-0">

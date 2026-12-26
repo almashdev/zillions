@@ -16,7 +16,7 @@ const inputs = (r?: Reply): DField[] => [input('title', 'Short name', { required
 export const replies: Builder = async ({ staff, path }) => {
   const v = ['admin', 'sales', 'support', 'production'].includes(staff.role) ? await read<Replies>(staff, 'staff_read', 'replies') : null;
   if (!v) return closed(path, 'Saved replies');
-  return { path, title: 'Saved replies', purpose: 'They show under the texts of a lead or an order. {name} becomes the first name and {number} the order number.', up: '/staff', blocks: [
+  return { path, title: 'Saved replies', purpose: 'Shown above the message box. {name} is the first name, {number} the order number.', up: '/staff', blocks: [
     { t: 'buttons', acts: [act('reply_do', 'Add a reply', { fields: { do: 'save' }, done: 'Saved.', inputs: inputs() })] },
     { t: 'list', search: true, empty: 'No saved reply yet.', rows: v.replies.map((r) => row(r.id, r.title, { detail: r.body, badge: { text: ABOUT[r.about] ?? r.about, tone: 'accent' },
       acts: [act('reply_do', 'Change', { fields: { do: 'save', id: r.id }, done: 'Saved.', quiet: true, inputs: inputs(r) }), act('reply_do', 'Remove', { fields: { do: 'remove', id: r.id }, done: 'Removed.', quiet: true, confirm: 'Remove this reply?' })] })) }] };

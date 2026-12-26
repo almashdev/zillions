@@ -83,10 +83,13 @@ export async function renderEmailJobs(): Promise<number> {
 
 export const fakeMail = new FakeSender();
 
+/** Minutes that Toronto is from UTC at a moment: -300 in winter, -240 in summer. */
+export const torontoOffset = (at: number): number => Math.round((Date.parse(`${new Date(at).toLocaleString('sv-SE', { timeZone: 'America/Toronto' }).replace(' ', 'T')}Z`) - at) / 60_000);
+
 /** Tick job: send due outbox rows. Every category goes through Amazon SES (kit 0.3.0, owner Dec 5 2026: no Resend). */
 export async function sendOutbox(): Promise<number> {
   await call('outbox_drop_late');
-  const due = await call<{ rows: Array<OutboxRow & { fromName?: string | null; replyTo?: string | null }>; suppressed: string[]; ses_today: number }>('outbox_due', 50);
+  const due = await call<{ rows: Array<OutboxRow & { fromName?: string | null; replyTo?: string | null }>; suppressed: string[]; unsubscribed: string[]; ses_today: number }>('outbox_due', 50);
   if (due.rows.length === 0) return 0;
   const s = await sender();
   const ses = sesConfig((k) => process.env[k]);
@@ -98,8 +101,8 @@ export async function sendOutbox(): Promise<number> {
   let sesUsed = due.ses_today;
   for (const [name, rows] of groups) {
     const res = await runOutbox(rows.map((r) => ({ id: r.id, to: r.to, subject: r.subject, html: r.html, text: r.text, category: r.category, attempts: r.attempts, unsubscribeUrl: r.unsubscribeUrl, replyTo: r.replyTo || s.replyTo })), `${name || s.fromName} <${s.fromAddress}>`, senders, {
-      now: Date.now(), suppressed: new Set(due.suppressed), sesUsedToday: sesUsed, sesDailyCap: s.cap, sesEnabled: true,
-      quiet: { from: 21, until: 8, offsetMinutes: -300 }   // hours, not minutes: minutes held every marketing email for good
+      now: Date.now(), suppressed: new Set(due.suppressed), unsubscribed: new Set(due.unsubscribed), sesUsedToday: sesUsed, sesDailyCap: s.cap, sesEnabled: true,
+      quiet: { from: 21, until: 8, offsetMinutes: torontoOffset(Date.now()) }   // hours, not minutes: minutes held every marketing email for good
     });
     for (const o of res) if (o.status === 'sent') sesUsed++;
     out.push(...res);

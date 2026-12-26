@@ -2,6 +2,13 @@ import type { ReleaseNote } from '@almash/kit/whatsnew';
 
 // What staff see once after a release (newest by date). Add a note when a release changes what staff do; the release name is unique.
 export const STAFF_NOTES: ReleaseNote[] = [
+  { release: 'p2026-12-26-mail-back', date: '2026-12-26', summary: 'You hear it when a customer does not get our emails.',
+    items: [
+      'Sales and Support: when emails to a customer with an open order, quote or request do not arrive, you get an alert. Call or text them, and ask for another address.',
+      'Admins: an alert on your phone when emails from the site stop going out.',
+      'Live chat: when the visitor left, each answer goes to their email, and a line only staff see tells you where it goes or that you must call.',
+      'Sales: the posts of the monthly plan open with the words people search for, such as custom t-shirts in Toronto.'
+    ] },
   { release: 'p2026-12-26-find-choice', date: '2026-12-26', summary: 'Type to find a choice in every long drop-down list.',
     items: [
       'Open a list with more than a few choices and type part of the name. It works on the website and in the app, on a phone and on a computer.'

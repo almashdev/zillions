@@ -14,9 +14,9 @@ function Choice({ title, hint, on, onPress, role }: { title: string; hint?: stri
   const { c } = useTheme();
   return (
     <Pressable accessibilityRole={role} accessibilityLabel={hint ? `${title}, ${hint}` : title} accessibilityState={role === 'radio' ? { selected: on } : { checked: on }} onPress={onPress}
-      style={{ minHeight: HIT, minWidth: 56, paddingHorizontal: space.m, paddingVertical: space.s, alignItems: 'center', justifyContent: 'center', borderWidth: 1, borderColor: on ? brand.red : c.line, backgroundColor: on ? brand.red : c.card }}>
-      <Text style={{ fontFamily: font.sub, fontSize: type.label, textAlign: 'center', color: on ? brand.white : c.text }}>{title}</Text>
-      {hint ? <Text style={{ fontFamily: font.body, fontSize: type.tiny, textAlign: 'center', color: on ? brand.white : c.text2 }}>{hint}</Text> : null}
+      style={{ minHeight: HIT, minWidth: 56, paddingHorizontal: space.m, paddingVertical: space.s, alignItems: 'center', justifyContent: 'center', borderWidth: 1, borderColor: on ? c.text : c.line, backgroundColor: on ? c.text : c.card }}>
+      <Text style={{ fontFamily: font.sub, fontSize: type.label, textAlign: 'center', color: on ? c.bg : c.text }}>{title}</Text>
+      {hint ? <Text style={{ fontFamily: font.body, fontSize: type.tiny, textAlign: 'center', color: on ? c.bg : c.text2 }}>{hint}</Text> : null}
     </Pressable>
   );
 }

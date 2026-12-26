@@ -197,6 +197,8 @@ Type part of a name, an email address or a phone number and press **Search**. Op
 
 Under **Notes**, set **Who writes to them** to **Only a person on the team** and press **Save**. They get no news, no reminders and no message from an agent, so answer their questions yourself. What they must know about an order, a quote or a payment still goes.
 
+When our emails to a customer do not arrive while an order, a quote or a request is open, Admin, Sales and Support get an alert. The customer's page says it too. Call or text the customer and ask for another address.
+
 ### Import a list (Admin)
 
 1. Save the list as a CSV file. The first row names the columns: `email` (needed), `name` (or `first name` and `last name`), `phone`, `notes`.
@@ -239,6 +241,7 @@ The number comes from the record. If the box says there is no mobile number, add
 1. In the Zillions app, open the staff home page and press **Turn alerts on** under Alerts on this phone. Choose the topics: new leads, orders, hot visitors, urgent alerts. **Send a test alert** checks it works.
    - What used to come only as an email now reaches the phone of the roles it is for as well: a new lead, a paid order, a payment that did not go through, a dispute due, a signed print shop agreement and more. Tap the alert to open the page.
    - An alert counts until you open it, or open the page it is about, on the site or in the app. When a colleague opens a live chat, its alerts go away for everybody, and come back when the visitor writes again. The chat still says that it waits until somebody answers, and a To do counts until it is done.
+   - The visitor left before you answered? Your answer goes to their email. A line only staff see says so, or tells you to call or text them.
    - A chat that no person answered for two hours tells the visitor once, in the chat and by email if they left one, that we still have the question. Every Admin gets an urgent alert, and the To do goes when a person answers.
    - Alerts wait from 9 at night to 8 in the morning. Only urgent ones come at once, such as a site alert or a dispute due.
    - The Zillions widget for the Home Screen and Lock Screen shows the queues of your role, the most pressing first, with counts only. A small label in the corner says how many orders are late. An Admin on an iPhone can hold the widget, tap Edit Widget and pick Sales, Production or Money under Show. Hold the app icon for a short menu of the pages your role uses most.

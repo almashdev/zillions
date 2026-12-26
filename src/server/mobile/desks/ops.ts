@@ -92,7 +92,7 @@ export const fulfilment: Builder = async ({ staff, path, query }) => {
   const f = query.get('filter') ?? '';
   const filter = FFILTERS.some(([k]) => k === f) ? f : '';
   const r = (await read<{ rows: Array<{ id: string; number: string; status: string; issue: string | null; item: string; order_number: string; order_id: string; shop_name: string | null; provider_name: string | null; ship_due: string | null; late: boolean; created_at: string; quantity: number }>; counts: { issues: number; open: number; late: number } }>(staff, 'staff_read', 'fulfilment', { filter }))!;
-  return { path, title: 'Fulfilment', purpose: 'Each paid order line goes to a print shop, with blanks bought from a provider and shipped to the shop. The shop ships straight to the customer.', live: ['fulfilment'], up: '/staff',
+  return { path, title: 'Fulfilment', purpose: 'Each paid order line, at the print shop that makes it.', live: ['fulfilment'], up: '/staff',
     chips: FFILTERS.map(([k, t]) => ({ label: t, path: k ? `/staff/fulfilment?filter=${k}` : '/staff/fulfilment', on: k === filter })),
     blocks: [
       { t: 'tiles', items: [{ k: 'Open jobs', v: String(r.counts.open), path: '/staff/fulfilment' }, { k: 'Problems', v: String(r.counts.issues), path: '/staff/fulfilment?filter=issues', warn: r.counts.issues > 0 }, { k: 'Late', v: String(r.counts.late), path: '/staff/fulfilment?filter=late', warn: r.counts.late > 0 }] },
@@ -162,7 +162,7 @@ export const claims: Builder = async ({ staff, path, query }) => {
   const f = query.get('filter') ?? '';
   const filter = CFILTERS.some(([k]) => k === f) ? f : '';
   const r = (await read<{ rows: Array<{ id: string; number: string; kind: string; status: string; order_number: string; order_id: string; customer_name: string; pieces: number; shop_name: string | null; created_at: string }>; counts: { open: number; working: number } }>(staff, 'staff_read', 'claims', { filter }))!;
-  return { path, title: 'Problems', purpose: 'Customers report a print problem, damage or missing pieces from their order page, with photos. Decide each one within a business day.', live: ['claims'], up: '/staff',
+  return { path, title: 'Problems', purpose: 'Decide each one within a business day.', live: ['claims'], up: '/staff',
     chips: CFILTERS.map(([k, t]) => ({ label: t, path: k ? `/staff/claims?filter=${k}` : '/staff/claims', on: k === filter })),
     blocks: [
       { t: 'tiles', items: [{ k: 'Waiting for a decision', v: String(r.counts.open), path: '/staff/claims?filter=open', warn: r.counts.open > 0 }, { k: 'Being made right', v: String(r.counts.working), path: '/staff/claims' }] },
