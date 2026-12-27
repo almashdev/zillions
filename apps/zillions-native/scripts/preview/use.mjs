@@ -44,7 +44,9 @@ const built = xcode('build-for-testing', []);
 if (built.status !== 0) fail(`the use check did not build\n${said(built)}`);
 else if (DUO) {
   for (const pose of ['close', 'open']) {
-    execFileSync('python3', [DUO, '-d', ID, pose], { timeout: 120_000 }); await nap(5000);
+    const fold = () => execFileSync('python3', [DUO, '-d', ID, pose], { timeout: 120_000 });
+    try { fold(); } catch { await nap(20_000); fold(); }   // a busy Mac can hang on one fold
+    await nap(5000);
     await show('visitor', /^\/contact$/); use('testTyping', `duo-${pose}-contact-form`, 'Message *');
     await show('visitor', /^\/chat$/); use('testTyping', `duo-${pose}-chat`, 'Your message');
     await show('admin', /^\/staff\/leads\/./); use('testTyping', `duo-${pose}-staff-text`, 'Message (signed with your first name)', 'Send text');
