@@ -46,6 +46,13 @@ export const DESK_CUSTOM: Record<string, Custom> = {
     if (r.ok === false) throw new Error(r.error === 'action' ? 'That action is not available.' : String(r.error ?? 'That did not work. Try again.'));
     return { message: 'Done.' };
   },
+  // /staff/inbox (api/staff/inbox route: the same inboxAction; the database checks Admin, Sales, Support and the lead)
+  async inbox_do(staff, f) {
+    const { staffInbox } = await import('../inbox'), r = await staffInbox(staff, f);
+    if (!r.ok) throw new Error(String(r.error ?? 'That did not work. Try again.'));
+    const c = (r.data as { c?: string } | undefined)?.c ?? f.c;   // linking gives the conversation another address
+    return { message: f.action === 'email' || f.do === 'reply' ? 'Sent.' : 'Done.', ...(c ? { path: `/staff/inbox?c=${encodeURIComponent(c)}` } : {}) };
+  },
   // /staff/documents/[id], a reminder and a withdrawal: the email goes out with the change, and staff read at once when it cannot
   async sign_remind(staff, f) { return documentAct(staff, 'remind', f); },
   async sign_withdraw(staff, f) { return documentAct(staff, 'withdraw', f); },

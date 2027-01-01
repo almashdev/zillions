@@ -57,19 +57,19 @@ test('the chip says what else needs somebody, never what the first line already 
   expect(see({ kind: 'shop', late: 1, jobs: [job(1, 'printing', '2027-01-12'), job(2, 'routed', '2027-01-15')] }).board?.chip?.text).toBe('New job');
   expect(see({ kind: 'shop', late: 0, jobs: [job(2, 'routed', '2027-01-15')] }).board?.chip).toBeUndefined();
   const q = (k: string, n: number, now: boolean) => ({ k, n, url: '/staff/orders', now });
-  expect(see({ kind: 'staff', todos: 0, queues: [q('Chats waiting', 1, true), q('Late orders', 2, true)] }).board?.chip).toEqual({ text: '2 late', tone: 'bad' });
+  expect(see({ kind: 'staff', todos: 0, queues: [q('Waiting for an answer', 1, true), q('Late orders', 2, true)] }).board?.chip).toEqual({ text: '2 late', tone: 'bad' });
   expect(see({ kind: 'staff', todos: 0, queues: [q('Late orders', 2, true)] }).board?.chip).toBeUndefined();
 });
 test('an Admin picks a board of one function; every queue is on one of them; other roles have nothing to pick', () => {
-  const queues = [{ k: 'Chats waiting', n: 1, url: '/staff/chat', now: true }, { k: 'Late orders', n: 2, url: '/staff/orders?view=board', now: true }];
+  const queues = [{ k: 'Waiting for an answer', n: 1, url: '/staff/inbox', now: true }, { k: 'Late orders', n: 2, url: '/staff/orders?view=board', now: true }];
   const v = see({ kind: 'staff', role: 'admin', todos: 1, queues });
-  expect(v.more?.map((m) => `${m.name}|${m.board.lead.value}|${m.board.lead.label}`)).toEqual(['Sales|1|Chats waiting', 'Production|2|Late orders', 'Money|All clear|Nothing is waiting']);
+  expect(v.more?.map((m) => `${m.name}|${m.board.lead.value}|${m.board.lead.label}`)).toEqual(['Sales|1|Waiting for an answer', 'Production|2|Late orders', 'Money|All clear|Nothing is waiting']);
   expect(see({ kind: 'staff', role: 'production', todos: 0, queues }).more).toEqual([]);
   expect(AREAS.flatMap((a) => a.queues).sort()).toEqual([...QUEUES].sort());
 });
 test('every queue the database names has its words here', () => {
   const dir = 'db/migrations/', sql = readdirSync(dir).sort().map((f) => readFileSync(dir + f, 'utf8')).filter((s) => /function app\.staff_today\(/.test(s) && /'k',/.test(s)).at(-1)!;
-  const names = [...sql.slice(sql.indexOf('function app.staff_today(')).matchAll(/jsonb_build_object\('k', '([^']+)'/g)].map((m) => m[1]);
+  const names = [...sql.slice(sql.indexOf('function app.staff_today(')).matchAll(/jsonb_build_object\('k', '([^']+)'/g)].map((m) => m[1] === 'Chats waiting' ? 'Waiting for an answer' : m[1]); // 0226 renames that one in place
   expect(names.length).toBeGreaterThan(8);
   for (const n of names) expect(QUEUES).toContain(n);
 });
