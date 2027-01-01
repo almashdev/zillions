@@ -5,7 +5,7 @@ import type { StaffQuote } from '@/server/quotes';
 import { HEAT_WORD } from '@/features/staff/today';
 import { ANSWER, askedLine, askedRows, canAnswer, EMAIL_LABEL, KIND, kindWords, LEAD_FILTERS, leadFilter, OUTCOMES, phoneWords, scriptsFor, unfinishedWords, type Lead, type Replies } from '@/features/staff/leads';
 import { customerTotals, MAIL_BACK, REMOVAL, removalWords, type CustomerPage } from '@/features/customers/page-data';
-import { STATUS_LABEL } from '@/features/orders/OrderSummary';
+import { orderLabel } from '@/features/orders/OrderSummary';
 import { CLAIM_KIND, CLAIM_STATUS } from '@/features/shop/claims';
 import { replyActs } from './replies';
 import type { DAct, DBlock, DField } from '@/features/mobile/desk';
@@ -173,7 +173,7 @@ export const customer: Builder = async ({ staff, path, segs }) => {
     ...(c.mail_back ? [{ t: 'text' as const, tone: 'bad' as const, text: MAIL_BACK }] : []),
     ...(c.removal ? [{ t: 'card' as const, title: REMOVAL.title, tone: 'next' as const, blocks: [text(removalWords(c.removal)),
       ...(!['admin', 'support'].includes(staff.role) ? [text('Support or an Admin removes it.', true)] : c.removal.waits.length ? [] : [{ t: 'buttons' as const, acts: [act('customer_remove', 'Remove the account', { fields: { id: c.id }, confirm: REMOVAL.ask, go: true })] }])] }] : []),
-    { t: 'list', title: 'Orders', empty: 'No order yet.', rows: c.orders.map((o) => row(o.id, o.number, { detail: join(o.items, when(o.created_at)), trailing: cad(o.total_cents), badge: { text: STATUS_LABEL[o.status] ?? o.status, tone: tone(o.status) }, path: `/staff/orders/${o.id}` })) },
+    { t: 'list', title: 'Orders', empty: 'No order yet.', rows: c.orders.map((o) => row(o.id, o.number, { detail: join(o.items, when(o.created_at)), trailing: cad(o.total_cents), badge: { text: orderLabel(o), tone: tone(o.held ? 'new' : o.status) }, path: `/staff/orders/${o.id}` })) },
     ...(c.claims.length ? [{ t: 'list' as const, title: 'Problems', empty: '', rows: c.claims.map((k) => row(k.id, k.number, { detail: CLAIM_KIND[k.kind] ?? k.kind, badge: { text: CLAIM_STATUS[k.status] ?? k.status, tone: tone(k.status === 'open' ? 'waiting' : k.status) }, path: `/staff/claims/${k.id}` })) }] : []),
     { t: 'list', title: 'Quotes', empty: 'No quote yet.', rows: c.quotes.map((q) => row(q.id, q.number, { detail: when(q.created_at), trailing: cad(q.total_cents), badge: { text: q.status, tone: tone(q.status) }, path: `/staff/quotes/${q.id}` })) },
     { t: 'list', title: 'Requests', empty: 'No request yet.', rows: c.leads.map((l) => row(l.id, KIND[l.kind] ?? l.kind, { detail: join(l.message, when(l.created_at)), badge: { text: l.status, tone: tone(l.status) }, path: `/staff/leads/${l.id}` })) },

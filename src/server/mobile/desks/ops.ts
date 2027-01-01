@@ -2,8 +2,8 @@ import 'server-only';
 import { lineFiles } from '@/lib/editor/sides';
 import { CLAIM_FAULT, CLAIM_KIND, CLAIM_STATUS } from '@/features/shop/claims';
 import { jobEvent, JOB_ISSUE, JOB_STATUS, METHOD, PAYOUT_STATUS, PO_STATUS } from '@/features/shop/labels';
-import { STATUS_LABEL } from '@/features/orders/OrderSummary';
-import { extraWords, PAY_WORDS, refundWarning } from '@/features/orders/payment-words';
+import { orderLabel, STATUS_LABEL } from '@/features/orders/OrderSummary';
+import { backWords, extraWords, fixable, HELD_WORDS, PAY_WORDS, payWhat, refundWarning, type StaffPayment } from '@/features/orders/payment-words';
 import type { Qc } from '@/server/fulfilment';
 import type { Order } from '@/types/database';
 import type { DAct, DBlock } from '@/features/mobile/desk';
@@ -22,7 +22,7 @@ interface Proof { id: string; version: number; status: string; note: string | nu
 type Detail = Order & { data_checks?: Issue[]; customer_id: string;
   customer_phone: string | null; next: string[]; events: Array<{ at: string; kind: string; to: string | null; note: string | null; by: string | null }>;
   proofs: Proof[]; proof_required: boolean; untold: boolean; price_open: boolean; print_by?: string | null; documents: Array<{ id: string; kind: string; filename: string | null; created_at: string }>;
-  payments: Array<{ kind: string; amount_cents: number; method: string; at: string }>; etransfer_cents: number; etransfer_answer?: string | null; extra_payments: Array<{ ref: string; amount_cents: number; returned_cents: number; reason: string; at: string }>; refund_suggestion: { stage: string; pct: number; cents: number } | null; designs: Array<{ item_id: string; product_name: string; design_key: string | null; render_key: string | null }>;
+  payments: StaffPayment[]; etransfer_cents: number; etransfer_answer?: string | null; extra_payments: Array<{ ref: string; amount_cents: number; returned_cents: number; reason: string; at: string }>; refund_suggestion: { stage: string; pct: number; cents: number } | null; designs: Array<{ item_id: string; product_name: string; design_key: string | null; render_key: string | null }>;
 };
 const PROOF: Record<string, string> = { draft: 'Not sent', sent: 'Waiting for the customer', approved: 'Approved', changes: 'Changes asked', replaced: 'Replaced' };
 interface Job { id: string; number: string; status: string; issue: string | null; item: string; shop_name: string | null; provider_name: string | null; ship_due: string | null; tracking: string | null; carrier: string | null; late: boolean }
@@ -65,13 +65,17 @@ export const order: Builder = async ({ staff, path, segs }) => {
         ...(o.untold ? [act('order_charge', 'Email the new price now', { fields: { id: o.id, do: 'tell' }, quiet: true, done: 'Sent. The customer has the new price by email.' })] : [])] }] : []),
       ...(mayPrice && !o.price_open && !['cancelled', 'refunded'].includes(o.status) ? [text("A print shop's own store sold this order. Change its quote while it is not paid, or make a new quote.", true)] : [])] },
     { t: 'card', title: 'Payment', blocks: [
-      text(`Total ${cad(o.total_cents)}. Paid ${cad(o.paid_cents)}${o.refunded_cents > 0 ? `. Refunded ${cad(o.refunded_cents)}` : ''}.${o.status === 'new' ? ' Waiting for payment.' : ''}${o.status !== 'new' && o.owed_cents > 0 ? ` Still to pay: ${cad(o.owed_cents)}.` : ''}${o.credit_cents > 0 ? ` ${cad(o.credit_cents)} goes back to the customer: it waits as a To do for Finance.` : ''}`),
+      text(`Total ${cad(o.total_cents)}. Paid ${cad(o.paid_cents)}${o.refunded_cents > 0 ? `. Refunded ${cad(o.refunded_cents)}` : ''}.${o.status === 'new' ? ' Waiting for payment.' : ''}${o.status !== 'new' && o.owed_cents > 0 ? ` Still to pay: ${cad(o.owed_cents)}.` : ''}${o.held ? ` ${HELD_WORDS}` : ''}${o.credit_cents > 0 ? ` ${cad(o.credit_cents)} goes back to the customer: it waits as a To do for Finance.` : ''}`),
       ...(o.refund_suggestion && o.paid_cents > o.refunded_cents && !['cancelled', 'refunded'].includes(o.status) ? [text(`If the customer cancels now (${o.refund_suggestion.stage.replace('_', ' ')}), the refund settings suggest giving back ${o.refund_suggestion.pct}%: ${cad(o.refund_suggestion.cents)}. A printing fault is a problem report instead (a reprint or a full refund).`, true)] : []),
-      ...(o.payments.length === 0 ? [text('No payment yet.', true)] : [{ t: 'table' as const, head: ['When', 'What', 'Amount'], rows: o.payments.map((p) => [when(p.at), `${p.kind === 'refund' ? 'Refund' : 'Payment'}, ${p.method}`, `${p.kind === 'refund' ? '-' : ''}${cad(p.amount_cents)}`]) }]),
+      ...(o.payments.length === 0 ? [text('No payment yet.', true)] : [{ t: 'table' as const, head: ['When', 'What', 'Amount'], rows: o.payments.map((p) => [when(p.at), `${payWhat(p)}${p.back_at ? `. ${backWords(p, when(p.back_at))}` : ''}`, p.back_at ? cad(0) : `${p.kind === 'refund' ? '-' : ''}${cad(p.amount_cents)}`]) }]),
       ...o.extra_payments.map((x) => text(extraWords(x))),
       ...(mayPay && o.owed_cents > 0 && o.etransfer_answer ? [text(`Security answer to accept the e-Transfer: ${o.etransfer_answer}`)] : []),
       ...(mayPay && o.owed_cents > 0 ? [{ t: 'buttons' as const, acts: [act('order_payment', 'Record an e-Transfer', { fields: { id: o.id, do: 'payment' }, done: 'Payment recorded.',
-        inputs: [input('amount', `Amount received ($), ${cad(o.owed_cents)} is owed`, { required: true }), input('reference', 'e-Transfer reference', { required: true }), input('accepted', 'I accepted it and the money is in the bank account', { kind: 'check', required: true })] })] }] : []),
+        inputs: [input('amount', `Amount received ($), ${cad(o.owed_cents)} is owed`, { required: true }), input('reference', 'e-Transfer reference', { required: true }), input('accepted', 'I accepted it and the money is in the bank account', { kind: 'check', required: true }), input('anyway', 'Record it anyway: another e-Transfer of the same amount', { kind: 'check' })] }),
+        ...(o.etransfer_answer ? [act('order_etransfer_declined', 'The e-Transfer did not work', { fields: { id: o.id }, quiet: true, done: 'Sent. The customer reads why and what is still to pay.', inputs: [input('reason', 'What went wrong (the customer reads it)', { required: true, max: 300 })] })] : [])] }] : []),
+      ...(mayPay && fixable(o).length ? [{ t: 'buttons' as const, acts: [act('order_payment_fix', 'Put an e-Transfer right', { fields: { id: o.id }, quiet: true, confirm: 'Take this payment off the order as it is written now? No money moves. The customer gets an email. With no order and no amount, the payment comes off this order.', done: 'Put right.', inputs: [
+        input('payment_id', 'Payment', { kind: 'select', required: true, value: fixable(o)[0]!.id, options: fixable(o).map((p) => ({ value: p.id, label: `${cad(p.amount_cents)}, ${p.reference ?? 'no reference'}` })) }),
+        input('to', 'Move it to order (number)', { max: 12 }), input('amount', 'Right amount in dollars', { max: 12 }), input('reason', 'Why (staff read it)', { required: true, max: 300 })] })] }] : []),
       ...(mayPay && o.etransfer_cents > 0 && o.status !== 'new' ? [...(refundWarning(o) ? [text(refundWarning(o)!, false, 'warn')] : []), { t: 'buttons' as const, acts: [act('order_payment', 'Record a refund sent', { fields: { id: o.id, do: 'refund' }, quiet: true, done: 'Refund recorded.',
         inputs: [input('amount', `Amount sent back ($), at most ${cad(o.etransfer_cents)}`, { required: true }), input('reference', 'e-Transfer reference', { required: true })] })] }] : []),
       text(PAY_WORDS, true)] },
@@ -84,7 +88,7 @@ export const order: Builder = async ({ staff, path, segs }) => {
     { t: 'card', title: 'Notes and history', blocks: [{ t: 'buttons', acts: [act('order_note', 'Add note', { fields: { id: o.id }, done: 'Note added.', inputs: [input('note', 'Note', { kind: 'long', required: true, max: 2000 })] })] },
       { t: 'table', head: ['When', 'What'], rows: o.events.map((e) => [`${when(e.at)}${e.by ? `, ${e.by}` : ''}`, e.kind === 'note' ? (e.note ?? '') : `${e.kind.replace(/_/g, ' ')}${e.to ? `: ${STATUS_LABEL[e.to] ?? e.to}` : ''}${e.note ? ` (${e.note})` : ''}`]) }] }
   ];
-  return { path, title: `Order ${o.number}`, kicker: STATUS_LABEL[o.status] ?? o.status, live: ['orders'], up: '/staff/orders', blocks };
+  return { path, title: `Order ${o.number}`, kicker: orderLabel(o), live: ['orders'], up: '/staff/orders', blocks };
 };
 
 // ---- fulfilment (src/app/staff/fulfilment/page.tsx)

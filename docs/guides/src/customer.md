@@ -47,8 +47,9 @@ Signed in? Checkout opens with your name, email and phone, and the address of yo
 
 1. Your order page and your email show the address, the amount and the order number. Send the e-Transfer from your bank and write the order number in the message.
 2. Your bank asks for a security question. Use the question and the answer on your order page, and keep the answer out of the message. Did your bank keep another answer? Type that one on the order page.
-3. Once it is sent, say so with the red button on the order page. We accept it by hand and email you a receipt when the whole amount is in.
-4. Your prices are kept on the order. Changed your mind? You can cancel the order on the same page while nothing is paid.
+3. Once it is sent, say so with the red button on the order page. We email you a receipt that says how it came in.
+4. Did the e-Transfer not work? We email you why and what is still to pay. Send it again with the steps on your order page.
+5. Your prices are kept on the order. Changed your mind? You can cancel the order on the same page while nothing is paid.
 
 ## If the price of your order changes {#price-change}
 > blurb: A charge after you paid, or money that comes back.

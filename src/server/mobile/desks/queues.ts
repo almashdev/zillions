@@ -2,7 +2,7 @@ import 'server-only';
 import { ACTION_WORDS, SOCIAL_EMPTY, STATE_WORDS, channelName, dayName, formatName, monthName, planSummary, postActions, type SocialPlan, type SocialPost } from '@almash/kit/social/model';
 import { JOB_ISSUE, PAYOUT_STATUS } from '@/features/shop/labels';
 import { planState, type PlanStore } from '@/features/shop/plan-words';
-import { ORDER_FILTERS, STATUS_LABEL } from '@/features/orders/OrderSummary';
+import { ORDER_FILTERS, invoiceLabel, orderLabel } from '@/features/orders/OrderSummary';
 import { call } from '@/server/db';
 import type { DAct, DBlock } from '@/features/mobile/desk';
 import { liveMap } from '../../live-map';
@@ -14,9 +14,9 @@ import { act, cad, closed, count, input, join, read, row, text, tone, when, when
 const STATUS_TONE = (s: string) => tone(s);
 
 // ---- orders
-interface OrderRow { id: string; number: string; status: string; customer_name: string; total_cents: number; paid_cents: number; created_at: string; paid_at: string | null; speed_tier: string; pieces: number; expected_to: string | null }
+interface OrderRow { id: string; number: string; held?: boolean; status: string; customer_name: string; total_cents: number; paid_cents: number; created_at: string; paid_at: string | null; speed_tier: string; pieces: number; expected_to: string | null }
 const STEPS = [['proof', 'Proof to send'], ['customer', 'With the customer'], ['ready', 'Ready to print'], ['in_production', 'In production'], ['shipped', 'Shipped']] as const;
-interface BoardRow { id: string; number: string; customer_name: string; step: string; speed_tier: string; expected_to: string | null; pieces: number | null; issue: string | null; late: boolean; changes: boolean; print_by: string | null; print_late: boolean }
+interface BoardRow { id: string; number: string; held?: boolean; customer_name: string; step: string; speed_tier: string; expected_to: string | null; pieces: number | null; issue: string | null; late: boolean; changes: boolean; print_by: string | null; print_late: boolean }
 export const orders: Builder = async ({ staff, path, query }) => {
   const board = query.get('view') === 'board', mayMove = staff.role === 'admin' || staff.role === 'production';
   const status = ORDER_FILTERS.some(([k]) => k === (query.get('status') ?? '')) ? (query.get('status') ?? '') : '';
@@ -24,7 +24,7 @@ export const orders: Builder = async ({ staff, path, query }) => {
   if (board) {
     const { rows } = (await read<{ rows: BoardRow[] }>(staff, 'staff_read', 'orders_board'))!;
     return { path, title: 'Orders', purpose: 'Each order at the step it waits on. Late and rush orders come first.', live: ['orders', 'fulfilment'], up: '/staff', chips, blocks: STEPS.map(([k, t]): DBlock => { const list = rows.filter((o) => o.step === k); return { t: 'list', title: `${t} (${list.length})`, empty: 'Nothing here.', rows: list.map((o) => row(o.id, `${o.number}${o.speed_tier === 'rush' ? ' (Rush)' : ''}`, {
-      detail: join(o.customer_name, count(o.pieces ?? 0, 'piece'), o.expected_to && k !== 'shipped' ? `due ${o.expected_to}` : null, o.print_by ? `${o.print_late ? 'printing should have started' : 'print by'} ${o.print_by}` : null, o.changes ? 'the customer asked for changes' : null, o.issue ? (JOB_ISSUE[o.issue] ?? words(o.issue)) : null), badge: o.late || o.print_late ? { text: 'Late', tone: 'bad' } : undefined, path: `/staff/orders/${o.id}`,
+      detail: join(o.customer_name, count(o.pieces ?? 0, 'piece'), o.expected_to && k !== 'shipped' ? `due ${o.expected_to}` : null, o.print_by ? `${o.print_late ? 'printing should have started' : 'print by'} ${o.print_by}` : null, o.held ? 'waits for its payment' : null, o.changes ? 'the customer asked for changes' : null, o.issue ? (JOB_ISSUE[o.issue] ?? words(o.issue)) : null), badge: o.late || o.print_late ? { text: 'Late', tone: 'bad' } : undefined, path: `/staff/orders/${o.id}`,
       acts: mayMove && k === 'ready' ? [act('order_status', 'Into production', { fields: { id: o.id, status: 'in_production' }, done: 'Order is now in production.', quiet: true })] : mayMove && k === 'shipped' ? [act('order_status', 'Delivered', { fields: { id: o.id, status: 'delivered' }, done: 'Order is now delivered.', quiet: true })] : undefined })) }; }) };
   }
   const r = (await read<{ rows: OrderRow[] }>(staff, 'staff_read', 'orders', { status, limit: status === 'late' || status === 'unpaid' ? 200 : 100 }))!;
@@ -32,7 +32,7 @@ export const orders: Builder = async ({ staff, path, query }) => {
     path, title: 'Orders', purpose: 'Newest first.', live: ['orders'], up: '/staff',
     chips,
     blocks: [{ t: 'list', search: true, empty: 'No orders here yet.', rows: r.rows.map((o) => row(o.id, `${o.number}${o.speed_tier === 'rush' ? ' (Rush)' : ''}`, {
-      detail: `${o.customer_name}, ${count(o.pieces ?? 0, 'piece')}, placed ${when(o.created_at)}${status === 'late' && o.expected_to ? `, was due ${o.expected_to}` : ''}${status === 'unpaid' ? `, owing ${cad(o.total_cents - o.paid_cents)}` : ''}`, trailing: cad(o.total_cents), badge: { text: STATUS_LABEL[o.status] ?? o.status, tone: STATUS_TONE(o.status) }, path: `/staff/orders/${o.id}` })) }]
+      detail: `${o.customer_name}, ${count(o.pieces ?? 0, 'piece')}, placed ${when(o.created_at)}${status === 'late' && o.expected_to ? `, was due ${o.expected_to}` : ''}${status === 'unpaid' ? `, owing ${cad(o.total_cents - o.paid_cents)}` : ''}`, trailing: cad(o.total_cents), badge: { text: orderLabel(o), tone: STATUS_TONE(o.held ? 'new' : o.status) }, path: `/staff/orders/${o.id}` })) }]
   };
 };
 
@@ -50,7 +50,7 @@ export const invoices: Builder = async ({ staff, path, query }) => {
     blocks: [
       { t: 'tiles', items: [{ k: 'Owing', v: String(d.owing_count), sub: cad(d.owing_cents), path: '/staff/invoices?show=owing', warn: d.owing_count > 0 }, { k: 'Showing', v: String(d.rows.length), sub: 'up to 200' }] },
       { t: 'list', search: true, empty: 'No invoices here yet.', rows: d.rows.map((r) => row(r.id, r.number, {
-        detail: `${r.name}, ${r.email}. ${whenEnd(r.date)} Total ${cad(r.total_cents)}, paid ${cad(r.paid_cents)}, owing ${cad(r.balance_cents)}`, trailing: cad(r.balance_cents), badge: { text: words(r.status), tone: r.balance_cents > 0 ? 'bad' : tone(r.status) }, path: `/staff/orders/${r.id}` })) },
+        detail: `${r.name}, ${r.email}. ${whenEnd(r.date)} Total ${cad(r.total_cents)}, paid ${cad(r.paid_cents)}, owing ${cad(r.balance_cents)}`, trailing: cad(r.balance_cents), badge: { text: invoiceLabel(r), tone: r.balance_cents > 0 ? 'bad' : tone(r.status) }, path: `/staff/orders/${r.id}` })) },
       { t: 'links', items: d.rows.slice(0, 20).map((r) => ({ label: `Invoice PDF ${r.number}`, file: `order_invoice`, query: { id: r.id } })) }
     ]
   };
