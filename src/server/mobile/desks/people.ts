@@ -81,14 +81,14 @@ export const lead: Builder = async ({ staff, path, segs }) => {
 };
 
 // ---- quotes (src/app/staff/quotes/**)
-const QUOTE_FILTERS = ['', 'draft', 'sent', 'approved', 'declined', 'expired', 'withdrawn'];
+const QUOTE_FILTERS = ['', 'draft', 'sent', 'ending', 'approved', 'declined', 'expired', 'withdrawn'];
 export const quotes: Builder = async ({ staff, path, query }) => {
   const status = QUOTE_FILTERS.includes(query.get('status') ?? '') ? (query.get('status') ?? '') : '';
   const r = (await read<{ rows: StaffQuote[] }>(staff, 'staff_read', 'quotes', { status }))!;
   const may = ['admin', 'sales', 'support'].includes(staff.role);
   return {
     path, title: 'Quotes', purpose: 'Newest first. An unanswered quote expires and its lead comes back to the list.', live: ['quotes'], up: '/staff',
-    chips: QUOTE_FILTERS.map((f) => ({ label: f || 'All', path: f ? `/staff/quotes?status=${f}` : '/staff/quotes', on: f === status })),
+    chips: QUOTE_FILTERS.map((f) => ({ label: f === 'ending' ? 'ending soon' : f || 'All', path: f ? `/staff/quotes?status=${f}` : '/staff/quotes', on: f === status })),
     blocks: [
       ...(may ? [{ t: 'links' as const, items: [{ label: 'New quote', path: '/staff/quotes/new' }] }] : []),
       { t: 'list', search: true, empty: 'No quotes here yet.', rows: r.rows.map((q) => row(q.id, q.number, {
