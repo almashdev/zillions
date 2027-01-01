@@ -47,7 +47,7 @@ const moneyPdf: StaffFile = async (staff, q) => {
     `Money in: ${usd(s.in_cents)}`, `Money out: ${usd(s.out_cents)}`, `Net: ${usd(s.in_cents - s.out_cents)}`, `Sales tax inside the money in: ${usd(s.tax_cents)}`, '',
     `Checks: ${r.orders_checked} orders paid; ${r.order_mismatches.length} do not tie to their payments; ${r.unlinked_payments} provider payments without an order; ${r.failed_payouts} failed print shop payouts.`, '',
     'Cash for the month, not profit.'].join('\n');
-  const pdf = textPdf(`Zillions statement ${month.slice(0, 7)}`, body, ['Zillions, custom merch (zillions.ink)', `Printed ${new Date().toISOString().slice(0, 10)}`]);
+  const pdf = textPdf(`Zillions statement ${month.slice(0, 7)}`, body, ['Zillions, custom merch (zillions.ink)', `Printed ${isoDay()}`]);
   return new Response(new Uint8Array(pdf), { headers: { 'content-type': 'application/pdf', 'content-disposition': `attachment; filename="zillions-statement-${month.slice(0, 7)}.pdf"`, 'cache-control': 'private, no-store' } });
 };
 
@@ -58,7 +58,7 @@ const modelExcel: StaffFile = async (staff) => {
   const d = await door<import('./investors').ModelData>(staff, 'staff_read', 'finance_model', {});
   const inputs = readInputs(d.inputs), now = new Date();
   const bytes = modelWorkbook(runModel(d.actuals, inputs, d.investors), inputs, now);
-  return new Response(new Uint8Array(bytes), { headers: { 'content-type': XLSX_TYPE, 'content-disposition': `attachment; filename="zillions-model-${now.toISOString().slice(0, 10)}.xlsx"`, 'cache-control': 'private, no-store' } });
+  return new Response(new Uint8Array(bytes), { headers: { 'content-type': XLSX_TYPE, 'content-disposition': `attachment; filename="zillions-model-${isoDay(now)}.xlsx"`, 'cache-control': 'private, no-store' } });
 };
 
 type LedgerTable = import('@/features/money/ledger').LedgerTable;

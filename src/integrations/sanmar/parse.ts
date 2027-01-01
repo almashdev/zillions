@@ -1,6 +1,7 @@
 // SanMar Canada Bulk Data 1.0 (guide ATC_Pstd_IntegrationGuide_2025, "Bulk Data"): one XML answer with a Product per
 // part (style x colour x size). This file reads it and shapes the rows the database functions take (migration 0070).
 // SanMar's cost never leaves the server: nothing here is meant for a page.
+import { isoDay } from '@almash/kit/time';
 
 export interface BulkPart {
   partId: string; style: string; name: string; description: string; brand: string; color: string; size: string; image: string;
@@ -71,10 +72,9 @@ export function colorHex(hex: string, name: string): string {
   return LIGHT.test(name) ? '#F2F2F2' : '#444444';
 }
 
-const todayIso = (now: Date) => now.toISOString().slice(0, 10);
 /** What SanMar charges today: the sale price while a sale runs, else the price. */
 export function costOf(p: BulkPart, now: Date): number {
-  const onSale = p.salePrice > 0 && p.salePrice < p.price && (!p.saleEnd || p.saleEnd.slice(0, 10) >= todayIso(now));
+  const onSale = p.salePrice > 0 && p.salePrice < p.price && (!p.saleEnd || p.saleEnd.slice(0, 10) >= isoDay(now));
   return Math.round((onSale ? p.salePrice : p.price) * 100);
 }
 

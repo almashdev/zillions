@@ -13,6 +13,7 @@ import { firstOfNextMonth } from "@/features/investors/returns";
 import { privateMeta } from "@/lib/pages";
 import { dueOn, investorPortal, STATUS } from "@/server/investors";
 import { longMonth } from "@/lib/clock";
+import { isoDay } from "@almash/kit/time";
 
 export const metadata: Metadata = privateMeta("Your investor page");
 export const dynamic = "force-dynamic";
@@ -55,7 +56,7 @@ export default async function InvestorPage({ params }: { params: Promise<{ token
             <tbody>{v.model.search.map((m) => <tr key={m.month} className="border-t border-brand-grey-dark"><td className="p-2">{longMonth(m.month)}</td><td className="p-2 text-right">{m.clicks.toLocaleString("en-CA")}</td>
               <td className="p-2 text-right">{m.impressions.toLocaleString("en-CA")}</td><td className="p-2 text-right">{m.pages}</td></tr>)}</tbody></table></div></section>}
         <section aria-labelledby="calc-h"><h2 id="calc-h" className="text-2xl mb-3">Return calculator</h2>
-          <ReturnsCalculator yearlyBps={s.yearly_bps} minCents={s.min_cents} lockupMonths={s.lockup_months} paymentDay={s.payment_day} defaultDate={firstOfNextMonth(new Date().toISOString().slice(0, 10))} /></section>
+          <ReturnsCalculator yearlyBps={s.yearly_bps} minCents={s.min_cents} lockupMonths={s.lockup_months} paymentDay={s.payment_day} defaultDate={firstOfNextMonth(isoDay())} /></section>
       </div>
       {extra?.notify_token && <p className="max-w-4xl mx-auto px-4 sm:px-6 lg:px-8 pb-10 font-body text-sm"><a href={`/notifications/${extra.notify_token}`} className="underline hover:text-brand-red inline-flex items-center min-h-11">Your notification choices</a></p>}
       <TermsPopup terms={extra?.pending ?? null} portalKey={token} />
