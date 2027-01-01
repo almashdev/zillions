@@ -20,6 +20,14 @@ Source: this repo's email catalogue plus the kit investor emails. Reference: the
 | `customer_etransfer_reminder` | customer | transactional | An e-Transfer order is still unpaid after the set days and the customer has not said it was sent | yes |
 | `customer_cart_approved` | customer | transactional | The person a cart was shared with approves it | yes |
 | `customer_cart_changes` | customer | transactional | The person a cart was shared with asks for a change | yes |
+| `customer_message_received` | customer | transactional | A new email arrives at our address, or a visitor leaves an email address in the chat (once a day for an address) | yes |
+| `customer_finish_request` | customer | marketing | An hour after a form was left unfinished, once, to a person who agreed to news and offers | yes |
+| `customer_request_declined` | customer | transactional | Staff press Decline on a request | yes |
+| `customer_request_needs_info` | customer | transactional | Staff press Ask for details on a request | yes |
+| `customer_payment_due` | customer | transactional | Money is still owed on an order on the set days (5, 10, 20 and 30 to start with) | yes |
+| `customer_order_again` | customer | marketing | The set number of days after a delivery (60 to start with), once, to a person who agreed to news and offers | yes |
+| `staff_owed_digest` | staff | staff | Every morning while money is owed on orders for more than two days | yes |
+| `shop_job_week` | shop | transactional | Monday morning, to a print shop with open jobs or jobs shipped in the last week | yes |
 | `customer_request_received` | customer | transactional | A quote request, contact message, print shop application or partner application is sent | yes |
 | `customer_payment_receipt` | customer | transactional | A payment succeeds | yes |
 | `customer_order_price_changed` | customer | transactional | Staff change the price of an order (or its quote) after the customer approved or paid it, with Tell the customer by email on | yes |
@@ -143,7 +151,7 @@ Source: this repo's email catalogue plus the kit investor emails. Reference: the
 
 ## Checked against the reference standard
 
-- Checked Dec 24 (code): no Candidate is left. The review request is the delivered email's button (`customer_order_delivered`, `/review/[token]`). A quote carries no balance, so there is no overdue email: an unpaid order gets `customer_continue_order` (card) or `customer_etransfer_steps` and `customer_etransfer_reminder` (e-Transfer). A contact message and a quote request are acknowledged by `customer_request_received`. A live chat answered after the visitor left goes to `customer_chat_reply`.
+- Checked Dec 24 (code): no Candidate is left. The review request is the delivered email's button (`customer_order_delivered`, `/review/[token]`). An unpaid order first gets `customer_continue_order` (card) or `customer_etransfer_steps` and `customer_etransfer_reminder` (e-Transfer), then `customer_payment_due` on the set days while money is owed. A contact message and a quote request are acknowledged by `customer_request_received`. A live chat answered after the visitor left goes to `customer_chat_reply`.
 - Every email leaves through Amazon SES. Texts leave through the hub gateway on the shared line; the line needs its key from the owner (REQ-065), so texts do not reach phones yet.
 - Staff alerts: the rule table is `app.alert_rule`, the matrix is `app.notify_class`. `etransfer_sent`, `order_artwork` and `quote_sizes` are alerts in the portal, without an email.
 - Investor sign-in, invite and document emails are the kit's and are listed above.

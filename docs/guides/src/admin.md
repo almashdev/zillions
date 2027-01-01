@@ -177,7 +177,7 @@ Under **Promos**, open **Holiday greetings**. On the day of each holiday, from 1
 ## Staff access and terms updates {#access}
 
 1. **Staff access** lists every staff member, paused first, with **Last seen** and **Onboarding**. Press **Pause** with a **Reason** to end someone's access at once, or **Restore access** to bring them back. A request to come back from the sign-in page appears here and as a To-do. The days before a pause and the academy reminder days are the `staff_access` setting (5 days; reminders on days 2, 5 and 9).
-2. **Terms** publishes a terms update. Choose **Who it is for**, write **What changed, in a sentence or two** and press **Publish the update**. Everyone of that kind sees one pop-up with **I agree** on their next visit; **Agreed** counts who has. Every agreement is logged.
+2. **Terms** publishes a terms update. Choose **Who it is for**, write **What changed, in a sentence or two**, choose the day they start under **They start on** if it is later than today (the email names it), and press **Publish the update**. Everyone of that kind sees one pop-up with **I agree** on their next visit; **Agreed** counts who has. Every agreement is logged.
 3. The social plan (`social` setting: posts per week per channel, plan day 20) and the evidence rules are settings too. Merch kits for points are rows in the rewards setup. Production gets a to-do for each kit a customer asks for, and presses **Done** once it is in the mail.
 
 ## If something goes wrong {#trouble}

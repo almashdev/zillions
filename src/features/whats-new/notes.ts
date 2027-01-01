@@ -2,6 +2,14 @@ import type { ReleaseNote } from '@almash/kit/whatsnew';
 
 // What staff see once after a release (newest by date). Add a note when a release changes what staff do; the release name is unique.
 export const STAFF_NOTES: ReleaseNote[] = [
+  { release: 'p2027-01-01-follow-ups', date: '2027-01-01', summary: 'Answer a request with two buttons, email from an order, and money that is owed is asked for by itself.',
+    items: [
+      'Sales and Support: open a lead and use Answer the request. Ask for details emails your question. Decline emails the reason and closes the lead.',
+      'Sales: an alert tells you when a hot lead is on the site. A lead nobody took alerts again every hour by day. A lead you took and left for a day is a To do of yours.',
+      'Everyone who opens an order: the Email box writes to the customer. Sales and Support have it on the customer page too.',
+      'Finance: a list of what is owed comes every morning at 9. The customer gets a reminder on day 5, 10, 20 and 30.',
+      'Admins: new terms can name the day they start. The reminder days, the repeats and the day we ask for another order are in Settings.'
+    ] },
   { release: 'p2026-12-26-caller-address', date: '2026-12-26', summary: 'Add the email address of a caller to their lead.',
     items: [
       'Sales and Support: a lead who called and left no email address has a field for it now, on the website and in the app. Ask for it, type it and press Save email address. Then press Make a quote.'

@@ -3,7 +3,7 @@ import { setting } from '@/server/settings';
 import { call } from '@/server/db';
 import type { StaffQuote } from '@/server/quotes';
 import { HEAT_WORD } from '@/features/staff/today';
-import { askedLine, askedRows, KIND, kindWords, LEAD_FILTERS, leadFilter, OUTCOMES, phoneWords, scriptsFor, unfinishedWords, type Lead, type Replies } from '@/features/staff/leads';
+import { ANSWER, askedLine, askedRows, canAnswer, EMAIL_LABEL, KIND, kindWords, LEAD_FILTERS, leadFilter, OUTCOMES, phoneWords, scriptsFor, unfinishedWords, type Lead, type Replies } from '@/features/staff/leads';
 import { customerTotals, MAIL_BACK, REMOVAL, removalWords, type CustomerPage } from '@/features/customers/page-data';
 import { STATUS_LABEL } from '@/features/orders/OrderSummary';
 import { CLAIM_KIND, CLAIM_STATUS } from '@/features/shop/claims';
@@ -75,6 +75,9 @@ export const lead: Builder = async ({ staff, path, segs }) => {
   if (!l.phone) blocks.push(text('There is no mobile number on this record.', true));
   else if (!open) blocks.push(text('This lead is closed, so no text can be sent about it. Set the status to contacted to open it again.', true));
   else blocks.push(...replyActs(replies, 'lead', l.id, l.name));
+  if (mayQuote && canAnswer(l)) blocks.push({ t: 'card', title: 'Answer the request', blocks: [{ t: 'buttons', acts: [
+    act('lead_answer', 'Ask for details', { fields: { id: l.id, do: 'needs_info' }, done: 'Sent. Their reply comes in as an email.', inputs: [input('words', ANSWER.ask, { kind: 'long', required: true, max: 1000 }), input('reply_by', ANSWER.by, { kind: 'date' })] }),
+    act('lead_answer', 'Decline', { fields: { id: l.id, do: 'decline' }, quiet: true, confirm: ANSWER.sure, done: 'Declined. They have the reason by email.', inputs: [input('words', ANSWER.why, { kind: 'long', required: true, max: 1000 })] })] }] });
   blocks.push({ t: 'card', title: 'Notes', blocks: [{ t: 'buttons', acts: [act('lead_note', 'Add note', { fields: { id: l.id }, done: 'Note added.', inputs: [input('note', 'Note', { kind: 'long', required: true, max: 2000 })] })] },
     { t: 'table', head: ['When', 'Note'], rows: (l.notes ?? []).map((n) => [`${when(n.at)}${n.by ? `, ${n.by}` : ''}`, n.note]) }] });
   return { path, title: l.name ?? 'Lead', kicker: `${kindWords(l)}, ${l.status}`, live: ['leads'], up: '/staff/leads', blocks };
@@ -175,6 +178,7 @@ export const customer: Builder = async ({ staff, path, segs }) => {
     { t: 'list', title: 'Quotes', empty: 'No quote yet.', rows: c.quotes.map((q) => row(q.id, q.number, { detail: when(q.created_at), trailing: cad(q.total_cents), badge: { text: q.status, tone: tone(q.status) }, path: `/staff/quotes/${q.id}` })) },
     { t: 'list', title: 'Requests', empty: 'No request yet.', rows: c.leads.map((l) => row(l.id, KIND[l.kind] ?? l.kind, { detail: join(l.message, when(l.created_at)), badge: { text: l.status, tone: tone(l.status) }, path: `/staff/leads/${l.id}` })) },
     ...(c.reviews.length ? [{ t: 'kv' as const, rows: c.reviews.map((r): [string, string] => [`${r.rating} of 5`, r.comment ?? '']) }] : []),
+    ...(['admin', 'sales', 'support'].includes(staff.role) ? [{ t: 'card' as const, title: 'Email', blocks: [{ t: 'buttons' as const, acts: [act('record_email', 'Send email', { fields: { customer: c.id }, done: 'Sent.', inputs: [input('body', EMAIL_LABEL, { kind: 'long', required: true, max: 4000 })] })] }] }] : []),
     { t: 'form', title: 'Notes (only staff see this)', act: act('customer_note', 'Save', { fields: { id: c.id }, done: 'Saved.', inputs: [input('notes', 'Notes', { kind: 'long', max: 2000, value: c.notes ?? '' }),
       input('person_only', 'Who writes to them', { kind: 'select', value: String(c.person_only), options: [{ value: 'false', label: 'The team and automatic messages' }, { value: 'true', label: 'Only a person on the team' }] })] }) },
     text('With only a person: no news, no reminders and no agent. What they must know about an order still goes.', true)] };

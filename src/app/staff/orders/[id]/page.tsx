@@ -2,6 +2,7 @@ import { longDay } from "@/lib/clock";
 import Link from "next/link";
 import { TextBox } from "@/features/staff/TextBox";
 import { notFound } from "next/navigation";
+import { EmailCard } from "@/features/staff/EmailCard";
 import { Act } from "@/features/staff/Act";
 import { Live } from "@/features/staff/Live";
 import { Badge } from "@/features/staff/kit";
@@ -158,6 +159,7 @@ export default async function StaffOrder({ params }: { params: Promise<{ id: str
             )}
           </section>
           <div id="messages" className="flex flex-col gap-6 scroll-mt-24">
+            <EmailCard fields={{ order: o.id }} />
             <TextBox staff={staff} kind="order" id={o.id} hasPhone={!!o.customer_phone} name={o.customer_name} number={o.number} replies={replies} />
             <section className={box}>
               <h2 className="text-xl mb-3">Notes and history</h2>

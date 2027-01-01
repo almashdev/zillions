@@ -54,7 +54,8 @@ Signed in? Checkout opens with your name, email and phone, and the address of yo
 > blurb: A charge after you paid, or money that comes back.
 
 1. We changed the price after you paid? You get one email that says what changed, the new total and what is left. Pay it on the order page. Your order goes on.
-2. The price went down? The order says how much comes back. We check it and send it the way you paid.
+2. Something is still to pay after some days? We remind you by email a few times. Paid already, or is the amount wrong? Reply to the email, or say on the order page that the money was sent.
+3. The price went down? The order says how much comes back. We check it and send it the way you paid.
 
 > Tip: The amount on the page is always the newest one. An older payment page stops working when the price changes, so nobody pays twice.
 
@@ -100,7 +101,8 @@ Rather ask first? Press **Chat** on any page of the website. In the app, open **
    - A Lock Screen can be read by anyone, so it shows an order number and a step, never a name, a price or an address.
    - No signal? The pages and orders you opened in the last seven days still open, with the time they were loaded. What is still to pay and your private links show with a signal.
    - Press **Speak instead of typing** under a long box, or **Fill by voice** on a long form such as a quote. Read the words before you send.
-4. To close your account, press **Delete my account** on the same page. Changed your mind? Press **Keep my account**.
+4. You agreed to our news and offers? Then you may get one email with the link to a form you did not finish, and one some weeks after a delivery to order the same again. Press the unsubscribe link in any of them to stop them.
+5. To close your account, press **Delete my account** on the same page. Changed your mind? Press **Keep my account**.
 
 ## Zillions Rewards {#rewards}
 > blurb: Points on every order, codes for checkout, and birthday and holiday discounts.

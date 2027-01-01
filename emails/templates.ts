@@ -47,6 +47,9 @@ const etransferBlocks = (v: V): Block[] => s(v.etransfer_email)
   ? [{ kind: 'table', rows: [['Amount', s(v.amount)], ['Send to', s(v.etransfer_email)], ['Message', s(v.order_number)]] },
     steps('Open your bank app and choose Interac e-Transfer.', 'Send the exact amount to the address above.', 'Put the order number in the message, so we match it to you.', 'If your bank asks for a security question, use the question and answer on your order page. Keep the answer out of the message.', 'Press I sent the e-Transfer on your order page.'), p('We accept it by hand and then email your receipt.')]
   : [p(`Write to ${s(v.contact, 'us')} with order ${s(v.order_number)} and we will tell you how to pay. Nothing has been charged.`)];
+/** Where a form left unfinished opens again: the page it was begun on, else the form's own page. */
+const FORM_PAGE: Record<string, string> = { quote: '/quote', contact: '/contact', checkout: '/checkout', partner: '/partners', print_shop: '/for-print-shops' };
+const finishPath = (form: string, about: string) => /^\/[a-z0-9]/i.test(about) ? about : FORM_PAGE[form] ?? '/contact';
 const leadLink = (v: V, c: Ctx) => `${c.origin}/staff/leads/${s(v.lead_id)}`;
 
 export const TEMPLATES: Record<string, Template> = {
@@ -105,6 +108,61 @@ export const TEMPLATES: Record<string, Template> = {
       blocks: [h('A change to your cart'), p('The person you sent your cart to asked for a change. Open the cart to read it, put it in your own cart, make the change and share a new link.'), button('Open the cart', `${c.origin}/cart/shared/${s(v.cart_token)}`),
         note('Did you not share a cart? Then you can ignore this email.')] })
   },
+  customer_message_received: {
+    trigger: 'A new email arrives at our address, or a visitor leaves an email address in the chat', category: 'transactional',
+    build: (v) => s(v.via) === 'chat'
+      ? { subject: 'We have your email from the chat', preheader: 'If you leave the chat, our answer comes here.',
+          blocks: [h('We can reach you here'), p(hi(v)), p('You left this address in the chat on our site. If you leave before a person on our team answers, the answer comes to this email.'), note('You did not chat with us? Somebody typed your address by mistake. You can ignore this email.')] }
+      : { subject: 'We got your email', preheader: 'A person at Zillions will reply within one business day.',
+          blocks: [h('Your email arrived'), p(hi(v)), p('Thanks for writing to Zillions. A person on our team reads every email and replies within one business day.'), note('You can reply to this email to add details or artwork.')] }
+  },
+  customer_finish_request: {
+    trigger: 'An hour after a form was left unfinished, once, to a person who agreed to news and offers', category: 'marketing',
+    build: (v, c) => ({ subject: `Your ${s(v.form_name, 'form')} is not sent yet`, preheader: 'Pick up where you left off. It takes a few minutes.',
+      blocks: [h('Finish what you started'), p(hi(v)), p(`You began a ${s(v.form_name, 'form')} on our site and it was not sent, so we do not have the details yet. Open it again when you are ready.`),
+        button(s(v.form) === 'checkout' ? 'Go back to checkout' : 'Finish and send it', `${c.origin}${finishPath(s(v.form), s(v.about))}`), note('Rather tell us in your own words? Reply to this email and a person will help.')] })
+  },
+  customer_request_declined: {
+    trigger: 'Staff press Decline on a request', category: 'transactional',
+    build: (v) => ({ subject: 'About your request to Zillions', preheader: 'We cannot take this one on. Here is why.',
+      blocks: [h('We cannot take this one on'), p(hi(v)), p('Thank you for asking us. We looked at your request and we cannot do this one:'), ...paras(v.words), p('Nothing was charged.'), note('Could it work another way? Reply to this email and tell us what can change.')] })
+  },
+  customer_request_needs_info: {
+    trigger: 'Staff press Ask for details on a request', category: 'transactional',
+    build: (v) => ({ subject: 'We need one more thing for your request', preheader: s(v.reply_by) ? `Please answer by ${s(v.reply_by)}.` : 'Reply to this email with the answer.',
+      blocks: [h('One more thing'), p(hi(v)), p('We are working on your request and need to know:'), ...paras(v.words), p(s(v.reply_by) ? `Reply to this email by ${s(v.reply_by)} and we carry on right away.` : 'Reply to this email and we carry on right away.')] })
+  },
+  customer_payment_due: {
+    trigger: 'Money is still owed on an order on the set days (5, 10, 20 and 30 to start with)', category: 'transactional',
+    build: (v, c) => ({ subject: `${s(v.amount)} is still to pay on order ${s(v.order_number)}`, preheader: 'The ways to pay are on your order page.',
+      blocks: [h('A payment is still open'), p(hi(v)), p(`${s(v.part_paid) ? `We received ${s(v.part_paid)} for order ${s(v.order_number)}. ` : ''}${s(v.amount)} is still to pay${s(v.part_paid) ? '' : ` for order ${s(v.order_number)}`}.${v.started === true ? '' : ' Your order starts when it arrives.'}`),
+        { kind: 'table', rows: orderRows(v) }, button('See how to pay', orderLink(v, c)), note('Paid in the last day or two? Then you can ignore this email. Something not right with the amount? Reply and a person will look at it.')] })
+  },
+  customer_order_again: {
+    trigger: 'The set number of days after a delivery (60 to start with), once, to a person who agreed to news and offers', category: 'marketing',
+    build: (v, c) => ({ subject: 'Time for another order?', preheader: 'Your design is saved. Order it again in a minute.',
+      blocks: [h('Need more of the same?'), p(hi(v)), p(`We hope order ${s(v.order_number)} is getting plenty of wear. Your design is saved with us${typeof v.items === 'string' ? `: ${v.items}` : ''}.`), p('Press Order again on your order page, change the sizes or the number of pieces, and check out.'),
+        button('Order again', orderLink(v, c)), note('Want something new? Reply to this email and tell us what you have in mind.')] })
+  },
+  staff_owed_digest: {
+    trigger: 'Every morning while money is owed on orders for more than two days', category: 'staff',
+    build: (v, c) => {
+      const rows = (Array.isArray(v.orders) ? v.orders as V[] : []).map((o): [string, string] => [`${s(o.number)}, ${s(o.name)}`, `${s(o.amount)}, ${s(String(o.days ?? ''))} days${o.said === true ? ', says it was sent' : ''}`]);
+      return { subject: `${s(v.total)} is owed on ${s(String(v.count ?? ''))} ${Number(v.count) === 1 ? 'order' : 'orders'}`, preheader: 'The oldest first.',
+        blocks: [h('Money still owed'), p('These orders are not fully paid. The customer gets a reminder on the set days. An order that says it was sent waits for you to check the bank.'), { kind: 'table', rows }, button('Open the unpaid orders', `${c.origin}/staff/orders?status=unpaid`),
+          ...(Number(v.count) > rows.length ? [note(`The ${rows.length} oldest are shown.`)] : [])] };
+    }
+  },
+  shop_job_week: {
+    trigger: 'Monday morning, to a print shop with open jobs or jobs shipped in the last week', category: 'transactional',
+    build: (v, c) => {
+      const rows = (Array.isArray(v.jobs_open) ? v.jobs_open as V[] : []).map((j): [string, string] => [`${s(j.number)}: ${s(j.item)}`, `${s(j.ship_due) ? `Ship by ${s(j.ship_due)}` : 'No date yet'}${j.late === true ? ', late' : ''}`]);
+      const open = Number(v.open ?? 0), late = Number(v.late ?? 0), sent = Number(v.sent ?? 0);
+      return { subject: open ? `Your week: ${open} open ${open === 1 ? 'job' : 'jobs'}${late ? `, ${late} late` : ''}` : `Last week you shipped ${sent} ${sent === 1 ? 'job' : 'jobs'}`, preheader: 'Your open jobs, the next to ship first.',
+        blocks: [h('Your week'), p(`Hi ${s(v.shop_name, 'there')},`), p(sent ? `In the last seven days you shipped ${sent} ${sent === 1 ? 'job' : 'jobs'}, worth ${s(v.earned)} to you. Thank you.` : 'Here is what is open at your shop.'),
+          ...(rows.length ? [{ kind: 'table', rows } as Block] : []), ...(late ? [p('A late job: add the tracking number if it shipped, or report the delay with a new date.')] : []), button('Open your jobs', `${c.origin}/shop`)] };
+    }
+  },
   customer_request_received: {
     trigger: 'A quote request, contact message, print shop application or partner application is sent', category: 'transactional',
     build: (v) => ({ subject: 'We got your request', preheader: 'A person at Zillions will reply within one business day.',
@@ -115,7 +173,7 @@ export const TEMPLATES: Record<string, Template> = {
   customer_payment_receipt: {
     trigger: 'A payment succeeds', category: 'transactional',
     build: (v, c) => ({ subject: `Receipt for Zillions order ${s(v.order_number)}`, preheader: `We received ${s(v.received, s(v.total))}. Thank you.`,
-      blocks: [h('Payment received'), p(hi(v)), p(`We received your payment of ${s(v.received, s(v.total))} (CAD) for order ${s(v.order_number)}.${s(v.left) ? ` ${s(v.left)} is still to pay. You can pay it on your order page.` : ''}`), { kind: 'table', rows: orderRows(v) },
+      blocks: [h('Payment received'), p(hi(v)), p(`We received your payment of ${s(v.received, s(v.total))} (CAD) for order ${s(v.order_number)}.${s(v.left) ? ` ${s(v.left)} is still to pay. You can pay it on your order page.` : ''}`), { kind: 'table', rows: [...orderRows(v), ...(s(v.method) ? [['Paid by', s(v.method)] as [string, string]] : [])] },
         button('View your order', orderLink(v, c)), p('Need an invoice for your records?'), button('Download the invoice (PDF)', `${orderLink(v, c)}/invoice`), note('Keep this email as your receipt.')] })
   },
   customer_order_price_changed: {
@@ -758,7 +816,7 @@ export const TEMPLATES: Record<string, Template> = {
   account_terms_updated: {
     trigger: 'An Admin publishes new terms for one kind of person', category: 'transactional',
     build: (v, c) => ({ subject: 'We have updated our terms', preheader: 'What changed, in a sentence or two.',
-      blocks: [h('We have updated our terms'), p('Here is what changed:'), p(s(v.summary)), p('The next time you sign in we ask you to agree with one click. Nothing else changes for your orders or your account.'),
+      blocks: [h('We have updated our terms'), p('Here is what changed:'), p(s(v.summary)), ...(s(v.starts) ? [p(`The new terms start on ${s(v.starts)}.`)] : []), p('The next time you sign in we ask you to agree with one click. Nothing else changes for your orders or your account.'),
         button('Read the terms', `${c.origin}/terms`), note('Questions about the change? Reply to this email.')] })
   },
   notify_digest: {

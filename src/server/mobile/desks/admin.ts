@@ -357,7 +357,7 @@ export const terms: Builder = async ({ staff, path }) => {
   if (!rows) return denied(path, 'Terms updates', 'This page is for Admin.');
   return { path, title: 'Terms updates', up: '/admin', purpose: 'Change the terms page first, then publish the update here.', blocks: [
     { t: 'card', title: 'Publish an update', blocks: [{ t: 'form', act: act('terms_publish', 'Publish the update', { done: 'Published. The emails are on their way.', inputs: [
-      input('audience', 'Who it is for', { kind: 'select', required: true, value: 'customer', options: Object.entries(WHO).map(([value, label]) => ({ value, label })) }), input('summary', 'What changed, in a sentence or two', { kind: 'long', required: true, max: 600 })] }) }] },
+      input('audience', 'Who it is for', { kind: 'select', required: true, value: 'customer', options: Object.entries(WHO).map(([value, label]) => ({ value, label })) }), input('effective_on', 'They start on (optional)', { kind: 'date' }), input('summary', 'What changed, in a sentence or two', { kind: 'long', required: true, max: 600 })] }) }] },
     { t: 'list', title: 'Versions', search: true, empty: 'Nothing published yet.', rows: rows.map((r) => row(`${r.audience}${r.version}`, `${WHO[r.audience] ?? r.audience}, version ${r.version}`, { detail: `${r.summary} Published ${whenEnd(r.published_at)}`, trailing: r.version === 1 ? undefined : `${r.accepted} agreed` })) }
   ] };
 };
