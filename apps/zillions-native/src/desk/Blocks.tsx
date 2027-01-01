@@ -45,7 +45,7 @@ export function BlockView({ b, ctx }: { b: DBlock; ctx: Ctx }) {
           {b.items.map((t) => (
             // a tile is as wide as its figure: with large words an amount takes a row of its own
             <View key={t.k} style={{ flexBasis: Math.max(150, 40 + t.v.length * (t.v.length > 8 ? 11 : 15.5) * Math.min(grow, 1.6)), flexGrow: 1 }}>
-              <Card label={`${t.k}: ${t.v}`} onPress={t.path ? () => go(t.path!) : undefined}>
+              <Card fill={!t.path} label={`${t.k}: ${t.v}`} onPress={t.path ? () => go(t.path!) : undefined}>
                 <Text style={{ color: t.warn ? c.bad : c.text2, fontSize: type.small, fontFamily: font.sub, letterSpacing: 0.6, textTransform: 'uppercase' }}>{t.k}</Text>
                 <Text style={{ color: t.warn ? c.bad : c.text, fontSize: t.v.length > 8 ? type.h2 : 34, lineHeight: 38, fontFamily: font.display, letterSpacing: 1 }}>{t.v}</Text>
                 {t.sub ? <Text style={{ color: c.text2, fontSize: type.small, fontFamily: font.body }}>{t.sub}</Text> : null}

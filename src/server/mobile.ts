@@ -51,7 +51,7 @@ const HANDLERS: Record<string, Handler> = {
     const path = readablePath(url.searchParams.get('path') ?? '');
     if (!path) return fail('bad_request', 'That page is not available in the app this way.', 400);
     const d = await readPage(path);
-    if (d === 404) return fail('not_found', 'This page was not found.', 404);
+    if (d === 404) return fail('not_found', 'The address may be old or mistyped.', 404);
     if (d === 502) return fail('refused', 'This page could not load. Try again.', 502);
     return ok(d);
   },

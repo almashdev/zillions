@@ -12,7 +12,7 @@ import { useFrame } from './frame';
 import { inRows } from './frame-size';
 import { stay } from './stay';
 import { useBack } from './net-session';
-import { useOnShow } from './nav';
+import { useBackOne, useOnShow } from './nav';
 import { same } from './same';
 
 export { longDay } from './dates';
@@ -33,9 +33,10 @@ export const Pull = ({ onRefresh, wide, children }: { onRefresh: () => Promise<u
 
 /** The loading, offline and error states of a screen; draws `children` once the data is here. */
 export function Loaded({ ready, err, load, children }: { ready: boolean; err: { code: string; text: string } | null; load: () => void; children: ReactNode }) {
+  const back = useBackOne();
   if (ready) return <>{children}</>;
   if (!err) return <Screen><Skeleton rows={5} /></Screen>;
-  return <Screen><Empty title={err.code === 'offline' ? 'You are offline' : err.code === 'not_found' ? 'Not found' : 'This did not load'} body={err.text} /><Button title="Try again" onPress={load} /></Screen>;
+  return <Screen><Empty title={err.code === 'offline' ? 'You are offline' : err.code === 'not_found' ? 'Not found' : 'This did not load'} body={err.text} />{err.code === 'not_found' ? <Button title="Go back" onPress={back} /> : <Button title="Try again" onPress={load} />}</Screen>;
 }
 
 /** Run a write: the answer shows as a note, the button shows it is working. */
