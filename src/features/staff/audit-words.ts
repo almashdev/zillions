@@ -6,7 +6,10 @@ const WHOLE: Record<string, string> = { sign_in: 'Signed in', investor_sign_in: 
   notify_save: 'Alert choices saved', 'esign.signed': 'Document signed', heal_do: 'Self-healing used', sign_doc_new: 'Document to sign uploaded', sign_doc_save: 'Document to sign changed', sign_doc_send: 'Document sent to be signed', sign_doc_act: 'Document to sign followed up', sourcing_item_save: 'Item to compare prices for saved', sourcing_supplier_save: 'Supplier saved', sourcing_quote_save: 'Supplier price saved', sourcing_quote_confirm: 'Supplier price confirmed', sourcing_quote_aside: 'Supplier price set aside', print_shop_first: 'First choice of print shop changed', shop_step_nudge: 'Print shop reminded', leads_bulk: 'Several leads changed', chat_do: 'Live chat used', staff_access_do: 'Staff access changed', agents_do: 'AI staff changed', order_payment: 'Payment on an order' };
 /** A door's name says less than what it did. */
 const DOOR = /^(staff|admin|ops|finance)_do$/;
-const ID = /(^|:)[0-9a-f]{8}-[0-9a-f]{4}-|^[0-9a-f]{40,}$/;   // also behind a word: investor:<id>
+const ID = /^[0-9a-f]{8}-[0-9a-f]{4}-|^[0-9a-f]{40,}$/;
+/** Who did it: a name from the database, or a plain word when nobody has that id any more. */
+export const auditWho = (actor: string) => ({ tick: 'The system', system: 'The system', 'break-glass': 'Emergency sign-in' })[actor]
+  ?? (/^[a-z]+:[0-9a-f]{8}-/.test(actor) ? `Former ${actor.split(':')[0] === 'shop' ? 'print shop' : actor.split(':')[0]}` : ID.test(actor) ? 'No longer here' : actor.charAt(0).toUpperCase() + actor.slice(1));
 export function auditWords(action: string, subject: string | null): { what: string; on: string } {
   const door = DOOR.test(action) && !!subject, code = door ? subject! : action;
   const say = () => {

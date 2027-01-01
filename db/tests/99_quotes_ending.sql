@@ -13,5 +13,9 @@ begin
   select x into q from jsonb_array_elements(app.staff_today(null) -> 'queues') x where x ->> 'k' = 'Quotes ending soon';
   perform test.eq('Today counts the same quotes', (q ->> 'n')::int, jsonb_array_length(v));
   perform test.eq('and opens them', q ->> 'url', '/staff/quotes?status=ending');
+  insert into app.audit_log (actor, action) select 'investor:' || id, 'investor_sign_in' from app.investor limit 1;
+  insert into app.audit_log (actor, action) select 'shop:' || id, 'store.save' from zil.print_shops limit 1;
+  select jsonb_agg(x -> 'actor') into v from jsonb_array_elements(app.audit_recent()) x;
+  perform test.ok('the audit log names an investor and a shop', v::text like '%, investor"%' and v::text like '%, print shop"%');
   delete from zil.quotes where number like 'ZEND-%';
 end $$;
