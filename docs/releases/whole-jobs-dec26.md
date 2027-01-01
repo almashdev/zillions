@@ -24,3 +24,4 @@ Roles: customers, print shops, Admin and every staff role.
 - The history of a print job speaks in plain words: "Purchase order sent", "Quality check passed". A print shop no longer reads there which provider the blanks come from.
 - A trail of links above a page no longer starts a second line with a slash on a phone.
 - "Quotes ending soon" on Today opens exactly the quotes that close within three days.
+- A month without any figures no longer asks an Admin to finalise its statement.
