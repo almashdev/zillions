@@ -10,6 +10,12 @@ export const STAFF_NOTES: ReleaseNote[] = [
       'Finance: a list of what is owed comes every morning at 9. The customer gets a reminder on day 5, and on day 10, 20 and 30 when a part was paid or the price went up.',
       'Admins: new terms can name the day they start. The reminder days, the repeats and the day we ask for another order are in Settings.'
     ] },
+  { release: 'p2027-01-01-setup-once', date: '2027-01-01', summary: 'A repeat order of an embroidered design pays no digitizing.',
+    items: [
+      'Sales and Support: when a customer presses Order again on a paid order, the cart takes the digitizing off and says why. The same design, size and place pays it once. Tell a customer who asks for a repeat to use that button.',
+      'A changed file counts as a new design. If you know it is the same one, open the order and use Take money off.',
+      'Production: an order line that says "Same design as before" uses the stitch file you have.'
+    ] },
   { release: 'p2026-12-26-caller-address', date: '2026-12-26', summary: 'Add the email address of a caller to their lead.',
     items: [
       'Sales and Support: a lead who called and left no email address has a field for it now, on the website and in the app. Ask for it, type it and press Save email address. Then press Make a quote.'

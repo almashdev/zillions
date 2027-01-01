@@ -488,7 +488,7 @@ REQ-028 addendum, Dec 5 15:49 and 15:49 Toronto. Owner: "How is it that few when
 
 ### REQ-045 A form left unfinished becomes a lead
 - Status: done
-- Proof: db/migrations/0127_unfinished_forms.sql, db/migrations/0205_follow_ups.sql, src/server/unsent.ts, src/features/forms/UnsentForms.tsx, apps/zillions-native/src/unsent.ts, docs/releases/unfinished-forms-dec25.md
+- Proof: db/migrations/0127_unfinished_forms.sql, db/migrations/0207_follow_ups.sql, src/server/unsent.ts, src/features/forms/UnsentForms.tsx, apps/zillions-native/src/unsent.ts, docs/releases/unfinished-forms-dec25.md
 - Test: db/tests/99_unfinished_forms.sql, tests/e2e/unfinished-forms.spec.ts
 - Asked: Dec 24 and 25 2026 (platform REQ-113 and REQ-123; the second was said about two other brands)
 - Owner: "Brainstorm as many things that would make any of the builds better, and do very thorough testing on every single build, and then implement it." and "And the unfinished form stuff should be exactly like karma cars as well, right? They turn into a lead and they get added into that whole system of what a lead is, how to get contacted, stuff like that."
@@ -550,9 +550,16 @@ REQ-028 addendum, Dec 5 15:49 and 15:49 Toronto. Owner: "How is it that few when
 - Owner: "any of the work that we did to Karma Cars that resulted in edits that were effective, don't just do the edits, do the work that you did that helped you find those edits as well."
 - Done when: each search was done on this site and app (pages side by side, phone widths 320 to 767, every customer who waits, whole jobs by hand, the error log, jobs that say finished with nothing done), and each fault found is fixed and seen live.
 
-### REQ-052 Emails that follow up, each raised by its moment (platform REQ-150)
+### REQ-052 A price does what the page says: digitizing is paid once
 - Status: in progress
-- Proof: db/migrations/0205_follow_ups.sql, emails/templates.ts, src/server/tick.ts, src/app/staff/leads/[id]/page.tsx, src/app/staff/orders/[id]/page.tsx, src/server/mobile/desks/people.ts, src/server/mobile/desks/ops.ts; docs/changes/0205-follow-ups.md
+- Proof: db/migrations/0205_setup_once.sql, src/lib/pricing/setup.ts, src/server/checkout.ts, docs/changes/2027-01-01-setup_once.md
+- Test: db/tests/99_setup_once.sql, tests/unit/setup-once.test.ts, tests/e2e/customer.spec.ts
+- Asked: Jan 1 2027, found by the search work and decided as founder (the owner, Dec 25: "think like a founder and make executive decisions").
+- Done when: live, a repeat order of a stitched design shows no digitizing in the cart, and every page says the same.
+
+### REQ-053 Emails that follow up, each raised by its moment (platform REQ-150)
+- Status: in progress
+- Proof: db/migrations/0207_follow_ups.sql, emails/templates.ts, src/server/tick.ts, src/app/staff/leads/[id]/page.tsx, src/app/staff/orders/[id]/page.tsx, src/server/mobile/desks/people.ts, src/server/mobile/desks/ops.ts; docs/changes/0207-follow-ups.md
 - Test: db/tests/99_zzzzzzzzzzzzzzzzzzzzzz_follow_ups.sql, tests/unit/emails.test.ts
 - Asked: platform REQ-150, this brand's share of the emails about leads and orders.
 - Rule: an email counts only when something raises it at the right moment, once. Commercial ones (a form left unfinished, order again) go only to a person who agreed to news and offers, with our full mailing address in Settings and the switch of Holiday greetings on. Nothing goes out about a moment that passed long ago.

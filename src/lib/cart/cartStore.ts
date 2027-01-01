@@ -35,6 +35,7 @@ export interface CartItem {
   garmentUnitPrice: number;            // CAD
   decorationPricePerPiece: number;     // CAD
   setupFees: number;                   // CAD, once a line: setup, the rush minimum and the extra for 2XL and larger
+  setupDone?: boolean;                 // the setup of a place was made before, so it is not charged again
   sizeExtra?: number;                  // CAD: the part of setupFees that is for 2XL and larger
   unitPrice: number;                   // garment + decoration
   lineTotal: number;                   // (unitPrice × qty) + setupFees
@@ -46,7 +47,7 @@ export interface CartItem {
   sizeList?: string;                   // the private link of the team size list made from this line
 }
 
-export interface PricedLine { unit_cents: number; setup_cents: number; size_extra_cents?: number; line_total_cents: number; quantity: number }
+export interface PricedLine { unit_cents: number; setup_cents: number; size_extra_cents?: number; setup_done?: boolean; line_total_cents: number; quantity: number }
 const EMPTY: CartItem[] = [];
 
 interface CartStore {
@@ -98,8 +99,8 @@ export const useCartStore = create<CartStore>()(
         const next = get().items.map((i) => {
           const l = by.get(i.id);
           if (!l || l.quantity !== i.quantity) return i;
-          const p = { unitPrice: l.unit_cents / 100, setupFees: l.setup_cents / 100, sizeExtra: (l.size_extra_cents ?? 0) / 100, lineTotal: l.line_total_cents / 100 };
-          return p.unitPrice === i.unitPrice && p.setupFees === i.setupFees && p.sizeExtra === (i.sizeExtra ?? 0) && p.lineTotal === i.lineTotal ? i : { ...i, ...p };
+          const p = { unitPrice: l.unit_cents / 100, setupFees: l.setup_cents / 100, sizeExtra: (l.size_extra_cents ?? 0) / 100, setupDone: !!l.setup_done, lineTotal: l.line_total_cents / 100 };
+          return p.unitPrice === i.unitPrice && p.setupFees === i.setupFees && p.sizeExtra === (i.sizeExtra ?? 0) && p.setupDone === !!i.setupDone && p.lineTotal === i.lineTotal ? i : { ...i, ...p };
         });
         if (next.some((i, n) => i !== get().items[n])) set({ items: next });
       },

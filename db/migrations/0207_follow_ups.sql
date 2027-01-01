@@ -1,4 +1,4 @@
--- 0205 The emails that follow up (REQ-150): each one is raised by the moment it is about, once.
+-- 0207 The emails that follow up (REQ-150): each one is raised by the moment it is about, once.
 --   * a person who writes to our address or leaves an email in the chat hears that it arrived
 --   * a form left unfinished gets one email with the link to finish it. The form was kept since 0127, but app.lead_opt held this email at
 --     off and the tick threw the list away. It is commercial: only to a person who agreed to news and offers, behind the switch of Holiday greetings
@@ -315,4 +315,4 @@ revoke all on function app.offer_may(text), app.message_received_mail(text, text
 grant execute on function app.offer_may(text), app.message_received_mail(text, text), app.lead_owner_todo(), app.lead_follow_job(), app.contact_out_error(text, text, text), app.lead_answer(jsonb, uuid), app.record_email(jsonb, uuid),
   app.order_owed_since(zil.orders), app.order_said_sent(zil.orders), app.order_never_paid(zil.orders), app.orders_owed_chase(), app.orders_owed_digest(), app.order_again_ask(), app.leads_hot_alert(), app.shop_week_mail(timestamptz) to service_role;
 
-update app.schema_marker set version = 205, applied_at = now();
+update app.schema_marker set version = 207, applied_at = now();
