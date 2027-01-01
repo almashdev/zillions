@@ -1,3 +1,4 @@
+import { stop } from '@almash/kit/time';
 import 'server-only';
 import { CHANNEL_LABEL, pageName, type LensDevice } from '@almash/kit/lens/model';
 import { ago, HEALTH_WORDS, replyHealth, type ReplyChannelRow } from '@almash/kit/reply-watch/model';
@@ -67,7 +68,7 @@ export const companyDocuments: Builder = async ({ staff, path }) => {
   for (const r of d.rows) {
     const left = r.expires_on && r.days_left !== null && r.days_left <= 30 ? (r.days_left < 0 ? ` (ended ${count(-r.days_left, 'day')} ago)` : r.days_left === 0 ? ' (today)' : ` (${count(r.days_left, 'day')} left)`) : '';
     blocks.push({ t: 'card', title: `${r.title} (${label(r.kind)})${r.archived ? ', archived' : ''}`, blocks: [
-      text(`${r.version === 0 ? 'No file yet.' : `Version ${r.version}, added ${r.current ? when(r.current.created_at) : ''}.`}${r.expires_on ? ` Ends ${r.expires_on}${left}.` : ''}${r.notes ? ` ${r.notes}` : ''}`),
+      text(`${r.version === 0 ? 'No file yet.' : `Version ${r.version}, added ${r.current ? stop(when(r.current.created_at)) : '.'}`}${r.expires_on ? ` Ends ${r.expires_on}${left}.` : ''}${r.notes ? ` ${r.notes}` : ''}`),
       ...(r.archived ? [] : [{ t: 'buttons' as const, acts: [act('company_document_add', 'Add as new version', { fields: { document: r.id }, done: 'Saved as the new version.', inputs: [input('file', 'A PDF, PNG or JPEG file', { kind: 'file', required: true }), input('note', 'What changed (optional)', { max: 500 })] })] }]),
       ...(r.history.length > 1 ? [{ t: 'kv' as const, rows: r.history.slice(1).map((h) => [`Version ${h.version}`, `${when(h.created_at)}${h.note ? `: ${h.note}` : ''}`]) }] : []),
       { t: 'links', items: [...(r.current ? [{ label: 'Download', file: 'company_document_file', query: { id: r.current.id } }] : []), ...r.history.slice(1).map((h) => ({ label: `Download version ${h.version}`, file: 'company_document_file', query: { id: h.id } }))] },

@@ -1,3 +1,4 @@
+import { stop } from '@almash/kit/time';
 // The card dispute kit as plain sections of lines: the cover letter first, then what proves the order was ordered,
 // approved, made, checked, shipped and delivered. The staff route prints it as a PDF; a unit test reads the sections.
 export interface DisputeKit {
@@ -49,7 +50,7 @@ export function disputeKitSections(k: DisputeKit): KitSection[] {
   }
   out.push({ title: 'Payments', lines: k.payments.length ? k.payments.map((p) => `${at(p.at)}: ${words(p.kind)} ${cad(p.amount_cents)}${p.method ? ` by ${words(p.method)}` : ''}.`) : ['No payment row is recorded.'] });
   out.push({ title: 'Artwork proofs', lines: k.proofs.length ? k.proofs.map((p) => `Version ${p.version}: sent ${at(p.sent_at)}, ${words(p.status)}${p.decided_at ? ` ${at(p.decided_at)}` : ''}${p.signed_by ? `, signed by ${p.signed_by}` : ''}.`) : ['No proof on this order.'] });
-  out.push({ title: 'Production, quality check and delivery', lines: k.jobs.length ? k.jobs.map((j) => `Job ${j.number}: ${words(j.status)}; quality check ${j.qc_checked_at ? at(j.qc_checked_at) : 'not recorded'} (${j.qc_photos} photos); shipped ${at(j.shipped_at)}${j.carrier ? ` by ${j.carrier}` : ''}${j.tracking ? `, tracking ${j.tracking}` : ''}; delivered ${at(j.delivered_at)}.`) : ['No print job is recorded.'] });
+  out.push({ title: 'Production, quality check and delivery', lines: k.jobs.length ? k.jobs.map((j) => `Job ${j.number}: ${words(j.status)}; quality check ${j.qc_checked_at ? at(j.qc_checked_at) : 'not recorded'} (${j.qc_photos} photos); shipped ${at(j.shipped_at)}${j.carrier ? ` by ${j.carrier}` : ''}${j.tracking ? `, tracking ${j.tracking}` : ''}; delivered ${stop(at(j.delivered_at))}`) : ['No print job is recorded.'] });
   out.push({ title: 'Order history', lines: k.timeline.map((e) => `${at(e.at)}: ${words(e.what)}${e.note ? ` (${e.note})` : ''}.`) });
   out.push({ title: 'Emails sent to the customer', lines: k.emails.length ? k.emails.map((e) => `${at(e.queued_at)}: ${words(e.template.replace(/^customer_/, ''))}${e.sent ? '' : ' (queued)'}.`) : ['None recorded.'] });
   out.push({ title: 'Problem reports', lines: k.claims.length ? k.claims.map((c) => `${c.number} on ${at(c.at)}: ${words(c.kind)}, ${words(c.status)}${c.resolution ? `. ${c.resolution}` : ''}${c.refund_cents > 0 ? `. Refunded ${cad(c.refund_cents)}` : ''}.`) : ['None.'] });
