@@ -19,6 +19,7 @@ import "@almash/kit/select/select.css";
 import "@almash/kit/ui/pill.css";
 import { ButtonMotion } from "@almash/kit/ui/button-motion";
 import { SelectSearch } from "@almash/kit/select";
+import { Amounts } from "@almash/kit/forms/amounts";
 import { MotionRuntime } from "@almash/kit/motion";
 import { RouteProgress } from "@/features/loader/RouteProgress";
 import { StaleGuard } from "@almash/kit/client-error/StaleGuard";
@@ -105,7 +106,7 @@ export default async function RootLayout({ children }: { children: React.ReactNo
           <Lens />
         </TenantProvider>
         <MotionRuntime hooks={MOTION_HOOKS} />
-        <ButtonMotion /><SelectSearch />
+        <ButtonMotion /><SelectSearch /><Amounts />
         <EmailsAsWritten mark="/email_off" />
         {/* what a portal page sends after its loading picture comes after the body's end: it stays as written too */}
         <EmailsAsWritten mark="email_off" />

@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { withPoint } from './decimal.ts';
+import { amountShown, amountText } from '@almash/kit/native-app/typing';
 import { globSync, readFileSync } from 'node:fs';
 
 const files = globSync(`${import.meta.dirname}/**/*.tsx`).map((f) => [f, readFileSync(f, 'utf8')] as const);
@@ -20,5 +20,6 @@ test('an amount gets keys with a point, a date or a time keys with a dash and a 
 });
 
 test('on a phone with a comma on its number keys an amount still gets a point', () => {
-  assert.equal(withPoint('12,50', true), '12.50'); assert.equal(withPoint('1,250', false), '1,250');
+  assert.equal(amountText('12,50'), '12.50'); assert.equal(amountText('1,250'), '1250'); assert.equal(amountShown('12,', amountText('12,')), '12,');
+  assert.match(readFileSync(new URL('./ui.tsx', import.meta.url), 'utf8'), /amount = useAmount\(p\)[\s\S]*\{\.\.\.p\} \{\.\.\.amount\}/);
 });
