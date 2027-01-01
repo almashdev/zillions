@@ -6,7 +6,7 @@ name: apps-sim
 on:
   workflow_dispatch:
     inputs:
-      platform: { description: 'web walks the web preview only; ios and android add the devices', required: true, default: all, type: choice, options: [all, ios, android, web] }
+      platform: { description: 'web walks the web preview only; ios and android add the devices; films records real jobs on an iPhone', required: true, default: all, type: choice, options: [all, ios, android, web, films] }
       looks: { description: 'light, dark and large (larger text), in this order; the first one gets every page', required: true, default: 'light,dark,large' }
       fold: { description: 'only the iPhone Duo: fold, open and turn it with duoctl (an outside tool); off shows it closed', required: false, default: false, type: boolean }
       intel: { description: 'only the iPhone, or with ipad only the iPad, on an Intel Mac: for a day when GitHub has no free Apple silicon Macs', required: false, default: false, type: boolean }
@@ -21,6 +21,7 @@ env:
 jobs:
   # the site, its database and the web preview: one look at every page of every person, and the answers the phones read later
   pages:
+    if: ${{ inputs.platform != 'films' }}
     runs-on: ${{ vars.RUNNER || 'ubuntu-24.04' }}
     timeout-minutes: 120
     strategy: { fail-fast: false, matrix: { part: [kept] } }
@@ -61,7 +62,7 @@ jobs:
 
   # the same pages at every size, in dark, with large text, folded, and every control pressed: side by side, the phones do not wait for them
   looks:
-    if: ${{ !inputs.only }}
+    if: ${{ !inputs.only && inputs.platform != 'films' }}
     runs-on: ${{ vars.RUNNER || 'ubuntu-24.04' }}
     timeout-minutes: 150
     strategy: { fail-fast: false, matrix: { part: [light-visitor, light-people, dark, large, fold, taps-visitor, taps-people, taps-staff] } }
@@ -135,6 +136,53 @@ jobs:
       - uses: actions/upload-artifact@v4
         if: always()
         with: { name: 'ios-pictures-${{ matrix.device }}', path: apps/zillions-native/build/shots, retention-days: 7 }
+
+  # Films of real jobs, to watch (apps/zillions-native/scripts/preview/films.steps.mjs): the site, its database and the iPhone stand on one Mac, so what
+  # one person does is what the next one sees. `only` takes names of films here.
+  films:
+    if: ${{ inputs.platform == 'films' }}
+    runs-on: macos-26
+    timeout-minutes: 150
+    env:
+      ZIL_PGURL: postgresql://postgres:postgres@127.0.0.1:5432/postgres
+      PORT: '3102'
+      LOCAL_FILES_DIR: ${{ github.workspace }}/.walk/files
+    steps:
+      - uses: actions/checkout@v4
+        with: { persist-credentials: false }
+      - uses: actions/setup-node@v4
+        with: { node-version: 22, cache: npm, cache-dependency-path: '**/package-lock.json' }
+      - name: Tools and the database
+        run: |
+          for t in bash postgresql@17 xcodegen; do brew install -q $t || { sleep 60; brew install -q $t; }; done
+          echo "$(brew --prefix postgresql@17)/bin" >> "$GITHUB_PATH"; export PATH="$(brew --prefix postgresql@17)/bin:$PATH"
+          printf postgres > "$RUNNER_TEMP/pw"; initdb -D "$RUNNER_TEMP/pg" -U postgres -E UTF8 --locale=C --pwfile="$RUNNER_TEMP/pw" -A scram-sha-256 >/dev/null
+          pg_ctl -D "$RUNNER_TEMP/pg" -l "$RUNNER_TEMP/pg.log" -w start; psql -X -At "$ZIL_PGURL" -c 'select version()'
+          x=$(ls -d /Applications/Xcode*.app | sort -V | tail -1); sudo xcode-select -s "$x"; xcodebuild -version
+      - name: Build the site
+        run: npm ci --no-audit --no-fund && npm run build
+      - name: Build the app for the Simulator
+        working-directory: apps/zillions-native
+        run: |
+          npm ci --no-audit --no-fund
+          npx almash-live-map-assets ../../public
+          npx expo prebuild --platform ios --clean
+          ws=$(ls -d ios/*.xcworkspace | head -1)
+          xcodebuild -workspace "$ws" -scheme "$(basename "$ws" .xcworkspace)" -configuration Release -sdk iphonesimulator \
+            -destination 'generic/platform=iOS Simulator' -derivedDataPath build/sim CODE_SIGN_IDENTITY=- ARCHS=arm64 ONLY_ACTIVE_ARCH=NO -quiet
+      - name: Film
+        env: { ONLY: '${{ inputs.only }}' }
+        run: |
+          pick() { node -e 'let s="";process.stdin.on("data",d=>s+=d).on("end",()=>{const r=JSON.parse(s).runtimes.filter(x=>x.isAvailable&&/iOS/.test(x.identifier)).sort((a,b)=>a.version.localeCompare(b.version,undefined,{numeric:true})).at(-1);const d=r.supportedDeviceTypes.filter(x=>/^iPhone [0-9]+$/.test(x.name)).sort((a,b)=>a.name.localeCompare(b.name,undefined,{numeric:true})).at(-1);process.stdout.write(d.identifier+" "+r.identifier)})'; }
+          id=$(xcrun simctl create films $(xcrun simctl list runtimes -j | pick)); xcrun simctl boot "$id"; xcrun simctl bootstatus "$id" -b >/dev/null
+          for _ in $(seq 1 40); do [ "$(sysctl -n vm.loadavg | awk '{print int($2)}')" -lt 10 ] && break; sleep 15; done
+          xcrun simctl ui "$id" appearance light
+          xcrun simctl status_bar "$id" override --time 9:41 --batteryState charged --batteryLevel 100
+          xcrun simctl install "$id" "$(ls -d apps/zillions-native/build/sim/Build/Products/Release-iphonesimulator/*.app | head -1)"
+          bash apps/zillions-native/scripts/preview/films.sh "$PWD/.walk/films" --ios "$id" --only "$ONLY"
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with: { name: films, path: '.walk/films', include-hidden-files: true, retention-days: 7 }
 
   android:
     needs: pages

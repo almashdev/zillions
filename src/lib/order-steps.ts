@@ -21,7 +21,7 @@ export function orderSteps(p: Progress, o: { expected_from: string | null; expec
   const all: Array<{ key: string; title: string; done: boolean; text: string }> = [
     { key: 'placed', title: 'Order placed', done: true, text: dayClock(p.placed_at) },
     { key: 'paid', title: 'Payment', done: paid, text: p.paid_at ? `Received ${dayClock(p.paid_at)}` : paid ? 'Received' : p.etransfer_sent_at ? `You told us it was sent (${dayClock(p.etransfer_sent_at)}). We are looking for it.` : 'We start as soon as your payment arrives.' },
-    { key: 'proof', title: 'Artwork proof', done: approved || made, text: approved ? `You approved proof ${proof.version}${proof.decided_at ? ` ${dayClock(proof.decided_at)}` : ''}` : made ? 'Done' : proof?.status === 'sent' ? `Proof ${proof.version} is ready. Look at it below and approve it.${approveBy(p)}`
+    { key: 'proof', title: 'Artwork proof', done: approved || made, text: approved ? `You approved proof ${proof.version}${proof.decided_at ? ` ${dayClock(proof.decided_at)}` : ''}` : made ? 'Done' : proof?.status === 'sent' ? `Proof ${proof.version} is ready. Look at it and approve it.${approveBy(p)}`
       : proof?.status === 'changes' ? 'You asked for changes. We are making a new proof.' : 'We email you a proof to approve before we print.' },
     { key: 'made', title: 'In production', done: shipped, text: p.production_at ? `Started ${dayClock(p.production_at)}` : shipped ? 'Done' : made ? 'We are making it now.' : 'We print once you approve the proof.' },
     { key: 'shipped', title: 'Shipped', done: shipped, text: p.shipped_at ? dayClock(p.shipped_at) : shipped ? 'Done' : 'We email you the tracking number.' },

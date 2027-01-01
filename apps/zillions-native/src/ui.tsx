@@ -5,6 +5,7 @@ import { useCallback, useEffect, useRef, useState, type ComponentRef, type React
 import { ActivityIndicator, Keyboard, Modal, Pressable, RefreshControl, ScrollView, StyleSheet, Switch as RNSwitch, Text, TextInput, View, useWindowDimensions, type GestureResponderEvent, type TextInputProps } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { ThemeProvider as KitTheme, useTheme } from '@almash/kit/native-app/theme';
+import { typingFor } from '@almash/kit/native-app/typing';
 import { useBarMoved } from '@almash/kit/native-app/bar';
 import { Pressy, Reveal, Skeleton as KitSkeleton } from '@almash/kit/native-app/ui';
 import { useFrame } from './frame';
@@ -50,7 +51,7 @@ export function Field({ speak = true, ...p }: TextInputProps & { label: string; 
   return (
     <View style={{ gap: space.xs }}>
       <Text style={[s.label, { color: c.accentInk }]}>{p.label}</Text>
-      <TextInput placeholderTextColor={c.text2} accessibilityLabel={p.label} {...p} onFocus={(e) => { setOn(true); p.onFocus?.(e); }} onBlur={(e) => { setOn(false); p.onBlur?.(e); }}
+      <TextInput placeholderTextColor={c.text2} accessibilityLabel={p.label} {...typingFor(p.label)} {...p} onFocus={(e) => { setOn(true); p.onFocus?.(e); }} onBlur={(e) => { setOn(false); p.onBlur?.(e); }}
         style={[s.input, { color: c.text, borderColor: p.error ? c.bad : on ? c.accent : c.line, backgroundColor: c.card }, p.multiline ? { minHeight: low ? 64 : 96, textAlignVertical: 'top' } : null, p.style]} />
       {Speak && p.multiline && speak && p.value !== undefined && p.onChangeText && p.editable !== false ? <Speak value={p.value} onText={p.onChangeText} max={p.maxLength} /> : null}
       {p.error ? <Text accessibilityLiveRegion="polite" style={{ color: c.bad, fontSize: type.small, fontFamily: font.body }}>{p.error}</Text> : null}

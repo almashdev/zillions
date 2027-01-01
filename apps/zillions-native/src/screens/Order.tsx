@@ -68,7 +68,7 @@ function Summary({ o }: { o: OrderFull }) {
           <View key={i.id} style={{ gap: 2 }}>
             <DesignPictures name={i.product_name} type={i.product_type} hex={i.hex} sides={i.sides} />
             <Line strong label={`${i.quantity} × ${i.product_name}`} value={money(i.line_total_cents)} />
-            <P quiet>{i.color}, {METHOD[i.print_method] ?? i.print_method}, {i.locations.map((l) => l.replace('_', ' ')).join(', ')}{'\n'}{Object.entries(i.sizes).map(([s, n]) => `${s} x ${n}`).join(', ')}</P>
+            <P quiet>{[i.color, METHOD[i.print_method] ?? i.print_method, ...i.locations.map((l) => l.replace('_', ' '))].filter(Boolean).join(', ')}{'\n'}{Object.entries(i.sizes).map(([s, n]) => `${s} x ${n}`).join(', ')}</P>
           </View>
         ))}
         <Added o={o} />

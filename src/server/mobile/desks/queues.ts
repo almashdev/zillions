@@ -16,7 +16,7 @@ const STATUS_TONE = (s: string) => tone(s);
 // ---- orders
 interface OrderRow { id: string; number: string; held?: boolean; status: string; customer_name: string; total_cents: number; paid_cents: number; created_at: string; paid_at: string | null; speed_tier: string; pieces: number; expected_to: string | null }
 const STEPS = [['proof', 'Proof to send'], ['customer', 'With the customer'], ['ready', 'Ready to print'], ['in_production', 'In production'], ['shipped', 'Shipped']] as const;
-interface BoardRow { id: string; number: string; held?: boolean; customer_name: string; step: string; speed_tier: string; expected_to: string | null; pieces: number; issue: string | null; late: boolean; changes: boolean; print_by: string | null; print_late: boolean }
+interface BoardRow { id: string; number: string; held?: boolean; customer_name: string; step: string; speed_tier: string; expected_to: string | null; pieces: number | null; issue: string | null; late: boolean; changes: boolean; print_by: string | null; print_late: boolean }
 export const orders: Builder = async ({ staff, path, query }) => {
   const board = query.get('view') === 'board', mayMove = staff.role === 'admin' || staff.role === 'production';
   const status = ORDER_FILTERS.some(([k]) => k === (query.get('status') ?? '')) ? (query.get('status') ?? '') : '';
@@ -24,7 +24,7 @@ export const orders: Builder = async ({ staff, path, query }) => {
   if (board) {
     const { rows } = (await read<{ rows: BoardRow[] }>(staff, 'staff_read', 'orders_board'))!;
     return { path, title: 'Orders', purpose: 'Each order at the step it waits on. Late and rush orders come first.', live: ['orders', 'fulfilment'], up: '/staff', chips, blocks: STEPS.map(([k, t]): DBlock => { const list = rows.filter((o) => o.step === k); return { t: 'list', title: `${t} (${list.length})`, empty: 'Nothing here.', rows: list.map((o) => row(o.id, `${o.number}${o.speed_tier === 'rush' ? ' (Rush)' : ''}`, {
-      detail: join(o.customer_name, `${o.pieces} ${o.pieces === 1 ? 'piece' : 'pieces'}`, o.expected_to && k !== 'shipped' ? `due ${o.expected_to}` : null, o.print_by ? `${o.print_late ? 'printing should have started' : 'print by'} ${o.print_by}` : null, o.held ? 'waits for its payment' : null, o.changes ? 'the customer asked for changes' : null, o.issue ? (JOB_ISSUE[o.issue] ?? words(o.issue)) : null), badge: o.late || o.print_late ? { text: 'Late', tone: 'bad' } : undefined, path: `/staff/orders/${o.id}`,
+      detail: join(o.customer_name, count(o.pieces ?? 0, 'piece'), o.expected_to && k !== 'shipped' ? `due ${o.expected_to}` : null, o.print_by ? `${o.print_late ? 'printing should have started' : 'print by'} ${o.print_by}` : null, o.held ? 'waits for its payment' : null, o.changes ? 'the customer asked for changes' : null, o.issue ? (JOB_ISSUE[o.issue] ?? words(o.issue)) : null), badge: o.late || o.print_late ? { text: 'Late', tone: 'bad' } : undefined, path: `/staff/orders/${o.id}`,
       acts: mayMove && k === 'ready' ? [act('order_status', 'Into production', { fields: { id: o.id, status: 'in_production' }, done: 'Order is now in production.', quiet: true })] : mayMove && k === 'shipped' ? [act('order_status', 'Delivered', { fields: { id: o.id, status: 'delivered' }, done: 'Order is now delivered.', quiet: true })] : undefined })) }; }) };
   }
   const r = (await read<{ rows: OrderRow[] }>(staff, 'staff_read', 'orders', { status, limit: status === 'late' || status === 'unpaid' ? 200 : 100 }))!;

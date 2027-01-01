@@ -25,3 +25,11 @@ Roles: customers, print shops, Admin and every staff role.
 - A trail of links above a page no longer starts a second line with a slash on a phone.
 - "Quotes ending soon" on Today opens exactly the quotes that close within three days.
 - A month without any figures no longer asks an Admin to finalise its statement.
+- A signed-in customer who opens the chat is known to the desk by name, and the chat no longer asks for an email address they already gave. Sign out also takes the chat off the device.
+- After something goes in the cart in the app, View cart stands first.
+- In the app, a phone number opens the number keyboard, and letters typed fast stay in order on an iPhone.
+- Staff answer a chat in the app with a button that says Reply. An order without items reads "0 pieces".
+- A print job whose blanks arrived no longer says "No arrival date yet".
+
+What's new: none, small repairs of the chat, the cart button and the keyboard; nothing to learn.
+Guide: none, one button says Reply instead of Send and one line of the order page lost a word.
