@@ -1,4 +1,4 @@
--- 0222 Money that came in twice, every refund told, emails on the order, and charges of print shops with a number (REQ-150).
+-- 0223 Money that came in twice, every refund told, emails on the order, and charges of print shops with a number (REQ-150).
 --   * more money than an order owes, by e-Transfer: a person accepts it and ticks that it is more. The order gets its part, the rest is kept
 --     apart and is one To do for Finance, made in the same transaction. It closes when the money went back or was credited
 --   * a refund of a part is emailed to the customer, once, with the amount and how it was sent
@@ -19,7 +19,7 @@ end $$;
 create table zil.extra_returns (
   id           uuid primary key default gen_random_uuid(),
   extra_id     uuid not null references zil.extra_payments (id) on delete cascade,
-  kind         text not null check (kind in ('back', 'credit')),
+  kind         text not null check (kind in ('back', 'credit', 'mistake')),
   amount_cents bigint not null check (amount_cents > 0),
   ref          text not null unique check (length(ref) between 3 and 120),
   to_order_id  uuid references zil.orders (id) on delete set null,
@@ -27,6 +27,8 @@ create table zil.extra_returns (
   at           timestamptz not null default now(),
   check (kind = 'credit' or to_order_id is null)
 );
+-- typed by mistake: the money never came. The row stays for the record, and its reference is free again.
+alter table zil.extra_payments add column mistake_at timestamptz, add column mistake_why text check (length(mistake_why) <= 300), add constraint extra_payments_mistake check ((mistake_at is null) = (mistake_why is null));
 create index extra_returns_extra on zil.extra_returns (extra_id);
 create index extra_returns_order on zil.extra_returns (to_order_id) where to_order_id is not null;
 create index extra_returns_staff on zil.extra_returns (staff_id) where staff_id is not null;
@@ -98,13 +100,13 @@ select pg_temp.patch_fn('app._bank_paid(date)'::regprocedure, $o$y.at >= p_since
   union all
   select 'order:' || o.id, o.number, array_remove(array[o.customer_name, c.name], null), x.amount_cents, (x.at at time zone 'America/Toronto')::date, substring(x.stripe_ref from '^etransfer:([^a-z]+)$'), 'extra:' || x.id
     from zil.extra_payments x join zil.orders o on o.id = x.order_id join zil.customers c on c.id = o.customer_id
-   where x.stripe_ref like 'etransfer:%' and x.at >= p_since::timestamp at time zone 'America/Toronto' and not exists (select 1 from zil.payments y where y.stripe_ref = x.stripe_ref)$n$);
+   where x.stripe_ref like 'etransfer:%' and x.mistake_at is null and x.at >= p_since::timestamp at time zone 'America/Toronto' and not exists (select 1 from zil.payments y where y.stripe_ref = x.stripe_ref)$n$);
 
 -- Finance records what it did with that money: sent back from the bank, or credited to another order. No money moves here.
 create function app.extra_payment_act(p jsonb, p_staff uuid) returns jsonb
 language plpgsql security definer set search_path = pg_catalog, pg_temp as $$
-declare x zil.extra_payments; o zil.orders; t zil.orders; v_do text := coalesce(p ->> 'do', ''); v_open bigint; v_cents bigint; v_amt text := replace(replace(btrim(coalesce(p ->> 'amount', '')), ',', ''), '$', '');
-  v_ref text := btrim(coalesce(p ->> 'reference', '')); v_key text; v_to text := regexp_replace(upper(coalesce(p ->> 'to', '')), '[^A-Z0-9]', '', 'g'); v_target uuid;
+declare x zil.extra_payments; y record; o zil.orders; t zil.orders; v_do text := coalesce(p ->> 'do', ''); v_open bigint; v_cents bigint; v_amt text := replace(replace(btrim(coalesce(p ->> 'amount', '')), ',', ''), '$', '');
+  v_ref text := btrim(coalesce(p ->> 'reference', '')); v_key text; v_why text := left(nullif(btrim(p ->> 'reason'), ''), 300); v_to text := regexp_replace(upper(coalesce(p ->> 'to', '')), '[^A-Z0-9]', '', 'g'); v_target uuid;
 begin
   if not app.money_role_ok() then raise exception 'This is for Finance and Admin.' using errcode = '42501'; end if;
   if coalesce(p ->> 'extra', '') !~ '^[0-9a-f-]{36}$' then raise exception 'That payment was not found.' using errcode = '22023'; end if;
@@ -116,14 +118,25 @@ begin
     if t.id is null then raise exception 'There is no order %.', coalesce(nullif(upper(btrim(p ->> 'to')), ''), 'with that number') using errcode = '22023'; end if;
     v_target := t.id;
     perform app.promo_lock(t.promo_code, t.customer_id);
+  elsif v_do = 'mistake' then
+    if length(coalesce(v_why, '')) < 5 then raise exception 'Say what was typed wrong.' using errcode = '22023'; end if;
+    perform pg_advisory_xact_lock(hashtext('app.bank_receipt'));
   elsif v_do <> 'back' then raise exception 'That action is not available.' using errcode = '22023';
   end if;
   perform 1 from zil.orders where id in (x.order_id, v_target) order by id for update;
   select * into o from zil.orders where id = x.order_id;
   select * into x from zil.extra_payments where id = x.id for update;
+  select z.id, coalesce(z.amount_cents, 0) on_cents into y from (select 1) one left join zil.payments z on z.stripe_ref = x.stripe_ref and z.kind = 'payment';
   v_open := x.amount_cents - x.returned_cents;
   if v_open <= 0 then raise exception 'Nothing of this payment is left here.' using errcode = '22023'; end if;
-  if v_do = 'back' then
+  if v_do = 'mistake' then
+    -- what moved is real: only an amount nobody touched was never there. The bank's own email about all of it proves that it came.
+    if x.returned_cents > 0 then raise exception 'Part of this money was sent back or credited already, so it was not typed by mistake.' using errcode = '22023'; end if;
+    if exists (select 1 from app.bank_receipt b where b.status = 'recorded' and (b.payment_ref = 'extra:' || x.id or b.amount_cents >= x.amount_cents + y.on_cents and b.payment_ref = y.id::text)) then
+      raise exception 'The bank''s own email says this money came in, so it stays. Give it back or credit it.' using errcode = '22023'; end if;
+    v_cents := v_open; v_key := 'mistake:' || x.id;
+    update zil.extra_payments set mistake_at = now(), mistake_why = v_why, stripe_ref = stripe_ref || ' typed by mistake ' || id where id = x.id;
+  elsif v_do = 'back' then
     if v_amt <> '' and v_amt !~ '^[0-9]{1,7}([.][0-9]{1,2})?$' then raise exception 'Give the amount in dollars, like 480.25.' using errcode = '22023'; end if;
     v_cents := coalesce(round(nullif(v_amt, '')::numeric * 100)::bigint, v_open);
     if v_cents <= 0 then raise exception 'Give the amount in dollars, like 480.25.' using errcode = '22023'; end if;
@@ -142,26 +155,30 @@ begin
     insert into zil.order_events (order_id, kind, staff_id, note) values (t.id, 'payment_moved', p_staff, app.money(v_cents) || ' came from ' || o.number || ', where it was more than that order owed');
   end if;
   insert into zil.extra_returns (extra_id, kind, amount_cents, ref, to_order_id, staff_id) values (x.id, v_do, v_cents, v_key, v_target, p_staff);
-  perform set_config('app.extra_credit', case when v_do = 'credit' then 'on' else '' end, true);   -- a credit has its receipt already
+  perform set_config('app.extra_credit', case when v_do = 'back' then '' else 'on' end, true);   -- a credit has its receipt already, and nothing goes back for a mistake
   update zil.extra_payments set returned_cents = returned_cents + v_cents, returned_at = now() where id = x.id returning * into x;
   perform set_config('app.extra_credit', '', true);
-  insert into zil.order_events (order_id, kind, staff_id, note) values (o.id, 'payment_extra', p_staff, app.money(v_cents) || ' of the extra payment ' || case when v_do = 'back' then 'was sent back by e-Transfer' else 'was credited to ' || t.number end || '.');
+  insert into zil.order_events (order_id, kind, staff_id, note) values (o.id, 'payment_extra', p_staff, case when v_do = 'mistake' then app.money(v_cents) || ' above the order was typed by mistake and never arrived: ' || v_why else app.money(v_cents) || ' of the extra payment ' || case when v_do = 'back' then 'was sent back by e-Transfer' else 'was credited to ' || t.number end || '.' end);
+  -- the customer heard that it arrived, so they hear that it did not
+  if v_do = 'mistake' and exists (select 1 from zil.email_jobs where dedupe_key = 'extra_put:' || x.id) then
+    perform app.email_enqueue('customer_payment_corrected', (select email from zil.customers where id = o.customer_id), app.order_email_vars(o) || jsonb_build_object('removed', app.money(v_cents), 'extra', true, 'received', app.money(o.paid_cents - o.refunded_cents)), 'transactional', 'payfix_extra:' || x.id);
+  end if;
   update app.todo set done_at = case when x.returned_cents >= x.amount_cents then now() end, title = case when x.returned_cents >= x.amount_cents then title else app.extra_title(x, o.number) end where source = 'extra_payment:' || x.id and done_at is null;
-  insert into app.audit_log (actor, action, subject, detail) values (p_staff::text, 'order.extra_' || v_do, o.id::text, jsonb_build_object('extra', x.id, 'amount_cents', v_cents, 'reference', v_key, 'to', t.number));
+  insert into app.audit_log (actor, action, subject, detail) values (p_staff::text, 'order.extra_' || v_do, o.id::text, jsonb_build_object('extra', x.id, 'amount_cents', v_cents, 'reference', v_key, 'to', t.number, 'reason', v_why));
   perform app.live_bump(array['orders', 'money', 'todos']);
-  return jsonb_build_object('ok', true, 'left_cents', x.amount_cents - x.returned_cents, 'message', case when v_do = 'back' then 'Recorded. ' || app.money(v_cents) || ' went back to the customer.' else app.money(v_cents) || ' is on order ' || t.number || ' now.' end
+  return jsonb_build_object('ok', true, 'left_cents', x.amount_cents - x.returned_cents, 'message', case when v_do = 'mistake' then app.money(v_cents) || ' is off the list. The order stays as it is.' when v_do = 'back' then 'Recorded. ' || app.money(v_cents) || ' went back to the customer.' else app.money(v_cents) || ' is on order ' || t.number || ' now.' end
     || case when x.returned_cents < x.amount_cents then ' ' || app.money(x.amount_cents - x.returned_cents) || ' is left.' else '' end);
 end $$;
 
 select pg_temp.patch_fn('app.order_detail(uuid)'::regprocedure, $o$jsonb_build_object('ref', x.stripe_ref, $o$,
-  $n$jsonb_build_object('id', x.id, 'method', case when x.stripe_ref like 'etransfer:%' then 'etransfer' else 'card' end, 'ref', regexp_replace(x.stripe_ref, '^etransfer:', ''), $n$);
+  $n$jsonb_build_object('id', x.id, 'method', case when x.stripe_ref like 'etransfer:%' then 'etransfer' else 'card' end, 'ref', regexp_replace(x.stripe_ref, '^etransfer:| typed by mistake .*$', '', 'g'), 'mistake', x.mistake_why, $n$);
 
 select pg_temp.patch_fn('app.order_detail(uuid)'::regprocedure, $o$'back_at', p.back_at,$o$,
   $n$'credit_from', (select w.number from zil.extra_returns z join zil.extra_payments e on e.id = z.extra_id join zil.orders w on w.id = e.order_id where z.ref = p.stripe_ref and z.kind = 'credit'), 'back_at', p.back_at,$n$);
 
 -- the books: an e-Transfer is in the bank, a card payment is at the card provider
 select pg_temp.patch_fn('app.ledger_sweep(integer)'::regprocedure, $o$case when r.o = 22 then 'Extra card payment to give back, order ' else 'Extra card payment given back, order ' end$o$,
-  $n$case when xx.stripe_ref like 'etransfer:%' then 'Extra e-Transfer ' else 'Extra card payment ' end || case when r.o = 22 then 'to give back, order ' else 'given back, order ' end$n$);
+  $n$case when xx.stripe_ref like 'etransfer:%' then 'Extra e-Transfer ' else 'Extra card payment ' end || case when r.o = 22 then 'to give back, order ' when xx.mistake_at is not null then 'typed by mistake, order ' else 'given back, order ' end$n$);
 select pg_temp.patch_fn('app.ledger_sweep(integer)'::regprocedure, $o$jsonb_build_object('a', '1000', 'cents', v_amt), jsonb_build_object('a', '2400', 'cents', -v_amt)$o$,
   $n$jsonb_build_object('a', case when xx.stripe_ref like 'etransfer:%' then '1010' else '1000' end, 'cents', v_amt), jsonb_build_object('a', '2400', 'cents', -v_amt)$n$);
 
@@ -389,4 +406,4 @@ do $$ declare f text; begin
   foreach f in array array['app.shop_charges_late()', 'app.shop_charges(uuid)', 'app.chat_mine(jsonb)'] loop execute format('grant execute on function %s to service_role', f); end loop;
 end $$;
 
-update app.schema_marker set version = 222, applied_at = now();
+update app.schema_marker set version = 223, applied_at = now();

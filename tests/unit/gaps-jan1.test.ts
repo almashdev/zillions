@@ -25,6 +25,8 @@ test("a refund says how it was sent and what is still to pay (REQ-150)", () => {
 test("what is left of extra money, and who gives it back (REQ-150)", () => {
   expect(extraWords(extra({ returned_cents: 2000 }))).toContain("$30.00 waits to go back or to be credited.");
   expect(extraWords(extra({ returned_cents: 5000 }))).toContain("Nothing of it is left here.");
+  expect(extraWords(extra({ returned_cents: 5000, mistake: "One zero too many" }))).toBe("$50.00 more was typed by mistake (reference CA12). It never arrived: One zero too many");
+  expect(mail("customer_payment_corrected", { extra: true, removed: "$50.00" })).toContain("it did not arrive, so nothing goes back");
   expect(extraWords(extra({ method: "card", ref: "pi_1" }))).toContain("Give it back in the card account");
 });
 test("a print shop reads what happened to a charge (REQ-150)", () => {

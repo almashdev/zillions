@@ -42,6 +42,22 @@ test('money above an order is put aside and given back, a reply shows, and a cha
   expect(sql(`select count(*) from app.todo where object_id = '${id}' and source like 'extra_payment:%' and done_at is null`)).toBe('0');
   expect(sql(`select count(*) from zil.email_jobs where to_address = '${email}' and template = 'customer_payment_refunded'`)).toBe('1');
 
+  // another one, typed by mistake
+  await page.goto(`/staff/orders/${id}`);
+  await page.getByTestId('payment-again').locator('summary').click();
+  const again = page.getByTestId('payment-again');
+  await again.getByLabel(/^Amount received/).fill('500');
+  await again.getByLabel('e-Transfer reference').fill(`GAPTYPO${stamp}`);
+  for (const box of await again.getByRole('checkbox').all()) await box.check();
+  await again.getByRole('button', { name: 'Put it aside' }).click();
+  const slip = page.getByTestId('extra-mistake');
+  await slip.locator('summary').click();
+  await checkPage(page, 'order with money typed by mistake');
+  await slip.getByLabel(/^What was typed wrong/).fill('One zero too many');
+  page.once('dialog', (d) => void d.accept());
+  await slip.getByRole('button', { name: 'Take it off the list' }).click();
+  await expect(page.getByText('It never arrived: One zero too many')).toBeVisible();
+
   const shop = sql(`with s as (insert into zil.print_shops (slug, name, email, status, capabilities, agreement_signed_at) values ('gap-${stamp}', 'Gap Press ${stamp}', 'press-${stamp}@example.test', 'active', array['dtg'], now()) returning id) select id from s`).split('\n')[0]!;
   const fee = sql(`with c as (insert into zil.shop_charges (shop_id, reason, amount_cents) values ('${shop}', 'Blanks at cost for a reprint', 4800) returning id) select id from c`).split('\n')[0]!;
   sql(`update zil.shop_charges set evidence_state = 'override' where id = '${fee}'`);

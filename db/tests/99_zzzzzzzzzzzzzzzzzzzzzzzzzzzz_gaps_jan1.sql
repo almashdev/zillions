@@ -1,4 +1,4 @@
--- 0222 (REQ-150): money above an order, refunds of a part, emails on the record, and charges of print shops with a number.
+-- 0223 (REQ-150): money above an order, refunds of a part, emails on the record, and charges of print shops with a number.
 select test.suite('gaps jan1');
 create temp table keep_gj as select key, value from zil.settings;
 select test.mk_staff('Gwen Money', 'finance'), test.mk_staff('Sol Sales', 'sales'), test.mk_staff('Saba Sales', 'sales'), test.mk_staff('Pru Prod', 'production');
@@ -80,6 +80,39 @@ select test.eq('money put aside is told once for each: all that came in, the par
   (select '$30.00 extra $30.00 double etransfer, $45.00 extra $45.00 double card, ' || app.money(due_a + 5000) || ' on ' || app.money(due_a) || ' extra $50.00 amount etransfer' from n));
 select test.eq('also for a cancelled order, to its own customer', (select string_agg(to_address || ' ' || (vars ->> 'why'), ',') from zil.email_jobs, n where template = 'customer_payment_extra' and vars ->> 'order_number' = n.d), 'gj3@example.test cancelled');
 
+create function pg_temp.both() returns void language plpgsql as $$ declare k uuid := pg_temp.ord('Bo Both', 'gj6', 4); v bigint; begin
+  v := pg_temp.due(k) + 6000;
+  perform app.bank_receipt_take(jsonb_build_object('ref', 'gj-8', 'amount_cents', v, 'sender_name', 'Bo Both', 'memo', (pg_temp.o(k)).number, 'bank_reference', 'GJBOTH1', 'sent_at', now(), 'verified', true, 'deposited', true));
+  perform pg_temp.pay(k, v, 'GJBOTH1', '{"over": "on"}'); end $$;
+-- typed by mistake: $5,000.00 instead of what the order owes
+create temp table ms as select pg_temp.ord('Mia Typo', 'gj5', 4) k;
+select pg_temp.pay(k, pg_temp.due(k) + 450000, 'GJTYPO1', '{"over": "on"}'), pg_temp.pay(k, 7000, 'GJTYPO2', '{"over": "on"}') from ms;
+select app.ledger_sweep(100000);
+create temp table mx as select (pg_temp.x('GJTYPO1')).id a, (pg_temp.x('GJTYPO2')).id b, (pg_temp.x('GJTWICE1')).id used;
+create function pg_temp.slip(k uuid, p_why text default 'One zero too many', p_who text default 'Gwen Money') returns jsonb language sql as $$ select pg_temp.fin('extra_payment_act', jsonb_build_object('extra', k, 'do', 'mistake', 'reason', p_why), p_who) $$;
+select test.throws('a mistake is for Finance and Admin', format($$ select pg_temp.slip(%L, 'One zero too many', 'Sol Sales') $$, a), 'This is for Finance and Admin.') from mx;
+select test.throws('with a reason', format($$ select pg_temp.slip(%L, 'no') $$, a), 'Say what was typed wrong.') from mx;
+select pg_temp.act('GJTWICE1', '{"do": "back", "amount": "10", "reference": "GJOUT009", "sent": "on"}');
+select test.throws('never once a part went back', format($$ select pg_temp.slip(%L) $$, used), 'Part of this money was sent back or credited already') from mx;
+select pg_temp.slip(a) from mx;
+select test.eq('the order keeps its own payment, and the To do closes', (select (pg_temp.o(k)).status || ' ' || ((pg_temp.o(k)).paid_cents = (pg_temp.o(k)).total_cents) || ' ' || (select count(*) from app.todo t, mx where t.source = 'extra_payment:' || mx.a and t.done_at is null) from ms), 'paid true 0');
+select app.ledger_sweep(100000); select app.ledger_sweep(100000);
+select test.eq('the books take it out again, once', (select string_agg(l.account_code || ' ' || (l.debit_cents - l.credit_cents), ', ' order by j.id, l.account_code) from mx, zil.journal j join zil.journal_lines l on l.journal_id = j.id where j.source_key like 'x%:' || mx.a || '%'),
+  '1010 450000, 2400 -450000, 1010 -450000, 2400 450000');
+select test.ok('the books say why', (select exists (select 1 from zil.journal j, mx where j.source_key like 'xret:' || mx.a || ':%' and j.memo like 'Extra e-Transfer typed by mistake, order %')));
+select test.throws('only once', format($$ select pg_temp.slip(%L) $$, a), 'Nothing of this payment is left here.') from mx;
+select test.eq('the customer hears that it did not arrive, and of no refund', (select pg_temp.mails(k) || ' ' || (select string_agg(vars ->> 'removed' || ' ' || (vars ->> 'extra'), ',') from zil.email_jobs where template = 'customer_payment_corrected' and vars ->> 'order_number' = (pg_temp.o(k)).number) from ms), 'none $4,500.00 true');
+select test.eq('the page says so', (select string_agg(e ->> 'ref' || ': ' || (e ->> 'mistake'), '') from ms, jsonb_array_elements(pg_temp.fin('order', jsonb_build_object('id', k), 'Gwen Money', 'staff_read') -> 'extra_payments') e), 'GJTYPO1: One zero too many');
+-- the bank's email is for what came: the order's part alone
+select test.eq('a bank email about the order''s own amount still fits', (select count(*) from app._bank_paid(current_date - 2) q, ms where to_jsonb(q)::text like '%GJTYPO1%' and to_jsonb(q)::text not like '%450000%' and to_jsonb(q)::text like '%' || (pg_temp.o(k)).total_cents || '%'), 1::bigint);
+select pg_temp.slip(b, 'It was $700.00') from mx;
+select pg_temp.pay(k, 70000, 'GJTYPO2', '{"over": "on"}') from ms;
+select test.eq('the same reference can be typed again with the right amount', (pg_temp.x('GJTYPO2')).amount_cents, 70000::bigint);
+select app.bank_receipt_take(jsonb_build_object('ref', 'gj-7', 'amount_cents', 70000, 'sender_name', 'Mia Typo', 'memo', (pg_temp.o(k)).number, 'bank_reference', 'GJTYPO2', 'sent_at', now(), 'verified', true, 'deposited', true)) from ms;
+select test.throws('what the bank''s own email proves is no mistake', format($$ select pg_temp.slip(%L) $$, (pg_temp.x('GJTYPO2')).id), 'The bank''s own email says this money came in');
+select test.throws('nor all of it when one email covers the order and the rest', $$ select pg_temp.slip((select id from zil.extra_payments where stripe_ref = 'etransfer:GJBOTH1')) $$, 'The bank''s own email says this money came in')
+  from (select pg_temp.both()) z;
+
 -- 4. a refund of a part is told
 select app.stripe_event_apply(jsonb_build_object('id', 'evt_gj_4', 'type', 'payment_intent.succeeded', 'reference', e, 'amount_cents', pg_temp.due(e), 'payment_intent', 'pi_gj_4')) from s;
 select app.stripe_event_apply('{"id": "evt_gj_5", "type": "charge.refunded", "amount_cents": 1000, "payment_intent": "pi_gj_4"}');
@@ -120,8 +153,8 @@ create temp table f as select pg_temp.fee('Blanks for reprint A', 4800) a, pg_te
 update zil.shop_charges set created_at = now() - interval '1 day' where id = (select a from f);
 select test.ok('every charge has its own number', (select count(distinct number) = 3 and bool_and(number ~ '^FEE-[0-9]{4,}$') from zil.shop_charges, p where shop_id = p.shop));
 select test.eq('a charge without its evidence is not told', (select pg_temp.told(a) from f), 'none');
--- the first run of 0222 itself, on these three that still wait for their evidence: they stay unmarked, and are told below
-\set firstrun `sed -n '/^update zil.shop_charges set told_at = now(), late_told_at/,/;/p' db/migrations/0222_gaps_jan1.sql`
+-- the first run of 0223 itself, on these three that still wait for their evidence: they stay unmarked, and are told below
+\set firstrun `sed -n '/^update zil.shop_charges set told_at = now(), late_told_at/,/;/p' db/migrations/0223_gaps_jan1.sql`
 :firstrun
 select test.eq('the first run leaves a charge that waits for its evidence alone', (select count(*) from zil.shop_charges, f where id in (a, b, c) and told_at is null and late_told_at is null), 3::bigint);
 select test.eq('and the shop does not see it', (select jsonb_array_length(app.shop_charges(me)) from p), 0);

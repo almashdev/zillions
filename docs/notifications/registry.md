@@ -33,7 +33,7 @@ Source: this repo's email catalogue plus the kit investor emails. Reference: the
 | `customer_etransfer_declined` | customer | transactional | Finance press The e-Transfer did not work on an order | yes |
 | `customer_payment_extra` | customer | transactional | Money arrived that the order did not owe: paid twice, too much, or on a cancelled order | yes |
 | `customer_payment_refunded` | customer | transactional | A part of a payment, or money paid above the order, went back to the customer | yes |
-| `customer_payment_corrected` | customer | transactional | Finance put an e-Transfer on an order right: taken back, moved or another amount | yes |
+| `customer_payment_corrected` | customer | transactional | Finance put an e-Transfer on an order right: taken back, moved, another amount, or typed by mistake | yes |
 | `customer_order_price_changed` | customer | transactional | Staff change the price of an order (or its quote) after the customer approved or paid it, with Tell the customer by email on | yes |
 | `customer_payment_failed` | customer | transactional | A payment fails | yes |
 | `customer_order_confirmed` | customer | transactional | An order is paid | yes |

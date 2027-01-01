@@ -7,11 +7,12 @@ const WHY: Record<string, string> = { double: "the order was already paid", canc
 export const refundWarning = (o: { status: string; credit_cents: number }): string | null => o.credit_cents > 0 || ["cancelled", "refunded"].includes(o.status) ? null
   : "No refund waits for a lower price on this order. A refund you record now is a gift: the customer does not owe it again. Did you send it for a lower price that was taken back since? Ask Sales to take the money off again first, then record it.";
 /** Money that is not the order's (zil.extra_payments): a card payment closes by itself, an e-Transfer is recorded by Finance. */
-export interface ExtraPayment { id: string; method: "card" | "etransfer"; ref: string; amount_cents: number; returned_cents: number; reason: string; at: string }
+export interface ExtraPayment { id: string; method: "card" | "etransfer"; ref: string; amount_cents: number; returned_cents: number; reason: string; at: string; /** why it was typed by mistake: it never arrived */ mistake?: string | null }
 export const extraLeft = (x: ExtraPayment): number => x.amount_cents - x.returned_cents;
 export const EXTRA = { over: "More came in than the order owes", overTick: "It is more than the order owes: put the rest aside and make a To do to give it back", again: "Another e-Transfer came in for this order",
-  againTick: "It is another e-Transfer, not one in the list above", sent: "I sent it and it left the bank account", back: "Record what went back", credit: "Credit it to another order" };
-export const extraWords = (x: ExtraPayment): string => x.method === "etransfer"
+  againTick: "It is another e-Transfer, not one in the list above", sent: "I sent it and it left the bank account", back: "Record what went back", credit: "Credit it to another order", mistake: "Typed by mistake", mistakeWhy: "What was typed wrong (staff read it)", mistakeAsk: "Did this money never arrive? It comes off the list and out of the books, and the customer gets an email that it was a typing mistake. The order stays as it is." };
+export const extraWords = (x: ExtraPayment): string => x.mistake ? `${cad(x.amount_cents)} more was typed by mistake (reference ${x.ref}). It never arrived: ${x.mistake}`
+  : x.method === "etransfer"
   ? `${cad(x.amount_cents)} more arrived by e-Transfer and ${WHY[x.reason] ?? "it is not this order's"} (reference ${x.ref}). ${extraLeft(x) <= 0 ? "Nothing of it is left here." : `${cad(extraLeft(x))} waits to go back or to be credited.`}`
   : `${cad(x.amount_cents)} more arrived by card and ${WHY[x.reason] ?? "it is not this order's"} (payment ${x.ref}). ${x.returned_cents >= x.amount_cents ? "It was given back." : "Give it back in the card account; this changes by itself."}`;
 

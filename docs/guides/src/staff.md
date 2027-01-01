@@ -88,6 +88,7 @@ An order is only ever paid with what it owes. The rest is kept apart, with one T
 2. Did another one come in for an order that is paid or cancelled? Under **Payment** open **Another e-Transfer came in for this order**, fill it in and press **Put it aside**. The order stays as it is.
 3. The customer is told once that more came in. Send the money back from the bank. Then type the amount and the reference on the same line, tick that it left the bank account and press **Record what went back**. The customer gets an email.
 4. Does the customer owe money on another order? Ask them first, then type its number and press **Credit it to another order**. It takes what that order owes, and no more. A credit stays there, so check the number first.
+5. Did you type a wrong amount, and did this money never arrive? Open **Typed by mistake**, say what was wrong and press **Take it off the list**. It works while nothing of it was sent back or credited, and not when the bank's own email shows the money. The order keeps its own payment, and the customer gets an email. If a smaller part did come in, record that part under **Another e-Transfer came in for this order**, with "-2" after the reference.
 
 The To do closes when nothing is left. A card that was charged twice is given back in the card account, and the order shows it by itself.
 

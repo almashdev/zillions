@@ -13,6 +13,8 @@ begin
   r := app.almash_signin('ann.new@example.test', h2);
   perform test.eq('the same account is opened', r ->> 'customer_id', app.session_customer(h) ->> 'id');
   perform test.eq('told about the new sign-in', (select count(*) from zil.email_jobs where template = 'account_security_notice' and to_address = 'ann.new@example.test'), 1::bigint);
+  r := app.almash_signin('ann.new@example.test', repeat('d', 64));
+  perform test.eq('a second sign-in on the same day sends no second email (0222)', (select count(*) || ' ' || bool_and(vars ->> 'when' ~ ' at [1-9]\d?:\d\d [ap]m$') from zil.email_jobs where template = 'account_security_notice' and to_address = 'ann.new@example.test'), '1 true');
   perform test.ok('the session lasts 30 days, as with the email link', (select expires_at between now() + interval '29 days' and now() + interval '31 days' from zil.customer_sessions where token_hash = h2));
   -- an account made by a guest checkout, never confirmed: the owner of the address gets it, nobody else had a session
   cid := app.customer_upsert('gus@example.test', 'Gus Guest');
