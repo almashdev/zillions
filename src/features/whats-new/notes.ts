@@ -4,11 +4,10 @@ import type { ReleaseNote } from '@almash/kit/whatsnew';
 export const STAFF_NOTES: ReleaseNote[] = [
   { release: 'p2027-01-01-etransfers', date: '2027-01-01', summary: 'An e-Transfer finds its order, and a payment typed wrong can be put right.',
     items: [
-      'Finance and Admins: e-Transfers from the bank wait on Money with the order they are most likely for. Record each one there, or close it and say why.',
+      'Finance and Admins: e-Transfers from the bank wait on Money with the order they are most likely for. Accept it at the bank, then record it there, or close it and say why.',
       'Finance and Admins: on an order, under Payment, tell the customer that an e-Transfer did not work. They read your reason and what is still to pay.',
       'Finance and Admins: Put an e-Transfer right moves it to another order, changes a wrong amount or takes it back. The history stays and no money moves.',
-      'Production: an order whose payment was taken back waits and goes on by itself when the rest is in. One that is being made goes on, and you get a To do.',
-      'Owners: on Money you choose if proven e-Transfers are recorded by themselves. It is off.'
+      'Production: an order whose payment was taken back waits and goes on by itself when the rest is in. One that is being made goes on, and you get a To do.'
     ] },
   { release: 'p2027-01-01-follow-ups', date: '2027-01-01', summary: 'Answer a request with two buttons, email from an order, and money that is owed is asked for by itself.',
     items: [

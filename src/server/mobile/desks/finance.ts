@@ -31,14 +31,13 @@ interface MoneyView {
   expenses: Array<{ id: string; spent_on: string; category: string; gl: string; amount_cents: number; vendor: string; note: string | null }>;
   categories: Array<{ slug: string; label: string; gl: string }>; accounts: Array<{ code: string; name: string }>; months: Array<{ month: string; status: string }>;
 }
-/** The bank's emails about e-Transfers (src/features/money/BankReceiptsCard.tsx): what waits for a person, and the owner's switch. */
-const etransferCard = (e: BankReceiptData): DBlock[] => !e.waiting.length && !e.settled.length && !e.owner ? [] : [{ t: 'card', title: 'e-Transfers', tone: e.waiting.length ? 'next' : undefined, blocks: [
-  text(e.by_itself ? 'Proven e-Transfers are recorded by themselves. You get a To do only when the site and its AI cannot place one.' : 'Every e-Transfer waits for a person.', true),
+/** The bank's emails about e-Transfers (src/features/money/BankReceiptsCard.tsx): what waits for a person. Nothing is recorded by itself. */
+const etransferCard = (e: BankReceiptData): DBlock[] => !e.waiting.length && !e.settled.length ? [] : [{ t: 'card', title: 'e-Transfers', tone: e.waiting.length ? 'next' : undefined, blocks: [
+  text('Every e-Transfer waits for a person. Accept it at the bank first.', true),
   { t: 'list', empty: 'No e-Transfer waits.', rows: e.waiting.map((r) => row(r.id, `${cad(r.amount_cents)}${r.sender ? ` from ${r.sender}` : ''}`, { detail: join(when(r.at), r.memo ? `message: ${r.memo}` : 'no message', r.bank_reference, r.why, r.verified ? null : 'Check the bank account first'),
     path: r.url?.split('#')[0], acts: [
-      ...(e.open.length ? [act('bank_receipt_settle', `Record ${cad(r.amount_cents)}`, { fields: { id: r.id, do: 'record' }, money: true, done: 'Recorded. The customer gets the receipt.', inputs: [input('item', 'What it pays', { kind: 'select', required: true, value: r.item ?? undefined, options: e.open.map((o) => ({ value: o.item, label: join(o.number, o.name, `${cad(o.owed_cents)} owed`) })) })] })] : []),
-      act('bank_receipt_settle', 'Close without recording', { fields: { id: r.id, do: 'ignore' }, money: true, quiet: true, done: 'Closed.', inputs: [input('note', 'Why', { required: true, max: 500 })] })] })) },
-  ...(e.owner ? [{ t: 'buttons' as const, acts: [act('bank_receipt_switch', e.by_itself ? 'Stop recording by itself' : 'Record proven ones by itself', { fields: { on: e.by_itself ? 'false' : 'true' }, money: true, quiet: true, done: 'Saved.' })] }] : [])] }];
+      ...(e.open.length ? [act('bank_receipt_settle', `Record ${cad(r.amount_cents)}`, { fields: { id: r.id, do: 'record' }, money: true, confirm: 'Did you accept it, and is the money in the bank account?', done: 'Recorded. The customer gets the receipt.', inputs: [input('item', 'What it pays', { kind: 'select', required: true, value: r.item ?? undefined, options: e.open.map((o) => ({ value: o.item, label: join(o.number, o.name, `${cad(o.owed_cents)} owed`) })) })] })] : []),
+      act('bank_receipt_settle', 'Close without recording', { fields: { id: r.id, do: 'ignore' }, money: true, quiet: true, done: 'Closed.', inputs: [input('note', 'Why', { required: true, max: 500 })] })] })) }] }];
 const STATE: Record<string, string> = { live: 'so far', draft: 'draft, waiting for Admin', final: 'final' };
 export const money: Builder = async ({ staff, path, query }) => {
   if (!['admin', 'finance'].includes(staff.role)) return null;

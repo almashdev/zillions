@@ -1,6 +1,6 @@
--- 0215 An e-Transfer finds its order (REQ-150; kit 0.120.6 sql/bank-receipts.sql.tmpl, REQ-136).
---   * the bank's email about an e-Transfer is paired with the order it pays: by code, then the site's AI names one and the database checks it, then a person.
---     It is recorded by itself only when an owner switched that on. It ships OFF
+-- 0216 An e-Transfer finds its order (REQ-150; kit 0.120.6 sql/bank-receipts.sql.tmpl, REQ-136).
+--   * the bank's email about an e-Transfer is paired with the order it pays: by code, as a suggestion.
+--     A person accepts it at the bank and records it: nothing is ever recorded by itself
 --   * Finance puts a typed payment right, moves it to the right order or takes it back with a reason. The row stays, no money moves
 --   * an order whose payment was taken back owes again everywhere and does not go to a print shop by itself. One in production is only flagged
 --   * Finance says that an e-Transfer did not work: the customer reads why and what is still to pay
@@ -9,14 +9,10 @@
 -- customer owes. Z[ -]?[0-9]{1,6} is the business's own order or booking number, as a regular expression in capitals with an
 -- optional space or dash, for instance AB[ -]?[0-9]+. Apply after alerts.sql.tmpl and payments.sql.tmpl, then write the hooks.
 --
--- MONEY RULE. A payment is recorded by itself only when an owner switched it on AND the email carries Interac's own signature
--- AND the money is deposited AND it has a bank reference AND exactly one open amount fits: its number in the message and no more
--- than is owed, or (no number at all) the sender's full name and exactly the amount owed or one of its parts. A number we do not
--- know never falls back to a name. A payment a person recorded already is not recorded again. Up to $1 above what is owed counts as
--- what is owed, with the number or the full name, when no amount fits exactly: what is owed is recorded, the rest is kept in extra_cents.
--- WHO DECIDES (REQ-136, reference platform REQ-1468): the code first. After 4 minutes the site's AI may NAME an order (src/payments/
--- etransfer-judge.ts); app._bank_pick checks it and records or refuses. Then a To do for Finance: the finance agent takes it like any
--- other, reads the orders it names and leaves a note. An agent never records money. A person decides last.
+-- MONEY RULE. Nothing here records money by itself: a person accepts each e-Transfer at the bank, then presses Record. This site leaves out
+-- the template's switch and its AI step (owner, Dec 25). What is matched is a suggestion: exactly one open amount that fits, by its number
+-- in the message, or (no number at all) by the sender's full name and the exact amount. A payment a person recorded already is not recorded
+-- again. Up to $1 above what is owed counts as what is owed: what is owed is recorded, the rest is kept in extra_cents.
 create table app.bank_receipt (
   id             uuid primary key default gen_random_uuid(),
   ref            text not null unique check (length(ref) between 3 and 300),
@@ -32,13 +28,11 @@ create table app.bank_receipt (
   status         text not null default 'new' check (status in ('new', 'recorded', 'ignored')),
   item           text,
   payment_ref    text unique,
-  how            text check (how in ('by itself', 'by the site''s AI', 'by a person', 'recorded before')),
+  how            text check (how in ('by a person', 'recorded before')),
   note           text check (length(note) <= 500),
   asked_at       timestamptz,
   extra_cents    bigint not null default 0 check (extra_cents between 0 and 100),
   payer_of       text, -- the customer it was for, as app._bank_name writes it: who paid for one customer before is known
-  ai_at          timestamptz, -- when the site's AI was done with it: it named one, none, or did not answer
-  ai_said        text check (length(ai_said) <= 500),
   settled_by     uuid,
   settled_at     timestamptz,
   check ((status = 'recorded') = (payment_ref is not null)),
@@ -46,16 +40,8 @@ create table app.bank_receipt (
 );
 create index bank_receipt_new on app.bank_receipt (received_at) where status = 'new';
 create index bank_receipt_sender on app.bank_receipt (lower(sender_name)) where status = 'recorded';
-create table app.bank_receipt_setting (
-  only_one   boolean primary key default true check (only_one),
-  by_itself  boolean not null default false,
-  changed_by uuid,
-  changed_at timestamptz
-);
-insert into app.bank_receipt_setting default values;
 alter table app.bank_receipt enable row level security;
-alter table app.bank_receipt_setting enable row level security;
-revoke all on app.bank_receipt, app.bank_receipt_setting from public, anon, authenticated;
+revoke all on app.bank_receipt from public, anon, authenticated;
 
 -- ---- the business writes these again with its own tables (same signatures)
 -- what can be paid now: one row for each open amount. parts: the amounts it may be paid in, when it has parts.
@@ -193,15 +179,13 @@ begin
   return v_fit || jsonb_build_object('do', 'record');
 end $$;
 
--- What stops it from being recorded without a person: null when nothing does. Once a person was asked, or five days after it was sent, only
--- a person records it: by then they may have written it down elsewhere, and a new order may fit old money.
+-- What a person looks at before they record it.
 create function app._bank_missing(r app.bank_receipt) returns text
 language sql stable set search_path = app, pg_temp as $$
   select case when not r.verified then case when r.sender_check like 'The email is more than%' then r.sender_check else 'It is not proven that this email is from Interac.' end
     when not r.deposited then 'The e-Transfer still has to be accepted.'
     when r.bank_reference is null then case when r.sender_check like 'Its bank reference%' then r.sender_check || ' Look there first.' else 'The email has no bank reference.' end
-    when not (select by_itself from app.bank_receipt_setting) then 'Recording by itself is off.'
-    when r.asked_at is not null or r.sent_at < now() - interval '5 days' then 'A person decides this one.' end $$;
+    else 'Accept it at the bank first.' end $$;
 
 create function app._bank_unproven_close() returns void
 language plpgsql set search_path = app, pg_temp as $$
@@ -224,10 +208,10 @@ begin
   return v_pay;
 end $$;
 
--- Pair one receipt. One at a time in the whole business, so two emails can never both pay the same amount.
+-- Look at one receipt: the payment a person recorded already is tied to it, and for the rest it says what a person should know.
 create function app._bank_pair(p_id uuid) returns text
 language plpgsql set search_path = app, pg_temp as $$
-declare r app.bank_receipt; j jsonb; v_pay text;
+declare r app.bank_receipt; j jsonb;
 begin
   perform pg_advisory_xact_lock(hashtext('app.bank_receipt'));
   select * into r from app.bank_receipt where id = p_id for update;
@@ -235,16 +219,6 @@ begin
   j := app._bank_judge(r);
   if j ->> 'do' = 'already' and r.verified then
     update app.bank_receipt set status = 'recorded', item = j ->> 'item', payment_ref = j ->> 'payment_ref', how = 'recorded before', note = null, settled_at = now() where id = r.id;
-  elsif j ->> 'do' = 'record' and app._bank_missing(r) is null then
-    begin
-      v_pay := app._bank_write(r, j ->> 'item', 'by itself', null, null);
-      -- a person may have recorded it between the look and the lock on the order
-      if app._bank_by_hand(r) > 0 then raise exception 'A person recorded the same amount just now.' using errcode = 'P0001'; end if;
-    exception when others then
-      update app.bank_receipt set note = left('It could not be recorded: ' || sqlerrm, 500) where id = r.id;
-      return 'new';
-    end;
-    insert into app.audit_log (actor, action, subject, detail) values ('system', 'bank_receipt.by_itself', r.id::text, jsonb_build_object('item', j ->> 'item', 'payment', v_pay, 'amount_cents', r.amount_cents));
   else
     update app.bank_receipt set note = concat_ws(' ', j ->> 'why', app._bank_missing(r)) where id = r.id;
     return 'new';
@@ -252,76 +226,6 @@ begin
   perform app._bank_todo_close(r.id::text);
   perform app._bank_unproven_close();
   return 'recorded';
-end $$;
-
--- The site's AI named an order. It decides nothing: recorded with these checks, or refused with the reason. A shared first name, an amount
--- alone, or words WE wrote are no proof.
-create function app._bank_pick(p_id uuid, p_item text, p_why text) returns text
-language plpgsql set search_path = app, pg_temp as $$
-declare r app.bank_receipt; k record; v text; v_pay text; v_why text := left(btrim(regexp_replace(coalesce(p_why, ''), '\s+', ' ', 'g')), 160);
-begin
-  perform pg_advisory_xact_lock(hashtext('app.bank_receipt'));
-  select * into r from app.bank_receipt where id = p_id for update;
-  if r.id is null or r.status <> 'new' then raise exception 'It is settled already.' using errcode = 'P0001'; end if;
-  v := app._bank_missing(r);
-  if v is not null then raise exception '%', v using errcode = 'P0001'; end if;
-  if length(v_why) < 10 then raise exception 'It gave no reason.' using errcode = 'P0001'; end if;
-  select x.* into k from app._bank_candidates(r) x where x.item = p_item;
-  if k.item is null then raise exception 'Nothing ties it to that order.' using errcode = 'P0001'; end if;
-  if cardinality(app._mail_numbers(r.memo)) > 1 or not k.by_number and (cardinality(app._mail_numbers(r.memo)) = 1 or r.memo ~ '[0-9]{3,}') then raise exception 'The message names another number.' using errcode = 'P0001'; end if;
-  if r.bank_reference is not null and exists (select 1 from app._bank_paid((r.sent_at at time zone 'America/Toronto')::date - 60) p where upper(regexp_replace(p.bank_ref, '[^A-Za-z0-9]', '', 'g')) = r.bank_reference) then raise exception 'Its bank reference is on a payment already.' using errcode = 'P0001'; end if;
-  if app._bank_by_hand(r) > 0 then raise exception 'A person recorded the same amount by hand.' using errcode = 'P0001'; end if;
-  v := app._bank_typed(r, k.number, k.names);
-  if v is not null then raise exception '% was written down by hand around that day, with no bank email of its own.', v using errcode = 'P0001'; end if;
-  if k.over > 100 then raise exception 'It is more than what is owed.' using errcode = 'P0001'; end if;
-  if not (k.by_number or k.name_full) then
-    if k.over > 0 or not k.fits then raise exception 'Without the name or the number the amount must be exact.' using errcode = 'P0001'; end if;
-    if not (k.name_part and k.quoted) then raise exception 'It needs a shared name and the customer''s own words about this amount (found: %).', k.why using errcode = 'P0001'; end if;
-    select coalesce(x.number, 'Another order') into v from app._bank_candidates(r) x where x.item <> k.item and x.fits and x.over = 0 and not k.said limit 1;
-    if v is not null then raise exception '% fits as well.', v using errcode = 'P0001'; end if;
-  elsif not k.fits and not k.by_number and not k.said then raise exception 'It is not the amount owed, and the customer did not write that they send this much.' using errcode = 'P0001';
-  end if;
-  if not k.name_full then
-    v := app._bank_someone_else(r, k.item, k.names);
-    if v is not null then raise exception 'The sender is the customer of %.', v using errcode = 'P0001'; end if;
-  end if;
-  select coalesce(x.number, 'Another order') into v from app._bank_candidates(r) x where x.item <> k.item and x.over <= 100 and (x.by_number, x.name_full, x.signs) >= (k.by_number, k.name_full, k.signs) limit 1;
-  if v is not null then raise exception '% fits as well.', v using errcode = 'P0001'; end if;
-  v_pay := app._bank_write(r, k.item, 'by the site''s AI', v_why || ' (' || k.why || ')', null);
-  if app._bank_by_hand(r) > 0 then raise exception 'A person recorded the same amount just now.' using errcode = 'P0001'; end if;
-  insert into app.audit_log (actor, action, subject, detail) values ('system', 'bank_receipt.by_ai', r.id::text, jsonb_build_object('item', k.item, 'payment', v_pay, 'amount_cents', r.amount_cents, 'why', v_why));
-  perform app._bank_todo_close(r.id::text);
-  perform app._bank_unproven_close();
-  return v_pay;
-end $$;
-
--- What waits for the site's AI, with everything it may choose from. Proven ones only, between minute 4 and 20.
-create function app.bank_receipt_ai_due() returns jsonb
-language sql stable security definer set search_path = app, pg_temp as $$
-  select coalesce(jsonb_agg(jsonb_build_object('id', r.id, 'sender', r.sender_name, 'amount_cents', r.amount_cents, 'message', r.memo, 'sent', to_char(r.sent_at at time zone 'America/Toronto', 'Mon FMDD HH24:MI'), 'code', r.note, 'orders', c.list)), '[]')
-    from (select * from app.bank_receipt b where b.status = 'new' and b.ai_at is null and b.asked_at is null and app._bank_missing(b) is null and b.received_at between now() - interval '20 minutes' and now() - interval '4 minutes' order by b.received_at limit 5) r
-    cross join lateral (select jsonb_agg(jsonb_build_object('order', k.number, 'customer', k.names[1], 'owed_cents', k.owed_cents, 'found', k.why,
-        'words', (select jsonb_agg(to_char(w.at at time zone 'America/Toronto', 'Mon FMDD HH24:MI') || case when w.mine then ' us: ' else ' customer: ' end || left(w.body, 240) order by w.at)
-                    from (select * from app._bank_words(k.item, r.sent_at - interval '72 hours', r.sent_at + interval '2 hours') order by at desc limit 10) w)) order by k.by_number desc, k.name_full desc, k.signs desc) as list
-      from (select * from app._bank_candidates(r::app.bank_receipt) x where x.over <= 100 order by x.by_number desc, x.name_full desc, x.signs desc limit 10) k) c
-   where c.list is not null $$;
--- p: id, order (the number it named, or null), why.
-create function app.bank_receipt_ai_said(p jsonb) returns boolean
-language plpgsql security definer set search_path = app, pg_temp as $$
-declare r app.bank_receipt; v_items text[]; v_said text; v_ok boolean := false;
-begin
-  perform pg_advisory_xact_lock(hashtext('app.bank_receipt'));
-  select * into r from app.bank_receipt where id = (p ->> 'id')::uuid for update;
-  if r.id is null or r.status <> 'new' or r.ai_at is not null then return false; end if;
-  select array_agg(x.item) into v_items from app._bank_owed() x where x.number = p ->> 'order';
-  if cardinality(v_items) = 1 then
-    begin perform app._bank_pick(r.id, v_items[1], p ->> 'why'); v_ok := true; v_said := p ->> 'order';
-    exception when others then v_said := (p ->> 'order') || ' looked right to the site''s AI, and was not recorded: ' || sqlerrm; end;
-  elsif v_items is not null then v_said := (p ->> 'order') || ' has more than one open amount.';
-  else v_said := coalesce('The site''s AI: ' || nullif(btrim(p ->> 'why'), ''), 'The site''s AI found no clear order.');
-  end if;
-  update app.bank_receipt set ai_at = now(), ai_said = left(v_said, 500) where id = r.id;
-  return v_ok;
 end $$;
 
 -- An email arrived. p: ref (its message id), amount_cents, sender_name, memo, bank_reference, sent_at, verified, sender_check, deposited.
@@ -369,12 +273,10 @@ begin
     -- asked again once a day: a To do that somebody closed without settling it comes back (app._bank_todo does nothing while one is open)
     if r.asked_at > now() - interval '1 day' or r.received_at > now() - interval '10 minutes' then continue; end if;
     select * into r from app.bank_receipt where id = r.id;
-    -- the site's AI looks first, when there is an order to choose from
-    if r.ai_at is null and app._bank_missing(r) is null and r.received_at > now() - interval '20 minutes' and exists (select 1 from app._bank_candidates(r) k where k.over <= 100) then continue; end if;
     if r.verified then
       j := app._bank_judge(r);
       perform app._bank_todo(r.id::text, case when r.deposited then 'Record' else 'Accept' end || ' the e-Transfer of $' || to_char(r.amount_cents / 100.0, 'FM999999990.00') || coalesce(' for ' || (j ->> 'number'), '') || '.',
-        concat_ws(' ', r.note, r.ai_said, 'It may be: ' || (select string_agg(k.number || ' (' || k.why || ')', '; ' order by k.by_number desc, k.name_full desc, k.signs desc) from (select * from app._bank_candidates(r) x order by x.by_number desc, x.name_full desc, x.signs desc limit 3) k) || '.'));
+        concat_ws(' ', r.note, 'It may be: ' || (select string_agg(k.number || ' (' || k.why || ')', '; ' order by k.by_number desc, k.name_full desc, k.signs desc) from (select * from app._bank_candidates(r) x order by x.by_number desc, x.name_full desc, x.signs desc limit 3) k) || '.'));
     else
       perform app._bank_todo('unproven', 'Look at the e-Transfer emails that are not proven to be from Interac.', 'Check the bank account first. Record only money that is there.');
     end if;
@@ -415,21 +317,13 @@ begin
   return jsonb_build_object('ok', true);
 end $$;
 
-create function app.bank_receipt_switch(p_on boolean, p_staff uuid) returns void
-language plpgsql security definer set search_path = app, pg_temp as $$
-begin
-  if not exists (select 1 from app.staff where id = p_staff and active and owner) then raise exception 'Only an owner changes this.' using errcode = '42501'; end if;
-  update app.bank_receipt_setting set by_itself = coalesce(p_on, false), changed_by = p_staff, changed_at = now();
-  insert into app.audit_log (actor, action, subject, detail) values (p_staff::text, 'bank_receipt.switch', 'by_itself', jsonb_build_object('on', coalesce(p_on, false)));
-end $$;
-
 create function app.bank_receipt_list(p_staff uuid) returns jsonb
 language plpgsql stable security definer set search_path = app, pg_temp as $$
 begin
   if not app._bank_may(p_staff) then raise exception 'You do not have access.' using errcode = '42501'; end if;
-  return jsonb_build_object('by_itself', (select by_itself from app.bank_receipt_setting), 'owner', (select owner from app.staff where id = p_staff),
+  return jsonb_build_object('by_itself', false, 'owner', false,   -- the kit's list shows no switch
     'waiting', (select coalesce(jsonb_agg(jsonb_build_object('id', r.id, 'amount_cents', r.amount_cents, 'sender', r.sender_name, 'memo', r.memo, 'bank_reference', r.bank_reference, 'at', r.sent_at,
-        'verified', r.verified, 'deposited', r.deposited, 'why', coalesce(nullif(concat_ws(' ', j ->> 'why', app._bank_missing(r), r.ai_said), ''), r.note), 'item', j ->> 'item', 'number', j ->> 'number', 'url', j ->> 'url') order by r.verified desc, r.received_at desc), '[]')
+        'verified', r.verified, 'deposited', r.deposited, 'why', coalesce(nullif(concat_ws(' ', j ->> 'why', app._bank_missing(r)), ''), r.note), 'item', j ->> 'item', 'number', j ->> 'number', 'url', j ->> 'url') order by r.verified desc, r.received_at desc), '[]')
       from (select * from app.bank_receipt where status = 'new' order by verified desc, received_at desc limit 100) r cross join lateral app._bank_judge(r::app.bank_receipt) j),
     'open', (select coalesce(jsonb_agg(jsonb_build_object('item', x.item, 'number', x.number, 'name', x.names[1], 'owed_cents', x.owed_cents) order by x.number), '[]') from (select * from app._bank_owed() limit 500) x),
     'settled', (select coalesce(jsonb_agg(jsonb_build_object('id', r.id, 'amount_cents', r.amount_cents, 'sender', r.sender_name, 'item', r.item, 'status', r.status, 'how', r.how, 'note', r.note, 'extra_cents', r.extra_cents, 'at', r.settled_at) order by r.settled_at desc), '[]')
@@ -463,6 +357,7 @@ create or replace function app._bank_record(p_item text, p_amount_cents bigint, 
 language plpgsql set search_path = app, pg_temp as $$
 declare o zil.orders; v_key text := 'etransfer:' || coalesce(p_bank_reference, 'none-' || gen_random_uuid());
 begin
+  if p_staff is null then raise exception 'A person accepts each e-Transfer and records it.' using errcode = 'P0001'; end if;
   select * into o from zil.orders where id = split_part(p_item, ':', 2)::uuid;
   if o.id is null then raise exception 'That order does not exist.' using errcode = 'P0001'; end if;
   perform app.promo_lock(o.promo_code, o.customer_id);
@@ -701,17 +596,22 @@ begin
   insert into zil.order_events (order_id, kind, staff_id, note) values (o.id, 'payment_back', p_staff, 'e-Transfer of ' || app.money(y.amount_cents) || ' taken back: ' || v_why);
 
   if v_target is not null or v_cents is not null then
-    -- both orders carried one code, this order used it and nothing is paid here any more: the code and its price go along with the money
+    -- both orders carried one code, this order used it and nothing is paid here any more: the code and its price go along with the money,
+    -- also back to an order that waits because its payment was moved here by mistake
     select * into t from zil.orders where id = v_target;
-    if o.paid_cents = 0 and t.status = 'new' and t.promo_code is null and t.promo_lost = o.promo_code and t.promo_lost_to = o.id then
+    if o.paid_cents = 0 and (t.status = 'new' or t.payment_back_at is not null) and t.promo_code is null and t.promo_lost = o.promo_code and t.promo_lost_to = o.id then
       v_disc := least(t.discount_cents + t.promo_lost_cents, t.subtotal_cents);
       v_tax := round((t.subtotal_cents - v_disc + t.shipping_cents) * (app.order_totals(t.subtotal_cents, 0, t.province) ->> 'tax_rate_bps')::integer / 10000.0);
-      if t.subtotal_cents - v_disc + t.shipping_cents + v_tax - t.paid_cents >= coalesce(v_cents, y.amount_cents) then
+      if t.subtotal_cents - v_disc + t.shipping_cents + v_tax + t.credited_cents - t.paid_cents >= coalesce(v_cents, y.amount_cents) then
         update zil.promo_codes set used_at = null, used_order_id = null where code = o.promo_code and used_order_id = o.id;
         delete from zil.customer_referrals where order_id = o.id and rewarded_at is null;
         update zil.orders set promo_code = t.promo_lost, promo_lost = null, promo_lost_cents = null, promo_lost_to = null, discount_cents = v_disc, tax_cents = v_tax, total_cents = t.subtotal_cents - v_disc + t.shipping_cents + v_tax,
           stripe_session_id = case when stripe_session_id like 'int\_%' then null else stripe_session_id end where id = t.id;
         insert into zil.order_events (order_id, kind, staff_id, note) values (t.id, 'repriced', p_staff, 'Code ' || o.promo_code || ' came back from order ' || o.number || ' with its payment. The total is ' || app.money(t.subtotal_cents - v_disc + t.shipping_cents + v_tax) || ' again.');
+        if t.status <> 'new' then   -- a first payment uses the code by itself (app.order_money_in)
+          perform app.promo_use(o.promo_code, t.id);
+          perform app.order_drop_discount(o.promo_code, case when app.promo_shared(o.promo_code) then t.customer_id end, t.id);
+        end if;
       end if;
     end if;
     perform set_config('app.no_receipt', case when v_target is null then 'on' else '' end, true);   -- the same order: the email below says the right amount
@@ -728,8 +628,9 @@ begin
   -- a cancelled order has less to send back, or nothing
   if o.status = 'cancelled' then
     if o.paid_cents <= o.refunded_cents then update app.todo set done_at = now() where source = 'order_refund:' || o.id and done_at is null;
-    else update app.todo set title = 'Refund ' || app.money(o.paid_cents - o.refunded_cents) || ' on cancelled order ' || o.number
-           where source = 'order_refund:' || o.id and done_at is null and replace(substring(title from '^Refund [$]([0-9,.]+) '), ',', '')::numeric * 100 > o.paid_cents - o.refunded_cents; end if;
+    else   -- the same share of what is left: in production the settings may give back only a part
+      update app.todo set title = 'Refund ' || app.money(round(replace(substring(title from '^Refund [$]([0-9,.]+) '), ',', '')::numeric * 100 * (o.paid_cents - o.refunded_cents) / (o.paid_cents - o.refunded_cents + y.amount_cents))::bigint) || ' on cancelled order ' || o.number
+       where source = 'order_refund:' || o.id and done_at is null; end if;
   end if;
   -- a partner was paid for money that is gone: nobody takes it back by itself
   select sum(k.amount_cents) filter (where k.status = 'paid') - round((o.paid_cents - o.refunded_cents)::numeric * (o.subtotal_cents - o.discount_cents) / greatest(o.total_cents, 1) * max(k.pct) filter (where k.status = 'paid') / 100.0)
@@ -824,7 +725,6 @@ select pg_temp.patch_fn('app.door(uuid, text, text, text, jsonb)'::regprocedure,
     when 'staff_do:order_etransfer_declined' then return app.order_etransfer_declined(p, p_staff);
     when 'staff_read:bank_receipts' then return app.bank_receipt_list(p_staff);
     when 'staff_do:bank_receipt_settle' then return app.bank_receipt_settle(p, p_staff);
-    when 'staff_do:bank_receipt_switch' then perform app.bank_receipt_switch((p ->> 'on')::boolean, p_staff); return jsonb_build_object('ok', true);
     when 'staff_do:order_payment' then$n$);
 
 do $$
@@ -836,4 +736,4 @@ begin
   end loop;
 end $$;
 
-update app.schema_marker set version = 215, applied_at = now();
+update app.schema_marker set version = 216, applied_at = now();

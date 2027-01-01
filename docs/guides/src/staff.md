@@ -70,12 +70,12 @@ Card payments and card refunds show on the order by themselves. An e-Transfer is
 
 ### Record an e-Transfer (Finance and Admin)
 
-The bank's email about an e-Transfer finds its order. It waits under **e-Transfers** on **Money**, with the order it is most likely for. When an owner has switched it on, a proven email with the order number, or the customer's full name, and the right amount is recorded by itself. Until then a person records each one. When a customer says it was sent, you get a To do with the order. An order that is unpaid after two days gives a To do to look for it.
+The bank's email about an e-Transfer finds its order. It waits under **e-Transfers** on **Money**, with the order it is most likely for. Nothing is recorded by itself: you accept each e-Transfer at the bank, then record it. When a customer says it was sent, you get a To do with the order. An order that is unpaid after two days gives a To do to look for it.
 
 1. Open the order from the To do. Under **Payment** you see the security answer.
 2. Open the Interac email in our inbox. Its message is the order number. Deposit it with the security answer.
 3. When the money is in the bank account, go back to the order. Type the amount and the reference, tick the box that says you accepted it, then press **Record an e-Transfer**. The To do closes by itself.
-4. Is the e-Transfer on **Money**? Choose what it pays and press **Record** there, or open "Close it without recording" and write why. Look at the bank account first when it says that the email is not proven. Typed by hand as well? The order says that it is there already. Is it really another one? Tick **Record it anyway**.
+4. Is the e-Transfer on **Money**? Choose what it pays and press **Record** there once the money is in the bank account, or open "Close it without recording" and write why. Look at the bank account first when it says that the email is not proven. Typed by hand as well? The order says that it is there already. Is it really another one? Tick **Record it anyway**.
 5. When the whole amount is in, the order is paid: the customer gets a receipt and production can start. A part of the amount is recorded too, and the order waits for the rest.
 
 Did the e-Transfer not work? Under **Payment** open **The e-Transfer did not work**, write what went wrong and press **Tell the customer**. They read your words, what is still to pay and how to send it again. Settle an e-Transfer that waits on **Money** for this order first.
@@ -422,7 +422,7 @@ A shop marked as a test shop (Admin ticks it on the shop's profile) gets its ema
 
 ### Money
 
-**Money** (Finance and Admin) shows a month's company statement by ledger account: what customers paid for Zillions orders and for store orders, the sales tax inside it, refunds, blanks ordered, print shop payouts, partner commissions and the expenses. **Month before** and the month links move between months. The **Checks** box says whether every paid order ties to its payments, whether a payment from the card company is waiting for its order, and whether a print shop payout failed; each item links to what to open.
+**Money** (Finance and Admin) shows a month's company statement by ledger account: what customers paid for Zillions orders and for store orders, the sales tax inside it, refunds, blanks ordered, print shop payouts, partner commissions and the expenses. **Month before** and the month links move between months. The **Checks** box says whether every paid order ties to its payments, whether a payment from the card company is waiting for its order, and whether a print shop payout failed; each item links to what to open. An Admin gets a To do to finalise each month that has figures; a month without any asks nobody.
 
 To add an expense, fill in the date paid, the category, the amount in dollars, the GST/HST inside it if the bill shows one (it is claimed back on the GST/HST return) and who was paid, then press **Add the expense**. **Remove** takes one back while the month is not final. On **Payout files**, choose the card provider's itemized payout report for the month (CSV) and press **Import the file**: each charge and refund is tied to its payment, the fees go on 6400, and anything that does not tie is listed to check. Importing the same file twice adds nothing. **Statement CSV**, **Expenses CSV** and **Statement PDF** download the month for the bookkeeper. On the 1st, last month's statement is drafted and Admin gets a To-do and an email to check and finalise it.
 

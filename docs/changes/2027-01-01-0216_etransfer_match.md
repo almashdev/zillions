@@ -1,10 +1,10 @@
-# 0215 An e-Transfer finds its order (REQ-150)
+# 0216 An e-Transfer finds its order (REQ-150)
 
 Before: Finance typed every e-Transfer. A typing mistake could not be put right, and a customer whose e-Transfer failed was told by hand.
 
 Now:
 
-- The bank's email about an e-Transfer to the address in the invoice setting is paired with the order it pays (kit 0.120.6 `sql/bank-receipts.sql.tmpl`): by code, then the site's AI names one and the database checks it, then Finance. It is recorded by itself only when an owner switched that on. It ships off.
+- The bank's email about an e-Transfer to the address in the invoice setting is paired with the order it most likely pays (kit `sql/bank-receipts.sql.tmpl`, without its switch and its AI step). That is a suggestion for Finance. The database refuses to record one without a person.
 - `app.order_money_in` is the one way an e-Transfer gets on an order: typed, from the bank's email, or moved. A part payment gets a receipt too.
 - `app.order_payment` refuses an amount that a bank email recorded or holds for the order, unless Finance tick Record it anyway.
 - `app.order_payment_fix` takes an e-Transfer back, moves it, or changes its amount. The row stays as `taken_back` with who, when and why. The commission of a partner and the books follow. Nothing is deleted and no money is sent.
@@ -24,3 +24,5 @@ Test: `db/tests/99_zzzzzzzzzzzzzzzzzzzzzzzzzzz_etransfer_match.sql`, `tests/unit
 - While an order waits, its jobs are not late, not in the shop's weekly email or on its phone card, and its blanks are not sent to the supplier. The customer's phone card and the hub read "new".
 - The hub counts a payment on its day and takes it off on the day it was taken back.
 - The invoices list says "Part paid" or "Waiting for payment" beside an open balance.
+- A move made by mistake can be undone: the code and its price go back with the payment.
+- The refund of an order cancelled in production is asked for by its share of what is left.

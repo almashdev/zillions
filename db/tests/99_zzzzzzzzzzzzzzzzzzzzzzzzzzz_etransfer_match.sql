@@ -1,4 +1,4 @@
--- 0215 (REQ-150): e-Transfers on the orders of this site. The matching rules themselves are tested in the kit (54_bank_receipts.sql).
+-- 0216 (REQ-150): e-Transfers on the orders of this site. The matching rules themselves are tested in the kit (54_bank_receipts.sql).
 select test.suite('e-transfer match');
 create temp table keep_et as select key, value from zil.settings;
 create function pg_temp.say(p_key text, p jsonb) returns void language sql as $$ update zil.settings set value = value || p where key = p_key $$;
@@ -14,36 +14,45 @@ create function pg_temp.fin(p_do text, p jsonb, p_who text default 'Etta Bank') 
 create function pg_temp.pay(k uuid, c bigint, p_ref text, p jsonb default '{}') returns jsonb language sql as $$ select pg_temp.fin('order_payment', jsonb_build_object('id', k, 'do', 'payment', 'accepted', 'on', 'amount', pg_temp.dol(c), 'reference', p_ref) || p) $$;
 create function pg_temp.take(p_ref text, c bigint, p_from text, p_memo text, p_bank text, p jsonb default '{}') returns text language sql as $$
   select app.bank_receipt_take(jsonb_build_object('ref', p_ref, 'amount_cents', c, 'sender_name', p_from, 'memo', p_memo, 'bank_reference', p_bank, 'sent_at', now(), 'verified', true, 'deposited', true) || p) $$;
+create function pg_temp.acc(p_ref text, k uuid) returns text language sql as $$ select pg_temp.fin('bank_receipt_settle', jsonb_build_object('id', (select id from app.bank_receipt where ref = p_ref), 'do', 'record', 'item', 'order:' || k)) ->> 'ok' $$;
 create function pg_temp.pid(p_ref text) returns uuid language sql as $$ select id from zil.payments where stripe_ref = 'etransfer:' || p_ref $$;
 create function pg_temp.mails(k uuid, p_template text) returns integer language sql as $$ select count(*)::integer from zil.email_jobs where template = p_template and vars ->> 'order_number' = (select number from zil.orders where id = k) $$;
 create temp table s as select pg_temp.ord('Tara Vance', 'et1', 4) a, pg_temp.ord('Omar Quill', 'et2', 5) b, pg_temp.ord('Ines Roth', 'et3', 6) c, pg_temp.ord('Hugo Lamb', 'et4', 7) d, pg_temp.ord('Mia Stone', 'et5', 8) e, pg_temp.ord('Mia Stone', 'et5', 9) e2;
 
 -- 1. the bank's email
-select test.ok('it ships off', (select not by_itself from app.bank_receipt_setting));
-select test.eq('off: the email waits for a person', pg_temp.take('et-1', pg_temp.due(a), 'Tara Vance', (pg_temp.o(a)).number, 'ETZIL001'), 'new') from s;
+select test.ok('nothing switches it on', to_regprocedure('app.bank_receipt_switch(boolean, uuid)') is null and to_regclass('app.bank_receipt_setting') is null);
+select test.eq('a proven email with the number and the exact amount waits for a person', pg_temp.take('et-1', pg_temp.due(a), 'Tara Vance', (pg_temp.o(a)).number, 'ETZIL001'), 'new') from s;
 update app.bank_receipt set received_at = now() - interval '30 minutes' where ref = 'et-1';
 select app.bank_receipt_tick();
 select test.ok('as one To do of Finance that opens Money', (select count(*) = 1 and bool_and(role = 'finance' and url = '/staff/money' and kind = 'money') from app.todo where source = 'bank_receipt:' || (select id from app.bank_receipt where ref = 'et-1') and done_at is null));
 select test.ok('with the order it is for', (select app.door(test.id('staff:Etta Bank'), 'aal2', 'staff_read', 'bank_receipts', '{}') #>> '{waiting,0,number}' = (pg_temp.o(a)).number from s));
 select test.throws('Sales does not read it', $$ select app.door(test.id('staff:Solo Bank'), 'aal2', 'staff_read', 'bank_receipts', '{}') $$, 'You do not have access.');
-select test.throws('Finance does not switch it on', $$ select pg_temp.fin('bank_receipt_switch', '{"on": true}') $$, 'Only an owner changes this.');
+select app.bank_receipt_tick();
+select test.eq('looked at again and again, the order is not paid', (select (pg_temp.o(a)).status || ' ' || (pg_temp.o(a)).paid_cents from s), 'new 0');
+select test.throws('the database records no e-Transfer without a person', format($$ select app._bank_record('order:%s', 1000, app.today(), 'ETZIL999', null) $$, a), 'A person accepts each e-Transfer') from s;
+select test.throws('and has no name for it', $$ update app.bank_receipt set how = 'by itself' where ref = 'et-1' $$, 'bank_receipt_how_check');
 select test.throws('the same money typed by hand under another reference stops at the email that waits', format($$ select pg_temp.pay(%L, %s, 'OTHER-REF-1') $$, a, pg_temp.due(a)), 'waits on Money. Record it there.') from s;
 select test.throws('no "it did not work" while an email that may be for the order waits', format($$ select pg_temp.fin('order_etransfer_declined', jsonb_build_object('id', %L, 'reason', 'The answer was wrong')) $$, a), 'Settle that one first') from s;
 select pg_temp.fin('bank_receipt_settle', jsonb_build_object('id', (select id from app.bank_receipt where ref = 'et-1'), 'do', 'record', 'item', 'order:' || a)) from s;
 select test.eq('a person records it: the order is paid', (select (pg_temp.o(a)).status || ' ' || pg_temp.due(a) from s), 'paid 0');
 select test.eq('one receipt that says how it came', (select string_agg(vars ->> 'method', ',') from zil.email_jobs, s where template = 'customer_payment_receipt' and vars ->> 'order_number' = (pg_temp.o(s.a)).number), 'Interac e-Transfer');
 select test.ok('its To do is closed', not exists (select 1 from app.todo where source = 'bank_receipt:' || (select id from app.bank_receipt where ref = 'et-1') and done_at is null));
-select pg_temp.fin('bank_receipt_switch', '{"on": true}', 'Opal Bank');
-select test.eq('switched on, the number and the exact amount: by itself', pg_temp.take('et-2', pg_temp.due(b), 'Someone Else', 'order ' || replace((pg_temp.o(b)).number, '-', ' '), 'ETZIL002'), 'recorded') from s;
+
+select test.eq('the number and the exact amount: only a suggestion', pg_temp.take('et-2', pg_temp.due(b), 'Someone Else', 'order ' || replace((pg_temp.o(b)).number, '-', ' '), 'ETZIL002'), 'new') from s;
+select test.eq('which names the order', (select w ->> 'number' from jsonb_array_elements(app.door(test.id('staff:Etta Bank'), 'aal2', 'staff_read', 'bank_receipts', '{}') -> 'waiting') w where w ->> 'bank_reference' = 'ETZIL002'), (select (pg_temp.o(b)).number from s));
+select pg_temp.acc('et-2', b) from s;
 select test.eq('the same email again: nothing', pg_temp.take('et-2', 9500, 'Someone Else', 'x', 'ETZIL002'), 'repeat');
-select test.eq('the exact amount tells two open orders of one person apart', pg_temp.take('et-3', pg_temp.due(e), 'Mia Stone', null, 'ETZIL003'), 'recorded') from s;
-select test.eq('a forged email is never recorded by itself', pg_temp.take('et-4', pg_temp.due(c), 'Ines Roth', (pg_temp.o(c)).number, 'ETZIL004', '{"verified": false}'), 'new') from s;
+select test.eq('the exact amount tells two open orders of one person apart', pg_temp.take('et-3', pg_temp.due(e), 'Mia Stone', null, 'ETZIL003'), 'new') from s;
+select test.ok('and the right one is named', (select w ->> 'item' = 'order:' || e from s, jsonb_array_elements(app.door(test.id('staff:Etta Bank'), 'aal2', 'staff_read', 'bank_receipts', '{}') -> 'waiting') w where w ->> 'bank_reference' = 'ETZIL003'));
+select pg_temp.acc('et-3', e) from s;
+select test.eq('a forged email waits too', pg_temp.take('et-4', pg_temp.due(c), 'Ines Roth', (pg_temp.o(c)).number, 'ETZIL004', '{"verified": false}'), 'new') from s;
 select test.eq('more than is owed: a person', pg_temp.take('et-5', pg_temp.due(d) + 500, 'Hugo Lamb', (pg_temp.o(d)).number, 'ETZIL005'), 'new') from s;
 select test.eq('the security answer in a message is no order number', app._mail_numbers('Z1234567 and ZAB12345'), '{}'::text[]);
 select pg_temp.fin('bank_receipt_settle', jsonb_build_object('id', id, 'do', 'ignore', 'note', 'Test only')) from app.bank_receipt where ref in ('et-4', 'et-5');
 
 -- 2. a part, by hand, twice the same only when Finance says so
 select pg_temp.take('et-6', 2000, 'Nobody', (pg_temp.o(d)).number, 'ETZIL006') from s;
+select pg_temp.acc('et-6', d) from s;
 select test.eq('a part with the number: recorded', (select (pg_temp.o(d)).paid_cents::integer from s), 2000);
 select test.eq('a part gets a receipt with what is left', (select string_agg(concat_ws(' ', vars ->> 'received', vars ->> 'left'), ',') from zil.email_jobs, s where template = 'customer_payment_receipt' and vars ->> 'order_number' = (pg_temp.o(s.d)).number), '$20.00 ' || (select app.money(pg_temp.due(d)) from s));
 select test.throws('the same amount by hand is refused', format($$ select pg_temp.pay(%L, 2000, 'HAND-D1') $$, d), 'An e-Transfer of $20.00 is on this order already, from its bank email. If this is another one, tick "Record it anyway".') from s;
@@ -156,6 +165,11 @@ select test.ok('and the first one has neither', (select (pg_temp.o(c.a)).promo_c
 select pg_temp.fin('order_payment_fix', jsonb_build_object('id', d, 'payment_id', pg_temp.pid('CODE-2'), 'reason', 'It was for the other one', 'to', (pg_temp.o(e)).number)) from c;
 select test.eq('the same when the first one was paid in full', (select concat_ws(' ', (pg_temp.o(c.e)).promo_code, (pg_temp.o(c.e)).total_cents - c0.e, pg_temp.due(c.e) = c0.e - c0.d, coalesce((pg_temp.o(c.d)).promo_code, 'none'), (pg_temp.o(c.d)).total_cents > c0.d) from c, c0), 'ZMOVE002 0 t none t');
 
+-- a move made by mistake is moved back: the code and the old price come back with it
+select pg_temp.fin('order_payment_fix', jsonb_build_object('id', e, 'payment_id', pg_temp.pid('CODE-2'), 'reason', 'The first was right', 'to', (pg_temp.o(d)).number)) from c;
+select test.eq('moved back: the first order is paid at its old price, with the code', (select concat_ws(' ', (pg_temp.o(c.d)).promo_code, (pg_temp.o(c.d)).total_cents - c0.d, pg_temp.due(c.d), (pg_temp.o(c.d)).payment_back_at is null) from c, c0), 'ZMOVE002 0 0 t');
+select test.ok('and the other one has no code', (select (pg_temp.o(c.e)).promo_code is null and (pg_temp.o(c.e)).total_cents > c0.e from c, c0) and (select used_order_id from zil.promo_codes where code = 'ZMOVE002') = (select d from c));
+
 -- 10. a cancelled order lets go of a payment that was never its own, and its refund is not asked for
 select pg_temp.pay(x, pg_temp.due(x), 'STOP-1') from n;
 select app.order_status_set(x, 'cancelled', test.id('staff:Opal Bank')) from n;
@@ -163,6 +177,14 @@ select test.ok('cancelled with money: Finance is asked to send it back', exists 
 select test.throws('its amount stays', format($$ select pg_temp.fin('order_payment_fix', jsonb_build_object('id', %L, 'payment_id', %L, 'reason', 'Typed wrong', 'amount', '5.00')) $$, x, pg_temp.pid('STOP-1')), 'This order is cancelled, so its amount stays') from n;
 select pg_temp.fin('order_payment_fix', jsonb_build_object('id', x, 'payment_id', pg_temp.pid('STOP-1'), 'reason', 'It was for the other one', 'to', (pg_temp.o(y)).number)) from n where pg_temp.pid('STOP-1') is not null;
 select test.eq('moved off it, and the refund To do is done', (select concat_ws(' ', (pg_temp.o(x)).paid_cents, (pg_temp.o(y)).paid_cents > 0, (pg_temp.o(x)).payment_back_at is null, exists (select 1 from app.todo where source = 'order_refund:' || x and done_at is null)) from n), '0 t t f');
+
+create temp table r as select pg_temp.ord('Rex Half', 'et12', 10) k;
+select pg_temp.pay(k, 6000, 'HALF-1') from r; select pg_temp.pay(k, pg_temp.due(k), 'HALF-2') from r;
+update zil.orders set status = 'in_production' where id = (select k from r);
+select app.order_status_set(k, 'cancelled', test.id('staff:Opal Bank')) from r;
+create temp table half as select title t0, (pg_temp.o(k)).paid_cents p from app.todo, r where source = 'order_refund:' || r.k and done_at is null;
+select pg_temp.fin('order_payment_fix', jsonb_build_object('id', k, 'payment_id', pg_temp.pid('HALF-1'), 'reason', 'The bank returned it')) from r;
+select test.eq('cancelled in production: the same share of what is left', (select title from app.todo, r where source = 'order_refund:' || r.k and done_at is null), (select 'Refund ' || app.money(round(round(p * coalesce((app.setting('refunds') ->> 'in_production_pct')::numeric, 50) / 100) * (p - 6000) / p)::bigint) || ' on cancelled order ' || (pg_temp.o(k)).number from half, r));
 
 -- 11. a commission: booked each time it changes, and a partner who was paid is a matter for Finance
 insert into zil.partners (code, name, email, commission_pct, portal_sha256) values ('et-ptn', 'Petra Partner', 'petra@example.test', 10, encode(sha256('et-ptn'::bytea), 'hex'));
@@ -211,5 +233,5 @@ select test.eq('the glance of its shop is empty too', (select (g ->> 'late') || 
 select test.eq('the day it was paid stays as it was for the hub', app.internal_money_days(app.today() - 3, app.today() - 3), (select v from m0));
 select test.eq('and it comes off on the day it was taken back', (app.internal_money_summary(app.today(), app.today()) ->> 'gross_cents')::bigint - (select (t ->> 'gross_cents')::bigint from m0), (select -c from hold));
 
-update app.bank_receipt_setting set by_itself = false;
+
 update zil.settings t set value = k.value from keep_et k where k.key = t.key and t.value <> k.value;
