@@ -1,4 +1,4 @@
--- 0203 (almash REQ-151, REQ-152): Bing hears of the new answer pages. Later changes of products and posts are queued by their own triggers.
+-- 0204 (almash REQ-151, REQ-152): Bing hears of the new answer pages. Later changes of products and posts are queued by their own triggers.
 select app.indexnow_enqueue(array['/answers', '/faq',
   '/answers/custom-t-shirts-toronto-small-order',
   '/answers/design-custom-merch-online-live-price',
@@ -11,4 +11,4 @@ select app.indexnow_enqueue(array['/answers', '/faq',
   '/answers/screen-printing-and-dtg-toronto',
   '/answers/staff-uniforms-logo-gta']);
 
-update app.schema_marker set version = 203, applied_at = now();
+update app.schema_marker set version = 204, applied_at = now();

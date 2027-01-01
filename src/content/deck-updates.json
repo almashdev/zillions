@@ -677,7 +677,7 @@
     "id": "answers-jan1",
     "title": "Answers before you order",
     "date": "2027-01-01",
-    "summary": "Built 2027-01-01 (migration 0203, almash REQ-151, REQ-152).",
+    "summary": "Built 2027-01-01 (migration 0204, almash REQ-151, REQ-152).",
     "points": [
       "Site: /answers and ten pages, one for each question buyers ask ChatGPT, Gemini and Google (\"Who embroiders hats with a logo in Toronto?\"). The answer comes first, with today's prices from the same...",
       "The page type and its checks are in the kit (0.117.0), the words in src/lib/answers.ts."
