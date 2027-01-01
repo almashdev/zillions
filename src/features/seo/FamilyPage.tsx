@@ -48,7 +48,7 @@ export function FamilyPage({ page: d }: { page: SeoPage }) {
           ...cards.filter((s) => !LOCAL.has(s.id)),
           ...cards.filter((s) => LOCAL.has(s.id))
         ]} />
-        {board?.sources.length ? <p className="font-body text-xs mt-3">Sources: {board.sources.map((x) => x.name).join("; ")}.</p> : null}
+        {board?.sources.length ? <p className="font-body text-xs mt-6">Sources: {board.sources.map((x) => x.name).join("; ")}.</p> : null}
         <p className="my-8 flex flex-wrap gap-3"><a data-bm="primary" href={d.cta.href} className={`${btn} bg-brand-red text-white hover:bg-brand-red-dark`}>{d.cta.label}</a><a href="/tools/size-guide" className={`${btn} border border-brand-black hover:border-brand-red hover:text-brand-red`}>See the size guide</a></p>
         <VizFaq items={d.faqs} />
         <div className="mt-8"><VizBoard idPrefix="vzl" sections={d.links.filter((g) => g.links.length).map((g, i) => linkSection(`l${i}`, g.title, g.links))} /></div>
