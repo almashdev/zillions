@@ -21,5 +21,5 @@ test('an amount gets keys with a point, a date or a time keys with a dash and a 
 
 test('on a phone with a comma on its number keys an amount still gets a point', () => {
   assert.equal(amountText('12,50'), '12.50'); assert.equal(amountText('1,250'), '1250'); assert.equal(amountShown('12,', amountText('12,')), '12,');
-  assert.match(readFileSync(new URL('./ui.tsx', import.meta.url), 'utf8'), /amount = useAmount\(p\)[\s\S]*\{\.\.\.p\} \{\.\.\.amount\}/);
+  assert.match(readFileSync(`${import.meta.dirname}/ui.tsx`, 'utf8'), /amount = useAmount\(p\)[\s\S]*\{\.\.\.p\} \{\.\.\.amount\}/);
 });
