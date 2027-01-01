@@ -28,8 +28,8 @@ export function prepareFields(name: string, p: Record<string, unknown>, staff: S
     }
     try { p.value = JSON.parse(String(p.value)); } catch { return { ok: false, message: 'The value is not valid JSON. Check the brackets and quotes.' }; }
   }
-  // the database takes every comma out of an amount
-  for (const k of ['amount', 'price']) if (typeof p[k] === 'string' && /^[$\d.,\s]+$/.test(p[k] as string)) p[k] = typedMoney(p[k]);
+  // the database reads a number with a point
+  for (const k of Object.keys(p)) if (/^(amount|price|tax|min_order|(debit|credit)_\d+|\w+_pct)$/.test(k) && typeof p[k] === 'string' && /^[$\d.,\s]+$/.test(p[k] as string)) p[k] = typedMoney(p[k]);
   if (name === 'lead_assign' && p.owner === 'me') p.owner = staff.id;
   if (name === 'greeting_save') {
     const form = new FormData();

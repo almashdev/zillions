@@ -1,3 +1,4 @@
+import { typedMoney } from '@/lib/typed-money';
 import 'server-only';
 import { createHash, randomBytes } from 'node:crypto';
 import { createSignRequest } from '@almash/kit/esign';
@@ -20,7 +21,7 @@ export async function partnerSaveCore(staff: Staff, form: FormData): Promise<Cor
   const p: Record<string, unknown> = {};
   for (const k of ['name', 'email', 'code', 'kind', 'notes', 'status']) { const v = form.get(k); if (typeof v === 'string' && v.trim()) p[k] = v.trim().slice(0, 2000); }
   const pct = String(form.get('commission_pct') ?? '').trim();
-  if (pct) p.commission_pct = Number(pct);
+  if (pct) p.commission_pct = Number(typedMoney(pct));
   if (id) p.id = id;
   if (!id || form.get('new_key') === 'on') { const k = portalKey(); p.portal_sha256 = k.hash; p.portal_token = k.token; }
   if (!id) {
