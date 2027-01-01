@@ -1,7 +1,9 @@
 import 'server-only';
 import type { SitemapUrl } from '@almash/kit/seo';
 import { sharedRead } from '@almash/kit/db';
+import { answerPaths } from '@almash/kit/answers';
 import { call } from './db';
+import { answers } from '@/lib/answers';
 import { publishedNotes } from './notes';
 import { NOTES_PATH } from '@/features/notes/config';
 import { STATIC_PAGES } from '@/lib/pages';
@@ -29,6 +31,7 @@ async function readUrls(): Promise<SitemapUrl[]> {
   const notes = await publishedNotes();
   return [
     ...STATIC_PAGES.map((p) => ({ path: p.path, lastmod: TEMPLATE_EPOCH })),
+    ...answerPaths(answers()).slice(1).map((path) => ({ path, lastmod: TEMPLATE_EPOCH })),
     { path: '/custom', lastmod: TEMPLATE_EPOCH },
     ...PRODUCT_TYPES.map((p) => ({ path: `/custom/${p.slug}`, lastmod: TEMPLATE_EPOCH })),
     ...products.map((p) => ({ path: `/product/${p.slug}`, lastmod: p.updated_at })),
