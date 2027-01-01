@@ -3,7 +3,7 @@ select test.suite('26 r48 port');
 -- emails/templates.ts differ). Each must belong to a topic of the notification choices.
 create temp table catalogue (template text primary key);
 insert into catalogue values
-  ('customer_message_received'), ('customer_finish_request'), ('customer_request_declined'), ('customer_request_needs_info'), ('customer_payment_due'), ('customer_order_again'), ('staff_owed_digest'), ('shop_job_week'),
+  ('customer_message_received'), ('customer_finish_request'), ('customer_request_declined'), ('customer_request_needs_info'), ('customer_payment_due'), ('customer_etransfer_declined'), ('customer_payment_corrected'), ('customer_order_again'), ('staff_owed_digest'), ('shop_job_week'),
   ('account_sign_in_link'), ('account_security_notice'), ('customer_account_created'), ('customer_continue_order'), ('customer_etransfer_steps'), ('customer_etransfer_reminder'), ('customer_cart_approved'), ('customer_cart_changes'), ('customer_request_received'), ('customer_payment_receipt'), ('customer_order_price_changed'),
   ('customer_payment_failed'), ('customer_chat_reply'), ('customer_chat_waiting'), ('customer_message'), ('customer_order_confirmed'), ('customer_order_in_production'), ('customer_order_shipped'), ('customer_order_delivered'), ('customer_order_cancelled'),
   ('customer_order_refunded'), ('customer_game_code'), ('holiday_greeting'), ('customer_quote_ready'), ('customer_quote_changed'), ('customer_quote_reminder'), ('customer_quote_expired'), ('customer_quote_withdrawn'),

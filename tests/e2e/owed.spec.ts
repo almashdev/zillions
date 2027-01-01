@@ -157,7 +157,7 @@ test('the refund form warns when no refund waits', async ({ page }) => {
   const paid = page.getByTestId('record-payment'), refund = page.getByTestId('record-refund'), warning = page.getByTestId('refund-warning');
   await paid.getByLabel(/^Amount received/).fill('113');
   await paid.getByLabel(/reference/i).fill(`CA${n}`);
-  await paid.getByRole('checkbox').check();
+  await paid.getByRole('checkbox', { name: /^I accepted it/ }).check();
   await paid.getByRole('button', { name: 'Record an e-Transfer' }).click();
   await expect(refund).toBeVisible();
   await expect(warning).toContainText('the customer does not owe it again');

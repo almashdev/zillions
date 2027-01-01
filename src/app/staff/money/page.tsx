@@ -7,6 +7,8 @@ import { Listed } from "@almash/kit/list/listed";
 import { cad } from "@/features/orders/OrderSummary";
 import { PayoutFileImport } from "@/features/money/PayoutFileImport";
 import { longMonth } from "@/lib/clock";
+import { BankReceiptsCard } from "@/features/money/BankReceiptsCard";
+import type { BankReceiptData } from "@almash/kit/payments/BankReceipts";
 
 export const metadata = { title: "Money" };
 export const dynamic = "force-dynamic";
@@ -30,7 +32,7 @@ export default async function Money({ searchParams }: { searchParams: Promise<{ 
   const staff = await needStaff();
   if (!["admin", "finance"].includes(staff.role)) notFound();
   const q = await searchParams, month = /^\d{4}-\d{2}-01$/.test(q.month ?? "") ? q.month! : monthOf(new Date());
-  const d = (await read<MoneyView>(staff, "staff_read", "money", { month }))!;
+  const [d, e] = (await Promise.all([read<MoneyView>(staff, "staff_read", "money", { month }), read<BankReceiptData>(staff, "staff_read", "bank_receipts")])) as [MoneyView, BankReceiptData];
   const prev = monthOf(new Date(new Date(`${month}T12:00:00`).setMonth(new Date(`${month}T12:00:00`).getMonth() - 1)));
   const r = d.reconcile;
   return (
@@ -43,6 +45,7 @@ export default async function Money({ searchParams }: { searchParams: Promise<{ 
       </nav>
       <div className="grid grid-cols-1 lg:grid-cols-3 gap-6">
         <div className="lg:col-span-2 flex flex-col gap-6">
+          {(e.waiting.length > 0 || e.settled.length > 0 || e.owner) && <Card title="e-Transfers"><BankReceiptsCard data={e} /></Card>}
           <Card title={`${longMonth(month)}: ${STATE[d.status]}`}>
             <div role="region" aria-label="Company statement" tabIndex={0} className="overflow-x-auto">
               <table className="w-full font-body text-sm" data-testid="statement"><caption className="sr-only">Company statement by ledger account</caption>

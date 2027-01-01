@@ -3,7 +3,7 @@ import { Live } from "@/features/staff/Live";
 import { needStaff, read, when } from "@/features/staff/need";
 import { Badge, PageHead, Tiles } from "@/features/staff/kit";
 import { Listed } from "@almash/kit/list/listed";
-import { cad, STATUS_LABEL } from "@/features/orders/OrderSummary";
+import { cad, invoiceLabel } from "@/features/orders/OrderSummary";
 
 export const metadata = { title: "Invoices" };
 export const dynamic = "force-dynamic";
@@ -39,7 +39,7 @@ export default async function StaffInvoices({ searchParams }: { searchParams: Pr
               <td data-l="Order" className="p-2 whitespace-nowrap"><Link href={`/staff/orders/${r.id}`} className="underline">{r.number}</Link></td>
               <td data-l="Customer" className="p-2 break-words">{r.name}<br /><span className="text-brand-black/80">{r.email}</span></td>
               <td data-l="Date" className="p-2 whitespace-nowrap">{when(r.date)}</td>
-              <td data-l="Status" className="p-2"><Badge s={r.status}>{STATUS_LABEL[r.status] ?? r.status}</Badge></td>
+              <td data-l="Status" className="p-2"><Badge s={r.status === "paid" && r.balance_cents > 0 ? "new" : r.status}>{invoiceLabel(r)}</Badge></td>
               <td data-l="Total" className="p-2 text-right whitespace-nowrap">{cad(r.total_cents)}</td>
               <td data-l="Paid" className="p-2 text-right whitespace-nowrap">{cad(r.paid_cents)}</td>
               <td data-l="Owing" className={`p-2 text-right whitespace-nowrap ${r.balance_cents > 0 ? "font-semibold text-brand-red" : ""}`}>{cad(r.balance_cents)}</td>
