@@ -58,6 +58,32 @@ import XCTest
     }
   }
 
+  /// duo-eye.py folds or opens the phone when it finds this file, and answers with one of its own
+  private func pose(_ to: String, _ n: Int) {
+    let file = "\(env["OUT"] ?? "/tmp")/\(who)-\(n).pose"
+    try? to.write(toFile: file, atomically: true, encoding: .utf8)
+    for _ in 0..<150 where !FileManager.default.fileExists(atPath: file + ".done") { wait(1) }
+    XCTAssertEqual(try? String(contentsOfFile: file + ".done", encoding: .utf8), "ok", "the phone did not \(to)")
+    wait(5)
+  }
+
+  /// a half-written form while the phone is opened and folded, and opened again: the app stays open and keeps every word
+  func testFold() {
+    let label = env["FIELD"] ?? "", first = env["OPEN"] ?? "", text = "Is my order on time?"
+    if !first.isEmpty { let open = called(app.buttons, first); reach(open, first); open.tap(); wait(2) }
+    let field = app.descendants(matching: .any).matching(NSPredicate(format: "label BEGINSWITH[c] %@ AND (elementType == %d OR elementType == %d)", label, XCUIElement.ElementType.textView.rawValue, XCUIElement.ElementType.textField.rawValue)).firstMatch
+    reach(field, label); field.tap(); wait(2); app.typeText(text); wait(1.5); shot("typed")
+    XCTAssertEqual(field.value as? String, text, "the field does not hold what was typed")
+    for (n, to) in ["open", "close", "open", "close", "open"].enumerated() {
+      pose(to, n)
+      XCTAssertEqual(app.state, .runningForeground, "the app closed at step \(n + 1): \(to)")
+      XCTAssertTrue(field.waitForExistence(timeout: 20), "the field is gone at step \(n + 1): \(to)")
+      print("SEEN \(who): step \(n + 1) \(to), words \(field.value as? String ?? "")")
+      XCTAssertEqual(field.value as? String, text, "the words are gone at step \(n + 1): \(to)")
+      shot("\(n + 1)-\(to)")
+    }
+  }
+
   func testTyping() {
     let label = env["FIELD"] ?? "", first = env["OPEN"] ?? ""
     if !first.isEmpty { let open = called(app.buttons, first); reach(open, first); open.tap(); wait(2) }
@@ -70,7 +96,7 @@ import XCTest
     app.typeText("Is my order on time?"); wait(1.5); shot("typing")
     let words = any.value as? String ?? ""
     print("SEEN \(who): field \(any.frame), keyboard \(keys.frame), words \(words)")
-    XCTAssertTrue(words.contains("on time"), "the words did not arrive in the field")
+    XCTAssertEqual(words, "Is my order on time?", "the field does not hold what was typed")
     // the whole box stands above the keyboard; one taller than the room left may go under it with its end
     let room = keys.frame.minY - app.frame.height * 0.15
     XCTAssertLessThanOrEqual(any.frame.minY + min(any.frame.height, room), keys.frame.minY + 1, "the keyboard covers the field")

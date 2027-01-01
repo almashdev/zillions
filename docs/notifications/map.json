@@ -16,6 +16,7 @@
   "customer_request_needs_info": {"roles": ["customer"], "channels": ["email"], "surfaces": [], "opens": null, "why": "a request has no page of its own: they answer by replying"},
   "customer_etransfer_declined": {"roles": ["customer"], "channels": ["email", "push", "inbox"], "surfaces": ["alert", "widget"], "opens": "/account/orders/:id"},
   "customer_payment_corrected": {"roles": ["customer"], "channels": ["email", "push", "inbox"], "surfaces": ["alert", "widget"], "opens": "/account/orders/:id"},
+  "customer_payment_extra": {"roles": ["customer"], "channels": ["email", "push", "inbox"], "surfaces": ["alert", "widget"], "opens": "/account/orders/:id"},
   "customer_payment_refunded": {"roles": ["customer"], "channels": ["email", "push", "inbox"], "surfaces": ["alert", "widget"], "opens": "/account/orders/:id"},
   "customer_payment_due": {"roles": ["customer"], "channels": ["email", "push", "inbox"], "surfaces": ["alert", "widget"], "opens": "/account/orders/:id"},
   "customer_order_again": {"roles": ["customer"], "channels": ["email"], "surfaces": [], "opens": null, "why": "marketing goes by email only"},

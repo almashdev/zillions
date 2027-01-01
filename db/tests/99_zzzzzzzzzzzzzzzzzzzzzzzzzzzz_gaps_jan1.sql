@@ -1,4 +1,4 @@
--- 0220 (REQ-150): money above an order, refunds of a part, emails on the record, and charges of print shops with a number.
+-- 0222 (REQ-150): money above an order, refunds of a part, emails on the record, and charges of print shops with a number.
 select test.suite('gaps jan1');
 create temp table keep_gj as select key, value from zil.settings;
 select test.mk_staff('Gwen Money', 'finance'), test.mk_staff('Sol Sales', 'sales'), test.mk_staff('Saba Sales', 'sales'), test.mk_staff('Pru Prod', 'production');
@@ -57,6 +57,12 @@ select test.throws('never on the order of somebody else', format($$ select pg_te
 select pg_temp.act('GJOVER01', jsonb_build_object('do', 'credit', 'to', lower(replace(b, '-', ' ')))) from n;
 select test.eq('credited: the other order has a part, and owes the rest', (select (pg_temp.o(s.b)).paid_cents || ' ' || (n.due_b - pg_temp.due(s.b)) from s, n), '3000 3000');
 select test.eq('nothing is left, so the To do closes', right(pg_temp.todo('GJOVER01'), 4), 'done');
+-- a credit that is taken back would leave the money on no list
+create temp table cr as select y.id, n.a from zil.payments y, s, n where y.order_id = s.b and y.stripe_ref = 'etransfer:GJOVER01-CREDIT1';
+select test.throws('a credit is not ' || w, format($$ select pg_temp.fin('order_payment_fix', jsonb_build_object('id', %L, 'payment_id', %L, 'reason', 'Put on the wrong order') || %L) $$, s.b, cr.id, f), 'This money was credited from order ' || cr.a || ', where it was more than that order owed, so it stays here.')
+  from s, cr, n, lateral (values ('taken back', '{}'::jsonb), ('changed', '{"amount": "10"}'), ('moved', jsonb_build_object('to', n.a))) v(w, f);
+select test.eq('so the order and the list still agree', (select (pg_temp.o(s.b)).paid_cents || ' ' || (pg_temp.x('GJOVER01')).returned_cents from s), '3000 5000');
+select test.eq('the page says where it came from', (select string_agg(y ->> 'credit_from', ',') from s, jsonb_array_elements(pg_temp.fin('order', jsonb_build_object('id', s.b), 'Gwen Money', 'staff_read') -> 'payments') y), (select a from n));
 select test.throws('and nothing more can be taken', $$ select pg_temp.act('GJOVER01', '{"do": "back", "reference": "GJOUT002", "sent": "on"}') $$, 'Nothing of this payment is left here.');
 select test.throws('a closed order takes no credit', format($$ select pg_temp.act('GJTWICE1', '{"do": "credit", "to": "%s"}') $$, a), 'owes nothing now.') from n;
 select test.eq('the customer hears what was sent back, not the credit', (select pg_temp.mails(a) from s), '$20.00 etransfer over true');
@@ -69,6 +75,10 @@ select test.throws('a card payment goes back in the card account', $$ select pg_
 select app.stripe_event_apply('{"id": "evt_gj_2", "type": "charge.refunded", "amount_cents": 4500, "payment_intent": "pi_gj_1"}');
 select app.stripe_event_apply('{"id": "evt_gj_3", "type": "charge.refunded", "amount_cents": 4500, "payment_intent": "pi_gj_1"}');
 select test.eq('and the customer is told once', (select pg_temp.mails(a) from s), '$20.00 etransfer over true, $45.00 card over true');
+
+select test.eq('money put aside is told once for each: all that came in, the part on the order, the rest', (select string_agg(concat_ws(' ', vars ->> 'arrived', 'on ' || (vars ->> 'on_order'), 'extra ' || (vars ->> 'extra'), vars ->> 'why', vars ->> 'method'), ', ' order by vars ->> 'extra') from zil.email_jobs, n where template = 'customer_payment_extra' and vars ->> 'order_number' = n.a),
+  (select '$30.00 extra $30.00 double etransfer, $45.00 extra $45.00 double card, ' || app.money(due_a + 5000) || ' on ' || app.money(due_a) || ' extra $50.00 amount etransfer' from n));
+select test.eq('also for a cancelled order, to its own customer', (select string_agg(to_address || ' ' || (vars ->> 'why'), ',') from zil.email_jobs, n where template = 'customer_payment_extra' and vars ->> 'order_number' = n.d), 'gj3@example.test cancelled');
 
 -- 4. a refund of a part is told
 select app.stripe_event_apply(jsonb_build_object('id', 'evt_gj_4', 'type', 'payment_intent.succeeded', 'reference', e, 'amount_cents', pg_temp.due(e), 'payment_intent', 'pi_gj_4')) from s;
@@ -110,6 +120,10 @@ create temp table f as select pg_temp.fee('Blanks for reprint A', 4800) a, pg_te
 update zil.shop_charges set created_at = now() - interval '1 day' where id = (select a from f);
 select test.ok('every charge has its own number', (select count(distinct number) = 3 and bool_and(number ~ '^FEE-[0-9]{4,}$') from zil.shop_charges, p where shop_id = p.shop));
 select test.eq('a charge without its evidence is not told', (select pg_temp.told(a) from f), 'none');
+-- the first run of 0222 itself, on these three that still wait for their evidence: they stay unmarked, and are told below
+\set firstrun `sed -n '/^update zil.shop_charges set told_at = now(), late_told_at/,/;/p' db/migrations/0222_gaps_jan1.sql`
+:firstrun
+select test.eq('the first run leaves a charge that waits for its evidence alone', (select count(*) from zil.shop_charges, f where id in (a, b, c) and told_at is null and late_told_at is null), 3::bigint);
 select test.eq('and the shop does not see it', (select jsonb_array_length(app.shop_charges(me)) from p), 0);
 select pg_temp.ok(a), pg_temp.ok(b) from f;
 select test.eq('told when it counts', (select pg_temp.told(a) from f), 'added');
@@ -151,4 +165,25 @@ insert into app.plan_charge (subscription_id, period_no, number, amount_cents, s
 select app.plan_tell(jsonb_build_object('kind', 'ended', 'subject', t.id, 'subscription_id', u.id, 'dedupe', 'gj-' || r, 'reason', r)) from t join app.plan_subscription u on u.subject = t.id cross join unnest(array['unpaid', 'cancelled']) r;
 select test.eq('a plan that ended unpaid names the void payment, a stopped one does not', (select string_agg(coalesce(vars ->> 'void', '-'), ' ' order by dedupe_key) from zil.email_jobs where template = 'shop_domain_ended' and dedupe_key like 'plan:gj-%'), '- PLAN-GJ2');
 select test.ok('and the shop sees it in its list', (select exists (select 1 from jsonb_array_elements(app.shop_charges(me)) c where c ->> 'number' = 'PLAN-GJ2' and c ->> 'status' = 'void') from p));
+-- 7. the live chat of a customer answers only to them
+create function pg_temp.chat(p jsonb) returns text language sql as $$ select app.chat_open(p || '{"greeting": "Hi"}') ->> 'token' $$;
+create function pg_temp.who(t text) returns text language sql as $$ select concat_ws(' ', coalesce(client_email, '-'), coalesce(name, '-'), coalesce(email, '-')) from app.chat_conversation where token = t $$;
+create function pg_temp.mine(t text, p_client text default null) returns boolean language sql as $$ select app.chat_mine(jsonb_build_object('token', t, 'client', p_client)) $$;
+create temp table ch as select pg_temp.chat('{"client": "GJ1@example.test", "name": "Somebody Else", "email": "x@example.test"}') own, pg_temp.chat('{"vid": "00000000-0000-4000-8000-0000000000a1"}') free, pg_temp.chat('{"vid": "00000000-0000-4000-8000-0000000000a2", "email": "gj2@example.test"}') named;
+select test.eq('a signed-in customer opens it as themselves, whatever the page sent', (select pg_temp.who(own) from ch), 'gj1@example.test Ola Twice gj1@example.test');
+select test.eq('only they go on with it', (select concat_ws(' ', pg_temp.mine(own), pg_temp.mine(own, 'gj2@example.test'), pg_temp.mine(own, 'gj1@example.test')) from ch), 'f f t');
+select test.ok('the next person on the computer gets a new chat, not theirs', (select pg_temp.chat(jsonb_build_object('token', own)) <> own and pg_temp.chat(jsonb_build_object('token', own, 'client', 'gj2@example.test')) <> own from ch));
+select test.eq('they get their own back', (select pg_temp.chat(jsonb_build_object('token', own, 'client', 'gj1@example.test')) = own from ch), true);
+select test.eq('a chat with the address of somebody else does not go along', (select pg_temp.mine(named, 'gj1@example.test') from ch), false);
+select test.eq('a chat without a name goes along at the sign-in, with their name', (select pg_temp.mine(free) and pg_temp.mine(free, 'gj1@example.test') from ch), true);
+select test.eq('and is theirs from then on', (select pg_temp.who(free) || ' ' || pg_temp.mine(free) from ch), 'gj1@example.test Ola Twice gj1@example.test false');
+select test.eq('an unknown key is nobody''s', pg_temp.mine('nope', 'gj1@example.test'), false);
+update app.chat_conversation set email = 'other.gj@example.test' where token = (select own from ch);
+update zil.customers set deletion_requested_at = now() where email = 'gj.else@example.test';
+select pg_temp.chat('{"client": "gj.else@example.test"}') gone \gset
+update app.chat_conversation set email = 'other.gj@example.test' where token = :'gone';
+delete from zil.print_shop_members where email = 'gj.else@example.test';
+select test.mk_staff('Sue Port', 'support');
+select pg_temp.fin('customer_remove', jsonb_build_object('id', (select other from p)), 'Sue Port');
+select test.eq('an account that is removed takes its chat along', (select count(*) from app.chat_conversation where token = :'gone'), 0::bigint);
 update zil.settings t set value = k.value from keep_gj k where k.key = t.key and t.value <> k.value;

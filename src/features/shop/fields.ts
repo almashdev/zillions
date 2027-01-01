@@ -1,6 +1,7 @@
+import { typedMoney } from '@/lib/typed-money';
 // The print shop profile form read into the shape app.print_shop_apply_fields takes (shop portal and Admin).
 const int = (v: FormDataEntryValue | null): number | undefined => { const n = Number(String(v ?? "").trim()); return String(v ?? "").trim() !== "" && Number.isInteger(n) && n >= 0 ? n : undefined; };
-const cents = (v: FormDataEntryValue | null): string => { const t = String(v ?? "").replace(/[$,\s]/g, ""); return /^\d+(\.\d{1,2})?$/.test(t) ? String(Math.round(Number(t) * 100)) : ""; };
+const cents = (v: FormDataEntryValue | null): string => { const t = typedMoney(v); return /^\d+(\.\d{1,2})?$/.test(t) ? String(Math.round(Number(t) * 100)) : ""; };
 const METHODS = ["screen_print", "embroidery", "dtf", "dtg"];
 
 /** Fields of the shop profile form, shared by the shop portal and the Admin page. */

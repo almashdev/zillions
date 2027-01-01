@@ -51,7 +51,7 @@ Signed in? Checkout opens with your name, email and phone, and the address of yo
 4. Did the e-Transfer not work? We email you why and what is still to pay. Send it again with the steps on your order page.
 5. Your prices are kept on the order. Changed your mind? You can cancel the order on the same page while nothing is paid.
 
-Did you send more than the order needed, or send it twice? Your order is paid once. We send the rest back and email you when it is on its way.
+Did you send more than the order needed, or send it twice? Your order is paid once. We email you that the rest arrived. We send it back or credit it to another order of yours, and email you when that is done.
 
 ## If the price of your order changes {#price-change}
 > blurb: A charge after you paid, or money that comes back.

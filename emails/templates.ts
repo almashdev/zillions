@@ -183,6 +183,14 @@ export const TEMPLATES: Record<string, Template> = {
       blocks: [h('Your e-Transfer did not work'), p(hi(v)), p(`We could not take the e-Transfer for order ${s(v.order_number)}:`), ...paras(v.reason), p(`${s(v.amount)} is still to pay. The steps are on your order page: the address, the message to write and the security answer.`),
         { kind: 'table', rows: orderRows(v) }, button('See how to send it again', `${orderLink(v, c)}?pay=etransfer`), note('Did the money leave your account? Your bank gives it back when an e-Transfer is not taken. Reply to this email if something is not clear.')] })
   },
+  customer_payment_extra: {
+    trigger: 'Money arrived that the order did not owe: paid twice, too much, or on a cancelled order', category: 'transactional',
+    build: (v, c) => ({ subject: `${s(v.extra)} more than order ${s(v.order_number)} needed`, preheader: 'We keep it apart from the order. You do not need to do anything.',
+      blocks: [h('More came in than your order needed'), p(hi(v)), p(s(v.on_order) ? `${s(v.arrived)} arrived for order ${s(v.order_number)}. ${s(v.on_order)} of it is on the order. The other ${s(v.extra)} is more than the order needed.`
+        : `${s(v.arrived)} arrived for order ${s(v.order_number)}, ${v.why === 'cancelled' ? 'but the order is cancelled' : v.why === 'double' ? 'but the order was paid already' : 'but that is not the amount the order needs'}.`),
+        p(v.method === 'etransfer' ? `A person on the team looks at the ${s(v.extra)} and gives it back, or credits it to another order of yours. You get an email when that is done.` : `A person on the team looks at the ${s(v.extra)} and gives it back to the card you paid with. You get an email when that is done.`),
+        button('See your order', orderLink(v, c)), note('Was this money for another order? Reply to this email with its number.')] })
+  },
   customer_payment_refunded: {
     trigger: 'A part of a payment, or money paid above the order, went back to the customer', category: 'transactional',
     build: (v, c) => ({ subject: `We sent back ${s(v.refunded)} for order ${s(v.order_number)}`, preheader: v.method === 'etransfer' ? 'It went to you by Interac e-Transfer.' : 'It goes back to the card you paid with.',

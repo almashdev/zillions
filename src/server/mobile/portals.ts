@@ -1,3 +1,4 @@
+import { typedMoney } from '@/lib/typed-money';
 import 'server-only';
 import { CONSENT_TEXT } from '@almash/kit/esign';
 import { renderGuide } from '@almash/kit/guides';
@@ -280,7 +281,7 @@ export const PORTAL_HANDLERS: Record<string, Handler> = {
     const b = obj(await readBody(req, 4000));
     const v = await investorPortal(text(b.token, 100));
     if (!v) return fail('not_found', 'This page was not found.', 404);
-    const s = v.settings, cents = Math.round(Number(text(b.amount, 20).replace(/[$,\s]/g, '')) * 100), date = text(b.date, 10), years = Number(b.years);
+    const s = v.settings, cents = Math.round(Number(typedMoney(text(b.amount, 20))) * 100), date = text(b.date, 10), years = Number(b.years);
     if (!Number.isFinite(cents) || cents < s.min_cents || cents > 1_000_000_000 || !/^\d{4}-\d{2}-\d{2}$/.test(date) || !Number.isInteger(years) || years < 1 || years > 10) return fail('bad_request', 'Give at least the minimum amount and a date.', 400);
     const mode = b.mode === 'reinvest' ? 'reinvest' : b.mode === 'switch' ? 'switch' : 'pay';
     const r = computeReturns({ amountCents: cents, yearlyBps: s.yearly_bps, investmentDate: date, years, lockupMonths: s.lockup_months, paymentDay: s.payment_day, reinvestMonths: mode === 'pay' ? 0 : mode === 'reinvest' ? Infinity : 12 });

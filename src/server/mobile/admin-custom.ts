@@ -1,3 +1,4 @@
+import { typedMoney } from '@/lib/typed-money';
 import 'server-only';
 import type { AdminResult } from '@almash/kit/investor';
 import { call, dbMessage } from '../db';
@@ -70,7 +71,7 @@ export const ADMIN_CUSTOM: Record<string, Custom> = {
     needAdmin(staff);
     const [{ computeReturns }, { setting }] = await Promise.all([import('@/features/investors/returns'), import('../settings')]);
     const s = await setting<InvestorSettings>('investors');
-    const cents = Math.round(Number(String(f.amount ?? '').replace(/[$,\s]/g, '')) * 100);
+    const cents = Math.round(Number(typedMoney(f.amount)) * 100);
     const years = Math.min(10, Math.max(1, Math.round(Number(f.years) || 3)));
     const date = /^\d{4}-\d{2}-\d{2}$/.test(f.date ?? '') ? f.date! : '';
     if (!Number.isFinite(cents) || cents < s.min_cents || cents > 1_000_000_000 || !date) throw new Error(`Give at least ${money(s.min_cents)} and a date.`);

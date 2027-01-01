@@ -35,6 +35,7 @@ const ONLY: Record<string, Record<string, unknown>> = {
   customer_request_needs_info: { words: 'How many pieces do you need, and by which day?', reply_by: 'December 1, 2026' },
   customer_payment_due: { amount: '$230.25', started: false, cancel: 'page' },
   customer_etransfer_declined: { amount: '$230.25', reason: 'The security answer was not the one on your order page.' },
+  customer_payment_extra: { arrived: '$150.00', on_order: '$100.00', extra: '$50.00', why: 'amount', method: 'etransfer' },
   customer_payment_refunded: { refunded: '$45.20', method: 'etransfer' },
   shop_charge_added: { shop_name: 'Maple Print', number: 'FEE-1001', reason: 'Blanks at cost for reprint J-10012 (C-1004)', amount: '$48.00', left: '$48.00' },
   shop_charge_paid: { shop_name: 'Maple Print', number: 'FEE-1001', reason: 'Blanks at cost for reprint J-10012 (C-1004)', amount: '$48.00', left: '$0.00', how: 'payout' },

@@ -1,5 +1,6 @@
 "use client";
 
+import { typedMoney } from '@/lib/typed-money';
 import { useId, useMemo, useState } from "react";
 import { computeReturns, longDate, monthLabel } from "./returns";
 
@@ -15,7 +16,7 @@ export function ReturnsCalculator({ yearlyBps, minCents, lockupMonths, paymentDa
   const [mode, setMode] = useState<Mode>("pay");
   const [years, setYears] = useState(3);
   const [date, setDate] = useState(defaultDate);
-  const cents = Math.round(Number(amount.replace(/[$,\s]/g, "")) * 100);
+  const cents = Math.round(Number(typedMoney(amount)) * 100);
   const valid = Number.isFinite(cents) && cents >= minCents && cents <= 1_000_000_000 && /^\d{4}-\d{2}-\d{2}$/.test(date);
   const r = useMemo(() => (valid ? computeReturns({ amountCents: cents, yearlyBps, investmentDate: date, years, lockupMonths, paymentDay,
     reinvestMonths: mode === "pay" ? 0 : mode === "reinvest" ? Infinity : 12 }) : null), [valid, cents, yearlyBps, date, years, lockupMonths, paymentDay, mode]);

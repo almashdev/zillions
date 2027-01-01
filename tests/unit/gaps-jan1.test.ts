@@ -12,6 +12,9 @@ const extra = (v: Partial<ExtraPayment>): ExtraPayment => ({ id: "1", method: "e
 const charge = (v: Partial<ShopCharge>): ShopCharge => ({ id: "1", kind: "charge", number: "FEE-1001", what: "Blanks", amount_cents: 4800, left_cents: 4800, status: "open", at: "2027-01-01T15:00:00Z", paid_at: null, why: null, waits: false, ...v });
 
 test("a refund says how it was sent and what is still to pay (REQ-150)", () => {
+  expect(mail("customer_payment_extra")).toContain("$150.00 arrived for order");
+  expect(mail("customer_payment_extra")).toContain("gives it back, or credits it to another order of yours");
+  expect(mail("customer_payment_extra", { on_order: null, why: "double", method: "card" })).toMatch(/but the order was paid already.*gives it back to the card you paid with/s);
   expect(mail("customer_payment_refunded")).toContain("It went by Interac e-Transfer.");
   const card = mail("customer_payment_refunded", { method: "card", left: "$12.00" });
   expect(card).toContain("goes back to the card you paid with");

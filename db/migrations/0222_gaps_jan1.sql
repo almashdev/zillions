@@ -1,4 +1,4 @@
--- 0220 Money that came in twice, every refund told, emails on the order, and charges of print shops with a number (REQ-150).
+-- 0222 Money that came in twice, every refund told, emails on the order, and charges of print shops with a number (REQ-150).
 --   * more money than an order owes, by e-Transfer: a person accepts it and ticks that it is more. The order gets its part, the rest is kept
 --     apart and is one To do for Finance, made in the same transaction. It closes when the money went back or was credited
 --   * a refund of a part is emailed to the customer, once, with the amount and how it was sent
@@ -73,6 +73,25 @@ select pg_temp.patch_fn('app.order_payment(jsonb, uuid)'::regprocedure, $o$    o
       o := app.order_money_in(o.id, v_cents, v_key, p_staff);
     end if;$n$);
 
+-- the customer hears once that money came in beside the order, by e-Transfer or card: what arrived, and that the rest goes back or is credited
+create function app.extra_told() returns trigger
+language plpgsql security definer set search_path = pg_catalog, pg_temp as $$
+declare o zil.orders; v_on bigint;
+begin
+  select * into o from zil.orders where id = new.order_id;
+  select coalesce(sum(amount_cents), 0) into v_on from zil.payments where stripe_ref = new.stripe_ref and kind = 'payment' and order_id = o.id;
+  perform app.email_enqueue('customer_payment_extra', (select email from zil.customers where id = o.customer_id), app.order_email_vars(o) || jsonb_build_object('arrived', app.money(new.amount_cents + v_on), 'extra', app.money(new.amount_cents),
+    'on_order', case when v_on > 0 then app.money(v_on) end, 'why', new.reason, 'method', case when new.stripe_ref like 'etransfer:%' then 'etransfer' else 'card' end), 'transactional', 'extra_put:' || new.id);
+  return new;
+end $$;
+create trigger extra_told after insert on zil.extra_payments for each row execute function app.extra_told();
+
+-- a credit stays where it was put: taken back here, the money would be on no list any more
+select pg_temp.patch_fn('app.order_payment_fix(jsonb, uuid)'::regprocedure, $o$  if o.status = 'refunded' then raise$o$, $n$  if exists (select 1 from zil.extra_returns z where z.ref = y.stripe_ref and z.kind = 'credit') then
+    raise exception 'This money was credited from order %, where it was more than that order owed, so it stays here. To give it back, send it from the bank, then record the refund on this order.',
+      (select w.number from zil.extra_returns z join zil.extra_payments e on e.id = z.extra_id join zil.orders w on w.id = e.order_id where z.ref = y.stripe_ref) using errcode = '22023'; end if;
+  if o.status = 'refunded' then raise$n$);
+
 -- the bank's email names all of it: the part of the order and the rest
 select pg_temp.patch_fn('app._bank_paid(date)'::regprocedure, $o$null), y.amount_cents, (y.at$o$, $n$null), y.amount_cents + coalesce((select x.amount_cents from zil.extra_payments x where x.stripe_ref = y.stripe_ref), 0), (y.at$n$);
 select pg_temp.patch_fn('app._bank_paid(date)'::regprocedure, $o$y.at >= p_since::timestamp at time zone 'America/Toronto'$o$, $n$y.at >= p_since::timestamp at time zone 'America/Toronto'
@@ -137,6 +156,9 @@ end $$;
 select pg_temp.patch_fn('app.order_detail(uuid)'::regprocedure, $o$jsonb_build_object('ref', x.stripe_ref, $o$,
   $n$jsonb_build_object('id', x.id, 'method', case when x.stripe_ref like 'etransfer:%' then 'etransfer' else 'card' end, 'ref', regexp_replace(x.stripe_ref, '^etransfer:', ''), $n$);
 
+select pg_temp.patch_fn('app.order_detail(uuid)'::regprocedure, $o$'back_at', p.back_at,$o$,
+  $n$'credit_from', (select w.number from zil.extra_returns z join zil.extra_payments e on e.id = z.extra_id join zil.orders w on w.id = e.order_id where z.ref = p.stripe_ref and z.kind = 'credit'), 'back_at', p.back_at,$n$);
+
 -- the books: an e-Transfer is in the bank, a card payment is at the card provider
 select pg_temp.patch_fn('app.ledger_sweep(integer)'::regprocedure, $o$case when r.o = 22 then 'Extra card payment to give back, order ' else 'Extra card payment given back, order ' end$o$,
   $n$case when xx.stripe_ref like 'etransfer:%' then 'Extra e-Transfer ' else 'Extra card payment ' end || case when r.o = 22 then 'to give back, order ' else 'given back, order ' end$n$);
@@ -193,7 +215,8 @@ do $$ declare c record; begin
 end $$;
 alter table zil.shop_charges alter column number set default 'FEE-' || nextval('zil.shop_charge_no'), alter column number set not null, add constraint shop_charges_number_key unique (number);
 -- the charges of before today: numbered, and nothing goes out about them
-update zil.shop_charges set told_at = now(), late_told_at = now(), paid_at = case when status = 'taken' then coalesce((select max(t.at) from zil.shop_charge_takes t where t.charge_id = shop_charges.id), created_at) end where told_at is null;
+update zil.shop_charges set told_at = now(), late_told_at = now(), paid_at = case when status = 'taken' then coalesce((select max(t.at) from zil.shop_charge_takes t where t.charge_id = shop_charges.id), created_at) end 
+ where told_at is null and not (status = 'open' and evidence_state = 'blocked');   -- one that waits for its evidence is told when that is there
 alter table zil.shop_charge_takes add column how text not null default 'payout' check (how in ('payout', 'etransfer')), add column reference text unique check (length(reference) between 3 and 120),
   add column staff_id uuid references app.staff (id) on delete set null, add constraint shop_charge_takes_how check ((how = 'etransfer') = (reference is not null));
 create index shop_charge_takes_staff on zil.shop_charge_takes (staff_id) where staff_id is not null;
@@ -324,12 +347,46 @@ select pg_temp.patch_fn('app.door(uuid, text, text, text, jsonb)'::regprocedure,
       return app.shop_charges_of((p ->> 'shop_id')::uuid, true);
     when 'staff_do:order_charge' then$new$);
 
+-- ---- a live chat belongs to the customer who wrote it -----------------------------------------------------------------------------------------
+-- client_email: the account a chat belongs to. Our server sets it from the sign-in, never the page. From then on only that customer, signed in,
+-- reads it or writes in it, whoever holds the key.
+alter table app.chat_conversation add column client_email text;
+create index chat_conversation_client on app.chat_conversation (client_email) where client_email is not null;
+comment on column app.chat_conversation.client_email is 'The signed-in customer a chat belongs to. Null: a visitor''s chat.';
+/* May this person go on with this chat? One begun before the sign-in goes with the customer when it names nobody, or them. */
+create function app.chat_mine(p jsonb) returns boolean
+language plpgsql security definer set search_path = pg_catalog, pg_temp as $$
+declare c app.chat_conversation; v_client text := lower(nullif(btrim(p ->> 'client'), '')); u record;
+begin
+  select * into c from app.chat_conversation where token = p ->> 'token';
+  if c.id is null then return false; end if;
+  if c.client_email is not null then return c.client_email is not distinct from v_client; end if;
+  if v_client is null then return true; end if;
+  select name, phone into u from zil.customers where lower(email) = v_client limit 1;
+  if lower(c.email) <> v_client or c.email is null and (c.name is not null
+      or c.phone is not null and right(regexp_replace(c.phone, '\D', '', 'g'), 10) is distinct from right(regexp_replace(coalesce(u.phone, ''), '\D', '', 'g'), 10)) then return false; end if;
+  update app.chat_conversation set client_email = v_client, email = v_client, name = coalesce(left(nullif(u.name, ''), 120), name) where id = c.id and client_email is null;
+  if not found then return app.chat_mine(p); end if;
+  perform app.live_bump(array['messages']);
+  return true;
+end $$;
+select pg_temp.patch_fn('app.chat_open(jsonb)'::regprocedure, $old$    select * into c from app.chat_conversation where token = p ->> 'token';$old$, $new$    if app.chat_mine(p) then select * into c from app.chat_conversation where token = p ->> 'token'; end if;$new$);
+select pg_temp.patch_fn('app.chat_open(jsonb)'::regprocedure, $old$    returning * into c;
+    if nullif(p ->> 'greeting', '')$old$, $new$    returning * into c;
+    if nullif(p ->> 'client', '') is not null then
+      update app.chat_conversation set client_email = lower(p ->> 'client'), email = lower(p ->> 'client'), phone = null,
+        name = (select left(nullif(u.name, ''), 120) from zil.customers u where lower(u.email) = lower(p ->> 'client') limit 1) where id = c.id returning * into c;
+    end if;
+    if nullif(p ->> 'greeting', '')$new$);
+-- an account that is removed takes its chats along
+select pg_temp.patch_fn('app.customer_remove(jsonb, uuid)'::regprocedure, $o$where lower(x.email) = c.email or x.email is null$o$, $n$where lower(x.email) = c.email or x.client_email = c.email or x.email is null$n$);
+
 do $$ declare f text; begin
-  foreach f in array array['app.extra_title(zil.extra_payments, text)', 'app.payment_over(zil.orders, text, bigint, text, uuid)', 'app.extra_payment_act(jsonb, uuid)', 'app.extra_returned_tell()', 'app.record_mail(jsonb)',
+  foreach f in array array['app.extra_told()', 'app.chat_mine(jsonb)', 'app.extra_title(zil.extra_payments, text)', 'app.payment_over(zil.orders, text, bigint, text, uuid)', 'app.extra_payment_act(jsonb, uuid)', 'app.extra_returned_tell()', 'app.record_mail(jsonb)',
       'app.shop_charge_mail(zil.shop_charges, text, jsonb, text)', 'app.shop_charge_tell()', 'app.shop_charges_late()', 'app.shop_charge_act(jsonb, uuid)', 'app.shop_charges_of(uuid, boolean)', 'app.shop_charges(uuid)'] loop
     execute format('revoke all on function %s from public, anon, authenticated', f);
   end loop;
-  foreach f in array array['app.shop_charges_late()', 'app.shop_charges(uuid)'] loop execute format('grant execute on function %s to service_role', f); end loop;
+  foreach f in array array['app.shop_charges_late()', 'app.shop_charges(uuid)', 'app.chat_mine(jsonb)'] loop execute format('grant execute on function %s to service_role', f); end loop;
 end $$;
 
-update app.schema_marker set version = 220, applied_at = now();
+update app.schema_marker set version = 222, applied_at = now();

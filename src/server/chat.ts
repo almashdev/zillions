@@ -1,8 +1,7 @@
 import 'server-only';
 import { createHash } from 'node:crypto';
-import { codeThenAi, siteAnswer, type ChatDb, type StaffDb, type VisitorDeps } from '@almash/kit/chat';
+import { codeThenAi, siteAnswer, visitorAction, type ChatDb, type StaffDb, type VisitorDeps } from '@almash/kit/chat';
 import { call } from './db';
-import type { Customer } from './session';
 import { siteAi } from './site-ai';
 import { zillionsChat } from '@/features/chat/brand';
 
@@ -19,8 +18,6 @@ export const staffChatDb: StaffDb = {
   // the visitor has left the page: each answer goes to the email they gave (REQ-035). A second press of the same words within ten minutes sends one.
   away: (m) => call('email_enqueue', 'customer_chat_reply', m.email, { first_name: m.name?.split(' ')[0] ?? '', message: m.body }, 'transactional', `${m.once}:${createHash('sha256').update(m.body).digest('hex').slice(0, 16)}`)
 };
-/** A signed-in customer's chat carries who they are: the desk sees a name, and nobody asks them for an email they gave. */
-export const fromCustomer = (b: J, me: Customer | null): J => (me && b.action === 'open' ? { ...b, name: me.name, email: me.email } : b);
 const GREETING = 'Hi, I am the Zillions assistant. Ask about products, prices or shipping, or ask for a person any time.';
 
 /** The visitor side: the assistant answers in plain code (kit rulesAgent, REQ-086), then through the website's AI (REQ-142); what neither can answer goes to an agent or a person. */
@@ -32,3 +29,12 @@ export const visitorDeps: VisitorDeps = {
   known: (st, text) => siteAnswer(zillionsChat, siteAi(), { text, history: st.history, waits: true }),
   answer: (st, text) => codeThenAi(zillionsChat, siteAi(), { history: st.history, text, liked: st.liked, passed: st.passed, page: st.page, item: st.item, name: st.name, email: st.email, phone: st.phone })
 };
+
+/** One visitor request. `client` is the proven address of the signed-in customer: a chat they open is theirs, with the name of their record, whatever the page sent.
+ *  A customer's chat answers only to that customer, signed in (0222): anybody else with its key hears "not found", and the page lets go of the key. */
+export async function chatVisitor(body: J, client: string | null): Promise<J> {
+  const opens = body.action === 'open' || body.action === 'hello';
+  if (body.token && !opens && !(await call<boolean>('chat_mine', { token: String(body.token), client }).catch(() => false))) return { ok: false, error: 'not_found' };
+  const open: ChatDb['open'] = (p) => chatDb.open((client ? { ...p, name: undefined, email: undefined, phone: undefined, client } : p) as never);
+  return (await visitorAction({ ...visitorDeps, db: { ...chatDb, open } }, body)) as J;
+}

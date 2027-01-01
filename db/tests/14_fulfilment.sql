@@ -175,8 +175,9 @@ begin
   perform test.eq('the customer is told of the delay once', (select count(*) from zil.email_jobs where template = 'customer_order_delayed' and to_address = 'rory@example.test'), 1::bigint);
 
   -- an item made from a quote has no colour: its words leave it out (0111)
-  perform test.eq('a job of an item with no colour has no empty brackets', app.job_item_text(jsonb_populate_record(null::zil.order_items, '{"quantity":3,"product_name":"Tote","color":"","print_method":"dtf","locations":["front"]}')), '3 x Tote, DTF transfers, front / sizes OS 3');
-  perform test.eq('a job of an item with a colour names it', app.job_item_text(jsonb_populate_record(null::zil.order_items, '{"quantity":3,"product_name":"Tote","color":"Navy","print_method":"dtf","locations":["front"]}')), '3 x Tote (Navy), DTF transfers, front / sizes OS 3');
+  perform test.eq('a job of an item with no colour has no empty brackets', app.job_item_text(jsonb_populate_record(null::zil.order_items, '{"quantity":3,"product_name":"Tote","color":"","print_method":"dtf","locations":["front"]}')), '3 x Tote, DTF transfers, front / sizes OS x 3');
+  perform test.eq('a job of an item with a colour names it', app.job_item_text(jsonb_populate_record(null::zil.order_items, '{"quantity":3,"product_name":"Tote","color":"Navy","print_method":"dtf","locations":["front"]}')), '3 x Tote (Navy), DTF transfers, front / sizes OS x 3');
+  perform test.eq('a job says how many of each size, so a count is never read as a size', app.job_item_text(jsonb_populate_record(null::zil.order_items, '{"quantity":3,"product_name":"Tote","color":"Navy","print_method":"dtf","locations":["front"],"sizes":{"L":1,"M":2}}')) like '% / sizes L x 1, M x 2', true);
   o := app.order_create(jsonb_build_object('name', 'Cam Plain', 'email', 'cam@example.test', 'speed_tier', 'standard', 'shipping_address', '{"line1":"9 Test Rd","city":"Toronto","province":"ON","postal_code":"M5V 1A1"}'::jsonb, 'items', v_items));
   update zil.order_items set color = '' where order_id = (o ->> 'id')::uuid;
   perform app.stripe_event_apply(jsonb_build_object('id', 'evt_chain_4', 'type', 'checkout.session.completed', 'reference', o ->> 'id', 'amount_cents', (o ->> 'total_cents')::bigint));

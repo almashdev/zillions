@@ -1,3 +1,4 @@
+import { typedMoney } from '@/lib/typed-money';
 import 'server-only';
 import { requestHubCall } from '@almash/kit/comms';
 import { call } from '../db';
@@ -16,7 +17,7 @@ export interface CustomResult { message: string; path?: string; url?: string }
 export interface PickedFile { name: string; bytes: Uint8Array; key?: string | null }
 export type Custom = (staff: Staff, f: Record<string, string>, file?: PickedFile | null) => Promise<CustomResult>;
 
-const toCents = (v: string) => Math.round(Number(String(v ?? '').replace(/[$,\s]/g, '')) * 100);
+const toCents = (v: string) => Math.round(Number(typedMoney(v)) * 100);
 
 export const CUSTOM: Record<string, Custom> = {
   ...ADMIN_CUSTOM,

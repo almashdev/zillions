@@ -15,10 +15,10 @@ export const extraWords = (x: ExtraPayment): string => x.method === "etransfer"
   ? `${cad(x.amount_cents)} more arrived by e-Transfer and ${WHY[x.reason] ?? "it is not this order's"} (reference ${x.ref}). ${extraLeft(x) <= 0 ? "Nothing of it is left here." : `${cad(extraLeft(x))} waits to go back or to be credited.`}`
   : `${cad(x.amount_cents)} more arrived by card and ${WHY[x.reason] ?? "it is not this order's"} (payment ${x.ref}). ${x.returned_cents >= x.amount_cents ? "It was given back." : "Give it back in the card account; this changes by itself."}`;
 
-export interface StaffPayment { id: string; kind: string; amount_cents: number; method: string; at: string; reference: string | null; back_at: string | null; back_why: string | null; back_by: string | null }
+export interface StaffPayment { id: string; kind: string; amount_cents: number; method: string; at: string; reference: string | null; /** the order whose extra money this is: it is not put right here */ credit_from?: string | null; back_at: string | null; back_why: string | null; back_by: string | null }
 /** A payment was taken back, so an order that says paid waits. */
 export const HELD_WORDS = "A payment was taken back. The order goes on by itself when the rest is in.";
 export const payWhat = (p: StaffPayment): string => `${p.kind === "refund" ? "Refund" : "Payment"}, ${p.method === "etransfer" ? "e-Transfer" : p.method}${p.reference ? ` ${p.reference}` : ""}`;
 export const backWords = (p: StaffPayment, at: string): string => `Taken back ${at}${p.back_by ? ` by ${p.back_by}` : ""}: ${p.back_why ?? ""}`;
 /** The e-Transfers Finance can put right: on the order now. A cancelled order lets go of one that was never its own. */
-export const fixable = (o: { status: string; payments: StaffPayment[] }): StaffPayment[] => o.status === "refunded" ? [] : o.payments.filter((p) => p.kind === "payment" && p.method === "etransfer");
+export const fixable = (o: { status: string; payments: StaffPayment[] }): StaffPayment[] => o.status === "refunded" ? [] : o.payments.filter((p) => p.kind === "payment" && p.method === "etransfer" && !p.credit_from);
