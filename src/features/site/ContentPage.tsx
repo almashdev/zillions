@@ -1,10 +1,10 @@
 import { StorefrontLayout } from "@/features/layout/StorefrontLayout";
 import { JsonLd, Crumbs } from "@/features/seo/JsonLd";
-import type { Node } from "@almash/kit/seo";
+import type { Node, Trail } from "@almash/kit/seo";
 
 /** A written page of the storefront (about, FAQ, terms, privacy): breadcrumbs, one heading, the copy, its JSON-LD. */
-export async function ContentPage({ path, title, lead, nodes = [], children }: { path: string; title: string; lead?: string; nodes?: Array<Node | null>; children: React.ReactNode }) {
-  const trail = [["Home", "/"], [title]] as const;
+export async function ContentPage({ path, title, lead, parent, nodes = [], children }: { path: string; title: string; lead?: string; parent?: Trail[number]; nodes?: Array<Node | null>; children: React.ReactNode }) {
+  const trail: Trail = [["Home", "/"], ...(parent ? [parent] : []), [title]];
   return (
     <StorefrontLayout>
       <JsonLd path={path} trail={trail} nodes={nodes} />
