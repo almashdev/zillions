@@ -91,7 +91,7 @@ begin
   perform test.eq('nothing is owed once it is paid', pg_temp.owed(v_cust, zt), '[]'::jsonb);
   perform test.throws('after money came in the quote stays as it was agreed', format('select app.door(%L, ''aal2'', ''staff_do'', ''quote_save'', %L)', sal, jsonb_build_object('id', qid, 'lines', v_lines)), 'Change the price on its order');
   perform test.throws('Finance cannot change a price: it gives the refund', format('select app.door(%L, ''aal2'', ''staff_do'', ''order_charge'', %L)', fin, jsonb_build_object('id', o.id, 'do', 'less', 'what', 'Late delivery', 'amount', '10')), 'Sales, Support and Admin');
-  perform app.door(sal, 'aal2', 'staff_do', 'order_charge', jsonb_build_object('id', o.id, 'do', 'add', 'what', 'Rush delivery', 'amount', '100.00', 'message', 'You asked for Friday.'));
+  perform app.door(sal, 'aal2', 'staff_do', 'order_charge', jsonb_build_object('id', o.id, 'do', 'add', 'what', 'Rush delivery', 'amount', '100,00', 'message', 'You asked for Friday.'));
   select * into o from zil.orders where id = o.id;
   perform test.ok('a charge after payment is a balance with its tax', app.order_due(o) = 11300 and o.status = 'paid' and o.total_cents = v_first + 11300);
   perform test.ok('it is on the customer''s list, with its words', (select x ->> 'owed_cents' = '11300' and x -> 'charges' -> 0 ->> 'what' = 'Rush delivery' from jsonb_array_elements(pg_temp.owed(v_cust, zt)) x));

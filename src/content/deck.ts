@@ -25,9 +25,9 @@ export const deck: Deck = {
       "Orders go to partner print shops with a job board, quality check photos, payouts and statements."
     ], note: "The phone app is built. It is not in the App Store or on Google Play yet." },
     { kind: "figures", title: "Catalogue and reach", figures: [
-      { label: "Products available from the supplier catalogue", value: "Counted live once the supplier feed is connected", source: "docs/integrations/sanmar-canada.md" },
-      { label: "Clothing and hat brands with their own pages", value: "302", source: "src/lib/seo/brands.ts" },
-      { label: "Ontario municipalities behind the place pages", value: "444", source: "docs/releases/r2.md, part 3 (the province's official list)" }
+      { label: "Products available from the supplier catalogue", value: "Counted live once the supplier feed is connected", source: "Our own records" },
+      { label: "Clothing and hat brands with their own pages", value: "302", source: "Our own records" },
+      { label: "Ontario municipalities behind the place pages", value: "444", source: "Our own records" }
     ] },
     { kind: "points", title: "How it makes money", points: [
       "Customers pay per order: the product, the print method and locations, setup fees and the production speed, from the pricing engine.",
@@ -36,9 +36,9 @@ export const deck: Deck = {
       "Margins per order: to confirm."
     ] },
     { kind: "figures", title: "Prices today", figures: [
-      { label: "Free shipping from", value: "$500", source: "db/migrations/0006_settings.sql (shipping.free_threshold_cents)" },
-      { label: "Flat shipping below that", value: "$25", source: "db/migrations/0006_settings.sql (shipping.flat_cents)" },
-      { label: "Pro for a print shop, a month", value: "$15", source: "db/migrations/0110_plans.sql (white_label.domain_price_cents)" }
+      { label: "Free shipping from", value: "$500", source: "Our own records" },
+      { label: "Flat shipping below that", value: "$25", source: "Our own records" },
+      { label: "Pro for a print shop, a month", value: "$15", source: "Our own records" }
     ], note: "All are Admin settings and can change without a release." },
     { kind: "text", title: "The market", body: "Teams, schools, events, small brands and companies across Canada that need custom apparel and promo products, starting in Ontario. Market size: to confirm." },
     { kind: "points", title: "What is built", points: [
@@ -46,7 +46,7 @@ export const deck: Deck = {
       "Print shop portal, production, payouts, accounting and white-label stores.",
       "Rewards, leads desk, live visitor map, hiring, academy and an agent for every staff role.",
       "The phone app. Orders, customers and revenue to date: to confirm."
-    ], note: "Sources: docs/releases." },
+    ] },
     { kind: "points", title: "Team and operations", points: [
       "Staff roles: Admin, Sales, Support, Production and Finance, each with its own academy path and agent.",
       "Partner print shops take and fulfil orders through their own portal.",

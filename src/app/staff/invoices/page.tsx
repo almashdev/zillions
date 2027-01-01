@@ -17,7 +17,7 @@ export default async function StaffInvoices({ searchParams }: { searchParams: Pr
   const show = SHOW.includes(sp.show ?? "") ? (sp.show as string) : "all";
   const q = (sp.q ?? "").slice(0, 80);
   const d = await read<{ owing_count: number; owing_cents: number; rows: Row[] }>(staff, "staff_read", "invoices", { show, q });
-  if (!d) return <p className="font-body">Invoices are for Admin, Finance, Sales and Support.</p>;
+  if (!d) return <PageHead title="Invoices" purpose="Invoices are for Admin, Finance, Sales and Support." />;
   return (
     <>
       <Live topics={["orders"]} />

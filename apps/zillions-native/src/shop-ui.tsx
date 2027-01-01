@@ -37,7 +37,7 @@ export function Choices<T extends string | number>({ options, value, onChange, l
   return (
     <View accessibilityRole="radiogroup" accessibilityLabel={label} style={{ gap: space.s }}>
       <Label>{label}</Label>
-      <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: space.s }}>{options.map((o) => <Choice key={String(o.value)} role="radio" title={o.label} hint={o.hint} on={o.value === value} onPress={() => onChange(o.value)} />)}</View>
+      <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: options.every((o) => o.label.length < 2) ? space.xs : space.s }}>{options.map((o) => <Choice key={String(o.value)} role="radio" title={o.label} hint={o.hint} on={o.value === value} onPress={() => onChange(o.value)} />)}</View>
     </View>
   );
 }

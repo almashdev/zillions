@@ -1,4 +1,4 @@
--- 0223 Money that came in twice, every refund told, emails on the order, and charges of print shops with a number (REQ-150).
+-- 0224 Money that came in twice, every refund told, emails on the order, and charges of print shops with a number (REQ-150).
 --   * more money than an order owes, by e-Transfer: a person accepts it and ticks that it is more. The order gets its part, the rest is kept
 --     apart and is one To do for Finance, made in the same transaction. It closes when the money went back or was credited
 --   * a refund of a part is emailed to the customer, once, with the amount and how it was sent
@@ -105,7 +105,7 @@ select pg_temp.patch_fn('app._bank_paid(date)'::regprocedure, $o$y.at >= p_since
 -- Finance records what it did with that money: sent back from the bank, or credited to another order. No money moves here.
 create function app.extra_payment_act(p jsonb, p_staff uuid) returns jsonb
 language plpgsql security definer set search_path = pg_catalog, pg_temp as $$
-declare x zil.extra_payments; y record; o zil.orders; t zil.orders; v_do text := coalesce(p ->> 'do', ''); v_open bigint; v_cents bigint; v_amt text := replace(replace(btrim(coalesce(p ->> 'amount', '')), ',', ''), '$', '');
+declare x zil.extra_payments; y record; o zil.orders; t zil.orders; v_do text := coalesce(p ->> 'do', ''); v_open bigint; v_cents bigint; v_amt text := app.amount_text(p ->> 'amount');
   v_ref text := btrim(coalesce(p ->> 'reference', '')); v_key text; v_why text := left(nullif(btrim(p ->> 'reason'), ''), 300); v_to text := regexp_replace(upper(coalesce(p ->> 'to', '')), '[^A-Z0-9]', '', 'g'); v_target uuid;
 begin
   if not app.money_role_ok() then raise exception 'This is for Finance and Admin.' using errcode = '42501'; end if;
@@ -289,7 +289,7 @@ end $$;
 -- Finance: void what is open, or record what the shop sent itself. What came off a payout before stays as it is.
 create function app.shop_charge_act(p jsonb, p_staff uuid) returns jsonb
 language plpgsql security definer set search_path = pg_catalog, pg_temp as $$
-declare c zil.shop_charges; v_do text := coalesce(p ->> 'do', ''); v_why text := left(nullif(btrim(p ->> 'reason'), ''), 300); v_amt text := replace(replace(btrim(coalesce(p ->> 'amount', '')), ',', ''), '$', ''); v_left bigint; v_cents bigint;
+declare c zil.shop_charges; v_do text := coalesce(p ->> 'do', ''); v_why text := left(nullif(btrim(p ->> 'reason'), ''), 300); v_amt text := app.amount_text(p ->> 'amount'); v_left bigint; v_cents bigint;
   v_ref text := btrim(coalesce(p ->> 'reference', '')); v_key text; v_take uuid;
 begin
   if not app.money_role_ok() then raise exception 'This is for Finance and Admin.' using errcode = '42501'; end if;
@@ -406,4 +406,4 @@ do $$ declare f text; begin
   foreach f in array array['app.shop_charges_late()', 'app.shop_charges(uuid)', 'app.chat_mine(jsonb)'] loop execute format('grant execute on function %s to service_role', f); end loop;
 end $$;
 
-update app.schema_marker set version = 223, applied_at = now();
+update app.schema_marker set version = 224, applied_at = now();

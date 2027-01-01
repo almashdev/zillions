@@ -159,7 +159,7 @@ export const investors: Builder = async ({ staff, path }) => {
   if (!d) return closed(path, 'Investors');
   const s = d.settings;
   const blocks: DBlock[] = [];
-  if (!d.on) blocks.push({ t: 'card', title: 'Investors are off', tone: 'next', blocks: [text('Zillions takes no investors yet. An Admin turns this on in Settings, investors, enabled true.')] });
+  if (!d.on) blocks.push({ t: 'card', title: 'Investors are off', tone: 'next', blocks: [text('Zillions takes no investors yet. An Admin turns this on in Settings, under Investors.')] });
   if (d.on && staff.role === 'admin') blocks.push({ t: 'card', title: 'Add an investor', blocks: [{ t: 'form', act: act('investor_form', 'Add the investor', { done: 'Added.', inputs: [input('name', 'Full name', { required: true, max: 120 }), input('email', 'Email', { kind: 'email', required: true }), input('phone', 'Phone (optional)', { max: 30 })] }) }] });
   if (d.due.length) blocks.push({ t: 'card', title: `Returns to pay (${d.due.length})`, tone: 'next', blocks: [{ t: 'list', empty: '', rows: d.due.map((r) => row(r.investment_id + r.month, `${r.investor}, ${r.number}`, { detail: `${longMonth(r.month)}, ${dueOn(r.payment_date)}`, trailing: cad(r.return_cents), path: `/staff/investors/${r.investor_id}`,
     acts: [act('investor_return_pay', 'Record the payment', { fields: { investment_id: r.investment_id, month: r.month }, money: true, done: 'Recorded. The investor is emailed.', inputs: [input('reference', 'Transfer reference', { required: true, max: 120 })] })] })) }] });

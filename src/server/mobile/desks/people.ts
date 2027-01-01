@@ -206,7 +206,7 @@ export const disputes: Builder = async ({ staff, path }) => {
   const v = await read<{ rows: Array<{ id: string; status: string; amount_cents: number; reason: string | null; evidence_due_at: string | null; updated_at: string; order_number: string | null; order_id: string | null }> }>(staff, 'staff_read', 'disputes');
   if (!v) return closed(path, 'Card disputes');
   return { path, title: 'Card disputes', purpose: 'Send the kit to the card provider before the answer is due.', up: '/staff', blocks: [
-    { t: 'list', search: true, empty: 'No card dispute. Good news.', rows: v.rows.map((d) => row(d.id, d.order_number ?? 'Not matched to an order', { detail: join((d.reason ?? '').replace(/_/g, ' '), d.evidence_due_at ? `answer due ${when(d.evidence_due_at)}` : null), trailing: cad(d.amount_cents),
+    { t: 'list', search: true, empty: 'No card dispute. Good news.', rows: v.rows.map((d) => row(d.id, d.order_number ?? 'Not matched to an order', { detail: join((d.reason ?? '').replace(/_/g, ' ').toLowerCase().replace(/^./, (x) => x.toUpperCase()), d.evidence_due_at ? `answer due ${when(d.evidence_due_at)}` : null), trailing: cad(d.amount_cents),
       badge: { text: DISPUTE[d.status] ?? words(d.status), tone: d.status.includes('needs_response') ? 'bad' : d.status === 'won' ? 'ok' : 'accent' }, path: d.order_id ? `/staff/orders/${d.order_id}` : undefined })) },
     { t: 'links', items: v.rows.map((d) => ({ label: `Dispute kit (PDF) ${d.order_number ?? ''}`.trim(), file: 'dispute_kit', query: { id: d.id } })) }] };
 };

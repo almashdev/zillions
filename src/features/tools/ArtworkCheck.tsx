@@ -24,7 +24,7 @@ export function ArtworkCheck() {
         <div className="min-w-0"><label htmlFor="ac-f" className="block font-subheading text-xs font-semibold uppercase tracking-widest mb-1">Artwork file</label>
           <input id="ac-f" type="file" accept="image/*,.svg,.pdf,.ai,.eps,.psd" onChange={(e) => void read(e.target.files?.[0])} className="block w-full min-h-11 font-body text-sm file:min-h-11 file:mr-3 file:px-4 file:border-0 file:bg-brand-black file:text-white" /></div>
         <div><label htmlFor="ac-w" className="block font-subheading text-xs font-semibold uppercase tracking-widest mb-1">Print width, inches</label>
-          <input id="ac-w" inputMode="decimal" value={inches} onChange={(e) => setInches(e.target.value.replace(/[^\d.]/g, "").slice(0, 4))} className="min-h-11 w-full border border-brand-black px-3 text-base" /></div>
+          <input id="ac-w" inputMode="decimal" value={inches} onChange={(e) => setInches(e.target.value.replace(",", ".").replace(/[^\d.]/g, "").slice(0, 4))} className="min-h-11 w-full border border-brand-black px-3 text-base" /></div>
       </div>
       <div role="status" aria-live="polite" className="mt-4">
         {r ? <div className={`border-l-4 ${TONE[r.verdict]} bg-brand-grey p-4`}><p className="font-subheading text-lg font-semibold break-words">{r.title}</p><p className="font-body text-sm mt-1">{r.detail}</p></div>

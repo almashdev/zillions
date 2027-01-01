@@ -95,9 +95,9 @@ export function Cols<T>({ items, id, render, gap = space.m, one = false, pack = 
     </View>
   );
 }
-export function Card({ children, onPress, label }: { children: ReactNode; onPress?: () => void; label?: string }) {
+export function Card({ children, onPress, label, fill }: { children: ReactNode; onPress?: () => void; label?: string; /** as tall as the card beside it */ fill?: boolean }) {
   const { c } = useTheme();
-  const body = <View style={[s.card, { backgroundColor: c.card, borderColor: c.line }]}>{children}</View>;
+  const body = <View style={[s.card, { backgroundColor: c.card, borderColor: c.line }, fill ? { flexGrow: 1 } : null]}>{children}</View>;
   return onPress ? <Pressy onPress={onPress} label={label}>{body}</Pressy> : body;
 }
 /** The small red words above a heading (the site's label-red). */

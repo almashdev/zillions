@@ -15,5 +15,5 @@ export default async function Notes() {
   const tenant = await currentTenant().catch(() => null);
   if (tenant && !tenant.is_platform) notFound();
   const posts = await publishedNotes();
-  return <StorefrontLayout><BlogIndex cfg={NOTES} posts={posts} seo={SITE} />{posts.length ? null : <p className="max-w-3xl mx-auto px-4 pb-16 font-body">No notes are published yet. Until then, see <a href="/how-it-works" className="underline text-brand-red">how an order works</a>.</p>}</StorefrontLayout>;
+  return <StorefrontLayout><BlogIndex cfg={NOTES} posts={posts} seo={SITE} />{posts.length ? null : <p className="max-w-[44rem] mx-auto px-4 pb-16 font-body">No notes are published yet. Until then, see <a href="/how-it-works" className="underline text-brand-red">how an order works</a>.</p>}</StorefrontLayout>;
 }

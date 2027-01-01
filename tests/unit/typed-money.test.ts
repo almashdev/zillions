@@ -12,4 +12,6 @@ test('the database gets a decimal comma as a point, and words stay as typed', ()
   expect(prepareFields('order_charge', { amount: '12,50', what: 'Rush, 12,50' }, staff)).toEqual({ ok: true, p: { amount: '12.50', what: 'Rush, 12,50' } });
   expect(prepareFields('shop_plan_price', { price: '1,250' }, staff)).toEqual({ ok: true, p: { price: '1250' } });
   expect(prepareFields('order_payment', { amount: '' }, staff)).toEqual({ ok: true, p: { amount: '' } });
+  expect(prepareFields('expense_add', { amount: '49,95', tax: '5,75', note: '5,75' }, staff)).toEqual({ ok: true, p: { amount: '49.95', tax: '5.75', note: '5,75' } });
+  expect(prepareFields('ledger_entry', { debit_1: '1,250', credit_2: '12,50', account_1: '1,10' }, staff)).toEqual({ ok: true, p: { debit_1: '1250', credit_2: '12.50', account_1: '1,10' } });
 });
