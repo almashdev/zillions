@@ -30,6 +30,7 @@ Roles: customers, print shops, Admin and every staff role.
 - In the app, a phone number opens the number keyboard, and letters typed fast stay in order on an iPhone.
 - Staff answer a chat in the app with a button that says Reply. An order without items reads "0 pieces".
 - A print job whose blanks arrived no longer says "No arrival date yet".
+- A print job says "M x 2", not "M 2", so a count is never read as a size. Change record: `docs/changes/0221-size-x-count.md`.
 
 What's new: none, small repairs of the chat, the cart button and the keyboard; nothing to learn.
 Guide: none, one button says Reply instead of Send and one line of the order page lost a word.
