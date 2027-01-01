@@ -1,4 +1,4 @@
--- 0212 A company statement asks for a person only when it has figures (REQ-120). Zillions had no order yet, and two statements
+-- 0214 A company statement asks for a person only when it has figures (REQ-120). Zillions had no order yet, and two statements
 -- of nothing but zeros waited for an Admin for weeks. A month without a figure stays a draft, with no To do and no email, so a late bill
 -- can still be added to it. When a figure arrives, the To do and the email come then.
 -- Test: db/tests/99_empty_months.sql.
@@ -27,4 +27,4 @@ begin
   return jsonb_build_object('built', v_built, 'month', v_last);
 end $$;
 
-update app.schema_marker set version = 212, applied_at = now();
+update app.schema_marker set version = 214, applied_at = now();
