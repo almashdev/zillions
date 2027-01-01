@@ -43,8 +43,8 @@ select test.eq('then it waits for an approval, its To do closed', pg_temp.st('2'
 select pg_temp.adm('approve', '2');
 select test.eq('and goes under a new request id', (select (c ->> 'recover') || ' ' || right(c ->> 'request_id', 4) from app.payout_awx_claim(pg_temp.id('2')) c), 'false a2_1');
 -- the books: owed, then posted as sent; it never went, so a cancel takes both back
-select app.ledger_post('shopdue:' || pg_temp.id('4'), 'shop_payout', current_date, 'WO-4', 'Owed', jsonb_build_array(jsonb_build_object('a', '5100', 'cents', 60000), jsonb_build_object('a', '2000', 'party', :'pl', 'cents', -60000)));
-select app.ledger_post('shoppay:' || pg_temp.id('4'), 'shop_payout', current_date, 'WO-4', 'Sent', jsonb_build_array(jsonb_build_object('a', '2000', 'party', :'pl', 'cents', 60000), jsonb_build_object('a', '1000', 'cents', -60000)));
+select app.ledger_post('shopdue:' || pg_temp.id('4'), 'shop_payout', app.today(), 'WO-4', 'Owed', jsonb_build_array(jsonb_build_object('a', '5100', 'cents', 60000), jsonb_build_object('a', '2000', 'party', :'pl', 'cents', -60000)));
+select app.ledger_post('shoppay:' || pg_temp.id('4'), 'shop_payout', app.today(), 'WO-4', 'Sent', jsonb_build_array(jsonb_build_object('a', '2000', 'party', :'pl', 'cents', 60000), jsonb_build_object('a', '1000', 'cents', -60000)));
 select pg_temp.adm('cancel', '4', '{"reason": "Not owed"}');
 select test.eq('one Airwallex never had is cancelled without the tick', pg_temp.st('4'), 'canceled:-:-');
 select app.ledger_sweep(500), app.ledger_sweep(500);

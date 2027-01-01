@@ -18,3 +18,4 @@ Roles: customers, print shops, Admin and every staff role.
 - An evening order, note or payment shows the same day everywhere (Toronto time). Before, the app and the invoice PDF showed the next day.
 - In the app chat the answer stays in sight above the keyboard, also on a folding phone that is open.
 - On an iPad and an open folding phone, staff cards stand right under each other in both columns. A short card no longer leaves a hole.
+- Each evening after 7, a print job due today showed as late, and its reminders could come a day early. Days in the database are Toronto days now. Change record: `docs/changes/2027-01-01-0203_toronto_days.md`.
