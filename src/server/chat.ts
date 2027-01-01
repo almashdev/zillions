@@ -31,7 +31,7 @@ export const visitorDeps: VisitorDeps = {
 };
 
 /** One visitor request. `client` is the proven address of the signed-in customer: a chat they open is theirs, with the name of their record, whatever the page sent.
- *  A customer's chat answers only to that customer, signed in (0224): anybody else with its key hears "not found", and the page lets go of the key. */
+ *  A customer's chat answers only to that customer, signed in (0225): anybody else with its key hears "not found", and the page lets go of the key. */
 export async function chatVisitor(body: J, client: string | null): Promise<J> {
   const opens = body.action === 'open' || body.action === 'hello';
   if (body.token && !opens && !(await call<boolean>('chat_mine', { token: String(body.token), client }).catch(() => false))) return { ok: false, error: 'not_found' };

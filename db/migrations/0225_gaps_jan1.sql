@@ -1,4 +1,4 @@
--- 0224 Money that came in twice, every refund told, emails on the order, and charges of print shops with a number (REQ-150).
+-- 0225 Money that came in twice, every refund told, emails on the order, and charges of print shops with a number (REQ-150).
 --   * more money than an order owes, by e-Transfer: a person accepts it and ticks that it is more. The order gets its part, the rest is kept
 --     apart and is one To do for Finance, made in the same transaction. It closes when the money went back or was credited
 --   * a refund of a part is emailed to the customer, once, with the amount and how it was sent
@@ -406,4 +406,4 @@ do $$ declare f text; begin
   foreach f in array array['app.shop_charges_late()', 'app.shop_charges(uuid)', 'app.chat_mine(jsonb)'] loop execute format('grant execute on function %s to service_role', f); end loop;
 end $$;
 
-update app.schema_marker set version = 224, applied_at = now();
+update app.schema_marker set version = 225, applied_at = now();

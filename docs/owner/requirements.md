@@ -573,7 +573,7 @@ REQ-028 addendum, Dec 5 15:49 and 15:49 Toronto. Owner: "How is it that few when
 
 ### REQ-054 Money above an order, refunds of a part, emails on the record, charges with a number (platform REQ-150)
 - Status: in progress
-- Proof: db/migrations/0224_gaps_jan1.sql, emails/templates.ts, src/app/staff/orders/[id]/page.tsx, src/app/staff/print-shops/[id]/page.tsx, src/server/mobile/desks/ops.ts, src/server/mobile/desks/finance.ts; docs/changes/2027-01-01-0224_gaps_jan1.md
+- Proof: db/migrations/0225_gaps_jan1.sql, emails/templates.ts, src/app/staff/orders/[id]/page.tsx, src/app/staff/print-shops/[id]/page.tsx, src/server/mobile/desks/ops.ts, src/server/mobile/desks/finance.ts; docs/changes/2027-01-01-0225_gaps_jan1.md
 - Test: db/tests/99_zzzzzzzzzzzzzzzzzzzzzzzzzzzz_gaps_jan1.sql, tests/unit/gaps-jan1.test.ts, tests/e2e/gaps.spec.ts
 - Asked: platform REQ-150, the gaps left for this brand on 2027-01-01.
 - Rule: a person accepts each e-Transfer. An order is never marked paid before the money is confirmed, and never with more than it owes. What came in above it is one To do until it went back or was credited. Call first is a hint, never a stop.

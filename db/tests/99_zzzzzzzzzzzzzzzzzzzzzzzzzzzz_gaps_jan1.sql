@@ -1,4 +1,4 @@
--- 0224 (REQ-150): money above an order, refunds of a part, emails on the record, and charges of print shops with a number.
+-- 0225 (REQ-150): money above an order, refunds of a part, emails on the record, and charges of print shops with a number.
 select test.suite('gaps jan1');
 create temp table keep_gj as select key, value from zil.settings;
 select test.mk_staff('Gwen Money', 'finance'), test.mk_staff('Sol Sales', 'sales'), test.mk_staff('Saba Sales', 'sales'), test.mk_staff('Pru Prod', 'production');
@@ -153,8 +153,8 @@ create temp table f as select pg_temp.fee('Blanks for reprint A', 4800) a, pg_te
 update zil.shop_charges set created_at = now() - interval '1 day' where id = (select a from f);
 select test.ok('every charge has its own number', (select count(distinct number) = 3 and bool_and(number ~ '^FEE-[0-9]{4,}$') from zil.shop_charges, p where shop_id = p.shop));
 select test.eq('a charge without its evidence is not told', (select pg_temp.told(a) from f), 'none');
--- the first run of 0224 itself, on these three that still wait for their evidence: they stay unmarked, and are told below
-\set firstrun `sed -n '/^update zil.shop_charges set told_at = now(), late_told_at/,/;/p' db/migrations/0224_gaps_jan1.sql`
+-- the first run of 0225 itself, on these three that still wait for their evidence: they stay unmarked, and are told below
+\set firstrun `sed -n '/^update zil.shop_charges set told_at = now(), late_told_at/,/;/p' db/migrations/0225_gaps_jan1.sql`
 :firstrun
 select test.eq('the first run leaves a charge that waits for its evidence alone', (select count(*) from zil.shop_charges, f where id in (a, b, c) and told_at is null and late_told_at is null), 3::bigint);
 select test.eq('and the shop does not see it', (select jsonb_array_length(app.shop_charges(me)) from p), 0);
