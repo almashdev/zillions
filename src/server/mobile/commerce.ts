@@ -113,7 +113,7 @@ async function priceDesign(raw: Record<string, unknown>) {
 const publicOrder = (o: Order) => ({ number: o.number, status: o.status, speed_tier: o.speed_tier, customer_name: o.customer_name, shipping_address: o.shipping_address, subtotal_cents: o.subtotal_cents,
   discount_cents: o.discount_cents, promo_code: o.promo_code, member_discount: o.member_discount, shipping_cents: o.shipping_cents, tax_cents: o.tax_cents, total_cents: o.total_cents, paid_cents: o.paid_cents, refunded_cents: o.refunded_cents, owed_cents: o.owed_cents, credit_cents: o.credit_cents, charges: o.charges,
   expected_from: o.expected_from, expected_to: o.expected_to, tracking: o.tracking, created_at: o.created_at,
-  items: o.items.map((i) => ({ id: i.id, product_name: i.product_name, color: i.color, sizes: i.sizes, quantity: i.quantity, print_method: i.print_method, locations: i.locations, line_total_cents: i.line_total_cents, has_design: i.has_design, from_catalogue: !!i.product_id, ...linePicture(i.specs) })) });
+  items: o.items.map((i) => ({ id: i.id, product_name: i.product_name, color: i.color, sizes: i.sizes, quantity: i.quantity, print_method: i.print_method, locations: i.locations, line_total_cents: i.line_total_cents, has_design: i.has_design, from_catalogue: !!i.product_id, setup_done: !!i.specs.setup_done, ...linePicture(i.specs) })) });
 
 async function orderOf(token: unknown): Promise<Order | null> {
   const t = tokenOf('order', token);

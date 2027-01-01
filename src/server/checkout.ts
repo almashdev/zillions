@@ -7,6 +7,7 @@ import { airwallexOnly } from './airwallex';
 import { siteData } from './settings';
 import { isOwnKey } from './storage';
 import { expectedWindow, priceLine, type LineInput } from '@/lib/pricing/line';
+import { setupDone, setupPlaces } from '@/lib/pricing/setup';
 import { newArtwork, type SideFiles } from '@/lib/editor/sides';
 import type { Order, PrintLocation, PrintMethod, Product, SpeedTier } from '@/types/database';
 
@@ -85,10 +86,14 @@ export async function priceCart(rawItems: unknown, markupPct = 0): Promise<Price
   await keepFiles(lines, (l) => products.get(l.productId)?.name ?? 'an item');
   const variantOf = (l: CartLine) => { const v = products.get(l.productId)?.variants; return v?.find((x) => x.color === l.color) ?? v?.[0]; };
   const hexOf = (l: CartLine) => variantOf(l)?.color_hex ?? null;
+  // a stitch file made for a paid order before, or for a line above, is not paid for again
+  const stitch = lines.filter((l) => l.printMethod === 'embroidery').flatMap(setupPlaces);
+  const before = stitch.length ? await call<number[]>('stitched_before', stitch) : [];
+  const done = setupDone(lines, stitch.filter((_, n) => before.includes(n)));
   let subtotalCents = 0;
   const order: SpeedTier[] = ['economy', 'standard', 'rush'];
   let speed: SpeedTier = 'economy';
-  const items = lines.map((l) => {
+  const items = lines.map((l, n) => {
     const product = products.get(l.productId);
     if (!product) throw new CartProblem('A product in your cart is no longer available.');
     if (!product.available_methods.includes(l.printMethod)) throw new CartProblem(`${product.name} is not offered with that print method.`);
@@ -96,11 +101,11 @@ export async function priceCart(rawItems: unknown, markupPct = 0): Promise<Price
     // only a size the colour comes in: another spelling of 2XL would skip its extra and still reach the print shop
     const comes = variantOf(l)?.sizes ?? [], not = comes.length ? Object.keys(l.sizes).find((s) => !comes.includes(s)) : undefined;
     if (not) throw new CartProblem(`${product.name} does not come in size ${not}. Press Change sizes and choose from the list.`);
-    const p = priceLine(product, l, markupPct);
+    const p = priceLine(product, { ...l, setupPaid: done[n]!.length }, markupPct);
     subtotalCents += p.lineTotalCents;
     if (order.indexOf(l.speedTier) > order.indexOf(speed)) speed = l.speedTier;
     return { product_id: product.id, color: l.color, sizes: l.sizes, quantity: p.quantity, print_method: l.printMethod, locations: l.locations,
-      specs: { print_size: l.printSize, color_count: l.colorCount, stitch_count: l.stitchCount, thread_colors: l.threadColors, speed_tier: l.speedTier, ...(p.sizeExtraCents ? { size_extra_cents: p.sizeExtraCents } : {}),
+      specs: { print_size: l.printSize, color_count: l.colorCount, stitch_count: l.stitchCount, thread_colors: l.threadColors, speed_tier: l.speedTier, ...(p.sizeExtraCents ? { size_extra_cents: p.sizeExtraCents } : {}), ...(done[n]!.length ? { setup_done: done[n] } : {}),
         // what the pictures of the order need: the drawing, its colour, and the files of every printed side
         product_type: product.product_type, color_hex: hexOf(l), ...(l.sides.length ? { sides: l.sides } : {}), ...(newArtwork(l.sides, l.designKey) ? { new_artwork: true } : {}) },
       garment_unit_cents: p.garmentUnitCents, decoration_unit_cents: p.decorationUnitCents, unit_cents: p.unitCents, setup_cents: p.setupCents, line_total_cents: p.lineTotalCents,

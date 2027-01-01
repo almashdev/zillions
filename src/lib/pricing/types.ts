@@ -10,6 +10,7 @@ export interface ScreenPrintConfig {
   locations: PrintLocation[];
   printSize: PrintSize;
   quantity: number;
+  setupPaid?: number;           // locations that pay no setup: it was made before
 }
 
 export interface EmbroideryConfig {
@@ -18,6 +19,7 @@ export interface EmbroideryConfig {
   locations: PrintLocation[];
   printSize: PrintSize;
   quantity: number;
+  setupPaid?: number;           // locations that pay no setup: it was made before
   threadColors?: number;        // 1 to 8+; affects per-piece surcharge
 }
 
@@ -26,6 +28,7 @@ export interface DTFConfig {
   locations: PrintLocation[];
   printSize: PrintSize;
   quantity: number;
+  setupPaid?: number;           // locations that pay no setup: it was made before
   colorCount?: number;          // number of ink colors; affects multiplier (default: full color)
 }
 
@@ -34,6 +37,7 @@ export interface DTGConfig {
   locations: PrintLocation[];
   printSize: PrintSize;
   quantity: number;
+  setupPaid?: number;           // locations that pay no setup: it was made before
   dtgShirtType?: "light" | "colored"; // shirt color type; affects pricing (default: "light")
 }
 

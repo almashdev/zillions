@@ -39,7 +39,7 @@ export function OrderSummary({ order, steps = true }: { order: Order; steps?: bo
               <tr key={i.id} className="border-t border-brand-grey-dark align-top">
                 <td className="px-2 py-3 sm:px-3"><div className="flex flex-wrap gapx-2 py-3 sm:px-3"><DesignPictures name={i.product_name} type={i.specs.product_type as string | undefined} colour={i.specs.color_hex as string | null} sides={drawnSides(i.specs)} /><span className="min-w-20 sm:min-w-32 flex-1"><span className="font-semibold">{i.product_name}</span><br />
                   <span className="text-brand-black/70">{[i.color, METHOD[i.print_method] ?? i.print_method, i.locations.map((l) => l.replaceAll("_", " ")).join(", ")].filter(Boolean).join(", ")}<br />
-                    {sizeText(i.sizes)}</span></span></div></td>
+                    {sizeText(i.sizes)}{i.specs.setup_done ? <><br />Same design as before, so its setup was not charged again</> : null}</span></span></div></td>
                 <td className="px-2 py-3 sm:px-3 text-right">{i.quantity}</td>
                 <td className="px-2 py-3 sm:px-3 text-right">{cad(i.line_total_cents)}</td>
               </tr>

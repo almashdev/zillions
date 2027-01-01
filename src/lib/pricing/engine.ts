@@ -392,6 +392,9 @@ export function calculateLineItemPrice(
       break;
   }
 
+  // Setup is charged for each location: one whose stitch file or screens were made before is free
+  if (config.setupPaid) setupFees = round2((setupFees * Math.max(0, locationCount - config.setupPaid)) / locationCount);
+
   // Speed modifier applies to decoration cost only (not setup fees, not garment)
   const decorationAdjusted = round2(decorationPerPiece * speedMultiplier);
 

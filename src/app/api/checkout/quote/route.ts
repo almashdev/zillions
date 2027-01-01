@@ -17,6 +17,6 @@ export async function POST(req: Request) {
     if (store && str(b.promoCode, 20)) q.promo = { ok: false, message: 'That code cannot be used in this store.' };
     return json({ ok: true, totals: q.totals, promo: q.promo, reward: q.reward,
       provider: checkoutProvider(), offered: q.cart.offered, hexes: q.cart.hexes,
-      lines: q.cart.items.map((i) => ({ product_id: i.product_id, quantity: i.quantity, unit_cents: i.unit_cents, setup_cents: i.setup_cents, size_extra_cents: (i.specs as { size_extra_cents?: number }).size_extra_cents ?? 0, line_total_cents: i.line_total_cents })) });
+      lines: q.cart.items.map((i) => ({ product_id: i.product_id, quantity: i.quantity, unit_cents: i.unit_cents, setup_cents: i.setup_cents, size_extra_cents: (i.specs as { size_extra_cents?: number }).size_extra_cents ?? 0, setup_done: !!(i.specs as { setup_done?: string[] }).setup_done, line_total_cents: i.line_total_cents })) });
   } catch (e) { return e instanceof CartProblem ? refuse(e.message) : dbRefusal(e); }
 }
