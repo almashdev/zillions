@@ -84,6 +84,7 @@ test('live chat: words that did not go out go back to the box, and only a real c
   await expect(box).toHaveValue('do you have hoodies?');
   await expect(panel.locator('.akch-msg--me')).toHaveCount(0);
   await page.unroute('**/api/chat');
+  await page.waitForTimeout(600); // a person reads that line first: a press within half a second is a double press and sends nothing (kit ui/one-press)
   await send.click();
   await expect(panel.getByText('Custom hoodies', { exact: true })).toBeVisible();
   await expect(panel.locator('.akch-msg--me')).toHaveCount(1);
