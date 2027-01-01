@@ -10,7 +10,7 @@ import { longMonth } from "@/lib/clock";
 export const metadata = { title: "Accounting" };
 export const dynamic = "force-dynamic";
 type R = Record<string, unknown>;
-const input = "h-11 px-3 border border-brand-grey-dark font-body text-sm bg-white";
+const input = "h-11 max-w-full px-3 border border-brand-grey-dark font-body text-sm bg-white";
 const LINES = [1, 2, 3, 4];
 
 // Accounting (Zillions' own books): every money event is posted as a balanced entry within minutes, once. Finance and
@@ -66,7 +66,7 @@ export default async function Accounting({ searchParams }: { searchParams: Promi
               <label className="font-body text-sm">What it is for<br /><input name="memo" required minLength={2} maxLength={300} className={input} /></label>
               <label className="font-body text-sm">Reference (optional)<br /><input name="ref" maxLength={80} className={input} /></label>
               {LINES.map((i) => <div key={i} className="flex flex-wrap gap-2 basis-full">
-                <label className="font-body text-sm">Account {i}<br /><select name={`account_${i}`} defaultValue="" className={input}><option value="">None</option>{accounts.map((a) => <option key={a.code} value={a.code}>{a.code} {a.name}</option>)}</select></label>
+                <label className="font-body text-sm max-w-full">Account {i}<br /><select name={`account_${i}`} defaultValue="" className={input}><option value="">None</option>{accounts.map((a) => <option key={a.code} value={a.code}>{a.code} {a.name}</option>)}</select></label>
                 <label className="font-body text-sm">Debit {i}<br /><input name={`debit_${i}`} inputMode="decimal" className={`${input} w-28`} /></label>
                 <label className="font-body text-sm">Credit {i}<br /><input name={`credit_${i}`} inputMode="decimal" className={`${input} w-28`} /></label></div>)}
             </Act>
