@@ -8,7 +8,7 @@ sort: 10
 > kind: start
 > blurb: Pick a product, add your design, check out.
 
-1. Open the catalogue and pick a product.
+1. Pick a kind on the home page, such as T-shirts or hoodies, and we pick the brand at our lowest price for it. Want a certain brand? Open the catalogue and pick the product.
 2. Press **Upload Your Design**, or add text and clipart in the designer.
 3. Choose the print method, the print locations, the size, the quantity and the production speed. The price updates as you go. Sizes 2XL and larger cost a little more a piece: the designer shows how much.
 4. Press Add to Cart. Open your cart to check the items, the subtotal and the shipping.

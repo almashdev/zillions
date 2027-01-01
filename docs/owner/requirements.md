@@ -488,7 +488,7 @@ REQ-028 addendum, Dec 5 15:49 and 15:49 Toronto. Owner: "How is it that few when
 
 ### REQ-045 A form left unfinished becomes a lead
 - Status: done
-- Proof: db/migrations/0127_unfinished_forms.sql, db/migrations/0207_follow_ups.sql, src/server/unsent.ts, src/features/forms/UnsentForms.tsx, apps/zillions-native/src/unsent.ts, docs/releases/unfinished-forms-dec25.md
+- Proof: db/migrations/0127_unfinished_forms.sql, db/migrations/0209_follow_ups.sql, src/server/unsent.ts, src/features/forms/UnsentForms.tsx, apps/zillions-native/src/unsent.ts, docs/releases/unfinished-forms-dec25.md
 - Test: db/tests/99_unfinished_forms.sql, tests/e2e/unfinished-forms.spec.ts
 - Asked: Dec 24 and 25 2026 (platform REQ-113 and REQ-123; the second was said about two other brands)
 - Owner: "Brainstorm as many things that would make any of the builds better, and do very thorough testing on every single build, and then implement it." and "And the unfinished form stuff should be exactly like karma cars as well, right? They turn into a lead and they get added into that whole system of what a lead is, how to get contacted, stuff like that."
@@ -550,6 +550,12 @@ REQ-028 addendum, Dec 5 15:49 and 15:49 Toronto. Owner: "How is it that few when
 - Owner: "any of the work that we did to Karma Cars that resulted in edits that were effective, don't just do the edits, do the work that you did that helped you find those edits as well."
 - Done when: each search was done on this site and app (pages side by side, phone widths 320 to 767, every customer who waits, whole jobs by hand, the error log, jobs that say finished with nothing done), and each fault found is fixed and seen live.
 
+### REQ-053 Buy by category: pick "T-shirt" or "Hoodie", we pick the brand (platform REQ-148)
+- Status: in progress
+- Asked: Dec 31 2026 17:10 UTC (Toronto 12:10 pm), for every business
+- Owner: "we need a feature across all Almash builds ... to have a book or purchase by category. So, for example, for Zillions, it would be t-shirt, and you can just pick the cheapest t-shirt. We'll pick it for you. And like hoodie."
+- Rule: every kind of garment has one product called our pick, at the lowest price of the kind. It follows the cheapest garment we sell of that kind. The price shows first and never changes because of what we pick. Any garment of the kind in the chosen colour and sizes fills the order, the cheapest in stock first, one style for the whole line. A kind with nothing to sell says so, and staff get one To do.
+- Done when: live on the site and in the app, a kind on the home page opens our pick with its price, it can be designed, ordered and paid like any product, and the blanks are picked from the whole kind.
 ### REQ-052 A price does what the page says: digitizing is paid once
 - Status: in progress
 - Proof: db/migrations/0205_setup_once.sql, src/lib/pricing/setup.ts, src/server/checkout.ts, docs/changes/2027-01-01-setup_once.md
@@ -559,7 +565,7 @@ REQ-028 addendum, Dec 5 15:49 and 15:49 Toronto. Owner: "How is it that few when
 
 ### REQ-053 Emails that follow up, each raised by its moment (platform REQ-150)
 - Status: in progress
-- Proof: db/migrations/0207_follow_ups.sql, emails/templates.ts, src/server/tick.ts, src/app/staff/leads/[id]/page.tsx, src/app/staff/orders/[id]/page.tsx, src/server/mobile/desks/people.ts, src/server/mobile/desks/ops.ts; docs/changes/0207-follow-ups.md
+- Proof: db/migrations/0209_follow_ups.sql, emails/templates.ts, src/server/tick.ts, src/app/staff/leads/[id]/page.tsx, src/app/staff/orders/[id]/page.tsx, src/server/mobile/desks/people.ts, src/server/mobile/desks/ops.ts; docs/changes/0209-follow-ups.md
 - Test: db/tests/99_zzzzzzzzzzzzzzzzzzzzzz_follow_ups.sql, tests/unit/emails.test.ts
 - Asked: platform REQ-150, this brand's share of the emails about leads and orders.
 - Rule: an email counts only when something raises it at the right moment, once. Commercial ones (a form left unfinished, order again) go only to a person who agreed to news and offers, with our full mailing address in Settings and the switch of Holiday greetings on. Nothing goes out about a moment that passed long ago.

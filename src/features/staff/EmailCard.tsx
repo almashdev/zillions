@@ -1,7 +1,7 @@
 import { Act } from "@/features/staff/Act";
 import { EMAIL_LABEL } from "@/features/staff/leads";
 
-/** Email the customer of an order or a customer (0207): signed with the staff member's first name, kept on the order. */
+/** Email the customer of an order or a customer (0209): signed with the staff member's first name, kept on the order. */
 export const EmailCard = ({ fields }: { fields: { order: string } | { customer: string } }) => (
   <section className="bg-white border border-brand-grey-dark p-5">
     <h2 className="text-xl mb-3">Email</h2>

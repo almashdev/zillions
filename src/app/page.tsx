@@ -135,10 +135,10 @@ export default async function HomePage() {
       {kinds.length > 0 && (
         <section className="bg-brand-grey px-4 sm:px-6 lg:px-8 py-16 lg:py-24">
           <div className="max-w-7xl mx-auto">
-            <Head kicker="The catalogue" title="What do you want to print on?">Prices are for one piece in an order of 24, with a one-colour logo and setup included.</Head>
+            <Head kicker="The catalogue" title="What do you want to print on?">Pick a kind and we pick the brand, at our lowest price for it. Prices are for one piece in an order of 24, with a one-colour logo and setup included.</Head>
             <ul className="grid grid-cols-[repeat(auto-fill,minmax(min(100%,8.5rem),1fr))] md:grid-cols-4 gap-3 sm:gap-5">
               {kinds.slice(0, 8).map((k) => (
-                <li key={k.type}><Link href={`/catalog?type=${k.type}`} className="group block h-full bg-white border border-brand-grey-dark hover:border-brand-red transition-colors p-3 sm:p-5">
+                <li key={k.type}><Link href={`/product/${k.slug}?color=${encodeURIComponent(k.colour.color)}`} className="group block h-full bg-white border border-brand-grey-dark hover:border-brand-red transition-colors p-3 sm:p-5">
                   <PrintedGarment type={k.type} colour={k.colour.color_hex} ink={inkOn(k.colour.color_hex, "#FFFFFF")} />
                   <span className="block font-subheading text-lg sm:text-xl font-semibold leading-tight mt-3 first-letter:uppercase group-hover:text-brand-red transition-colors">{k.label}</span>
                   <span className="block font-body text-sm text-brand-black/75">from <CurrencyPrice amount={k.from} className="font-semibold text-brand-black" /> each</span>
