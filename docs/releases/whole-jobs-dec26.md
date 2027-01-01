@@ -35,7 +35,7 @@ Roles: customers, print shops, Admin and every staff role.
 - On a phone the chat's first line never lies over a button of the page.
 - In the app a button works on the first tap while the keyboard is up.
 - In the staff app every amount of money opens the number keys, not the letters.
-- An amount typed with a decimal comma (12,50) is read as 12.50, on the site, in the app and in the database. A print width of 12,5 inches is no longer 125.
+- An amount typed with a decimal comma (12,50) is read as 12.50, on the site, in the app and in the database. A print width of 12,5 inches is no longer 125. A website form puts it right as you leave the field, and the app shows what you typed.
 
 What's new: none, small repairs of the chat, the cart button and the keyboard; nothing to learn.
 Guide: none, one button says Reply instead of Send and one line of the order page lost a word.

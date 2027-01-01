@@ -52,11 +52,11 @@ test('money above an order is put aside and given back, a reply shows, and a cha
   await again.getByRole('button', { name: 'Put it aside' }).click();
   const slip = page.getByTestId('extra-mistake');
   await slip.locator('summary').click();
-  await checkPage(page, 'order with money typed by mistake');
-  await slip.getByLabel(/^What was typed wrong/).fill('One zero too many');
+  await checkPage(page, 'order with money that never arrived');
+  await slip.getByLabel(/^What happened/).fill('One zero too many');
   page.once('dialog', (d) => void d.accept());
   await slip.getByRole('button', { name: 'Take it off the list' }).click();
-  await expect(page.getByText('It never arrived: One zero too many')).toBeVisible();
+  await expect(page.getByText(/more never arrived .*One zero too many/)).toBeVisible();
 
   const shop = sql(`with s as (insert into zil.print_shops (slug, name, email, status, capabilities, agreement_signed_at) values ('gap-${stamp}', 'Gap Press ${stamp}', 'press-${stamp}@example.test', 'active', array['dtg'], now()) returning id) select id from s`).split('\n')[0]!;
   const fee = sql(`with c as (insert into zil.shop_charges (shop_id, reason, amount_cents) values ('${shop}', 'Blanks at cost for a reprint', 4800) returning id) select id from c`).split('\n')[0]!;

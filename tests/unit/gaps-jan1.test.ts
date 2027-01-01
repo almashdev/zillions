@@ -2,7 +2,7 @@ import { expect, test } from "vitest";
 import { SAMPLE_SENDER, sampleFor } from "../../emails/sample";
 import { TEMPLATES } from "../../emails/templates";
 import { layout } from "../../emails/theme";
-import { extraWords, type ExtraPayment } from "@/features/orders/payment-words";
+import { extraUndo, extraWords, fixWords, type ExtraPayment, type StaffPayment } from "@/features/orders/payment-words";
 import { chargeWords, type ShopCharge } from "@/features/shop/charges";
 import { callFirst, wasCalled } from "@/features/staff/leads";
 import { mailNote } from "@/features/staff/record-mail";
@@ -22,10 +22,16 @@ test("a refund says how it was sent and what is still to pay (REQ-150)", () => {
   expect(mail("customer_payment_refunded", { over: true })).toContain("Your order stays as it is.");
   expect(mail("customer_payment_refunded")).not.toMatch(/still to pay/);
 });
+test("an e-Transfer above its order is put right as one, and can still turn out never to have arrived (REQ-150)", () => {
+  const p: StaffPayment = { id: "1", kind: "payment", amount_cents: 50000, method: "etransfer", at: "", reference: "CA12", back_at: null, back_why: null, back_by: null };
+  expect(fixWords(p, [extra({})])).toBe("$550.00, CA12 ($500.00 on this order, $50.00 above it)");
+  expect(fixWords(p, [extra({ ref: "CA99" }), extra({ mistake: "Twice" })])).toBe("$500.00, CA12");
+  expect([extra({}), extra({ returned_cents: 5000, credited_cents: 5000 }), extra({ returned_cents: 2000, credited_cents: 0 }), extra({ mistake: "Twice" }), extra({ method: "card" })].map(extraUndo)).toEqual([true, true, false, false, false]);
+});
 test("what is left of extra money, and who gives it back (REQ-150)", () => {
   expect(extraWords(extra({ returned_cents: 2000 }))).toContain("$30.00 waits to go back or to be credited.");
   expect(extraWords(extra({ returned_cents: 5000 }))).toContain("Nothing of it is left here.");
-  expect(extraWords(extra({ returned_cents: 5000, mistake: "One zero too many" }))).toBe("$50.00 more was typed by mistake (reference CA12). It never arrived: One zero too many");
+  expect(extraWords(extra({ returned_cents: 5000, mistake: "One zero too many" }))).toBe("$50.00 more never arrived (reference CA12): One zero too many");
   expect(mail("customer_payment_corrected", { extra: true, removed: "$50.00" })).toContain("it did not arrive, so nothing goes back");
   expect(extraWords(extra({ method: "card", ref: "pi_1" }))).toContain("Give it back in the card account");
 });

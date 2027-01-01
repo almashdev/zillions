@@ -1,4 +1,4 @@
--- 0225 (REQ-150): money above an order, refunds of a part, emails on the record, and charges of print shops with a number.
+-- 0226 (REQ-150): money above an order, refunds of a part, emails on the record, and charges of print shops with a number.
 select test.suite('gaps jan1');
 create temp table keep_gj as select key, value from zil.settings;
 select test.mk_staff('Gwen Money', 'finance'), test.mk_staff('Sol Sales', 'sales'), test.mk_staff('Saba Sales', 'sales'), test.mk_staff('Pru Prod', 'production');
@@ -91,16 +91,16 @@ select app.ledger_sweep(100000);
 create temp table mx as select (pg_temp.x('GJTYPO1')).id a, (pg_temp.x('GJTYPO2')).id b, (pg_temp.x('GJTWICE1')).id used;
 create function pg_temp.slip(k uuid, p_why text default 'One zero too many', p_who text default 'Gwen Money') returns jsonb language sql as $$ select pg_temp.fin('extra_payment_act', jsonb_build_object('extra', k, 'do', 'mistake', 'reason', p_why), p_who) $$;
 select test.throws('a mistake is for Finance and Admin', format($$ select pg_temp.slip(%L, 'One zero too many', 'Sol Sales') $$, a), 'This is for Finance and Admin.') from mx;
-select test.throws('with a reason', format($$ select pg_temp.slip(%L, 'no') $$, a), 'Say what was typed wrong.') from mx;
+select test.throws('with a reason', format($$ select pg_temp.slip(%L, 'no') $$, a), 'Say what happened.') from mx;
 select pg_temp.act('GJTWICE1', '{"do": "back", "amount": "10,00", "reference": "GJOUT009", "sent": "on"}');
-select test.throws('never once a part went back', format($$ select pg_temp.slip(%L) $$, used), 'Part of this money was sent back or credited already') from mx;
+select test.throws('never once a part went back', format($$ select pg_temp.slip(%L) $$, used), 'Part of this money was sent back to the customer, so it did arrive.') from mx;
 select pg_temp.slip(a) from mx;
 select test.eq('the order keeps its own payment, and the To do closes', (select (pg_temp.o(k)).status || ' ' || ((pg_temp.o(k)).paid_cents = (pg_temp.o(k)).total_cents) || ' ' || (select count(*) from app.todo t, mx where t.source = 'extra_payment:' || mx.a and t.done_at is null) from ms), 'paid true 0');
 select app.ledger_sweep(100000); select app.ledger_sweep(100000);
 select test.eq('the books take it out again, once', (select string_agg(l.account_code || ' ' || (l.debit_cents - l.credit_cents), ', ' order by j.id, l.account_code) from mx, zil.journal j join zil.journal_lines l on l.journal_id = j.id where j.source_key like 'x%:' || mx.a || '%'),
   '1010 450000, 2400 -450000, 1010 -450000, 2400 450000');
-select test.ok('the books say why', (select exists (select 1 from zil.journal j, mx where j.source_key like 'xret:' || mx.a || ':%' and j.memo like 'Extra e-Transfer typed by mistake, order %')));
-select test.throws('only once', format($$ select pg_temp.slip(%L) $$, a), 'Nothing of this payment is left here.') from mx;
+select test.ok('the books say why', (select exists (select 1 from zil.journal j, mx where j.source_key like 'xret:' || mx.a || ':%' and j.memo like 'Extra e-Transfer that never arrived, order %')));
+select test.throws('only once', format($$ select pg_temp.slip(%L) $$, a), 'This money is off the list already.') from mx;
 select test.eq('the customer hears that it did not arrive, and of no refund', (select pg_temp.mails(k) || ' ' || (select string_agg(vars ->> 'removed' || ' ' || (vars ->> 'extra'), ',') from zil.email_jobs where template = 'customer_payment_corrected' and vars ->> 'order_number' = (pg_temp.o(k)).number) from ms), 'none $4,500.00 true');
 select test.eq('the page says so', (select string_agg(e ->> 'ref' || ': ' || (e ->> 'mistake'), '') from ms, jsonb_array_elements(pg_temp.fin('order', jsonb_build_object('id', k), 'Gwen Money', 'staff_read') -> 'extra_payments') e), 'GJTYPO1: One zero too many');
 -- the bank's email is for what came: the order's part alone
@@ -112,6 +112,61 @@ select app.bank_receipt_take(jsonb_build_object('ref', 'gj-7', 'amount_cents', 7
 select test.throws('what the bank''s own email proves is no mistake', format($$ select pg_temp.slip(%L) $$, (pg_temp.x('GJTYPO2')).id), 'The bank''s own email says this money came in');
 select test.throws('nor all of it when one email covers the order and the rest', $$ select pg_temp.slip((select id from zil.extra_payments where stripe_ref = 'etransfer:GJBOTH1')) $$, 'The bank''s own email says this money came in')
   from (select pg_temp.both()) z;
+
+-- one e-Transfer, a part on the order and a part above it: put right as one. Owed 500.00 in each example, scaled to the order
+create function pg_temp.right_(k uuid, p jsonb default '{}', p_ref text default null) returns jsonb language sql as $$ select pg_temp.fin('order_payment_fix', jsonb_build_object('id', k, 'reason', 'It bounced at the bank', 'payment_id', (select id from zil.payments where order_id = k and kind = 'payment' and (p_ref is null or stripe_ref = 'etransfer:' || p_ref) order by at desc limit 1)) || p) $$;
+create function pg_temp.st(k uuid) returns text language sql as $$ select (x.total_cents - x.paid_cents) || ' owed, ' || (select count(*) from app.todo t join zil.extra_payments e on t.source = 'extra_payment:' || e.id where e.order_id = k and t.done_at is null) || ' to do, ' || (select coalesce(sum(amount_cents - returned_cents), 0) from zil.extra_payments where order_id = k) || ' apart' from zil.orders x where id = k $$;
+create function pg_temp.net(k uuid) returns text language sql as $$ select coalesce(string_agg(a || ' ' || c, ', ' order by a), 'nothing') from (select l.account_code a, sum(l.debit_cents - l.credit_cents) c from zil.journal j join zil.journal_lines l on l.journal_id = j.id where l.account_code in ('1010', '2400') and (j.source_key like any (select 'x%:' || id || '%' from zil.extra_payments where order_id = k) or j.source_key like any (select '%:' || id || '%' from zil.payments where order_id = k)) group by 1 having sum(l.debit_cents - l.credit_cents) <> 0) q $$;
+create temp table wh as select pg_temp.ord('Una Whole', 'gj7', 4) a, pg_temp.ord('Una Whole', 'gj7', 4) b, pg_temp.ord('Una Whole', 'gj7', 6) c, pg_temp.ord('Una Whole', 'gj7', 4) d, pg_temp.ord('Una Whole', 'gj7', 8) f, pg_temp.ord('Una Whole', 'gj7', 9) g;
+select pg_temp.pay(a, pg_temp.due(a) + 5000, 'GJWHOLE1', '{"over": "on"}') from wh; select app.ledger_sweep(100000);
+select test.eq('50.00 above the order waits', pg_temp.st(a), '0 owed, 1 to do, 5000 apart') from wh;
+select pg_temp.right_(a) from wh; select app.ledger_sweep(100000);
+select test.eq('it bounces: all of the order is owed again, and no $50.00 waits to go back', pg_temp.st(a) || ' ' || (pg_temp.o(a)).paid_cents, (pg_temp.o(a)).total_cents || ' owed, 0 to do, 0 apart 0') from wh;
+select test.eq('the books hold nothing of it', pg_temp.net(a), 'nothing') from wh;
+select test.eq('one email, about all of it', (select string_agg(vars ->> 'removed', ',') from zil.email_jobs where template = 'customer_payment_corrected' and vars ->> 'order_number' = (pg_temp.o(a)).number), app.money((pg_temp.o(a)).total_cents + 5000)) from wh;
+select pg_temp.pay(a, pg_temp.due(a), 'GJWHOLE1') from wh;
+select test.eq('and the same reference can be recorded again', pg_temp.st(a), '0 owed, 0 to do, 0 apart') from wh;
+-- ten times the amount was typed, and corrected
+select pg_temp.pay(b, pg_temp.due(b) * 10, 'GJWHOLE2', '{"over": "on"}') from wh;
+select test.throws('the amount it has already', format($$ select pg_temp.right_(%L, '{"amount": "%s"}') $$, b, pg_temp.dol((pg_temp.o(b)).total_cents * 10)), 'already.') from wh;
+select pg_temp.right_(b, jsonb_build_object('amount', pg_temp.dol((pg_temp.o(b)).total_cents))) from wh; select app.ledger_sweep(100000);
+select test.eq('corrected: paid in full, and nothing waits to go back', pg_temp.st(b) || ' ' || (pg_temp.o(b)).status, '0 owed, 0 to do, 0 apart paid') from wh;
+select test.eq('the bank has the right amount', pg_temp.net(b), '1010 ' || (pg_temp.o(b)).total_cents) from wh;
+select pg_temp.pay(c, pg_temp.due(c) + 90000, 'GJWHOLE3', '{"over": "on"}') from wh;
+select pg_temp.right_(c, jsonb_build_object('amount', pg_temp.dol((pg_temp.o(c)).total_cents + 2000))) from wh;
+select test.eq('still $20.00 above it: that waits, no more', pg_temp.st(c), '0 owed, 1 to do, 2000 apart') from wh;
+select pg_temp.right_(c, jsonb_build_object('to', (pg_temp.o(f)).number)) from wh;
+select test.eq('moved: both parts go, and fill the larger order', pg_temp.st(c) || ' / ' || (pg_temp.o(f)).paid_cents || ' ' || (select count(*) from zil.extra_payments where order_id = f), (pg_temp.o(c)).total_cents || ' owed, 0 to do, 0 apart / ' || ((pg_temp.o(c)).total_cents + 2000) || ' 0') from wh;
+-- above a paid order, credited, then it never arrived
+select pg_temp.pay(d, pg_temp.due(d) + 5000, 'GJWHOLE4', '{"over": "on"}') from wh;
+select pg_temp.act('GJWHOLE4', jsonb_build_object('do', 'credit', 'to', (pg_temp.o(g)).number)) from wh; select app.ledger_sweep(100000);
+select test.eq('$50.00 is on the other order', (pg_temp.o(g)).paid_cents, 5000::bigint) from wh;
+select test.throws('once a part is credited, it is not changed as one', format($$ select pg_temp.right_(%L) $$, d), 'say so beside that money first.') from wh;
+create temp table wx as select (pg_temp.x('GJWHOLE4')).id x;
+select test.throws('Finance and Admin only', format($$ select pg_temp.slip(%L, 'It never arrived', 'Sol Sales') $$, x), 'This is for Finance and Admin.') from wx;
+select test.ok('the answer says what is owed again', pg_temp.slip(x, 'It never arrived') ->> 'message' like '$50.00 is off the list.%$50.00 is owed again on ' || (pg_temp.o(g)).number || '.') from wx, wh;
+select app.ledger_sweep(100000);
+select test.eq('the other order owes it again', (pg_temp.o(g)).paid_cents || ' ' || (select count(*) from zil.payments where order_id = g and kind = 'payment'), '0 0') from wh;
+select test.eq('its customer is told about that order, once', (select string_agg(to_address || ' ' || (vars ->> 'removed') || ' ' || (vars ->> 'left'), ',') from zil.email_jobs where template = 'customer_payment_corrected' and vars ->> 'order_number' = (pg_temp.o(g)).number), 'gj7@example.test $50.00 ' || app.money((pg_temp.o(g)).total_cents)) from wh;
+select test.eq('the first order keeps its own payment', pg_temp.st(d), '0 owed, 0 to do, 0 apart') from wh;
+select test.eq('the books: only the payment of the first order', pg_temp.net(d) || ' / ' || pg_temp.net(g), '1010 ' || (pg_temp.o(d)).total_cents || ' / nothing') from wh;
+select test.throws('once', format($$ select pg_temp.slip(%L) $$, x), 'This money is off the list already.') from wx;
+select pg_temp.right_(d) from wh;
+select test.eq('and then the rest of it can be taken back too', pg_temp.st(d), (pg_temp.o(d)).total_cents || ' owed, 0 to do, 0 apart') from wh;
+-- credited in part, the rest still waits: both go. A refund on the other order stops it, with its name
+select pg_temp.pay(a, 9000, 'GJWHOLE5', '{"over": "on"}') from wh;
+select pg_temp.act('GJWHOLE5', jsonb_build_object('do', 'credit', 'to', (pg_temp.o(f)).number)) from wh;
+select test.eq('a part credited, or all when the order owes more', (pg_temp.x('GJWHOLE5')).returned_cents > 0, true);
+create temp table wy as select (pg_temp.x('GJWHOLE5')).id x;
+insert into zil.order_claims (number, order_id, customer_id, kind, note, status, refund_cents) select 'C-GJ9', id, customer_id, 'misprint', 'Two shirts are smudged', 'refund_pending', 700 from zil.orders where id = (select f from wh);
+select test.throws('an open refund there comes first, and it says where', format($$ select pg_temp.slip(%L) $$, x), 'Order ' || (pg_temp.o(f)).number || ', where a part was credited: A refund on this order is still open.') from wy, wh;
+select test.eq('and nothing changed', (select count(*) from zil.extra_payments, wy where id = x and mistake_at is null), 1::bigint);
+delete from zil.order_claims where number = 'C-GJ9';
+select pg_temp.slip(x) from wy;
+select test.eq('with that done, all of it comes off', (select string_agg(amount_cents::text, ',') from zil.payments, wh where order_id = f and kind = 'payment'), ((pg_temp.o(c)).total_cents + 2000)::text) from wh;
+select pg_temp.pay(b, 4000, 'GJWHOLE6', '{"over": "on"}') from wh;
+select pg_temp.act('GJWHOLE6', '{"do": "back", "amount": "10", "reference": "GJOUT020", "sent": "on"}');
+select test.throws('a part went back, so it did arrive', format($$ select pg_temp.slip(%L) $$, (pg_temp.x('GJWHOLE6')).id), 'Part of this money was sent back to the customer, so it did arrive.');
 
 -- 4. a refund of a part is told
 select app.stripe_event_apply(jsonb_build_object('id', 'evt_gj_4', 'type', 'payment_intent.succeeded', 'reference', e, 'amount_cents', pg_temp.due(e), 'payment_intent', 'pi_gj_4')) from s;
@@ -153,8 +208,8 @@ create temp table f as select pg_temp.fee('Blanks for reprint A', 4800) a, pg_te
 update zil.shop_charges set created_at = now() - interval '1 day' where id = (select a from f);
 select test.ok('every charge has its own number', (select count(distinct number) = 3 and bool_and(number ~ '^FEE-[0-9]{4,}$') from zil.shop_charges, p where shop_id = p.shop));
 select test.eq('a charge without its evidence is not told', (select pg_temp.told(a) from f), 'none');
--- the first run of 0225 itself, on these three that still wait for their evidence: they stay unmarked, and are told below
-\set firstrun `sed -n '/^update zil.shop_charges set told_at = now(), late_told_at/,/;/p' db/migrations/0225_gaps_jan1.sql`
+-- the first run of 0226 itself, on these three that still wait for their evidence: they stay unmarked, and are told below
+\set firstrun `sed -n '/^update zil.shop_charges set told_at = now(), late_told_at/,/;/p' db/migrations/0226_gaps_jan1.sql`
 :firstrun
 select test.eq('the first run leaves a charge that waits for its evidence alone', (select count(*) from zil.shop_charges, f where id in (a, b, c) and told_at is null and late_told_at is null), 3::bigint);
 select test.eq('and the shop does not see it', (select jsonb_array_length(app.shop_charges(me)) from p), 0);
