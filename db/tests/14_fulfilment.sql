@@ -169,7 +169,7 @@ begin
   update zil.blank_purchase_orders set sent_at = now() - interval '2 days' where job_id = j.id;
   perform app.fulfilment_tick(); perform app.fulfilment_tick();
   perform test.eq('an unconfirmed purchase order makes one To-do', (select count(*) from app.todo where source like 'po_confirm:%'), 1::bigint);
-  update zil.fulfilment_jobs set ship_due = current_date - 5 where id = j.id;
+  update zil.fulfilment_jobs set ship_due = app.today() - 5 where id = j.id;
   perform app.fulfilment_tick();
   perform test.eq('a late job is flagged late', (select issue from zil.fulfilment_jobs where id = j.id), 'late');
   perform test.eq('the customer is told of the delay once', (select count(*) from zil.email_jobs where template = 'customer_order_delayed' and to_address = 'rory@example.test'), 1::bigint);

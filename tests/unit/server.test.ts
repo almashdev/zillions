@@ -46,6 +46,7 @@ describe("a cart line priced on the server", () => {
     expect(priceLine(product, line).lineTotalCents).toBe(Math.round(shown * 100));
   });
   test("DTG reads light or coloured from the variant", () => { expect(dtgShirtType("#ffffff")).toBe("light"); expect(dtgShirtType("#000000")).toBe("colored"); });
+  test("an order of Thursday evening counts from Thursday in Toronto", () => { expect(addBusinessDays(new Date("2026-11-13T02:00:00Z"), 1).toISOString().slice(0, 10)).toBe("2026-11-13"); });
   test("business days skip weekends", () => { expect(addBusinessDays(new Date("2026-11-13T12:00:00Z"), 1).toISOString().slice(0, 10)).toBe("2026-11-16"); });
   test("nothing about money is read from the browser", () => {
     const l = readCartLine({ productId: "00000000-0000-0000-0000-000000000001", printMethod: "dtf", locations: ["front", "front", "moon"], sizeBreakdown: { M: 5, L: -2, "<x>": 3 }, specs: { print_size: "huge" }, lineTotal: 0.01, unitPrice: 0.01,

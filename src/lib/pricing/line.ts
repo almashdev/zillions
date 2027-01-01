@@ -1,5 +1,6 @@
 // One implementation of "a cart line to a price": the editor shows it and the server charges it. Money leaves here in
 // integer cents. The rush minimum of the engine and the extra for 2XL and larger are carried in setupCents, so lineTotal = unit x quantity + setup always holds.
+import { isoDay } from '@almash/kit/time';
 import { calculateLineItemPrice, getExpectedDeliveryRange } from "./engine";
 import { BIG_SIZE_EXTRA } from "./matrices";
 import type { DecorationConfig, PrintSize } from "./types";
@@ -67,9 +68,9 @@ export function withMarkup<T extends { garmentUnitPrice: number; decorationPrice
   const once = up(Math.round((b.lineTotal - b.unitPrice * quantity) * 100) / 100), lineTotal = Math.round((unitPrice * quantity + once) * 100) / 100;
   return { ...b, garmentUnitPrice, decorationPricePerPiece, unitPrice, setupFees: up(b.setupFees), lineTotal, subtotal: lineTotal };
 }
-/** Business days from today, skipping weekends. */
+/** Business days from today in Toronto, skipping weekends: an order of the evening does not count from tomorrow. */
 export function addBusinessDays(from: Date, days: number): Date {
-  const d = new Date(from);
+  const d = new Date(`${isoDay(from)}T12:00:00Z`);
   for (let left = days; left > 0;) { d.setUTCDate(d.getUTCDate() + 1); const w = d.getUTCDay(); if (w !== 0 && w !== 6) left--; }
   return d;
 }

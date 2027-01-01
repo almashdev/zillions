@@ -175,12 +175,12 @@ begin
   perform app.door(fin, 'aal2', 'staff_do', 'order_payment', jsonb_build_object('id', o2.id, 'do', 'payment', 'amount', to_char(o2.total_cents / 100.0 - 50, 'FM9990.00'), 'reference', 'CAowed5', 'accepted', 'on'));
   perform test.eq('the rest after a part payment is on the list', (pg_temp.owed(v_cust, zt) -> 0 ->> 'owed_cents'), '5000');
   n := (select count(*) from zil.email_jobs where to_address = (select email from zil.customers where id = v_cust));
-  update zil.orders set created_at = created_at - interval '5 days', expected_from = current_date, expected_to = current_date + 2 where id = o2.id;
+  update zil.orders set created_at = created_at - interval '5 days', expected_from = app.today(), expected_to = app.today() + 2 where id = o2.id;
   perform app.door(sal, 'aal2', 'staff_do', 'order_charge', jsonb_build_object('id', o2.id, 'do', 'less', 'what', 'Shorter print run', 'amount', '60', 'tell', 'off'));
   select * into o2 from zil.orders where id = o2.id;
   perform test.ok('it is paid, the rest waits as a refund, and no email went to the customer', o2.status = 'paid' and pg_temp.refunds(o2.id) like 'Refund $17.80%' and (select count(*) from zil.email_jobs where to_address = (select email from zil.customers where id = v_cust)) = n);
-  perform test.ok('the delivery days moved by the days it waited', o2.expected_from >= current_date + 4 and o2.expected_to >= current_date + 6);
-  update zil.orders set expected_from = current_date - 9, expected_to = current_date - 5 where id = o2.id returning * into o2;
+  perform test.ok('the delivery days moved by the days it waited', o2.expected_from >= app.today() + 4 and o2.expected_to >= app.today() + 6);
+  update zil.orders set expected_from = app.today() - 9, expected_to = app.today() - 5 where id = o2.id returning * into o2;
   perform test.ok('no email names a delivery day that is past', app.order_email_vars(o2) ->> 'expected_to' is null and app.order_email_vars(o2) ->> 'expected_from' is null);
 
   -- ---- who sees what, and the rows of before --------------------------------------------------------------------------------
@@ -211,7 +211,7 @@ begin
 
   perform app.ledger_sweep(100000);
   perform test.eq('the books take every payment and refund, balanced', (select count(*) from zil.payments y where not exists (select 1 from zil.journal k where k.source_key in ('pay:' || y.id, 'refund:' || y.id))), 0::bigint);
-  perform test.eq('the fee check finds nothing wrong with a changed price', (select count(*) from jsonb_array_elements(app.fee_audit(current_date) -> 'problems') x where x ->> 'ref' in (select o3.number from zil.orders o3 join zil.order_charges c on c.order_id = o3.id)), 0::bigint);
+  perform test.eq('the fee check finds nothing wrong with a changed price', (select count(*) from jsonb_array_elements(app.fee_audit(app.today()) -> 'problems') x where x ->> 'ref' in (select o3.number from zil.orders o3 join zil.order_charges c on c.order_id = o3.id)), 0::bigint);
 end $$;
 
 -- the findings of the review, and the store an order, an update and a widget belong to
