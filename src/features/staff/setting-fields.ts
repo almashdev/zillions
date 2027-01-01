@@ -1,3 +1,4 @@
+import { typedMoney } from '@/lib/typed-money';
 // The Settings page as plain fields (the site and the app draw the same ones): each value of a settings group becomes a switch, a
 // number, money in dollars, a percentage, words or a list; only a table of values stays as text to edit. Field names are v0, v1 and
 // so on in the order of the stored group, which travels with the form as `base`.
@@ -33,7 +34,7 @@ export function settingValue(group: string, base: unknown, typed: Record<string,
   if (!plain(base)) return { ok: false, message: 'That setting could not be read. Reload the page.' };
   const value = structuredClone(base);
   for (const f of settingFields(group, base)) {
-    const raw = typeof typed[f.name] === 'string' ? (typed[f.name] as string) : '', t = raw.trim(), bare = t.replace(/[$%,\s]/g, '');
+    const raw = typeof typed[f.name] === 'string' ? (typed[f.name] as string) : '', t = raw.trim(), bare = typedMoney(t);
     let v: unknown;
     if (f.kind === 'bool') v = ['on', 'true', '1'].includes(t);
     else if (f.kind === 'text') v = raw.replace(/\r\n/g, '\n');
