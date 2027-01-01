@@ -84,7 +84,7 @@ export function ShopJob({ id }: { id: string }) {
                   {j.blanks ? (
                     <>
                       <P bold>Purchase order {j.blanks.po_number}</P><Badge>{PO_STATUS[j.blanks.status] ?? j.blanks.status}</Badge>
-                      <P>{j.blanks.expected_on ? `Arriving ${longDay(j.blanks.expected_on)}.` : 'No arrival date yet.'}{j.blanks.tracking ? ` Tracking ${j.blanks.carrier ?? ''} ${j.blanks.tracking}.` : ''}</P>
+                      {j.blanks.status === 'received' ? null : <P>{j.blanks.expected_on ? `Arriving ${longDay(j.blanks.expected_on)}.` : 'No arrival date yet.'}{j.blanks.tracking ? ` Tracking ${j.blanks.carrier ?? ''} ${j.blanks.tracking}.` : ''}</P>}
                       {j.blanks.lines.map((l, i) => <P key={i} quiet>{l.qty} x {l.style} {l.color}, size {l.size}</P>)}
                       <P quiet>Count them on arrival. Short, wrong or damaged? Report it below the same day.</P>
                     </>

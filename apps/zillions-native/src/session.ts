@@ -52,8 +52,10 @@ export async function unlock(): Promise<boolean> {
 }
 /** The app was away long enough to ask again. */
 export const lockAgain = () => { unlockedAt = 0; };
-/** Sign out here: the token and every kept page go. */
-export async function forgetCustomer(): Promise<void> { await setToken(null); setSignedIn(false); }
+/** The secret of this phone's live chat (screens/Chat.tsx). */
+export const CHAT_KEY = 'zillions.chat';
+/** Sign out here: the token, every kept page and the chat go, so the next person on this phone never reads it. */
+export async function forgetCustomer(): Promise<void> { await setToken(null); await SecureStore.deleteItemAsync(CHAT_KEY).catch(() => undefined); setSignedIn(false); }
 /** A sign-in link pasted by hand goes the same way as one that opened the app (App.tsx listens). */
 let onLink: ((url: string) => Promise<void>) | null = null;
 export const onSignInLink = (f: ((url: string) => Promise<void>) | null) => { onLink = f; };

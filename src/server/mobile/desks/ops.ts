@@ -8,7 +8,7 @@ import type { Qc } from '@/server/fulfilment';
 import type { Order } from '@/types/database';
 import type { DAct, DBlock } from '@/features/mobile/desk';
 import type { Builder } from './kit';
-import { act, cad, input, join, read, row, TELL, text, tone, when, whenEnd } from './kit';
+import { act, cad, input, join, read, row, sentences, TELL, text, tone, when, whenEnd } from './kit';
 import { EMAIL_LABEL, phoneWords, type Replies } from '@/features/staff/leads';
 import { replyActs } from './replies';
 import { dataCheckCard, type Issue } from './queues';
@@ -41,7 +41,7 @@ export const order: Builder = async ({ staff, path, segs }) => {
     text(`${o.customer_name}, ${o.customer_email}${o.customer_phone ? `, ${phoneWords(o.customer_phone)}` : ''}. Placed ${whenEnd(o.created_at)}`),
     ...dataCheckCard(o.data_checks, { order: o.id, customer: o.customer_id }, { subject: 'order', id: o.id }),
     { t: 'card', title: 'Items and artwork', blocks: [
-      { t: 'table', head: ['Item', 'Detail', 'Pieces', 'Total'], rows: o.items.map((i) => [i.product_name, `${i.color}, ${METHOD[i.print_method] ?? i.print_method}, ${i.locations.map((l) => l.replace('_', ' ')).join(', ')}. ${Object.entries(i.sizes).map(([s, n]) => `${s} x ${n}`).join(', ')}`, String(i.quantity), cad(i.line_total_cents)]) },
+      { t: 'table', head: ['Item', 'Detail', 'Pieces', 'Total'], rows: o.items.map((i) => [i.product_name, `${join(i.color, METHOD[i.print_method] ?? i.print_method, ...i.locations.map((l) => l.replace('_', ' ')))}. ${Object.entries(i.sizes).map(([s, n]) => `${s} x ${n}`).join(', ')}`, String(i.quantity), cad(i.line_total_cents)]) },
       { t: 'kv', rows: [['Subtotal', cad(o.subtotal_cents)], ...(o.discount_cents > 0 ? [[`Discount${o.promo_code ? ` (${o.promo_code})` : o.member_discount ? ' (Zillions Rewards)' : ''}`, `-${cad(o.discount_cents)}`] as [string, string]] : []), ['Shipping', o.shipping_cents === 0 ? 'Free' : cad(o.shipping_cents)], ['Tax', cad(o.tax_cents)], ['Total (CAD)', cad(o.total_cents)], ...(o.refunded_cents > 0 ? [['Refunded', cad(o.refunded_cents)] as [string, string]] : [])] },
       ...(o.status !== 'new' ? [{ t: 'links' as const, items: [{ label: "Download the customer's invoice (PDF)", file: 'order_invoice', query: { id: o.id } }] }] : []),
       ...(o.notes ? [text(`Customer note: ${o.notes}`)] : []),
@@ -49,7 +49,7 @@ export const order: Builder = async ({ staff, path, segs }) => {
     { t: 'card', title: 'Proofs', blocks: [
       ...(waitingProof ? [text(`Production starts when the customer approves a proof.${o.print_by ? ` To keep the delivery date, printing must start by ${o.print_by}.` : ''}`, true)] : []),
       ...(o.proofs.length === 0 ? [text('No proof sent yet.', true)] : o.proofs.map((p): DBlock => ({ t: 'list', empty: '', rows: [row(p.id, `Proof ${p.version}: ${PROOF[p.status] ?? p.status}`, {
-        detail: join(`Sent ${when(p.sent_at ?? p.created_at)}${p.created_by_name ? ` by ${p.created_by_name}` : ''}`, p.opened_at && p.status === 'sent' ? `opened ${when(p.opened_at)}` : null, p.signed_at ? `signed ${when(p.signed_at)} by ${p.signed_name}` : null, p.note, p.changes_note ? `Changes asked: ${p.changes_note}` : null), badge: { text: p.status, tone: tone(p.status) } })] }))),
+        detail: sentences(join(`Sent ${when(p.sent_at ?? p.created_at)}${p.created_by_name ? ` by ${p.created_by_name}` : ''}`, p.opened_at && p.status === 'sent' ? `opened ${when(p.opened_at)}` : null, p.signed_at ? `signed ${when(p.signed_at)} by ${p.signed_name}` : null), p.note, p.changes_note ? `Changes asked: ${p.changes_note}` : null), badge: { text: p.status, tone: tone(p.status) } })] }))),
       { t: 'links', items: o.proofs.flatMap((p) => [{ label: `Proof ${p.version} file`, file: 'order_document', query: { order_id: o.id, id: p.document_id } }, ...(p.signed_document_id ? [{ label: `Proof ${p.version} signed approval`, file: 'order_document', query: { order_id: o.id, id: p.signed_document_id } }] : [])]) },
       ...(mayProof ? [{ t: 'buttons' as const, acts: [act('proof_upload', 'Send a proof', { fields: { order_id: o.id }, inputs: [{ name: 'file', label: 'Proof file (PDF or image)', kind: 'file', required: true }, input('note', 'Note to the customer', { kind: 'long' })], done: 'Proof sent to the customer.' })] }] : [text(staff.role === 'finance' ? 'Production, Sales, Support and Admin send proofs.' : 'Proofs are sent before an order ships.', true)])] },
     { t: 'card', title: 'Print shops', blocks: [!jobs || jobs.length === 0 ? text(o.status === 'new' ? 'Each line goes to a print shop once the order is paid.' : 'No job yet.', true)

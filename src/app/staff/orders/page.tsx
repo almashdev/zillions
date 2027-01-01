@@ -37,7 +37,7 @@ export default async function StaffOrders({ searchParams }: { searchParams: Prom
               {list.length === 0 ? <p className="font-body text-sm text-brand-black/70">Nothing here.</p> : list.map((o) => (
                 <div key={o.id} className={`zil-board__card font-body ${o.late || o.issue || o.print_late ? "is-late" : ""}`}>
                   {mayMove && (k === "ready" || k === "shipped") && <Pick id={o.id} label={`order ${o.number}`} />}<Link href={`/staff/orders/${o.id}`} className="font-semibold underline underline-offset-2">{o.number}</Link>{o.speed_tier === "rush" && <span className="ml-2 text-brand-red font-subheading text-xs uppercase">Rush</span>}
-                  <span className="block">{o.customer_name}, {o.pieces} {o.pieces === 1 ? "piece" : "pieces"}</span>
+                  <span className="block">{o.customer_name}, {o.pieces ?? 0} {o.pieces === 1 ? "piece" : "pieces"}</span>
                   {o.expected_to && k !== "shipped" && <span className={`block ${o.late ? "text-brand-red font-semibold" : "text-brand-black/80"}`}>{o.late ? "Late, was due" : "Due"} {longDay(o.expected_to)}</span>}
                   {o.held && <span className="block text-brand-red font-semibold">Waits for its payment</span>}
                   {o.print_by && <span className={`block ${o.print_late ? "text-brand-red font-semibold" : "text-brand-black/80"}`}>{o.print_late ? "Printing should have started" : "Print by"} {longDay(o.print_by)}</span>}
