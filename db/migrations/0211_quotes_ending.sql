@@ -1,4 +1,4 @@
--- 0210 Three small things staff read (REQ-120): "Quotes ending soon" on Today opens exactly those quotes, and a data check names no address of a page.
+-- 0211 Three small things staff read (REQ-120): "Quotes ending soon" on Today opens exactly those quotes, and a data check names no address of a page.
 -- Test: db/tests/99_quotes_ending.sql.
 create function pg_temp.patch_fn(p_sig regprocedure, p_old text, p_new text) returns void
 language plpgsql as $$
@@ -16,4 +16,4 @@ select pg_temp.patch_fn('app.quotes_list(jsonb)'::regprocedure, $a$or q.status =
 select pg_temp.patch_fn('app.staff_today(uuid)'::regprocedure, '/staff/quotes?status=sent', '/staff/quotes?status=ending');
 select pg_temp.patch_fn('app.dc_pick(text,uuid,text)'::regprocedure, $a$ || coalesce(' (' || (c ->> 'href') || ')', '')$a$, '');
 
-update app.schema_marker set version = 210, applied_at = now();
+update app.schema_marker set version = 211, applied_at = now();
