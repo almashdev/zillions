@@ -1,3 +1,4 @@
+import { isoDay } from '@almash/kit/time';
 import { dayClock, longDay } from './clock';
 
 // The timeline of an order as the buyer reads it, made from what the database recorded (app.order_progress): each step is
@@ -6,11 +7,10 @@ export interface Progress { status: string; updated_at: string; placed_at: strin
   production_at: string | null; shipped_at: string | null; delivered_at: string | null; closed_at: string | null; reviewed: boolean; artwork_open: boolean }
 export interface Step { key: string; title: string; text: string; state: 'done' | 'now' | 'later' }
 
-const today = (now: Date) => new Intl.DateTimeFormat('en-CA', { timeZone: 'America/Toronto' }).format(now);
 /** The day the buyer's answer is needed by, as a last sentence. Nothing without a delivery date. */
 export function approveBy(p: Pick<Progress, 'print_by' | 'proof'>, now = new Date()): string {
   if (!p.print_by || p.proof?.status !== 'sent') return '';
-  return p.print_by > today(now) ? ` Approve it by ${longDay(p.print_by)} to keep your delivery date.` : ' Each day without your answer moves your delivery.';
+  return p.print_by > isoDay(now) ? ` Approve it by ${longDay(p.print_by)} to keep your delivery date.` : ' Each day without your answer moves your delivery.';
 }
 
 export function orderSteps(p: Progress, o: { expected_from: string | null; expected_to: string | null; tracking: string | null }): Step[] {

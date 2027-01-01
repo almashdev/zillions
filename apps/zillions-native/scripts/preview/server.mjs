@@ -17,7 +17,7 @@ const PUBLIC = path.resolve(import.meta.dirname, '../../../../public');
 const TYPE = { '.js': 'text/javascript', '.html': 'text/html; charset=utf-8', '.png': 'image/png', '.ttf': 'font/ttf', '.json': 'application/json', '.svg': 'image/svg+xml', '.ico': 'image/x-icon', '.css': 'text/css' };
 if (RECORD) mkdirSync(RECORD, { recursive: true });
 let tour = { n: 0 }, seen = { n: 0 };
-const errors = [], uploaded = [];
+const errors = [], uploaded = [], talk = [];
 let offline = false;
 
 const short = (s) => createHash('sha256').update(s).digest('hex').slice(0, 24);
@@ -68,6 +68,14 @@ createServer(async (req, res) => {
       if (!picture) return send(res, { status: 400, type: 'application/json', body: JSON.stringify({ ok: false, code: 'bad_file', error: 'This is not a picture.' }) });
       uploaded.push({ bytes: body.length });
       return json(res, { ok: true, data: { key: `designs/test-${uploaded.length}.png`, url: `${HERE}/api/files/designs/test-${uploaded.length}.png`, previewable: true } });
+    }
+    // a chat in replay: one made-up talk, answered at once, so a run can see whether the answer stays in sight above the keyboard
+    if (REPLAY && req.method === 'POST' && file.endsWith('/shop/chat')) {
+      const b = JSON.parse(body.toString() || '{}');
+      const add = (sender, text) => talk.push({ id: talk.length + 1, sender, body: text });
+      if (b.action === 'open' && !talk.length) add('ai', 'Hi, this is Zillions. What can we help you with?');
+      if (b.action === 'send') { add('visitor', String(b.text)); add('ai', 'Your order is on time. It ships on Monday, and you get an email with the tracking number.'); }
+      if (['open', 'send', 'poll', 'typing'].includes(b.action)) return json(res, { ok: true, data: { ok: true, status: 'ai', has_contact: false, token: 'a'.repeat(64), messages: talk.filter((m) => m.id > Number(b.after ?? 0)) } });
     }
     if (REPLAY) {
       for (const n of names(req, url, body.toString('latin1'))) {

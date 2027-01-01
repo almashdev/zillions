@@ -11,6 +11,9 @@ const base: Invoice = {
 };
 
 describe("customer invoice", () => {
+  test("dates an order of the evening with the day it was in Toronto", () => {
+    expect(invoiceBody({ ...base, date: "2026-11-16T01:30:00Z" })).toContain("Date: 2026-11-15");
+  });
   test("a paid invoice lists the lines, the tax by name and says it is paid", () => {
     const b = invoiceBody(base);
     expect(b).toContain("Invoice for order Z-10001");

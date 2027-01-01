@@ -1,5 +1,6 @@
 import { textPdf } from './pdf';
 import { METHOD } from '@/features/shop/labels';
+import { isoDay } from '@almash/kit/time';
 
 // The customer invoice as the database gives it (app.order_invoice), and the PDF made from it: the seller, the
 // customer, the lines and totals, then the payment block (how it was paid, or how to pay what is still owed).
@@ -17,7 +18,7 @@ export function invoiceBody(i: Invoice): string {
   const a = i.address ?? {}, less = i.less ?? [], discount = i.discount_cents - less.reduce((n, x) => n + x.cents, 0);
   const lines = [
     i.seller, ...(i.seller_address ? [i.seller_address] : []), ...(i.tax_number ? [`GST/HST number: ${i.tax_number}`] : []), ...(i.contact ? [i.contact] : []), '',
-    `Invoice for order ${i.number}`, `Date: ${i.date.slice(0, 10)}`, '',
+    `Invoice for order ${i.number}`, `Date: ${isoDay(i.date)}`, '',
     'Billed to:', i.customer_name, ...(i.email ? [i.email] : []), [a.line1, a.line2].filter(Boolean).join(', '), [a.city, a.province, a.postal_code].filter(Boolean).join(' '), '',
     ...i.items.map((x) => (x.charge ? `${x.name}: ${money(x.total_cents)}` : `${x.quantity} x ${x.name}${x.color ? `, ${x.color}` : ''}${x.method ? `, ${METHOD[x.method] ?? x.method}` : ''} at ${money(x.unit_cents)} each${x.setup_cents > (x.size_extra_cents ?? 0) ? ` plus ${money(x.setup_cents - (x.size_extra_cents ?? 0))} setup` : ''}${x.size_extra_cents ? ` plus ${money(x.size_extra_cents)} for 2XL and larger` : ''}: ${money(x.total_cents)}`)), '',
     `Subtotal: ${money(i.subtotal_cents)}`, ...(discount ? [`Discount: -${money(discount)}`] : []), ...less.map((x) => `${x.name}: -${money(x.cents)}`), `Shipping: ${money(i.shipping_cents)}`,
@@ -39,7 +40,7 @@ function payment(i: Invoice): string[] {
 }
 
 export function invoicePdf(i: Invoice): Uint8Array {
-  return textPdf(`${i.seller}: invoice ${i.number}`, invoiceBody(i), [`${i.seller}${i.store ? '' : ', custom merch'}`, `Printed ${new Date().toISOString().slice(0, 10)}`]);
+  return textPdf(`${i.seller}: invoice ${i.number}`, invoiceBody(i), [`${i.seller}${i.store ? '' : ', custom merch'}`, `Printed ${isoDay()}`]);
 }
 
 export function invoiceResponse(i: Invoice): Response {

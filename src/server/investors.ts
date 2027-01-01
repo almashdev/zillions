@@ -1,5 +1,6 @@
 import 'server-only';
 import { longDay, longMonth } from '@/lib/clock';
+import { isoDay } from '@almash/kit/time';
 import { call } from './db';
 import { sha256 } from './session';
 import { textPdf } from '@/lib/pdf';
@@ -37,6 +38,6 @@ export async function investorStatementPdf(token: string, year: string): Promise
     `  Paid to you: ${money(i.paid_cents)}`, `  Earned, to be paid: ${money(i.owing_cents)}`, `  Invested Amount on December 31: ${money(i.closing_cents)}`,
     ...i.months.map((m) => `    ${longMonth(m.month)}  ${money(m.return_cents)}  ${m.mode === 'reinvest' ? 'reinvested' : m.paid ? 'paid' : 'to be paid'}`), '']),
     s.investments.length === 0 ? 'No investment earned in this year.' : 'Keep this statement with your tax papers. Returns are interest income.'].join('\n');
-  const pdf = textPdf(`Zillions investor statement ${s.year}`, body, ['Zillions, custom merch (zillions.ink)', `Printed ${new Date().toISOString().slice(0, 10)}`]);
+  const pdf = textPdf(`Zillions investor statement ${s.year}`, body, ['Zillions, custom merch (zillions.ink)', `Printed ${isoDay()}`]);
   return new Response(new Uint8Array(pdf), { headers: { 'content-type': 'application/pdf', 'content-disposition': `attachment; filename="zillions-statement-${s.year}.pdf"`, 'cache-control': 'private, no-store', 'x-robots-tag': 'noindex' } });
 }

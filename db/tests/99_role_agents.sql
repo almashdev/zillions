@@ -345,7 +345,9 @@ select pg_temp.use('finance', 'todo', jsonb_build_object('id', test.id('ag:t' ||
 select test.ok('an id in capitals is not read as another record', pg_temp.said(pg_temp.use('finance', 'todo_done', jsonb_build_object('id', (select upper(id::text) from app.todo where source = 'auto:refund_wait'), 'note', 'Done.'))) like 'Write the id exactly%');
 select test.eq('a To do is closed when it is plain and free', (select string_agg(case when pg_temp.write('finance', 'todo_done', jsonb_build_object('id', test.id('ag:t' || g), 'note', 'Done.')) ? 'result' then 'yes' else 'no' end, ',' order by g) from generate_series(1, 3) g), 'yes,no,no');
 -- a cost only in the person's own numbers
-create function pg_temp.cost(p jsonb) returns text language sql as $$ select pg_temp.said(pg_temp.use('finance', 'expense_add', jsonb_build_object('spent_on', to_char(greatest(now() - interval '2 days', date_trunc('month', now() at time zone 'America/Toronto')::date), 'YYYY-MM-DD'), 'category', (select min(slug) from zil.expense_categories), 'vendor', 'Paper House') || p)) $$;
+-- two days ago, but never in the month before: an earlier file closed that one, so on the 1st and 2nd the cost would be refused
+create function pg_temp.paid_on() returns text language sql as $$ select greatest((now() at time zone 'America/Toronto')::date - 2, date_trunc('month', now() at time zone 'America/Toronto')::date)::text $$;
+create function pg_temp.cost(p jsonb) returns text language sql as $$ select pg_temp.said(pg_temp.use('finance', 'expense_add', jsonb_build_object('spent_on', pg_temp.paid_on(), 'category', (select min(slug) from zil.expense_categories), 'vendor', 'Paper House') || p)) $$;
 select test.ok('an amount nobody wrote is refused', pg_temp.cost('{"amount":"1049.90"}') like 'Use the amount%' and pg_temp.cost('{"amount":"1049.95","tax":"99"}') like 'Use the amount%');
 select test.ok('the one in the request is taken', pg_temp.cost('{"amount":"1049.95","tax":"120.79"}') like 'Nothing changed yet%');
 select test.eq('a shop without a statement opens too', pg_temp.use('finance', 'shop_statements', jsonb_build_object('shop_id', test.id('ag:shop'))) #>> '{result,name}', 'Agent Press');
@@ -483,7 +485,7 @@ select pg_temp.use('finance', 'todo', jsonb_build_object('id', test.id('ag:f' ||
 select test.eq('only the plain one closes', (select string_agg(case when pg_temp.use('finance', 'todo_done', jsonb_build_object('id', test.id('ag:f' || g), 'note', 'Done.')) ? 'preview' then 'yes' else 'no' end, ',' order by g) from generate_series(1, 6) g), 'no,no,no,no,no,yes');
 
 -- the daily checks: one item for each person or shop
-update zil.fulfilment_jobs set status = 'routed', issue = null, ship_due = current_date - 3 where id = current_setting('ag.job')::uuid;
+update zil.fulfilment_jobs set status = 'routed', issue = null, ship_due = app.today() - 3 where id = current_setting('ag.job')::uuid;
 delete from app.todo where source like 'job:' || current_setting('ag.job') || ':%';
 select test.eq('a job we wrote about is left alone', (select count(*) from app._agent_work('production') where ref like 'shop:' || test.id('ag:shop') || '%'), 0::bigint);
 update zil.fulfilment_events set at = now() - interval '3 days' where job_id = current_setting('ag.job')::uuid;
@@ -512,7 +514,7 @@ insert into ag_w (role, read, rid, tool, args) values
   ('support', 'chat', test.id('ag:chat')::text, 'chat_note', '{"note":"Asked about an order."}'), ('support', 'order', test.id('ag:veraorder')::text, 'order_note', '{"note":"Checked the sizes."}'),
   ('support', 'todo', test.id('ag:note:support')::text, 'todo_note', '{"note":"Nothing is missing."}'), ('support', null, null, 'todo_make', '{"title":"Look at this lead","detail":"It asks for a price","role":"sales"}'),
   ('finance', 'order', test.id('ag:veraorder')::text, 'order_note', '{"note":"The invoice is paid."}'), ('finance', null, null, 'todo_make', '{"title":"Add the photo","detail":"One charge is held","role":"finance"}'),
-  ('finance', null, null, 'expense_add', jsonb_build_object('spent_on', to_char(greatest(now() - interval '2 days', date_trunc('month', now() at time zone 'America/Toronto')::date), 'YYYY-MM-DD'), 'category', (select min(slug) from zil.expense_categories), 'vendor', 'Paper House', 'amount', '1049.95', 'tax', '120.79')),
+  ('finance', null, null, 'expense_add', jsonb_build_object('spent_on', pg_temp.paid_on(), 'category', (select min(slug) from zil.expense_categories), 'vendor', 'Paper House', 'amount', '1049.95', 'tax', '120.79')),
   ('sales', 'lead', test.id('ag:advert')::text, 'lead_spam', '{}'), ('sales', 'todo', test.id('ag:note:sales')::text, 'todo_note', '{"note":"Nothing is missing."}'), ('sales', 'todo', test.id('ag:done:sales')::text, 'todo_done', '{"note":"Sorted."}'),
   ('sales', null, null, 'todo_make', '{"title":"Answer this customer","detail":"It is about an open order","role":"support"}'),
   ('production', 'claim', test.id('ag:claim')::text, 'claim_note', '{"note":"The proof matches."}'), ('production', 'todo', test.id('ag:note:production')::text, 'todo_note', '{"note":"Nothing is missing."}'), ('production', 'todo', test.id('ag:done:production')::text, 'todo_done', '{"note":"Sorted."}'),
@@ -594,7 +596,7 @@ select test.eq('a message is', (select bool_and(sent) from app.agent_call where 
 create temp table one_call as select id, tool from app.agent_call where tool = 'order_note' and state = 'done' order by id desc limit 1;
 update app.agent_call set sent = true where id = (select id from one_call);
 select test.eq('a note that also wrote to the customer says so', (select x ->> 'why' from jsonb_array_elements(app.agent_overview(test.id('staff:ag_admin')) -> 'did') x where x ->> 'id' = (select id::text from one_call)), 'Already sent');
-insert into zil.promos (code, headline, percent, min_subtotal_cents, starts_on, ends_on) values ('AGOPEN', 'Ten off', 10, 5000, current_date - 2, current_date + 9), ('AGOVER', 'Ten off', 10, 0, current_date - 20, current_date - 9);
+insert into zil.promos (code, headline, percent, min_subtotal_cents, starts_on, ends_on) values ('AGOPEN', 'Ten off', 10, 5000, app.today() - 2, app.today() + 9), ('AGOVER', 'Ten off', 10, 0, app.today() - 20, app.today() - 9);
 insert into zil.promo_codes (code, percent_bps, min_subtotal_cents, email, expires_at, source) select 'AGMINE', 1000, 0, 'one-person@example.test', now() + interval '9 days', (select source from zil.promo_codes limit 1) where exists (select 1 from zil.promo_codes);
 select pg_temp.give('sales', 'staff', null, 'Does my code work');
 select test.eq('a code that works', pg_temp.use('sales', 'promo_lookup', '{"code": " agopen "}') #>> '{result,works_today}', 'true');

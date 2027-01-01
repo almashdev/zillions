@@ -24,6 +24,8 @@ import { auditWords } from '@/features/staff/audit-words';
 import { greetingDay, type GreetingList } from '@almash/kit/greetings/model';
 import { GREETING_NO_ADDRESS, GREETING_PURPOSE, PROMO_PURPOSE, PROMO_STATE, promoDetail, type PromoRow } from '@/lib/promo';
 import { act, cad, count, input, join, read, row, sentences, startCase, text, tone, when, whenEnd, words } from './kit';
+import { longDay } from '@/lib/clock';
+import { isoDay } from '@almash/kit/time';
 
 // The Admin pages (src/app/admin/<name>/page.tsx), each read the way its site page reads (the same admin_read names and the
 // same words) and described as a desk. The desk router answers every role but Admin the closed page, as the site's
@@ -101,7 +103,7 @@ export const deckPage: Builder = async ({ path }) => {
     { t: 'form', act: act('deck_calc', 'Work it out', { inputs: [input('amount', 'Amount ($)', { kind: 'number', required: true, value: String(Math.round(s.min_cents / 100)) }),
       input('returns', 'Returns', { kind: 'select', value: 'pay', options: [{ value: 'pay', label: 'Paid monthly' }, { value: 'reinvest', label: 'Reinvested' }, { value: 'switch', label: 'Reinvested for a year, then paid' }] }),
       input('years', 'Years', { kind: 'select', value: '3', options: Array.from({ length: 10 }, (_, k) => ({ value: String(k + 1), label: String(k + 1) })) }),
-      input('date', 'Investment Date', { kind: 'date', required: true, value: firstOfNextMonth(new Date().toISOString().slice(0, 10)) })] }) }] });
+      input('date', 'Investment Date', { kind: 'date', required: true, value: firstOfNextMonth(isoDay()) })] }) }] });
   return { path, title: dk.title, kicker: 'Admin', up: '/admin', blocks };
 };
 
@@ -115,7 +117,7 @@ export const academySetup: Builder = async ({ staff, path }) => {
     { t: 'card', title: 'Pass mark and gate', blocks: [{ t: 'form', act: act('academy_setup', 'Save settings', { fields: { op: 'settings' }, done: 'Saved.', inputs: [
       input('pass_pct', 'Pass mark (%)', { kind: 'number', required: true, value: String(Math.round(d.settings.pass_bps / 100)) }),
       input('gate', 'Gate: staff open only the academy and the guide until they pass their path', { kind: 'check', value: String(d.settings.gate) })] }) }] },
-    { t: 'card', title: 'Progress', blocks: [{ t: 'list', empty: 'No staff yet.', rows: d.progress.map((p) => row(p.staff_id, p.name, { detail: `${startCase(p.role)}. Passed ${p.passed} of ${p.total}, ${count(p.attempts, 'attempt')}${p.last_at ? `, last try ${p.last_at.slice(0, 10)}` : ''}` })) }] },
+    { t: 'card', title: 'Progress', blocks: [{ t: 'list', empty: 'No staff yet.', rows: d.progress.map((p) => row(p.staff_id, p.name, { detail: `${startCase(p.role)}. Passed ${p.passed} of ${p.total}, ${count(p.attempts, 'attempt')}${p.last_at ? `, last try ${longDay(p.last_at)}` : ''}` })) }] },
     { t: 'card', title: 'Paths', blocks: [{ t: 'list', empty: 'No path yet. Paths come from docs/academy/paths.json.', rows: d.paths.map((p) => row(p.code, p.title, { detail: `For ${p.roles.join(', ')}: ${p.sections.length ? p.sections.join(', ') : 'no sections yet'}` })) }] },
     ...d.sections.map((s): DBlock => ({ t: 'card', title: `${s.title}${s.edited ? ' (Edited here)' : ''}`, blocks: [
       { t: 'buttons', acts: [act('academy_setup', 'Save section', { fields: { op: 'section', slug: s.slug }, quiet: true, done: 'Saved.', inputs: [input('title', 'Title', { required: true, value: s.title, max: 100 }), input('blurb', 'Blurb', { value: s.blurb, max: 400 })] })] },
