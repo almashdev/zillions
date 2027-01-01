@@ -92,7 +92,7 @@ export function DeskView({ path }: { path: string }) {
         </View>
       }
       ListEmptyComponent={<Empty title="Nothing here" />}
-      renderItem={({ item, index }) => { const keys = blockKeys(item); return <Enter index={index}><Cols one={item.length === 1} items={item} gap={space.l} id={(_, i) => keys[i]!} render={(b) => <BlockView b={b} ctx={ctx} />} /></Enter>; }}
+      renderItem={({ item, index }) => { const keys = blockKeys(item); return <Enter index={index}><Cols pack one={item.length === 1} items={item} gap={space.l} id={(_, i) => keys[i]!} render={(b) => <BlockView b={b} ctx={ctx} />} /></Enter>; }}
     />
   );
 }
