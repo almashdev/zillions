@@ -2,11 +2,12 @@
 // and the pro forma years, as the page shows them. Values, not formulas: the page and this file read the same run.
 import { FMT, S, Workbook, banner, colLetter } from '@/lib/xlsx';
 import { INPUT_FIELDS, OPEX_LINES, type Inputs, type Model } from './model';
+import { isoDay } from '@almash/kit/time';
 
 export function modelWorkbook(model: Model, inputs: Inputs, when: Date): Uint8Array {
   const wb = new Workbook('Zillions company model');
   const a = wb.sheet('Assumptions', { widths: { A: 46, B: 18 } });
-  banner(a, 1, 'Zillions company model: assumptions', 2, `Built ${when.toISOString().slice(0, 10)}. Base month ${model.base.month?.slice(0, 7) ?? 'none yet (fallback figures)'}.`);
+  banner(a, 1, 'Zillions company model: assumptions', 2, `Built ${isoDay(when)}. Base month ${model.base.month?.slice(0, 7) ?? 'none yet (fallback figures)'}.`);
   let r = 4;
   for (const f of INPUT_FIELDS) {
     const v = inputs[f.key];

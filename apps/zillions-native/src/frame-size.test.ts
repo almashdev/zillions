@@ -1,7 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { readdirSync, readFileSync, statSync } from 'node:fs';
-import { clockSide, frameOf, inRows, keepPlace, stayAt, tileColumns } from './frame-size.ts';
+import { clockSide, frameOf, inRows, keepPlace, packed, stayAt, tileColumns } from './frame-size.ts';
 
 test('the room is the window less the safe areas: iPhone Duo closed, open, turned and beside another app', () => {
   assert.deepEqual([frameOf(466, 0, 84).room, frameOf(466, 0, 84).pair], [382, false]);
@@ -20,6 +20,12 @@ test('one column of words is never wider than a page is easy to read', () => {
 test('tiles: two on a phone, more as the window grows', () => {
   assert.deepEqual([343, 382, 669, 867, 1180, 2000].map(tileColumns), [2, 2, 3, 3, 5, 5]);
   assert.deepEqual(inRows([1, 2, 3, 4, 5], 2), [[1, 2], [3, 4], [5]]);
+});
+test('two columns of cards: a short card leaves no hole under it', () => {
+  // left 100, 50, 30; right 300, 40: the rows would be 300, 50 and 30 high
+  assert.deepEqual(packed([100, 300, 50, 40, 30], 10), { up: [0, 0, 200, 0, 200], less: 50 });
+  assert.deepEqual(packed([80, 80, 80, 80], 10), { up: [0, 0, 0, 0], less: 0 });
+  assert.equal(packed([100, undefined], 10), null);
 });
 test('folding keeps the place: two columns to one and back', () => {
   assert.deepEqual(keepPlace({ pair: true, part: 1, y: 200 }, 900), { part: 0, y: 1100 });

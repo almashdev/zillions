@@ -19,7 +19,7 @@ export const useCartItems = () => useSyncExternalStore(cart.subscribe, cart.get)
 /** A path or address of the site as a full address (files and proofs are served by the site). */
 export const siteFile = (u: string | null | undefined) => (u ? (u.startsWith('/') ? `${SITE}${u}` : u) : null);
 export const cad = (cents: Money) => new Intl.NumberFormat('en-CA', { style: 'currency', currency: 'CAD' }).format((cents || 0) / 100);
-export const day = (iso: string | null) => (iso ? new Date(iso).toLocaleDateString('en-CA', { month: 'long', day: 'numeric', year: 'numeric', timeZone: 'UTC' }) : '');
+export { longDay as day } from './dates';
 
 type Answer<T> = { ok: true; data: T } | { ok: false; error: string; code: string };
 /** Load something once and again on demand: data, the failure in words, and whether it is still loading. */

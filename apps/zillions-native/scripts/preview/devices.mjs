@@ -15,12 +15,12 @@ const nap = (ms) => new Promise((r) => setTimeout(r, ms));
 const run = (cmd, ...a) => execFileSync(cmd, a, { encoding: 'utf8', timeout: 120_000 });
 const simctl = (...a) => run('xcrun', 'simctl', ...a), adb = (...a) => run('adb', ...a);
 // just after a start or a fold the Duo can answer "no display is active" for some seconds: that answer alone is asked again. A fold
-// that left the other screen dark is done once more from the other side.
+// that left the other screen dark is done once more from the other side. On a busy Mac the first fold can hang: that is asked again too.
 function duo(...a) {
   for (let i = 0; ; i++) {
     try { return run('python3', DUO, '-d', IOS, ...a); } catch (e) {
       const said = `${e.stdout}${e.stderr}`, dark = said.includes('did not become active');
-      if (i === 5 || !(dark || said.includes('no display is active'))) throw e;
+      if (i === 5 || !(dark || e.code === 'ETIMEDOUT' || said.includes('no display is active'))) throw e;
       if (dark) spawnSync('python3', [DUO, '-d', IOS, a[0] === 'close' ? 'open' : 'close'], { stdio: 'ignore', timeout: 120_000 });
     }
     Atomics.wait(new Int32Array(new SharedArrayBuffer(4)), 0, 0, 5000);

@@ -15,7 +15,7 @@ import { useBack } from './net-session';
 import { useOnShow } from './nav';
 import { same } from './same';
 
-export const longDay = (iso: string | null | undefined) => (iso ? new Date(/^\d{4}-\d{2}-\d{2}$/.test(iso) ? `${iso}T12:00:00` : iso).toLocaleDateString('en-CA', { month: 'long', day: 'numeric', year: 'numeric' }) : '');
+export { longDay } from './dates';
 export const longMonth = (iso: string) => new Date(`${iso.slice(0, 7)}-15T12:00:00Z`).toLocaleDateString('en-CA', { month: 'long', year: 'numeric', timeZone: 'UTC' });
 export const num = (n: number) => n.toLocaleString('en-CA');
 

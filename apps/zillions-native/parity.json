@@ -26,6 +26,8 @@
   "/admin/settings": "StaffDesk",
   "/admin/staff-access": "StaffDesk",
   "/admin/terms": "StaffDesk",
+  "/answers": "Page",
+  "/answers/[slug]": "Page",
   "/blog": "Page",
   "/blog/[slug]": "Page",
   "/brands": "Page",

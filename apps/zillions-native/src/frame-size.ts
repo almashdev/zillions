@@ -37,3 +37,12 @@ export function keepPlace(was: { pair: boolean; part: 0 | 1; y: number }, first:
 }
 /** Where a page `high` tall shows what it showed at `was.y` when it was `was.high` tall. */
 export const stayAt = (was: { y: number; high: number }, high: number): number => (was.high > 0 ? Math.round((was.y * high) / was.high) : was.y);
+/** Cards in two columns, each right under the one above it: how far up each card moves from its place in a row, and how much shorter the whole becomes.
+ *  The cards stay children of one box, so what somebody typed stays when a phone is folded. `null` until every height is known. */
+export function packed(heights: readonly (number | undefined)[], gap: number): { up: number[]; less: number } | null {
+  if (heights.some((h) => h === undefined)) return null;
+  const col = [0, 0], up: number[] = [];
+  let row = 0;
+  heights.forEach((h, i) => { up.push(row - col[i % 2]!); col[i % 2]! += h! + gap; if (i % 2 || i === heights.length - 1) row += Math.max(h!, i % 2 ? heights[i - 1]! : 0) + gap; });
+  return { up, less: row - Math.max(...col) };
+}

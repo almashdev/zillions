@@ -42,7 +42,7 @@ export function answers(): AnswerPage[] {
       answer: `Zillions in Toronto embroiders logos on snapback, fitted and dad hats, from a single hat. 24 snapbacks with a 5,000 stitch logo cost ${at('snapback-hats', 'embroidery', 24)} each and 50 cost ${at('snapback-hats', 'embroidery', 50)} each, ${ALL_IN}. You approve a proof before we stitch.`,
       parts: [
         { heading: 'What it costs', text: `A snapback with a 5,000 stitch logo in one place, ${ALL_IN}:`, points: [12, 24, 50, 100].map((q) => `${q} hats: ${at('snapback-hats', 'embroidery', q)} each`) },
-        { heading: 'What the price depends on', text: 'The stitch count of the logo and the quantity. A one-time digitizing fee turns your artwork into a stitch file, and a repeat order of the same logo reuses that file.' },
+        { heading: 'What the price depends on', text: 'The stitch count of the logo and the quantity. A digitizing fee turns your artwork into a stitch file. It is in the prices above.' },
         { heading: 'What stitches well', points: ['Company logos and short names', 'Bold shapes in a few thread colours', 'Lettering of a quarter inch or taller', 'For photos and gradients, choose a printed method on another product'] },
         order, delivery],
       links: [['Design a hat', '/custom/snapback-hats'], ['Embroidery', '/services/embroidery'], ['Dad hats', '/custom/dad-hats'], ['Fitted hats', '/custom/fitted-hats'], ['Get a quote', '/quote']]
@@ -103,9 +103,9 @@ export function answers(): AnswerPage[] {
     {
       slug: 'screen-printing-and-dtg-toronto', question: 'Who does both screen printing and DTG in Toronto?',
       title: 'Screen Printing and DTG in Toronto, Together', description: 'Zillions offers both screen printing and DTG in Toronto, with embroidery and DTF. Compare the price of each at 12, 50 and 100 shirts and choose.',
-      answer: `Zillions in Toronto offers both screen printing and DTG, and embroidery and DTF as well. For 50 T-shirts, a one colour screen print costs ${at('t-shirts', 'screen_print', 50)} each and a full-colour DTG print ${at('t-shirts', 'dtg', 50)} each, ${ALL_IN}. Our method picker helps you choose.`,
+      answer: `Zillions in Toronto offers both screen printing and DTG, and embroidery and DTF as well. For 50 T-shirts, a one colour screen print costs ${at('t-shirts', 'screen_print', 50)} each and a full-colour DTG print on a light shirt ${at('t-shirts', 'dtg', 50)} each, ${ALL_IN}. Our method picker helps you choose.`,
       parts: [
-        { heading: 'The two side by side', text: `A T-shirt with one medium print, ${ALL_IN}:`, points: [12, 50, 100].map((q) => `${q} shirts: screen printing ${at('t-shirts', 'screen_print', q)}, DTG ${at('t-shirts', 'dtg', q)} each`) },
+        { heading: 'The two side by side', text: `A light T-shirt with one medium print, ${ALL_IN}. DTG on a dark shirt costs more:`, points: [12, 50, 100].map((q) => `${q} shirts: screen printing ${at('t-shirts', 'screen_print', q)}, DTG ${at('t-shirts', 'dtg', q)} each`) },
         { heading: 'Choose screen printing for', points: ['Larger runs', 'Logos with one or two flat colours', 'Shirts and totes that get washed a lot'] },
         { heading: 'Choose DTG for', points: ['Photos, paintings and fine detail', 'One-off pieces and short runs', '100 percent cotton', 'A print you can hardly feel'] },
         order, delivery],
@@ -118,7 +118,6 @@ export function answers(): AnswerPage[] {
       parts: [
         { heading: 'What staff wear costs at 24 pieces', text: `With your logo in one place, ${ALL_IN}:`, points: [`T-shirts: ${from('t-shirts', 24)}`, `Polo shirts: ${from('polos', 24)}`, `Embroidered polo shirts: ${at('polos', 'embroidery', 24)} a piece`, `Jackets: ${from('jackets', 24)}`, `Snapback hats: ${from('snapback-hats', 24)}`] },
         { heading: 'Printed or stitched', text: 'Embroidery suits polos, jackets and hats, and does not crack or peel. Printing suits T-shirts and large designs.' },
-        { heading: 'When new people start', text: 'A repeat order of the same embroidered logo reuses the stitch file, so the digitizing fee is paid once.' },
         { heading: 'In a hurry', text: `Rush takes ${rush} business days and adds ${Math.round((SPEED_MULTIPLIERS.rush! - 1) * 100)}% to the decoration, at least ${money(RUSH_MINIMUM_SURCHARGE)} for each product.` },
         order, delivery],
       links: [['Get a quote', '/quote'], ['Custom polo shirts', '/custom/polos'], ['Uniforms for restaurants', '/for/restaurants'], ['Uniforms for trades', '/for/construction-and-trades'], ['Embroidery', '/services/embroidery']]
