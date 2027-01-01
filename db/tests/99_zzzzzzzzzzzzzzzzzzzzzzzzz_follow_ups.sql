@@ -1,4 +1,4 @@
--- 0205: every lead is followed up, up to four messages in all (platform REQ-145).
+-- 0207: every lead is followed up, up to four messages in all (platform REQ-145).
 select test.suite('follow ups');
 update app.lead set status = 'lost' where status in ('new', 'contacted', 'qualified', 'quoted');   -- the leads of the files before this one
 select ((now() at time zone 'America/Toronto')::date + time '12:00') at time zone 'America/Toronto' as noon \gset
