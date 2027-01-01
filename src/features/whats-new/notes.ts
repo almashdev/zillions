@@ -2,6 +2,11 @@ import type { ReleaseNote } from '@almash/kit/whatsnew';
 
 // What staff see once after a release (newest by date). Add a note when a release changes what staff do; the release name is unique.
 export const STAFF_NOTES: ReleaseNote[] = [
+  { release: 'p2027-01-01-by-category', date: '2027-01-01', summary: 'Customers can pick a kind, such as T-shirt or hoodie, and leave the brand to us.',
+    items: [
+      'An item that ends in "our pick" means any brand of that kind is fine. Blanks are ordered by themselves: the cheapest in stock in the chosen colour and sizes, one style for the whole item.',
+      'Production: when a kind has nothing left to sell you get one To do. It closes by itself once a product of that kind is on again.'
+    ] },
   { release: 'p2027-01-01-setup-once', date: '2027-01-01', summary: 'A repeat order of an embroidered design pays no digitizing.',
     items: [
       'Sales and Support: when a customer presses Order again on a paid order, the cart takes the digitizing off and says why. The same design, size and place pays it once. Tell a customer who asks for a repeat to use that button.',

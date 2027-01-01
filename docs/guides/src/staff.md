@@ -315,6 +315,8 @@ Who: every staff role reads jobs. Production and Admin work them. Finance and Ad
 
 When an order is paid, each item becomes a job. The job goes to an active print shop that offers the method, ships to the customer's province and has room, cheapest rate first. The blanks come from the provider that has every size in stock at the lowest cost; the purchase order is emailed to the provider at once and shipped to the shop. The shop prints once the customer approves the proof, ships with tracking, and the order moves to shipped by itself when every job has shipped.
 
+A product named "our pick" (for example T-shirt, our pick) means the customer chose the kind and left the brand to us. Its blanks may be any garment of that kind in the chosen colour and sizes: the cheapest in stock is ordered, one style for the whole line. When a kind has nothing left to sell, Production gets a To-do that says so; it closes by itself once a product of that kind is on again.
+
 ### The board
 
 Open **Fulfilment**. Open jobs are newest first and the tiles count **Problems** and **Late**. Every problem is also a To-do for Production until it is cleared.
