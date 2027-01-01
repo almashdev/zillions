@@ -20,7 +20,7 @@ import { investorDeps } from '../../investor';
 import { adminRead, longDate, shownKinds, versionLine } from '@almash/kit/investor';
 import { settingFields, settingTitle } from '@/features/staff/setting-fields';
 import type { Builder } from './kit';
-import { auditWords } from '@/features/staff/audit-words';
+import { auditWho, auditWords } from '@/features/staff/audit-words';
 import { greetingDay, type GreetingList } from '@almash/kit/greetings/model';
 import { GREETING_NO_ADDRESS, GREETING_PURPOSE, PROMO_PURPOSE, PROMO_STATE, promoDetail, type PromoRow } from '@/lib/promo';
 import { act, cad, count, input, join, read, row, sentences, startCase, text, tone, when, whenEnd, words } from './kit';
@@ -46,7 +46,7 @@ export const audit: Builder = async ({ staff, path, query }) => {
   if (!rows) return denied(path, 'Audit log', 'The audit log is for administrators.');
   return { path, title: 'Audit log', kicker: 'Admin', purpose: 'Every sensitive change and sign-in, newest first. It cannot be edited.', up: '/admin',
     blocks: [{ t: 'list', search: true, empty: 'Nothing recorded yet.', rows: rows.map((r, i) => { const w = auditWords(r.action, r.subject);
-      return row(String(i), w.what, { detail: join(r.actor, w.on, when(r.at)), search: `${r.action} ${r.subject ?? ''}` }); }) }] };
+      return row(String(i), w.what, { detail: join(auditWho(r.actor), w.on, when(r.at)), search: `${r.action} ${r.subject ?? ''}` }); }) }] };
 };
 
 // ---- company documents

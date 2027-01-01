@@ -23,3 +23,4 @@ Roles: customers, print shops, Admin and every staff role.
 - On a closed folding phone with the keyboard up, the last chat answer stands above the box, and the button under a long box stays in reach.
 - The history of a print job speaks in plain words: "Purchase order sent", "Quality check passed". A print shop no longer reads there which provider the blanks come from.
 - A trail of links above a page no longer starts a second line with a slash on a phone.
+- "Quotes ending soon" on Today opens exactly the quotes that close within three days.

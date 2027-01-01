@@ -7,6 +7,9 @@ const WHOLE: Record<string, string> = { sign_in: 'Signed in', investor_sign_in: 
 /** A door's name says less than what it did. */
 const DOOR = /^(staff|admin|ops|finance)_do$/;
 const ID = /^[0-9a-f]{8}-[0-9a-f]{4}-|^[0-9a-f]{40,}$/;
+/** Who did it: a name from the database, or a plain word when nobody has that id any more. */
+export const auditWho = (actor: string) => ({ tick: 'The system', system: 'The system', 'break-glass': 'Emergency sign-in' })[actor]
+  ?? (/^[a-z]+:[0-9a-f]{8}-/.test(actor) ? `Former ${actor.split(':')[0] === 'shop' ? 'print shop' : actor.split(':')[0]}` : ID.test(actor) ? 'No longer here' : actor.charAt(0).toUpperCase() + actor.slice(1));
 export function auditWords(action: string, subject: string | null): { what: string; on: string } {
   const door = DOOR.test(action) && !!subject, code = door ? subject! : action;
   const say = () => {
