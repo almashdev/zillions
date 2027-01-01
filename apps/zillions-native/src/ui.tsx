@@ -6,9 +6,8 @@ import { ActivityIndicator, Keyboard, Modal, Pressable, RefreshControl, ScrollVi
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { ThemeProvider as KitTheme, useTheme } from '@almash/kit/native-app/theme';
 import { typingFor } from '@almash/kit/native-app/typing';
-import { withPoint } from './decimal';
 import { useBarMoved } from '@almash/kit/native-app/bar';
-import { Pressy, Reveal, Skeleton as KitSkeleton } from '@almash/kit/native-app/ui';
+import { Pressy, Reveal, Skeleton as KitSkeleton, useAmount } from '@almash/kit/native-app/ui';
 import { useFrame } from './frame';
 import { packed } from './frame-size';
 import { usePageTitle } from './page-top';
@@ -47,12 +46,12 @@ export function Button({ title, onPress, kind = 'primary', busy = false, disable
 
 export function Field({ speak = true, ...p }: TextInputProps & { label: string; error?: string; /** "Speak instead of typing" under a long box; off for a list of lines */ speak?: boolean }) {
   const Speak = voice.parts?.Speak;
-  const { c } = useTheme();
+  const { c } = useTheme(), amount = useAmount(p);
   const [on, setOn] = useState(false), low = useWindowDimensions().height < 500;   // a closed folding phone on its side: the button below stays above the keyboard
   return (
     <View style={{ gap: space.xs }}>
       <Text style={[s.label, { color: c.accentInk }]}>{p.label}</Text>
-      <TextInput placeholderTextColor={c.text2} accessibilityLabel={p.label} {...typingFor(p.label)} {...p} onChangeText={p.keyboardType === 'decimal-pad' ? (v) => p.onChangeText?.(withPoint(v)) : p.onChangeText} onFocus={(e) => { setOn(true); p.onFocus?.(e); }} onBlur={(e) => { setOn(false); p.onBlur?.(e); }}
+      <TextInput placeholderTextColor={c.text2} accessibilityLabel={p.label} {...typingFor(p.label)} {...p} {...amount} onFocus={(e) => { setOn(true); p.onFocus?.(e); }} onBlur={(e) => { setOn(false); p.onBlur?.(e); }}
         style={[s.input, { color: c.text, borderColor: p.error ? c.bad : on ? c.accent : c.line, backgroundColor: c.card }, p.multiline ? { minHeight: low ? 64 : 96, textAlignVertical: 'top' } : null, p.style]} />
       {Speak && p.multiline && speak && p.value !== undefined && p.onChangeText && p.editable !== false ? <Speak value={p.value} onText={p.onChangeText} max={p.maxLength} /> : null}
       {p.error ? <Text accessibilityLiveRegion="polite" style={{ color: c.bad, fontSize: type.small, fontFamily: font.body }}>{p.error}</Text> : null}
