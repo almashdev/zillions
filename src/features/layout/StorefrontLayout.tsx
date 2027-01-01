@@ -9,6 +9,7 @@ import { usePathname } from "next/navigation";
 import "@almash/kit/chat/chat.css";
 import "@almash/kit/ui/float.css";
 import { ChatWidget } from "@almash/kit/chat/widget";
+import { chatLines } from "./chat-lines";
 import { useTenant } from "@/features/providers/TenantProvider";
 
 export function StorefrontLayout({ children }: { children: React.ReactNode }) {
@@ -23,7 +24,7 @@ export function StorefrontLayout({ children }: { children: React.ReactNode }) {
       <Footer tenant={tenant} />
       <Beacon />
       {tenant.is_platform && <GamePopup />}
-      {tenant.is_platform && <ChatWidget brand="Zillions" page={path} />}
+      {tenant.is_platform && <ChatWidget brand="Zillions" page={path} nudges={chatLines} />}
     </div>
   );
 }
