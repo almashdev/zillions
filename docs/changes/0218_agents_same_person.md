@@ -2,7 +2,7 @@
 
 Before: an agent did not write to a lead for two hours after a colleague wrote to them. About a record of the same person it still could, because the record's id was not matched to the person.
 
-Now (0216):
+Now (0218):
 
 - The record's id leads to its person, and a text conversation leads to the leads with that number. A colleague's message counts for all of them, until the person writes again.
 - A note for the team is no message, so it stays possible.

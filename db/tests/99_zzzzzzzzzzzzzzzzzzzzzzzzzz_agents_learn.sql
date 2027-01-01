@@ -54,7 +54,7 @@ select test.ok('an agent''s own chat words stop nobody', not app._agent_person_h
 select pg_temp.chatmsg('staff', :'pia', now() - interval '4 minutes', :'chat');
 select test.ok('a person''s do', app._agent_person_has(:'chat'));
 
--- 0216: a text conversation and the lead with that number are one person
+-- 0218: a text conversation and the lead with that number are one person
 insert into app.lead (name, email, phone, message, kind) values ('Tess Text', 'tess.text@example.test', '+15550100177', 'Hello?', 'quote') returning id as tess \gset
 update app.lead set created_at = now() - interval '5 hours' where id = :'tess';
 insert into app.phone_thread (phone) values ('+15550100177') returning id as tth \gset

@@ -1,4 +1,4 @@
--- 0217_agents_evening: No follow-up is sent at night, and what the team asks an agent to send goes out (platform REQ-145). See docs/changes/0217_agents_evening.md.
+-- 0219_agents_evening: No follow-up is sent at night, and what the team asks an agent to send goes out (platform REQ-145). See docs/changes/0219_agents_evening.md.
 create function pg_temp.patch_fn(p_sig regprocedure, p_old text, p_new text) returns void
 language plpgsql as $$
 declare
@@ -25,4 +25,4 @@ select pg_temp.patch_fn('app._agent_call(app.agent_role, app.agent_item, text, j
 -- a colleague's text after an agent's text is a correction too: the agent wrote to the lead, the colleague in the conversation with the same number
 select pg_temp.patch_fn('app._agent_lesson_pairs(text, timestamptz)'::regprocedure, $o$where s.target = p.ref and$o$, $n$where (s.target = p.ref or p.key like 'text:%' and exists (select 1 from app.phone_thread h join app.lead l on right(regexp_replace(h.phone, '\D', '', 'g'), 10) = right(regexp_replace(l.phone, '\D', '', 'g'), 10) where h.id::text = p.ref and l.id::text = s.target and length(regexp_replace(h.phone, '\D', '', 'g')) >= 10)) and$n$);
 
-update app.schema_marker set version = 217, applied_at = now();
+update app.schema_marker set version = 219, applied_at = now();
