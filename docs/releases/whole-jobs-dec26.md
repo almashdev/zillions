@@ -33,6 +33,9 @@ Roles: customers, print shops, Admin and every staff role.
 - A print job says "M x 2", not "M 2", so a count is never read as a size. Change record: `docs/changes/0221-size-x-count.md`.
 - The app stays open when an iPhone Duo is opened, folded and opened again with a page on screen.
 - On a phone the chat's first line never lies over a button of the page.
+- In the app a button works on the first tap while the keyboard is up.
+- In the staff app every amount of money opens the number keys, not the letters.
+- An amount typed with a decimal comma (12,50) is read as 12.50, on the site and in the app.
 
 What's new: none, small repairs of the chat, the cart button and the keyboard; nothing to learn.
 Guide: none, one button says Reply instead of Send and one line of the order page lost a word.

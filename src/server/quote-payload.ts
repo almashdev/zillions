@@ -1,3 +1,4 @@
+import { typedMoney } from '@/lib/typed-money';
 import 'server-only';
 
 /** The quote draft a staff form sends, as the door's quote_save reads it (one copy: the site's form and the app's). The lines
@@ -5,7 +6,7 @@ import 'server-only';
 export function quotePayload(get: (k: string) => string | null | undefined): { ok: true; p: Record<string, unknown> } | { ok: false; message: string } {
   let lines: unknown;
   try { lines = JSON.parse(String(get('lines') ?? '[]')); } catch { return { ok: false, message: 'The lines could not be read. Reload the page.' }; }
-  const cents = (v: string | null | undefined) => { const n = Math.round(Number(String(v ?? '0').replace(/[$,\s]/g, '')) * 100); return Number.isFinite(n) && n >= 0 ? n : -1; };
+  const cents = (v: string | null | undefined) => { const n = Math.round(Number(typedMoney(v ?? '0')) * 100); return Number.isFinite(n) && n >= 0 ? n : -1; };
   const discount = cents(get('discount'));
   if (discount < 0) return { ok: false, message: 'The discount is an amount of 0 or more.' };
   return { ok: true, p: { id: String(get('id') ?? '') || null, lead: String(get('lead') ?? '') || null, name: String(get('customer_name') ?? ''), email: String(get('customer_email') ?? ''), phone: String(get('customer_phone') ?? ''), lines, discount_cents: discount,

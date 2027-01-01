@@ -68,7 +68,7 @@ function Switcher({ portals, on, pick }: { portals: Portal[]; on: string; pick: 
   const { left, right } = useFrame();
   return (
     <View style={{ backgroundColor: brand.black, borderTopWidth: 1, borderTopColor: brand.whiteHair, paddingLeft: left, paddingRight: right }}>
-      <ScrollView horizontal showsHorizontalScrollIndicator={false} accessibilityRole="tablist" contentContainerStyle={{ flexGrow: 1, justifyContent: 'center', paddingHorizontal: space.s }}>
+      <ScrollView horizontal showsHorizontalScrollIndicator={false} keyboardShouldPersistTaps="handled" accessibilityRole="tablist" contentContainerStyle={{ flexGrow: 1, justifyContent: 'center', paddingHorizontal: space.s }}>
         {portals.map((p) => (
           <Pressable key={p.id} accessibilityRole="tab" accessibilityLabel={p.label} accessibilityState={{ selected: p.id === on }} onPress={() => pick(p.id)} style={{ minHeight: HIT, paddingHorizontal: space.m, justifyContent: 'center', borderBottomWidth: 3, borderBottomColor: p.id === on ? brand.redOnDark : 'transparent' }}>
             <Text style={{ color: brand.white, opacity: p.id === on ? 1 : 0.75, fontFamily: font.sub, fontSize: type.label, letterSpacing: 0.8, textTransform: 'uppercase' }}>{p.label}</Text>

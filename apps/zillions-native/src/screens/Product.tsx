@@ -345,7 +345,7 @@ function Designer({ full, fontsReady, link }: { full: ProductFull; fontsReady: b
       ) : null}
       <Sheet open={fonts} onClose={() => setFonts(false)} title="Choose a font">
         <View style={{ maxHeight: 360 }}>
-          <ScrollView>
+          <ScrollView keyboardShouldPersistTaps="handled">
             {full.fonts.map((fn) => (
               <Pressy key={fn} label={fn} onPress={() => { setText((t) => ({ ...t, font: fn })); if (selected?.kind === 'text') change(selected.id, { font: fn }); setFonts(false); }}>
                 <Text style={{ fontFamily: family(fn), fontSize: 20, color: c.text, paddingVertical: space.s }}>{fn}{(selected?.kind === 'text' ? selected.font : text.font) === fn ? '  (chosen)' : ''}</Text>

@@ -11,3 +11,13 @@ test('every action a staff app page offers has a handler', async () => {
   expect(used.size).toBeGreaterThan(60);
   expect([...used].filter((a) => !ALLOWED[a] && !CUSTOM[a])).toEqual([]);
 });
+
+// Any other kind opens the letter keyboard on a phone.
+test('every amount of money in the staff app is a number field', () => {
+  const dir = 'src/server/mobile/desks/', wrong: string[] = []; let seen = 0;
+  for (const f of readdirSync(dir)) for (const m of readFileSync(dir + f, 'utf8').matchAll(/\binput\('\w+', ('[^']*'|`[^`]*`)(.{0,30})/g)) {
+    if (!/\(\$(?!\{)|\$\)|dollars/.test(m[1]!)) continue;
+    seen++; if (!m[2]!.includes("kind: 'number'")) wrong.push(`${f}: ${m[1]}`);
+  }
+  expect(seen).toBeGreaterThan(8); expect(wrong).toEqual([]);
+});

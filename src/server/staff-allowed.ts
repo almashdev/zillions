@@ -1,3 +1,4 @@
+import { typedMoney } from '@/lib/typed-money';
 import 'server-only';
 import { greetingForm } from '@almash/kit/greetings/model';
 import type { Staff } from './session';
@@ -27,6 +28,8 @@ export function prepareFields(name: string, p: Record<string, unknown>, staff: S
     }
     try { p.value = JSON.parse(String(p.value)); } catch { return { ok: false, message: 'The value is not valid JSON. Check the brackets and quotes.' }; }
   }
+  // the database takes every comma out of an amount
+  for (const k of ['amount', 'price']) if (typeof p[k] === 'string' && /^[$\d.,\s]+$/.test(p[k] as string)) p[k] = typedMoney(p[k]);
   if (name === 'lead_assign' && p.owner === 'me') p.owner = staff.id;
   if (name === 'greeting_save') {
     const form = new FormData();
@@ -35,7 +38,7 @@ export function prepareFields(name: string, p: Record<string, unknown>, staff: S
   }
   // a refund is typed in dollars; the rule in the database is in cents
   if (name === 'claim_act' && p.do === 'refund' && 'amount' in p) {
-    const v = String(p.amount ?? '').replace(/[$,\s]/g, '');
+    const v = typedMoney(p.amount);
     if (!/^\d{1,6}(\.\d{1,2})?$/.test(v) || Number(v) <= 0) return { ok: false, message: 'Give the refund in dollars, like 49.95.' };
     p.amount_cents = String(Math.round(Number(v) * 100)); delete p.amount;
   }

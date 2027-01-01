@@ -81,7 +81,7 @@ export const stores: Builder = async ({ staff, path }) => {
     path, title: 'Shop stores', purpose: "Each print shop's own store. We keep the platform fee and the blanks cost.", up: '/staff',
     blocks: [{ t: 'card', title: 'Pro plan', blocks: [
       text(`Pro opens a store on the shop's own web address, for ${cad(price)} a month. A new price is for shops that choose Pro from then on: a plan that runs keeps its price.`, true),
-      ...(admin ? [{ t: 'form', act: act('shop_plan_price', 'Save the price', { inputs: [input('price', 'Price a month, in dollars', { required: true, value: (price / 100).toFixed(2) })], done: 'Saved.', quiet: true }) } satisfies DBlock] : [])] },
+      ...(admin ? [{ t: 'form', act: act('shop_plan_price', 'Save the price', { inputs: [input('price', 'Price a month, in dollars', { kind: 'number', required: true, value: (price / 100).toFixed(2) })], done: 'Saved.', quiet: true }) } satisfies DBlock] : [])] },
       { t: 'list', search: true, empty: 'No store yet. A print shop opens one from its portal.', rows: rows.map((s) => row(s.id, `${s.name}${s.is_active ? '' : ' (Off)'}`, {
       detail: join(s.shop_name ?? 'No shop', `${count(s.orders, 'order')}, ${cad(s.sales_cents)}`, `${s.platform_fee_pct}% fee, ${s.markup_pct}% markup`, s.custom_domain ? `${s.custom_domain}: ${s.domain_live ? 'served' : 'not served'}` : 'Free address only', planState(s)),
       badge: s.custom_domain ? { text: words(s.domain_status), tone: tone(s.domain_status) } : undefined, path: s.print_shop_id ? `/staff/print-shops/${s.print_shop_id}` : undefined,

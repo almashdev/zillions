@@ -1,5 +1,6 @@
 "use client";
 
+import { typedMoney } from '@/lib/typed-money';
 import { AppleRelayNote } from "@almash/kit/forms/relay-note"
 import { useActionState, useState } from "react";
 import { saveQuote } from "@/server/quote-actions";
@@ -10,7 +11,7 @@ interface Line { description: string; print_method: string; quantity: string; un
 const START: ActionState = { ok: true, message: "" };
 const BLANK: Line = { description: "", print_method: "screen_print", quantity: "", unit: "", setup: "", was: "" };
 const METHODS: Array<[string, string]> = [["screen_print", "Screen printing"], ["embroidery", "Embroidery"], ["dtf", "DTF transfer"], ["dtg", "DTG print"]];
-const toCents = (v: string) => Math.round(Number(v.replace(/[$,\s]/g, "")) * 100);
+const toCents = (v: string) => Math.round(Number(typedMoney(v)) * 100);
 const money = (c: number) => new Intl.NumberFormat("en-CA", { style: "currency", currency: "CAD" }).format((Number.isFinite(c) ? c : 0) / 100);
 
 const SAVE = { draft: "Save the draft", sent: "Save the change", closed: "Open it again", approved: "Save and change the order" } as const;

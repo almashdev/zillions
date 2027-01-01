@@ -34,6 +34,7 @@ if (IOS) {
     const film = spawn('xcrun', ['simctl', 'io', IOS, 'recordVideo', '--codec=h264', '--force', path.join(OUT, `${f.name}.mov`)], { stdio: 'ignore' }), over = new Promise((r) => film.once('exit', r));
     await nap(1500);
     try { hand(f, words(f)); } catch (e) { fail(f, e); }
+    await nap(20_000);   // the recorder is behind on a busy Mac: stopped at once, it leaves out how the job ended
     film.kill('SIGINT'); await over;
   }
 } else {

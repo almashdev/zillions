@@ -103,7 +103,7 @@ export const model: Builder = async ({ staff, path }) => {
       rows: shown.map((x) => [longMonth(x.month), x.kind === 'F' ? 'Forecast' : 'Actual', usd(x.orders), usd(x.sales), usd(x.grossProfit), ...OPEX_LINES.map((l) => `${usd(x.opex[l.key])}${x.opexEstimated.includes(l.key) ? '*' : ''}`), usd(x.ebitda), usd(x.investorReturns), usd(x.closingCash)]) }, text('* No expense recorded that month: the assumption is shown.', true)] },
     staff.role === 'admin'
       ? { t: 'card', title: 'Assumptions', blocks: [{ t: 'form', act: act('model_form', 'Save the assumptions', { done: 'Saved. The sheets use the new assumptions.', inputs: [
-        ...INPUT_FIELDS.map((f) => input(f.key, `${f.label}${f.hint ? ` (${f.hint})` : ''}`, { value: val(inputs[f.key as keyof typeof inputs]) })),
+        ...INPUT_FIELDS.map((f) => input(f.key, `${f.label}${f.hint ? ` (${f.hint})` : ''}`, { kind: /YYYY|growth|at the start \(/.test(f.label) ? 'text' : 'number', value: val(inputs[f.key as keyof typeof inputs]) })),   // the number keys have no dash and no minus
         ...(['hires', 'raises', 'oneTime'] as const).map((k) => input(k, k === 'hires' ? 'Hires, like [{"role":"Production","monthly":2500,"start":"2027-04"}]' : k === 'raises' ? 'Planned raises, like [{"month":"2027-03","amount":25000}]' : 'One-time costs, like [{"label":"Press","month":"2027-05","amount":8000}]',
           { kind: 'long', value: inputs[k].length ? JSON.stringify(inputs[k]) : '' }))] }) }] }
       : { t: 'card', title: 'Assumptions', blocks: [{ t: 'kv', rows: INPUT_FIELDS.map((f) => [f.label, val(inputs[f.key as keyof typeof inputs]) || 'from the actuals']) }] }

@@ -1,3 +1,4 @@
+import { typedMoney } from '@/lib/typed-money';
 // A small CSV reader for the customer import: quoted fields, doubled quotes, commas or semicolons, CRLF. The first row
 // is the header; the columns are found by name (email, name or first and last name, phone, notes), in any order.
 export function parseCsv(text: string): string[][] {
@@ -46,7 +47,7 @@ export function skusFromCsv(text: string): { rows: SkuRow[]; problem?: string } 
     costCents = col("costcents"), stock = col("stock", "qty", "quantity", "inventory", "available"), sku = col("sku", "providersku", "itemnumber"), lead = col("leaddays", "lead");
   if (style < 0 || color < 0 || size < 0 || (cost < 0 && costCents < 0)) return { rows: [], problem: "The file needs columns named style, color, size and cost." };
   const at = (r: string[], i: number) => (i >= 0 ? (r[i] ?? "").trim() : "");
-  const toCents = (v: string) => { const t = v.replace(/[$,\s]/g, ""); return /^\d+(\.\d{1,4})?$/.test(t) ? String(Math.round(Number(t) * 100)) : ""; };
+  const toCents = (v: string) => { const t = typedMoney(v); return /^\d+(\.\d{1,4})?$/.test(t) ? String(Math.round(Number(t) * 100)) : ""; };
   const rows = all.slice(1).map((r) => ({ style: at(r, style).slice(0, 60), color: at(r, color).slice(0, 60), size: at(r, size).slice(0, 12),
     cost_cents: costCents >= 0 ? at(r, costCents) : toCents(at(r, cost)), stock: at(r, stock).replace(/[,\s]/g, ""), provider_sku: at(r, sku).slice(0, 60), lead_days: at(r, lead) }));
   return rows.length > 20000 ? { rows: [], problem: "Import at most 20,000 rows at a time. Split the file." } : { rows };
@@ -64,7 +65,7 @@ export function payoutLinesFromCsv(text: string): { rows: PayoutLine[]; problem?
     cat = col("reporting_category", "type", "category"), gross = col("gross", "amount"), fee = col("fee"), net = col("net"), pi = col("payment_intent_id"), ch = col("charge_id", "source_id");
   if (txn < 0 || on < 0 || cat < 0 || gross < 0 || net < 0) return { rows: [], problem: "This is not the itemized payout report: it needs balance_transaction_id, a payout date, reporting_category, gross and net." };
   const at = (r: string[], i: number) => (i >= 0 ? (r[i] ?? "").trim() : "");
-  const cents = (v: string) => { const t = v.replace(/[$,\s]/g, ""); return /^-?\d+(\.\d{1,2})?$/.test(t) ? String(Math.round(Number(t) * 100)) : ""; };
+  const cents = (v: string) => { const t = typedMoney(v); return /^-?\d+(\.\d{1,2})?$/.test(t) ? String(Math.round(Number(t) * 100)) : ""; };
   const rows = all.slice(1).filter((r) => r.some((x) => x.trim())).map((r) => ({ balance_txn: at(r, txn), payout_ref: at(r, payout), paid_out_on: at(r, on).slice(0, 10), category: at(r, cat).toLowerCase(),
     gross_cents: cents(at(r, gross)), fee_cents: cents(at(r, fee)) || "0", net_cents: cents(at(r, net)), intent_ref: at(r, pi), charge_ref: at(r, ch) }));
   return rows.length > 20000 ? { rows: [], problem: "Import at most 20,000 lines at a time. Split the file." } : { rows };
