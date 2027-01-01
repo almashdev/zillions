@@ -183,6 +183,16 @@ export interface AppAgentItemRow {
   created_at: string;
 }
 
+/** app.agent_lesson */
+export interface AppAgentLessonRow {
+  id: string;
+  role: string;
+  lesson: string;
+  source_key: string;
+  active: boolean;
+  at: string;
+}
+
 /** app.agent_person_only */
 export interface AppAgentPersonOnlyRow {
   conv: string;
