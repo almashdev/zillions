@@ -425,6 +425,19 @@
     ]
   },
   {
+    "id": "gaps-jan1",
+    "title": "Money above an order, and refunds that are told",
+    "date": "2027-01-01",
+    "summary": "money that came in twice is never lost from sight, and every customer and print shop reads what happened to their money.",
+    "points": [
+      "An order is only ever paid with what it owes. The rest of an e-Transfer, or a second one, is one To do for Finance until it went back or was credited to another order of the same customer.",
+      "A refund of a part is emailed to the customer, with the amount and how it was sent.",
+      "What a customer writes by email shows on the order and on their page.",
+      "A charge to a print shop has a number, and the shop is told when it is made, paid, still open after a month, or void.",
+      "A line above the email box reminds staff to call first. It is a hint."
+    ]
+  },
+  {
     "id": "forms-keep-words-dec26",
     "title": "Forms keep what was typed, and buttons stay clear of each other",
     "date": "2026-12-26",

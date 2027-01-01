@@ -52,3 +52,7 @@ export const canAnswer = (l: Pick<Lead, 'status' | 'kind' | 'source' | 'email'>)
 export const ANSWER = { ask: 'What you need to know (they read it)', by: 'Answer by (optional)', why: 'Why not (they read it)', sure: 'Decline this request? They get the reason by email and the lead closes.' };
 /** The email box of an order and of a customer. */
 export const EMAIL_LABEL = 'Message (signed with your first name)';
+/** Beside a box that writes to somebody with a phone number. A hint, never a stop: the box works without a call. */
+export const callFirst = (phone: string): string => `Can you call first? ${phoneWords(phone)}. A call settles most questions at once. Then write what you agreed.`;
+/** A lead somebody called already needs no hint. */
+export const wasCalled = (notes: Array<{ note: string }> | null | undefined): boolean => (notes ?? []).some((n) => n.note.startsWith('Call: '));

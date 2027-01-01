@@ -50,6 +50,8 @@ export interface ShopHome {
 }
 export interface Payouts { role: 'owner' | 'staff'; payouts: ShopHome['payouts']; payout_account: { payouts_enabled: boolean; currently_due: string[] } | null; bank: { holder: string; last4: string; verified: boolean } | null; test_provider: boolean }
 export interface StatementRow { id: string; period_start: string; earned_cents: number; charges_cents: number; paid_cents: number }
+/** A charge to the shop or a payment of its Pro plan. */
+export interface ChargeRow { id: string; number: string; what: string; amount_cents: number; left_cents: number; status: 'open' | 'paid' | 'void'; at: string; paid_at: string | null; why: string | null }
 export interface Statement {
   id: string; shop_name: string; shop_address: string; period_start: string; period_end: string; earned_cents: number; charges_cents: number; paid_cents: number; pending_cents: number;
   jobs: Array<{ number: string; shipped_on: string; item: string; pieces: number; reprint: boolean; earned_cents: number }>;
@@ -141,7 +143,7 @@ export function createPortalApi(base: string, build: number, tokens: { customer:
     shopStore: () => c<StoreRead>('/shop/store'),
     saveStore: (fields: Record<string, string>, logo: Upload | null) => call<typeof msg>('customer', 'POST', '/shop/store', undefined, form(fields, logo ? [['logo', logo]] : [])),
     shopPlan: (what: PlanDo) => p<{ message: string; url: string | null }>('/shop/plan', { do: what }),
-    statements: () => c<{ rows: StatementRow[] }>('/shop/statements'),
+    statements: () => c<{ rows: StatementRow[]; charges?: ChargeRow[] }>('/shop/statements'),
     statement: (id: string) => c<Statement>(`/shop/statements/${q(id)}`),
     referrals: () => c<Referrals>('/shop/referrals'),
     agreementStart: () => p<{ token: string }>('/shop/agreement/start'),

@@ -31,6 +31,7 @@ Source: this repo's email catalogue plus the kit investor emails. Reference: the
 | `customer_request_received` | customer | transactional | A quote request, contact message, print shop application or partner application is sent | yes |
 | `customer_payment_receipt` | customer | transactional | A payment succeeds | yes |
 | `customer_etransfer_declined` | customer | transactional | Finance press The e-Transfer did not work on an order | yes |
+| `customer_payment_refunded` | customer | transactional | A part of a payment, or money paid above the order, went back to the customer | yes |
 | `customer_payment_corrected` | customer | transactional | Finance put an e-Transfer on an order right: taken back, moved or another amount | yes |
 | `customer_order_price_changed` | customer | transactional | Staff change the price of an order (or its quote) after the customer approved or paid it, with Tell the customer by email on | yes |
 | `customer_payment_failed` | customer | transactional | A payment fails | yes |
@@ -103,6 +104,10 @@ Source: this repo's email catalogue plus the kit investor emails. Reference: the
 | `document_withdrawn` | signer | transactional | Staff withdraw a document that somebody had signed: sent to the people who signed | yes |
 | `staff_document_signed` | staff | staff | Everyone has signed and the signed PDF is ready: sent to the staff member who made it | yes |
 | `staff_claim_new` | staff | staff | A customer reports a problem with an order | yes |
+| `shop_charge_added` | shop | transactional | A charge to a print shop is made, once its evidence is there | yes |
+| `shop_charge_paid` | shop | transactional | A charge to a print shop is paid, from a payout or by its own e-Transfer | yes |
+| `shop_charge_late` | shop | transactional | A charge to a print shop is still open after a month | yes |
+| `shop_charge_void` | shop | transactional | Finance voids a charge to a print shop | yes |
 | `shop_statement_ready` | shop | transactional | The monthly statement of a print shop is made | yes |
 | `staff_shop_statements_ready` | staff | staff | The monthly print shop statements are made | yes |
 | `partner_welcome` | partner | transactional | Finance adds a referral partner or sends a new private link | yes |

@@ -1,4 +1,5 @@
 import 'server-only';
+import { CHARGES, CHARGE_STATUS, chargeWords, type ShopCharge } from '@/features/shop/charges';
 import { actionWords, fillScript, progressWords, waitsOn, type Track } from '@almash/kit/steps';
 import type { BankReceiptData } from '@almash/kit/payments/BankReceipts';
 import { INPUT_FIELDS, OPEX_LINES, readInputs, runModel } from '@/features/investors/model';
@@ -290,6 +291,7 @@ export const printShop: Builder = async ({ staff, path, segs }) => {
   const admin = staff.role === 'admin', moneyRole = admin || staff.role === 'finance';
   const refs = await read<Referrals>(staff, 'staff_read', 'shop_referrals', { shop_id: s.id });
   const statements = moneyRole ? (await read<Array<{ id: string; period_start: string; earned_cents: number; charges_cents: number; paid_cents: number }>>(staff, 'staff_read', 'shop_statements', { shop_id: s.id })) ?? [] : [];
+  const charges = moneyRole ? (await read<ShopCharge[]>(staff, 'staff_read', 'shop_charges', { shop_id: s.id })) ?? [] : [];
   const blocks: DBlock[] = [
     text(`${s.is_test ? 'Test shop: emails go to the test inbox. ' : ''}${s.email}${s.phone ? `, ${s.phone}` : ''}. Applied ${when(s.created_at)}`, true),
     ...dataCheckCard(s.data_checks, { shop: s.id }, { subject: 'shop', id: s.id }),
@@ -303,6 +305,10 @@ export const printShop: Builder = async ({ staff, path, segs }) => {
   ];
   if (moneyRole) blocks.push({ t: 'card', title: 'Statements', blocks: [{ t: 'list', empty: "None yet. Each month's statement is made on the 2nd of the next month.", rows: statements.map((x) => row(x.id, longMonth(x.period_start), { path: `/staff/print-shops/${s.id}/statements/${x.id}`, detail: `Earned ${cad(x.earned_cents)}, charges ${cad(x.charges_cents)}, paid ${cad(x.paid_cents)}` })) },
     { t: 'buttons', acts: [act('shop_statement_make', "Make this month's statement so far", { fields: { shop_id: s.id, month: isoDay() }, money: true, quiet: true, done: 'Made. It is in the list.' })] }] });
+  if (moneyRole) blocks.push({ t: 'card', title: CHARGES.title, blocks: [{ t: 'list', empty: 'None.', rows: charges.map((c) => row(c.id, c.number, { detail: `${c.what}. ${chargeWords(c, when)}`, trailing: cad(c.amount_cents), badge: { text: CHARGE_STATUS[c.status], tone: tone(c.status) },
+    acts: c.kind !== 'charge' || c.status !== 'open' ? undefined : [
+      ...(c.waits ? [] : [act('shop_charge_act', 'Record an e-Transfer', { fields: { id: c.id, do: 'paid' }, done: 'Recorded. The shop is emailed.', inputs: [input('amount', `Amount received ($), ${cad(c.left_cents)} is open`, { required: true, max: 12 }), input('reference', 'e-Transfer reference', { required: true, max: 60 }), input('accepted', 'I accepted it and the money is in the bank account', { kind: 'check', required: true })] })]),
+      act('shop_charge_act', 'Void the charge', { fields: { id: c.id, do: 'void' }, quiet: true, confirm: `Void ${c.number}? The shop owes nothing more for it.`, done: 'Void. The shop is emailed.', inputs: [input('reason', 'Why (the shop reads it)', { required: true, max: 300 })] })] })) }] });
   if (refs) blocks.push({ t: 'card', title: 'Referrals', blocks: [text(`${refs.referred_by ? `Referred by ${refs.referred_by.name}. ` : ''}${refs.link ? `Their link: ${refs.link}` : 'They have no link yet.'}`), { t: 'list', empty: 'No shops have joined through their link yet.', rows: refs.rows.map((r) => row(r.id, r.shop, { path: `/staff/print-shops/${r.shop_id}`,
     detail: `${r.jobs_shipped} of ${r.after_jobs} jobs shipped${r.reference ? `, reference ${r.reference}` : ''}`, trailing: cad(r.amount_cents), badge: { text: REWARD_STATUS[r.status] ?? r.status, tone: tone(r.status) },
     acts: moneyRole && r.status === 'due' ? [act('shop_referral_pay', 'Record the payment', { fields: { id: r.id }, money: true, done: 'Recorded. The shop is emailed.', inputs: [input('reference', 'Payment reference', { required: true, max: 60 })] })] : undefined })) }] });

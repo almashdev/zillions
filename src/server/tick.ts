@@ -118,6 +118,7 @@ export const JOBS: Job[] = [
   { name: 'our_picks', every: 30, run: async () => { await siteData(); await call('our_picks_refresh', GARMENT_BASE_PRICES); return call('kind_watch'); } },   // buy by category (0212)
   { name: 'fulfilment', every: 15, run: () => call('fulfilment_tick') },
   { name: 'shop_payouts', every: 10, run: runShopPayouts },
+  { name: 'shop_charges_late', dailyAt: '09:25', run: () => call('shop_charges_late') },
   { name: 'shop_statements', dailyAt: '06:10', run: () => call('shop_statements_run') },
   { name: 'partners', dailyAt: '06:20', run: () => call('partners_tick') },
   { name: 'company_statement', dailyAt: '06:30', run: () => call('statement_draft_job') },

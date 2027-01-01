@@ -2,13 +2,18 @@ import { cad } from "./OrderSummary";
 
 // The words about money on a staff order page, the same on the site and in the app.
 export const PAY_WORDS = "Card payments and card refunds show here by themselves. An e-Transfer comes from its bank email, or Finance and Admin record it.";
-const WHY: Record<string, string> = { double: "the order was already paid", cancelled: "the order was cancelled", amount: "the amount does not match the order" };
+const WHY: Record<string, string> = { double: "the order was already paid", cancelled: "the order was cancelled", amount: "it is more than the order owes, or another amount" };
 /** Above "Record a refund sent": said when no lower price waits for its refund, because such a refund is never owed again. */
 export const refundWarning = (o: { status: string; credit_cents: number }): string | null => o.credit_cents > 0 || ["cancelled", "refunded"].includes(o.status) ? null
   : "No refund waits for a lower price on this order. A refund you record now is a gift: the customer does not owe it again. Did you send it for a lower price that was taken back since? Ask Sales to take the money off again first, then record it.";
-/** A card payment that is not the order's money (zil.extra_payments). */
-export const extraWords = (x: { ref: string; amount_cents: number; returned_cents: number; reason: string }): string =>
-  `${cad(x.amount_cents)} more arrived by card and ${WHY[x.reason] ?? "it is not this order's"} (payment ${x.ref}). ${x.returned_cents >= x.amount_cents ? "It was given back." : "Give it back in the card account; this changes by itself."}`;
+/** Money that is not the order's (zil.extra_payments): a card payment closes by itself, an e-Transfer is recorded by Finance. */
+export interface ExtraPayment { id: string; method: "card" | "etransfer"; ref: string; amount_cents: number; returned_cents: number; reason: string; at: string }
+export const extraLeft = (x: ExtraPayment): number => x.amount_cents - x.returned_cents;
+export const EXTRA = { over: "More came in than the order owes", overTick: "It is more than the order owes: put the rest aside and make a To do to give it back", again: "Another e-Transfer came in for this order",
+  againTick: "It is another e-Transfer, not one in the list above", sent: "I sent it and it left the bank account", back: "Record what went back", credit: "Credit it to another order" };
+export const extraWords = (x: ExtraPayment): string => x.method === "etransfer"
+  ? `${cad(x.amount_cents)} more arrived by e-Transfer and ${WHY[x.reason] ?? "it is not this order's"} (reference ${x.ref}). ${extraLeft(x) <= 0 ? "Nothing of it is left here." : `${cad(extraLeft(x))} waits to go back or to be credited.`}`
+  : `${cad(x.amount_cents)} more arrived by card and ${WHY[x.reason] ?? "it is not this order's"} (payment ${x.ref}). ${x.returned_cents >= x.amount_cents ? "It was given back." : "Give it back in the card account; this changes by itself."}`;
 
 export interface StaffPayment { id: string; kind: string; amount_cents: number; method: string; at: string; reference: string | null; back_at: string | null; back_why: string | null; back_by: string | null }
 /** A payment was taken back, so an order that says paid waits. */

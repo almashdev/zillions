@@ -224,7 +224,10 @@ export const PORTAL_HANDLERS: Record<string, Handler> = {
     const b = obj(await readBody(req)), { path, ...r } = await shopPlanDo(me!.id, text(b.do, 10));
     return r.ok ? ok({ message: r.message, url: path ? `${env.origin}${path}` : null }) : fail('refused', r.message, 422);
   }),
-  'GET /shop/statements': async ({ me }) => ok({ rows: (await call<unknown[] | null>('shop_statements', me!.id)) ?? [] }),
+  'GET /shop/statements': async ({ me }) => {
+    const [rows, charges] = await Promise.all([call<unknown[] | null>('shop_statements', me!.id), call<unknown[] | null>('shop_charges', me!.id)]);
+    return ok({ rows: rows ?? [], charges: charges ?? [] });
+  },
   'GET /shop/statements/:id': async ({ me, id }) => {
     const s = UUID.test(id ?? '') ? await call('shop_statement', me!.id, id) : null;
     return s ? ok(s) : fail('not_found', 'This statement was not found.', 404);

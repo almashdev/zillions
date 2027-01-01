@@ -570,3 +570,11 @@ REQ-028 addendum, Dec 5 15:49 and 15:49 Toronto. Owner: "How is it that few when
 - Asked: platform REQ-150, this brand's share of the emails about leads and orders.
 - Rule: an email counts only when something raises it at the right moment, once. Commercial ones (a form left unfinished, order again) go only to a person who agreed to news and offers, with our full mailing address in Settings and the switch of Holiday greetings on. Nothing goes out about a moment that passed long ago.
 - Done when: live, each of the eight emails was raised once by its moment, and Finance has its morning list.
+
+### REQ-054 Money above an order, refunds of a part, emails on the record, charges with a number (platform REQ-150)
+- Status: in progress
+- Proof: db/migrations/0220_gaps_jan1.sql, emails/templates.ts, src/app/staff/orders/[id]/page.tsx, src/app/staff/print-shops/[id]/page.tsx, src/server/mobile/desks/ops.ts, src/server/mobile/desks/finance.ts; docs/changes/2027-01-01-0220_gaps_jan1.md
+- Test: db/tests/99_zzzzzzzzzzzzzzzzzzzzzzzzzzzz_gaps_jan1.sql, tests/unit/gaps-jan1.test.ts, tests/e2e/gaps.spec.ts
+- Asked: platform REQ-150, the gaps left for this brand on 2027-01-01.
+- Rule: a person accepts each e-Transfer. An order is never marked paid before the money is confirmed, and never with more than it owes. What came in above it is one To do until it went back or was credited. Call first is a hint, never a stop.
+- Done when: live, a second e-Transfer on a paid order made one To do that closed when the money went back, and the customer got the email.
