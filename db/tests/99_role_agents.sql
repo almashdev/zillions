@@ -187,8 +187,8 @@ select test.eq('which no agent takes', (select string_agg(id::text, ',') from ap
 
 -- ---------------------------------------------------------------- the daily check
 update zil.quotes set sent_at = now() - interval '4 days', expires_at = now() + interval '10 days' where lead_id = test.id('ag:quote');
-update app.lead set created_at = now() - interval '9 days', last_contact_at = now() - interval '8 days' where id = test.id('ag:quote');
-update app.agent_call set at = now() - interval '8 days' where target = test.id('ag:quote')::text;
+update app.lead set created_at = now() - interval '9 days', last_contact_at = now() - interval '5 days' where id = test.id('ag:quote');
+update app.agent_call set at = now() - interval '5 days' where target = test.id('ag:quote')::text;
 select test.ok('a quote with no answer is a follow-up of Sales', (select detail like '%' || test.id('ag:quote') || '. Quote % is open until %' from app._agent_follow_work('sales', (((now() at time zone 'America/Toronto')::date + time '12:00') at time zone 'America/Toronto')) where ref like 'lead:' || test.id('ag:quote') || '@%'));
 update app.lead set last_contact_at = now() where id = test.id('ag:quote');
 select test.eq('after a follow-up there is nothing to check', (select count(*) from app._agent_follow_work('sales', (((now() at time zone 'America/Toronto')::date + time '12:00') at time zone 'America/Toronto')) where detail like '%' || test.id('ag:quote') || '%'), 0::bigint);
@@ -495,8 +495,8 @@ select pg_temp.give('production', 'routine', w.ref, w.title, w.detail) from app.
 select test.ok('the shop opens and gets its message', pg_temp.use('production', 'shop', jsonb_build_object('id', test.id('ag:shop'))) #>> '{result,name}' = 'Agent Press' and pg_temp.write('production', 'shop_message', jsonb_build_object('id', test.id('ag:shop'), 'message', 'Job ' || current_setting('ag.jobno') || ' is late. When does it ship?')) #>> '{result,ok}' = 'true');
 select test.ok('the customer of a job is not opened in it', pg_temp.said(pg_temp.use('production', 'order', jsonb_build_object('id', current_setting('ag.order')))) like 'This item is about somebody else%');
 update zil.quotes set sent_at = now() - interval '4 days', expires_at = now() + interval '10 days' where lead_id = test.id('ag:quote');
-update app.lead set created_at = now() - interval '9 days', last_contact_at = now() - interval '8 days' where id = test.id('ag:quote');
-update app.agent_call set at = now() - interval '8 days' where target = test.id('ag:quote')::text;
+update app.lead set created_at = now() - interval '9 days', last_contact_at = now() - interval '5 days' where id = test.id('ag:quote');
+update app.agent_call set at = now() - interval '5 days' where target = test.id('ag:quote')::text;
 select pg_temp.give('sales', 'routine', w.ref, w.title, w.detail) from app._agent_follow_work('sales', (((now() at time zone 'America/Toronto')::date + time '12:00') at time zone 'America/Toronto')) w where w.detail like '%' || test.id('ag:quote') || '%';
 select pg_temp.use('sales', 'lead', jsonb_build_object('id', test.id('ag:quote'))), pg_temp.use('sales', 'quote', (select jsonb_build_object('id', id) from zil.quotes where lead_id = test.id('ag:quote'))), pg_temp.use('sales', 'shop_facts', '{}');
 select test.ok('another lead does not open in a follow-up', pg_temp.said(pg_temp.use('sales', 'lead', jsonb_build_object('id', test.id('ag:m1')))) like 'This item is about somebody else%' and pg_temp.use('sales', 'quote_make', jsonb_build_object('lead_id', test.id('ag:m1'), 'lines', pg_temp.line())) ? 'refused');
