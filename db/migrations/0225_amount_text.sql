@@ -8,7 +8,7 @@ create or replace function app.amount_text(p text) returns text language sql imm
     when position('.' in t) > 0 then translate(t, ',.', '.')
     when t ~ '^-?[1-9][0-9]{0,2}(,[0-9]{3})+$' or t ~ ',.*,' then replace(t, ',', '')
     else replace(t, ',', '.') end
-  from (select regexp_replace(coalesce(p, ''), '[$[:space:]]', '', 'g')) x(t)
+  from (select regexp_replace(translate(coalesce(p, ''), chr(1643) || chr(160) || chr(8239), '.'), '[$[:space:]]', '', 'g')) x(t)   -- also the two no-break spaces of 1 250,50
 $$;
 revoke all on function app.amount_text(text) from public, anon, authenticated, service_role;
 
