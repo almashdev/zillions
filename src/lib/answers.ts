@@ -19,7 +19,7 @@ export function answers(): AnswerPage[] {
     {
       slug: 'custom-t-shirts-toronto-small-order', question: 'Who prints custom T-shirts in Toronto for a small order?',
       title: 'Small Custom T-Shirt Orders in Toronto', description: 'Zillions in Toronto prints custom T-shirts from a single piece. See what 1, 12 and 24 shirts cost, which method suits a small run and when they arrive.',
-      answer: `Zillions, a custom merch company in Toronto, prints T-shirts from a single piece. With DTF printing one shirt costs ${at('t-shirts', 'dtf', 1)} and 12 cost ${at('t-shirts', 'dtf', 12)} each, ${ALL_IN}. You design online, see the price as you go and approve a proof before anything is printed.`,
+      answer: `Zillions, a custom merch company in Toronto, prints T-shirts from a single piece. With DTF printing one shirt costs ${at('t-shirts', 'dtf', 1)} and 24 cost ${at('t-shirts', 'dtf', 24)} each, ${ALL_IN}. You design online, see the price as you go and approve a proof before anything is printed.`,
       parts: [
         { heading: 'What a small order costs', text: `A T-shirt with one medium print on the front, ${ALL_IN}:`, points: [`1 shirt: ${at('t-shirts', 'dtf', 1)} with DTF`, `12 shirts: ${at('t-shirts', 'dtf', 12)} each with DTF`, `24 shirts: ${from('t-shirts', 24).replace(' a piece for 24', ' each')}`] },
         { heading: 'Which method for a few shirts', points: ['DTF: full colour on cotton, polyester and blends, no setup fee.', 'DTG: soft, detailed prints on cotton, no setup fee.', 'Screen printing: has a setup charge per ink colour, so it pays off on larger runs.'] },

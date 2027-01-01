@@ -7,7 +7,8 @@ const sql = (q: string) => { const r = spawnSync('psql', ['-X', '-q', '-At', DB,
 
 // 0163 (REQ-112): the tools above a staff list, the sort kept for the person, and Today's late and unpaid numbers equal to their lists.
 test.beforeAll(() => {
-  sql(`insert into app.lead (id, kind, name, email, status, created_at) select md5('list-lead' || n)::uuid, case when n % 3 = 0 then 'quote' else 'contact' end, 'Listed Person ' || lpad(n::text, 2, '0'), 'list' || n || '@example.test', 'won', now() - n * interval '1 day' from generate_series(1, 70) n on conflict do nothing`);
+  // on the hour: a lead received at 6:01 is found by "01" too, and the search below would show every row
+  sql(`insert into app.lead (id, kind, name, email, status, created_at) select md5('list-lead' || n)::uuid, case when n % 3 = 0 then 'quote' else 'contact' end, 'Listed Person ' || lpad(n::text, 2, '0'), 'list' || n || '@example.test', 'won', date_trunc('hour', now()) - n * interval '1 day' from generate_series(1, 70) n on conflict do nothing`);
   sql(`insert into zil.customers (id, email, name) values (md5('list-cust')::uuid, 'list-cust@example.test', 'Lena List') on conflict do nothing`);
   sql(`insert into zil.orders (id, number, token, tenant_id, customer_id, customer_name, shipping_address, province, subtotal_cents, shipping_cents, tax_cents, total_cents, status, paid_cents, paid_at, expected_to)
     select md5('list-o' || n)::uuid, 'ZLIST-' || n, md5('list-o' || n), (select id from zil.tenants where is_zillions), md5('list-cust')::uuid, 'Lena List', '{"postal_code":"K1A 0B1","province":"ON"}', 'ON', 5000, 0, 0, 5000,
