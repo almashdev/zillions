@@ -1,5 +1,7 @@
 import { describe, test, expect } from "vitest";
 import { checkMeta } from "@almash/kit/seo";
+import { answerProblems } from "@almash/kit/answers";
+import { answers } from "@/lib/answers";
 import { STATIC_PAGES } from "@/lib/pages";
 import { METHOD_SLUG, SITE } from "@/lib/site-seo";
 import { bandTable, costSlug, fromPrice, METHOD_LABEL, money, priceAt, PRODUCT_TYPES, QTY_BANDS } from "@/lib/seo-pages";
@@ -13,6 +15,14 @@ describe("fixed pages", () => {
     expect(new Set(STATIC_PAGES.map((p) => p.description)).size).toBe(STATIC_PAGES.length);
   });
   test("copy has no long dashes", () => { for (const p of STATIC_PAGES) expect(p.title + p.description).not.toMatch(/[\u2013\u2014]/); });
+});
+
+describe("answer pages (almash REQ-152)", () => {
+  test("ten, each with a whole answer, its facts and a way to act, and no title of a fixed page", () => {
+    expect(answers()).toHaveLength(10); expect(answerProblems(SITE, answers())).toEqual([]);
+    expect(STATIC_PAGES.filter((p) => answers().some((a) => a.title === p.title))).toEqual([]);
+  });
+  test("no price is missing", () => { expect(JSON.stringify(answers())).not.toMatch(/NaN|undefined|\$0\.00/); });
 });
 
 describe("cost pages (ZI6)", () => {
