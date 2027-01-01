@@ -19,6 +19,7 @@ export default async function Terms() {
       <section className="bg-white border border-brand-grey-dark p-4 mb-6" aria-label="Publish an update">
         <Act action="terms_publish" label="Publish the update" done="Published. The emails are on their way.">
           <label className="font-body text-sm">Who it is for<br /><select name="audience" className="h-11 px-3 border border-brand-grey-dark bg-white">{Object.entries(WHO).map(([k, l]) => <option key={k} value={k}>{l}</option>)}</select></label>
+          <label className="font-body text-sm">They start on (optional)<br /><input type="date" name="effective_on" className="h-11 px-3 border border-brand-grey-dark bg-white" /></label>
           <label className="font-body text-sm basis-full">What changed, in a sentence or two<br /><textarea name="summary" required minLength={10} maxLength={600} rows={3} className="w-full p-3 border border-brand-grey-dark bg-white" /></label>
         </Act>
       </section>

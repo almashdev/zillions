@@ -6,11 +6,12 @@ import { allowed, callerKey, currentCustomer, currentStaff } from './session';
 import { currentTenant } from './tenant';
 
 // A form left unfinished (REQ-045): the contact typed into it, kept by the site's /api/lead/typed and the app's /shop/typed.
+// `finish`: an hour later one email with the link, to a person who agreed to news and offers (0212).
 // Only on Zillions' own site: a form in a print shop's store is that shop's.
 const rpc: LeadsDeps['rpc'] = async <T,>(name: Parameters<LeadsDeps['rpc']>[0], p: Record<string, unknown>) =>
   (name === 'lead_typed' || name === 'lead_form_done' || name === 'lead_forget') && (await currentTenant())?.is_platform ? call<T>(name, p) : (null as T);   // Zillions has no phone box
 const deps: LeadsDeps = {
-  rpc, forms: { quote: { finish: false }, contact: { finish: false }, checkout: { finish: false }, partner: { finish: false }, print_shop: { finish: false } },
+  rpc, forms: { quote: { finish: true }, contact: { finish: true }, checkout: { finish: true }, partner: { finish: true }, print_shop: { finish: true } },
   visitor: callerKey, limit: (action, max, window) => allowed(action, max, window), allowHeadless: !env.isProduction,
   account: async () => (await currentCustomer())?.id ?? null, staff: async () => !!(await currentStaff())
 };

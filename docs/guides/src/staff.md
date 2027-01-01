@@ -91,9 +91,13 @@ To give an e-Transfer back, send it from the bank first, then type the amount an
 
 An order of a print shop's own store has no price change here: the shop's share follows its lines. Change its quote while it is not paid, or make a new quote.
 
+### Email the customer
+
+Open the order, write in the **Email** box and press **Send email**. It is signed with your first name and kept in Notes and history. The reply comes in as a new lead that says it came by email. Sales, Support and Admins have the same box on the customer page.
+
 ### Help with an unpaid order
 
-An unpaid order tells its buyer how to pay by e-Transfer: on the order page, in the app and by email, with one reminder after two days. The buyer can say that the money was sent, and Finance and Admins get an alert and a To do. The buyer can also cancel while nothing is paid. When someone asks how to pay, send them to their order page: the address, the amount, the order number and the security answer are on it.
+An unpaid order tells its buyer how to pay by e-Transfer: on the order page, in the app and by email, with one reminder after two days. On day 5 one more reminder goes out, with how to cancel. An order that was never paid gets no other; when a part was paid, or the price went up later, reminders follow on day 10, 20 and 30 too (an Admin changes the days in **Settings**, the order settings). They stop when the order is paid, when the buyer says it was sent, and while a problem with the order is open. Finance and Admins get one list every morning of what is owed for more than two days. The buyer can say that the money was sent, and Finance and Admins get an alert and a To do. The buyer can also cancel while nothing is paid. When someone asks how to pay, send them to their order page: the address, the amount, the order number and the security answer are on it.
 
 A card form works for about 50 minutes. When it is too old or stays empty, the page says so and has one button to load it again. Admins and Finance get an alert and one To do for the order when the form did not open for a buyer. Write to the buyer and offer the e-Transfer. The To do closes when the order is paid or cancelled.
 
@@ -158,17 +162,26 @@ Every quote request, contact message, print shop application and discount game c
 3. To take or close several, tick them and use the bar that opens: **Take**, **Contacted**, **Lost** or **Spam**.
 4. Press **Dashboard** at the top of Leads to see where leads come from and what became of them: today, 7, 30 or 90 days, or all time.
 
-A lead with no owner raises an alert for all staff after 10 minutes and an email to the team inbox after 24 hours. An Admin can change both times in **Settings** (the lead settings).
+A lead with no owner raises an alert for all staff after 10 minutes and an email to the team inbox after 24 hours. By day the alert comes back every hour, five times, while nobody takes it. A lead you took and did not answer for 24 hours becomes a To do of yours. When a hot lead is on the site, its owner gets an alert: write or call at once. An Admin can change these times in **Settings** (the lead settings).
 
 ### Unfinished forms
 
 A person who leaves an email address or a phone number in a form or at the checkout, and goes without sending it, is a lead after 10 minutes. Its kind reads "Unfinished" and the name of the form, such as "Unfinished quote request".
 
 1. A To do opens for Sales after 30 more minutes. Open it, press **Take this lead** and read which form it was.
-2. Reach out once. Say who you are, ask if something was unclear, and offer to finish it with them. They did not ask us for offers, so send none.
+2. Reach out once. Say who you are, ask if something was unclear, and offer to finish it with them. They did not ask us for offers, so send none. A person who agreed to news and offers before gets one email by itself, an hour later, with the link to finish. The note on the lead says so.
 3. Save the call or add a note. The To do closes by itself.
 
 If they send the form later, the same lead turns into the real request. If they write another way, it folds into that newer lead. A paid order marks it as won. A lead that nobody contacted is deleted after 90 days. An Admin can change these times, or switch this off, in **Settings** (the lead settings).
+
+### Answer a request
+
+Open the lead and go to **Answer the request**.
+
+- **Ask for details**: write what you need to know, and a day to answer by if there is one. They get it by email and reply to it. The lead is contacted, and it comes back to the top on that day.
+- **Decline**: write the reason in plain words. They get it by email and the lead closes as lost. Withdraw a quote that is out first.
+
+A print shop or partner application is answered on its own page. A message never carries the email address or phone number of somebody else: the page tells you what to take out. Phone numbers are looked at once an Admin typed our own number in **Settings** (the text settings).
 
 ### Work a lead
 
