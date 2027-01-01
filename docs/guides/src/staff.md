@@ -93,6 +93,8 @@ Did the e-Transfer not work? Under **Payment** open **The e-Transfer did not wor
 
 To give an e-Transfer back, send it from the bank first, then type the amount and the reference and press **Record a refund sent**. A card refund is made in the card account and shows here by itself.
 
+A payment on a cancelled order can be moved or taken back too, and its refund To do closes. When two orders carried one code, the code goes along with the payment. Was a partner already paid for that money? You get a To do with the name and the amount.
+
 ### Change the price after the order is made (Sales, Support and Admin)
 
 1. Open the order. Under **Price** choose **Add a charge** or **Take money off**, type the amount before tax and say what it is for. The customer reads those words. More than 30 percent off in all, the discount of the quote included, needs an Admin.

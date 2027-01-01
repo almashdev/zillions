@@ -1,4 +1,4 @@
--- 0214 An e-Transfer finds its order (REQ-150; kit 0.120.6 sql/bank-receipts.sql.tmpl, REQ-136).
+-- 0215 An e-Transfer finds its order (REQ-150; kit 0.120.6 sql/bank-receipts.sql.tmpl, REQ-136).
 --   * the bank's email about an e-Transfer is paired with the order it pays: by code, then the site's AI names one and the database checks it, then a person.
 --     It is recorded by itself only when an owner switched that on. It ships OFF
 --   * Finance puts a typed payment right, moves it to the right order or takes it back with a reason. The row stays, no money moves
@@ -503,7 +503,18 @@ alter table zil.payments drop constraint payments_kind_check, add constraint pay
   add constraint payments_back_check check ((kind = 'taken_back') = (back_at is not null));
 create index payments_back_by on zil.payments (back_by) where back_by is not null;
 -- since when a payment of this order is taken back and the rest is not in again
-alter table zil.orders add column payment_back_at timestamptz;
+alter table zil.orders add column payment_back_at timestamptz,
+  -- the code this order lost, what it took off, and the order that used it: given back when the money of that order moves here
+  add column promo_lost text, add column promo_lost_cents bigint, add column promo_lost_to uuid;
+
+-- an order that is put right in its own amount tells it in one email: app.no_receipt is on for that moment
+select pg_temp.patch_fn('app.order_settled(uuid, bigint, text, text, text, uuid)'::regprocedure, $o$v_vars || jsonb_build_object('method', case when p_method = 'card' then 'Card' else 'Interac e-Transfer' end), 'transactional', 'receipt:' || o.id);$o$,
+  $n$v_vars || jsonb_build_object('received', app.money(p_amount), 'method', case when p_method = 'card' then 'Card' else 'Interac e-Transfer' end), 'transactional', 'receipt:' || o.id) where coalesce(current_setting('app.no_receipt', true), '') <> 'on';$n$);
+select pg_temp.patch_fn('app.order_balance_paid(uuid, bigint, text, text, uuid)'::regprocedure, $o$'transactional', 'receipt:' || v_pay);$o$, $n$'transactional', 'receipt:' || v_pay) where coalesce(current_setting('app.no_receipt', true), '') <> 'on';$n$);
+
+-- a code that goes to another order leaves every order with nothing paid: one that waits for its first payment, and one whose payment was taken back
+select pg_temp.patch_fn('app.order_drop_discount(text, uuid, uuid)'::regprocedure, $o$where status = 'new' and paid_cents = 0$o$, $n$where (status = 'new' or payment_back_at is not null) and paid_cents = 0$n$);
+select pg_temp.patch_fn('app.order_drop_discount(text, uuid, uuid)'::regprocedure, $o$set promo_code = null, discount_cents$o$, $n$set promo_lost = o.promo_code, promo_lost_cents = o.discount_cents, promo_lost_to = p_except, promo_code = null, discount_cents$n$);
 
 create function app.order_money_in(p_order uuid, p_cents bigint, p_key text, p_staff uuid) returns zil.orders
 language plpgsql security definer set search_path = pg_catalog, pg_temp as $$
@@ -526,7 +537,7 @@ begin
   end if;
   insert into zil.order_events (order_id, kind, staff_id, note) values (o.id, 'payment_part', p_staff, app.money(p_cents) || ' by e-Transfer, ' || app.money(app.order_due(o)) || ' still to come');
   perform app.email_enqueue('customer_payment_receipt', (select email from zil.customers where id = o.customer_id),
-    app.order_email_vars(o) || jsonb_build_object('received', app.money(p_cents), 'method', 'Interac e-Transfer', 'left', app.money(app.order_due(o))), 'transactional', 'receipt:' || v_pay);
+    app.order_email_vars(o) || jsonb_build_object('received', app.money(p_cents), 'method', 'Interac e-Transfer', 'left', app.money(app.order_due(o))), 'transactional', 'receipt:' || v_pay) where coalesce(current_setting('app.no_receipt', true), '') <> 'on';
   perform app.live_bump(array['orders', 'money']);
   return o;
 end $$;
@@ -603,9 +614,28 @@ select pg_temp.patch_fn('app.job_route(uuid, uuid, text, uuid, uuid)'::regproced
 select pg_temp.patch_fn('app.po_send(uuid, text, uuid)'::regprocedure, $o$  select * into pr from zil.blank_providers where id = po.provider_id;
   select * into j from zil.fulfilment_jobs where id = po.job_id;$o$, $n$  select * into pr from zil.blank_providers where id = po.provider_id;
   select * into j from zil.fulfilment_jobs where id = po.job_id;
-  if exists (select 1 from zil.orders o where o.id = j.order_id and app.order_held(o)) then raise exception 'This order waits for its payment: a payment was taken back. The blanks are ordered when the rest is in.' using errcode = '22023'; end if;$n$);
+  if app.job_held(j.order_id) then raise exception 'This order waits for its payment: a payment was taken back. The blanks are ordered when the rest is in.' using errcode = '22023'; end if;$n$);
 select pg_temp.patch_fn('app.proofs_watch(timestamptz)'::regprocedure, $o$      where o.status = 'paid' and$o$, $n$      where o.status = 'paid' and not app.order_held(o) and$n$);
-select pg_temp.patch_fn('app.fulfilment_tick()'::regprocedure, $o$f.ship_due + v_grace < app.today() and f.issue is null loop$o$, $n$f.ship_due + v_grace < app.today() and f.issue is null and not exists (select 1 from zil.orders h where h.id = f.order_id and app.order_held(h)) loop$n$);
+-- its jobs are not late and not in the shop's list while they wait, and the supplier does not get its blanks
+create function app.job_held(p_order uuid) returns boolean language sql stable security definer set search_path = pg_catalog, pg_temp as $$
+  select exists (select 1 from zil.orders o where o.id = p_order and app.order_held(o)) $$;
+select pg_temp.patch_fn('app.shop_week_mail(timestamptz)'::regprocedure, $o$j.status not in ('unrouted', 'shipped', 'delivered', 'cancelled')$o$, $n$j.status not in ('unrouted', 'shipped', 'delivered', 'cancelled') and not app.job_held(j.order_id)$n$);
+select pg_temp.patch_fn('app.glance_facts(text)'::regprocedure, $o$ship_due < v_today and status not in ('shipped', 'delivered', 'cancelled')$o$, $n$ship_due < v_today and status not in ('shipped', 'delivered', 'cancelled') and not app.job_held(order_id)$n$);
+select pg_temp.patch_fn('app.glance_facts(text)'::regprocedure, $o$status not in ('unrouted', 'shipped', 'delivered', 'cancelled')$o$, $n$status not in ('unrouted', 'shipped', 'delivered', 'cancelled') and not app.job_held(order_id)$n$);
+select pg_temp.patch_fn('app.glance_facts(text)'::regprocedure, $o$select o.id, o.number, o.status, o.expected_to as due$o$, $n$select o.id, o.number, case when app.order_held(o) then 'new' else o.status end as status, o.expected_to as due$n$);
+select pg_temp.patch_fn('app.glance_facts(text)'::regprocedure, $o$when o.status = 'new' then 1$o$, $n$when o.status = 'new' or app.order_held(o) then 1$n$);
+select pg_temp.patch_fn('app.fulfilment_list(jsonb)'::regprocedure, $o$ship_due < app.today() and status not in ('shipped', 'delivered', 'cancelled')$o$, $n$ship_due < app.today() and status not in ('shipped', 'delivered', 'cancelled') and not app.job_held(order_id)$n$);
+select pg_temp.patch_fn('app.fulfilment_list(jsonb)'::regprocedure, $o$x.ship_due < app.today() and x.status not in ('shipped', 'delivered', 'cancelled')$o$, $n$x.ship_due < app.today() and x.status not in ('shipped', 'delivered', 'cancelled') and not app.job_held(x.order_id)$n$);
+select pg_temp.patch_fn('app.job_staff_json(zil.fulfilment_jobs)'::regprocedure, $o$j.ship_due < app.today() and$o$, $n$j.ship_due < app.today() and not app.order_held(o) and$n$);
+select pg_temp.patch_fn(p.oid::regprocedure, $o$where p_role = 'production' and j.ship_due < (now()$o$, $n$where p_role = 'production' and not app.job_held(j.order_id) and j.ship_due < (now()$n$) from pg_proc p where p.oid = 'app._agent_work'::regproc;
+select pg_temp.patch_fn('app.sanmar_po_next()'::regprocedure, $o$and p.provider_ref is null and$o$, $n$and p.provider_ref is null and not exists (select 1 from zil.fulfilment_jobs f where f.id = p.job_id and app.job_held(f.order_id)) and$n$);
+-- the hub reads it as an order that waits for its payment
+select pg_temp.patch_fn('app.internal_orders(integer, timestamptz, uuid, uuid)'::regprocedure, $o$'status', o.status, 'status_group', app.status_group(o.status)$o$, $n$'status', case when app.order_held(o::zil.orders) then 'new' else o.status end, 'status_group', app.status_group(case when app.order_held(o::zil.orders) then 'new' else o.status end)$n$);
+-- the hub's money: a payment counts on its day and comes off on the day it was taken back, so a day that passed stays as it was
+select pg_temp.patch_fn(f, $o$from zil.payments p where$o$, $n$from (select z.at, case z.kind when 'refund' then 'refund' else 'payment' end as kind, z.amount_cents, z.method, 1 as n from zil.payments z
+          union all select z.back_at, 'payment', -z.amount_cents, z.method, -1 from zil.payments z where z.kind = 'taken_back') p where$n$) from unnest(array['app.internal_money_days(date, date)', 'app.internal_money_summary(date, date)']::regprocedure[]) f;
+select pg_temp.patch_fn(f, $o$count(*) filter (where p.kind = 'payment')::bigint$o$, $n$greatest(coalesce(sum(p.n) filter (where p.kind = 'payment'), 0), 0)::bigint$n$) from unnest(array['app.internal_money_days(date, date)', 'app.internal_money_summary(date, date)']::regprocedure[]) f;
+select pg_temp.patch_fn('app.fulfilment_tick()'::regprocedure, $o$f.ship_due + v_grace < app.today() and f.issue is null loop$o$, $n$f.ship_due + v_grace < app.today() and f.issue is null and not app.job_held(f.order_id) loop$n$);
 select pg_temp.patch_fn(p.oid::regprocedure, $o$p_role = 'production' and o.status = 'paid' and$o$, $n$p_role = 'production' and o.status = 'paid' and not app.order_held(o) and$n$) from pg_proc p where p.oid = 'app._agent_work'::regproc;
 
 -- The rest is in (or nothing is owed any more): the days it waited come on top, and an approved proof starts production now.
@@ -614,7 +644,7 @@ declare v_days integer := greatest(app.today() - (new.payment_back_at at time zo
 begin
   if app.order_due(new) > 0 then return null; end if;
   update zil.orders set payment_back_at = null, expected_from = expected_from + case when new.status = 'paid' then v_days else 0 end, expected_to = expected_to + case when new.status = 'paid' then v_days else 0 end where id = new.id;
-  update app.todo set done_at = now() where source = 'payment_back:' || new.id and done_at is null;
+  update app.todo set done_at = now() where source in ('payment_back:' || new.id, case when new.status not in ('cancelled', 'refunded') then 'partner_back:' || new.id end) and done_at is null;
   if new.status = 'paid' then
     update zil.fulfilment_jobs set print_due = print_due + v_days, ship_due = ship_due + v_days where order_id = new.id and status not in ('cancelled', 'shipped', 'delivered') and v_days > 0;
     if (select f.status from zil.order_proofs f where f.order_id = new.id and f.status <> 'replaced' order by f.version desc limit 1) = 'approved' then
@@ -631,7 +661,7 @@ create trigger order_hold_over after update on zil.orders for each row when (new
    No money moves: only what the order and the books say. */
 create function app.order_payment_fix(p jsonb, p_staff uuid) returns jsonb language plpgsql security definer set search_path = pg_catalog, pg_temp as $$
 declare y zil.payments; o zil.orders; t zil.orders; v_why text := left(nullif(btrim(p ->> 'reason'), ''), 300); v_to text := regexp_replace(upper(coalesce(p ->> 'to', '')), '[^A-Z0-9]', '', 'g');
-  v_amt text := replace(replace(btrim(coalesce(p ->> 'amount', '')), ',', ''), '$', ''); v_cents bigint; v_target uuid; v_key text; v_base bigint; v_new uuid; v_blanks boolean; x record; b app.bank_receipt;
+  v_amt text := replace(replace(btrim(coalesce(p ->> 'amount', '')), ',', ''), '$', ''); v_cents bigint; v_target uuid; v_key text; v_base bigint; v_new uuid; v_blanks boolean; v_disc bigint; v_tax bigint; v_over bigint; x record; b app.bank_receipt;
 begin
   if not app.money_role_ok() then raise exception 'This is for Finance and Admin.' using errcode = '42501'; end if;
   if coalesce(p ->> 'id', '') !~ '^[0-9a-f-]{36}$' or coalesce(p ->> 'payment_id', '') !~ '^[0-9a-f-]{36}$' then raise exception 'That payment was not found.' using errcode = '22023'; end if;
@@ -652,7 +682,8 @@ begin
   select * into y from zil.payments where id = (p ->> 'payment_id')::uuid and order_id = o.id for update;
   if y.id is null then raise exception 'That payment was not found.' using errcode = '22023'; end if;
   if y.kind <> 'payment' or y.method <> 'etransfer' or y.stripe_ref is null then raise exception 'Only an e-Transfer that is on the order now is put right here. A card payment is refunded in the card account.' using errcode = '22023'; end if;
-  if o.status in ('cancelled', 'refunded') then raise exception 'This order is closed. Send the money back and record the refund.' using errcode = '22023'; end if;
+  if o.status = 'refunded' then raise exception 'This order is closed: its money went back already.' using errcode = '22023'; end if;
+  if o.status = 'cancelled' and v_target is null and v_cents is not null then raise exception 'This order is cancelled, so its amount stays. Move the payment or take it back.' using errcode = '22023'; end if;
   if exists (select 1 from zil.order_claims k where k.order_id = o.id and k.status = 'refund_pending') then raise exception 'A refund on this order is still open. Finish that first.' using errcode = '22023'; end if;
   if (select coalesce(sum(case z.kind when 'payment' then z.amount_cents when 'refund' then -z.amount_cents end), 0) from zil.payments z where z.order_id = o.id and z.method = 'etransfer') < y.amount_cents then
     raise exception 'Part of this money was sent back, so it cannot be taken back.' using errcode = '22023'; end if;
@@ -664,13 +695,28 @@ begin
   update zil.payments set kind = 'taken_back', stripe_ref = null, back_ref = v_key, back_at = now(), back_by = p_staff, back_why = v_why where id = y.id;
   if b.id is not null then update app.bank_receipt set status = 'ignored', payment_ref = null, note = left('Taken back: ' || v_why, 500) where id = b.id; end if;
   -- it owes again from today: the page, the links, the bank emails and the reminders all read this
-  update zil.orders set paid_cents = paid_cents - y.amount_cents, price_changed_at = now(), payment_back_at = case when status <> 'new' then coalesce(payment_back_at, now()) end where id = o.id returning * into o;
+  update zil.orders set paid_cents = paid_cents - y.amount_cents, price_changed_at = now(), payment_back_at = case when status not in ('new', 'cancelled') then coalesce(payment_back_at, now()) end where id = o.id returning * into o;
   v_base := round(y.amount_cents::numeric * (o.subtotal_cents - o.discount_cents) / o.total_cents)::bigint;
   update zil.partner_commissions set base_cents = greatest(base_cents - v_base, 0), amount_cents = greatest(amount_cents - round(v_base * pct / 100.0)::bigint, 0) where order_id = o.id and status in ('pending', 'approved');
   insert into zil.order_events (order_id, kind, staff_id, note) values (o.id, 'payment_back', p_staff, 'e-Transfer of ' || app.money(y.amount_cents) || ' taken back: ' || v_why);
 
   if v_target is not null or v_cents is not null then
+    -- both orders carried one code, this order used it and nothing is paid here any more: the code and its price go along with the money
+    select * into t from zil.orders where id = v_target;
+    if o.paid_cents = 0 and t.status = 'new' and t.promo_code is null and t.promo_lost = o.promo_code and t.promo_lost_to = o.id then
+      v_disc := least(t.discount_cents + t.promo_lost_cents, t.subtotal_cents);
+      v_tax := round((t.subtotal_cents - v_disc + t.shipping_cents) * (app.order_totals(t.subtotal_cents, 0, t.province) ->> 'tax_rate_bps')::integer / 10000.0);
+      if t.subtotal_cents - v_disc + t.shipping_cents + v_tax - t.paid_cents >= coalesce(v_cents, y.amount_cents) then
+        update zil.promo_codes set used_at = null, used_order_id = null where code = o.promo_code and used_order_id = o.id;
+        delete from zil.customer_referrals where order_id = o.id and rewarded_at is null;
+        update zil.orders set promo_code = t.promo_lost, promo_lost = null, promo_lost_cents = null, promo_lost_to = null, discount_cents = v_disc, tax_cents = v_tax, total_cents = t.subtotal_cents - v_disc + t.shipping_cents + v_tax,
+          stripe_session_id = case when stripe_session_id like 'int\_%' then null else stripe_session_id end where id = t.id;
+        insert into zil.order_events (order_id, kind, staff_id, note) values (t.id, 'repriced', p_staff, 'Code ' || o.promo_code || ' came back from order ' || o.number || ' with its payment. The total is ' || app.money(t.subtotal_cents - v_disc + t.shipping_cents + v_tax) || ' again.');
+      end if;
+    end if;
+    perform set_config('app.no_receipt', case when v_target is null then 'on' else '' end, true);   -- the same order: the email below says the right amount
     t := app.order_money_in(coalesce(v_target, o.id), coalesce(v_cents, y.amount_cents), v_key, p_staff);
+    perform set_config('app.no_receipt', '', true);
     select id into v_new from zil.payments where stripe_ref = v_key;
     if b.id is not null then
       update app.bank_receipt set status = 'recorded', payment_ref = v_new::text, item = 'order:' || t.id, payer_of = app._bank_name(t.customer_name), note = left('Moved from ' || o.number || ': ' || v_why, 500) where id = b.id;
@@ -679,6 +725,22 @@ begin
     select * into o from zil.orders where id = o.id;
   end if;
   perform app.order_credit_todo(o);
+  -- a cancelled order has less to send back, or nothing
+  if o.status = 'cancelled' then
+    if o.paid_cents <= o.refunded_cents then update app.todo set done_at = now() where source = 'order_refund:' || o.id and done_at is null;
+    else update app.todo set title = 'Refund ' || app.money(o.paid_cents - o.refunded_cents) || ' on cancelled order ' || o.number
+           where source = 'order_refund:' || o.id and done_at is null and replace(substring(title from '^Refund [$]([0-9,.]+) '), ',', '')::numeric * 100 > o.paid_cents - o.refunded_cents; end if;
+  end if;
+  -- a partner was paid for money that is gone: nobody takes it back by itself
+  select sum(k.amount_cents) filter (where k.status = 'paid') - round((o.paid_cents - o.refunded_cents)::numeric * (o.subtotal_cents - o.discount_cents) / greatest(o.total_cents, 1) * max(k.pct) filter (where k.status = 'paid') / 100.0)
+    into v_over from zil.partner_commissions k where k.order_id = o.id;
+  if v_over > 0 then
+    update app.todo set done_at = now() where source = 'partner_back:' || o.id and done_at is null;
+    insert into app.todo (title, detail, priority, source, kind, role, url, object_id, due)
+    select n.name || ' was paid ' || app.money(v_over) || ' too much for order ' || o.number, 'A payment of this order was taken back after the commission was paid. Ask the partner for it, or agree to take it off their next one. This closes by itself when the order is paid again.',
+      2, 'partner_back:' || o.id, 'money', 'finance', '/staff/partners', o.id::text, app.today() + 3
+      from zil.partner_commissions k join zil.partners n on n.id = k.partner_id where k.order_id = o.id and k.status = 'paid' order by k.created_at limit 1;
+  end if;
 
   -- work that began is not stopped by itself: a person decides
   v_blanks := exists (select 1 from zil.blank_purchase_orders q join zil.fulfilment_jobs f on f.id = q.job_id where f.order_id = o.id and q.status not in ('draft', 'cancelled'));
@@ -732,6 +794,8 @@ end $$;
 -- ---- the books: a payment that was posted is turned round on the day it is taken back
 select pg_temp.patch_fn('app.ledger_sweep(integer)'::regprocedure, $o$    order by 2 limit v_lim$o$, $n$    union all select 'payback:' || y.id, 25, y.id::text from zil.payments y where y.kind = 'taken_back' and exists (select 1 from j where source_key = 'pay:' || y.id) and not exists (select 1 from j where source_key = 'payback:' || y.id)
     order by 2 limit v_lim$n$);
+-- a commission that goes down, up and down again is booked each time: the number of the change is part of its key
+select pg_temp.patch_fn('app.ledger_sweep(integer)'::regprocedure, $o$'pc_adj:' || c.id || ':' || c.amount_cents, 21$o$, $n$'pc_adj:' || c.id || ':' || c.amount_cents || ':' || (select count(*) from j where source_key like 'pc_adj:' || c.id || ':%'), 21$n$);
 select pg_temp.patch_fn('app.ledger_sweep(integer)'::regprocedure, $o$        when 24 then
 $o$, $n$        when 25 then
           select * into xy from zil.payments where id = r.i::uuid;
@@ -754,7 +818,7 @@ $n$);
 -- locks-ok: two rows into a small settings table, and no row of an order or a payment is rewritten here
 insert into zil.notice_kind (template, urgent, topic, title, body, link, text_body) values
   ('customer_etransfer_declined', true, 'orders', 'Your e-Transfer did not work', '{amount} is still to pay on order {order_number}. Look at what went wrong, then send it again.', '/account/orders/{order_number}', 'Your e-Transfer for order {order_number} did not work. {amount} is still to pay. The reason is in our email.'),
-  ('customer_payment_corrected', false, 'orders', 'We put a payment right', 'We took a payment off order {order_number}, or changed its amount. No money was taken from you.', '/account/orders/{order_number}', null);
+  ('customer_payment_corrected', false, 'orders', 'We put a payment right', 'We took a payment off order {order_number}, or changed its amount. This change takes no money from you.', '/account/orders/{order_number}', null);
 
 select pg_temp.patch_fn('app.door(uuid, text, text, text, jsonb)'::regprocedure, $o$    when 'staff_do:order_payment' then$o$, $n$    when 'staff_do:order_payment_fix' then return app.order_payment_fix(p, p_staff);
     when 'staff_do:order_etransfer_declined' then return app.order_etransfer_declined(p, p_staff);
@@ -766,10 +830,10 @@ select pg_temp.patch_fn('app.door(uuid, text, text, text, jsonb)'::regprocedure,
 do $$
 declare f regprocedure;
 begin
-  foreach f in array array['app._bank_may(uuid)', 'app.order_money_in(uuid, bigint, text, uuid)', 'app.order_held(zil.orders)', 'app.order_sent_base(uuid)', 'app.order_hold_over()', 'app.order_payment_fix(jsonb, uuid)', 'app.order_etransfer_declined(jsonb, uuid)']::regprocedure[] loop
+  foreach f in array array['app._bank_may(uuid)', 'app.order_money_in(uuid, bigint, text, uuid)', 'app.order_held(zil.orders)', 'app.job_held(uuid)', 'app.order_sent_base(uuid)', 'app.order_hold_over()', 'app.order_payment_fix(jsonb, uuid)', 'app.order_etransfer_declined(jsonb, uuid)']::regprocedure[] loop
     execute format('revoke all on function %s from public, anon, authenticated', f);
     execute format('grant execute on function %s to service_role', f);
   end loop;
 end $$;
 
-update app.schema_marker set version = 214, applied_at = now();
+update app.schema_marker set version = 215, applied_at = now();

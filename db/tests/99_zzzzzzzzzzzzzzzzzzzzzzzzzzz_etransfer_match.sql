@@ -1,4 +1,4 @@
--- 0214 (REQ-150): e-Transfers on the orders of this site. The matching rules themselves are tested in the kit (54_bank_receipts.sql).
+-- 0215 (REQ-150): e-Transfers on the orders of this site. The matching rules themselves are tested in the kit (54_bank_receipts.sql).
 select test.suite('e-transfer match');
 create temp table keep_et as select key, value from zil.settings;
 create function pg_temp.say(p_key text, p jsonb) returns void language sql as $$ update zil.settings set value = value || p where key = p_key $$;
@@ -127,5 +127,89 @@ select test.throws('a payment partly sent back is not taken back', format($$ sel
 select app.order_cancel_unpaid((pg_temp.o(e2)).token) from s;
 select test.throws('a closed order has nothing to decline', format($$ select pg_temp.fin('order_etransfer_declined', jsonb_build_object('id', %L, 'reason', 'The answer was wrong')) $$, e2), 'Nothing is open on this order') from s;
 select test.ok('the new functions are for the server only', not exists (select 1 from pg_proc p where p.pronamespace = 'app'::regnamespace and p.proname in ('order_money_in', 'order_held', 'order_sent_base', 'order_hold_over', 'order_payment_fix', 'order_etransfer_declined', 'bank_receipt_take', 'bank_receipt_settle', '_bank_may') and (has_function_privilege('anon', p.oid, 'execute') or has_function_privilege('authenticated', p.oid, 'execute'))));
+-- 8. the receipt of the last part says that part; a right amount on the same order is told once, and not also as a receipt
+create function pg_temp.receipts(k uuid) returns text language sql as $$ select coalesce(string_agg(vars ->> 'received', ',' order by created_at, id), 'none') from zil.email_jobs where template = 'customer_payment_receipt' and vars ->> 'order_number' = (select number from zil.orders where id = k) $$;
+create temp table n as select pg_temp.ord('Lena Part', 'et8', 6) a, pg_temp.ord('Lena Part', 'et8', 7) b, pg_temp.ord('Pia Hold', 'et9', 8) h, pg_temp.ord('Cora Stop', 'et10', 9) x, pg_temp.ord('Cora Stop', 'et10', 10) y;
+select pg_temp.pay(a, 3000, 'PART-1') from n;
+update zil.email_jobs set created_at = created_at - interval '1 minute' where template = 'customer_payment_receipt';
+select pg_temp.pay(a, pg_temp.due(a), 'PART-2') from n;
+select test.eq('each receipt says its own part', (select pg_temp.receipts(a) from n), (select '$30.00,' || app.money((pg_temp.o(a)).total_cents - 3000) from n));
+select pg_temp.pay(b, 9000, 'TYPO-1') from n;
+select pg_temp.fin('order_payment_fix', jsonb_build_object('id', b, 'payment_id', pg_temp.pid('TYPO-1'), 'reason', 'Typed wrong', 'amount', '40.00')) from n;
+select test.eq('a right amount sends no second receipt', (select pg_temp.receipts(b) || ' ' || pg_temp.mails(b, 'customer_payment_corrected') from n), '$90.00 1');
+select pg_temp.fin('order_payment_fix', jsonb_build_object('id', b, 'payment_id', pg_temp.pid('TYPO-1'), 'reason', 'Typed wrong', 'amount', pg_temp.dol((pg_temp.o(b)).total_cents))) from n;
+select test.eq('nor when it pays the order', (select pg_temp.receipts(b) || ' ' || (pg_temp.o(b)).status || ' ' || pg_temp.mails(b, 'customer_order_confirmed') from n), '$90.00 paid 1');
+
+-- 9. two open orders with one code: the code and its price go along with the payment
+insert into zil.promo_codes (code, amount_cents, expires_at) values ('ZMOVE001', 1000, now() + interval '9 days'), ('ZMOVE002', 1000, now() + interval '9 days');
+create function pg_temp.coded(n integer, p_code text) returns uuid language sql as $$
+  select (app.order_create(jsonb_build_object('name', 'Cody Two', 'email', 'et11@example.test', 'speed_tier', 'standard', 'promo_code', p_code, 'shipping_address', '{"line1":"9 Pay St","city":"Ottawa","province":"ON","postal_code":"K1A 0B1"}'::jsonb,
+    'items', jsonb_build_array(jsonb_build_object('product_id', (select id from zil.products where sanmar_style = 'PC61'), 'color', 'White', 'sizes', jsonb_build_object('M', n), 'quantity', n, 'print_method', 'dtg', 'locations', '["front"]'::jsonb, 'specs', '{"print_size":"medium"}'::jsonb,
+      'garment_unit_cents', 800, 'decoration_unit_cents', 700, 'unit_cents', 1500, 'setup_cents', 0, 'line_total_cents', 1500 * n)))) ->> 'id')::uuid $$;
+create temp table c as select pg_temp.coded(5, 'ZMOVE001') a, pg_temp.coded(6, 'ZMOVE001') b, pg_temp.coded(7, 'ZMOVE002') d, pg_temp.coded(8, 'ZMOVE002') e;
+create temp table c0 as select (pg_temp.o(a)).total_cents a, (pg_temp.o(b)).total_cents b, (pg_temp.o(d)).total_cents d, (pg_temp.o(e)).total_cents e from c;
+select pg_temp.pay(a, 5000, 'CODE-1'), pg_temp.pay(d, pg_temp.due(d), 'CODE-2') from c;
+select test.ok('the code is on the order with money only', (select (pg_temp.o(c.a)).promo_code = 'ZMOVE001' and (pg_temp.o(c.b)).promo_code is null and (pg_temp.o(c.b)).total_cents > c0.b from c, c0));
+select pg_temp.fin('order_payment_fix', jsonb_build_object('id', a, 'payment_id', pg_temp.pid('CODE-1'), 'reason', 'It was for the other one', 'to', (pg_temp.o(b)).number)) from c;
+select test.eq('moved: the other order has the code and its old price again', (select concat_ws(' ', (pg_temp.o(c.b)).promo_code, (pg_temp.o(c.b)).total_cents - c0.b, (pg_temp.o(c.b)).paid_cents) from c, c0), 'ZMOVE001 0 5000');
+select test.ok('and the first one has neither', (select (pg_temp.o(c.a)).promo_code is null and (pg_temp.o(c.a)).total_cents > c0.a from c, c0) and (select used_order_id from zil.promo_codes where code = 'ZMOVE001') = (select b from c));
+select pg_temp.fin('order_payment_fix', jsonb_build_object('id', d, 'payment_id', pg_temp.pid('CODE-2'), 'reason', 'It was for the other one', 'to', (pg_temp.o(e)).number)) from c;
+select test.eq('the same when the first one was paid in full', (select concat_ws(' ', (pg_temp.o(c.e)).promo_code, (pg_temp.o(c.e)).total_cents - c0.e, pg_temp.due(c.e) = c0.e - c0.d, coalesce((pg_temp.o(c.d)).promo_code, 'none'), (pg_temp.o(c.d)).total_cents > c0.d) from c, c0), 'ZMOVE002 0 t none t');
+
+-- 10. a cancelled order lets go of a payment that was never its own, and its refund is not asked for
+select pg_temp.pay(x, pg_temp.due(x), 'STOP-1') from n;
+select app.order_status_set(x, 'cancelled', test.id('staff:Opal Bank')) from n;
+select test.ok('cancelled with money: Finance is asked to send it back', exists (select 1 from app.todo, n where source = 'order_refund:' || n.x and done_at is null));
+select test.throws('its amount stays', format($$ select pg_temp.fin('order_payment_fix', jsonb_build_object('id', %L, 'payment_id', %L, 'reason', 'Typed wrong', 'amount', '5.00')) $$, x, pg_temp.pid('STOP-1')), 'This order is cancelled, so its amount stays') from n;
+select pg_temp.fin('order_payment_fix', jsonb_build_object('id', x, 'payment_id', pg_temp.pid('STOP-1'), 'reason', 'It was for the other one', 'to', (pg_temp.o(y)).number)) from n where pg_temp.pid('STOP-1') is not null;
+select test.eq('moved off it, and the refund To do is done', (select concat_ws(' ', (pg_temp.o(x)).paid_cents, (pg_temp.o(y)).paid_cents > 0, (pg_temp.o(x)).payment_back_at is null, exists (select 1 from app.todo where source = 'order_refund:' || x and done_at is null)) from n), '0 t t f');
+
+-- 11. a commission: booked each time it changes, and a partner who was paid is a matter for Finance
+insert into zil.partners (code, name, email, commission_pct, portal_sha256) values ('et-ptn', 'Petra Partner', 'petra@example.test', 10, encode(sha256('et-ptn'::bytea), 'hex'));
+insert into zil.partner_commissions (partner_id, order_id, base_cents, pct, amount_cents, status) select p.id, n.a, 9000, 10, 900, 'approved' from zil.partners p, n where p.code = 'et-ptn';
+select app.ledger_sweep();
+create function pg_temp.comm(c bigint) returns void language plpgsql as $$ begin update zil.partner_commissions set amount_cents = c where order_id = (select a from n); perform app.ledger_sweep(); end $$;
+select pg_temp.comm(0); select pg_temp.comm(900); select pg_temp.comm(0);
+select test.eq('down, up and down again: the books end at nothing', (select sum(l.credit_cents - l.debit_cents)::bigint from zil.journal_lines l where l.account_code = '2300' and l.party_id = (select id from zil.partners where code = 'et-ptn')), 0::bigint);
+update zil.partner_commissions set amount_cents = 900, status = 'paid', paid_at = now(), paid_reference = 'PTN-1' where order_id = (select a from n);
+select pg_temp.fin('order_payment_fix', jsonb_build_object('id', a, 'payment_id', pg_temp.pid('PART-2'), 'reason', 'The bank returned it')) from n;
+select pg_temp.fin('order_payment_fix', jsonb_build_object('id', a, 'payment_id', pg_temp.pid('PART-1'), 'reason', 'The bank returned it')) from n;
+select test.eq('Finance reads who was paid too much, and how much', (select string_agg(t.role || ': ' || t.title, '|') from app.todo t, n where t.source = 'partner_back:' || n.a and t.done_at is null), (select 'finance: Petra Partner was paid $9.00 too much for order ' || (pg_temp.o(a)).number from n));
+
+-- 12. while it waits: no late job, nothing on the shop's list, no blanks at the supplier, and "new" for the customer and the hub
+select pg_temp.pay(h, pg_temp.due(h), 'HOLD-1') from n;
+insert into zil.print_shops (slug, name, status, email) values ('et-press', 'Et Press', 'active', 'et.press@example.test');
+delete from zil.fulfilment_jobs where order_id = (select h from n);
+insert into zil.fulfilment_jobs (number, order_id, order_item_id, shop_id, quantity, status, ship_due) select 'J-ET1', i.order_id, i.id, (select id from zil.print_shops where slug = 'et-press'), 8, 'blanks_ordered', '2000-01-01' from zil.order_items i where i.order_id = (select h from n);
+insert into zil.customers (email, name) values ('et.press@example.test', 'Et Press') on conflict (email) do nothing;
+insert into zil.print_shop_members (shop_id, email, role) select id, 'et.press@example.test', 'owner' from zil.print_shops where slug = 'et-press';
+update zil.settings set value = value || '{"po_mode": "live", "po_contact": {"name": "Orders Desk", "phone": "4165550111", "email": "orders@example.test"}}' where key = 'sanmar';
+insert into zil.blank_purchase_orders (number, job_id, provider_id, ship_to, lines, total_cents, status, sent_at, created_at)
+  select 'PO-ET1', id, app.sanmar_provider(), '{}', '[{"qty":8,"provider_sku":"1-1"}]', 4000, 'sent', now(), '2000-01-01' from zil.fulfilment_jobs where number = 'J-ET1';
+create temp table looks (at text, late_shop bigint, late_list integer, late_row boolean, agent boolean, po text, mine text, hub text);
+create function pg_temp.look(p_at text) returns void language plpgsql as $$
+declare m timestamptz := (date_trunc('week', now() at time zone 'America/Toronto') + interval '9 hours') at time zone 'America/Toronto'; v_h uuid := (select h from n); v_po text;
+begin
+  update zil.blank_purchase_orders set api_tried_at = null where number = 'PO-ET1';
+  v_po := app.sanmar_po_next() ->> 'number';
+  delete from zil.email_jobs where template = 'shop_job_week'; perform app.shop_week_mail(m);
+  insert into looks select p_at, (select (vars ->> 'open')::bigint from zil.email_jobs where template = 'shop_job_week' and to_address = 'et.press@example.test'), (app.fulfilment_list('{}') #>> '{counts,late}')::integer, (select (app.job_staff_json(j) ->> 'late')::boolean from zil.fulfilment_jobs j where number = 'J-ET1'),
+    exists (select 1 from app._agent_work('production') w where w::text like '%J-ET1%'), case when v_po = 'PO-ET1' then v_po end,
+    (select q ->> 'status' from jsonb_array_elements(app.glance_facts('customer:' || (pg_temp.o(v_h)).customer_id) -> 'orders') q where q ->> 'id' = v_h::text),
+    (select q ->> 'status' || '/' || (q ->> 'status_group') from jsonb_array_elements(app.internal_orders(50, null, null, (pg_temp.o(v_h)).customer_id)) q where q ->> 'id' = v_h::text);
+end $$;
+update app.agent_item set created_at = created_at - interval '2 days' where role = 'production' and source = 'routine';   -- the day's room for routine work is free again
+select pg_temp.look('paid');
+update zil.payments set at = at - interval '3 days' where stripe_ref = 'etransfer:HOLD-1';
+create temp table m0 as select app.internal_money_days(app.today() - 3, app.today() - 3) v, app.internal_money_summary(app.today(), app.today()) t;
+create temp table hold as select pg_temp.pid('HOLD-1') id, (pg_temp.o(h)).paid_cents c from n;
+select pg_temp.fin('order_payment_fix', jsonb_build_object('id', h, 'payment_id', hold.id, 'reason', 'The bank returned it')) from n, hold;
+select pg_temp.look('held');
+select test.eq('before', (select concat_ws(' ', late_shop, late_row, agent, po, mine, hub) from looks where at = 'paid'), '1 t t PO-ET1 paid paid/waiting');
+select test.eq('while it waits', (select concat_ws(' ', coalesce(late_shop, 0), late_row, agent, coalesce(po, 'none'), mine, hub, late_list - (select late_list from looks where at = 'paid')) from looks where at = 'held'), '0 f f none new new/new -1');
+select test.eq('the glance of its shop is empty too', (select (g ->> 'late') || ' ' || jsonb_array_length(g -> 'jobs') from app.glance_facts('customer:' || (select id from zil.customers where email = 'et.press@example.test')) g), '0 0');
+select test.eq('the day it was paid stays as it was for the hub', app.internal_money_days(app.today() - 3, app.today() - 3), (select v from m0));
+select test.eq('and it comes off on the day it was taken back', (app.internal_money_summary(app.today(), app.today()) ->> 'gross_cents')::bigint - (select (t ->> 'gross_cents')::bigint from m0), (select -c from hold));
+
 update app.bank_receipt_setting set by_itself = false;
 update zil.settings t set value = k.value from keep_et k where k.key = t.key and t.value <> k.value;

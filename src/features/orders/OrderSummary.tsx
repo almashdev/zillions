@@ -10,6 +10,9 @@ export const cad = (cents: number) => new Intl.NumberFormat("en-CA", { style: "c
 export const STATUS_LABEL: Record<string, string> = { new: "Waiting for payment", paid: "Paid", in_production: "In production", shipped: "Shipped", delivered: "Delivered", cancelled: "Cancelled", refunded: "Refunded" };
 /** What an order says it is: one whose payment was taken back waits for its payment again. */
 export const orderLabel = (o: { status: string; held?: boolean }) => STATUS_LABEL[o.held ? "new" : o.status] ?? o.status;
+/** What its invoice says: a paid order with money open is part paid, or waits for its payment. */
+export const invoiceLabel = (o: { status: string; paid_cents: number; refunded_cents: number; balance_cents: number }) =>
+  o.status !== "paid" || o.balance_cents <= 0 ? orderLabel(o) : o.paid_cents > o.refunded_cents ? "Part paid" : STATUS_LABEL.new!;
 /** The chips above the staff list of orders, on the site and in the app. "" is every paid order; late and unpaid are the numbers on Today (0161). */
 export const ORDER_FILTERS: ReadonlyArray<readonly [key: string, label: string]> = [["", "All paid"], ["late", "Late"], ["unpaid", "Unpaid"], ...["paid", "in_production", "shipped", "delivered", "new", "cancelled", "refunded"].map((s) => [s, STATUS_LABEL[s]!] as const)];
 // the same words on the server and in the browser (the reference platform's Release 46)

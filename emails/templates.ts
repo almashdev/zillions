@@ -185,10 +185,10 @@ export const TEMPLATES: Record<string, Template> = {
   },
   customer_payment_corrected: {
     trigger: 'Finance put an e-Transfer on an order right: taken back, moved or another amount', category: 'transactional',
-    build: (v, c) => ({ subject: `We put a payment right on order ${s(v.order_number)}`, preheader: s(v.left) ? `No money was taken from you. ${s(v.left)} is to pay.` : 'No money was taken from you.',
+    build: (v, c) => ({ subject: `We put a payment right on order ${s(v.order_number)}`, preheader: s(v.left) ? `This change takes no money from you. ${s(v.left)} is to pay.` : 'This change takes no money from you.',
       blocks: [h('We put a payment right'), p(hi(v)), p(s(v.right_amount) ? `We wrote an e-Transfer of ${s(v.removed)} on order ${s(v.order_number)}. The right amount is ${s(v.right_amount)}, and the order says so now.`
         : s(v.moved_to) ? `We wrote an e-Transfer of ${s(v.removed)} on order ${s(v.order_number)}. It was for your order ${s(v.moved_to)}, so it is there now.` : `We took an e-Transfer of ${s(v.removed)} off order ${s(v.order_number)}. It does not belong to this order, or it did not reach us.`),
-        p(`No money was taken from you.${s(v.left) ? ` ${s(v.left)} is to pay on this order.${v.waits === true ? ' It goes on as soon as that arrives.' : ''}` : ''}`), { kind: 'table', rows: [...orderRows(v), ['Received', s(v.received)]] },
+        p(`This change takes no money from you.${s(v.left) ? ` ${s(v.left)} is to pay on this order.${v.waits === true ? ' It goes on as soon as that arrives.' : ''}` : ''}`), { kind: 'table', rows: [...orderRows(v), ['Received', s(v.received)]] },
         button(s(v.left) ? 'See how to pay' : 'View your order', orderLink(v, c)), note('Did you pay this amount for this order? Reply to this email with the date, and we will look again.')] })
   },
   customer_order_price_changed: {

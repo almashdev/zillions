@@ -15,5 +15,5 @@ export interface StaffPayment { id: string; kind: string; amount_cents: number; 
 export const HELD_WORDS = "A payment was taken back. The order goes on by itself when the rest is in.";
 export const payWhat = (p: StaffPayment): string => `${p.kind === "refund" ? "Refund" : "Payment"}, ${p.method === "etransfer" ? "e-Transfer" : p.method}${p.reference ? ` ${p.reference}` : ""}`;
 export const backWords = (p: StaffPayment, at: string): string => `Taken back ${at}${p.back_by ? ` by ${p.back_by}` : ""}: ${p.back_why ?? ""}`;
-/** The e-Transfers Finance can put right: on the order now, and the order is open. */
-export const fixable = (o: { status: string; payments: StaffPayment[] }): StaffPayment[] => ["cancelled", "refunded"].includes(o.status) ? [] : o.payments.filter((p) => p.kind === "payment" && p.method === "etransfer");
+/** The e-Transfers Finance can put right: on the order now. A cancelled order lets go of one that was never its own. */
+export const fixable = (o: { status: string; payments: StaffPayment[] }): StaffPayment[] => o.status === "refunded" ? [] : o.payments.filter((p) => p.kind === "payment" && p.method === "etransfer");

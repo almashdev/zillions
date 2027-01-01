@@ -1,4 +1,4 @@
-# 0214 An e-Transfer finds its order (REQ-150)
+# 0215 An e-Transfer finds its order (REQ-150)
 
 Before: Finance typed every e-Transfer. A typing mistake could not be put right, and a customer whose e-Transfer failed was told by hand.
 
@@ -14,3 +14,13 @@ Now:
 Emails: `customer_etransfer_declined`, `customer_payment_corrected`. Nothing goes out about older orders.
 
 Test: `db/tests/99_zzzzzzzzzzzzzzzzzzzzzzzzzzz_etransfer_match.sql`, `tests/unit/etransfers.test.ts`.
+
+## After the review (each with a check in the db test)
+
+- The receipt of the last part says that part. A right amount on the same order sends one email, not two.
+- A payment that moves to another order takes the code and its price along, when that order lost the code to this one.
+- A cancelled order lets go of a payment that was never its own, and its refund To do closes.
+- A commission that changes back and forth is booked each time. A partner already paid becomes a To do for Finance.
+- While an order waits, its jobs are not late, not in the shop's weekly email or on its phone card, and its blanks are not sent to the supplier. The customer's phone card and the hub read "new".
+- The hub counts a payment on its day and takes it off on the day it was taken back.
+- The invoices list says "Part paid" or "Waiting for payment" beside an open balance.
