@@ -24,7 +24,7 @@ Source: this repo's email catalogue plus the kit investor emails. Reference: the
 | `customer_finish_request` | customer | marketing | An hour after a form was left unfinished, once, to a person who agreed to news and offers | yes |
 | `customer_request_declined` | customer | transactional | Staff press Decline on a request | yes |
 | `customer_request_needs_info` | customer | transactional | Staff press Ask for details on a request | yes |
-| `customer_payment_due` | customer | transactional | Money is still owed on an order on the set days (5, 10, 20 and 30 to start with) | yes |
+| `customer_payment_due` | customer | transactional | On the set days (5, 10, 20 and 30 to start with) while money is owed; an order never paid gets the first one only | yes |
 | `customer_order_again` | customer | marketing | The set number of days after a delivery (60 to start with), once, to a person who agreed to news and offers | yes |
 | `staff_owed_digest` | staff | staff | Every morning while money is owed on orders for more than two days | yes |
 | `shop_job_week` | shop | transactional | Monday morning, to a print shop with open jobs or jobs shipped in the last week | yes |

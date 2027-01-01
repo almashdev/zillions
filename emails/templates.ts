@@ -125,7 +125,7 @@ export const TEMPLATES: Record<string, Template> = {
   customer_request_declined: {
     trigger: 'Staff press Decline on a request', category: 'transactional',
     build: (v) => ({ subject: 'About your request to Zillions', preheader: 'We cannot take this one on. Here is why.',
-      blocks: [h('We cannot take this one on'), p(hi(v)), p('Thank you for asking us. We looked at your request and we cannot do this one:'), ...paras(v.words), p('Nothing was charged.'), note('Could it work another way? Reply to this email and tell us what can change.')] })
+      blocks: [h('We cannot take this one on'), p(hi(v)), p('Thank you for asking us. We looked at your request and we cannot do this one:'), ...paras(v.words), note('Could it work another way? Reply to this email and tell us what can change.')] })
   },
   customer_request_needs_info: {
     trigger: 'Staff press Ask for details on a request', category: 'transactional',
@@ -133,10 +133,11 @@ export const TEMPLATES: Record<string, Template> = {
       blocks: [h('One more thing'), p(hi(v)), p('We are working on your request and need to know:'), ...paras(v.words), p(s(v.reply_by) ? `Reply to this email by ${s(v.reply_by)} and we carry on right away.` : 'Reply to this email and we carry on right away.')] })
   },
   customer_payment_due: {
-    trigger: 'Money is still owed on an order on the set days (5, 10, 20 and 30 to start with)', category: 'transactional',
+    trigger: 'On the set days (5, 10, 20 and 30 to start with) while money is owed; an order never paid gets the first one only', category: 'transactional',
     build: (v, c) => ({ subject: `${s(v.amount)} is still to pay on order ${s(v.order_number)}`, preheader: 'The ways to pay are on your order page.',
       blocks: [h('A payment is still open'), p(hi(v)), p(`${s(v.part_paid) ? `We received ${s(v.part_paid)} for order ${s(v.order_number)}. ` : ''}${s(v.amount)} is still to pay${s(v.part_paid) ? '' : ` for order ${s(v.order_number)}`}.${v.started === true ? '' : ' Your order starts when it arrives.'}`),
-        { kind: 'table', rows: orderRows(v) }, button('See how to pay', orderLink(v, c)), note('Paid in the last day or two? Then you can ignore this email. Something not right with the amount? Reply and a person will look at it.')] })
+        { kind: 'table', rows: orderRows(v) }, button('See how to pay', orderLink(v, c)), ...(s(v.cancel) ? [p(s(v.cancel) === 'page' ? 'Changed your mind? You can cancel on the same page.' : 'Changed your mind? Reply to this email and we cancel it.')] : []),
+        note('Paid in the last day or two? Then you can ignore this email. Something not right with the amount? Reply and a person will look at it.')] })
   },
   customer_order_again: {
     trigger: 'The set number of days after a delivery (60 to start with), once, to a person who agreed to news and offers', category: 'marketing',

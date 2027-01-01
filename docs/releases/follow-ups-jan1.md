@@ -1,6 +1,6 @@
 # Emails that follow up
 
-Built 2027-01-01 (REQ-052, platform REQ-150; migrations 0203 and 0204).
+Built 2027-01-01 (REQ-052, platform REQ-150; migrations 0205 and 0206).
 
 Investor update: nobody who writes, asks or owes is left without a word. Each message goes out once, at its moment.
 
@@ -10,6 +10,6 @@ Investor update: nobody who writes, asks or owes is left without a word. Each me
 - A hot lead on the site, a lead nobody took and a lead left alone each reach the person who can act.
 - Print shops get their week every Monday.
 - A person who agreed to news and offers is asked to finish a form and, weeks after a delivery, to order again.
-- Change record: `docs/changes/0203-follow-ups.md`.
+- Change record: `docs/changes/0205-follow-ups.md`.
 
 Roles: customers, print shops, Sales, Support, Production, Finance and Admin, on the website and in the app.

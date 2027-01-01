@@ -33,7 +33,7 @@ const ONLY: Record<string, Record<string, unknown>> = {
   customer_finish_request: { form: 'quote', form_name: 'quote request', about: '/quote' },
   customer_request_declined: { words: 'We do not print on leather jackets that are already worn.' },
   customer_request_needs_info: { words: 'How many pieces do you need, and by which day?', reply_by: 'December 1, 2026' },
-  customer_payment_due: { amount: '$230.25', part_paid: '$250.00', started: true },
+  customer_payment_due: { amount: '$230.25', started: false, cancel: 'page' },
   customer_order_again: { items: '24 x Essential T-Shirt' },
   staff_owed_digest: { count: 2, total: '$380.25', orders: [{ number: 'Z-10001', name: 'Sam Lee', amount: '$230.25', days: 12, said: false }, { number: 'Z-10004', name: 'Robin Park', amount: '$150.00', days: 4, said: true }] },
   shop_job_week: { open: 2, late: 1, sent: 3, jobs_open: [{ number: 'J-1001', item: 'Essential T-Shirt, 24 x Black, screen print', ship_due: 'November 24', late: true }, { number: 'J-1003', item: 'Fleece Hoodie, 12 x Navy, embroidery', ship_due: 'December 1', late: false }] },

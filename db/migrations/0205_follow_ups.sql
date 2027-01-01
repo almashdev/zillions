@@ -1,4 +1,4 @@
--- 0203 The emails that follow up (REQ-150): each one is raised by the moment it is about, once.
+-- 0205 The emails that follow up (REQ-150): each one is raised by the moment it is about, once.
 --   * a person who writes to our address or leaves an email in the chat hears that it arrived
 --   * a form left unfinished gets one email with the link to finish it. The form was kept since 0127, but app.lead_opt held this email at
 --     off and the tick threw the list away. It is commercial: only to a person who agreed to news and offers, behind the switch of Holiday greetings
@@ -23,7 +23,9 @@ end $$;
 update zil.settings set value = value || '{"finish_on": 1, "finish_minutes": 60, "repeat_minutes": 60, "repeat_times": 5, "hot_repeat_hours": 12}'::jsonb,
   label = 'Leads: when one nobody took raises an alert, and how often it repeats by day; how long before a hot lead alerts again; and forms left unfinished: 1 keeps them as leads (0 does not), after how many minutes, when the To do opens, how many days they are kept, and the email with the link to finish (1 sends it, to people who agreed to news and offers)' where key = 'lead';
 update zil.settings set value = value || '{"owed_remind_days": [5, 10, 20, 30], "order_again_days": 60}'::jsonb where key = 'order';
-update zil.settings set value = value || '{"our_number": ""}'::jsonb, label = label || '; and our own phone number, which staff may write in a message (any other number is refused)' where key = 'texts';
+update zil.settings set value = value || '{"our_number": ""}'::jsonb, label = label || '; and our own phone number, which staff may write in a message (once it is typed here, the number of somebody else is refused)' where key = 'texts';
+-- the customer of a print shop's store reads this title too
+update zil.notice_kind set title = 'A message from our team' where template = 'customer_message';
 
 alter table app.lead add column alert_count integer not null default 0, add column hot_alerted_at timestamptz;
 alter table zil.orders add column owed_base timestamptz, add column owed_reminds integer not null default 0, add column again_asked_at timestamptz;
@@ -37,16 +39,20 @@ create function app.offer_may(p_email text) returns boolean language sql stable 
 create function app.message_received_mail(p_email text, p_via text) returns boolean language plpgsql security definer set search_path = app, pg_temp as $$
 declare v text := nullif(app.email_norm(p_email), '');
 begin
-  if v is null or not app.email_may_send(v, 'transactional') or app.person_only(v) or exists (select 1 from app.staff s where lower(s.email) = v) then return false; end if;
+  if v is null or not app.email_may_send(v, 'transactional') or app.person_only(v) or exists (select 1 from app.staff s where lower(s.email) = v)
+    -- who works with us gets a person's answer, not this one
+    or exists (select 1 from zil.print_shops s where lower(s.email) = v) or exists (select 1 from zil.print_shop_members s where lower(s.email) = v) or exists (select 1 from zil.blank_providers s where lower(s.order_email) = v)
+    or exists (select 1 from app.sourcing_supplier s where lower(s.contact_email) = v) or exists (select 1 from zil.partners s where lower(s.email) = v) or exists (select 1 from zil.investors s where lower(s.email) = v) then return false; end if;
   -- ours: an address of our own domain never gets mail about writing to us
   if split_part(v, '@', 2) in (select split_part(lower(app.setting('email') ->> k), '@', 2) from unnest(array['from_address', 'reply_to', 'staff_address']) k) then return false; end if;
   if exists (select 1 from zil.email_jobs j where j.to_address = v and j.template in ('customer_message_received', 'customer_request_received') and j.created_at > now() - interval '1 day') then return false; end if;
-  if not app.rate_check('message_received', 200, '1 day') then return false; end if;
+  -- an address in the chat is only typed, never proven: a small cap of its own, so that it never uses up the one of the emails
+  if not app.rate_check('message_received:' || p_via, case p_via when 'chat' then 40 else 200 end, '1 day') then return false; end if;
   -- no name in it: anyone can type one
   return app.email_enqueue('customer_message_received', v, jsonb_build_object('via', p_via), 'transactional', 'message_rx:' || v || ':' || (now() at time zone 'America/Toronto')::date) is not null;
 end $$;
 select pg_temp.patch_fn('app._mail_desk(text, jsonb)'::regprocedure, $o$  -- more than eight in one day: a person reads on$o$, $n$  -- a new message is acknowledged once, to the address that is proven to have sent it
-  if v_today = 0 and m.proven and m.subject !~* '^\s*(re|aw|fwd?|tr)\s*:' then perform app.message_received_mail(m.from_address, 'email'); end if;
+  if v_today = 0 and m.proven and v_why is null and not coalesce((p ->> 'automated')::boolean, false) and m.subject !~* '^\s*(re|aw|fwd?|tr)\s*:' then perform app.message_received_mail(m.from_address, 'email'); end if;
   -- more than eight in one day: a person reads on$n$);
 select pg_temp.patch_fn('app.chat_contact(text, jsonb)'::regprocedure, $o$  perform app.live_bump(array['messages']);$o$, $n$  -- an address left in the chat: they hear that we have it, at most two for one chat
   if v_email is not null and v_email is distinct from lower(c.email) and app.rate_check('chat_received:' || c.id, 2, '1 day') then perform app.message_received_mail(v_email, 'chat'); end if;
@@ -81,19 +87,24 @@ end $$;
 -- ---- 3. a person on the team writes: an answer to a request, and an email from a record ----
 -- Somebody else's address or number stays out of an email or text: only theirs and ours may stand in it.
 create function app.contact_out_error(p_body text, p_email text, p_phone text) returns text language plpgsql stable security definer set search_path = app, pg_temp as $$
-declare t text := lower(coalesce(p_body, '')); k text; v_ours text[]; v_digits text := right(regexp_replace(coalesce(p_phone, ''), '\D', '', 'g'), 10);
+declare t text := lower(coalesce(p_body, '')); k text; v_ours text[]; v_digits text := right(regexp_replace(coalesce(p_phone, ''), '\D', '', 'g'), 10); v_number text := right(regexp_replace(coalesce(app.setting('texts') ->> 'our_number', ''), '\D', '', 'g'), 10);
 begin
   select array_agg(distinct split_part(lower(a), '@', 2)) into v_ours from (select app.setting('email') ->> x as a from unnest(array['from_address', 'reply_to', 'staff_address']) x union select app.setting('site') ->> 'support_email') y where a like '%@%';
-  select h[1] into k from regexp_matches(t, '([a-z0-9._%+-]+@[a-z0-9.-]+\.[a-z]{2,})', 'g') h where h[1] <> lower(coalesce(p_email, '')) and split_part(h[1], '@', 2) <> all (coalesce(v_ours, '{}')) limit 1;
+  select h[1] into k from regexp_matches(t, '([a-z0-9._%+-]+@[a-z0-9.-]+\.[a-z]{2,})', 'g') h where h[1] <> lower(coalesce(p_email, '')) and split_part(h[1], '@', 2) <> all (coalesce(v_ours, '{}'))
+     and h[1] !~ '(@\d+x\.[a-z]+|\.(png|jpe?g|gif|svg|webp|heic|tiff?|bmp|pdf|eps|psd|dst|docx?|xlsx?|csv|txt|zip|mp4|mov))$' limit 1;   -- logo@2x.png is a file
   if k is not null then return 'Take out ' || k || ': a message carries no address of somebody else.'; end if;
+  -- without our own number in Settings nobody can tell it from somebody else's: then numbers are not looked at
+  if v_number = '' then return null; end if;
   select h[1] into k from regexp_matches(t, '(?:^|[^0-9a-z])((?:\+?1[\s./-]{0,3})?\(?\d{3}\)?[\s./-]{1,3}\d{3}[\s./-]{1,3}\d{4})(?![0-9a-z])', 'g') h
-   where right(regexp_replace(h[1], '\D', '', 'g'), 10) is distinct from v_digits and right(regexp_replace(h[1], '\D', '', 'g'), 10) is distinct from right(regexp_replace(coalesce(app.setting('texts') ->> 'our_number', ''), '\D', '', 'g'), 10) limit 1;
+   where right(regexp_replace(h[1], '\D', '', 'g'), 10) is distinct from v_digits and right(regexp_replace(h[1], '\D', '', 'g'), 10) is distinct from v_number limit 1;
   if k is not null then return 'Take out ' || btrim(k) || ': a message carries no phone number of somebody else.'; end if;
   return null;
 end $$;
 select pg_temp.patch_fn('app.lead_email_send(uuid, jsonb)'::regprocedure, $o$  perform pg_advisory_xact_lock($o$, $n$  if app.contact_out_error(v_subject || ' ' || v_body, v_to, (select phone from app.lead where id::text = v_id)) is not null then raise exception '%', app.contact_out_error(v_subject || ' ' || v_body, v_to, (select phone from app.lead where id::text = v_id)) using errcode = '22023'; end if;
   perform pg_advisory_xact_lock($n$);
-select pg_temp.patch_fn('app.text_enqueue(jsonb, uuid)'::regprocedure, $o$  if not v_open then$o$, $n$  if app.contact_out_error(v_body, null, v_phone) is not null then raise exception '%', app.contact_out_error(v_body, null, v_phone) using errcode = '22023'; end if;
+select pg_temp.patch_fn('app.text_enqueue(jsonb, uuid)'::regprocedure, $o$  if not v_open then$o$, $n$  select case v_kind when 'order' then (select c.email from zil.orders o join zil.customers c on c.id = o.customer_id where o.id = v_id) else (select l.email from app.lead l where l.id = v_id) end into v_name;
+  v_name := app.contact_out_error(v_body, v_name, v_phone);
+  if v_name is not null then raise exception '%', v_name using errcode = '22023'; end if;
   if not v_open then$n$);
 
 create function app.lead_answer(p jsonb, p_staff uuid) returns jsonb language plpgsql security definer set search_path = app, pg_temp as $$
@@ -127,7 +138,7 @@ begin
 end $$;
 
 create function app.record_email(p jsonb, p_staff uuid) returns jsonb language plpgsql security definer set search_path = app, pg_temp as $$
-declare o zil.orders; c zil.customers; v_role text := current_setting('app.staff_role', true); v_body text := btrim(replace(coalesce(p ->> 'body', ''), E'\r', '')); v_err text; v_key text; v_sign text;
+declare o zil.orders; c zil.customers; v_role text := current_setting('app.staff_role', true); v_body text := btrim(replace(coalesce(p ->> 'body', ''), E'\r', '')); v_err text; v_key text; v_sign text; v_brand jsonb;
 begin
   if v_role not in ('admin', 'sales', 'support') and not (v_role in ('production', 'finance') and p ? 'order') then raise exception 'Your role does not write to customers here.' using errcode = '42501'; end if;
   if p ? 'order' then select * into o from zil.orders where id = (p ->> 'order')::uuid; if not found then raise exception 'That order does not exist.' using errcode = 'P0002'; end if; end if;
@@ -139,9 +150,13 @@ begin
   if not app.email_may_send(c.email, 'transactional') then raise exception 'Email to this address does not arrive. Reach them another way.' using errcode = '22023'; end if;
   if not app.rate_check('record_email:' || p_staff, 60, '1 hour') then raise exception 'That is a lot of emails in one hour. Wait a little, then send the next one.' using errcode = '22023'; end if;
   select split_part(name, ' ', 1) into v_sign from app.staff where id = p_staff;
+  -- somebody who only ever bought in a print shop's store knows that store, not us
+  if o.id is null and not exists (select 1 from zil.orders x join zil.tenants t on t.id = x.tenant_id where x.customer_id = c.id and t.is_zillions) then
+    select app.tenant_brand(t) into v_brand from zil.orders x join zil.tenants t on t.id = x.tenant_id where x.customer_id = c.id order by x.created_at desc limit 1;
+  end if;
   v_key := 'record_email:' || coalesce(o.id, c.id) || ':' || md5(v_body) || ':' || (now() at time zone 'America/Toronto')::date;
   if app.email_enqueue('customer_message', c.email, jsonb_strip_nulls(jsonb_build_object('first_name', split_part(coalesce(o.customer_name, c.name, ''), ' ', 1), 'about', case when o.id is null then 'your request' else 'order ' || o.number end,
-       'order_token', o.token, 'message', v_body || E'\n\n' || coalesce(nullif(v_sign, ''), 'The team'))), 'transactional', v_key) is null then
+       'order_token', o.token, '_brand', v_brand, 'message', v_body || E'\n\n' || coalesce(nullif(v_sign, ''), 'The team'))), 'transactional', v_key) is null then
     if exists (select 1 from zil.email_jobs where dedupe_key = v_key) then return jsonb_build_object('ok', true, 'message', 'This was sent already.'); end if;
     raise exception 'They turned these emails off. Call or text them.' using errcode = '22023';
   end if;
@@ -159,6 +174,8 @@ select pg_temp.patch_fn('app.door(uuid, text, text, text, jsonb)'::regprocedure,
 create function app.order_owed_since(o zil.orders) returns timestamptz language sql stable security definer set search_path = app, pg_temp as $$
   select case when app.order_unpaid(o) and app.order_due(o) > 0 and o.untold_from_cents is null and not app.order_replaced(o)
       and not exists (select 1 from zil.order_claims k where k.order_id = o.id and k.status not in ('resolved', 'declined')) then coalesce(o.price_changed_at, o.created_at) end $$;
+-- Placed and never paid: nothing is owed yet, whatever the page says is still to pay.
+create function app.order_never_paid(o zil.orders) returns boolean language sql immutable set search_path = app, pg_temp as $$ select o.status = 'new' and o.paid_cents = 0 $$;
 create function app.order_said_sent(o zil.orders) returns boolean language sql stable security definer set search_path = app, pg_temp as $$
   select exists (select 1 from zil.order_events e where e.order_id = o.id and e.kind = 'etransfer_sent' and e.at >= app.order_owed_since(o) and e.at >= coalesce((select max(y.at) from zil.payments y where y.order_id = o.id), '-infinity')) $$;
 create function app.orders_owed_chase() returns integer language plpgsql security definer set search_path = app, pg_temp as $$
@@ -173,9 +190,11 @@ begin
     select count(*) into v_step from unnest(v_days) d where d <= v_age;
     -- a day that passed while nobody looked is not made up later
     continue when v_step = 0 or v_age > v_days[v_step] + 3 or v_step <= case when o.owed_base is not distinct from v_base then o.owed_reminds else 0 end;
+    -- an order nobody paid anything for is reminded of once, and not when they bought again since
+    continue when app.order_never_paid(o) and (v_step > 1 or exists (select 1 from zil.orders n where n.customer_id = o.customer_id and n.id <> o.id and n.created_at > o.created_at and n.paid_at is not null));
     select email into v_email from zil.customers where id = o.customer_id;
     continue when app.person_only(v_email);
-    perform app.email_enqueue('customer_payment_due', v_email, app.order_email_vars(o) || jsonb_build_object('amount', app.money(app.order_due(o)), 'part_paid', case when o.paid_cents > 0 then app.money(o.paid_cents) end, 'started', o.status <> 'new'), 'transactional',
+    perform app.email_enqueue('customer_payment_due', v_email, app.order_email_vars(o) || jsonb_build_object('amount', app.money(app.order_due(o)), 'part_paid', case when o.paid_cents > 0 then app.money(o.paid_cents) end, 'started', o.status <> 'new', 'cancel', case when app.order_never_paid(o) then case when exists (select 1 from zil.quotes q where q.order_id = o.id) then 'reply' else 'page' end end), 'transactional',
       'owed:' || o.id || ':' || floor(extract(epoch from v_base)) || ':' || v_step);
     update zil.orders set owed_base = v_base, owed_reminds = v_step where id = o.id;
     n := n + 1;
@@ -185,15 +204,19 @@ end $$;
 create function app.orders_owed_digest() returns integer language plpgsql security definer set search_path = app, pg_temp as $$
 declare v_n integer; v_sum bigint; v_rows jsonb;
 begin
-  with w as (select x.number, x.customer_name, app.order_due(x) as due, app.order_said_sent(x) as said, app.order_owed_since(x) as since from zil.orders x
+  with w as (select x.number, x.customer_name, app.order_due(x) as due, app.order_said_sent(x) as said, app.order_owed_since(x) as since, app.order_never_paid(x) as never from zil.orders x
               where x.status not in ('cancelled', 'refunded') and x.total_cents > x.paid_cents and x.created_at > now() - interval '1 year'),
-  d as (select * from w where since between now() - interval '90 days' and now() - interval '2 days')
+  -- an order never paid is no debt; it is here only while the customer says the money was sent
+  d as (select * from w where (said or not never) and since between now() - interval '90 days' and now() - interval '2 days')
   select count(*), coalesce(sum(due), 0), (select jsonb_agg(jsonb_build_object('number', y.number, 'name', y.customer_name, 'amount', app.money(y.due), 'days', floor(extract(epoch from now() - y.since) / 86400)::integer, 'said', y.said) order by y.since) from (select * from d order by since limit 20) y)
     into v_n, v_sum, v_rows from d;
   if v_n = 0 then return 0; end if;
   perform app.email_staff('staff_owed_digest', jsonb_build_object('count', v_n, 'total', app.money(v_sum), 'orders', v_rows), 'owed_digest:' || (now() at time zone 'America/Toronto')::date);
   return v_n;
 end $$;
+
+-- an order with a part paid stays in the customer's list however old it is: the reminder opens it
+select pg_temp.patch_fn('app.customer_orders(uuid, text, uuid)'::regprocedure, $o$or o.price_changed_at is not null)$o$, $n$or o.price_changed_at is not null or o.paid_cents > 0)$n$);
 
 -- ---- 5. order again ----
 create function app.order_again_ask() returns integer language plpgsql security definer set search_path = app, pg_temp as $$
@@ -255,7 +278,7 @@ create function app.shop_week_mail(p_now timestamptz default now()) returns inte
 declare s zil.print_shops; v_today date := (p_now at time zone 'America/Toronto')::date; v_rows jsonb; v_open integer; v_late integer; v_sent integer; v_earned bigint; n integer := 0;
 begin
   if extract(isodow from v_today) <> 1 then return 0; end if;
-  for s in select * from zil.print_shops where status = 'active' loop
+  for s in select * from zil.print_shops where status = 'active' and not is_test loop
     select count(*), count(*) filter (where j.ship_due < v_today) into v_open, v_late from zil.fulfilment_jobs j where j.shop_id = s.id and j.status not in ('unrouted', 'shipped', 'delivered', 'cancelled');
     select count(*), coalesce(sum(j.payout_cents), 0) into v_sent, v_earned from zil.fulfilment_jobs j where j.shop_id = s.id and j.status in ('shipped', 'delivered') and j.shipped_at > p_now - interval '7 days';
     continue when v_open + v_sent = 0;
@@ -269,6 +292,10 @@ end $$;
 -- ---- 8. who gets them, where they show, and two words more ----
 select pg_temp.patch_fn('app.notify_class(text)'::regprocedure, $o$'staff_dispute_due', $o$, $n$'staff_dispute_due', 'staff_owed_digest', $n$);
 select pg_temp.patch_fn('app.notify_allows(text, text, text)'::regprocedure, $o$'customer_etransfer_reminder', $o$, $n$'customer_etransfer_reminder', 'customer_payment_due', 'customer_message_received', $n$);
+-- an answer a person waits for is never kept for a daily or weekly digest
+select pg_temp.patch_fn('app.email_enqueue(text, text, jsonb, text, text)'::regprocedure, $o$      v_hold := coalesce($o$, $n$      v_hold := p_template not in ('customer_message_received', 'customer_request_declined', 'customer_request_needs_info', 'customer_message') and coalesce($n$);
+-- the sender marks a reply that no person wrote, so that no machine answers it
+select pg_temp.patch_fn('app.outbox_due(integer)'::regprocedure, $o$'fromName', o.from_name,$o$, $n$'fromName', o.from_name, 'template', o.template,$n$);
 insert into zil.staff_alert_kind (template, code, roles, tier, grp, title, body, url) values
   ('staff_owed_digest', 'orders_owed', '{admin,finance}', 'normal', 'money', '{total} is still owed on orders', 'Open the unpaid orders and see who to ask.', '/staff/orders');
 insert into zil.notice_kind (template, urgent, topic, title, body, link, text_body) values
@@ -284,8 +311,8 @@ select pg_temp.patch_fn('app.terms_publish(jsonb, uuid)'::regprocedure, $o$'audi
 select pg_temp.patch_fn('app.terms_admin()'::regprocedure, $o$'published_at', v.published_at,$o$, $n$'published_at', v.published_at, 'effective_on', v.effective_on,$n$);
 
 revoke all on function app.offer_may(text), app.message_received_mail(text, text), app.lead_quiet(app.lead_who), app.lead_owner_todo(), app.lead_follow_job(), app.contact_out_error(text, text, text), app.lead_answer(jsonb, uuid), app.record_email(jsonb, uuid),
-  app.order_owed_since(zil.orders), app.order_said_sent(zil.orders), app.orders_owed_chase(), app.orders_owed_digest(), app.order_again_ask(), app.leads_hot_alert(), app.shop_week_mail(timestamptz) from public, anon, authenticated;
+  app.order_owed_since(zil.orders), app.order_said_sent(zil.orders), app.order_never_paid(zil.orders), app.orders_owed_chase(), app.orders_owed_digest(), app.order_again_ask(), app.leads_hot_alert(), app.shop_week_mail(timestamptz) from public, anon, authenticated;
 grant execute on function app.offer_may(text), app.message_received_mail(text, text), app.lead_owner_todo(), app.lead_follow_job(), app.contact_out_error(text, text, text), app.lead_answer(jsonb, uuid), app.record_email(jsonb, uuid),
-  app.order_owed_since(zil.orders), app.order_said_sent(zil.orders), app.orders_owed_chase(), app.orders_owed_digest(), app.order_again_ask(), app.leads_hot_alert(), app.shop_week_mail(timestamptz) to service_role;
+  app.order_owed_since(zil.orders), app.order_said_sent(zil.orders), app.order_never_paid(zil.orders), app.orders_owed_chase(), app.orders_owed_digest(), app.order_again_ask(), app.leads_hot_alert(), app.shop_week_mail(timestamptz) to service_role;
 
-update app.schema_marker set version = 203, applied_at = now();
+update app.schema_marker set version = 205, applied_at = now();

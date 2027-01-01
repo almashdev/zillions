@@ -7,7 +7,7 @@ export const STAFF_NOTES: ReleaseNote[] = [
       'Sales and Support: open a lead and use Answer the request. Ask for details emails your question. Decline emails the reason and closes the lead.',
       'Sales: an alert tells you when a hot lead is on the site. A lead nobody took alerts again every hour by day. A lead you took and left for a day is a To do of yours.',
       'Everyone who opens an order: the Email box writes to the customer. Sales and Support have it on the customer page too.',
-      'Finance: a list of what is owed comes every morning at 9. The customer gets a reminder on day 5, 10, 20 and 30.',
+      'Finance: a list of what is owed comes every morning at 9. The customer gets a reminder on day 5, and on day 10, 20 and 30 when a part was paid or the price went up.',
       'Admins: new terms can name the day they start. The reminder days, the repeats and the day we ask for another order are in Settings.'
     ] },
   { release: 'p2026-12-26-caller-address', date: '2026-12-26', summary: 'Add the email address of a caller to their lead.',

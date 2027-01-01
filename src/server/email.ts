@@ -86,21 +86,27 @@ export const fakeMail = new FakeSender();
 /** Minutes that Toronto is from UTC at a moment: -300 in winter, -240 in summer. */
 export const torontoOffset = (at: number): number => Math.round((Date.parse(`${new Date(at).toLocaleString('sv-SE', { timeZone: 'America/Toronto' }).replace(' ', 'T')}Z`) - at) / 60_000);
 
+const AUTO_REPLY = 'customer_message_received';
+/** The same sender, with the header that says no person wrote this. */
+export const autoReplied = (to: NonNullable<Senders['ses']>): NonNullable<Senders['ses']> => ({ send: (m) => to.send({ ...m, headers: { ...m.headers, 'Auto-Submitted': 'auto-replied' } }) });
+
 /** Tick job: send due outbox rows. Every category goes through Amazon SES (kit 0.3.0, owner Dec 5 2026: no Resend). */
 export async function sendOutbox(): Promise<number> {
   await call('outbox_drop_late');
-  const due = await call<{ rows: Array<OutboxRow & { fromName?: string | null; replyTo?: string | null }>; suppressed: string[]; unsubscribed: string[]; ses_today: number }>('outbox_due', 50);
+  const due = await call<{ rows: Array<OutboxRow & { fromName?: string | null; replyTo?: string | null; template?: string | null }>; suppressed: string[]; unsubscribed: string[]; ses_today: number }>('outbox_due', 50);
   if (due.rows.length === 0) return 0;
   const s = await sender();
   const ses = sesConfig((k) => process.env[k]);
   const senders: Senders = env.emailFake ? { ses: fakeMail } : { ses: ses ? sesSender(ses) : undefined };
+  // a reply no person wrote says so in its header, so that no machine answers it (RFC 3834)
   // one run per sender name: a print shop store's email is from the store's name (same verified address), replies go to the store
   const groups = new Map<string, typeof due.rows>();
-  for (const r of due.rows) { const k = (r.fromName ?? '').replace(/[<>"\r\n]/g, '').trim(); groups.set(k, [...(groups.get(k) ?? []), r]); }
+  for (const r of due.rows) { const k = `${r.template === AUTO_REPLY ? 'auto' : ''}>${(r.fromName ?? '').replace(/[<>"\r\n]/g, '').trim()}`; groups.set(k, [...(groups.get(k) ?? []), r]); }
   const out = [];
   let sesUsed = due.ses_today;
-  for (const [name, rows] of groups) {
-    const res = await runOutbox(rows.map((r) => ({ id: r.id, to: r.to, subject: r.subject, html: r.html, text: r.text, category: r.category, attempts: r.attempts, unsubscribeUrl: r.unsubscribeUrl, replyTo: r.replyTo || s.replyTo })), `${name || s.fromName} <${s.fromAddress}>`, senders, {
+  for (const [key, rows] of groups) {
+    const [auto, name] = key.split('>') as [string, string];
+    const res = await runOutbox(rows.map((r) => ({ id: r.id, to: r.to, subject: r.subject, html: r.html, text: r.text, category: r.category, attempts: r.attempts, unsubscribeUrl: r.unsubscribeUrl, replyTo: r.replyTo || s.replyTo })), `${name || s.fromName} <${s.fromAddress}>`, auto ? { ses: senders.ses && autoReplied(senders.ses) } : senders, {
       now: Date.now(), suppressed: new Set(due.suppressed), unsubscribed: new Set(due.unsubscribed), sesUsedToday: sesUsed, sesDailyCap: s.cap, sesEnabled: true,
       quiet: { from: 21, until: 8, offsetMinutes: torontoOffset(Date.now()) }   // hours, not minutes: minutes held every marketing email for good
     });

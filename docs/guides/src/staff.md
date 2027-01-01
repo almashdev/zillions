@@ -97,7 +97,7 @@ Open the order, write in the **Email** box and press **Send email**. It is signe
 
 ### Help with an unpaid order
 
-An unpaid order tells its buyer how to pay by e-Transfer: on the order page, in the app and by email, with one reminder after two days. While money is owed, more reminders follow on day 5, 10, 20 and 30 (an Admin changes the days in **Settings**, the order settings). They stop when the order is paid, when the buyer says it was sent, and while a problem with the order is open. Finance and Admins get one list every morning of what is owed for more than two days. The buyer can say that the money was sent, and Finance and Admins get an alert and a To do. The buyer can also cancel while nothing is paid. When someone asks how to pay, send them to their order page: the address, the amount, the order number and the security answer are on it.
+An unpaid order tells its buyer how to pay by e-Transfer: on the order page, in the app and by email, with one reminder after two days. On day 5 one more reminder goes out, with how to cancel. An order that was never paid gets no other; when a part was paid, or the price went up later, reminders follow on day 10, 20 and 30 too (an Admin changes the days in **Settings**, the order settings). They stop when the order is paid, when the buyer says it was sent, and while a problem with the order is open. Finance and Admins get one list every morning of what is owed for more than two days. The buyer can say that the money was sent, and Finance and Admins get an alert and a To do. The buyer can also cancel while nothing is paid. When someone asks how to pay, send them to their order page: the address, the amount, the order number and the security answer are on it.
 
 A card form works for about 50 minutes. When it is too old or stays empty, the page says so and has one button to load it again. Admins and Finance get an alert and one To do for the order when the form did not open for a buyer. Write to the buyer and offer the e-Transfer. The To do closes when the order is paid or cancelled.
 
@@ -181,7 +181,7 @@ Open the lead and go to **Answer the request**.
 - **Ask for details**: write what you need to know, and a day to answer by if there is one. They get it by email and reply to it. The lead is contacted, and it comes back to the top on that day.
 - **Decline**: write the reason in plain words. They get it by email and the lead closes as lost. Withdraw a quote that is out first.
 
-A print shop or partner application is answered on its own page. A message never carries the email address or phone number of somebody else: the page tells you what to take out. Our own number may stand in it once an Admin typed it in **Settings** (the text settings).
+A print shop or partner application is answered on its own page. A message never carries the email address or phone number of somebody else: the page tells you what to take out. Phone numbers are looked at once an Admin typed our own number in **Settings** (the text settings).
 
 ### Work a lead
 

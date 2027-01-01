@@ -488,11 +488,11 @@ REQ-028 addendum, Dec 5 15:49 and 15:49 Toronto. Owner: "How is it that few when
 
 ### REQ-045 A form left unfinished becomes a lead
 - Status: done
-- Proof: db/migrations/0127_unfinished_forms.sql, db/migrations/0203_follow_ups.sql, src/server/unsent.ts, src/features/forms/UnsentForms.tsx, apps/zillions-native/src/unsent.ts, docs/releases/unfinished-forms-dec25.md
+- Proof: db/migrations/0127_unfinished_forms.sql, db/migrations/0205_follow_ups.sql, src/server/unsent.ts, src/features/forms/UnsentForms.tsx, apps/zillions-native/src/unsent.ts, docs/releases/unfinished-forms-dec25.md
 - Test: db/tests/99_unfinished_forms.sql, tests/e2e/unfinished-forms.spec.ts
 - Asked: Dec 24 and 25 2026 (platform REQ-113 and REQ-123; the second was said about two other brands)
 - Owner: "Brainstorm as many things that would make any of the builds better, and do very thorough testing on every single build, and then implement it." and "And the unfinished form stuff should be exactly like karma cars as well, right? They turn into a lead and they get added into that whole system of what a lead is, how to get contacted, stuff like that."
-- Rule: only a complete email or phone, and the name, from a field the person has left. Not in a print shop's store, not with "only what is needed" or Global Privacy Control. One email with the link to finish goes out an hour later, only to a person who agreed to news and offers, and behind the switch of Holiday greetings (0203; until then the builder had it off, the owner had not asked for that). Deleted after 90 days when nobody made contact.
+- Rule: only a complete email or phone, and the name, from a field the person has left. Not in a print shop's store, not with "only what is needed" or Global Privacy Control. One email with the link to finish goes out an hour later, only to a person who agreed to news and offers, and behind the switch of Holiday greetings (0205; until then the builder had it off, the owner had not asked for that). Deleted after 90 days when nobody made contact.
 - Done when: live, a form left unfinished on the site and in the app shows in Leads with its To do, and sending it later leaves one lead.
 
 ### REQ-044 The phone shows what matters outside the app (platform REQ-120)
@@ -552,7 +552,7 @@ REQ-028 addendum, Dec 5 15:49 and 15:49 Toronto. Owner: "How is it that few when
 
 ### REQ-052 Emails that follow up, each raised by its moment (platform REQ-150)
 - Status: in progress
-- Proof: db/migrations/0203_follow_ups.sql, emails/templates.ts, src/server/tick.ts, src/app/staff/leads/[id]/page.tsx, src/app/staff/orders/[id]/page.tsx, src/server/mobile/desks/people.ts, src/server/mobile/desks/ops.ts; docs/changes/0203-follow-ups.md
+- Proof: db/migrations/0205_follow_ups.sql, emails/templates.ts, src/server/tick.ts, src/app/staff/leads/[id]/page.tsx, src/app/staff/orders/[id]/page.tsx, src/server/mobile/desks/people.ts, src/server/mobile/desks/ops.ts; docs/changes/0205-follow-ups.md
 - Test: db/tests/99_zzzzzzzzzzzzzzzzzzzzzz_follow_ups.sql, tests/unit/emails.test.ts
 - Asked: platform REQ-150, this brand's share of the emails about leads and orders.
 - Rule: an email counts only when something raises it at the right moment, once. Commercial ones (a form left unfinished, order again) go only to a person who agreed to news and offers, with our full mailing address in Settings and the switch of Holiday greetings on. Nothing goes out about a moment that passed long ago.

@@ -1,4 +1,4 @@
--- REQ-150 (0203): the emails that follow up. Each is raised once by its moment, never twice, never for the wrong person or state, and
+-- REQ-150 (0205): the emails that follow up. Each is raised once by its moment, never twice, never for the wrong person or state, and
 -- a commercial one only with consent, our full address and the switch.
 select test.suite('99 follow ups');
 create function pg_temp.mails(p_to text, p_template text) returns bigint language sql as $$ select count(*) from zil.email_jobs where to_address = p_to and template = p_template $$;
@@ -19,7 +19,7 @@ end $$;
 
 do $$
 declare
-  sal uuid := test.mk_staff('Fola', 'sales'); sup uuid := test.mk_staff('Fern', 'support'); fin uuid := test.mk_staff('Fitz', 'finance'); pro uuid := test.mk_staff('Flo', 'production');
+  sal uuid := test.mk_staff('Fola', 'sales'); sup uuid := test.mk_staff('Fernanda', 'support'); fin uuid := test.mk_staff('Fitz', 'finance'); pro uuid := test.mk_staff('Flo', 'production');
   r jsonb; l uuid; o uuid; o2 uuid; tok text; n bigint; b uuid := gen_random_uuid(); b2 uuid := gen_random_uuid(); d text; v_address text := app.setting('email') ->> 'footer_address'; s uuid; v_mon timestamptz; v_day boolean := extract(hour from now() at time zone 'America/Toronto') between 8 and 20;
 begin
   update app.greeting_settings set enabled = true where id;
@@ -39,6 +39,16 @@ begin
   perform test.eq('an address left in the chat is acknowledged once', pg_temp.mails('fay.chat@example.test', 'customer_message_received'), 1::bigint);
   perform app.chat_contact(tok, '{"email": "fay.chat2@example.test"}'); perform app.chat_contact(tok, '{"email": "fay.chat3@example.test"}');
   perform test.eq('one chat cannot write to a list of addresses', pg_temp.mails('fay.chat2@example.test', 'customer_message_received') + pg_temp.mails('fay.chat3@example.test', 'customer_message_received'), 1::bigint);
+  insert into zil.print_shops (slug, name, status, email) values ('fay-works', 'Fay Works', 'active', 'fay.works@example.test');
+  update zil.blank_providers set order_email = 'fay.blanks@example.test' where id = (select id from zil.blank_providers order by id limit 1);
+  perform pg_temp.customer('fay.known@example.test');
+  perform pg_temp.mail('<fu-6@x>', 'fay.works@example.test', 'The job'); perform pg_temp.mail('<fu-7@x>', 'fay.blanks@example.test', 'Your blanks');
+  perform pg_temp.mail('<fu-8@x>', 'fay.known@example.test', 'Your receipt', '{"why": "receipt"}'); perform pg_temp.mail('<fu-9@x>', 'fay.known@example.test', 'Our offer', '{"why": "pitch"}');
+  perform pg_temp.mail('<fu-10@x>', 'fay.auto@example.test', 'Ticket opened', '{"automated": true}');
+  perform test.eq('not to who works with us, a receipt, a sales pitch or automatic mail', (select string_agg(to_address, ',') from zil.email_jobs where template = 'customer_message_received' and to_address in ('fay.works@example.test', 'fay.blanks@example.test', 'fay.known@example.test', 'fay.auto@example.test')), null::text);
+  for i in 1..60 loop perform app.message_received_mail('fay.list' || i || '@example.test', 'chat'); end loop;
+  perform test.ok('typed addresses have a small cap of their own', (select count(*) between 30 and 40 from zil.email_jobs where template = 'customer_message_received' and vars ->> 'via' = 'chat'));
+  perform test.eq('and never use up the one of emails', app.message_received_mail('fay.after@example.test', 'email'), true);
   insert into app.email_suppression (address, reason) values ('fay.gone@example.test', 'bounce');
   perform test.eq('not to an address that bounces', app.message_received_mail('fay.gone@example.test', 'email'), false);
 
@@ -65,15 +75,19 @@ begin
   l := (app.lead_create('{"kind": "contact", "name": "Fay Ask", "email": "fay.ask@example.test", "message": "Can you print my jackets?"}') ->> 'id')::uuid;
   perform test.ok('words are needed', pg_temp.refused(sal, 'lead_answer', jsonb_build_object('id', l, 'do', 'needs_info', 'words', 'No')) like 'Say what you need%');
   perform test.ok('not by Finance', pg_temp.refused(fin, 'lead_answer', jsonb_build_object('id', l, 'do', 'decline', 'words', 'We do not print on leather.')) like 'Requests are answered%');
-  perform test.ok('nobody else''s phone number', pg_temp.refused(sal, 'lead_answer', jsonb_build_object('id', l, 'do', 'decline', 'words', 'Call this shop: 416-555-0188 they do it.')) like 'Take out 416-555-0188%');
+  perform test.eq('no number is refused before ours is in Settings', app.contact_out_error('Call 416-555-0188.', null, null), null::text);
   update zil.settings set value = value || '{"our_number": "416 555 0177"}' where key = 'texts';
+  perform test.ok('nobody else''s phone number', pg_temp.refused(sal, 'lead_answer', jsonb_build_object('id', l, 'do', 'decline', 'words', 'Call this shop: 416-555-0188 they do it.')) like 'Take out 416-555-0188%');
+  perform test.eq('a file name is no address', app.contact_out_error('Send logo@2x.png and back@front.pdf again.', null, null), null::text);
   perform test.eq('our own number and theirs may stand in it', app.contact_out_error('Call 416-555-0177 or I call you at (416) 555-0166. Order Z-10001, tracking 1Z999AA10123456784.', null, '+14165550166'), null::text);
   update zil.settings set value = value || '{"our_number": ""}' where key = 'texts';
+  insert into zil.notify_profile (who, cadence) values (app.nwho('customer', 'fay.ask@example.test'), 'weekly') on conflict (who) do update set cadence = 'weekly';
   perform test.eq('ask for details', pg_temp.refused(sal, 'lead_answer', jsonb_build_object('id', l, 'do', 'needs_info', 'words', 'How many jackets is it?', 'reply_by', (now() at time zone 'America/Toronto')::date + 7)), 'true');
   perform test.eq('the person gets the question once, the lead is contacted', pg_temp.mails('fay.ask@example.test', 'customer_request_needs_info') || (select ' ' || status || ' ' || (next_on is not null) || ' ' || (owner_id = sal) from app.lead where id = l), '1 contacted true true');
   perform pg_temp.refused(sal, 'lead_answer', jsonb_build_object('id', l, 'do', 'needs_info', 'words', 'How many jackets is it?'));
   perform test.eq('a second tap sends nothing', pg_temp.mails('fay.ask@example.test', 'customer_request_needs_info'), 1::bigint);
   perform test.eq('decline', pg_temp.refused(sal, 'lead_answer', jsonb_build_object('id', l, 'do', 'decline', 'words', 'We do not print on leather jackets.')), 'true');
+  perform test.eq('both go at once, also to a person who chose a weekly email', (select count(*) filter (where held_for is null) from zil.email_jobs where to_address = 'fay.ask@example.test' and template like 'customer_request_%' and template <> 'customer_request_received'), 2::bigint);
   perform test.eq('the reason goes out and the lead is lost', pg_temp.mails('fay.ask@example.test', 'customer_request_declined') || ' ' || (select status from app.lead where id = l), '1 lost');
   perform test.ok('a closed lead is not answered', pg_temp.refused(sal, 'lead_answer', jsonb_build_object('id', l, 'do', 'decline', 'words', 'We do not print on leather jackets.')) like 'This lead is closed%');
   perform test.ok('nor a form nobody sent', pg_temp.refused(sal, 'lead_answer', jsonb_build_object('id', (select id from app.lead where email = 'fay.quiet@example.test'), 'do', 'decline', 'words', 'We do not print on leather jackets.')) like 'They did not send%');
@@ -82,13 +96,26 @@ begin
   o := pg_temp.ord('fay.owes@example.test', 'new', '5 days 1 hour'); insert into zil.order_events (order_id, kind) values (o, 'etransfer_told');
   perform app.orders_owed_chase(); perform app.orders_owed_chase();
   perform test.eq('day 5: one reminder with the amount', (select string_agg(vars ->> 'amount', ',') from zil.email_jobs where to_address = 'fay.owes@example.test' and template = 'customer_payment_due'), '$113.00');
+  perform test.eq('with how to cancel', (select vars ->> 'cancel' from zil.email_jobs where to_address = 'fay.owes@example.test' and template = 'customer_payment_due'), 'page');
   update zil.orders set created_at = now() - interval '10 days 1 hour' where id = o;
   perform app.orders_owed_chase();
-  perform test.eq('it starts over only for a new amount, so this counts as the next day set', pg_temp.mails('fay.owes@example.test', 'customer_payment_due'), 2::bigint);
-  insert into zil.order_events (order_id, kind) values (o, 'etransfer_sent');
-  update zil.orders set created_at = now() - interval '20 days 1 hour', owed_base = now() - interval '20 days 1 hour', owed_reminds = 2 where id = o;
+  perform test.eq('an order never paid is asked about once', pg_temp.mails('fay.owes@example.test', 'customer_payment_due'), 1::bigint);
+  o2 := pg_temp.ord('fay.bought@example.test', 'new', '5 days 1 hour'); insert into zil.order_events (order_id, kind) values (o2, 'etransfer_told');
+  l := pg_temp.ord('fay.bought@example.test', 'paid', '1 day', 22600); update zil.orders set total_cents = 22600, subtotal_cents = 20000, tax_cents = 2600 where id = l;
   perform app.orders_owed_chase();
-  perform test.eq('not while they say it was sent', pg_temp.mails('fay.owes@example.test', 'customer_payment_due'), 2::bigint);
+  perform test.eq('and not when they bought again since', pg_temp.mails('fay.bought@example.test', 'customer_payment_due'), 0::bigint);
+  o2 := pg_temp.ord('fay.part@example.test', 'new', '5 days 1 hour', 5000); perform app.orders_owed_chase();
+  for i in 1..3 loop update zil.orders set created_at = now() - make_interval(days => (array[10, 20, 31])[i], hours => 1) where id = o2; update zil.orders set owed_base = created_at where id = o2; perform app.orders_owed_chase(); end loop;
+  perform test.eq('the rest of a part payment is asked for on every day set', (select count(*) || ' ' || count(vars ->> 'cancel') from zil.email_jobs where to_address = 'fay.part@example.test' and template = 'customer_payment_due'), '4 0');
+  perform test.eq('and its page opens after 30 days', jsonb_array_length(app.customer_orders((select customer_id from zil.orders where id = o2), (select number from zil.orders where id = o2))), 1);
+  update zil.orders set created_at = now() - interval '5 days 1 hour' where id = o;
+  perform app.orders_owed_digest();
+  perform test.eq('the list of Finance has no order that was never paid', (select count(*) from zil.email_jobs j, jsonb_array_elements(j.vars -> 'orders') x where j.template = 'staff_owed_digest' and x ->> 'number' = (select number from zil.orders where id = o)), 0::bigint);
+  delete from zil.email_jobs where template = 'staff_owed_digest'; delete from app.alert where code = 'orders_owed';
+  insert into zil.order_events (order_id, kind) values (o, 'etransfer_sent');
+  update zil.orders set owed_base = null, owed_reminds = 0 where id = o;
+  perform app.orders_owed_chase();
+  perform test.eq('not while they say it was sent', pg_temp.mails('fay.owes@example.test', 'customer_payment_due'), 1::bigint);
   o2 := pg_temp.ord('fay.old@example.test', 'new', '16 days'); insert into zil.order_events (order_id, kind) values (o2, 'etransfer_told');
   perform pg_temp.ord('fay.paid@example.test', 'paid', '5 days 1 hour', 11300); perform pg_temp.ord('fay.cart@example.test', 'new', '5 days 1 hour');
   perform app.orders_owed_chase();
@@ -140,11 +167,14 @@ begin
   insert into zil.print_shops (slug, name, status, email) values ('fay-press', 'Fay Press', 'active', 'fay.press@example.test') returning id into s;
   insert into zil.print_shops (slug, name, status, email) values ('fay-idle', 'Fay Idle', 'active', 'fay.idle@example.test');
   insert into zil.fulfilment_jobs (number, order_id, order_item_id, shop_id, quantity, status, ship_due, payout_cents) select 'J-FU1', i.order_id, i.id, s, 10, 'printing', v_mon::date - 2, 5000 from zil.order_items i where i.order_id = o;
+  l := pg_temp.ord('fay.tested@example.test', 'paid', '1 day', 11300);
+  insert into zil.print_shops (slug, name, status, email, is_test) values ('fay-test', 'Fay Test', 'active', 'fay.test@example.test', true) returning id into o2;
+  insert into zil.fulfilment_jobs (number, order_id, order_item_id, shop_id, quantity, status) select 'J-FU2', i.order_id, i.id, o2, 10, 'printing' from zil.order_items i where i.order_id = l;
   perform app.shop_week_mail(v_mon + interval '1 day');
   perform test.eq('only on a Monday', pg_temp.mails('fay.press@example.test', 'shop_job_week'), 0::bigint);
   perform app.shop_week_mail(v_mon); perform app.shop_week_mail(v_mon);
   perform test.eq('one email with what is open and late', (select string_agg((vars ->> 'open') || ' ' || (vars ->> 'late') || ' ' || (vars #>> '{jobs_open,0,number}'), ',') from zil.email_jobs where to_address = 'fay.press@example.test' and template = 'shop_job_week'), '1 1 J-FU1');
-  perform test.eq('no word to a shop with no job', pg_temp.mails('fay.idle@example.test', 'shop_job_week'), 0::bigint);
+  perform test.eq('no word to a shop with no job, or a test shop', (select count(*) from zil.email_jobs where template = 'shop_job_week' and vars ->> 'shop_name' in ('Fay Idle', 'Fay Test')), 0::bigint);
 
   -- ---- 8. an email from a record, how it was paid, the day terms start ----
   perform test.eq('Production writes to the customer of an order', pg_temp.refused(pro, 'record_email', jsonb_build_object('order', o, 'body', 'Your shirts are on the press.')), 'true');
@@ -152,6 +182,17 @@ begin
   perform test.eq('once, signed, and kept on the order', (select count(*) || ' ' || bool_and(vars ->> 'message' like '%Flo') || ' ' || (select count(*) from zil.order_events where order_id = o and note like 'Emailed: Your shirts%') from zil.email_jobs where to_address = 'fay.long@example.test' and template = 'customer_message'), '1 true 1');
   perform test.ok('Production has no box on a customer', pg_temp.refused(pro, 'record_email', jsonb_build_object('customer', (select customer_id from zil.orders where id = o), 'body', 'Hello there')) like 'Your role%');
   perform test.ok('an address of somebody else stays out', pg_temp.refused(sup, 'record_email', jsonb_build_object('order', o, 'body', 'Write to bob@other.example.test about it.')) like 'Take out bob@%');
+  perform test.eq('their own address may stand in it', pg_temp.refused(sup, 'record_email', jsonb_build_object('order', o, 'body', 'I sent the proof to fay.long@example.test again.')), 'true');
+  update zil.customers set phone = '+14165550144' where email = 'fay.part@example.test';
+  perform test.eq('in a text too', pg_temp.refused(sal, 'text_send', jsonb_build_object('order', (select id from zil.orders where customer_id = (select id from zil.customers where email = 'fay.part@example.test')), 'body', 'I sent the proof to fay.part@example.test.')), 'true');
+  insert into app.lead (kind, name, email, phone, source) values ('contact', 'Fay Text', 'fay.text@example.test', '+14165550145', 'website') returning id into l;
+  perform test.eq('and in one to a lead', pg_temp.refused(sal, 'text_send', jsonb_build_object('lead', l, 'body', 'I wrote to fay.text@example.test.')), 'true');
+  -- a print shop's own store
+  insert into zil.tenants (slug, name, contact_email, is_active, is_zillions) values ('fay-store', 'Fay Store', 'store@example.test', true, false) returning id into s;
+  o2 := pg_temp.ord('fay.store@example.test', 'paid', '1 day', 11300); update zil.orders set tenant_id = s where id = o2;
+  perform pg_temp.refused(pro, 'record_email', jsonb_build_object('order', o2, 'body', 'Your shirts are on the press.')); perform pg_temp.refused(sal, 'record_email', jsonb_build_object('customer', (select customer_id from zil.orders where id = o2), 'body', 'Your shirts are on the press.'));
+  perform test.eq('the customer of a store hears from that store, from the order and from their page', (select string_agg(vars #>> '{_brand,name}', ',') from zil.email_jobs where to_address = 'fay.store@example.test' and template = 'customer_message'), 'Fay Store,Fay Store');
+  perform test.eq('and no update of theirs names us', (select count(*) from zil.customer_notice where customer_id = (select customer_id from zil.orders where id = o2) and (title || body) ilike '%zillions%'), 0::bigint);
   o := pg_temp.ord('fay.card@example.test', 'new', '1 hour');
   perform app.order_settled(o, 11300, 'card', 'fu-ref');
   perform test.eq('the receipt says how it was paid', (select vars ->> 'method' from zil.email_jobs where to_address = 'fay.card@example.test' and template = 'customer_payment_receipt'), 'Card');
