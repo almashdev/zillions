@@ -151,7 +151,7 @@ export const job: Builder = async ({ staff, path, segs }) => {
     ...(may && open ? [{ t: 'card' as const, title: 'Problem or cancel', blocks: [{ t: 'buttons' as const, acts: [
       act('fulfilment_act', 'Flag a problem', { fields: { id: j.id, do: 'issue' }, quiet: true, done: 'Flagged. A To-do is open.', inputs: [{ name: 'kind', label: 'Kind', kind: 'select' as const, required: true, options: Object.entries(JOB_ISSUE).map(([value, label]) => ({ value, label })) }, input('note', 'What happened', { kind: 'long', max: 2000 })] }),
       act('fulfilment_act', 'Cancel this job', { fields: { id: j.id, do: 'cancel' }, quiet: true, done: 'Cancelled.', confirm: 'Cancel this job?' })] }] }] : []),
-    { t: 'card', title: 'History', blocks: [{ t: 'table', head: ['When', 'What'], rows: j.events.map((e) => [`${when(e.at)}, ${e.by ?? e.actor}`, `${jobEvent(e.kind)}${e.note ? `: ${e.note}` : ''}`]) }] }
+    { t: 'card', title: 'History', blocks: [{ t: 'table', head: ['When', 'What'], rows: j.events.map((e) => [`${when(e.at)}, ${e.by ?? e.actor}`, jobEvent(e)]) }] }
   ];
   return { path, title: `Job ${j.number}`, kicker: `${JOB_STATUS[j.status] ?? j.status}${j.late ? ', late' : ''}`, live: ['fulfilment'], up: '/staff/fulfilment', blocks };
 };

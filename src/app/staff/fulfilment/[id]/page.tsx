@@ -74,7 +74,7 @@ export default async function FulfilmentJob({ params }: { params: Promise<{ id: 
           {j.status !== "cancelled" && <QcCard jobId={j.id} qc={j.qc} upload={false} photoHref={(p) => `/staff/fulfilment/${j.id}/qc/${p}`} />}
           {j.claims.length > 0 && <Card title="Problems the customer reported"><ul className="font-body text-sm flex flex-col gap-1">{j.claims.map((c) => <li key={c.id}><Link className="underline" href={`/staff/claims/${c.id}`}>{c.number}</Link>: {c.kind.replace(/_/g, " ")}, {c.status.replace(/_/g, " ")}</li>)}</ul></Card>}
           <Card title="History">
-            <ol className="flex flex-col gap-2 font-body text-sm">{j.events.map((e, i) => <li key={i} className="border-t border-brand-grey-dark pt-2"><span className="text-brand-black/70">{when(e.at)}, {e.by ?? e.actor}</span><br />{jobEvent(e.kind)}{e.note ? `: ${e.note}` : ""}</li>)}</ol>
+            <ol className="flex flex-col gap-2 font-body text-sm">{j.events.map((e, i) => <li key={i} className="border-t border-brand-grey-dark pt-2"><span className="text-brand-black/70">{when(e.at)}, {e.by ?? e.actor}</span><br />{jobEvent(e)}</li>)}</ol>
           </Card>
         </div>
         <aside className="flex flex-col gap-6">

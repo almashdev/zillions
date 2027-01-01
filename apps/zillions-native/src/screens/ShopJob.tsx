@@ -94,7 +94,7 @@ export function ShopJob({ id }: { id: string }) {
               </>
               <>
                 {t ? <Card><H2>Ship to</H2><P>{[t.name, t.line1, t.line2, t.city, t.province, t.postal_code].filter(Boolean).join(', ')}</P><P quiet>Plain packaging: no flyers, prices or other branding in the box.</P></Card> : null}
-                <Card><H2>History</H2>{(j.events ?? []).filter((e) => !(e.kind.startsWith('issue:') && isSourcing(e.kind.slice(6)))).map((e, i) => <P key={i} quiet>{longDay(e.at)} {jobEvent(e.kind)}{e.note ? `: ${e.note}` : ''}</P>)}</Card>
+                <Card><H2>History</H2>{(j.events ?? []).map((e, i) => <P key={i} quiet>{longDay(e.at)} {jobEvent(e)}</P>)}</Card>
                 {copy ? <P quiet>Where to ship it and what you are paid show with a signal.</P> : null}
                 {j.status === 'cancelled' || j.payout_cents === undefined ? null : <Card>
                   <H2>You are paid</H2>
