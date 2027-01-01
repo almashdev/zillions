@@ -47,7 +47,7 @@ export const askedRows = (detail: Record<string, unknown>): Array<[string, strin
   return [[label.charAt(0).toUpperCase() + label.slice(1), k.endsWith("_cents") ? `$${(Number(v) / 100).toFixed(2)}` : text.replace(/_/g, " ").replace(/\b(dtf|dtg)\b/g, (x) => x.toUpperCase())]];
 });
 
-/** Answering a request by email (0209): a request that was sent, is open and has an address. An application has its own page. */
+/** Answering a request by email (0211): a request that was sent, is open and has an address. An application has its own page. */
 export const canAnswer = (l: Pick<Lead, 'status' | 'kind' | 'source' | 'email'>): boolean => (l.status === 'new' || l.status === 'contacted') && !['supplier', 'partner'].includes(l.kind) && l.source !== 'unfinished_form' && !!l.email;
 export const ANSWER = { ask: 'What you need to know (they read it)', by: 'Answer by (optional)', why: 'Why not (they read it)', sure: 'Decline this request? They get the reason by email and the lead closes.' };
 /** The email box of an order and of a customer. */
