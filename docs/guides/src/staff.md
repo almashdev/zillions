@@ -70,14 +70,30 @@ Card payments and card refunds show on the order by themselves. An e-Transfer is
 
 ### Record an e-Transfer (Finance and Admin)
 
-We accept each e-Transfer by hand. When a customer says it was sent, you get a To do with the order. An order that is unpaid after two days gives a To do to look for it.
+The bank's email about an e-Transfer finds its order. It waits under **e-Transfers** on **Money**, with the order it is most likely for. Nothing is recorded by itself: you accept each e-Transfer at the bank, then record it. When a customer says it was sent, you get a To do with the order. An order that is unpaid after two days gives a To do to look for it.
 
 1. Open the order from the To do. Under **Payment** you see the security answer.
 2. Open the Interac email in our inbox. Its message is the order number. Deposit it with the security answer.
 3. When the money is in the bank account, go back to the order. Type the amount and the reference, tick the box that says you accepted it, then press **Record an e-Transfer**. The To do closes by itself.
-4. When the whole amount is in, the order is paid: the customer gets a receipt and production can start. A part of the amount is recorded too, and the order waits for the rest.
+4. Is the e-Transfer on **Money**? Choose what it pays and press **Record** there once the money is in the bank account, or open "Close it without recording" and write why. Look at the bank account first when it says that the email is not proven. Typed by hand as well? The order says that it is there already. Is it really another one? Tick **Record it anyway**.
+5. When the whole amount is in, the order is paid: the customer gets a receipt and production can start. A part of the amount is recorded too, and the order waits for the rest.
+
+Did the e-Transfer not work? Under **Payment** open **The e-Transfer did not work**, write what went wrong and press **Tell the customer**. They read your words, what is still to pay and how to send it again. Settle an e-Transfer that waits on **Money** for this order first.
+
+### Put an e-Transfer right (Finance and Admin)
+
+1. Open the order. Under **Payment** open **Put an e-Transfer right** and choose the payment.
+2. Was it for another order? Type that order's number. Was the amount typed wrong? Type the right amount. Was it never there? Leave both empty.
+3. Write why, then press **Put it right**. The payment stays in the list with your name and the reason. No money moves. The customer gets an email.
+
+- The order owes the money again from today: on the customer's page, in the reminders and on **Unpaid**.
+- A paid order then says **Waiting for payment**. It does not go into production or to a print shop. When the rest is in, it goes on by itself and the days it waited come on top of the delivery date.
+- An order in production goes on. Production gets one To do and decides with you.
+- An amount that comes from the bank's email stays as it is, and a payment that was partly sent back cannot be taken back.
 
 To give an e-Transfer back, send it from the bank first, then type the amount and the reference and press **Record a refund sent**. A card refund is made in the card account and shows here by itself.
+
+A payment on a cancelled order can be moved or taken back too, and its refund To do closes. When two orders carried one code, the code goes along with the payment. Was a partner already paid for that money? You get a To do with the name and the amount.
 
 ### Change the price after the order is made (Sales, Support and Admin)
 

@@ -1,4 +1,4 @@
-import { cad, OrderSummary, STATUS_LABEL } from "./OrderSummary";
+import { cad, OrderSummary, orderLabel } from "./OrderSummary";
 import { OrderTimeline } from "./OrderTimeline";
 import { ArtworkList } from "./ArtworkList";
 import { LiveOrder } from "./LiveOrder";
@@ -17,10 +17,10 @@ export async function OrderView({ order, token, eTransfer = false, pay }: { orde
   return (
     <>
       {open && <LiveOrder />}
-      <p className="label-red mb-2">{STATUS_LABEL[order.status]}</p>
+      <p className="label-red mb-2">{orderLabel(order)}</p>
       <h1 className="font-display text-4xl sm:text-5xl tracking-widest mb-2">Order {order.number}</h1>
       <p className="font-body text-brand-black/70 mb-8" role="status">{orderLine(progress, eTransfer)}</p>
-      {order.status !== "new" && order.owed_cents > 0 && <p className="font-body font-semibold mb-4" data-testid="balance">Still to pay: {cad(order.owed_cents)}. The price of this order changed after you paid. The list below shows what was added.</p>}
+      {order.status !== "new" && order.owed_cents > 0 && <p className="font-body font-semibold mb-4" data-testid="balance">Still to pay: {cad(order.owed_cents)}. {order.payment_back ? "We took a payment off this order, and emailed you about it. This change takes no money from you." : "The price of this order changed after you paid. The list below shows what was added."}</p>}
       {order.credit_cents > 0 && <p className="font-body mb-8" role="status" data-testid="credit">{cad(order.credit_cents)} comes back to you, because the price of this order went down. Our team checks it and sends it the way you paid.</p>}
       {pay?.(progress)}
       <OrderTimeline progress={progress} order={order} />

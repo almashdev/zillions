@@ -8,7 +8,7 @@ import { needStaff, read, when } from "@/features/staff/need";
 import { KIND, phoneWords } from "@/features/staff/leads";
 import { Listed } from "@almash/kit/list/listed";
 import { customerTotals, MAIL_BACK, REMOVAL, removalWords, type CustomerPage } from "@/features/customers/page-data";
-import { cad, STATUS_LABEL } from "@/features/orders/OrderSummary";
+import { cad, orderLabel } from "@/features/orders/OrderSummary";
 import { CLAIM_KIND, CLAIM_STATUS } from "@/features/shop/claims";
 
 export const metadata = { title: "Customer" };
@@ -37,7 +37,7 @@ export default async function StaffCustomer({ params }: { params: Promise<{ id: 
       {mayQuote && <p className="mb-6"><Link data-bm="sm" href={`/staff/quotes/new?customer=${c.id}`} className="inline-flex items-center h-11 px-4 bg-brand-red text-white font-subheading font-semibold uppercase tracking-widest text-xs">New quote</Link></p>}
       <div className="grid grid-cols-1 lg:grid-cols-3 gap-6 items-start">
         <div className="lg:col-span-2 flex flex-col gap-6 min-w-0">
-          {list("Orders", "No order yet.", c.orders.map((o) => <li key={o.id} className={line}><span className="min-w-0"><Link href={`/staff/orders/${o.id}`} className="underline font-semibold">{o.number}</Link> <Badge s={o.status}>{STATUS_LABEL[o.status]}</Badge><span className="block break-words">{o.items}</span></span><span className="text-right">{cad(o.total_cents)}<span className="block text-brand-black/70">{when(o.created_at)}</span></span></li>))}
+          {list("Orders", "No order yet.", c.orders.map((o) => <li key={o.id} className={line}><span className="min-w-0"><Link href={`/staff/orders/${o.id}`} className="underline font-semibold">{o.number}</Link> <Badge s={o.held ? "new" : o.status}>{orderLabel(o)}</Badge><span className="block break-words">{o.items}</span></span><span className="text-right">{cad(o.total_cents)}<span className="block text-brand-black/70">{when(o.created_at)}</span></span></li>))}
           {c.claims.length > 0 && list("Problems", "", c.claims.map((k) => <li key={k.id} className={line}><Link href={`/staff/claims/${k.id}`} className="underline font-semibold">{k.number}</Link><span>{CLAIM_KIND[k.kind] ?? k.kind}, {CLAIM_STATUS[k.status] ?? k.status}</span></li>))}
           {c.reviews.length > 0 && list("Reviews", "", c.reviews.map((r, i) => <li key={i} className={line}><span className="min-w-0 break-words"><strong>{r.rating} of 5</strong>{r.comment ? `: ${r.comment}` : ""}</span><span className="text-brand-black/70">{when(r.created_at)}</span></li>))}
         </div>

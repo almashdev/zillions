@@ -177,6 +177,20 @@ export const TEMPLATES: Record<string, Template> = {
       blocks: [h('Payment received'), p(hi(v)), p(`We received your payment of ${s(v.received, s(v.total))} (CAD) for order ${s(v.order_number)}.${s(v.left) ? ` ${s(v.left)} is still to pay. You can pay it on your order page.` : ''}`), { kind: 'table', rows: [...orderRows(v), ...(s(v.method) ? [['Paid by', s(v.method)] as [string, string]] : [])] },
         button('View your order', orderLink(v, c)), p('Need an invoice for your records?'), button('Download the invoice (PDF)', `${orderLink(v, c)}/invoice`), note('Keep this email as your receipt.')] })
   },
+  customer_etransfer_declined: {
+    trigger: 'Finance press The e-Transfer did not work on an order', category: 'transactional',
+    build: (v, c) => ({ subject: `Your e-Transfer for order ${s(v.order_number)} did not work`, preheader: `${s(v.amount)} is still to pay. Here is why.`,
+      blocks: [h('Your e-Transfer did not work'), p(hi(v)), p(`We could not take the e-Transfer for order ${s(v.order_number)}:`), ...paras(v.reason), p(`${s(v.amount)} is still to pay. The steps are on your order page: the address, the message to write and the security answer.`),
+        { kind: 'table', rows: orderRows(v) }, button('See how to send it again', `${orderLink(v, c)}?pay=etransfer`), note('Did the money leave your account? Your bank gives it back when an e-Transfer is not taken. Reply to this email if something is not clear.')] })
+  },
+  customer_payment_corrected: {
+    trigger: 'Finance put an e-Transfer on an order right: taken back, moved or another amount', category: 'transactional',
+    build: (v, c) => ({ subject: `We put a payment right on order ${s(v.order_number)}`, preheader: s(v.left) ? `This change takes no money from you. ${s(v.left)} is to pay.` : 'This change takes no money from you.',
+      blocks: [h('We put a payment right'), p(hi(v)), p(s(v.right_amount) ? `We wrote an e-Transfer of ${s(v.removed)} on order ${s(v.order_number)}. The right amount is ${s(v.right_amount)}, and the order says so now.`
+        : s(v.moved_to) ? `We wrote an e-Transfer of ${s(v.removed)} on order ${s(v.order_number)}. It was for your order ${s(v.moved_to)}, so it is there now.` : `We took an e-Transfer of ${s(v.removed)} off order ${s(v.order_number)}. It does not belong to this order, or it did not reach us.`),
+        p(`This change takes no money from you.${s(v.left) ? ` ${s(v.left)} is to pay on this order.${v.waits === true ? ' It goes on as soon as that arrives.' : ''}` : ''}`), { kind: 'table', rows: [...orderRows(v), ['Received', s(v.received)]] },
+        button(s(v.left) ? 'See how to pay' : 'View your order', orderLink(v, c)), note('Did you pay this amount for this order? Reply to this email with the date, and we will look again.')] })
+  },
   customer_order_price_changed: {
     trigger: 'Staff change the price of an order (or its quote) after the customer approved or paid it, with Tell the customer by email on', category: 'transactional',
     build: (v, c) => ({ subject: `The price of order ${s(v.order_number)} changed`, preheader: s(v.left) ? `${s(v.left)} is left to pay.` : s(v.credit) ? `${s(v.credit)} comes back to you.` : `The new total is ${s(v.total)}.`,

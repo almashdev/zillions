@@ -108,7 +108,7 @@ begin
   j := app.stripe_event_apply(jsonb_build_object('id', 'evt_owed_again', 'type', 'payment_intent.succeeded', 'reference', o.id, 'amount_cents', 11300, 'session_id', 'int_owed_2', 'payment_intent', 'int_owed_2'));
   select * into o from zil.orders where id = o.id;
   perform test.ok('the balance is paid once, also when the event comes twice', o.paid_cents = o.total_cents and app.order_due(o) = 0 and j ->> 'reason' = 'already_paid' and (select sum(amount_cents) from zil.payments where order_id = o.id and kind = 'payment') = o.paid_cents);
-  perform test.eq('with its own receipt', (select vars ->> 'received' from zil.email_jobs where template = 'customer_payment_receipt' and vars ->> 'order_number' = o.number and vars ? 'received'), '$113.00');
+  perform test.eq('with its own receipt', (select count(*) from zil.email_jobs where template = 'customer_payment_receipt' and vars ->> 'order_number' = o.number and vars ->> 'received' = '$113.00'), 1::bigint);
   perform pg_temp.pay(o.id, 11300, 'int_owed_3');
   perform test.ok('a second payment goes back to the customer', (select reason = 'double' from zil.extra_payments where stripe_ref = 'int_owed_3'));
 

@@ -7,7 +7,7 @@ import { OwedList } from "@almash/kit/payments/OwedList";
 import { AccountHelp } from "@/features/guide-me/StaffHelp";
 import { redirect } from "next/navigation";
 import { StorefrontLayout } from "@/features/layout/StorefrontLayout";
-import { cad, day, STATUS_LABEL } from "@/features/orders/OrderSummary";
+import { cad, day, orderLabel } from "@/features/orders/OrderSummary";
 import { call } from "@/server/db";
 import type { SavedCart } from "@/server/carts";
 import { currentCustomer } from "@/server/session";
@@ -32,7 +32,7 @@ export default async function AccountOrders() {
         <p className="label-red mb-2">{me.email}</p>
         <h1 className="font-display text-5xl tracking-widest mb-8">Your orders</h1>
         <div className="font-body mb-6 flex flex-wrap items-center gap-x-5 gap-y-1"><Link href="/account/updates" className="underline hover:text-brand-red">{notices.unread ? `You have ${notices.unread} new ${notices.unread === 1 ? "update" : "updates"}` : "All updates and phone alerts"}</Link><Link href="/account/notifications" className="underline hover:text-brand-red">Notifications</Link><Link href="/account/rewards" className="underline hover:text-brand-red">Zillions Rewards</Link><AccountHelp /></div>
-        <OwedList money={cad} day={day} look={OWED} rows={orders.filter((o) => o.owed_cents > 0 && o.token).map((o) => ({ key: o.number, title: `Order ${o.number}`, note: o.status === "new" ? "We start on it once it is paid." : "The price changed after you paid.", cents: o.owed_cents, href: `/order/${o.token}` }))} />
+        <OwedList money={cad} day={day} look={OWED} rows={orders.filter((o) => o.owed_cents > 0 && o.token).map((o) => ({ key: o.number, title: `Order ${o.number}`, note: o.status === "new" || o.held ? "We start on it once it is paid." : o.payment_back ? "We took a payment off it." : "The price changed after you paid.", cents: o.owed_cents, href: `/order/${o.token}` }))} />
         {orders.length === 0 ? (
           <p className="font-body">You have no orders yet. <Link href="/catalog" className="underline hover:text-brand-red">Browse the catalogue</Link> to start one.</p>
         ) : (
@@ -42,7 +42,7 @@ export default async function AccountOrders() {
                 <Link href={`/account/orders/${o.number}`} data-guide="account-order-open" className="flex flex-wrap items-center justify-between gap-3 border border-brand-grey-dark p-4 hover:border-brand-red">
                   <span className="font-subheading font-semibold uppercase tracking-wide">Order {o.number}</span>
                   <span className="font-body text-sm text-brand-black/70">{day(o.created_at)}</span>
-                  <span className="font-body text-sm">{STATUS_LABEL[o.status]}</span>
+                  <span className="font-body text-sm">{orderLabel(o)}</span>
                   <span className="font-subheading font-semibold">{cad(o.total_cents)}</span>
                 </Link>
               </li>
