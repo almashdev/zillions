@@ -19,3 +19,4 @@ Roles: customers, print shops, Admin and every staff role.
 - In the app chat the answer stays in sight above the keyboard, also on a folding phone that is open.
 - On an iPad and an open folding phone, staff cards stand right under each other in both columns. A short card no longer leaves a hole.
 - Each evening after 7, a print job due today showed as late, and its reminders could come a day early. Days in the database are Toronto days now. Change record: `docs/changes/2027-01-01-0203_toronto_days.md`.
+- An embroidered design pays digitizing once. Order the same design again, or in a second colour, and the cart takes it off and says why. Two colours with the same screen print share one setup. Change record: `docs/changes/2027-01-01-setup_once.md`.

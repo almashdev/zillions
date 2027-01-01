@@ -50,9 +50,9 @@ export const dbPlaceNames = (p: Pick<PlaceFacts, "name" | "province" | "province
 
 export const METHOD_NOTES: Record<PrintMethod, { best: string; priced: string; setup: string }> = {
   screen_print: { best: "Screen printing pushes ink through a mesh screen, one screen per colour. It costs least on larger runs of one or two colours, and gives bold, lasting colour on cotton and blends.",
-    priced: "The price depends on the number of ink colours and the quantity. Each added colour adds a screen and a pass.", setup: "There is a one-time setup charge per ink colour for the screens, so the cost per piece falls quickly as the quantity grows." },
+    priced: "The price depends on the number of ink colours and the quantity. Each added colour adds a screen and a pass.", setup: "There is one setup charge per order for each ink colour, for the screens, so the cost per piece falls quickly as the quantity grows." },
   embroidery: { best: "Embroidery stitches your logo into the fabric with thread. It suits hats, polos, jackets and heavier garments.",
-    priced: "The price depends on the stitch count of the design and the quantity. Larger or denser logos use more stitches.", setup: "There is a one-time digitizing fee to turn your artwork into a stitch file. A repeat order of the same logo reuses that file." },
+    priced: "The price depends on the stitch count of the design and the quantity. Larger or denser logos use more stitches.", setup: "There is a one-time digitizing fee to turn your artwork into a stitch file. Press Order again on a paid order and the file is used again at no charge." },
   dtf: { best: "DTF (direct to film) prints your design on a film and heat-presses it onto the garment. It handles full colour, gradients and small text on cotton, polyester and blends.",
     priced: "The price depends on the print size, the number of colours and the quantity.", setup: "There is no setup fee, which makes it a good fit for small runs and full-colour artwork." },
   dtg: { best: "DTG (direct to garment) prints water-based ink straight onto the fabric, like an inkjet printer for clothing. It gives soft, detailed, full-colour prints on cotton.",

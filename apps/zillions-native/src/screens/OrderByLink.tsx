@@ -196,7 +196,7 @@ export function OrderByLink({ token }: { token: string }) {
                     <View key={i.id} style={{ gap: 2 }}>
                       <DesignPictures name={i.product_name} type={i.product_type} hex={i.hex} sides={i.sides} />
                       <Line strong label={i.product_name} value={cad(i.line_total_cents)} />
-                      <Text style={{ color: c.text2, fontSize: type.small, lineHeight: 20, fontFamily: font.body }}>{[i.color, METHOD[i.print_method] ?? i.print_method, i.locations.map((l) => l.replace('_', ' ')).join(', ')].filter(Boolean).join(', ')}{'\n'}{Object.entries(i.sizes).map(([s, n]) => `${s} x ${n}`).join(', ')} ({i.quantity} pieces)</Text>
+                      <Text style={{ color: c.text2, fontSize: type.small, lineHeight: 20, fontFamily: font.body }}>{[i.color, METHOD[i.print_method] ?? i.print_method, i.locations.map((l) => l.replace('_', ' ')).join(', ')].filter(Boolean).join(', ')}{'\n'}{Object.entries(i.sizes).map(([s, n]) => `${s} x ${n}`).join(', ')} ({i.quantity} pieces){i.setup_done ? '\nSame design as before, so its setup was not charged again' : ''}</Text>
                     </View>
                   ))}
                   <Added o={o} />

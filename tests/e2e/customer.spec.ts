@@ -124,11 +124,15 @@ test('a buyer collects sizes, gets approval, orders, signs a proof and follows t
   await buyer.getByRole('button', { name: 'Send my review' }).click();
   await expect(buyer.getByText(/5 of 5 stars/)).toBeVisible();
 
-  // order again fills the cart with the same line
+  // order again fills the cart with the same line; a stitched design that was paid for before pays no digitizing (REQ-052)
+  sql(`update zil.order_items set print_method = 'embroidery', design_key = 'designs/2026/12/00000000-0000-4000-8000-0000000000e2.png', specs = '{"print_size":"medium","stitch_count":8000,"thread_colors":2,"speed_tier":"standard","sides":[{"location":"front","files":["designs/2026/12/00000000-0000-4000-8000-0000000000e2.png"],"render":null}]}' where order_id = '${id}'`);
   await buyer.goto(orderUrl);
   await buyer.getByRole('button', { name: /order (this )?again/i }).click();
   await expect(buyer).toHaveURL(/\/cart$/);
   expect(await buyer.evaluate(() => JSON.parse(localStorage.getItem('zillions-cart')!).state.items.length)).toBe(1);
+  await expect(buyer.getByText('Same design, so its setup is not charged again')).toBeVisible();
+  await expect(buyer.getByText(/incl\. .* setup/)).toHaveCount(0);
+  await checkPage(buyer, 'cart of a repeat order');
 
   // signed in by the emailed link: the order is listed and a problem is reported with a photo
   const ask = await buyer.request.post(`${base}/api/account/signin`, { headers: { origin: base, 'sec-fetch-site': 'same-origin' }, data: { email, next: '/account/orders' } });

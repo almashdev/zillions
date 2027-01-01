@@ -549,3 +549,10 @@ REQ-028 addendum, Dec 5 15:49 and 15:49 Toronto. Owner: "How is it that few when
 - Asked: Dec 26 2026, relayed by the thread that ports changes
 - Owner: "any of the work that we did to Karma Cars that resulted in edits that were effective, don't just do the edits, do the work that you did that helped you find those edits as well."
 - Done when: each search was done on this site and app (pages side by side, phone widths 320 to 767, every customer who waits, whole jobs by hand, the error log, jobs that say finished with nothing done), and each fault found is fixed and seen live.
+
+### REQ-052 A price does what the page says: digitizing is paid once
+- Status: in progress
+- Proof: db/migrations/0205_setup_once.sql, src/lib/pricing/setup.ts, src/server/checkout.ts, docs/changes/2027-01-01-setup_once.md
+- Test: db/tests/99_setup_once.sql, tests/unit/setup-once.test.ts, tests/e2e/customer.spec.ts
+- Asked: Jan 1 2027, found by the search work and decided as founder (the owner, Dec 25: "think like a founder and make executive decisions").
+- Done when: live, a repeat order of a stitched design shows no digitizing in the cart, and every page says the same.

@@ -17,6 +17,8 @@ export interface LineInput {
   stitchCount?: number;
   threadColors?: number;
   speedTier: SpeedTier;
+  /** how many of the locations pay no setup, because it was made before (setup.ts); the server sets it, never the browser */
+  setupPaid?: number;
 }
 export interface PricedLine { quantity: number; garmentUnitCents: number; decorationUnitCents: number; unitCents: number; setupCents: number; sizeExtraCents: number; lineTotalCents: number }
 
@@ -40,7 +42,7 @@ export function dtgShirtType(hex: string | undefined): "light" | "colored" {
 }
 
 export function decorationConfig(product: Pick<Product, "variants">, l: LineInput, quantity: number): DecorationConfig {
-  const base = { locations: l.locations, printSize: l.printSize, quantity };
+  const base = { locations: l.locations, printSize: l.printSize, quantity, setupPaid: l.setupPaid };
   if (l.printMethod === "screen_print") return { ...base, method: "screen_print", colorCount: l.colorCount ?? 1 };
   if (l.printMethod === "embroidery") return { ...base, method: "embroidery", stitchCount: l.stitchCount ?? 5000, threadColors: l.threadColors };
   if (l.printMethod === "dtf") return { ...base, method: "dtf", colorCount: l.colorCount };

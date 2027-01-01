@@ -106,6 +106,11 @@ export default function CartPage() {
                         incl. {formatPrice(item.setupFees - (item.sizeExtra ?? 0))} setup
                       </p>
                     )}
+                    {item.setupDone && (
+                      <p className="font-body text-xs text-brand-black/60 mt-0.5" data-testid="setup-done">
+                        Same design, so its setup is not charged again
+                      </p>
+                    )}
                     {!!item.sizeExtra && (
                       <p className="font-body text-xs text-brand-black/60 mt-0.5" data-testid="size-extra">
                         incl. {formatPrice(item.sizeExtra)} for 2XL and larger

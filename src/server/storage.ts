@@ -82,9 +82,13 @@ export async function saveDesign(bytes: Uint8Array, prefix: 'designs' | 'renders
   if (bytes.length > MAX_DESIGN_BYTES) return { ok: false, message: 'The file is larger than 50 MB.' };
   const kind = sniffDesign(bytes);
   if (!kind || (prefix === 'renders' && kind.ext !== 'png')) return { ok: false, message: 'Upload a PNG, JPEG, PDF, AI, EPS, PSD or SVG file.' };
+  // the same file sent again keeps its key: one design is then known as one, also in its price (0205)
+  const sha = createHash('sha256').update(bytes).digest('hex'), same = await call<string | null>('file_same', sha, prefix, inCart);
+  if (same) return { ok: true, key: same, kind };
   const key = storageKey(prefix, kind.ext);
   await files().put(key, bytes, kind.contentType);
   await call('file_kept', key, inCart, null);
+  await call('file_sha', key, sha);
   return { ok: true, key, kind };
 }
 
