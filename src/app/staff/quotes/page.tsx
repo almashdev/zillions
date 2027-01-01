@@ -7,7 +7,7 @@ import { cad } from "@/features/orders/OrderSummary";
 import type { StaffQuote } from "@/server/quotes";
 
 export const metadata = { title: "Quotes" };
-const FILTERS = ["", "draft", "sent", "approved", "declined", "expired", "withdrawn"];
+const FILTERS = ["", "draft", "sent", "ending", "approved", "declined", "expired", "withdrawn"];
 
 export default async function StaffQuotes({ searchParams }: { searchParams: Promise<{ status?: string }> }) {
   const staff = await needStaff();
@@ -21,7 +21,7 @@ export default async function StaffQuotes({ searchParams }: { searchParams: Prom
         {["admin", "sales", "support"].includes(staff.role) && <Link data-bm="sm" href="/staff/quotes/new" className="h-11 px-4 inline-flex items-center bg-brand-red text-white font-subheading font-semibold uppercase tracking-widest text-xs">New quote</Link>}
       </PageHead>
       <nav aria-label="Quote status" className="flex flex-wrap gap-2 mb-4 font-subheading text-xs uppercase tracking-widest">
-        {FILTERS.map((f) => <Link key={f} href={f ? `/staff/quotes?status=${f}` : "/staff/quotes"} aria-current={f === status ? "page" : undefined} className={`px-3 py-2 border ${f === status ? "bg-brand-black text-white border-brand-black" : "bg-white border-brand-grey-dark"}`}>{f || "All"}</Link>)}
+        {FILTERS.map((f) => <Link key={f} href={f ? `/staff/quotes?status=${f}` : "/staff/quotes"} aria-current={f === status ? "page" : undefined} className={`px-3 py-2 border ${f === status ? "bg-brand-black text-white border-brand-black" : "bg-white border-brand-grey-dark"}`}>{f === "ending" ? "ending soon" : f || "All"}</Link>)}
       </nav>
       {r.rows.length === 0 ? <p className="adm-empty">No quotes here yet.</p> : (
         <Listed id="quotes" order="newest" filters={["By"]}><div className="adm-scroll" tabIndex={0}><table className="adm-table" data-testid="quotes">
