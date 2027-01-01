@@ -1,3 +1,4 @@
+import { stop } from '@almash/kit/time';
 import { longDay } from "@/lib/clock";
 import Link from "next/link";
 import { Act } from "@/features/staff/Act";
@@ -41,7 +42,7 @@ export default async function AdminCompanyDocuments() {
           {d.rows.map((r) => (
             <li key={r.id} className="bg-white border border-brand-grey-dark p-4 flex flex-col gap-3">
               <p className="font-subheading font-semibold">{r.title} <span className="font-normal text-sm">({label(r.kind)})</span> {r.archived && <Badge s="archived" />}</p>
-              <p className="font-body text-sm">{r.version === 0 ? "No file yet." : <>Version {r.version}, added {r.current ? when(r.current.created_at) : ""}. <Link href={`/admin/company-documents/file/${r.current?.id}`} className="underline">Download</Link></>}
+              <p className="font-body text-sm">{r.version === 0 ? "No file yet." : <>Version {r.version}, added {r.current ? stop(when(r.current.created_at)) : "."} <Link href={`/admin/company-documents/file/${r.current?.id}`} className="underline">Download</Link></>}
                 {r.expires_on && <> Ends {longDay(r.expires_on)}{r.days_left !== null && r.days_left <= 30 ? <strong className="text-brand-red">{r.days_left < 0 ? ` (ended ${-r.days_left} days ago)` : r.days_left === 0 ? " (today)" : ` (${r.days_left} days left)`}</strong> : null}.</>}
                 {r.notes && <> {r.notes}</>}</p>
               {!r.archived && <FileForm run={companyDocumentFile} label="Add as new version" accept=".pdf,.png,.jpg,.jpeg,application/pdf,image/png,image/jpeg" fields={{ document: r.id }} />}
