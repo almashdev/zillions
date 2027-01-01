@@ -1,4 +1,4 @@
--- REQ-150 (0211): the emails that follow up. Each is raised once by its moment, never twice, never for the wrong person or state, and
+-- REQ-150 (0212): the emails that follow up. Each is raised once by its moment, never twice, never for the wrong person or state, and
 -- a commercial one only with consent, our full address and the switch.
 select test.suite('99 follow ups');
 create function pg_temp.mails(p_to text, p_template text) returns bigint language sql as $$ select count(*) from zil.email_jobs where to_address = p_to and template = p_template $$;

@@ -488,7 +488,7 @@ REQ-028 addendum, Dec 5 15:49 and 15:49 Toronto. Owner: "How is it that few when
 
 ### REQ-045 A form left unfinished becomes a lead
 - Status: done
-- Proof: db/migrations/0127_unfinished_forms.sql, db/migrations/0211_follow_ups.sql, src/server/unsent.ts, src/features/forms/UnsentForms.tsx, apps/zillions-native/src/unsent.ts, docs/releases/unfinished-forms-dec25.md
+- Proof: db/migrations/0127_unfinished_forms.sql, db/migrations/0212_follow_ups.sql, src/server/unsent.ts, src/features/forms/UnsentForms.tsx, apps/zillions-native/src/unsent.ts, docs/releases/unfinished-forms-dec25.md
 - Test: db/tests/99_unfinished_forms.sql, tests/e2e/unfinished-forms.spec.ts
 - Asked: Dec 24 and 25 2026 (platform REQ-113 and REQ-123; the second was said about two other brands)
 - Owner: "Brainstorm as many things that would make any of the builds better, and do very thorough testing on every single build, and then implement it." and "And the unfinished form stuff should be exactly like karma cars as well, right? They turn into a lead and they get added into that whole system of what a lead is, how to get contacted, stuff like that."
@@ -565,7 +565,7 @@ REQ-028 addendum, Dec 5 15:49 and 15:49 Toronto. Owner: "How is it that few when
 
 ### REQ-053 Emails that follow up, each raised by its moment (platform REQ-150)
 - Status: in progress
-- Proof: db/migrations/0211_follow_ups.sql, emails/templates.ts, src/server/tick.ts, src/app/staff/leads/[id]/page.tsx, src/app/staff/orders/[id]/page.tsx, src/server/mobile/desks/people.ts, src/server/mobile/desks/ops.ts; docs/changes/0211-follow-ups.md
+- Proof: db/migrations/0212_follow_ups.sql, emails/templates.ts, src/server/tick.ts, src/app/staff/leads/[id]/page.tsx, src/app/staff/orders/[id]/page.tsx, src/server/mobile/desks/people.ts, src/server/mobile/desks/ops.ts; docs/changes/0212-follow-ups.md
 - Test: db/tests/99_zzzzzzzzzzzzzzzzzzzzzz_follow_ups.sql, tests/unit/emails.test.ts
 - Asked: platform REQ-150, this brand's share of the emails about leads and orders.
 - Rule: an email counts only when something raises it at the right moment, once. Commercial ones (a form left unfinished, order again) go only to a person who agreed to news and offers, with our full mailing address in Settings and the switch of Holiday greetings on. Nothing goes out about a moment that passed long ago.

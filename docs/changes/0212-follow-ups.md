@@ -1,4 +1,4 @@
-# 0211: the emails that follow up
+# 0212: the emails that follow up
 
 Each one is raised by the moment it is about, and once.
 
@@ -19,7 +19,7 @@ Each one is raised by the moment it is about, and once.
 - The two commercial emails use one rule, `app.offer_may`: consent, no STOP, a full mailing address in Settings (a postal code), the switch of Holiday greetings, and not a customer who hears only from a person. Until the address in Settings is complete, neither goes out.
 - Staff email the customer from the order page (every role that opens it) and the customer page (Sales, Support, Admin), on the website and in the app. An email or text typed by staff that carries somebody else's email address or phone number is refused, and the page says what to take out. Phone numbers are looked at only once our own stands in Settings, texts: our number.
 - A receipt says how it was paid. New terms can name the day they start.
-- Migrations: 0211, and 0212 for the guides.
+- Migrations: 0212, and 0213 for the guides.
 - Test: db/tests/99_zzzzzzzzzzzzzzzzzzzzzz_follow_ups.sql
 
 REQ-053, platform REQ-150.
