@@ -302,11 +302,11 @@ function Designer({ full, fontsReady, link }: { full: ProductFull; fontsReady: b
 
         {notHere.length ? <Note kind="warn">{METHOD_LABELS[f.method].label} does not go on: {notHere.join(', ')}. Choose another print method, or take the artwork off that side.</Note> : null}
         {msg?.kind === 'ok' ? <Said ok>{msg.text}</Said> : msg ? <Note kind={msg.kind}>{msg.text}</Note> : null}
-        <Button kind="accent" title={adding ? 'Adding...' : `Add to Cart (${price ? cad(price.line_total_cents) : '...'})`} onPress={toCart} busy={adding} disabled={!hasContent || pricing || qty < 1 || notHere.length > 0} />
+        {added ? <><Button title="View cart" onPress={() => go('/cart')} /><Button kind="quiet" title="Keep shopping" onPress={() => go('/catalog')} /></> : null}
+        <Button kind={added ? 'quiet' : 'accent'} title={adding ? 'Adding...' : `Add to Cart (${price ? cad(price.line_total_cents) : '...'})`} onPress={toCart} busy={adding} disabled={!hasContent || pricing || qty < 1 || notHere.length > 0} />
         {!hasContent ? <P quiet>Upload a design, add text, or choose clipart above</P> : null}
         <Button kind="quiet" title="Ask about this product" onPress={() => go(`/chat?from=${encodeURIComponent(`/product/${product.slug}`)}`)} />
         <Button kind="quiet" title="Share this product" onPress={() => Share.share({ message: `Custom ${product.name}: ${full.share_url}`, url: full.share_url })} />
-        {added ? <><Button title="View cart" onPress={() => go('/cart')} /><Button kind="quiet" title="Keep shopping" onPress={() => go('/catalog')} /></> : null}
 
         {design && upsell && upsell.rows.length > 0 ? (
           <View style={{ gap: space.m }}>

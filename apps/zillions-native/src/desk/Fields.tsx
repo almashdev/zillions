@@ -35,9 +35,10 @@ export function FieldInput({ f, value, onChange }: { f: DField; value: string; o
   if (f.kind === 'rows') return <Rows f={f} value={value} onChange={onChange} />;
   if (f.kind === 'file' || f.kind === 'photo') return <UploadInput f={f} label={label} value={value} onChange={onChange} />;
   if (f.kind === 'check') return <Toggle label={f.label} value={value === 'true'} onChange={(v) => onChange(v ? 'true' : 'false')} />;
-  const kb = f.kind === 'number' ? 'decimal-pad' : f.kind === 'email' ? 'email-address' : 'default';
+  // a plain field says nothing here: its label decides the keyboard (a phone number)
+  const keys = f.kind === 'number' ? { keyboardType: 'decimal-pad', inputMode: 'decimal' } as const : f.kind === 'email' ? { keyboardType: 'email-address', inputMode: 'email', autoCapitalize: 'none' } as const : {};
   return (
-    <Field label={label} value={value} onChangeText={onChange} multiline={f.kind === 'long'} keyboardType={kb} autoCapitalize={f.kind === 'email' ? 'none' : 'sentences'} maxLength={f.max}
-      placeholder={f.kind === 'date' ? 'YYYY-MM-DD' : f.hint} inputMode={f.kind === 'number' ? 'decimal' : f.kind === 'email' ? 'email' : undefined} />
+    <Field label={label} value={value} onChangeText={onChange} multiline={f.kind === 'long'} {...keys} maxLength={f.max}
+      placeholder={f.kind === 'date' ? 'YYYY-MM-DD' : f.hint} />
   );
 }

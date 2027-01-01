@@ -33,7 +33,7 @@ export const chat: Builder = async ({ staff, path, query }) => {
       ...(t.reason ? [text(`Handed over: ${t.reason}`, false, 'warn')] : []), ...(tasteLine(t.tastes) ? [text(tasteLine(t.tastes))] : []), ...(t.status !== 'closed' ? [text(replyReach(t).text, replyReach(t).ok, replyReach(t).ok ? undefined : 'warn')] : []),
       { t: 'buttons', acts: [...(t.status !== 'human' && t.status !== 'closed' ? [mine('take', 'Take this chat', false)] : []), ...(t.status === 'human' ? [mine('release', 'Hand back')] : []), ...(t.status !== 'closed' ? [mine('close', 'Close')] : [mine('reopen', 'Reopen')])] },
       { t: 'thread', lines: t.messages.map((m) => ({ who: `${m.staff_only ? 'Staff only: ' : ''}${m.sender === 'visitor' ? (t.name ?? 'Visitor') : (m.staff ?? 'Assistant')}`, text: m.body, at: '', mine: m.sender !== 'visitor' })),
-        reply: t.status !== 'closed' ? act('chat_do', 'Send', { fields: { action: 'reply', id: t.id }, done: 'Sent.', inputs: [input('body', 'Reply to the visitor', { kind: 'long', required: true, max: 2000 })] }) : undefined },
+        reply: t.status !== 'closed' ? act('chat_do', 'Reply', { fields: { action: 'reply', id: t.id }, done: 'Sent.', inputs: [input('body', 'Reply to the visitor', { kind: 'long', required: true, max: 2000 })] }) : undefined },
       ...(t.status !== 'closed' ? [{ t: 'form' as const, title: 'Staff-only note', act: act('chat_do', 'Add note', { fields: { action: 'note', id: t.id }, done: 'Noted.', inputs: [input('body', 'A note only staff see', { kind: 'long', required: true, max: 2000 })] }) }] : [])] };
   }
   const filter = ['open', 'waiting', 'mine', 'closed'].includes(query.get('filter') ?? '') ? query.get('filter')! : 'open';

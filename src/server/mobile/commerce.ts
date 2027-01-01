@@ -23,7 +23,7 @@ import { approveQuote, askQuoteAgain, quoteByToken, quoteClosed, readApprover } 
 import { acceptTerms, saveNotify } from '../r48-actions';
 import { reviewSubmit } from '../parity-actions';
 import { allowed, callerKey, sha256 } from '../session';
-import { visitorDeps } from '../chat';
+import { fromCustomer, visitorDeps } from '../chat';
 import { currentTenant } from '../tenant';
 import { homeProducts, siteData } from '../settings';
 import { promoWords } from '@/lib/promo';
@@ -287,10 +287,10 @@ export const COMMERCE_HANDLERS: Record<string, Handler> = {
   },
   'GET /shop/contact': async () => { const t = await currentTenant(); return ok({ email: t?.contact_email ?? null, phone: t?.contact_phone ?? null }); },
   // the site's chat bubble, for the app's chat page: the same words, the same limits
-  'POST /shop/chat': async ({ req }) => {
+  'POST /shop/chat': async ({ req, me }) => {
     const b = await readJson(req, 20_000);
     if (b.action !== 'poll' && b.action !== 'typing' && !(await allowed('chat', 30, '1 minute'))) return fail('rate', 'Too many requests. Try again in a minute.', 429);
-    return ok(await visitorAction(visitorDeps, b));
+    return ok(await visitorAction(visitorDeps, fromCustomer(b, me)));
   },
   'POST /shop/lead': async ({ req }) => {
     const b = await readJson(req, 60_000);

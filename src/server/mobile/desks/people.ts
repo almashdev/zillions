@@ -56,7 +56,7 @@ export const lead: Builder = async ({ staff, path, segs }) => {
     ...(l.owner_id === staff.id ? [] : [act('lead_assign', 'Take this lead', { fields: { id: l.id, owner: 'me' }, done: 'The lead is yours.' })]),
     ...(l.phone && (staff.role !== 'sales' || mine) ? [act('lead_call', 'Call on the shared line', { fields: { id: l.id }, done: 'The call is ready.', quiet: true })] : []),
     ...(staff.role === 'sales' ? [] : [act('lead_assign', 'Assign', { fields: { id: l.id }, quiet: true, done: 'Owner changed.', inputs: [{ name: 'owner', label: 'Assign to', kind: 'select', value: l.owner_id ?? '', options: [{ value: '', label: 'Nobody' }, ...(team ?? []).filter((t) => t.active).map((t) => ({ value: t.id, label: t.name }))] }] })]),
-    act('lead_status', 'Set status', { fields: { id: l.id }, quiet: true, done: 'Status changed.', inputs: [{ name: 'status', label: 'Status', kind: 'select', value: l.status, options: ['new', 'contacted', 'won', 'lost', 'spam'].map((s) => ({ value: s, label: s })) }] })
+    act('lead_status', 'Set status', { fields: { id: l.id }, quiet: true, done: 'Status changed.', inputs: [{ name: 'status', label: 'Status', kind: 'select', value: l.status, options: ['new', 'contacted', 'won', 'lost', 'spam'].map((s) => ({ value: s, label: s[0].toUpperCase() + s.slice(1) })) }] })
   ];
   blocks.push({ t: 'card', title: 'Owner and status', blocks: [text(l.owner_id === staff.id ? 'The lead is yours.' : `Owner: ${l.owner_name ?? 'nobody yet'}`, true), { t: 'buttons', acts: owner }] });
   if (l.phone && open && replies) {

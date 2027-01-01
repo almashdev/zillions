@@ -2,6 +2,7 @@ import 'server-only';
 import { createHash } from 'node:crypto';
 import { codeThenAi, siteAnswer, type ChatDb, type StaffDb, type VisitorDeps } from '@almash/kit/chat';
 import { call } from './db';
+import type { Customer } from './session';
 import { siteAi } from './site-ai';
 import { zillionsChat } from '@/features/chat/brand';
 
@@ -18,6 +19,8 @@ export const staffChatDb: StaffDb = {
   // the visitor has left the page: each answer goes to the email they gave (REQ-035). A second press of the same words within ten minutes sends one.
   away: (m) => call('email_enqueue', 'customer_chat_reply', m.email, { first_name: m.name?.split(' ')[0] ?? '', message: m.body }, 'transactional', `${m.once}:${createHash('sha256').update(m.body).digest('hex').slice(0, 16)}`)
 };
+/** A signed-in customer's chat carries who they are: the desk sees a name, and nobody asks them for an email they gave. */
+export const fromCustomer = (b: J, me: Customer | null): J => (me && b.action === 'open' ? { ...b, name: me.name, email: me.email } : b);
 const GREETING = 'Hi, I am the Zillions assistant. Ask about products, prices or shipping, or ask for a person any time.';
 
 /** The visitor side: the assistant answers in plain code (kit rulesAgent, REQ-086), then through the website's AI (REQ-142); what neither can answer goes to an agent or a person. */
