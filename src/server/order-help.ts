@@ -15,7 +15,7 @@ export interface Again { number: string; left_out: number; items: Array<{ produc
   specs: Record<string, unknown>; unit_cents: number; garment_unit_cents: number; decoration_unit_cents: number; setup_cents: number; line_total_cents: number; design_key: string | null; render_key: string | null }> }
 
 /** The choices of a line without what the order added for its pictures: the cart keeps those beside the choices. */
-const plain = (specs: Record<string, unknown>) => { const s = { ...specs }; delete s.sides; delete s.new_artwork; delete s.color_hex; delete s.product_type; return s; };
+const plain = (specs: Record<string, unknown>) => { const s = { ...specs }; delete s.sides; delete s.setup_done; delete s.new_artwork; delete s.color_hex; delete s.product_type; return s; };
 
 export async function orderDo(what: string, b: Record<string, unknown>, key: string | null = null): Promise<{ ok: boolean; message?: string; items?: unknown[]; left_out?: number }> {
   const token = str(b.token, 64) ?? '';

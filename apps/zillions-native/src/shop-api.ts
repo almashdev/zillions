@@ -43,7 +43,7 @@ export interface OrderView {
   number: string; status: string; speed_tier: string; customer_name: string; shipping_address: { line1: string; line2?: string | null; city: string; province: string; postal_code: string };
   subtotal_cents: Money; discount_cents: Money; promo_code: string | null; member_discount?: boolean; shipping_cents: Money; tax_cents: Money; total_cents: Money; paid_cents: Money; refunded_cents: Money; owed_cents: Money; credit_cents: Money; charges: Array<{ id: string; what: string; amount_cents: Money; at: string }>;
   expected_from: string | null; expected_to: string | null; tracking: string | null; created_at: string;
-  items: Array<{ id: string; product_name: string; color: string; sizes: Record<string, number>; quantity: number; print_method: string; locations: string[]; line_total_cents: Money; has_design: boolean; from_catalogue: boolean; product_type?: string | null; hex?: string | null; sides?: Side[] }>;
+  items: Array<{ id: string; product_name: string; color: string; sizes: Record<string, number>; quantity: number; print_method: string; locations: string[]; line_total_cents: Money; has_design: boolean; from_catalogue: boolean; setup_done?: boolean; product_type?: string | null; hex?: string | null; sides?: Side[] }>;
 }
 export interface ProofRow { id: string; version: number; status: string; note: string | null; changes_note: string | null; sent_at: string | null; decided_at: string | null; document_id: string; filename: string | null; signed_document_id: string | null; signed_at: string | null }
 export interface OrderStep { key: string; title: string; text: string; state: 'done' | 'now' | 'later' }
