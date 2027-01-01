@@ -8,6 +8,7 @@ import { ThemeProvider as KitTheme, useTheme } from '@almash/kit/native-app/them
 import { useBarMoved } from '@almash/kit/native-app/bar';
 import { Pressy, Reveal, Skeleton as KitSkeleton } from '@almash/kit/native-app/ui';
 import { useFrame } from './frame';
+import { packed } from './frame-size';
 import { usePageTitle } from './page-top';
 import { StayScroll } from './stay';
 import { brand, font, HIT, space, type, zillionsTheme } from './theme';
@@ -79,10 +80,18 @@ export function Pair({ children: [a, b] }: { children: [ReactNode, ReactNode] })
   const { pair } = useFrame(); const part = { gap: space.m, width: pair ? '48.5%' : '100%' } as const;
   return <View style={{ flexDirection: pair ? 'row' : 'column', justifyContent: 'space-between', rowGap: space.m }}><View style={part}>{a}</View><View style={part}>{b}</View></View>;
 }
-/** Things of one kind in one column, or two where there is room. The same views either way. */
-export function Cols<T>({ items, id, render, gap = space.m, one = false }: { items: readonly T[]; id: (t: T, i: number) => string; render: (t: T, i: number) => ReactNode; gap?: number; /** always one column: it sits in half a page already */ one?: boolean }) {
+/** Things of one kind in one column, or two where there is room. The same views either way. `pack`: cards of any height, each right under the one above it. */
+export function Cols<T>({ items, id, render, gap = space.m, one = false, pack = false }: { items: readonly T[]; id: (t: T, i: number) => string; render: (t: T, i: number) => ReactNode; gap?: number; /** always one column: it sits in half a page already */ one?: boolean; pack?: boolean }) {
   const { pair: room } = useFrame(); const pair = room && !one;
-  return <View style={{ flexDirection: 'row', flexWrap: 'wrap', justifyContent: 'space-between', rowGap: gap }}>{items.map((t, i) => <View key={id(t, i)} style={{ width: pair ? '48.5%' : '100%' }}>{render(t, i)}</View>)}</View>;
+  const [high, setHigh] = useState<Record<string, number>>({});
+  const at = pack && pair ? packed(items.map((t, i) => high[id(t, i)]), gap) : null;
+  return (
+    <View style={{ flexDirection: 'row', flexWrap: 'wrap', alignItems: 'flex-start', justifyContent: 'space-between', rowGap: gap, marginBottom: at ? -at.less : 0 }}>
+      {items.map((t, i) => { const k = id(t, i); return (
+        <View key={k} onLayout={pack ? (e) => { const h = e.nativeEvent.layout.height; setHigh((was) => (was[k] === h ? was : { ...was, [k]: h })); } : undefined} style={{ width: pair ? '48.5%' : '100%', transform: [{ translateY: at ? -at.up[i]! : 0 }] }}>{render(t, i)}</View>
+      ); })}
+    </View>
+  );
 }
 export function Card({ children, onPress, label }: { children: ReactNode; onPress?: () => void; label?: string }) {
   const { c } = useTheme();

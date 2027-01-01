@@ -14,6 +14,7 @@ import { printShopSave } from "@/server/fulfilment-actions";
 import { StaffDataChecks } from "@/features/staff/DataChecks";
 import { Listed } from "@almash/kit/list/listed";
 import { longMonth } from "@/lib/clock";
+import { isoDay } from "@almash/kit/time";
 
 export const metadata = { title: "Print shop" };
 type Shop = ShopFormValues & { id: string; name: string; status: string; email: string; slug: string; open_pieces: number; jobs_done: number; agreement_signed_at: string | null; notes: string | null; created_at: string; data_checks: unknown; first_choice: boolean; steps: Track | null;
@@ -49,7 +50,7 @@ export default async function PrintShop({ params }: { params: Promise<{ id: stri
           </Card>
           {money && <Card title="Statements">
             {statements.length === 0 ? <p className="font-body text-sm">None yet. Each month's statement is made on the 2nd of the next month.</p> : <ul className="font-body text-sm flex flex-col gap-1">{statements.map((x) => <li key={x.id}><Link className="underline" href={`/staff/print-shops/${s.id}/statements/${x.id}`}>{longMonth(x.period_start)}</Link>: earned {cad(x.earned_cents)}, charges {cad(x.charges_cents)}, paid {cad(x.paid_cents)}</li>)}</ul>}
-            <div className="mt-3"><Act action="shop_statement_make" label="Make this month's statement so far" tone="plain" fields={{ shop_id: s.id, month: new Date().toISOString().slice(0, 10) }} done="Made. It is in the list." /></div>
+            <div className="mt-3"><Act action="shop_statement_make" label="Make this month's statement so far" tone="plain" fields={{ shop_id: s.id, month: isoDay() }} done="Made. It is in the list." /></div>
           </Card>}
           {refs && <Card title="Referrals">
             <p className="font-body text-sm mb-2">{refs.referred_by ? <>Referred by <Link className="underline" href={`/staff/print-shops/${refs.referred_by.id}`}>{refs.referred_by.name}</Link>. </> : ""}Their link: {refs.link}</p>

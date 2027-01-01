@@ -28,6 +28,7 @@ import { serveStored } from '../storage';
 import { sha256, type Customer } from '../session';
 import type { InvestorMe } from '@almash/kit/investor';
 import { fail, ok, readBody } from './respond';
+import { isoDay } from '@almash/kit/time';
 
 // The native app's API for the account extras, the print shop portal and the investor portal (REQ-094). Each handler
 // calls the same server function or database function the site's page or action calls; the customer always comes from
@@ -270,7 +271,7 @@ export const PORTAL_HANDLERS: Record<string, Handler> = {
     const v = await investorPortal(token);
     if (!v) return fail('not_found', 'This page was not found.', 404);
     const extra = await call<{ pending: unknown; notify_token: string | null } | null>('portal_terms', 'investor', sha256(token)).catch(() => null);
-    return ok({ portal: { ...v, model: { search: v.model.search } }, model: runModel(v.model.actuals, readInputs(v.model.inputs), v.model.investors), notify_token: extra?.notify_token ?? null, today: new Date().toISOString().slice(0, 10) });
+    return ok({ portal: { ...v, model: { search: v.model.search } }, model: runModel(v.model.actuals, readInputs(v.model.inputs), v.model.investors), notify_token: extra?.notify_token ?? null, today: isoDay() });
   },
   'POST /investor/calc': async ({ req }) => {
     const b = obj(await readBody(req, 4000));

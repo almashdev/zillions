@@ -7,6 +7,7 @@ import { deck } from '@/content/deck';
 import { deckUpdates } from '@/content/deck-updates';
 import type { InvestorSettings } from '@/server/investors';
 import { setting } from '@/server/settings';
+import { isoDay } from "@almash/kit/time";
 
 // The investor deck (Owner and Admin): slides from src/content/deck.ts, updates generated from docs/releases, and the
 // return calculator on the investment agreement's terms (setting investors).
@@ -19,7 +20,7 @@ export default async function DeckPage() {
       <DeckView deck={deck} updates={deckUpdates} />
       {s && <section aria-labelledby="calc-h" className="max-w-5xl mx-auto px-4 py-8">
         <h2 id="calc-h" className="font-display text-3xl tracking-widest mb-4">Return calculator</h2>
-        <ReturnsCalculator yearlyBps={s.yearly_bps} minCents={s.min_cents} lockupMonths={s.lockup_months} paymentDay={s.payment_day} defaultDate={firstOfNextMonth(new Date().toISOString().slice(0, 10))} />
+        <ReturnsCalculator yearlyBps={s.yearly_bps} minCents={s.min_cents} lockupMonths={s.lockup_months} paymentDay={s.payment_day} defaultDate={firstOfNextMonth(isoDay())} />
       </section>}
     </>
   );

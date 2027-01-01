@@ -11,6 +11,7 @@ import type { Builder } from './kit';
 import { act, cad, closed, count, input, join, read, row, text, tone, when, words } from './kit';
 import { dataCheckCard, type Issue } from './queues';
 import { longDay, longMonth } from '@/lib/clock';
+import { isoDay } from '@almash/kit/time';
 
 // Money, accounting, investors, partners and print shops. Each follows its site page (src/app/staff/<name>/page.tsx).
 const UUID = /^[0-9a-f-]{36}$/;
@@ -175,7 +176,7 @@ export const investor: Builder = async ({ staff, path, segs }) => {
       ...(admin && (i.status === 'draft' || i.status === 'sent') ? [act('investment_close', 'Void', { fields: { id: i.id }, money: true, quiet: true, confirm: 'Void this investment?', done: 'Voided.' })] : []),
       ...(admin && i.status === 'active' ? [act('investment_close', 'End the investment', { fields: { id: i.id }, money: true, quiet: true, done: 'Ended. Returns stop after that day.', inputs: [input('ended_on', 'Last day', { kind: 'date', required: true })] })] : [])] },
     ...(i.returns.length ? [{ t: 'table' as const, head: ['Month', 'At start', 'Return', 'How'], rows: i.returns.map((r) => [`${longMonth(r.month)}${r.days < r.days_in_month ? ` (${count(r.days, 'day')})` : ''}`, cad(r.opening_cents), cad(r.return_cents), r.mode === 'reinvest' ? 'Reinvested' : r.paid_at ? 'Paid' : dueOn(r.payment_date, 'Due')]) }] : [])] }));
-  blocks.push({ t: 'card', title: 'Details', blocks: [{ t: 'kv', rows: [['Email', v.email], ['Phone', v.phone ?? ''], ['Status', v.status], ['On the register since', v.created_at.slice(0, 10)]] },
+  blocks.push({ t: 'card', title: 'Details', blocks: [{ t: 'kv', rows: [['Email', v.email], ['Phone', v.phone ?? ''], ['Status', v.status], ['On the register since', longDay(v.created_at)]] },
     ...(admin ? [{ t: 'form' as const, act: act('investor_form', 'Save', { fields: { id: v.id }, done: 'Saved.', inputs: [input('phone', 'Phone', { value: v.phone ?? '', max: 30 }), input('status', 'Status', { kind: 'select', value: v.status, options: [{ value: 'active', label: 'Active' }, { value: 'closed', label: 'Closed' }] }), input('new_key', 'Send a new private page link', { kind: 'check' })] }) }] : [])] });
   if (admin && v.status === 'active') blocks.push({ t: 'card', title: 'Add an investment', blocks: [{ t: 'form', act: act('investment_add', 'Add the draft', { fields: { investor_id: v.id }, money: true, done: 'Added as a draft. Send the agreement next.', inputs: [
     input('amount', 'Amount in dollars', { kind: 'number', required: true, hint: '25000' }), input('returns', 'Returns', { kind: 'select', value: 'pay', options: [{ value: 'pay', label: 'Paid monthly' }, { value: 'reinvest', label: 'Reinvested' }, { value: 'switch', label: 'Reinvested 12 months, then paid' }] })] }) }] });
@@ -292,7 +293,7 @@ export const printShop: Builder = async ({ staff, path, segs }) => {
       : [{ t: 'kv', rows: [['Methods', (s.capabilities ?? []).map((c) => METHOD[c] ?? c).join(', ')], ['Rates', (s.rates ?? []).map((r) => `${METHOD[r.method] ?? r.method} ${cad(r.unit_cents)}`).join(', ')], ['Capacity', `${s.capacity_per_day} pieces a day`], ['Area', (s.service_provinces ?? []).join(', ') || 'All Canada']] }] }
   ];
   if (moneyRole) blocks.push({ t: 'card', title: 'Statements', blocks: [{ t: 'list', empty: "None yet. Each month's statement is made on the 2nd of the next month.", rows: statements.map((x) => row(x.id, longMonth(x.period_start), { path: `/staff/print-shops/${s.id}/statements/${x.id}`, detail: `Earned ${cad(x.earned_cents)}, charges ${cad(x.charges_cents)}, paid ${cad(x.paid_cents)}` })) },
-    { t: 'buttons', acts: [act('shop_statement_make', "Make this month's statement so far", { fields: { shop_id: s.id, month: new Date().toISOString().slice(0, 10) }, money: true, quiet: true, done: 'Made. It is in the list.' })] }] });
+    { t: 'buttons', acts: [act('shop_statement_make', "Make this month's statement so far", { fields: { shop_id: s.id, month: isoDay() }, money: true, quiet: true, done: 'Made. It is in the list.' })] }] });
   if (refs) blocks.push({ t: 'card', title: 'Referrals', blocks: [text(`${refs.referred_by ? `Referred by ${refs.referred_by.name}. ` : ''}${refs.link ? `Their link: ${refs.link}` : 'They have no link yet.'}`), { t: 'list', empty: 'No shops have joined through their link yet.', rows: refs.rows.map((r) => row(r.id, r.shop, { path: `/staff/print-shops/${r.shop_id}`,
     detail: `${r.jobs_shipped} of ${r.after_jobs} jobs shipped${r.reference ? `, reference ${r.reference}` : ''}`, trailing: cad(r.amount_cents), badge: { text: REWARD_STATUS[r.status] ?? r.status, tone: tone(r.status) },
     acts: moneyRole && r.status === 'due' ? [act('shop_referral_pay', 'Record the payment', { fields: { id: r.id }, money: true, done: 'Recorded. The shop is emailed.', inputs: [input('reference', 'Payment reference', { required: true, max: 60 })] })] : undefined })) }] });

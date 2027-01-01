@@ -2,7 +2,7 @@ import XCTest
 
 // Uses the app the way a person does, where a picture of a page proves nothing: a real photo goes up and is moved, and a field low on a page is
 // typed in (REQ-037). Started by use.mjs, which has already opened the page. From its environment: OUT (folder), NAME (the
-// picture's name), FIELD (the start of the field's label), OPEN (the button to press first).
+// picture's name), FIELD (the start of the field's label), OPEN (the button to press first), ANSWER (words that come back once it is sent).
 @MainActor final class UseCheck: XCTestCase {
   private let app = XCUIApplication(bundleIdentifier: "ink.zillions.app")
   private let env = ProcessInfo.processInfo.environment
@@ -14,6 +14,7 @@ import XCTest
     let file = "\(env["OUT"] ?? "/tmp")/\(who)-\(step)"
     try? XCUIScreen.main.screenshot().pngRepresentation.write(to: URL(fileURLWithPath: file + ".png"))
     try? app.debugDescription.write(toFile: file + ".txt", atomically: true, encoding: .utf8)
+    if env["DUO"] == "yes" { wait(6) }  // the picture above is the outer screen: use.mjs takes the one in use when the text file appears
   }
   private func called(_ q: XCUIElementQuery, _ label: String) -> XCUIElement { q.matching(NSPredicate(format: "label ==[c] %@", label)).firstMatch }
   /// down the page until the finger can reach it
@@ -52,7 +53,8 @@ import XCTest
       XCTAssertTrue(art.exists, "the page closed under a stroke \(way)")
       print("SEEN \(who): artwork \(way) \(was) to \(art.frame), garment \(page) to \(title.frame)")
       XCTAssertEqual(title.frame.minY, page.minY, accuracy: 2, "the page moved under a stroke \(way)")
-      XCTAssertGreaterThan(by.dy > 0 ? art.frame.midY - was.midY : art.frame.midX - was.midX, 10, "the artwork did not move \(way)")
+      // down it stops at the edge of the print area, which a tall picture reaches after a few points
+      XCTAssertGreaterThan(by.dy > 0 ? art.frame.midY - was.midY : art.frame.midX - was.midX, by.dy > 0 ? 3 : 10, "the artwork did not move \(way)")
     }
   }
 
@@ -72,5 +74,15 @@ import XCTest
     // the whole box stands above the keyboard; one taller than the room left may go under it with its end
     let room = keys.frame.minY - app.frame.height * 0.15
     XCTAssertLessThanOrEqual(any.frame.minY + min(any.frame.height, room), keys.frame.minY + 1, "the keyboard covers the field")
+    guard let back = env["ANSWER"], !back.isEmpty else { return }
+    called(app.buttons, "Send").tap()
+    wait(3)
+    let all = app.staticTexts.matching(NSPredicate(format: "label CONTAINS %@", back))
+    let answer = all.element(boundBy: max(0, all.count - 1))   // an earlier run's answer can stand higher up
+    let came = answer.waitForExistence(timeout: 20); wait(2); shot("answer")
+    XCTAssertTrue(came, "no answer came")
+    print("SEEN \(who): answer \(answer.frame), box \(any.frame), keyboard \(keys.exists ? keys.frame : .zero)")
+    XCTAssertGreaterThanOrEqual(answer.frame.minY, 0, "the answer stands above the screen")
+    XCTAssertLessThanOrEqual(answer.frame.maxY, any.frame.minY + 1, "the answer stands behind the box or the keyboard")
   }
 }
