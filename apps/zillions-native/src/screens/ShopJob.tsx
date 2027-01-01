@@ -7,7 +7,7 @@ import { MultiPhoto } from '@almash/kit/native-app/upload-parts';
 import { useUploads, type Result } from '@almash/kit/uploads';
 import { randomUUID } from 'expo-crypto';
 import { pickShots, sendStep, shotGroup, shotsOnTheWay, uploads, useSaved, type StepBody, type StepSave } from '../uploads';
-import { JOB_ISSUE, SHOP_JOB_STATUS, METHOD, PO_STATUS, SHOP_NEXT, canPrint, isSourcing, shopIssue } from '../portal-labels';
+import { JOB_ISSUE, SHOP_JOB_STATUS, METHOD, PO_STATUS, SHOP_NEXT, canPrint, isSourcing, jobEvent, shopIssue } from '../portal-labels';
 import { AuthImage, Loaded, longDay, Msg, Pick, Pull, Toggle, useAct, useLoad } from '../portal-ui';
 import { Badge, Button, Card, Field, H1, H2, Kicker, Note, P, Pair } from '../ui';
 import { space } from '../theme';
@@ -94,7 +94,7 @@ export function ShopJob({ id }: { id: string }) {
               </>
               <>
                 {t ? <Card><H2>Ship to</H2><P>{[t.name, t.line1, t.line2, t.city, t.province, t.postal_code].filter(Boolean).join(', ')}</P><P quiet>Plain packaging: no flyers, prices or other branding in the box.</P></Card> : null}
-                <Card><H2>History</H2>{(j.events ?? []).filter((e) => !(e.kind.startsWith('issue:') && isSourcing(e.kind.slice(6)))).map((e, i) => <P key={i} quiet>{longDay(e.at)} {e.kind.replace(/[_:]/g, ' ')}{e.note ? `: ${e.note}` : ''}</P>)}</Card>
+                <Card><H2>History</H2>{(j.events ?? []).filter((e) => !(e.kind.startsWith('issue:') && isSourcing(e.kind.slice(6)))).map((e, i) => <P key={i} quiet>{longDay(e.at)} {jobEvent(e.kind)}{e.note ? `: ${e.note}` : ''}</P>)}</Card>
                 {copy ? <P quiet>Where to ship it and what you are paid show with a signal.</P> : null}
                 {j.status === 'cancelled' || j.payout_cents === undefined ? null : <Card>
                   <H2>You are paid</H2>

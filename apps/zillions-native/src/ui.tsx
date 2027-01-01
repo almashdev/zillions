@@ -2,7 +2,7 @@
 // Behaviour (press squash, reveal, skeleton, photo, theme, haptics) is the kit's; only the pieces whose look is
 // Zillions' own are drawn here, once, and every screen imports them from this file.
 import { useCallback, useEffect, useRef, useState, type ComponentRef, type ReactNode, type Ref } from 'react';
-import { ActivityIndicator, Keyboard, Modal, Pressable, RefreshControl, ScrollView, StyleSheet, Switch as RNSwitch, Text, TextInput, View, type GestureResponderEvent, type TextInputProps } from 'react-native';
+import { ActivityIndicator, Keyboard, Modal, Pressable, RefreshControl, ScrollView, StyleSheet, Switch as RNSwitch, Text, TextInput, View, useWindowDimensions, type GestureResponderEvent, type TextInputProps } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { ThemeProvider as KitTheme, useTheme } from '@almash/kit/native-app/theme';
 import { useBarMoved } from '@almash/kit/native-app/bar';
@@ -46,12 +46,12 @@ export function Button({ title, onPress, kind = 'primary', busy = false, disable
 export function Field({ speak = true, ...p }: TextInputProps & { label: string; error?: string; /** "Speak instead of typing" under a long box; off for a list of lines */ speak?: boolean }) {
   const Speak = voice.parts?.Speak;
   const { c } = useTheme();
-  const [on, setOn] = useState(false);
+  const [on, setOn] = useState(false), low = useWindowDimensions().height < 500;   // a closed folding phone on its side: the button below stays above the keyboard
   return (
     <View style={{ gap: space.xs }}>
       <Text style={[s.label, { color: c.accentInk }]}>{p.label}</Text>
       <TextInput placeholderTextColor={c.text2} accessibilityLabel={p.label} {...p} onFocus={(e) => { setOn(true); p.onFocus?.(e); }} onBlur={(e) => { setOn(false); p.onBlur?.(e); }}
-        style={[s.input, { color: c.text, borderColor: p.error ? c.bad : on ? c.accent : c.line, backgroundColor: c.card }, p.multiline ? { minHeight: 96, textAlignVertical: 'top' } : null, p.style]} />
+        style={[s.input, { color: c.text, borderColor: p.error ? c.bad : on ? c.accent : c.line, backgroundColor: c.card }, p.multiline ? { minHeight: low ? 64 : 96, textAlignVertical: 'top' } : null, p.style]} />
       {Speak && p.multiline && speak && p.value !== undefined && p.onChangeText && p.editable !== false ? <Speak value={p.value} onText={p.onChangeText} max={p.maxLength} /> : null}
       {p.error ? <Text accessibilityLiveRegion="polite" style={{ color: c.bad, fontSize: type.small, fontFamily: font.body }}>{p.error}</Text> : null}
     </View>

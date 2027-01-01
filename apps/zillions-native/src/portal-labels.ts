@@ -13,6 +13,10 @@ export const SHOP_JOB_STATUS: Record<string, string> = { ...JOB_STATUS, unrouted
 const SOURCING = ['out_of_stock', 'no_blanks_source', 'provider_problem'];
 export const isSourcing = (issue: string | null) => !!issue && SOURCING.includes(issue);
 export const shopIssue = (issue: string) => (isSourcing(issue) ? 'We are sourcing the blanks' : JOB_ISSUE[issue] ?? issue);
+/** One line of a job's history: "po_sent" reads "Purchase order sent", "step:printing" reads "Printing". */
+const EVENT: Record<string, string> = { created: 'Job made', routed: 'Given to a shop', artwork_approved: 'Artwork approved', po_checked: 'Purchase order checked', po_sent: 'Purchase order sent', po_confirmed: 'Purchase order confirmed', blanks_shipped: 'Blanks on the way',
+  issue_cleared: 'Problem solved', note: 'Note', qc_photo: 'Photo added', qc_passed: 'Quality check passed', qc_waived: 'Quality check skipped', cancelled: 'Cancelled' };
+export const jobEvent = (kind: string) => { const [what, of] = kind.split(':'); return of ? (what === 'step' ? JOB_STATUS[of] : JOB_ISSUE[of]) ?? of.replaceAll('_', ' ') : EVENT[kind] ?? kind.replaceAll('_', ' '); };
 /** The artwork is approved and the blanks are in the shop's hands. */
 export const canPrint = (j: { status: string; ready_to_print: boolean }) => j.ready_to_print && ['blanks_received', 'printing'].includes(j.status);
 export const METHOD: Record<string, string> = { screen_print: 'Screen printing', embroidery: 'Embroidery', dtf: 'DTF transfers', dtg: 'DTG' };

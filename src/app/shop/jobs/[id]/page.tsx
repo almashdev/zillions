@@ -2,7 +2,7 @@ import Link from "next/link";
 import { notFound, redirect } from "next/navigation";
 import { Badge, Card, Kv } from "@/features/staff/kit";
 import { cad } from "@/features/orders/OrderSummary";
-import { JOB_ISSUE, SHOP_JOB_STATUS, METHOD, PO_STATUS, SHOP_NEXT, canPrint, isSourcing, shopIssue } from "@/features/shop/labels";
+import { JOB_ISSUE, SHOP_JOB_STATUS, METHOD, PO_STATUS, SHOP_NEXT, canPrint, isSourcing, jobEvent, shopIssue } from "@/features/shop/labels";
 import { ShopAct } from "@/features/shop/ShopAct";
 import { QcCard } from "@/features/shop/QcCard";
 import { shopJob } from "@/server/fulfilment";
@@ -67,7 +67,7 @@ export default async function ShopJobPage({ params }: { params: Promise<{ id: st
           </Card>
           {j.qc && j.status !== "cancelled" && <QcCard jobId={j.id} qc={j.qc} upload={!["delivered", "cancelled"].includes(j.status)} photoHref={(p) => `/shop/jobs/${j.id}/qc/${p}`} />}
           {t && <Card title="Ship to"><p className="font-body text-sm">{[t.name, t.line1, t.line2, t.city, t.province, t.postal_code].filter(Boolean).join(", ")}</p><p className="font-body text-sm mt-2">Plain packaging: no flyers, prices or other branding in the box.</p></Card>}
-          <Card title="History"><ol className="font-body text-sm flex flex-col gap-1">{(j.events ?? []).filter((e) => !(e.kind.startsWith("issue:") && isSourcing(e.kind.slice(6)))).map((e, i) => <li key={i}><span className="text-brand-black/70">{dayClock(e.at)}</span> {e.kind.replace(/[_:]/g, " ")}{e.note ? `: ${e.note}` : ""}</li>)}</ol></Card>
+          <Card title="History"><ol className="font-body text-sm flex flex-col gap-1">{(j.events ?? []).filter((e) => !(e.kind.startsWith("issue:") && isSourcing(e.kind.slice(6)))).map((e, i) => <li key={i}><span className="text-brand-black/70">{dayClock(e.at)}</span> {jobEvent(e.kind)}{e.note ? `: ${e.note}` : ""}</li>)}</ol></Card>
         </div>
         <aside className="flex flex-col gap-6">
           {j.status !== "cancelled" && <Card title="You are paid">

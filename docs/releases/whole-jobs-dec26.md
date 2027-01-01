@@ -20,3 +20,6 @@ Roles: customers, print shops, Admin and every staff role.
 - On an iPad and an open folding phone, staff cards stand right under each other in both columns. A short card no longer leaves a hole.
 - Each evening after 7, a print job due today showed as late, and its reminders could come a day early. Days in the database are Toronto days now. Change record: `docs/changes/2027-01-01-0203_toronto_days.md`.
 - An embroidered design pays digitizing once. Order the same design again, or in a second colour, and the cart takes it off and says why. Two colours with the same screen print share one setup. Change record: `docs/changes/2027-01-01-setup_once.md`.
+- On a closed folding phone with the keyboard up, the last chat answer stands above the box, and the button under a long box stays in reach.
+- The history of a print job speaks in plain words: "Purchase order sent", "Quality check passed".
+- A trail of links above a page no longer starts a second line with a slash on a phone.
