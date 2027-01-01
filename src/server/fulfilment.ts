@@ -9,6 +9,7 @@ import { env } from './env';
 import { esign } from './proofs';
 import { currentCustomer, type Customer } from './session';
 import { serveStored } from './storage';
+import { isSourcing } from '@/features/shop/labels';
 import { lineFiles } from '@/lib/editor/sides';
 import type { AppFunction } from '@/lib/db/types';
 
@@ -44,8 +45,15 @@ export interface ShopHome {
   payouts: Array<{ reference: string; amount_cents: number; status: string; eligible_at: string; sent_at: string | null }>;
 }
 
-/** What a shop gets of a line's specs: no amount the customer paid, and the artwork only once the customer approved the proof. */
-export const guarded = <T extends ShopJob>(j: T): T => (j.specs ? { ...j, specs: Object.fromEntries(Object.entries(j.specs).filter(([k]) => !k.endsWith('_cents') && (j.ready_to_print || k !== 'sides'))) } : j);
+/** What a shop reads of a job's history: finding the blanks is our work, so no provider is named and no sourcing problem shows. */
+const shopEvents = (all: NonNullable<ShopJob['events']>) => {
+  const seen = all.filter((e) => !(e.kind.startsWith('issue:') && isSourcing(e.kind.slice(6))));
+  const problem = seen.some((e) => e.kind.startsWith('issue:'));
+  return seen.filter((e) => problem || e.kind !== 'issue_cleared').map((e) => (['routed', 'po_checked', 'po_sent', 'po_confirmed', 'issue_cleared'].includes(e.kind) ? { ...e, note: null } : e));
+};
+/** What a shop gets of a job: no amount the customer paid, no blanks provider, and the artwork only once the customer approved the proof. */
+const guardedSpecs = <T extends ShopJob>(j: T): T => (j.specs ? { ...j, specs: Object.fromEntries(Object.entries(j.specs).filter(([k]) => !k.endsWith('_cents') && (j.ready_to_print || k !== 'sides'))) } : j);
+export const guarded = <T extends ShopJob>(j: T): T => ({ ...guardedSpecs(j), ...(j.events && { events: shopEvents(j.events) }), ...(isSourcing(j.issue) && { issue_note: null }) });
 export async function shopHome(customerId: string): Promise<ShopHome | null> {
   const h = await call<ShopHome | null>('shop_home', customerId);
   return h && { ...h, jobs: h.jobs.map(guarded) };

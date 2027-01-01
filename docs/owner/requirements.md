@@ -557,8 +557,8 @@ REQ-028 addendum, Dec 5 15:49 and 15:49 Toronto. Owner: "How is it that few when
 - Rule: every kind of garment has one product called our pick, at the lowest price of the kind. It follows the cheapest garment we sell of that kind. The price shows first and never changes because of what we pick. Any garment of the kind in the chosen colour and sizes fills the order, the cheapest in stock first, one style for the whole line. A kind with nothing to sell says so, and staff get one To do.
 - Done when: live on the site and in the app, a kind on the home page opens our pick with its price, it can be designed, ordered and paid like any product, and the blanks are picked from the whole kind.
 ### REQ-052 A price does what the page says: digitizing is paid once
-- Status: in progress
-- Proof: db/migrations/0205_setup_once.sql, src/lib/pricing/setup.ts, src/server/checkout.ts, docs/changes/2027-01-01-setup_once.md
+- Status: done
+- Proof: db/migrations/0205_setup_once.sql, src/lib/pricing/setup.ts, src/server/checkout.ts, docs/changes/2027-01-01-setup_once.md. Live Jan 1 2027 (b1808c04, schema 0206): the pages say it; the repeat order itself was tried on the built copy, not with a real order
 - Test: db/tests/99_setup_once.sql, tests/unit/setup-once.test.ts, tests/e2e/customer.spec.ts
 - Asked: Jan 1 2027, found by the search work and decided as founder (the owner, Dec 25: "think like a founder and make executive decisions").
 - Done when: live, a repeat order of a stitched design shows no digitizing in the cart, and every page says the same.
