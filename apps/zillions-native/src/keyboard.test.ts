@@ -1,0 +1,19 @@
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import { globSync, readFileSync } from 'node:fs';
+
+const files = globSync(`${import.meta.dirname}/**/*.tsx`).map((f) => [f, readFileSync(f, 'utf8')] as const);
+
+// Without it an iPhone spends the first tap on closing the keyboard, and the button needs a second one.
+test('a tap works the first time while the keyboard is up', () => {
+  const missed = files.flatMap(([f, s]) => [...s.matchAll(/<(?:Animated\.)?(?:ScrollView|FlatList|SectionList)[\s>][^]{0,400}/g)]
+    .filter(([tag]) => !tag.includes('keyboardShouldPersistTaps="handled"')).map(([tag]) => `${f}: ${tag.slice(0, 80)}`));
+  assert.deepEqual(missed, []);
+});
+
+// An iPhone's number keys have no point, no colon and no dash: 12.50, 08:00 and 2027-01-01 cannot be typed on them.
+test('an amount gets keys with a point, a date or a time keys with a dash and a colon', () => {
+  const fields = files.flatMap(([, s]) => [...s.matchAll(/label=(?:"([^"]*)"|\{`([^`]*)`\})[^]*?\/>/g)].map((m) => ({ label: m[1] ?? m[2] ?? '', keys: /keyboardType="([^"]*)"/.exec(m[0])?.[1] })));
+  const wrong = fields.filter(({ label, keys }) => (/\$\)|inches|percent/.test(label) && keys !== 'decimal-pad') || (/HH:MM|YYYY/.test(label) && keys !== 'numbers-and-punctuation'));
+  assert.ok(fields.length > 40); assert.deepEqual(wrong, []);
+});

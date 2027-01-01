@@ -48,7 +48,7 @@ export function CareersApply({ role, onBack }: { role: Role; onBack: () => void 
       <Sheet open={pick} onClose={() => setPick(false)} title="Where do you live?">
         <Field label="Search" value={find} onChangeText={setFind} autoCorrect={false} returnKeyType="search" />
         <View style={{ maxHeight: 360 }}>
-          <ScrollView>{fit(countries, find, (c) => c.name).map((c) => <Row key={c.code} title={c.name} trailing={c.code === f.country ? 'Chosen' : undefined} onPress={() => { set('country')(c.code); setPick(false); }} />)}</ScrollView>
+          <ScrollView keyboardShouldPersistTaps="handled">{fit(countries, find, (c) => c.name).map((c) => <Row key={c.code} title={c.name} trailing={c.code === f.country ? 'Chosen' : undefined} onPress={() => { set('country')(c.code); setPick(false); }} />)}</ScrollView>
         </View>
       </Sheet>
     </Screen>
