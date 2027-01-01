@@ -118,7 +118,7 @@ export const academySetup: Builder = async ({ staff, path }) => {
       input('pass_pct', 'Pass mark (%)', { kind: 'number', required: true, value: String(Math.round(d.settings.pass_bps / 100)) }),
       input('gate', 'Gate: staff open only the academy and the guide until they pass their path', { kind: 'check', value: String(d.settings.gate) })] }) }] },
     { t: 'card', title: 'Progress', blocks: [{ t: 'list', empty: 'No staff yet.', rows: d.progress.map((p) => row(p.staff_id, p.name, { detail: `${startCase(p.role)}. Passed ${p.passed} of ${p.total}, ${count(p.attempts, 'attempt')}${p.last_at ? `, last try ${longDay(p.last_at)}` : ''}` })) }] },
-    { t: 'card', title: 'Paths', blocks: [{ t: 'list', empty: 'No path yet. Paths come from docs/academy/paths.json.', rows: d.paths.map((p) => row(p.code, p.title, { detail: `For ${p.roles.join(', ')}: ${p.sections.length ? p.sections.join(', ') : 'no sections yet'}` })) }] },
+    { t: 'card', title: 'Paths', blocks: [{ t: 'list', empty: 'No path yet. Paths come with each release.', rows: d.paths.map((p) => row(p.code, p.title, { detail: `For ${p.roles.join(', ')}: ${p.sections.length ? p.sections.join(', ') : 'no sections yet'}` })) }] },
     ...d.sections.map((s): DBlock => ({ t: 'card', title: `${s.title}${s.edited ? ' (Edited here)' : ''}`, blocks: [
       { t: 'buttons', acts: [act('academy_setup', 'Save section', { fields: { op: 'section', slug: s.slug }, quiet: true, done: 'Saved.', inputs: [input('title', 'Title', { required: true, value: s.title, max: 100 }), input('blurb', 'Blurb', { value: s.blurb, max: 400 })] })] },
       { t: 'list', title: 'Lessons', empty: 'No lessons.', rows: s.lessons.map((l) => row(l.id, `Lesson ${l.sort + 1}: ${l.title}`, { acts: [act('academy_setup', 'Edit lesson', { fields: { op: 'lesson', id: l.id }, quiet: true, done: 'Saved.', inputs: [
@@ -344,7 +344,7 @@ export const staffAccess: Builder = async ({ staff, path }) => {
   const v = await read<{ idle_days: number; rows: Person[] }>(staff, 'admin_read', 'staff_access');
   if (!v) return denied(path, 'Staff access', 'This page is for Admin.');
   return { path, title: 'Staff access', up: '/admin', purpose: `Access pauses after ${v.idle_days} days without the portal. Restore it here.`, blocks: [{ t: 'list', search: true, empty: 'No staff yet.', rows: v.rows.map((s) => row(s.id, s.name, {
-    detail: [`${s.owner ? 'Owner' : s.role}${s.contractor ? ', contractor' : ''}`, `Last seen ${s.last_seen_at ? when(s.last_seen_at) : 'Never'}`, `Agreement: ${s.agreement_signed ? 'signed' : 'not signed'}`, `Academy: ${s.academy_blocked ? 'not finished' : 'done or not required'}`, `Work chats: ${s.chats_done ? 'done' : 'not done'}`,
+    detail: [`${s.owner ? 'Owner' : s.role}${s.contractor ? ', contractor' : ''}`, s.last_seen_at ? `Last seen ${when(s.last_seen_at)}` : 'Never signed in', `Agreement: ${s.agreement_signed ? 'signed' : 'not signed'}`, `Academy: ${s.academy_blocked ? 'not finished' : 'done or not required'}`, `Work chats: ${s.chats_done ? 'done' : 'not done'}`,
       ...(s.suspended_at ? [s.suspend_reason ?? '', ...(s.asked ? [`Asked back: ${s.asked}`] : [])] : [])].filter(Boolean).join('. '),
     badge: s.suspended_at ? { text: 'Paused', tone: 'warn' } : { text: 'Active', tone: 'ok' },
     acts: [...(s.suspended_at ? [act('staff_access_do', 'Restore access', { fields: { what: 'restore', id: s.id }, done: 'Restored. They get an email.' })]

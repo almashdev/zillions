@@ -26,7 +26,7 @@ export default async function Investors() {
   return (
     <>
       <PageHead title="Investors" purpose={`${s.yearly_bps / 100}% a year after ${s.lockup_months} months, paid on day ${s.payment_day} of the next month.`} />
-      {!d.on && <Card title="Investors are off" tone="next"><p className="font-body text-sm">Zillions takes no investors yet. An Admin turns this on in <Link className="underline" href="/admin/settings">Settings</Link>, investors, enabled true. The register, the agreements and the investor pages then open.</p></Card>}
+      {!d.on && <Card title="Investors are off" tone="next"><p className="font-body text-sm">Zillions takes no investors yet. An Admin turns this on in <Link className="underline" href="/admin/settings">Settings</Link>, under Investors. The register, the agreements and the investor pages then open.</p></Card>}
       {d.on && staff.role === "admin" && <Card title="Add an investor"><ActionForm run={investorSaveAction} label="Add the investor">
         <label>Full name<br /><input name="name" required maxLength={120} className={input} /></label>
         <label>Email<br /><input name="email" type="email" required className={input} /></label>

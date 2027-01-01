@@ -270,14 +270,14 @@ export const PORTAL_HANDLERS: Record<string, Handler> = {
   'GET /investor/page': async ({ url }) => {
     const token = url.searchParams.get('token') ?? '';
     const v = await investorPortal(token);
-    if (!v) return fail('not_found', 'This page was not found.', 404);
+    if (!v) return fail('not_found', 'The address may be old or mistyped.', 404);
     const extra = await call<{ pending: unknown; notify_token: string | null } | null>('portal_terms', 'investor', sha256(token)).catch(() => null);
     return ok({ portal: { ...v, model: { search: v.model.search } }, model: runModel(v.model.actuals, readInputs(v.model.inputs), v.model.investors), notify_token: extra?.notify_token ?? null, today: isoDay() });
   },
   'POST /investor/calc': async ({ req }) => {
     const b = obj(await readBody(req, 4000));
     const v = await investorPortal(text(b.token, 100));
-    if (!v) return fail('not_found', 'This page was not found.', 404);
+    if (!v) return fail('not_found', 'The address may be old or mistyped.', 404);
     const s = v.settings, cents = Math.round(Number(typedMoney(text(b.amount, 20))) * 100), date = text(b.date, 10), years = Number(b.years);
     if (!Number.isFinite(cents) || cents < s.min_cents || cents > 1_000_000_000 || !/^\d{4}-\d{2}-\d{2}$/.test(date) || !Number.isInteger(years) || years < 1 || years > 10) return fail('bad_request', 'Give at least the minimum amount and a date.', 400);
     const mode = b.mode === 'reinvest' ? 'reinvest' : b.mode === 'switch' ? 'switch' : 'pay';

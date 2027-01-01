@@ -11,10 +11,10 @@ const subjectOf = (key: string): CheckSubject => (key.startsWith('shop_') ? 'sho
 export function AnswerForms({ issue, subjectId }: { issue: DataIssue; subjectId: string }) {
   return (
     <div className="flex flex-wrap items-end gap-2">
-      <Act action="data_check_answer" tone="plain" label="Remind me later" done="Put off for now." fields={{ key: issue.key, subject_id: subjectId, answer: 'later' }} />
       <Act action="data_check_answer" tone="plain" label="It is correct" done="Marked correct." fields={{ key: issue.key, subject_id: subjectId, answer: 'correct' }}>
         <label className="text-sm font-semibold">Why it is correct<input name="reason" required minLength={5} maxLength={300} className="block mt-1 h-11 border border-brand-grey-dark px-3 w-64 max-w-full" /></label>
       </Act>
+      <Act action="data_check_answer" tone="plain" label="Remind me later" done="Put off for now." fields={{ key: issue.key, subject_id: subjectId, answer: 'later' }} />
     </div>
   );
 }

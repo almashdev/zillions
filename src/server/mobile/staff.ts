@@ -85,7 +85,7 @@ export const staffHandlers = {
     const p = readStaffPath(c.url.searchParams.get('path'));
     if (!p) return fail('bad_request', 'That page is not available in the app this way.', 400);
     const d = await buildDesk(c.staff, p);
-    return d ? ok(d) : fail('not_found', 'This page was not found.', 404);
+    return d ? ok(d) : fail('not_found', 'The address may be old or mistyped.', 404);
   },
   act: async (c: StaffCtx) => {
     // JSON text, or multipart with one picked file for the two actions that take a file (size capped before the body is read)

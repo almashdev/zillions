@@ -46,7 +46,7 @@ export function ShopsPage({ parts }: { parts: string[] }) {
         <p className="font-body text-lg mb-6">{d.lead}</p>
         <p className="mb-8"><a data-bm="primary" href="/for-print-shops" className="inline-flex h-12 items-center px-6 bg-brand-red text-white font-subheading font-semibold uppercase tracking-widest text-sm hover:bg-brand-red-dark">Apply as a print shop</a></p>
         <VizBoard sections={d.sections} />
-        <p className="font-body text-xs mt-3">Sources: {d.sources.map((x) => x.name).join("; ")}.</p>
+        <p className="font-body text-xs mt-6">Sources: {d.sources.map((x) => x.name).join("; ")}.</p>
         <nav aria-label="More" className="mt-10"><h2 className="text-2xl mb-3">More pages for shops</h2><ul className="flex flex-wrap gap-3">{d.links.map((l) => <li key={l.href}><Link className={chip} href={l.href}>{l.label}</Link></li>)}</ul></nav>
       </article>
     </Shell>
