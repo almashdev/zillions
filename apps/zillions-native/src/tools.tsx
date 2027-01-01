@@ -127,7 +127,7 @@ function ArtworkTool() {
       <P quiet>The file stays on your device. We read its size, nothing is sent.</P>
       <Button kind="quiet" title="Choose a photo" onPress={() => read(choosePhoto)} />
       <Button kind="quiet" title="Choose a file" onPress={() => read(chooseFile)} />
-      <Field label="Print width, inches" value={inches} onChangeText={(v) => setInches(v.replace(/[^\d.]/g, '').slice(0, 4))} keyboardType="decimal-pad" selectTextOnFocus />
+      <Field label="Print width, inches" value={inches} onChangeText={(v) => setInches(v.replace(',', '.').replace(/[^\d.]/g, '').slice(0, 4))} keyboardType="decimal-pad" selectTextOnFocus />
       {r ? <Note kind={TONE[r.verdict]}>{`${file!.name}\n${r.title}. ${r.detail}`}</Note> : <P quiet>Pick a file to see how large it can print.</P>}
     </Card>
   );
