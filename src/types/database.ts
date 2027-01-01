@@ -85,6 +85,9 @@ export type Order = {
   refunded_cents: number;
   /** what the customer can pay now, what waits to go back because the price went down, and the changes of price (before tax) */
   owed_cents: number;
+  /** a payment was taken back: held while the order waits for the rest before it goes on (0214) */
+  held?: boolean;
+  payment_back?: boolean;
   credit_cents: number;
   charges: Array<{ id: string; what: string; amount_cents: number; at: string }>;
   currency: "CAD";

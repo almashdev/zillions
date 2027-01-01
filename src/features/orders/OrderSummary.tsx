@@ -8,6 +8,8 @@ import { trackingLink } from "@/lib/tracking";
 
 export const cad = (cents: number) => new Intl.NumberFormat("en-CA", { style: "currency", currency: "CAD" }).format(cents / 100);
 export const STATUS_LABEL: Record<string, string> = { new: "Waiting for payment", paid: "Paid", in_production: "In production", shipped: "Shipped", delivered: "Delivered", cancelled: "Cancelled", refunded: "Refunded" };
+/** What an order says it is: one whose payment was taken back waits for its payment again. */
+export const orderLabel = (o: { status: string; held?: boolean }) => STATUS_LABEL[o.held ? "new" : o.status] ?? o.status;
 /** The chips above the staff list of orders, on the site and in the app. "" is every paid order; late and unpaid are the numbers on Today (0161). */
 export const ORDER_FILTERS: ReadonlyArray<readonly [key: string, label: string]> = [["", "All paid"], ["late", "Late"], ["unpaid", "Unpaid"], ...["paid", "in_production", "shipped", "delivered", "new", "cancelled", "refunded"].map((s) => [s, STATUS_LABEL[s]!] as const)];
 // the same words on the server and in the browser (the reference platform's Release 46)
@@ -17,7 +19,7 @@ const STEPS = ["paid", "in_production", "shipped", "delivered"] as const;
 
 /** The order as the customer and staff both read it: status steps (staff; the customer has the timeline), lines, totals, where it ships. */
 export function OrderSummary({ order, steps = true }: { order: Order; steps?: boolean }) {
-  const at = steps ? STEPS.indexOf(order.status as (typeof STEPS)[number]) : -1;
+  const at = steps && !order.held ? STEPS.indexOf(order.status as (typeof STEPS)[number]) : -1;
   const track = trackingLink(order.tracking);
   // what was added to the price is a line of its own; money taken off is named beside the discount of the order
   const more = order.charges.filter((c) => c.amount_cents > 0), less = order.charges.filter((c) => c.amount_cents < 0), discount = order.discount_cents + less.reduce((n, c) => n + c.amount_cents, 0);

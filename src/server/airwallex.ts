@@ -120,7 +120,8 @@ export async function checkCardForms(orderId: string | null = null): Promise<{ r
 /** After a staff action that ends an order's card payment (paid by e-Transfer, another price, cancelled), its form closes at once; the
  *  tick does it when Airwallex does not answer now. */
 export async function afterStaffAction(name: string, p: Record<string, unknown>): Promise<void> {
-  if ((name === 'order_payment' || name === 'order_charge' || (name === 'order_status' && p.status === 'cancelled')) && typeof p.id === 'string') await checkCardForms(p.id).catch(() => {});
+  const order = name === 'bank_receipt_settle' ? /^order:(.+)$/.exec(String(p.item ?? ''))?.[1] : p.id;
+  if ((['order_payment', 'order_payment_fix', 'bank_receipt_settle', 'order_charge'].includes(name) || (name === 'order_status' && p.status === 'cancelled')) && typeof order === 'string') await checkCardForms(order).catch(() => {});
 }
 
 /** The card window did not open in the customer's browser: staff hear of it once an order, while something is owed on it. */

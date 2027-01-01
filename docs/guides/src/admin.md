@@ -136,7 +136,7 @@ Each month on the 1st the statement of the month before is drafted and you get a
 
 ### Invoices, referrals and test shops
 
-The invoice setting holds the legal name, address, GST/HST number, the e-Transfer address and the closing note printed on Zillions invoices (a store's invoice is in the store's name). The shop_referral setting turns print shop referrals on or off and sets the reward and how many jobs the new shop ships first. The email setting holds the test inbox; tick the test shop box on a shop's profile to send its emails there.
+An owner decides on **Money** if proven e-Transfers are recorded by themselves: press **Record proven ones by itself**. It is off until then. The invoice setting holds the legal name, address, GST/HST number, the e-Transfer address and the closing note printed on Zillions invoices (a store's invoice is in the store's name). The shop_referral setting turns print shop referrals on or off and sets the reward and how many jobs the new shop ships first. The email setting holds the test inbox; tick the test shop box on a shop's profile to send its emails there.
 
 ### Stores and fees
 

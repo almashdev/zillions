@@ -27,6 +27,7 @@ import { runPlans } from './plans';
 import { checkStoreDomains, storeDomainPlans } from './stores';
 import { checkCardForms } from './airwallex';
 import { jobFailed } from './job-failed';
+import { matchEtransfers } from './etransfers';
 import { watchPayPages } from './pay-watch';
 
 async function exchangeRate(): Promise<void> {
@@ -100,6 +101,7 @@ export const JOBS: Job[] = [
   { name: 'leads_unassigned', every: 1, run: () => call('leads_unassigned_alert') },
   { name: 'lead_follow', every: 5, run: () => call('lead_follow_job') },   // forms left unfinished (0127), their email and the leads taken and left alone (0212)
   { name: 'leads_hot', every: 5, run: () => call('leads_hot_alert') },   // a hot lead is on the site now (0212)
+  { name: 'etransfers', every: 5, run: () => matchEtransfers() },   // the bank's emails about e-Transfers (0214)
   { name: 'orders_owed_digest', dailyAt: '09:05', run: () => call('orders_owed_digest') },
   { name: 'orders_owed', dailyAt: '09:15', run: () => call('orders_owed_chase') },
   { name: 'shop_week', dailyAt: '09:20', run: () => call('shop_week_mail') },   // does its work on a Monday
