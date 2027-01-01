@@ -22,6 +22,17 @@ test('a product page opens from the catalogue', async ({ page }) => {
   await checkPage(page, 'product page');
 });
 
+test('pick a kind on the home page: our pick opens in the colour shown, ready to design', async ({ page }) => {
+  await page.goto('/');
+  const kind = page.locator('a[href^="/product/our-pick-hoodie"]').filter({ hasText: 'from' }).first();
+  await kind.click();
+  await expect(page).toHaveURL(/\/product\/our-pick-hoodie\?color=/);
+  await expect(page.locator('h1')).toHaveText('Custom Hoodie, our pick');
+  await checkPage(page, 'our pick');
+  await page.getByRole('link', { name: 'Choose the brand yourself' }).click();
+  await expect(page).toHaveURL(/type=hoodie/);
+});
+
 test('a missing page answers 404 with a way back', async ({ page }) => {
   const res = await page.goto('/no-such-page-here');
   expect(res?.status()).toBe(404);
