@@ -16,8 +16,8 @@ select test.eq('no browser role may call them', (select count(*) from pg_proc p 
 insert into zil.customers (id, email, name) values (test.id('ls:c'), 'ls-cust@example.test', 'Lena List');
 insert into zil.orders (id, number, token, tenant_id, customer_id, customer_name, shipping_address, province, subtotal_cents, shipping_cents, tax_cents, total_cents, status, paid_cents, paid_at, expected_to)
   select test.id('ls:' || n), 'ZLS-' || n, md5('ls' || n), (select id from zil.tenants where is_zillions), test.id('ls:c'), 'Lena List', '{"postal_code":"K1A 0B1","province":"ON"}', 'ON', 5000, 0, 0, 5000, s, p, case when s <> 'new' then now() end, d
-  from (values ('1late', 'paid', 5000, current_date - 3), ('2ontime', 'in_production', 5000, current_date + 5), ('3shipped', 'shipped', 5000, current_date - 3), ('4part', 'new', 2000, null), ('5left', 'new', 0, null),
-    ('6etransfer', 'new', 0, current_date - 3), ('7owes', 'delivered', 4000, null), ('8cancelled', 'cancelled', 0, null)) v(n, s, p, d);
+  from (values ('1late', 'paid', 5000, app.today() - 3), ('2ontime', 'in_production', 5000, app.today() + 5), ('3shipped', 'shipped', 5000, app.today() - 3), ('4part', 'new', 2000, null), ('5left', 'new', 0, null),
+    ('6etransfer', 'new', 0, app.today() - 3), ('7owes', 'delivered', 4000, null), ('8cancelled', 'cancelled', 0, null)) v(n, s, p, d);
 insert into zil.order_events (order_id, kind) values (test.id('ls:6etransfer'), 'etransfer_told');
 select test.eq('late: paid, not shipped, past its day', pg_temp.has('late'), 'ZLS-1late');
 select test.eq('unpaid: part paid, e-Transfer or owing; a card checkout somebody left is not', pg_temp.has('unpaid'), 'ZLS-4part ZLS-6etransfer ZLS-7owes');
