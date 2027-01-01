@@ -1,4 +1,4 @@
--- 0222 "12,50" is twelve and a half in the database too (platform REQ-120). Every amount staff type was read by taking its commas out, so a
+-- 0223 "12,50" is twelve and a half in the database too (platform REQ-120). Every amount staff type was read by taking its commas out, so a
 -- decimal comma (a French keyboard, or a phone set to such a region) turned 12,50 into 1,250. One function now reads a typed amount.
 -- Test: db/tests/36_amount_comma.sql.
 create function pg_temp.patch_fn(p_sig regprocedure, p_old text, p_new text) returns void
@@ -27,4 +27,4 @@ select pg_temp.patch_fn('app.order_payment_fix(jsonb,uuid)'::regprocedure, $o$re
 select pg_temp.patch_fn('app.shop_plan_price(jsonb,uuid)'::regprocedure, $o$replace(replace(btrim(coalesce(p ->> 'price', '')), '$', ''), ',', '')$o$, $n$app.amount_text(p ->> 'price')$n$);
 select pg_temp.patch_fn('app.promo_save(jsonb,uuid)'::regprocedure, $o$replace(btrim(coalesce(p ->> 'min_order', '')), ',', '')$o$, $n$app.amount_text(p ->> 'min_order')$n$);
 
-update app.schema_marker set version = 222, applied_at = now();
+update app.schema_marker set version = 223, applied_at = now();

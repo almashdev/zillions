@@ -1,4 +1,4 @@
--- An amount is read the same however it is typed (0222): a comma with one or two digits after it is a decimal comma.
+-- An amount is read the same however it is typed (0223): a comma with one or two digits after it is a decimal comma.
 select test.suite('typed amounts');
 select test.eq('typed ' || coalesce(quote_literal(t), 'nothing'), app.amount_text(t), v) from (values
   ('12.50', '12.50'), ('12,50', '12.50'), ('12,5', '12.5'), (' 12,50 ', '12.50'), ('$12,50', '12.50'), ('1250', '1250'), ('1,250', '1250'), ('$1,250', '1250'),
