@@ -2,6 +2,11 @@ import type { ReleaseNote } from '@almash/kit/whatsnew';
 
 // What staff see once after a release (newest by date). Add a note when a release changes what staff do; the release name is unique.
 export const STAFF_NOTES: ReleaseNote[] = [
+  { release: 'p2027-01-01-by-category', date: '2027-01-01', summary: 'Customers can pick a kind, such as T-shirt or hoodie, and leave the brand to us.',
+    items: [
+      'An item that ends in "our pick" means any brand of that kind is fine. Blanks are ordered by themselves: the cheapest in stock in the chosen colour and sizes, one style for the whole item.',
+      'Production: when a kind has nothing left to sell you get one To do. It closes by itself once a product of that kind is on again.'
+    ] },
   { release: 'p2026-12-26-caller-address', date: '2026-12-26', summary: 'Add the email address of a caller to their lead.',
     items: [
       'Sales and Support: a lead who called and left no email address has a field for it now, on the website and in the app. Ask for it, type it and press Save email address. Then press Make a quote.'
