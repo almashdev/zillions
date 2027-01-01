@@ -22,7 +22,7 @@ begin
   perform test.eq('using the list closes it and keeps the count', app.size_list_manage(m) -> 'used_sizes', '{"S":1,"M":1,"L":2}'::jsonb);
   perform test.throws('a closed list takes no more', format('select app.size_list_answer(%L, %L, %L)', t, a, '{"name":"Ann","size":"M"}'), 'closed');
   perform app.size_list_do(m, 'open');
-  update zil.size_lists set closes_on = current_date - 3 where manage_token = m;
+  update zil.size_lists set closes_on = app.today() - 3 where manage_token = m;
   perform test.throws('past its last day it is closed', format('select app.size_list_answer(%L, %L, %L)', t, a, '{"name":"Ann","size":"M"}'), 'closed');
 
   r := app.size_list_make('{"title":"Cap","sizes":["S/M","L/XL"],"cart_line":{"id":"y"}}');

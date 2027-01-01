@@ -34,7 +34,7 @@ begin
   perform test.eq('every entry balances', (select count(*) from (select journal_id from zil.journal_lines group by 1 having sum(debit_cents) <> sum(credit_cents)) x), 0::bigint);
 
   -- the books are written once
-  perform test.throws('an unbalanced entry is refused', $q$select app.ledger_post('test:bad', 'manual', current_date, null, 'Bad entry', '[{"a":"1010","cents":100},{"a":"4000","cents":-90}]')$q$, 'does not balance');
+  perform test.throws('an unbalanced entry is refused', $q$select app.ledger_post('test:bad', 'manual', app.today(), null, 'Bad entry', '[{"a":"1010","cents":100},{"a":"4000","cents":-90}]')$q$, 'does not balance');
   perform test.throws('an entry cannot be changed', format('update zil.journal set memo = %L where source_key = %L', 'Changed', 'pay:' || v_pay), 'cannot be changed');
   perform test.throws('nor a line', format('update zil.journal_lines set debit_cents = 1 where journal_id = (select id from zil.journal where source_key = %L) and debit_cents > 0', 'pay:' || v_pay), 'cannot be changed');
   perform test.throws('nor removed', format('delete from zil.journal_lines where journal_id = (select id from zil.journal where source_key = %L)', 'pay:' || v_pay), 'cannot be changed');

@@ -24,7 +24,7 @@ begin
   perform test.ok('staff has the documented keys', v ?& array['staff_id','role','functions','last_active_at','open_todos','on_shift']);
   v := app.internal_customer_changes(10) -> 0;
   perform test.ok('customer change has the documented keys', v ?& array['id','kind','name','email','email_verified','phone','phone_verified','updated_at','deleted']);
-  v := app.internal_money_summary(current_date - 30, current_date + 1);
+  v := app.internal_money_summary(app.today() - 30, app.today() + 1);
   perform test.ok('money summary has the documented keys', v ?& array['currency','gross_cents','refunds_cents','fees_cents','net_cents','payouts_cents','outstanding_cents','orders_count','average_order_cents','by_method']);
   perform test.eq('phone lookup finds the customer by any spelling of the number', jsonb_array_length(app.internal_customer_lookup('(416) 555-0101')), 1);
   perform test.eq('phone lookup of an unknown number is empty', jsonb_array_length(app.internal_customer_lookup('+14165550199')), 0);

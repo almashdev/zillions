@@ -60,7 +60,7 @@ begin
 
   -- Today
   update app.lead set status = 'lost' where status = 'new';
-  insert into app.lead (name, email) values ('Una Ends', 'una-ends@example.test'); insert into app.lead (name, email, owner_id, next_on) values ('Due Ends', 'due-ends@example.test', sal, current_date - 2);
+  insert into app.lead (name, email) values ('Una Ends', 'una-ends@example.test'); insert into app.lead (name, email, owner_id, next_on) values ('Due Ends', 'due-ends@example.test', sal, app.today() - 2);
   perform set_config('app.staff_role', 'sales', true), set_config('app.staff_id', sal::text, true);
   v := app.staff_today(sal) -> 'queues';
   perform test.eq('leads with no owner: the number is the list', (select (x ->> 'n')::integer from jsonb_array_elements(v) x where x ->> 'url' = '/staff/leads?status=unowned'), jsonb_array_length(app.door(sal, 'aal2', 'staff_read', 'leads', '{"status":"unowned"}') -> 'rows'));
