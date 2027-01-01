@@ -25,7 +25,7 @@ export function orderSteps(p: Progress, o: { expected_from: string | null; expec
       : proof?.status === 'changes' ? 'You asked for changes. We are making a new proof.' : 'We email you a proof to approve before we print.' },
     { key: 'made', title: 'In production', done: shipped, text: p.production_at ? `Started ${dayClock(p.production_at)}` : shipped ? 'Done' : made ? 'We are making it now.' : 'We print once you approve the proof.' },
     { key: 'shipped', title: 'Shipped', done: shipped, text: p.shipped_at ? dayClock(p.shipped_at) : shipped ? 'Done' : 'We email you the tracking number.' },
-    { key: 'delivered', title: 'Delivered', done: delivered, text: p.delivered_at ? dayClock(p.delivered_at) : delivered ? 'Done' : paid && o.expected_to ? `Expected ${longDay(o.expected_from ?? o.expected_to)} to ${longDay(o.expected_to)}` : 'The dates are set once the order is paid.' }
+    { key: 'delivered', title: 'Delivered', done: delivered, text: p.delivered_at ? dayClock(p.delivered_at) : delivered ? 'Done' : paid && o.expected_to ? `Expected ${longDay(o.expected_from ?? o.expected_to)} to ${longDay(o.expected_to)}` : paid ? 'We will email you the delivery date.' : 'The dates are set once the order is paid.' }
   ];
   const at = all.findIndex((s) => !s.done);
   return all.map((s, i) => ({ key: s.key, title: s.title, text: s.text, state: s.done ? 'done' : i === at ? 'now' : 'later' }));
