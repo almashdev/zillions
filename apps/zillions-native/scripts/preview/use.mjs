@@ -3,9 +3,10 @@
 // goes up in the designer, words are typed in the lowest field of a form and of a staff page, and pages opened before open again
 // with no signal. The app and server.mjs are already there (apps-sim.yml).
 //   node scripts/preview/use.mjs --screens screens.json --out shots --ios <udid> [--duo <path of duoctl>]
-// With --duo only the typing, on the iPhone Duo closed and then opened wide.
+// With --duo only the typing, on the iPhone Duo closed and then opened wide, and a half-written form while it opens and folds.
 import { execFileSync, spawn, spawnSync } from 'node:child_process';
-import { mkdirSync, readFileSync } from 'node:fs';
+import { copyFileSync, existsSync, mkdirSync, readdirSync, readFileSync } from 'node:fs';
+import { homedir } from 'node:os';
 import path from 'node:path';
 
 const arg = (k) => process.argv[process.argv.indexOf(`--${k}`) + 1];
@@ -19,6 +20,14 @@ const post = (p, x) => ask(p, { method: 'POST', body: JSON.stringify(x) });
 let bad = 0, n = Date.now();
 const fail = (m) => { bad++; console.log(`::error::${m}`); };
 mkdirSync(OUT, { recursive: true });
+/** the iPhone's own report says that the app closed, also when every step went on without it */
+function crashes() {
+  const dir = path.join(homedir(), 'Library/Logs/DiagnosticReports');
+  for (const f of existsSync(dir) ? readdirSync(dir) : []) {
+    if (!/^Zillions.*\.ips$/.test(f)) continue;
+    copyFileSync(path.join(dir, f), path.join(OUT, f)); fail(`the app closed by itself: ${f}`);
+  }
+}
 
 async function show(who, at) {
   const s = screens.find((x) => x.who === who && at.test(x.path));
@@ -46,14 +55,21 @@ execFileSync('xcodegen', ['-q'], { cwd: HERE });
 const built = xcode('build-for-testing', []);
 if (built.status !== 0) fail(`the use check did not build\n${said(built)}`);
 else if (DUO) {
-  for (const pose of ['close', 'open']) {
-    const fold = () => execFileSync('python3', [DUO, '-d', ID, pose], { timeout: 120_000 });
-    try { fold(); } catch { await nap(20_000); fold(); }   // a busy Mac can hang on one fold
+  const fold = async (pose) => {
+    const go = () => execFileSync('python3', [DUO, '-d', ID, pose], { timeout: 120_000 });
+    try { go(); } catch { await nap(20_000); go(); }   // a busy Mac can hang on one fold
     await nap(5000);
+  };
+  for (const pose of ['close', 'open']) {
+    await fold(pose);
     await show('visitor', /^\/contact$/); use('testTyping', `duo-${pose}-contact-form`, 'Message *');
     await show('visitor', /^\/chat$/); use('testTyping', `duo-${pose}-chat`, 'Your message', '', 'ships on Monday');
     await show('admin', /^\/staff\/leads\/./); use('testTyping', `duo-${pose}-staff-text`, 'Message (signed with your first name)', 'Send text');
   }
+  for (const [who, at, name, field, open] of [['visitor', /^\/contact$/, 'contact-form', 'Message *', ''], ['admin', /^\/staff\/leads\/./, 'staff-text', 'Message (signed with your first name)', 'Send text']]) {
+    await fold('close'); await show(who, at); use('testFold', `duo-fold-${name}`, field, open);
+  }
+  crashes();
   process.exit(bad ? 1 : 0);
 } else {
   await show('visitor', /^\/product\//); use('testUpload', 'upload');
@@ -73,4 +89,5 @@ for (const [who, at, name] of again) {
   await show(who, at); await nap(3000); simctl('io', ID, 'screenshot', '--type=png', `${OUT}/${name}-no-signal.png`);
   await post('/offline', { on: false });
 }
+crashes();
 process.exit(bad ? 1 : 0);
