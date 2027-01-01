@@ -52,6 +52,7 @@ export function Cart() {
                       </View>
                       <Line label={`${i.quantity} pcs total`} value={cad(line)} strong />
                       {setup > big ? <P quiet>incl. {cad(setup - big)} setup</P> : null}
+                      {l?.specs.setup_done ? <P quiet>Same design, so its setup is not charged again</P> : null}
                       {big > 0 ? <P quiet>incl. {cad(big)} for 2XL and larger</P> : null}
                       <P quiet>{cad(unit)}/pc</P>
                       <LineTools item={i} offered={s?.offered?.[n] ?? []} />

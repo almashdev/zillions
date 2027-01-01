@@ -1,4 +1,4 @@
--- 0207 Buy by category (REQ-052, platform REQ-148): the customer picks "T-shirt" or "Hoodie", we pick the brand.
+-- 0207 Buy by category (REQ-053, platform REQ-148): the customer picks "T-shirt" or "Hoodie", we pick the brand.
 -- Each kind of garment has one product called our pick. It shows the colours, sizes and print methods of one real garment of that
 -- kind, the one whose blanks cost us least, so the designer, the cart, the checkout and the app treat it like any product. Its blanks may come from
 -- any similar garment of the kind that costs no more than what the customer paid for the garment. A kind with nothing to sell is one To do (the kit's sql/by-category.sql.tmpl).

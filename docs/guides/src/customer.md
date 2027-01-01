@@ -87,6 +87,7 @@ Rather ask first? Press **Chat** on any page of the website. In the app, open **
 1. Open Your account, type your **Email** and press **Sign in**. Open the link we email you. When the page shows **Continue with your Almash account**, that button signs you in too: one login for every Almash brand. We match it by your verified email address and get nothing else.
 2. **Your orders** lists every order. **Still to pay** stands at the top while an order waits for your payment: press **Pay** to see how. We start on it once it is paid. Open one to see its status, its proofs and its tracking number once it ships.
 3. **Download your invoice (PDF)** on the order gives you an invoice with the tax, what you paid and, if anything is still owing, how to pay it. Your receipt email has the same link.
+4. **Order again** on a paid order puts the same items in your cart, with the same artwork. Change the sizes before you pay. An embroidered design pays digitizing once: the same design at the same size in the same place uses its stitch file again at no charge, on a repeat order and for a second colour in one cart. Screen printing makes new screens for each order, so it pays setup once per order.
 
 ## Updates, texts and the app {#updates}
 > blurb: How we keep you posted.

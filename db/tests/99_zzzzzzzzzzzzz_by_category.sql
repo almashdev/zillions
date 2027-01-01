@@ -1,4 +1,4 @@
--- 0207: buy by category (REQ-052). One our pick per kind, it follows the cheapest garment, its blanks come from the whole kind.
+-- 0207: buy by category (REQ-053). One our pick per kind, it follows the cheapest garment, its blanks come from the whole kind.
 select test.suite('buy by category');
 select app.our_picks_refresh();
 select test.eq('one pick for each kind we sell', (select count(*) = count(distinct product_type) and count(*) = (select count(distinct x.product_type) from zil.products x join app.garment_kinds() k on k.code = x.product_type where x.is_active and app.our_pick_fits(x) and jsonb_array_length(x.variants) > 0)
