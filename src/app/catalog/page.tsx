@@ -97,8 +97,9 @@ export default async function CatalogPage({ searchParams }: CatalogPageProps) {
             {products.length === 0 ? (
               <div className="text-center py-20 text-brand-black/60">
                 <p className="font-subheading text-lg uppercase tracking-wide">
-                  No products found
+                  {currentType && !searchQuery && !currentMethod ? `No ${activeTypeLabel.toLowerCase()} to order right now` : "No products found"}
                 </p>
+                <p className="mt-3 font-body"><a href="/quote" className="underline text-brand-black">Ask us for a price instead</a></p>
               </div>
             ) : (
               <>

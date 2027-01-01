@@ -38,11 +38,11 @@ export default async function ProductPage({ params, searchParams }: Props) {
   const trail = [["Home", "/"], ["Catalogue", "/catalog"], [product.name]] as const;
   return (
     <StorefrontLayout>
-      {tenant.is_platform && <JsonLd path={path} trail={trail} nodes={[productLd(SITE, { name: product.name, path, description: product.description, sku: product.sanmar_style ?? undefined, brand: product.brand || undefined, priceCents: fromPriceCents(product), currency: "CAD", inStock: true })]} />}
+      {tenant.is_platform && <JsonLd path={path} trail={trail} nodes={[productLd(SITE, { name: product.name, path, description: product.description, sku: product.sanmar_style ?? undefined, brand: (!product.our_pick && product.brand) || undefined, priceCents: fromPriceCents(product), currency: "CAD", inStock: true })]} />}
       <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 pt-6">
         <Crumbs trail={trail} />
         <h1 className="font-display text-4xl sm:text-5xl tracking-widest">Custom {product.name}</h1>
-        <p className="font-body text-brand-black/70 max-w-3xl mt-2">{product.description}</p>
+        <p className="font-body text-brand-black/70 max-w-3xl mt-2">{product.description}{product.our_pick && <> <a href={`/catalog?type=${product.product_type}`} className="underline">Choose the brand yourself</a></>}</p>
         <div className="mt-3"><ShareButton title={`Custom ${product.name}`} path={path} /></div>
       </div>
       <EditorLoader product={product} printAreas={print_areas} start={start} />

@@ -12,6 +12,7 @@ import { env } from './env';
 import { hubPost } from './session';
 import { sitemapUrls } from './sitemap';
 import { siteData } from './settings';
+import { GARMENT_BASE_PRICES } from '@/lib/pricing/matrices';
 import { FakeTextGateway, hubGateway, type TextJob } from '@/integrations/hub-text';
 import { FakeIndexNow, indexNow, validKey } from '@/integrations/indexnow';
 import { gscConfig, syncSearchConsole } from '@/integrations/gsc';
@@ -108,6 +109,7 @@ export const JOBS: Job[] = [
   { name: 'quotes', every: 10, run: () => call('quotes_tick') },
   { name: 'proofs', every: 30, run: () => call('proofs_tick') },
   { name: 'proofs_watch', every: 30, run: () => call('proofs_watch') },   // not approved near the day printing must start (0149)
+  { name: 'our_picks', every: 30, run: async () => { await siteData(); await call('our_picks_refresh', GARMENT_BASE_PRICES); return call('kind_watch'); } },   // buy by category (0207)
   { name: 'fulfilment', every: 15, run: () => call('fulfilment_tick') },
   { name: 'shop_payouts', every: 10, run: runShopPayouts },
   { name: 'shop_statements', dailyAt: '06:10', run: () => call('shop_statements_run') },

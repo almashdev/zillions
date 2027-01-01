@@ -24,6 +24,8 @@ export type Product = {
   variants: ProductVariant[];
   base_price: number;
   is_active: boolean;
+  /** the one of each kind where we choose the brand (buy by category) */
+  our_pick?: boolean;
   updated_at: string;
 };
 
