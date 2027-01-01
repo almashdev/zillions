@@ -15,3 +15,5 @@ Investor update: Rewards members see their discount before they pay, and a job g
 
 Roles: customers, print shops, Admin and every staff role.
 - A caller who left no email address can be sent a quote now: staff add the address on the lead, on the website and in the app. Change record: `docs/changes/0200-lead-email-add.md`.
+- In the app an evening order, note or payment shows the same day as on the website and in the emails (Toronto time). Before, it showed the next day.
+- In the app chat the answer stays in sight above the keyboard, also on a folding phone that is open.

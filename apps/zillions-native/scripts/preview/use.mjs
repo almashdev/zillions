@@ -4,7 +4,7 @@
 // with no signal. The app and server.mjs are already there (apps-sim.yml).
 //   node scripts/preview/use.mjs --screens screens.json --out shots --ios <udid> [--duo <path of duoctl>]
 // With --duo only the typing, on the iPhone Duo closed and then opened wide.
-import { execFileSync, spawnSync } from 'node:child_process';
+import { execFileSync, spawn, spawnSync } from 'node:child_process';
 import { mkdirSync, readFileSync } from 'node:fs';
 import path from 'node:path';
 
@@ -30,9 +30,12 @@ async function show(who, at) {
 const xcode = (action, more, env = {}) => spawnSync('xcodebuild', [action, '-project', 'UseCheck.xcodeproj', '-scheme', 'UseCheck', '-destination', `id=${ID}`, '-derivedDataPath', 'build', ...more, 'CODE_SIGN_IDENTITY=-'],
   { cwd: HERE, encoding: 'utf8', maxBuffer: 1 << 28, timeout: 1_500_000, env: { ...process.env, ...env } });
 const said = (r) => [...new Set(`${r.stdout}\n${r.stderr}`.split('\n').filter((l) => /SEEN|error:/.test(l)))].join('\n');
-/** `open`: the button to press first, for a field that stands in a sheet */
-function use(test, name, field = '', open = '') {
-  const r = xcode('test-without-building', [`-only-testing:UseCheck/UseCheck/${test}`], { TEST_RUNNER_OUT: OUT, TEST_RUNNER_NAME: name, TEST_RUNNER_FIELD: field, TEST_RUNNER_OPEN: open });
+/** `open`: the button to press first, for a field that stands in a sheet; `answer`: words that come back once the text is sent */
+function use(test, name, field = '', open = '', answer = '') {
+  // the test itself only sees the outer screen of an iPhone Duo: a helper takes the screen in use each time the test has written what it shows
+  const eye = DUO && spawn('python3', [path.join(HERE, 'duo-eye.py'), DUO, ID, OUT, name], { stdio: 'inherit' });
+  const r = xcode('test-without-building', [`-only-testing:UseCheck/UseCheck/${test}`], { TEST_RUNNER_OUT: OUT, TEST_RUNNER_NAME: name, TEST_RUNNER_FIELD: field, TEST_RUNNER_OPEN: open, TEST_RUNNER_ANSWER: answer, TEST_RUNNER_DUO: DUO ? 'yes' : '' });
+  if (eye) eye.kill();
   console.log(`${name}: ${r.status === 0 ? 'ok' : 'FAILED'}\n${said(r)}`);
   if (r.status !== 0) fail(`${name}: ${said(r).split('\n').find((l) => l.includes('error:')) ?? 'the test did not run'}`);
 }
@@ -48,14 +51,14 @@ else if (DUO) {
     try { fold(); } catch { await nap(20_000); fold(); }   // a busy Mac can hang on one fold
     await nap(5000);
     await show('visitor', /^\/contact$/); use('testTyping', `duo-${pose}-contact-form`, 'Message *');
-    await show('visitor', /^\/chat$/); use('testTyping', `duo-${pose}-chat`, 'Your message');
+    await show('visitor', /^\/chat$/); use('testTyping', `duo-${pose}-chat`, 'Your message', '', 'ships on Monday');
     await show('admin', /^\/staff\/leads\/./); use('testTyping', `duo-${pose}-staff-text`, 'Message (signed with your first name)', 'Send text');
   }
   process.exit(bad ? 1 : 0);
 } else {
   await show('visitor', /^\/product\//); use('testUpload', 'upload');
   await show('visitor', /^\/contact$/); use('testTyping', 'contact-form', 'Message *');
-  await show('visitor', /^\/chat$/); use('testTyping', 'chat', 'Your message');
+  await show('visitor', /^\/chat$/); use('testTyping', 'chat', 'Your message', '', 'ships on Monday');
   await show('admin', /^\/staff\/leads\/./); use('testTyping', 'staff-text', 'Message (signed with your first name)', 'Send text');
 }
 const got = await (await ask('/uploaded')).json();
