@@ -4209,6 +4209,7 @@ export const APP_FUNCTIONS = {
   text_stops_set: "(p_numbers jsonb) => integer",
   texts_for: "(p_kind text, p_id uuid) => jsonb",
   texts_take: "(p_limit integer) => jsonb",
+  today: "(p_at timestamp with time zone) => date",
   track_event: "(p jsonb) => void",
   unsubscribe: "(p_token text) => jsonb",
   unsubscribe_token: "(p_email text) => text",

@@ -4,7 +4,7 @@ declare
   pid uuid := (select id from zil.products where sanmar_style = 'DT6000');
   adm uuid := test.mk_staff('Ada Ledger', 'admin'); pro uuid := test.mk_staff('Pia Ledger', 'production'); fin uuid := test.mk_staff('Fin Ledger', 'finance'); sal uuid := test.mk_staff('Sal Ledger', 'sales');
   shop uuid; prov uuid; member uuid; o jsonb; oid uuid; oid2 uuid; j zil.fulfilment_jobs; j2 zil.fulfilment_jobs; r jsonb; st zil.shop_statements; v_items jsonb; v_addr jsonb; part uuid; v_c zil.partner_commissions;
-  v_month date := date_trunc('month', current_date)::date;
+  v_month date := date_trunc('month', app.today())::date;
 begin
   v_addr := '{"line1":"7 Test Ave","city":"Ottawa","province":"ON","postal_code":"K1A 0B1"}'::jsonb;
   v_items := jsonb_build_array(jsonb_build_object('product_id', pid, 'color', 'Grey', 'sizes', '{"M":5,"L":5}'::jsonb, 'quantity', 10, 'print_method', 'dtg', 'locations', '["front"]'::jsonb,
@@ -76,7 +76,7 @@ begin
   perform test.eq('and the charge is closed', (select status from zil.shop_charges where shop_id = shop), 'taken');
   perform test.ok('the shop is told the amount after the charge', exists (select 1 from zil.email_jobs where template = 'shop_payout_queued' and vars ->> 'job_number' = j2.number and vars ->> 'amount' = app.money(j2.payout_cents - 700)));
 
-  r := jsonb_build_object('id', app.shop_statement_make(shop, current_date));
+  r := jsonb_build_object('id', app.shop_statement_make(shop, app.today()));
   select * into st from zil.shop_statements where id = (r ->> 'id')::uuid;
   perform test.eq('earned is every job shipped in the month', st.earned_cents, j.payout_cents + j2.payout_cents);
   perform test.eq('charges are the month''s charges', st.charges_cents, 700::bigint);
@@ -84,7 +84,7 @@ begin
   perform test.eq('still to pay is the queued payout', st.pending_cents, j2.payout_cents - 700);
   perform test.eq('the statement ties to the cent: earned less charges is paid plus still to pay', st.earned_cents - st.charges_cents, st.paid_cents + st.pending_cents);
   perform test.eq('the payout line carries its transfer id', st.payouts #>> '{0,transfer_id}', 'tr_test_ledger_1');
-  perform app.shop_statement_make(shop, current_date);
+  perform app.shop_statement_make(shop, app.today());
   perform test.eq('made again, the same numbers', (select earned_cents from zil.shop_statements where id = st.id), st.earned_cents);
   perform test.eq('one statement per shop and month', (select count(*) from zil.shop_statements where shop_id = shop), 1::bigint);
   perform test.eq('the shop reads its statement', app.shop_statement(member, st.id) ->> 'earned_cents', st.earned_cents::text);

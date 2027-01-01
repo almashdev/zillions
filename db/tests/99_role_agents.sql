@@ -485,7 +485,7 @@ select pg_temp.use('finance', 'todo', jsonb_build_object('id', test.id('ag:f' ||
 select test.eq('only the plain one closes', (select string_agg(case when pg_temp.use('finance', 'todo_done', jsonb_build_object('id', test.id('ag:f' || g), 'note', 'Done.')) ? 'preview' then 'yes' else 'no' end, ',' order by g) from generate_series(1, 6) g), 'no,no,no,no,no,yes');
 
 -- the daily checks: one item for each person or shop
-update zil.fulfilment_jobs set status = 'routed', issue = null, ship_due = current_date - 3 where id = current_setting('ag.job')::uuid;
+update zil.fulfilment_jobs set status = 'routed', issue = null, ship_due = app.today() - 3 where id = current_setting('ag.job')::uuid;
 delete from app.todo where source like 'job:' || current_setting('ag.job') || ':%';
 select test.eq('a job we wrote about is left alone', (select count(*) from app._agent_work('production') where ref like 'shop:' || test.id('ag:shop') || '%'), 0::bigint);
 update zil.fulfilment_events set at = now() - interval '3 days' where job_id = current_setting('ag.job')::uuid;
@@ -596,7 +596,7 @@ select test.eq('a message is', (select bool_and(sent) from app.agent_call where 
 create temp table one_call as select id, tool from app.agent_call where tool = 'order_note' and state = 'done' order by id desc limit 1;
 update app.agent_call set sent = true where id = (select id from one_call);
 select test.eq('a note that also wrote to the customer says so', (select x ->> 'why' from jsonb_array_elements(app.agent_overview(test.id('staff:ag_admin')) -> 'did') x where x ->> 'id' = (select id::text from one_call)), 'Already sent');
-insert into zil.promos (code, headline, percent, min_subtotal_cents, starts_on, ends_on) values ('AGOPEN', 'Ten off', 10, 5000, current_date - 2, current_date + 9), ('AGOVER', 'Ten off', 10, 0, current_date - 20, current_date - 9);
+insert into zil.promos (code, headline, percent, min_subtotal_cents, starts_on, ends_on) values ('AGOPEN', 'Ten off', 10, 5000, app.today() - 2, app.today() + 9), ('AGOVER', 'Ten off', 10, 0, app.today() - 20, app.today() - 9);
 insert into zil.promo_codes (code, percent_bps, min_subtotal_cents, email, expires_at, source) select 'AGMINE', 1000, 0, 'one-person@example.test', now() + interval '9 days', (select source from zil.promo_codes limit 1) where exists (select 1 from zil.promo_codes);
 select pg_temp.give('sales', 'staff', null, 'Does my code work');
 select test.eq('a code that works', pg_temp.use('sales', 'promo_lookup', '{"code": " agopen "}') #>> '{result,works_today}', 'true');

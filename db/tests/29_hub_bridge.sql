@@ -32,8 +32,8 @@ select test.throws('an unknown approval is refused', $$select app.internal_appro
 
 -- Zillions: social posts are decided in the hub; problem reports and held payouts stay in the portal
 -- an earlier suite's monthly plan may already hold today's Instagram slot (the test then failed on some days)
-delete from app.social_plan_post where channel = 'instagram' and day = current_date;
-insert into app.social_plan_post (month, channel, day, pillar, format, caption) values (date_trunc('month', current_date)::date, 'instagram', current_date, 'Hub check', 'photo', 'Merch that ships in days, not weeks.');
+delete from app.social_plan_post where channel = 'instagram' and day = app.today();
+insert into app.social_plan_post (month, channel, day, pillar, format, caption) values (date_trunc('month', app.today())::date, 'instagram', app.today(), 'Hub check', 'photo', 'Merch that ships in days, not weeks.');
 select test.ok('a draft post waits for approval', exists (select 1 from jsonb_array_elements(app.internal_approvals()) a where a ->> 'kind' = 'social_post' and a ->> 'decide' = 'hub'));
 select test.throws('a decline needs a reason', $$select app.internal_approval_decide(test.id('staff:hubowner'), 'social_post:' || (select id from app.social_plan_post where pillar = 'Hub check'), false, null)$$, 'why');
 select test.eq('declining from the hub rejects it with the reason', (select app.internal_approval_decide(test.id('staff:hubowner'), 'social_post:' || (select id from app.social_plan_post where pillar = 'Hub check'), false, 'Off brand colours') ->> 'ok'), 'true');
