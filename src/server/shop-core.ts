@@ -1,3 +1,4 @@
+import { typedMoney } from '@/lib/typed-money';
 import 'server-only';
 import { encryptField, fieldKeysFromEnv, last4 } from '@almash/kit/security';
 import { call, clearCache, dbMessage } from './db';
@@ -56,7 +57,7 @@ export async function shopStoreSave(me: string, form: FormData): Promise<CoreRes
   const p: Record<string, unknown> = {};
   for (const k of ['slug', 'name', 'tagline', 'primary', 'secondary', 'contact_email', 'contact_phone', 'custom_domain']) { const v = form.get(k); if (typeof v === 'string') p[k] = v.trim().slice(0, 200); }
   const markup = String(form.get('markup_pct') ?? '').trim();
-  if (markup) { const n = Number(markup); if (!Number.isFinite(n)) return { ok: false, message: 'Enter the markup as a number, like 25.' }; p.markup_pct = n; }
+  if (markup) { const n = Number(typedMoney(markup)); if (!Number.isFinite(n)) return { ok: false, message: 'Enter the markup as a number, like 25.' }; p.markup_pct = n; }
   const logo = form.get('logo');
   if (logo instanceof File && logo.size > 0) {
     if (logo.size > 2_000_000) return { ok: false, message: 'The logo is larger than 2 MB. Save a smaller PNG or JPEG.' };
