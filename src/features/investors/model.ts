@@ -66,7 +66,8 @@ export function addYm(key: string, n: number): string { const i = Number(key.sli
 export function ymDiff(a: string, b: string): number { return (Number(b.slice(0, 4)) - Number(a.slice(0, 4))) * 12 + Number(b.slice(5, 7)) - Number(a.slice(5, 7)); }
 const d = (c: number | undefined) => (c ?? 0) / 100;
 const sumGl = (a: ActualMonth, codes: readonly string[]) => codes.reduce((s, c) => s + d(a.gl[c]), 0);
-const salesOf = (a: ActualMonth) => sumGl(a, ['4000', '4010']) - d(a.gl['2200']);
+// 4030 comes as what was earned on invoices: the database takes money above an invoice and money given back off it
+const salesOf = (a: ActualMonth) => sumGl(a, ['4000', '4010', '4030']) - d(a.gl['2200']);
 
 /** The base month: the latest complete actual month, each figure from it unless an assumption is typed in. */
 export function baseFrom(actuals: ActualMonth[], inp: Inputs): Base {

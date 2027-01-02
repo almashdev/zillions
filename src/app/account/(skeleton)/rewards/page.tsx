@@ -1,3 +1,4 @@
+import { PostalInput } from "@/features/forms/PostalInput";
 import { forStore } from "@/server/store-meta";
 import type { Metadata } from "next";
 import Link from "next/link";
@@ -63,9 +64,9 @@ export default async function AccountRewards() {
               <label>Kit<br /><select name="kit" className={`${input} w-full`}>{kits.kits.filter((k) => k.points <= r.balance).map((k) => <option key={k.code} value={k.code}>{k.name} ({k.points.toLocaleString("en-CA")} points)</option>)}</select></label>
               <label>Size, for clothing<br /><select name="size" className={`${input} w-full`} defaultValue="">{["", "S", "M", "L", "XL", "2XL"].map((z) => <option key={z} value={z}>{z || "Not clothing"}</option>)}</select></label>
               <label>Street address<br /><input name="line1" required autoComplete="address-line1" defaultValue={kits.address?.line1 ?? ""} className={`${input} w-full`} /></label>
+              <label>Postal code<br /><PostalInput required autoComplete="postal-code" autoCapitalize="characters" defaultValue={kits.address?.postal_code ?? ""} className={`${input} w-full`} /></label>
               <label>City<br /><input name="city" required autoComplete="address-level2" defaultValue={kits.address?.city ?? ""} className={`${input} w-full`} /></label>
               <label>Province<br /><input name="province" required maxLength={2} autoComplete="address-level1" autoCapitalize="characters" defaultValue={kits.address?.province ?? ""} className={`${input} w-full`} /></label>
-              <label>Postal code<br /><input name="postal_code" required autoComplete="postal-code" autoCapitalize="characters" defaultValue={kits.address?.postal_code ?? ""} className={`${input} w-full`} /></label>
             </SelfForm>
           ) : <p className="font-body text-sm">Keep earning: the first kit is yours at {(kits.kits.length ? Math.min(...kits.kits.map((k) => k.points)) : 0).toLocaleString("en-CA")} points.</p>}
           {kits.requests.length > 0 && <ul className="font-body text-sm mt-3">{kits.requests.map((q, i) => <li key={i}>{day(q.at)}: {q.name}, {q.status === "sent" ? "mailed" : "being packed"}</li>)}</ul>}

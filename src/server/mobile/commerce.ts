@@ -7,10 +7,16 @@ import { airwallexOnly, orderIntent } from '../airwallex';
 import { CartProblem, checkoutProvider, priceCart, quoteCart, readBuyer, readCartLine, startCheckout } from '../checkout';
 import { decideCart, pricedItems, shareCart, sharedCart } from '../carts';
 import { orderDo } from '../order-help';
+import { giftAsked, giftDo, giftShop } from '../gift-cards';
+import { invoiceByToken } from '../invoices';
+import { invoiceView } from '@/features/money/written-invoice';
+import { giftState } from '@/lib/gift-cards';
+import { customerChangeView } from '../order-change';
+import { changePrice, lastWords } from '@/features/orders/change-words';
 import { sizesDo, type QuoteList } from '../sizes';
 import { orderLine, orderSteps, type Progress } from '@/lib/order-steps';
 import { trackingLink } from '@/lib/tracking';
-import { longDay } from '@/lib/clock';
+import { longDay, torontoDay } from '@/lib/clock';
 import { purchaseOrder } from '../fulfilment';
 import { LEAD_KINDS, makeLead } from '../leads';
 import { unsentFromApp } from '../unsent';
@@ -171,9 +177,9 @@ export const COMMERCE_HANDLERS: Record<string, Handler> = {
     } catch (e) { if (e instanceof CartProblem) return fail('bad_request', e.message); throw e; }
   },
   'GET /shop/checkout': async () => {
-    const { tax } = await siteData();
+    const [{ tax }, gifts] = await Promise.all([siteData(), giftShop()]);
     const provider = checkoutProvider();
-    return ok({ provinces: tax.filter((t) => t.ships).map((t) => ({ code: t.province, name: t.name })), provider, test_pay: provider === 'fake' });
+    return ok({ gifts: !!gifts, provinces: tax.filter((t) => t.ships).map((t) => ({ code: t.province, name: t.name })), provider, test_pay: provider === 'fake' });
   },
   'POST /shop/totals': async ({ req, me }) => {
     const b = await readJson(req, 400_000);
@@ -202,14 +208,28 @@ export const COMMERCE_HANDLERS: Record<string, Handler> = {
     const inv = order.owed_cents > 0 && provider !== 'fake' ? await call<Invoice | null>('order_pay_facts', t).catch(() => null) : null;
     const open = inv && inv.balance_cents > 0 ? inv : null;
     const steps = open ? eTransferSteps({ email: open.etransfer_email ?? '', reference: open.number, amountCents: open.balance_cents }) : null;
-    const [proofs, p] = await Promise.all([call<unknown[]>('order_proofs_public', t).catch(() => []), call<Progress>('order_progress', t)]);
-    return ok({ order: publicOrder(order), mode, etransfer: open ? { steps: steps?.steps ?? null, contact: open.contact ?? null, reference: open.number, email: open.etransfer_email, answer: open.etransfer_answer ?? null, amount_cents: open.balance_cents, sent: !!p.etransfer_sent_at, can_cancel: order.status === 'new' && !p.from_quote && !p.etransfer_sent_at && open.paid_cents <= 0, part_paid: open.paid_cents > 0 } : null, proofs, paid: mode === 'paid',
-      lead: orderLine(p, mode === 'etransfer'), timeline: ['cancelled', 'refunded'].includes(order.status) ? [] : orderSteps(p, order), artwork_open: p.artwork_open, can_review: order.status === 'delivered' && !p.reviewed, tracking_url: trackingLink(order.tracking)?.url ?? null });
+    const [proofs, p, change, { tax }, gifts] = await Promise.all([call<unknown[]>('order_proofs_public', t).catch(() => []), call<Progress>('order_progress', t), customerChangeView(t), siteData(), giftShop()]);
+    return ok({ gift: !!gifts && order.owed_cents > 0, order: publicOrder(order), mode, etransfer: open ? { steps: steps?.steps ?? null, contact: open.contact ?? null, reference: open.number, email: open.etransfer_email, answer: open.etransfer_answer ?? null, amount_cents: open.balance_cents, sent: !!p.etransfer_sent_at, can_cancel: order.status === 'new' && !p.from_quote && !p.etransfer_sent_at && open.paid_cents <= 0, part_paid: open.paid_cents > 0 } : null, proofs, paid: mode === 'paid',
+      lead: orderLine(p, mode === 'etransfer'), timeline: ['cancelled', 'refunded'].includes(order.status) ? [] : orderSteps(p, order), artwork_open: p.artwork_open, can_review: order.status === 'delivered' && !p.reviewed, change: { ...change, price: change.view.open ? changePrice(change.view.open) : null, last: change.view.last ? lastWords(change.view.last) : null, provinces: tax.filter((x) => x.ships).map((x) => ({ code: x.province, name: x.name })) }, tracking_url: trackingLink(order.tracking)?.url ?? null });
   },
   'POST /shop/order/do': async ({ req }) => {
     const b = await readJson(req);
     const r = await orderDo(text(b.do, 20), { ...b, token: b.t }, uploadKey(req.headers));
-    return r.ok ? ok({ message: r.message ?? '', items: r.items ?? null, left_out: r.left_out ?? 0 }) : fail('refused', r.message ?? 'That did not go through. Try again.', 422);
+    return r.ok ? ok({ message: r.message ?? '', said: 'said' in r && Array.isArray(r.said) ? r.said : [], items: r.items ?? null, left_out: r.left_out ?? 0 }) : fail('refused', r.message ?? 'That did not go through. Try again.', 422);
+  },
+  'GET /shop/invoice': async ({ url }) => {
+    const i = await invoiceByToken(url.searchParams.get('t') ?? '');
+    return i ? ok({ invoice: invoiceView(i) }) : gone('This invoice');
+  },
+  'GET /shop/gift-cards': async ({ url }) => {
+    const t = url.searchParams.get('t'), shop = await giftShop();
+    if (!t) return shop ? ok({ shop, today: torontoDay(), last: torontoDay(365) }) : gone('This page');
+    const g = await giftAsked(t);
+    return g ? ok({ card: g, state: giftState(g) }) : gone('This gift card');
+  },
+  'POST /shop/gift-cards': async ({ req }) => {
+    const b = await readJson(req, 4000), r = await giftDo(text(b.do, 20), b);
+    return r.ok ? ok({ message: r.message ?? '', token: r.token ?? null }) : fail('refused', r.message ?? 'That did not go through. Try again.', 422);
   },
   'POST /shop/sizes': async ({ req }) => {
     const b = await readJson(req, 30_000);

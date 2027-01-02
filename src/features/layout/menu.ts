@@ -32,7 +32,7 @@ export function menuFor(isPlatform: boolean): MenuItem[] {
 }
 
 /** The footer: short groups, each address once. A store sees its shop and the ways to ask. */
-export function footerGroups(isPlatform: boolean): Array<{ title: string; links: Array<[label: string, href: string]> }> {
+export function footerGroups(isPlatform: boolean, gifts = false): Array<{ title: string; links: Array<[label: string, href: string]> }> {
   const shop = { title: 'Shop', links: [['T-Shirts', '/catalog?type=t-shirt'], ['Hoodies', '/catalog?type=hoodie'], ['Hats', '/catalog?type=hat-snapback'], ['Tote Bags', '/catalog?type=tote-bag'], ['All Products', '/catalog']] as Array<[string, string]> };
   if (!isPlatform) return [shop, { title: 'Help', links: [['Get a Quote', '/quote'], ['Contact', '/contact']] }];
   return [
@@ -41,7 +41,7 @@ export function footerGroups(isPlatform: boolean): Array<{ title: string; links:
     { title: 'Methods', links: [['Screen Printing', '/services/screen-printing'], ['Embroidery', '/services/embroidery'], ['DTF Printing', '/services/dtf'], ['DTG Printing', '/services/dtg'], ['Comparisons', '/compare'], ['Glossary', '/decoration']] },
     { title: 'Plan your order', links: [['Price Calculator', '/tools/price-calculator'], ['Method Picker', '/tools/method-picker'], ['Size Guide', '/tools/size-guide'], ['Artwork Checklist', '/tools/artwork-checklist'], ['Price Guides', '/cost'], ['Rush Orders', '/rush-orders']] },
     { title: 'Explore', links: [['By Product', '/custom'], ['By Brand', '/brands'], ['By Use Case', '/for'], ['By Place', '/in'], ['All Guides', '/guides'], ['Blog', '/blog']] },
-    { title: 'Help', links: [['Get a Quote', '/quote'], ['Contact', '/contact'], ['FAQ', '/faq'], ['How It Works', '/how-it-works'], ['Shipping', '/shipping'], ['Cancellations', '/cancellations']] }
+    { title: 'Help', links: [['Get a Quote', '/quote'], ['Contact', '/contact'], ['FAQ', '/faq'], ['How It Works', '/how-it-works'], ['Shipping', '/shipping'], ['Cancellations', '/cancellations'], ...(gifts ? [['Gift Cards', '/gift-cards'] as [string, string]] : [])] }
   ];
 }
 

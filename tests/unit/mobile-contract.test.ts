@@ -27,7 +27,7 @@ describe('mobile API v1 contract', () => {
 
   test('only the sign-in steps and meta are public, and they are limited tighter than reads', () => {
     // the e-sign link and the investor's private page are keyed by their link token, as on the site; /voice checks the person's own token itself (staff or customer)
-    const PUBLIC = ['/meta', '/screen', '/attest/challenge', '/attest/register', '/auth/link', '/auth/verify', '/sign', '/sign/proof', '/sign/changes', '/voice', '/investor/link', '/investor/verify', '/investor/page', '/investor/calc', '/investor/statement', '/glance/forget'];
+    const PUBLIC = ['/meta', '/screen', '/attest/challenge', '/attest/register', '/auth/link', '/auth/verify', '/sign', '/sign/proof', '/sign/changes', '/voice', '/investor/link', '/investor/verify', '/investor/page', '/investor/calc', '/investor/statement', '/glance/forget', '/profile/email-confirm'];
     for (const r of MOBILE_ROUTES) expect(r.auth, r.path).toBe(PUBLIC.includes(r.path) || r.path === '/staff/auth/trade' || r.path === '/staff/restore' || COMMERCE_ROUTES.includes(r) ? 'public' : r.path.startsWith('/staff/') ? 'staff' : r.path.startsWith('/investor/') ? 'investor' : 'customer');
     expect(MOBILE_ROUTES.find((r) => r.path === '/auth/link')!.perMinute).toBeLessThanOrEqual(5);
     expect(MOBILE_ROUTES.find((r) => r.path === '/auth/verify')!.perMinute).toBeLessThanOrEqual(10);
@@ -145,6 +145,6 @@ describe('staff act with a picked file (multipart)', () => {
     expect(r.ok && r.a).toEqual({ path: '/staff/orders/x', action: 'proof_upload', fields: { order_id: 'o1' } });
     expect(r.ok && r.file?.name).toBe('p.pdf');
     expect(readActForm(new FormData()).ok).toBe(false);
-    expect([...FILE_ACTIONS].sort()).toEqual(['company_document_add', 'customers_import', 'investor_admin', 'payout_file_import', 'proof_upload', 'skus_import']);
+    expect([...FILE_ACTIONS].sort()).toEqual(['company_document_add', 'customers_import', 'expense_add', 'expense_receipt', 'investor_admin', 'payout_file_import', 'proof_upload', 'skus_import']);
   });
 });

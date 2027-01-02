@@ -15,3 +15,5 @@ export function longDay(iso: string): string {
 }
 /** "November 2026" of a date or a month as written ("2026-11-08", "2026-11"). */
 export const longMonth = (d: string): string => `${MONTH[Number(d.slice(5, 7)) - 1] ?? ""} ${d.slice(0, 4)}`.trim();
+/** Today in Toronto, as a form keeps a day ("2026-11-08"), or so many days from it. */
+export const torontoDay = (plus = 0): string => { const d = new Date(`${new Intl.DateTimeFormat("en-CA", { timeZone: "America/Toronto", year: "numeric", month: "2-digit", day: "2-digit" }).format(new Date())}T12:00:00Z`); d.setUTCDate(d.getUTCDate() + plus); return d.toISOString().slice(0, 10); };

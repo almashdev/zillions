@@ -2,7 +2,7 @@ import 'server-only';
 import { ACTION_WORDS, SOCIAL_EMPTY, STATE_WORDS, channelName, dayName, formatName, monthName, planSummary, postActions, type SocialPlan, type SocialPost } from '@almash/kit/social/model';
 import { JOB_ISSUE, PAYOUT_STATUS } from '@/features/shop/labels';
 import { planState, type PlanStore } from '@/features/shop/plan-words';
-import { ORDER_FILTERS, invoiceLabel, orderLabel } from '@/features/orders/OrderSummary';
+import { ORDER_FILTERS, orderLabel } from '@/features/orders/OrderSummary';
 import { call } from '@/server/db';
 import type { DAct, DBlock } from '@/features/mobile/desk';
 import { liveMap } from '../../live-map';
@@ -36,26 +36,6 @@ export const orders: Builder = async ({ staff, path, query }) => {
   };
 };
 
-// ---- invoices
-interface InvRow { id: string; number: string; name: string; email: string; status: string; date: string; total_cents: number; paid_cents: number; refunded_cents: number; balance_cents: number }
-export const invoices: Builder = async ({ staff, path, query }) => {
-  const show = ['all', 'owing', 'paid'].includes(query.get('show') ?? '') ? query.get('show')! : 'all';
-  const q = (query.get('q') ?? '').slice(0, 80);
-  const d = await read<{ owing_count: number; owing_cents: number; rows: InvRow[] }>(staff, 'staff_read', 'invoices', { show, q });
-  if (!d) return { path, title: 'Invoices', blocks: [text('Invoices are for Admin, Finance, Sales and Support.', true)] };
-  const keep = q ? `&q=${encodeURIComponent(q)}` : '';
-  return {
-    path, title: 'Invoices', purpose: 'Newest first. Open the PDF, or the order to take a payment.', live: ['orders'], up: '/staff',
-    chips: ['all', 'owing', 'paid'].map((f) => ({ label: f, path: `/staff/invoices?show=${f}${keep}`, on: f === show })),
-    blocks: [
-      { t: 'tiles', items: [{ k: 'Owing', v: String(d.owing_count), sub: cad(d.owing_cents), path: '/staff/invoices?show=owing', warn: d.owing_count > 0 }, { k: 'Showing', v: String(d.rows.length), sub: 'up to 200' }] },
-      { t: 'list', search: true, empty: 'No invoices here yet.', rows: d.rows.map((r) => row(r.id, r.number, {
-        detail: `${r.name}, ${r.email}. ${whenEnd(r.date)} Total ${cad(r.total_cents)}, paid ${cad(r.paid_cents)}, owing ${cad(r.balance_cents)}`, trailing: cad(r.balance_cents), badge: { text: invoiceLabel(r), tone: r.balance_cents > 0 ? 'bad' : tone(r.status) }, path: `/staff/orders/${r.id}` })) },
-      { t: 'links', items: d.rows.slice(0, 20).map((r) => ({ label: `Invoice PDF ${r.number}`, file: `order_invoice`, query: { id: r.id } })) }
-    ]
-  };
-};
-
 // ---- payouts to print shops
 interface Payout { id: string; reference: string; amount_cents: number; status: string; eligible_at: string; sent_at: string | null; transfer_id: string | null; error: string | null; hold_reason: string | null; shop_name: string; shop_id: string; account_ready: boolean }
 export const payouts: Builder = async ({ staff, path }) => {
@@ -86,7 +66,7 @@ export const stores: Builder = async ({ staff, path }) => {
       detail: join(s.shop_name ?? 'No shop', `${count(s.orders, 'order')}, ${cad(s.sales_cents)}`, `${s.platform_fee_pct}% fee, ${s.markup_pct}% markup`, s.custom_domain ? `${s.custom_domain}: ${s.domain_live ? 'served' : 'not served'}` : 'Free address only', planState(s)),
       badge: s.custom_domain ? { text: words(s.domain_status), tone: tone(s.domain_status) } : undefined, path: s.print_shop_id ? `/staff/print-shops/${s.print_shop_id}` : undefined,
       acts: admin ? [
-        act('store_set', 'Set fee', { fields: { id: s.id }, inputs: [input('platform_fee_pct', 'Platform fee percent', { kind: 'number', required: true, value: String(s.platform_fee_pct) })], done: 'Saved.', quiet: true }),
+        act('store_set', 'Set fee', { fields: { id: s.id }, inputs: [input('platform_fee_pct', 'Platform fee percent', { kind: 'number', required: true, value: String(s.platform_fee_pct) }), input('starts_on', 'From (a higher fee needs notice)', { kind: 'date' })], confirm: 'The shop is emailed now. Change this fee?', done: 'Saved.', quiet: true }),
         act('store_set', s.is_active ? 'Switch off' : 'Switch on', { fields: { id: s.id, is_active: String(!s.is_active) }, done: 'Saved.', quiet: true, confirm: s.is_active ? 'Switch this store off?' : undefined }),
         ...(s.custom_domain && s.domain_status !== 'verified' ? [act('store_set', 'Mark domain verified', { fields: { id: s.id, verify_domain: 'true' }, done: 'Verified.', quiet: true })] : []),
         ...(!s.old_plan && s.plans.subscription?.source !== 'granted' ? [act('store_set', 'Include Pro free', { fields: { id: s.id, include_domain: 'true' }, done: 'Included.', quiet: true, confirm: s.plans.subscription ? 'This shop pays for Pro. Its paid plan ends now and nothing more is charged. Include Pro free?' : undefined })] : []),

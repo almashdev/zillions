@@ -4,7 +4,7 @@ import { stop } from '@almash/kit/time';
 export interface DisputeKit {
   dispute: { id: string; status: string; amount_cents: number; reason: string | null; evidence_due_at: string | null };
   business: { name: string; origin: string; support_email: string };
-  order: null | { number: string; placed_at: string; paid_at: string | null; status: string; total_cents: number; paid_cents: number; refunded_cents: number; subtotal_cents: number; shipping_cents: number; tax_cents: number;
+  order: null | { id: string; number: string; placed_at: string; paid_at: string | null; status: string; total_cents: number; paid_cents: number; refunded_cents: number; subtotal_cents: number; shipping_cents: number; tax_cents: number;
     discount_cents: number; customer_name: string | null; customer_email: string | null; customer_phone: string | null; shipping_address: Record<string, string> | null; tracking: string | null };
   items: Array<Record<string, unknown>>;
   timeline: Array<{ at: string; what: string; note: string | null }>;

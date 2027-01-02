@@ -1,19 +1,28 @@
 import 'server-only';
 import { setting } from '@/server/settings';
 import { call } from '@/server/db';
+import { INVOICE_STATE, INVOICE_TONE } from '@/features/money/written-invoice';
 import type { StaffQuote } from '@/server/quotes';
 import { HEAT_WORD } from '@/features/staff/today';
-import { ANSWER, askedLine, askedRows, canAnswer, EMAIL_LABEL, KIND, kindWords, LEAD_FILTERS, leadFilter, OUTCOMES, phoneWords, scriptsFor, unfinishedWords, type Lead, type Replies } from '@/features/staff/leads';
-import { customerTotals, MAIL_BACK, REMOVAL, removalWords, type CustomerPage } from '@/features/customers/page-data';
+import { ANSWER, askedLine, askedRows, canAnswer, EMAIL_LABEL, KIND, kindWords, LEAD_FILTERS, leadFilter, OUTCOMES, phoneWords, scriptsFor, unfinishedWords, callFirst, wasCalled, turnWords, answeringWords, type Lead, type Replies } from '@/features/staff/leads';
+import { customerTotals, MAIL_BACK, REMOVAL, removalWords, type CustomerPage, alsoOpens, MERGE, twinWords, VIEW_AS, waitsFor } from '@/features/customers/page-data';
 import { orderLabel } from '@/features/orders/OrderSummary';
 import { CLAIM_KIND, CLAIM_STATUS } from '@/features/shop/claims';
-import { replyActs } from './replies';
-import type { DAct, DBlock, DField } from '@/features/mobile/desk';
-import type { Builder } from './kit';
+import { callLines, type PhoneOf } from '@/server/calls';
+import { callActs, replyActs } from './replies';
+import type { DAct, DBlock, Desk, DField } from '@/features/mobile/desk';
+import type { Builder, Staff } from './kit';
+import { meetingBlocks } from './terms';
 import { act, cad, closed, count, input, TELL, join, read, row, text, tone, when, whenEnd, words } from './kit';
 
 // Sales and Support pages: leads, quotes, customers, reviews, disputes, and the person's own pages (agreement, work chats,
 // notifications). Each cites the site page it follows.
+
+// ---- calls and texts of the shared line (src/features/staff/Calls.tsx): a page of its own, so that no record waits for the hub
+async function callsDesk(staff: Staff, up: string, of: PhoneOf, name: string): Promise<Desk> {
+  const r = await callLines(staff, of);
+  return { path: up, title: 'Calls and texts', purpose: name, up, blocks: 'message' in r ? [text(r.message)] : r.lines.length ? [{ t: 'thread', lines: r.lines.map((l) => ({ who: l.what, text: l.words, at: l.at, mine: l.ours })) }] : [text('No call or text on the shared line yet.', true)] };
+}
 
 // ---- leads (src/app/staff/leads/page.tsx)
 export const leads: Builder = async ({ staff, path, query }) => {
@@ -23,18 +32,19 @@ export const leads: Builder = async ({ staff, path, query }) => {
     path, title: 'Leads', purpose: status === 'open' ? 'Hottest first, with the reason. Start at the top.' : 'Newest first.', live: ['leads'], up: '/staff',
     chips: LEAD_FILTERS.map(([f, label]) => ({ label, path: f === 'open' ? '/staff/leads' : `/staff/leads?status=${f}`, on: f === status })),
     blocks: [{ t: 'list', search: true, empty: status === 'open' ? 'Every lead is dealt with.' : 'No leads here yet.', rows: r.rows.map((l) => { const hot = status === 'open' && l.heat.level !== 'closed'; return row(l.id, l.name ?? 'No name', {
-      detail: join(...l.heat.why, kindWords(l), l.owner_name ?? 'No owner', when(l.created_at)), trailing: l.value_cents ? cad(l.value_cents) : undefined,
+      detail: join(turnWords(l, staff.id) ?? answeringWords(l), ...l.heat.why, kindWords(l), l.owner_name ?? 'No owner', when(l.created_at)), trailing: l.value_cents ? cad(l.value_cents) : undefined,
       badge: hot ? { text: HEAT_WORD[l.heat.level], tone: l.heat.level === 'hot' ? 'bad' : l.heat.level === 'warm' ? 'warn' : 'accent' } : { text: l.status, tone: l.owner_name ? tone(l.status) : 'bad' }, path: `/staff/leads/${l.id}`,
-      acts: hot && !l.owner_id && staff.role !== 'finance' ? [act('lead_assign', 'Take', { fields: { id: l.id, owner: 'me' }, done: 'The lead is yours.', quiet: true })] : undefined }); }) }]
+      acts: hot && !l.owner_id && staff.role !== 'finance' && (!l.held || l.held.mine) ? [act('lead_assign', 'Take', { fields: { id: l.id, owner: 'me' }, done: 'The lead is yours.', quiet: true })] : undefined }); }) }]
   };
 };
 
 // ---- one lead (src/app/staff/leads/[id]/page.tsx)
-export const lead: Builder = async ({ staff, path, segs }) => {
+export const lead: Builder = async ({ staff, path, segs, query }) => {
   const id = segs[0]!;
   if (!/^[0-9a-f-]{36}$/.test(id)) return null;
   const [l, team, replies] = await Promise.all([read<Lead>(staff, 'staff_read', 'lead', { id }), read<Array<{ id: string; name: string; active: boolean }>>(staff, 'staff_read', 'staff'), read<Replies>(staff, 'staff_read', 'replies')]);
   if (!l) return null;
+  if (query.get('calls')) return callsDesk(staff, path, { id: l.id }, l.name ?? 'Lead');
   const quotes = (await read<{ rows: StaffQuote[] }>(staff, 'staff_read', 'quotes', { lead: l.id }))?.rows ?? [];
   const texts = (await read<Array<{ id: string; body: string; signer: string; status: string; error: string | null; created_at: string }>>(staff, 'staff_read', 'texts', { kind: 'lead', id })) ?? [];
   const openQuote = quotes.find((q) => q.status === 'draft' || q.status === 'sent');
@@ -46,6 +56,12 @@ export const lead: Builder = async ({ staff, path, segs }) => {
     text(`${[l.email, phoneWords(l.phone)].filter(Boolean).join(', ')}. Received ${whenEnd(l.created_at)} Owner: ${l.owner_name ?? 'nobody yet'}.`),
     text(`Came from: ${l.source_label ?? 'Not recorded'}${sd?.campaign ? `, ${sd.campaign}` : ''}${sd?.term ? `, searched "${sd.term}"` : ''}${sd?.landing ? `. First page: ${sd.landing}` : ''}`, true)
   ];
+  const turn = turnWords(l, staff.id), busy = answeringWords(l), mayCall = !!l.phone && (staff.role !== 'sales' || mine);
+  if (turn && open) blocks.push(text(turn, false, 'warn'));
+  if (busy && open) blocks.push(text(busy, false, 'bad'));
+  const now: DAct[] = open && mayQuote ? [...(l.held?.mine ? [act('lead_pass', 'Pass it on', { fields: { id: l.id }, quiet: true, done: 'Passed on.' })] : []),
+    ...(busy ? (staff.role === 'sales' ? [] : [act('lead_answering', 'Answer it myself', { fields: { id: l.id, take: 'yes' }, quiet: true, done: 'You answer it now.' })]) : l.held && !l.held.mine ? [] : [act('lead_answering', 'I am answering this', { fields: { id: l.id }, quiet: true, done: 'Your colleagues see that you answer it.' })])] : [];
+  if (now.length) blocks.push({ t: 'buttons', acts: now });
   if (l.unfinished && open) blocks.push(text(unfinishedWords(l.unfinished, l.typed?.[0]?.about), false, 'warn'));
   if (l.repeat_of && l.status !== 'merged') blocks.push({ t: 'card', title: 'Repeat request', tone: 'next', blocks: [text(`This person already has an open lead: ${l.repeat_of_name ?? 'the first lead'}. Merge this request into it so one person follows up.`), { t: 'buttons', acts: [act('lead_merge', 'Merge into the first lead', { fields: { id: l.id }, done: 'Merged. Open the first lead to carry on.' })] }, { t: 'links', items: [{ label: 'Open the first lead', path: `/staff/leads/${l.repeat_of}` }] }] });
   if (l.status === 'merged' && l.repeat_of) blocks.push(text(`This request was merged into ${l.repeat_of_name ?? 'another lead'}.`, false, 'ok'), { t: 'links', items: [{ label: 'Open it', path: `/staff/leads/${l.repeat_of}` }] });
@@ -54,11 +70,12 @@ export const lead: Builder = async ({ staff, path, segs }) => {
   if (d.length) blocks.push({ t: 'kv', rows: d });
   const owner: DAct[] = [
     ...(l.owner_id === staff.id ? [] : [act('lead_assign', 'Take this lead', { fields: { id: l.id, owner: 'me' }, done: 'The lead is yours.' })]),
-    ...(l.phone && (staff.role !== 'sales' || mine) ? [act('lead_call', 'Call on the shared line', { fields: { id: l.id }, done: 'The call is ready.', quiet: true })] : []),
+    ...(mayCall ? callActs({ id: l.id }, l.phone) : []),
     ...(staff.role === 'sales' ? [] : [act('lead_assign', 'Assign', { fields: { id: l.id }, quiet: true, done: 'Owner changed.', inputs: [{ name: 'owner', label: 'Assign to', kind: 'select', value: l.owner_id ?? '', options: [{ value: '', label: 'Nobody' }, ...(team ?? []).filter((t) => t.active).map((t) => ({ value: t.id, label: t.name }))] }] })]),
     act('lead_status', 'Set status', { fields: { id: l.id }, quiet: true, done: 'Status changed.', inputs: [{ name: 'status', label: 'Status', kind: 'select', value: l.status, options: ['new', 'contacted', 'won', 'lost', 'spam'].map((s) => ({ value: s, label: s[0].toUpperCase() + s.slice(1) })) }] })
   ];
   blocks.push({ t: 'card', title: 'Owner and status', blocks: [text(l.owner_id === staff.id ? 'The lead is yours.' : `Owner: ${l.owner_name ?? 'nobody yet'}`, true), { t: 'buttons', acts: owner }] });
+  if (mayCall) blocks.push({ t: 'links', items: [{ label: 'Calls and texts', path: `${path}?calls=1` }] });
   if (l.phone && open && replies) {
     const { talk, answers } = scriptsFor(replies.scripts, l.kind);
     blocks.push({ t: 'card', title: 'Call helper', blocks: [
@@ -70,6 +87,8 @@ export const lead: Builder = async ({ staff, path, segs }) => {
     ...(quotes.length === 0 ? [text('No quote yet.', true)] : [{ t: 'list' as const, empty: '', rows: quotes.map((q) => row(q.id, q.number, { detail: cad(q.subtotal_cents - q.discount_cents), badge: { text: q.status, tone: tone(q.status) }, path: `/staff/quotes/${q.id}` })) }]),
     ...(mayQuote && !openQuote && l.email ? [{ t: 'links' as const, items: [{ label: 'Make a quote', path: `/staff/quotes/new?lead=${l.id}` }] }] : []),
     ...(mayQuote && !l.email ? [text('A quote goes by email.', true), { t: 'buttons' as const, acts: [act('lead_email_add', 'Save email address', { fields: { id: l.id }, done: 'Saved.', inputs: [input('email', 'Their email address', { kind: 'email', required: true, max: 254 })] })] }] : [])] });
+  if (l.phone && open && !wasCalled(l.notes)) blocks.push(text(callFirst(l.phone), true));
+  if (mayQuote && open && l.email) blocks.push(...await meetingBlocks(staff, { lead_id: l.id }, l.kind === 'quote' ? 'Your quote' : 'Your question'));
   blocks.push({ t: 'thread', title: 'Text', lines: texts.map((t) => ({ who: `${t.signer}, ${t.status}`, text: t.body, at: when(t.created_at), mine: true })),
     reply: l.phone && open ? act('text_send', 'Send text', { fields: { lead: l.id }, done: 'The text is on its way.', inputs: [input('body', 'Message (signed with your first name)', { kind: 'long', required: true, max: 480 })] }) : undefined });
   if (!l.phone) blocks.push(text('There is no mobile number on this record.', true));
@@ -163,24 +182,36 @@ export const customers: Builder = async ({ staff, path, query }) => {
 };
 
 // ---- one customer (src/app/staff/customers/[id]/page.tsx)
-export const customer: Builder = async ({ staff, path, segs }) => {
+export const customer: Builder = async ({ staff, path, segs, query }) => {
   const c = /^[0-9a-f-]{36}$/.test(segs[0]!) ? await read<CustomerPage>(staff, 'staff_read', 'customer', { id: segs[0]! }) : null;
   if (!c) return null;
+  const team = ['admin', 'sales', 'support'].includes(staff.role);
+  if (query.get('calls') && team) return callsDesk(staff, path, { customer: c.id }, c.name ?? c.email);
   const t = customerTotals(c);
   return { path, title: c.name ?? c.email, purpose: join(c.email, phoneWords(c.phone), `customer since ${when(c.created_at)}`), live: ['orders', 'leads', 'quotes', 'claims'], up: '/staff/customers', blocks: [
     text(`${t.paidOrders} paid ${t.paidOrders === 1 ? 'order' : 'orders'}, ${cad(t.paidCents)} after refunds.${t.openClaims ? ` ${t.openClaims} open ${t.openClaims === 1 ? 'problem' : 'problems'}.` : ''}`),
-    ...(['admin', 'sales', 'support'].includes(staff.role) ? [{ t: 'links' as const, items: [{ label: 'New quote', path: `/staff/quotes/new?customer=${c.id}` }, { label: 'Conversation and history', path: `/staff/inbox?c=customer:${c.id}` }] }] : []),
+    ...(['admin', 'sales', 'support'].includes(staff.role) ? [{ t: 'links' as const, items: [{ label: 'New quote', path: `/staff/quotes/new?customer=${c.id}` }, { label: 'Conversation and history', path: `/staff/inbox?c=customer:${c.id}` }, ...(c.phone ? [{ label: 'Calls and texts', path: `${path}?calls=1` }] : [])] }] : []),
+    ...(team && c.phone ? [{ t: 'buttons' as const, acts: callActs({ customer: c.id }, c.phone) }] : []),
+    ...(['admin', 'finance'].includes(staff.role) ? [{ t: 'links' as const, items: [{ label: 'New invoice', path: `/staff/invoices/new?who=${c.id}` }] }] : []),
     ...(c.mail_back ? [{ t: 'text' as const, tone: 'bad' as const, text: MAIL_BACK }] : []),
     ...(c.removal ? [{ t: 'card' as const, title: REMOVAL.title, tone: 'next' as const, blocks: [text(removalWords(c.removal)),
       ...(!['admin', 'support'].includes(staff.role) ? [text('Support or an Admin removes it.', true)] : c.removal.waits.length ? [] : [{ t: 'buttons' as const, acts: [act('customer_remove', 'Remove the account', { fields: { id: c.id }, confirm: REMOVAL.ask, go: true })] }])] }] : []),
     { t: 'list', title: 'Orders', empty: 'No order yet.', rows: c.orders.map((o) => row(o.id, o.number, { detail: join(o.items, when(o.created_at)), trailing: cad(o.total_cents), badge: { text: orderLabel(o), tone: tone(o.held ? 'new' : o.status) }, path: `/staff/orders/${o.id}` })) },
     ...(c.claims.length ? [{ t: 'list' as const, title: 'Problems', empty: '', rows: c.claims.map((k) => row(k.id, k.number, { detail: CLAIM_KIND[k.kind] ?? k.kind, badge: { text: CLAIM_STATUS[k.status] ?? k.status, tone: tone(k.status === 'open' ? 'waiting' : k.status) }, path: `/staff/claims/${k.id}` })) }] : []),
+    ...(c.invoices.length ? [{ t: 'list' as const, title: 'Invoices', empty: '', rows: c.invoices.map((v) => row(v.id, v.number ?? 'Draft', { detail: join(when(v.at), v.balance_cents > 0 && `due ${v.due_on}`), trailing: cad(v.total_cents), badge: { text: INVOICE_STATE[v.state], tone: tone(INVOICE_TONE[v.state]) }, path: `/staff/invoices/${v.id}` })) }] : []),
     { t: 'list', title: 'Quotes', empty: 'No quote yet.', rows: c.quotes.map((q) => row(q.id, q.number, { detail: when(q.created_at), trailing: cad(q.total_cents), badge: { text: q.status, tone: tone(q.status) }, path: `/staff/quotes/${q.id}` })) },
     { t: 'list', title: 'Requests', empty: 'No request yet.', rows: c.leads.map((l) => row(l.id, KIND[l.kind] ?? l.kind, { detail: join(l.message, when(l.created_at)), badge: { text: l.status, tone: tone(l.status) }, path: `/staff/leads/${l.id}` })) },
     ...(c.reviews.length ? [{ t: 'kv' as const, rows: c.reviews.map((r): [string, string] => [`${r.rating} of 5`, r.comment ?? '']) }] : []),
-    ...(['admin', 'sales', 'support'].includes(staff.role) ? [{ t: 'card' as const, title: 'Email', blocks: [{ t: 'buttons' as const, acts: [act('record_email', 'Send email', { fields: { customer: c.id }, done: 'Sent.', inputs: [input('body', EMAIL_LABEL, { kind: 'long', required: true, max: 4000 })] })] }] }] : []),
+    ...(['admin', 'sales', 'support'].includes(staff.role) ? [{ t: 'card' as const, title: 'Email', blocks: [...(c.phone ? [text(callFirst(c.phone), true)] : []), { t: 'buttons' as const, acts: [act('record_email', 'Send email', { fields: { customer: c.id }, done: 'Sent.', inputs: [input('body', EMAIL_LABEL, { kind: 'long', required: true, max: 4000 })] })] }] }] : []),
     { t: 'form', title: 'Notes (only staff see this)', act: act('customer_note', 'Save', { fields: { id: c.id }, done: 'Saved.', inputs: [input('notes', 'Notes', { kind: 'long', max: 2000, value: c.notes ?? '' }),
       input('person_only', 'Who writes to them', { kind: 'select', value: String(c.person_only), options: [{ value: 'false', label: 'The team and automatic messages' }, { value: 'true', label: 'Only a person on the team' }] })] }) },
+    ...(['admin', 'support'].includes(staff.role) && !c.removal ? [{ t: 'card' as const, title: MERGE.title, blocks: [
+      ...c.emails.flatMap((e) => [text(`${alsoOpens(e)}.`), { t: 'buttons' as const, acts: [act('customer_merge', MERGE.drop, { fields: { id: c.id, do: 'drop_email', email: e.email }, quiet: true, confirm: MERGE.dropAsk })] }]),
+      ...c.joins.flatMap((j) => [text(`${waitsFor(j)}.`), { t: 'buttons' as const, acts: [act('customer_merge', MERGE.stop, { fields: { id: c.id, do: 'drop_email', email: j.email }, quiet: true })] }]),
+      ...(c.twins.length ? [{ t: 'list' as const, empty: '', rows: c.twins.map((x) => row(x.id, x.name ?? x.email, { detail: twinWords(x), path: `/staff/customers/${x.id}` })) }] : []), text(MERGE.what, true),
+      { t: 'buttons' as const, acts: [act('customer_merge', 'Join another account', { fields: { id: c.id }, quiet: true, inputs: [input('email', MERGE.email, { kind: 'email', required: true, max: 200, value: c.twins.length === 1 ? c.twins[0]!.email : '' }),
+        input('do', 'What to do', { kind: 'select', required: true, value: 'look', options: MERGE.ways.map(([value, label]) => ({ value, label })) }), input('sure', MERGE.sure, { kind: 'check' })] })] }] }] : []),
+    ...(staff.role === 'admin' ? [{ t: 'card' as const, title: VIEW_AS.title, blocks: [text(VIEW_AS.what, true), { t: 'buttons' as const, acts: [act('view_as', VIEW_AS.button, { fields: { id: c.id }, quiet: true })] }] }] : []),
     text('With only a person: no news, no reminders and no agent. What they must know about an order still goes.', true)] };
 };
 

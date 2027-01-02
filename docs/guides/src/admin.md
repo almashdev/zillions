@@ -27,6 +27,12 @@ When Apple or Google refuses our phone alerts, each Admin gets an alert and a To
 
 Staff emails to an Admin come in one daily email at 07:00, except the kinds set to come at once (at most 3 an hour). A card dispute answer due, a payment that did not go through, a site alert and the text line out of credits come at once by default. Set each kind under **Settings**, **Emails to you**: at once, daily email or off. Security codes, legal notices, pay and receipts always come at once.
 
+### Leads and summary emails
+
+The **lead** setting holds how many sellers get a new lead first and for how many minutes, how long who took a lead has to make contact, and how long one person holds the answer. The **digest** setting holds the hours of the team's summary emails. 0 switches a part off. You get the evening one and the one on Monday; your mornings keep the daily summary.
+
+Who pressed **Show the number** on a person is in the audit log.
+
 ### Audit log
 
 **Audit log** lists every sign-in and every change made through the portal, newest first, with who and when. It cannot be edited.
@@ -41,6 +47,8 @@ Staff emails to an Admin come in one daily email at 07:00, except the kinds set 
 - If the site stops answering, the server restarts it by itself after three failed checks.
 - A timed job that missed its time starts again by itself. One that still stays away, and one that failed, is emailed to the team once a day.
 - Once a day the pages where a card is typed are read from outside. A script or a security header that is not ours is reported the same way.
+
+**How fast pages open** lists the pages of the last 7 days, slowest first. When a page stays slow you get one To do. It closes by itself when the page is fast again. The limit and the number of openings are the `slow_pages` setting.
 
 ### Self-healing
 
@@ -112,6 +120,15 @@ It refuses to sign in while the hub is answering, and locks for 15 minutes after
 
 Add a shop yourself with **Add a print shop** at the foot of the list.
 
+### Change an agreement
+
+1. Open **Agreements and fees** and choose the agreement.
+2. Change the text. Each field above it, such as the name of the shop, must stay in: a missing one is red. Write what changed, and pick the day shops sign by. Press **Save the draft**.
+3. Read **How it reads**. Then press the publish button. What is signed stays as it was signed.
+4. A new partner agreement is emailed to each shop that signed before. They get reminders, and Production gets a To do to call who is late. Their jobs go on, under the one they signed.
+
+> Watch out: this is legal text. Have a lawyer read a change that matters before you publish it.
+
 ### Payouts to banks
 
 1. A shop owner adds the bank account on the shop's Payments page. You get a To-do. Open **Payouts to banks**.
@@ -138,9 +155,20 @@ Each month on the 1st the statement of the month before is drafted and you get a
 
 Every e-Transfer waits for a person: nothing is recorded by itself. The invoice setting holds the legal name, address, GST/HST number, the e-Transfer address and the closing note printed on Zillions invoices (a store's invoice is in the store's name). The shop_referral setting turns print shop referrals on or off and sets the reward and how many jobs the new shop ships first. The email setting holds the test inbox; tick the test shop box on a shop's profile to send its emails there.
 
+The `invoices` setting is for invoices without an order: the days to pay, and the days before and after the due day on which a reminder goes out.
+
 ### Stores and fees
 
-**Stores** lists every print shop store. Set a store's platform fee with **Set fee**, switch a store off with **Switch off**, and use **Mark domain verified** only when you have checked the domain yourself. An own domain comes with the Pro plan and is served only while Pro runs. Set the price a month under **Pro plan** and press **Save the price**: it is for shops that choose Pro from then on, and a plan that runs keeps its price. The days of grace are in **Settings**, white-label stores. **Include Pro free** gives a shop Pro with nothing to pay (for a deal you made); **Stop including Pro** takes that back. Pro ends by itself when a failed payment passes its grace or a stopped month runs out, and the shop is emailed. A store on the first version of the plan cannot also get Pro until that one has ended, so a shop never pays twice. While card payments are off, no shop can buy Pro; you can still include it.
+**Stores** lists every print shop store. Set a store's platform fee with **Set fee** and the day it starts, switch a store off with **Switch off**, and use **Mark domain verified** only when you have checked the domain yourself. An own domain comes with the Pro plan and is served only while Pro runs. Set the price a month under **Pro plan** and press **Save the price**: it is for shops that choose Pro from then on, and a plan that runs keeps its price. The days of grace are in **Settings**, white-label stores. **Include Pro free** gives a shop Pro with nothing to pay (for a deal you made); **Stop including Pro** takes that back. Pro ends by itself when a failed payment passes its grace or a stopped month runs out, and the shop is emailed. A store on the first version of the plan cannot also get Pro until that one has ended, so a shop never pays twice. While card payments are off, no shop can buy Pro; you can still include it.
+
+### Change a fee
+
+1. Open **Agreements and fees** and go to **Change a fee**.
+2. For the platform fee choose one store or all stores on the standard fee. For payouts write the days from shipped to paid.
+3. Pick the day it starts and press **Plan the fee** or **Plan the days**. Each shop is emailed at once with the old value, the new one and the day.
+4. A higher fee or a longer wait starts after the notice days in **Settings** (14). A lower one may start today. **Call it off** stops a planned change, and the shops are told.
+
+Jobs that were routed before the day keep their fee. With more days to a payout, a shop keeps the days it signed for until it signs again.
 
 ### Fulfilment settings
 
@@ -160,6 +188,22 @@ In **Settings**, the `fulfilment` group holds the routing and payout rules (purc
 - The list shows the paid orders, their sales and what was given off. **End it now** stops a promo; one that no order used leaves the list. A code cannot be used twice, so give the next promo a new one. An order placed before the end keeps its discount.
 
 > Tip: Two promos at the same time confuse people. The site shows only the one that ends first.
+
+## Tell customers about new products {#new-products}
+
+Under **Promos**, open **New products**. It lists what went live and nobody was told about.
+
+1. Tick the products, at most 12. Write a line above the list if you want one. Press **Show the email**.
+2. Read the email as it arrives. Then press **Send the email**. It goes to customers who agreed to news and offers, a few a minute, never in the evening or at night. It cannot be called back.
+3. Not worth an email? Press **Set them aside, no email**.
+
+Nothing is sent before you press. Each product is told once. An agent or a timer never sends it.
+
+## Gift cards on or off {#gift-cards}
+
+Gift cards are switched off. In **Settings**, open **Gift cards**, tick **Enabled** and press **Save**. Set the amounts offered in dollars, and the smallest and the largest. Within a minute the site has the page and a link at the bottom, and the app has it under More. The page needs the e-Transfer email of the invoice settings.
+
+Before you switch them on, decide with your adviser what the terms of a gift card say. Switch them off any time: cards that were sold keep working.
 
 ## Holiday greetings {#greetings}
 

@@ -5,7 +5,7 @@ import { redirect } from "next/navigation";
 import { headers } from "next/headers";
 import { dbMessage } from "./db";
 import { shopPlanDo } from "./plans";
-import { shopBankSave, shopJobStep, shopProfileSave, shopStoreSave } from "./shop-core";
+import { shopBankSave, shopJobStep, shopProfileSave } from "./shop-core";
 import { allowed, currentCustomer } from "./session";
 import { currentShop, purchaseOrderAct, shopPayoutSetup, startShopAgreement } from "./fulfilment";
 import type { ActionState } from "./staff-actions";
@@ -72,15 +72,6 @@ export async function purchaseOrderAction(_prev: ActionState, form: FormData): P
   catch (e) { return { ok: false, message: dbMessage(e) }; }
   revalidatePath(`/po/${token}`);
   return { ok: true, message: action === "problem" ? "Thank you. Our production team will contact you." : "Thank you. Saved." };
-}
-
-/** The shop owner's store: see shop-core.ts. */
-export async function shopStoreAction(_prev: ActionState, form: FormData): Promise<ActionState> {
-  const me = await currentCustomer();
-  if (!me) redirect("/account/login?next=/shop/store");
-  const r = await shopStoreSave(me.id, form);
-  if (r.ok) revalidatePath("/shop/store");
-  return r;
 }
 
 /** The owner's plan, Free or Pro (src/server/plans.ts): a payment opens the pay page, anything else answers in place. */

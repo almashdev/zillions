@@ -7,6 +7,7 @@ import { Rewards } from '../screens/Rewards';
 import { Settings } from '../screens/Settings';
 import { SignIn } from '../screens/SignIn';
 import { Profile } from '../screens/Profile';
+import { ConfirmEmail } from '../screens/ConfirmEmail';
 import { DeleteAccount } from '../screens/DeleteAccount';
 import { Guide } from '../screens/Guide';
 import { SignDoc } from '../screens/SignDoc';
@@ -23,13 +24,14 @@ export const accountSlice: Slice = {
     { pattern: '/account/rewards', screen: 'Rewards' },
     { pattern: '/account/notifications', screen: 'AccountSettings' },
     { pattern: '/account/profile', screen: 'Profile' },
+    { pattern: '/account/email', screen: 'ConfirmEmail' },
     { pattern: '/account/guide', screen: 'Guide' },
     { pattern: '/sign/:token', screen: 'SignDoc' },
     { pattern: '/account/delete', screen: 'DeleteAccount' },
     { pattern: '/account', screen: 'AccountOrders' },
     { pattern: '/account/login', screen: 'AccountLogin' }
   ],
-  screens: { AccountOrders, AccountOrder, Updates, Rewards, AccountSettings: Settings, AccountLogin: SignIn, Profile, Guide, SignDoc, DeleteAccount },
+  screens: { AccountOrders, AccountOrder, Updates, Rewards, AccountSettings: Settings, AccountLogin: SignIn, Profile, ConfirmEmail, Guide, SignDoc, DeleteAccount },
   portals: [{
     id: 'account', label: 'Account', role: 'customer',
     tabs: [

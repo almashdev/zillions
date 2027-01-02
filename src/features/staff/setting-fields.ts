@@ -56,11 +56,11 @@ export function settingValue(group: string, base: unknown, typed: Record<string,
 
 /** Where a settings group sits on the page. */
 export const SETTING_AREAS: ReadonlyArray<{ label: string; keys: string[] }> = [
-  { label: 'Prices and money', keys: ['pricing', 'bundles', 'shipping', 'currency', 'invoice', 'refunds', 'quote', 'money', 'ledger', 'finance_model', 'fee_audit', 'investors'] },
+  { label: 'Prices and money', keys: ['pricing', 'bundles', 'shipping', 'currency', 'invoice', 'invoices', 'refunds', 'quote', 'money', 'ledger', 'finance_model', 'fee_audit', 'investors'] },
   { label: 'Orders and print shops', keys: ['order', 'proof', 'fulfilment', 'qc', 'claims', 'data_checks', 'sanmar', 'statements', 'shop_referral', 'white_label'] },
-  { label: 'Customers and leads', keys: ['lead', 'game', 'rewards', 'referral', 'partners', 'notify', 'texts', 'email', 'documents'] },
+  { label: 'Customers and leads', keys: ['lead', 'digest', 'game', 'rewards', 'referral', 'partners', 'notify', 'texts', 'email', 'documents', 'gift_cards', 'meetings', 'recruit'] },
   { label: 'Site and search', keys: ['site', 'seo', 'social', 'careers', 'attest'] },
-  { label: 'Staff and server', keys: ['staff_access', 'work_chats', 'ops'] }
+  { label: 'Staff and server', keys: ['staff_access', 'work_chats', 'ops', 'slow_pages'] }
 ];
 /** The short name of a group: the words before the colon of its label. */
 export const settingTitle = (text: string) => { const at = text.indexOf(':'); return at > 2 && at < 60 ? { title: text.slice(0, at), about: text.slice(at + 1).trim() } : { title: text, about: '' }; };
