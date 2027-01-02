@@ -24,6 +24,7 @@ import { Amounts } from "@almash/kit/forms/amounts";
 import { MotionRuntime } from "@almash/kit/motion";
 import { RouteProgress } from "@/features/loader/RouteProgress";
 import { StaleGuard } from "@almash/kit/client-error/StaleGuard";
+import { ReportErrors } from "@/lib/client-error/ReportErrors";
 import { DomGuard } from "@/lib/client-error/DomGuard";
 import { searchVerification } from "@almash/kit/seo";
 import { AppShellMount } from "@/features/app-shell/AppShellMount";
@@ -95,7 +96,7 @@ export default async function RootLayout({ children }: { children: React.ReactNo
       <body className="font-body bg-white text-brand-black antialiased">
         <EmailsAsWritten mark="email_off" />
         {view && <ViewBanner {...view} />}
-        <StaleGuard />
+        <StaleGuard /><ReportErrors />
         <RouteProgress />
         {tenant.is_platform && (
           <script type="application/ld+json" nonce={nonce} dangerouslySetInnerHTML={{ __html: jsonLdScript(graph([organization(SITE, ORG), website(SITE)])) }} />
