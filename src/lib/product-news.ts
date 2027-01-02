@@ -1,4 +1,4 @@
-import { METHOD_LABEL } from './site-seo';
+import { METHOD_LABEL } from './site-seo.ts';
 
 // New products (0243): one email an Admin sends to customers who agreed to news. The words the page, the app and the email share.
 export interface NewProduct { id: string; slug: string; name: string; brand: string | null; methods: string[]; colours: number; photo: string | null }

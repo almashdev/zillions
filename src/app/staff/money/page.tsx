@@ -1,3 +1,4 @@
+import { longDay } from "@/lib/clock";
 import Link from "next/link";
 import { notFound } from "next/navigation";
 import { Act } from "@/features/staff/Act";
@@ -66,7 +67,7 @@ export default async function Money({ searchParams }: { searchParams: Promise<{ 
           <Card title="Checks" tone={r.order_mismatches.length || r.unlinked_payments || r.failed_payouts ? "next" : undefined}>
             <ul className="font-body text-sm flex flex-col gap-2" data-testid="checks">
               <li>{r.orders_checked} orders paid this month. {r.order_mismatches.length === 0 ? <Badge s="ok">all tie to their payments</Badge> : <><Badge s="failed">{r.order_mismatches.length} do not tie</Badge>{" "}
-                {r.order_mismatches.map((m) => <Link key={m.id} href={`/staff/orders/${m.id}`} className="underline mr-2">{m.number}</Link>)}</>}</li>
+                {r.order_mismatches.map((m) => <Link key={m.id} href={`/staff/orders/${m.id}`} className="underline mr-2 inline-block whitespace-nowrap">{m.number}</Link>)}</>}</li>
               <li>{r.unlinked_payments === 0 ? "No payment from the provider is waiting for its order." : <><Badge s="failed">{r.unlinked_payments}</Badge> payments from the provider have no order yet.</>}</li>
               <li>{r.failed_payouts === 0 ? "No print shop payout has failed." : <><Badge s="failed">{r.failed_payouts}</Badge> print shop payouts failed: <Link href="/staff/payouts" className="underline">open Payouts</Link>.</>}</li>
             </ul>
@@ -80,7 +81,7 @@ export default async function Money({ searchParams }: { searchParams: Promise<{ 
             <ul className="font-body text-sm flex flex-col gap-2 mb-3" data-testid="payout-checks">
               <li>{r.payout_lines === 0 ? "No payout file lines for this month yet." : `${r.payout_lines} lines this month, ${cad(r.payout_fee_cents)} in fees.`}</li>
               {r.payout_lines > 0 && <li>{r.payout_unmatched.length === 0 ? <Badge s="ok">every charge and refund ties to a payment</Badge> : <><Badge s="failed">{r.payout_unmatched.length} do not tie</Badge>{" "}
-                {r.payout_unmatched.slice(0, 20).map((u) => <span key={u.balance_txn} className="block">{u.paid_out_on} {u.category} {cad(u.gross_cents)} {u.intent_ref ?? u.balance_txn}</span>)}</>}</li>}
+                {r.payout_unmatched.slice(0, 20).map((u) => <span key={u.balance_txn} className="block">{longDay(u.paid_out_on)} {u.category} {cad(u.gross_cents)} {u.intent_ref ?? u.balance_txn}</span>)}</>}</li>}
             </ul>
             <PayoutFileImport />
             {r.payout_files.length > 0 && <p className="font-body text-xs mt-3">Last imported: {r.payout_files.map((f) => `${f.name} (${f.lines} lines)`).join(", ")}</p>}

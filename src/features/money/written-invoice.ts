@@ -62,7 +62,7 @@ export type InvoiceView = ReturnType<typeof invoiceView>;
 export function writtenInvoiceBody(i: WrittenInvoice): string {
   const lines = [
     i.seller, ...(i.seller_address ? [i.seller_address] : []), ...(i.tax_number ? [`GST/HST number: ${i.tax_number}`] : []), ...(i.contact ? [i.contact] : []), '',
-    i.number ? `Invoice ${i.number}` : 'Draft invoice: not sent', ...(i.date ? [`Date: ${i.date}`] : []), `Due: ${i.due_on}`, ...(i.po ? [`Your reference: ${i.po}`] : []), '',
+    i.number ? `Invoice ${i.number}` : 'Draft invoice: not sent', ...(i.date ? [`Date: ${longDay(i.date)}`] : []), `Due: ${longDay(i.due_on)}`, ...(i.po ? [`Your reference: ${i.po}`] : []), '',
     'Billed to:', i.name, ...(i.company ? [i.company] : []), i.email, ...(i.address ? i.address.split('\n') : []), '',
     ...i.lines.map((l) => `${l.what}: ${lineWords(l)} = ${signed(l.cents)}`), '',
     ...totalRows(i).map(([k, v]) => `${k}: ${v}`), '', standWords(i),

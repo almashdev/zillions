@@ -1,10 +1,11 @@
+import { longDay } from '@/lib/clock';
 import 'server-only';
 import { NO_DASH, topAlerts, type Dash, type Todo } from '@/features/staff/today';
 import type { Builder } from './kit';
 import { act, cad, read, row, text, when } from './kit';
 
 // src/app/staff/page.tsx
-const todo = (t: Todo) => row(t.id, t.title, { detail: [t.detail, t.due ? `${t.late ? 'Late, due' : 'Due'} ${t.due}` : null].filter(Boolean).join(' ') || undefined, badge: t.late || t.priority === 1 ? { text: t.late ? 'Late' : 'Now', tone: 'bad' } : undefined, path: t.url ?? undefined,
+const todo = (t: Todo) => row(t.id, t.title, { detail: [t.detail, t.due ? `${t.late ? 'Late, due' : 'Due'} ${longDay(t.due)}` : null].filter(Boolean).join(' ') || undefined, badge: t.late || t.priority === 1 ? { text: t.late ? 'Late' : 'Now', tone: 'bad' } : undefined, path: t.url ?? undefined,
   acts: [...(t.may_done ? [act('todo_act', 'Done', { fields: { id: t.id, do: 'done' }, done: 'Done.', quiet: true })] : []), act('todo_act', 'Tomorrow', { fields: { id: t.id, do: 'later' }, done: 'Back tomorrow at 8.', quiet: true })] });
 export const today: Builder = async ({ staff, path }) => {
   const got = await read<Dash>(staff, 'staff_read', 'dashboard').catch(() => null);

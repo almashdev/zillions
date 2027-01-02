@@ -1,3 +1,4 @@
+import { longDay } from '@/lib/clock';
 import 'server-only';
 import { setting } from '@/server/settings';
 import { call } from '@/server/db';
@@ -52,7 +53,7 @@ export const lead: Builder = async ({ staff, path, segs, query }) => {
   const d = askedRows(l.detail), open = l.status === 'new' || l.status === 'contacted', mine = l.owner_id === staff.id;
   const sd = l.source_detail;
   const blocks: DBlock[] = [
-    ...(open ? [text(`${HEAT_WORD[l.heat.level]}. ${l.heat.why.length ? `${l.heat.why.join('. ')}.` : 'Nothing waits on this lead today.'}${l.next_on ? ` Follow up on ${l.next_on}.` : ''}`, false, l.heat.level === 'hot' ? 'bad' as const : undefined)] : []),
+    ...(open ? [text(`${HEAT_WORD[l.heat.level]}. ${l.heat.why.length ? `${l.heat.why.join('. ')}.` : 'Nothing waits on this lead today.'}${l.next_on ? ` Follow up on ${longDay(l.next_on)}.` : ''}`, false, l.heat.level === 'hot' ? 'bad' as const : undefined)] : []),
     text(`${[l.email, phoneWords(l.phone)].filter(Boolean).join(', ')}. Received ${whenEnd(l.created_at)} Owner: ${l.owner_name ?? 'nobody yet'}.`),
     text(`Came from: ${l.source_label ?? 'Not recorded'}${sd?.campaign ? `, ${sd.campaign}` : ''}${sd?.term ? `, searched "${sd.term}"` : ''}${sd?.landing ? `. First page: ${sd.landing}` : ''}`, true)
   ];
@@ -198,7 +199,7 @@ export const customer: Builder = async ({ staff, path, segs, query }) => {
       ...(!['admin', 'support'].includes(staff.role) ? [text('Support or an Admin removes it.', true)] : c.removal.waits.length ? [] : [{ t: 'buttons' as const, acts: [act('customer_remove', 'Remove the account', { fields: { id: c.id }, confirm: REMOVAL.ask, go: true })] }])] }] : []),
     { t: 'list', title: 'Orders', empty: 'No order yet.', rows: c.orders.map((o) => row(o.id, o.number, { detail: join(o.items, when(o.created_at)), trailing: cad(o.total_cents), badge: { text: orderLabel(o), tone: tone(o.held ? 'new' : o.status) }, path: `/staff/orders/${o.id}` })) },
     ...(c.claims.length ? [{ t: 'list' as const, title: 'Problems', empty: '', rows: c.claims.map((k) => row(k.id, k.number, { detail: CLAIM_KIND[k.kind] ?? k.kind, badge: { text: CLAIM_STATUS[k.status] ?? k.status, tone: tone(k.status === 'open' ? 'waiting' : k.status) }, path: `/staff/claims/${k.id}` })) }] : []),
-    ...(c.invoices.length ? [{ t: 'list' as const, title: 'Invoices', empty: '', rows: c.invoices.map((v) => row(v.id, v.number ?? 'Draft', { detail: join(when(v.at), v.balance_cents > 0 && `due ${v.due_on}`), trailing: cad(v.total_cents), badge: { text: INVOICE_STATE[v.state], tone: tone(INVOICE_TONE[v.state]) }, path: `/staff/invoices/${v.id}` })) }] : []),
+    ...(c.invoices.length ? [{ t: 'list' as const, title: 'Invoices', empty: '', rows: c.invoices.map((v) => row(v.id, v.number ?? 'Draft', { detail: join(when(v.at), v.balance_cents > 0 && `due ${longDay(v.due_on)}`), trailing: cad(v.total_cents), badge: { text: INVOICE_STATE[v.state], tone: tone(INVOICE_TONE[v.state]) }, path: `/staff/invoices/${v.id}` })) }] : []),
     { t: 'list', title: 'Quotes', empty: 'No quote yet.', rows: c.quotes.map((q) => row(q.id, q.number, { detail: when(q.created_at), trailing: cad(q.total_cents), badge: { text: q.status, tone: tone(q.status) }, path: `/staff/quotes/${q.id}` })) },
     { t: 'list', title: 'Requests', empty: 'No request yet.', rows: c.leads.map((l) => row(l.id, KIND[l.kind] ?? l.kind, { detail: join(l.message, when(l.created_at)), badge: { text: l.status, tone: tone(l.status) }, path: `/staff/leads/${l.id}` })) },
     ...(c.reviews.length ? [{ t: 'kv' as const, rows: c.reviews.map((r): [string, string] => [`${r.rating} of 5`, r.comment ?? '']) }] : []),

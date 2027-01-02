@@ -13,3 +13,8 @@ Investor update: work without an order is now invoiced, reminded and counted in 
 
 Roles: Finance and Admin write; Sales and Support read invoices and who owes. The website and the app have the same.
 Change records: `docs/changes/2027-01-02-0249_fast_lists.md` to `0252_expense_receipts.md`.
+
+Look: on a phone the amounts of who owes stay on one line, and dates read as words.
+
+Guide: none, no step changed, only how amounts and dates look.
+What's new: none, no step changed, only how amounts and dates look.
