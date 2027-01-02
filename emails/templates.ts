@@ -42,6 +42,12 @@ function quoteRows(v: V): Array<[string, string]> {
   return rows;
 }
 const orderLink = (v: V, c: Ctx) => `${c.origin}/order/${s(v.order_token)}`;
+const changeLink = (v: V, c: Ctx) => `${orderLink(v, c)}#change`;
+/** A change to a confirmed order: what would be different and what it does to the total. */
+const changed = (v: V, price = true): Block[] => [{ kind: 'list', items: (Array.isArray(v.changes) ? v.changes : []).map((i) => s(i)).filter(Boolean) }, ...(price && s(v.note) ? [p(s(v.note))] : []),
+  ...(price ? [{ kind: 'table', rows: [['Total now', s(v.old_total)], ['New total, tax and shipping included', s(v.new_total)], ...(s(v.more) ? [['More to pay', s(v.more)]] : s(v.less) ? [['Comes back to you', s(v.less)]] : [])] as Array<[string, string]> } as Block] : [])];
+const CHANGE_END: Record<string, [string, string]> = { accepted: ['Your order is changed', 'Your order has this change now. The price stays the same.'], declined: ['The change was not possible', 'We could not make this change. Your order stays as it was.'],
+  withdrawn: ['The change was taken back', 'We took this change back. You do not have to do anything, and your order stays as it was.'], expired: ['The change ended', 'This change ended before it was accepted. Your order stays as it was.'] };
 /** How to pay by Interac e-Transfer: the same facts as the order page. A partner store has no address of ours, so it says who to write to. */
 const etransferBlocks = (v: V): Block[] => s(v.etransfer_email)
   ? [{ kind: 'table', rows: [['Amount', s(v.amount)], ['Send to', s(v.etransfer_email)], ['Message', s(v.order_number)]] },
@@ -214,6 +220,22 @@ export const TEMPLATES: Record<string, Template> = {
         { kind: 'table', rows: ([['It was', s(v.old_total)], ['New total, tax and shipping included', s(v.total)], ['You paid', s(v.paid)], ['Left to pay', s(v.left)], ['Comes back to you', s(v.credit)]] as Array<[string, string]>).filter(([, x]) => x) },
         ...(s(v.left) ? [p('You can pay what is left on your order page. An older payment page or amount no longer works.')] : s(v.credit) ? [p('Our team checks the refund and sends it the way you paid. You do not have to do anything.')] : [p('There is nothing more to pay.')]),
         button(s(v.left) ? 'See your order and pay' : 'See your order', orderLink(v, c)), note('Is something not right? Reply to this email.')] })
+  },
+  customer_order_change_asked: {
+    trigger: 'Sales, Support or an Admin suggest a change to a confirmed order', category: 'transactional',
+    build: (v, c) => ({ subject: `We suggest a change to order ${s(v.order_number)}`, preheader: `Accept or decline it by ${s(v.until)}.`,
+      blocks: [h('We suggest a change to your order'), p(hi(v)), ...changed(v), p(`Accept or decline it on your order page by ${s(v.until)}. Until then your order stays as it is.`), button('See the change', changeLink(v, c)), note('Is something not clear? Reply to this email.')] })
+  },
+  customer_order_change_reminder: {
+    trigger: 'A change we suggested waits for the customer for a day (Settings, order, change_remind_days). Once', category: 'transactional',
+    build: (v, c) => ({ subject: `A change to order ${s(v.order_number)} waits for you`, preheader: `Accept or decline it by ${s(v.until)}.`,
+      blocks: [h('Your answer is needed'), p(hi(v)), p('We suggested this change to your order. It waits for your answer.'), ...changed(v), p(`Without an answer by ${s(v.until)} the order stays as it was.`), button('Answer now', changeLink(v, c))] })
+  },
+  customer_order_change_result: {
+    trigger: 'A change to a confirmed order is accepted at the same price, declined, taken back, or ends without an answer', category: 'transactional',
+    build: (v, c) => { const done = v.outcome === 'accepted', [title, line] = CHANGE_END[s(v.outcome)] ?? CHANGE_END.expired!;
+      return { subject: `Order ${s(v.order_number)}: ${title.toLowerCase()}`, preheader: done ? 'Your order has the change now.' : 'Your order stays as it was.',
+        blocks: [h(title), p(hi(v)), p(line), ...changed(v, done), ...(s(v.reason) ? [p(s(v.reason))] : []), button('See your order', orderLink(v, c)), note('Is something not right? Reply to this email.')] }; }
   },
   customer_payment_failed: {
     trigger: 'A payment fails', category: 'transactional',
@@ -461,6 +483,13 @@ export const TEMPLATES: Record<string, Template> = {
     trigger: 'The customer approves the artwork of a job', category: 'transactional',
     build: (v, c) => ({ subject: `Job ${s(v.job_number)} is ready to print`, preheader: 'The artwork is approved.',
       blocks: [h('Ready to print'), p(`The customer approved the artwork for job ${s(v.job_number)}. The approved proof and the files are in the job page.`), p('Print once the blanks are in, then ship it with tracking.'),
+        button('Open the job', `${c.origin}/shop/jobs/${s(v.job_id)}`)] })
+  },
+  shop_job_changed: {
+    trigger: 'An accepted change to an order changes the pieces, the address or the day of a job', category: 'transactional',
+    build: (v, c) => ({ subject: `Job ${s(v.job_number)} changed`, preheader: 'Use the job page as it is now.',
+      blocks: [h('A job changed'), p(`Job ${s(v.job_number)} (${s(v.item)}) changed before printing. Work from the job page as it is now.`),
+        { kind: 'table', rows: ([['Pieces', s(v.pieces)], ['Sizes', s(v.sizes)], ['Address to ship to', v.address === true ? 'Changed: see the job page' : ''], ['The customer needs it by', s(v.needed_by)], ['Your payout for this job', s(v.payout)]] as Array<[string, string]>).filter(([, x]) => x) },
         button('Open the job', `${c.origin}/shop/jobs/${s(v.job_id)}`)] })
   },
   shop_job_cancelled: {

@@ -112,6 +112,7 @@ export const JOBS: Job[] = [
   { name: 'notes', every: 60, run: () => runNotes() },
   { name: 'lens', every: 60, run: () => call('lens_housekeeping') },
   { name: 'live_map', every: 60, run: () => call('visit_live_purge') },   // the Live map keeps a visit 8 days (0112)
+  { name: 'order_changes', every: 10, run: () => call('order_changes_tick') },   // a change to an order that nobody answers: one reminder, then it ends (0234)
   { name: 'quotes', every: 10, run: () => call('quotes_tick') },
   { name: 'proofs', every: 30, run: () => call('proofs_tick') },
   { name: 'proofs_watch', every: 30, run: () => call('proofs_watch') },   // not approved near the day printing must start (0149)

@@ -35,6 +35,9 @@ Source: this repo's email catalogue plus the kit investor emails. Reference: the
 | `customer_payment_refunded` | customer | transactional | A part of a payment, or money paid above the order, went back to the customer | yes |
 | `customer_payment_corrected` | customer | transactional | Finance put an e-Transfer on an order right: taken back, moved, another amount, or money above the order that never arrived | yes |
 | `customer_order_price_changed` | customer | transactional | Staff change the price of an order (or its quote) after the customer approved or paid it, with Tell the customer by email on | yes |
+| `customer_order_change_asked` | customer | transactional | Sales, Support or an Admin suggest a change to a confirmed order | yes |
+| `customer_order_change_reminder` | customer | transactional | A change we suggested waits for the customer for a day (Settings, order, change_remind_days). Once | yes |
+| `customer_order_change_result` | customer | transactional | A change to a confirmed order is accepted at the same price, declined, taken back, or ends without an answer | yes |
 | `customer_payment_failed` | customer | transactional | A payment fails | yes |
 | `customer_order_confirmed` | customer | transactional | An order is paid | yes |
 | `customer_order_in_production` | customer | transactional | Staff start production on an order | yes |
@@ -74,6 +77,7 @@ Source: this repo's email catalogue plus the kit investor emails. Reference: the
 | `shop_job_new` | shop | transactional | A job is routed to a print shop | yes |
 | `shop_blanks_shipped` | shop | transactional | A provider ships the blanks of a job | yes |
 | `shop_job_ready` | shop | transactional | The customer approves the artwork of a job | yes |
+| `shop_job_changed` | shop | transactional | An accepted change to an order changes the pieces, the address or the day of a job | yes |
 | `shop_job_cancelled` | shop | transactional | The order of a job is cancelled or refunded | yes |
 | `shop_job_late` | shop | transactional | A job is past its ship-by date | yes |
 | `shop_payout_queued` | shop | transactional | A print shop ships a job | yes |

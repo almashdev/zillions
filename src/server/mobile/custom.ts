@@ -8,6 +8,7 @@ import { quotePayload, SAVED, savedAs } from '../quote-payload';
 import { checkCardForms } from '../airwallex';
 import { ADMIN_CUSTOM } from './admin-custom';
 import { DESK_CUSTOM } from './desk-custom';
+import { staffChange } from '../order-change';
 import { catalogueImport, customersImport } from '../csv-imports';
 
 // Staff actions that are not one door call on the site: the same server code the site's own forms run, reached from the
@@ -36,6 +37,8 @@ export const CUSTOM: Record<string, Custom> = {
     if (r.order_id) await checkCardForms(r.order_id).catch(() => {});   // a card form of the old amount closes at once
     return { message: SAVED[savedAs(r, q.p.tell !== 'off')], path: `/staff/quotes/${r.id}` };
   },
+  // a change to a confirmed order: its lines are priced on the server first (the site's form does the same, src/server/staff-actions.ts)
+  async order_change(staff, f) { return { message: (await staffChange(staff, f)).message }; },
   // /staff/notifications (saveNotify as staff)
   async staff_notify_save(staff, f) { await call('staff_notify', staff.id, f); return { message: 'Saved.' }; },
   // /staff/agreement (signStaffAgreement)

@@ -4,9 +4,10 @@ import { str } from './http';
 import type { Product } from '@/types/database';
 import { cartSides } from '@/lib/editor/sides';
 import { once } from './uploads';
+import { ChangeProblem, customerChange } from './order-change';
 
 // What a buyer can do on their own order page with its link: say the e-Transfer was sent, cancel an order nothing was paid
-// on, add the artwork of a line, and take the items into a new cart. The site's /api/order and the app both call this; the database
+// on, add the artwork of a line, ask for a change or answer ours, and take the items into a new cart. The site's /api/order and the app both call this; the database
 // checks every step.
 export const ORDER_TOKEN = /^[0-9a-f]{48}$/;
 const ID = /^[0-9a-f-]{36}$/;
@@ -22,6 +23,9 @@ export async function orderDo(what: string, b: Record<string, unknown>, key: str
   if (!ORDER_TOKEN.test(token)) return { ok: false, message: 'This order could not be found. Open it again from your email.' };
   if (what === 'sent') { await call('order_etransfer_sent', token, str(b.answer, 60)); return { ok: true, message: 'Thank you. We accept it by hand and then email your receipt.' }; }
   if (what === 'cancel') { await call('order_cancel_unpaid', token); return { ok: true, message: 'Your order is cancelled. Nothing was charged.' }; }
+  if (what === 'change') {
+    try { return await customerChange(token, b); } catch (e) { if (e instanceof ChangeProblem) return { ok: false, message: e.message }; throw e; }
+  }
   if (what === 'artwork') {
     const item = str(b.item, 40) ?? '', url = str(b.url, 300) ?? '';
     if (!ID.test(item) || !url.startsWith('/files/')) return { ok: false, message: 'Upload the file again.' };

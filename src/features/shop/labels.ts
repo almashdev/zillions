@@ -14,7 +14,7 @@ export const isSourcing = (issue: string | null) => !!issue && SOURCING.includes
 export const shopIssue = (issue: string) => (isSourcing(issue) ? "We are sourcing the blanks" : JOB_ISSUE[issue] ?? issue);
 /** One line of a job's history: "po_sent" reads "Purchase order sent", "step:printing" reads "Printing". */
 const EVENT: Record<string, string> = { created: "Job made", routed: "Given to a shop", artwork_approved: "Artwork approved", po_checked: "Purchase order checked", po_sent: "Purchase order sent", po_confirmed: "Purchase order confirmed", blanks_shipped: "Blanks on the way",
-  issue_cleared: "Problem solved", note: "Note", qc_photo: "Photo added", qc_passed: "Quality check passed", qc_waived: "Quality check skipped", cancelled: "Cancelled" };
+  issue_cleared: "Problem solved", note: "Note", qc_photo: "Photo added", qc_passed: "Quality check passed", qc_waived: "Quality check skipped", changed: "The order changed", cancelled: "Cancelled" };
 const SAYS_ALL = ["artwork_approved", "po_checked", "po_sent", "po_confirmed", "blanks_shipped", "qc_photo"];   // their note is a whole sentence: it stands alone
 export const jobEvent = ({ kind, note }: { kind: string; note: string | null }) => {
   if (note && SAYS_ALL.includes(kind)) return note;

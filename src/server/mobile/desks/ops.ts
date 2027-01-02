@@ -7,20 +7,36 @@ import { backWords, EXTRA, extraLeft, extraUndo, extraWords, fixable, fixWords, 
 import type { Qc } from '@/server/fulfilment';
 import type { Order } from '@/types/database';
 import type { DAct, DBlock } from '@/features/mobile/desk';
-import type { Builder } from './kit';
+import type { Builder, Staff } from './kit';
 import { act, cad, input, join, read, row, sentences, TELL, text, tone, when, whenEnd } from './kit';
 import { callFirst, EMAIL_LABEL, phoneWords, type Replies } from '@/features/staff/leads';
 import { replyActs } from './replies';
 import { mailCard } from './mail';
 import { dataCheckCard, type Issue } from './queues';
+import { ASK_WAYS, changeBy, changePrice, CHANGE_RUSH, lastWords, type ChangeView } from '@/features/orders/change-words';
+import { staffChangeLines } from '@/server/order-change';
+import { longDay } from '@/lib/clock';
 
 // Production and Support pages: one order, fulfilment jobs, problem reports. Each cites the site page it follows.
 const UUID = /^[0-9a-f-]{36}$/;
 
+/** A change to a confirmed order (src/features/staff/OrderChangeCard.tsx). */
+async function changeCard(staff: Staff, o: Detail, may: boolean): Promise<DBlock> {
+  const v = o.change, c = v.open, a = o.shipping_address;
+  const lines = may && !c && !v.stop ? await staffChangeLines(staff, o.id) : [];
+  const pieces = v.pieces_stop ? [] : lines.flatMap((l, i) => (l.offered.length ? l.offered.map((s) => input(`s_${i}_${s}`, `${l.name}, ${s}`, { kind: 'number', value: String(l.sizes[s] ?? ''), max: 5 })) : [input(`q_${i}`, `${l.name}, pieces`, { kind: 'number', value: String(l.quantity), max: 5 })]));
+  return { t: 'card', title: 'Changes', blocks: c ? [text(changeBy(c)), ...c.lines.map((l) => text(l)), ...(c.note ? [text(c.note, true)] : []), text(changePrice(c)), text(`It ends on ${longDay(c.until)} when nobody answers.`, true),
+    ...(may ? [{ t: 'buttons' as const, acts: c.asked_by === 'customer' ? [act('order_change', 'Accept the change', { fields: { id: o.id, change: c.id, do: 'accept' }, confirm: 'Change the order like this? The customer gets an email.' }),
+      act('order_change', 'Decline the change', { fields: { id: o.id, change: c.id, do: 'decline' }, quiet: true, inputs: [input('reason', 'Why not (the customer reads it)', { required: true, max: 500 })] })] : [act('order_change', 'Take it back', { fields: { id: o.id, change: c.id, do: 'withdraw' }, quiet: true })] }] : [])]
+    : [...(v.last ? [text(lastWords(v.last))] : []), ...(v.stop ? [text(v.stop, true)] : !may ? [text('No change waits for an answer. Sales, Support and Admin ask for one.', true)] : [...(v.pieces_stop ? [text(v.pieces_stop, true)] : []), { t: 'buttons' as const, acts: [act('order_change', 'Ask the customer for a change', { fields: { id: o.id }, quiet: true, inputs: [
+      input('do', 'What to do', { kind: 'select', required: true, value: 'price', options: ASK_WAYS.map(([value, label]) => ({ value, label })) }), ...pieces, input('line1', 'Street address', { value: a.line1, max: 200 }), input('line2', 'Unit or suite', { value: a.line2 ?? '', max: 200 }), input('city', 'City', { value: a.city, max: 100 }),
+      input('province', 'Province (two letters)', { value: a.province, max: 2 }), input('postal_code', 'Postal code', { value: a.postal_code, max: 10 }), input('needed_by', 'Delivered by', { kind: 'date' }), input('note', 'Message (the customer reads it)', { kind: 'long', max: 1000 })] })] }, text(CHANGE_RUSH, true)])] };
+}
+
 // ---- one order (src/app/staff/orders/[id]/page.tsx)
 interface Proof { id: string; version: number; status: string; note: string | null; changes_note: string | null; created_at: string; sent_at: string | null; decided_at: string | null; document_id: string; filename: string | null;
   signed_document_id: string | null; signed_at: string | null; signed_name: string | null; created_by_name: string | null; opened_at: string | null; link_status: string | null }
-type Detail = Order & { data_checks?: Issue[]; customer_id: string;
+type Detail = Order & { change: ChangeView; data_checks?: Issue[]; customer_id: string;
   customer_phone: string | null; next: string[]; events: Array<{ at: string; kind: string; to: string | null; note: string | null; by: string | null }>;
   proofs: Proof[]; proof_required: boolean; untold: boolean; price_open: boolean; print_by?: string | null; documents: Array<{ id: string; kind: string; filename: string | null; created_at: string }>;
   payments: StaffPayment[]; etransfer_cents: number; etransfer_answer?: string | null; extra_payments: ExtraPayment[]; refund_suggestion: { stage: string; pct: number; cents: number } | null; designs: Array<{ item_id: string; product_name: string; design_key: string | null; render_key: string | null }>;
@@ -55,6 +71,7 @@ export const order: Builder = async ({ staff, path, segs }) => {
       ...(mayProof ? [{ t: 'buttons' as const, acts: [act('proof_upload', 'Send a proof', { fields: { order_id: o.id }, inputs: [{ name: 'file', label: 'Proof file (PDF or image)', kind: 'file', required: true }, input('note', 'Note to the customer', { kind: 'long' })], done: 'Proof sent to the customer.' })] }] : [text(staff.role === 'finance' ? 'Production, Sales, Support and Admin send proofs.' : 'Proofs are sent before an order ships.', true)])] },
     { t: 'card', title: 'Print shops', blocks: [!jobs || jobs.length === 0 ? text(o.status === 'new' ? 'Each line goes to a print shop once the order is paid.' : 'No job yet.', true)
       : { t: 'list', empty: '', rows: jobs.map((j) => row(j.id, `Job ${j.number}: ${JOB_STATUS[j.status] ?? j.status}`, { detail: join(j.item, j.shop_name ?? 'No shop yet', j.provider_name ? `blanks from ${j.provider_name}` : null, j.ship_due ? `ship by ${j.ship_due}` : null, j.tracking ? `${j.carrier ?? ''} ${j.tracking}` : null, j.issue ? (JOB_ISSUE[j.issue] ?? j.issue) : null), badge: { text: j.late ? 'Late' : (JOB_STATUS[j.status] ?? j.status), tone: j.late ? 'bad' : tone(j.status) }, path: `/staff/fulfilment/${j.id}` })) }] },
+    await changeCard(staff, o, mayPrice),
     { t: 'card', title: 'Price', blocks: [
       ...(o.charges.length === 0 ? [text('Nothing was added or taken off after the order was made.', true)] : [{ t: 'list' as const, empty: '', rows: o.charges.map((c) => row(c.id, c.what, { detail: `${when(c.at)}, before tax`, trailing: `${c.amount_cents < 0 ? '-' : ''}${cad(Math.abs(c.amount_cents))}`,
         acts: mayPrice && o.price_open ? [act('order_charge', 'Take it back', { fields: { id: o.id, do: 'remove', charge: c.id }, quiet: true, inputs: [TELL], done: 'Taken back. The order has its old price for this again.' })] : undefined })) }]),

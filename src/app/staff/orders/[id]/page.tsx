@@ -15,12 +15,16 @@ import { ProofUpload } from "@/features/proofs/ProofUpload";
 import { phoneWords, type Replies } from "@/features/staff/leads";
 import type { Order } from "@/types/database";
 import { JOB_ISSUE, JOB_STATUS } from "@/features/shop/labels";
+import { OrderChangeCard } from "@/features/staff/OrderChangeCard";
+import type { ChangeView } from "@/features/orders/change-words";
+import { staffChangeLines } from "@/server/order-change";
 import { StaffDataChecks } from "@/features/staff/DataChecks";
 
 export const metadata = { title: "Order" };
 interface Proof { id: string; version: number; status: string; note: string | null; changes_note: string | null; created_at: string; sent_at: string | null; decided_at: string | null; document_id: string; filename: string | null;
   signed_document_id: string | null; signed_at: string | null; signed_name: string | null; created_by_name: string | null; opened_at: string | null; link_status: string | null }
 type Detail = Order & {
+  change: ChangeView;
   customer_phone: string | null; data_checks: unknown; customer_id: string; next: string[]; events: Array<{ at: string; kind: string; to: string | null; note: string | null; by: string | null }>;
   proofs: Proof[]; proof_required: boolean; untold: boolean; price_open: boolean; print_by?: string | null; documents: Array<{ id: string; kind: string; filename: string | null; created_at: string }>;
   payments: StaffPayment[]; etransfer_cents: number; etransfer_answer?: string | null; extra_payments: ExtraPayment[]; refund_suggestion: { stage: string; pct: number; cents: number } | null; designs: Array<{ item_id: string; product_name: string; design_key: string | null; render_key: string | null }>;
@@ -29,7 +33,7 @@ const input = "h-11 px-3 border border-brand-grey-dark font-body text-sm bg-whit
 const box = "bg-white border border-brand-grey-dark p-5 scroll-mt-24";
 const PROOF: Record<string, string> = { draft: "Not sent", sent: "Waiting for the customer", approved: "Approved", changes: "Changes asked", replaced: "Replaced" };
 interface Job { id: string; number: string; status: string; issue: string | null; item: string; shop_name: string | null; provider_name: string | null; ship_due: string | null; tracking: string | null; carrier: string | null; late: boolean }
-const SECTIONS = [["items", "Items and artwork"], ["proofs", "Proofs"], ["fulfilment", "Print shops"], ["price", "Price"], ["payment", "Payment"], ["shipping", "Shipping"], ["messages", "Messages"]] as const;
+const SECTIONS = [["items", "Items and artwork"], ["proofs", "Proofs"], ["fulfilment", "Print shops"], ["change", "Changes"], ["price", "Price"], ["payment", "Payment"], ["shipping", "Shipping"], ["messages", "Messages"]] as const;
 
 const Tell = () => <label className="font-body text-sm">Tell the customer by email<br /><select name="tell" defaultValue="on" className={input}><option value="on">On</option><option value="off">Off: no email about this change</option></select></label>;
 
@@ -45,6 +49,7 @@ export default async function StaffOrder({ params }: { params: Promise<{ id: str
   const ok = /^[0-9a-f-]{36}$/.test(id);
   const [o, jobs, replies] = ok ? await Promise.all([read<Detail>(staff, "staff_read", "order", { id }), read<Job[]>(staff, "staff_read", "order_fulfilment", { id }), read<Replies>(staff, "staff_read", "replies")]) : [null, null, null];
   if (!o) notFound();
+  const askLines = !o.change.open && !o.change.stop ? await staffChangeLines(staff, o.id) : [];
   const mayMove = staff.role === "admin" || staff.role === "production";
   const mayPay = staff.role === "admin" || staff.role === "finance";
   const mayPrice = ["admin", "sales", "support"].includes(staff.role);
@@ -101,6 +106,7 @@ export default async function StaffOrder({ params }: { params: Promise<{ id: str
               </ul>
             )}
           </section>
+          <OrderChangeCard id={o.id} view={o.change} lines={askLines} address={o.shipping_address} may={mayPrice} box={box} />
           <section id="price" className={box} aria-labelledby="h-price">
             <h2 id="h-price" className="text-xl mb-3">Price</h2>
             {o.charges.length === 0 ? <p className="font-body text-sm">Nothing was added or taken off after the order was made.</p> : (

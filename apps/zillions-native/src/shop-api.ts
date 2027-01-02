@@ -47,8 +47,10 @@ export interface OrderView {
 }
 export interface ProofRow { id: string; version: number; status: string; note: string | null; changes_note: string | null; sent_at: string | null; decided_at: string | null; document_id: string; filename: string | null; signed_document_id: string | null; signed_at: string | null }
 export interface OrderStep { key: string; title: string; text: string; state: 'done' | 'now' | 'later' }
+/** A change to a confirmed order: the one that waits, or the lines to ask for one. Every word and figure is made on the server. */
+export interface OrderChangeInfo { view: { stop: string | null; pieces_stop: string | null; open: { id: string; asked_by: 'customer' | 'staff'; lines: string[]; note?: string; until: string } | null }; lines: Array<{ item: string; name: string; color: string; sizes: Record<string, number>; quantity: number; offered: string[] }>; price: string | null; last: string | null; provinces: Province[] }
 export interface OrderPage { order: OrderView; mode: PayMode; etransfer: { steps: string[] | null; contact: string | null; reference: string; email: string | null; answer?: string | null; amount_cents: Money; sent: boolean; can_cancel: boolean; part_paid?: boolean } | null; proofs: ProofRow[]; paid: boolean;
-  lead: string; timeline: OrderStep[]; artwork_open: boolean; can_review: boolean; tracking_url: string | null }
+  lead: string; timeline: OrderStep[]; artwork_open: boolean; can_review: boolean; tracking_url: string | null; /** missing in an answer this phone kept from before 0234 */ change?: OrderChangeInfo }
 export interface SizeListView { title: string; color: string; sizes: string[]; open: boolean; closes_on: string | null; people: number; mine: { name: string; size: string; quantity: number } | null }
 export interface SizeListManage { token: string; title: string; color: string; sizes: string[]; status: string; open: boolean; closes_on: string | null; target: number | null; cart_line: (SiteItem & { id: string }) | null; quote_token: string | null; quote_number: string | null;
   used_at: string | null; used_sizes: Record<string, number> | null; counts: Record<string, number>; pieces: number; answers: Array<{ id: string; name: string; size: string; quantity: number; at: string }> }
@@ -142,7 +144,7 @@ export function createShopApi(base: string, build: number, f: Fetch = fetch as u
     settle: (t: string) => call<{ paid: boolean }>('POST', '/shop/order/settle', { t }),
     testPay: (t: string, outcome: 'pay' | 'fail') => call<{ paid: boolean }>('POST', '/shop/order/test-pay', { t, outcome }),
     freshProof: (t: string) => call<{ sign_token: string }>('POST', '/shop/order/proof', { t }),
-    orderDo: (t: string, what: 'sent' | 'cancel' | 'artwork' | 'again', b: { item?: string; url?: string; name?: string; answer?: string } = {}, key?: string) => call<{ message: string; items: SiteItem[] | null; left_out: number }>('POST', '/shop/order/do', { t, do: what, ...b }, false, key),
+    orderDo: (t: string, what: 'sent' | 'cancel' | 'artwork' | 'again' | 'change', b: Record<string, string> = {}, key?: string) => call<{ message: string; said: string[]; items: SiteItem[] | null; left_out: number }>('POST', '/shop/order/do', { ...b, t, do: what }, false, key),
     sizesMake: (b: { quote: string; line: number } | { title: string; color: string; sizes: string[]; cart_line: unknown }) => call<{ token: string; manage_token: string }>('POST', '/shop/sizes', { do: 'make', ...b }),
     sizesMine: (token: string, key: string, answer?: { name: string; size: string; quantity: number }) => call<{ list: SizeListView; key?: string }>('POST', '/shop/sizes', { do: answer ? 'answer' : 'view', token, key, ...answer }),
     sizesManage: (token: string, what: 'manage' | 'close' | 'open' | 'last_day' | 'remove' | 'add' | 'use', b: Record<string, unknown> = {}) => call<{ list: SizeListManage }>('POST', '/shop/sizes', { do: what, token, ...b }),
