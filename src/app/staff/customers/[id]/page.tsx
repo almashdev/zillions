@@ -8,6 +8,7 @@ import "@almash/kit/inbox/inbox.css";
 import { Live } from "@/features/staff/Live";
 import { needStaff, read, when } from "@/features/staff/need";
 import { KIND, phoneWords } from "@/features/staff/leads";
+import { INVOICE_STATE, INVOICE_TONE } from "@/features/money/written-invoice";
 import { Listed } from "@almash/kit/list/listed";
 import { customerTotals, MAIL_BACK, REMOVAL, removalWords, type CustomerPage } from "@/features/customers/page-data";
 import { cad, orderLabel } from "@/features/orders/OrderSummary";
@@ -37,6 +38,7 @@ export default async function StaffCustomer({ params }: { params: Promise<{ id: 
         {c.removal.waits.length === 0 && mayRemove && <Act action="customer_remove" label="Remove the account" fields={{ id: c.id }} ask={REMOVAL.ask} />}
         {!mayRemove && <p className="font-body text-sm">Support or an Admin removes it.</p>}</section>}
       {mayQuote && <p className="mb-6"><Link data-bm="sm" href={`/staff/quotes/new?customer=${c.id}`} className="inline-flex items-center h-11 px-4 bg-brand-red text-white font-subheading font-semibold uppercase tracking-widest text-xs">New quote</Link></p>}
+      {["admin", "finance"].includes(staff.role) && <p className="mb-6"><Link data-bm="sm" href={`/staff/invoices/new?who=${c.id}`} className="inline-flex items-center h-11 px-4 border border-brand-black font-subheading font-semibold uppercase tracking-widest text-xs">New invoice</Link></p>}
       <div className="grid grid-cols-1 lg:grid-cols-3 gap-6 items-start">
         <div className="lg:col-span-2 flex flex-col gap-6 min-w-0">
           {mayQuote && <section className={box} aria-labelledby="history-h"><div className="flex flex-wrap items-center justify-between gap-2 mb-2"><h2 id="history-h" className="text-xl">Conversation and history</h2><Link href={`/staff/inbox?c=customer:${c.id}`} className="underline font-body text-sm inline-flex items-center min-h-11">Open in the inbox</Link></div><HistoryPanel person={`customer:${c.id}`} /></section>}
@@ -50,6 +52,7 @@ export default async function StaffCustomer({ params }: { params: Promise<{ id: 
               <label className="font-body text-sm basis-full">Who writes to them<br /><select name="person_only" defaultValue={String(c.person_only)} className="w-full h-11 px-3 border border-brand-grey-dark bg-white"><option value="false">The team and automatic messages</option><option value="true">Only a person on the team</option></select></label>
               <p className="font-body text-xs text-brand-black/70 basis-full">With only a person: no news, no reminders and no agent. What they must know about an order still goes.</p></Act></section>
           {mayQuote && <EmailCard fields={{ customer: c.id }} phone={c.phone} />}
+          {c.invoices.length > 0 && list("Invoices", "", c.invoices.map((v) => <li key={v.id} className={line}><span><Link href={`/staff/invoices/${v.id}`} className="underline font-semibold">{v.number ?? "Draft"}</Link> <Badge s={INVOICE_TONE[v.state]}>{INVOICE_STATE[v.state]}</Badge></span><span>{cad(v.total_cents)}</span></li>))}
           {list("Quotes", "No quote yet.", c.quotes.map((q) => <li key={q.id} className={line}><span><Link href={`/staff/quotes/${q.id}`} className="underline font-semibold">{q.number}</Link> <Badge s={q.status} /></span><span>{cad(q.total_cents)}</span></li>))}
           {list("Requests", "No request yet.", c.leads.map((l) => <li key={l.id} className={line}><span className="min-w-0"><Link href={`/staff/leads/${l.id}`} className="underline font-semibold">{KIND[l.kind] ?? l.kind}</Link> <Badge s={l.status} />{l.message && <span className="block break-words">{l.message}</span>}</span><span className="text-brand-black/70">{when(l.created_at)}</span></li>))}
         </aside>

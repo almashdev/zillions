@@ -159,6 +159,7 @@ interface Ops {
   heartbeats: Array<{ name: string; at: string; ok: boolean; detail: Record<string, unknown> }>; problems: Array<{ code: string; message: string; since: string }>;
   site: { problem: string | null; since: string | null } | null; schema: number;
   usage: Array<{ day: string; db_bytes: number; orders: number; paid_cents: number; leads: number; emails_sent: number; texts_sent: number; visitors: number }>;
+  pages: { limit_ms: number; openings: number; rows: Array<{ route: string; openings: number; usual_ms: number; slow_ms: number; slow: boolean }> };
   jobs: Array<{ name: string; at: string; ok: boolean; ms: number; error: string | null }>;
 }
 const HEARTBEAT: Record<string, string> = { backup: 'Nightly backup', backup_offsite: 'Copy of the backup off the server', restore_test: 'Weekly restore test', disk: 'Disk space', deploy: 'Last deploy', watchdog: 'Watchdog' };
@@ -173,6 +174,8 @@ export const ops: Builder = async ({ staff, path }) => {
     { t: 'card', title: 'Problems now', blocks: problems.length === 0 ? [text('Nothing is wrong right now.', true)] : problems.map((p) => text(`${p.message} Since ${whenEnd(p.since)}`, false, 'warn')) },
     { t: 'card', title: `Reports from the server: database schema ${String(d.schema).padStart(4, '0')}`, blocks: d.heartbeats.length === 0 ? [text('No report yet. The server sends them once it is set up (docs/hosting).', true)] : [{ t: 'list', empty: '', rows: d.heartbeats.map((h) => row(h.name, HEARTBEAT[h.name] ?? h.name,
       { detail: `${whenEnd(h.at)} ${sentences(...Object.entries(h.detail).map(([k, v]) => (REPORT[k] ?? ((x) => `${startCase(words(k))}: ${x}`))(String(v))))}`, badge: { text: h.ok ? 'ok' : 'failed', tone: h.ok ? 'ok' : 'bad' } })) }] },
+    { t: 'card', title: 'How fast pages open', tone: d.pages.rows.some((x) => x.slow) ? 'next' : undefined, blocks: [text(`The website's pages in the last 7 days, slowest first. A page is slow when a quarter of its openings take longer than ${d.pages.limit_ms / 1000} s, with at least ${d.pages.openings} openings in a day.`, true),
+      { t: 'list', empty: 'No page was opened yet.', rows: d.pages.rows.map((x) => row(x.route, x.route, { detail: `Opened ${count(x.openings, 'time')}, usually ${(x.usual_ms / 1000).toFixed(2)} s`, trailing: `${(x.slow_ms / 1000).toFixed(2)} s`, badge: { text: x.slow ? 'Slow' : 'Fast', tone: x.slow ? 'bad' : 'ok' } })) }] },
     { t: 'card', title: 'Usage by day', blocks: d.usage.length === 0 ? [text('The first day is recorded tonight.', true)] : [{ t: 'table', head: ['Day', 'Orders', 'Paid', 'Leads', 'Visitors', 'Emails', 'Texts', 'Database'],
       rows: d.usage.map((u) => [u.day, String(u.orders), cad(u.paid_cents), String(u.leads), String(u.visitors), String(u.emails_sent), String(u.texts_sent), mb(u.db_bytes)]) }] },
     { t: 'card', title: 'Timed jobs: failures and the daily run', blocks: d.jobs.length === 0 ? [text('No failure recorded in the last 30 days.', true)] : [{ t: 'kv', rows: d.jobs.map((j, i) => [`${when(j.at)} ${j.name} (${i + 1})`, j.ok ? `ok, ${j.ms} ms` : `failed: ${j.error ?? 'error'}`]) }] }

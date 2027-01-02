@@ -9,7 +9,8 @@ import { files } from './storage';
 // server makes, then the database records it as the document's next version. The site's form action and the native app's
 // upload (src/server/mobile/admin-custom.ts) both call this one function.
 export const MAX_COMPANY_DOCUMENT_BYTES = 20 * 1024 * 1024;
-function sniff(b: Uint8Array): { ext: 'pdf' | 'png' | 'jpg'; type: string } | null {
+/** A PDF, PNG or JPEG, read from its first bytes. */
+export function sniffPaper(b: Uint8Array): { ext: 'pdf' | 'png' | 'jpg'; type: string } | null {
   if (Buffer.from(b.subarray(0, 5)).toString('latin1') === '%PDF-') return { ext: 'pdf', type: 'application/pdf' };
   if (b[0] === 0x89 && b[1] === 0x50 && b[2] === 0x4e && b[3] === 0x47) return { ext: 'png', type: 'image/png' };
   if (b[0] === 0xff && b[1] === 0xd8 && b[2] === 0xff) return { ext: 'jpg', type: 'image/jpeg' };
@@ -19,7 +20,7 @@ function sniff(b: Uint8Array): { ext: 'pdf' | 'png' | 'jpg'; type: string } | nu
 export async function companyDocumentAdd(staff: Staff, document: string, note: string, bytes: Uint8Array | null): Promise<{ ok: boolean; message: string }> {
   if (!bytes || bytes.length === 0) return { ok: false, message: 'Choose a PDF, PNG or JPEG file first.' };
   if (bytes.length > MAX_COMPANY_DOCUMENT_BYTES) return { ok: false, message: 'The file is larger than 20 MB.' };
-  const kind = sniff(bytes);
+  const kind = sniffPaper(bytes);
   if (!kind) return { ok: false, message: 'Upload a PDF, PNG or JPEG file.' };
   const key = storageKey('company-documents', kind.ext);
   try {

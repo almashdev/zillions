@@ -41,6 +41,15 @@ function quoteRows(v: V): Array<[string, string]> {
   rows.push(['Total before shipping and tax', s(v.total_before_tax)]);
   return rows;
 }
+const invoiceLink = (v: V, c: Ctx) => `${c.origin}/invoice/${s(v.token)}`;
+function invoiceRows(v: V): Array<[string, string]> {
+  const lines = Array.isArray(v.lines) ? (v.lines as Array<{ name?: string; detail?: string; total?: string }>) : [];
+  return [...lines.map((l): [string, string] => [`${s(l.name)} (${s(l.detail)})`, s(l.total)]), ...(s(v.tax) ? [[s(v.tax_label, 'Tax'), s(v.tax)] as [string, string]] : []), ['Total', s(v.total)], ['Pay by', s(v.due)]];
+}
+/** How to pay an invoice: the amount, the address and the number that matches it. The answer for the bank's question is on the page only. */
+const invoicePay = (v: V): Block[] => s(v.etransfer_email)
+  ? [p(`Send an Interac e-Transfer of ${s(v.left)} to ${s(v.etransfer_email)} and put ${s(v.number)} in the message. If your bank asks for a security question, its answer is on the invoice page.`)]
+  : [p(`Reply to this email and we tell you how to pay. Put ${s(v.number)} in the message of your payment.`)];
 const orderLink = (v: V, c: Ctx) => `${c.origin}/order/${s(v.order_token)}`;
 /** How to pay by Interac e-Transfer: the same facts as the order page. A partner store has no address of ours, so it says who to write to. */
 const etransferBlocks = (v: V): Block[] => s(v.etransfer_email)
@@ -138,6 +147,37 @@ export const TEMPLATES: Record<string, Template> = {
       blocks: [h('A payment is still open'), p(hi(v)), p(`${s(v.part_paid) ? `We received ${s(v.part_paid)} for order ${s(v.order_number)}. ` : ''}${s(v.amount)} is still to pay${s(v.part_paid) ? '' : ` for order ${s(v.order_number)}`}.${v.started === true ? '' : ' Your order starts when it arrives.'}`),
         { kind: 'table', rows: orderRows(v) }, button('See how to pay', orderLink(v, c)), ...(s(v.cancel) ? [p(s(v.cancel) === 'page' ? 'Changed your mind? You can cancel on the same page.' : 'Changed your mind? Reply to this email and we cancel it.')] : []),
         note('Paid in the last day or two? Then you can ignore this email. Something not right with the amount? Reply and a person will look at it.')] })
+  },
+  customer_invoice: {
+    trigger: 'Finance presses Send on an invoice without an order', category: 'transactional',
+    build: (v, c) => ({ subject: `Invoice ${s(v.number)} from Zillions: ${s(v.total)}`, preheader: `To pay by ${s(v.due)}.`,
+      blocks: [h(`Invoice ${s(v.number)}`), p(hi(v)), p(`Here is your invoice. ${s(v.left)} is to pay by ${s(v.due)}.`), { kind: 'table', rows: invoiceRows(v) }, ...paras(v.note), ...invoicePay(v), button('Open the invoice', invoiceLink(v, c)),
+        note('The page has a PDF for your records. Something not right? Reply to this email and a person will look at it.')] })
+  },
+  customer_invoice_reminder: {
+    trigger: 'Before the due day of an open invoice and on the set days after it, or Finance presses Send a reminder now', category: 'transactional',
+    build: (v, c) => ({ subject: v.late === true ? `Invoice ${s(v.number)} is past its due day` : `Invoice ${s(v.number)} is due ${s(v.due)}`, preheader: `${s(v.left)} is still to pay.`,
+      blocks: [h(v.late === true ? 'A payment is late' : 'A payment is due soon'), p(hi(v)), p(v.late === true ? `${s(v.left)} of invoice ${s(v.number)} is still open. It was due ${s(v.due)}.` : `${s(v.left)} of invoice ${s(v.number)} is due ${s(v.due)}.`), ...invoicePay(v), button('Open the invoice', invoiceLink(v, c)),
+        note('Paid in the last day or two? Then you can ignore this email. Need more time? Reply and tell us.')] })
+  },
+  customer_invoice_payment: {
+    trigger: 'Finance records a payment on an invoice without an order', category: 'transactional',
+    build: (v, c) => ({ subject: v.done === true ? `Invoice ${s(v.number)} is paid` : `We received ${s(v.amount)} for invoice ${s(v.number)}`, preheader: v.done === true ? 'Thank you.' : `${s(v.left)} is still to pay.`,
+      blocks: [h('Payment received'), p(hi(v)), p(`Your payment of ${s(v.amount)} for invoice ${s(v.number)} arrived. ${s(v.back) ? `That is ${s(v.back)} more than the invoice asks, and we send it back to you.` : v.done === true ? 'The invoice is paid in full. Thank you.' : `${s(v.left)} is still to pay by ${s(v.due)}.`}`), button('Open the invoice', invoiceLink(v, c))] })
+  },
+  customer_invoice_changed: {
+    trigger: 'An invoice without an order is made void or credited, money goes back on it, or a payment is taken off', category: 'transactional',
+    build: (v, c) => {
+      const n = s(v.number), a = s(v.amount), why = s(v.why), open = s(v.left) && s(v.left) !== '$0.00' ? `${s(v.left)} is still to pay by ${s(v.due)}.` : 'You owe nothing on it.';
+      const say: Record<string, [string, string, string]> = {
+        void: [`Invoice ${n} is void`, 'This invoice is void', `Invoice ${n} does not count any more. Please do not pay it.`],
+        credit: [`A credit of ${a} on invoice ${n}`, 'We gave you a credit', `We took ${a} off invoice ${n}. ${s(v.back) ? `${s(v.back)} comes back to you.` : open}`],
+        refund: [`We sent ${a} back to you`, 'Money is on its way back', `We sent back ${a} of invoice ${n}. A bank can take a day to show it.`],
+        mistake: [`A change on invoice ${n}`, 'We put a payment right', `We took a payment of ${a} off invoice ${n}: it was written down by mistake or it did not arrive. This change takes no money from you. ${open}`]
+      };
+      const [subject, head, text] = say[s(v.what)] ?? say.void!;
+      return { subject, preheader: why || 'What changed, and what it means for you.', blocks: [h(head), p(hi(v)), p(text), ...(why ? [p(`Why: ${why}`)] : []), button('Open the invoice', invoiceLink(v, c)), note('A question about this? Reply to this email and a person will look at it.')] };
+    }
   },
   customer_order_again: {
     trigger: 'The set number of days after a delivery (60 to start with), once, to a person who agreed to news and offers', category: 'marketing',

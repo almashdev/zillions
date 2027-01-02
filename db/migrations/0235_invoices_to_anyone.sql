@@ -127,6 +127,10 @@ create trigger invoice_ref_taken before insert on zil.extra_payments for each ro
 create trigger invoice_ref_taken before insert on zil.extra_returns for each row when (new.ref like 'etransfer%') execute function app.invoice_ref_taken('ref');
 create trigger invoice_ref_taken before insert on zil.shop_charge_takes for each row when (new.reference like 'etransfer%') execute function app.invoice_ref_taken('reference');
 
+-- the answer to the bank's security question, made from the page's own token as an order's is
+create function app.invoice_answer(i zil.invoices) returns text language sql immutable set search_path = pg_catalog, pg_temp as $$
+  select 'Z' || upper(left(encode(sha256(convert_to('etransfer:' || i.token, 'UTF8')), 'hex'), 7)) $$;
+
 -- ---- what people read --------------------------------------------------------------------------------------------------------------------------
 -- The invoice as its page and its PDF show it. Staff also get who made it, the events and the customer.
 create function app.invoice_view(i zil.invoices, p_staff boolean default false) returns jsonb language sql stable security definer set search_path = pg_catalog, pg_temp as $$
@@ -135,7 +139,7 @@ create function app.invoice_view(i zil.invoices, p_staff boolean default false) 
       'paid_cents', i.paid_cents, 'refunded_cents', i.refunded_cents, 'credited_cents', i.credited_cents, 'balance_cents', app.invoice_balance(i), 'due_on', i.due_on,
       'date', (i.sent_at at time zone 'America/Toronto')::date, 'void_reason', i.void_reason,
       'seller', coalesce(s ->> 'legal_name', 'Zillions'), 'seller_address', s ->> 'address', 'tax_number', nullif(s ->> 'tax_number', ''), 'contact', app.setting('site') ->> 'support_email',
-      'etransfer_email', nullif(s ->> 'etransfer_email', ''),
+      'etransfer_email', nullif(s ->> 'etransfer_email', ''), 'answer', case when app.invoice_balance(i) > 0 then app.invoice_answer(i) end,
       'payments', (select coalesce(jsonb_agg(jsonb_build_object('kind', e.kind, 'amount_cents', e.amount_cents, 'on', (e.at at time zone 'America/Toronto')::date, 'why', case when e.kind = 'credit' then e.note end) order by e.at), '[]'::jsonb)
         from zil.invoice_events e where e.invoice_id = i.id and e.undone_at is null and e.kind <> 'mistake'))
     || case when p_staff then jsonb_build_object('id', i.id, 'status', i.status, 'customer_id', i.customer_id, 'province', i.province, 'created_at', i.created_at, 'sent_at', i.sent_at, 'reminded_at', i.reminded_at, 'voided_at', i.voided_at,
@@ -543,6 +547,13 @@ select pg_temp.patch_fn('app.customer_remove_waits(uuid)'::regprocedure, $o$    
     union all select 4,$n$);
 
 select pg_temp.patch_fn('app.notify_class(text)'::regprocedure, $o$t like 'customer_etransfer\_%'$o$, $n$t like 'customer_etransfer\_%' or t like 'customer_invoice%'$n$);
+
+-- A customer with an account also finds them in their updates and, when their phone allows it, as an alert
+insert into zil.notice_kind (template, urgent, topic, title, body, link) values
+  ('customer_invoice', false, 'orders', 'Invoice {number}', '{total}, to pay by {due}.', '/invoice/{token}'),
+  ('customer_invoice_reminder', false, 'orders', '{left} is still to pay', 'Invoice {number}, to pay by {due}.', '/invoice/{token}'),
+  ('customer_invoice_payment', false, 'orders', 'Payment received', 'Your payment of {amount} for invoice {number} arrived.', '/invoice/{token}'),
+  ('customer_invoice_changed', false, 'orders', 'Invoice {number} changed', 'Open it to see what changed and why.', '/invoice/{token}');
 
 select pg_temp.patch_fn('app.door(uuid, text, text, text, jsonb)'::regprocedure, $old$    when 'staff_do:order_charge' then$old$, $new$    when 'staff_read:invoice' then return app.invoice_one((p ->> 'id')::uuid, p_staff);
     when 'staff_read:invoice_start' then return app.invoice_start(p, p_staff);

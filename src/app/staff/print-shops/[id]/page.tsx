@@ -42,6 +42,7 @@ export default async function PrintShop({ params }: { params: Promise<{ id: stri
       <p className="label-red mb-1">{SHOP_STATUS[s.status] ?? s.status}{s.first_choice && s.status === "active" ? ", first choice for new jobs" : ""}</p>
       <h1 className="font-display text-4xl tracking-widest mb-2">{s.name}</h1>
       <p className="font-body text-sm mb-6">{s.is_test ? "Test shop: emails go to the test inbox. " : ""}{s.email}{s.phone ? `, ${s.phone}` : ""}. Applied {when(s.created_at)}</p>
+      {money && <p className="mb-6"><Link data-bm="sm" href={`/staff/invoices/new?who=${s.id}`} className="inline-flex items-center h-11 px-4 border border-brand-black font-subheading font-semibold uppercase tracking-widest text-xs">New invoice</Link></p>}
       <StaffDataChecks issues={s.data_checks} who={s.name} ids={{ shop: s.id }} remind={{ subject: "shop", id: s.id }} />
       <div className="grid grid-cols-1 lg:grid-cols-3 gap-6">
         <div className="lg:col-span-2 flex flex-col gap-6">

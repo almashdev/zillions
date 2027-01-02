@@ -20,6 +20,7 @@ end $$;
 insert into zil.gl_accounts (code, name, type, note) values ('2100', 'Owed to staff for expenses', 'liability', 'What a staff person paid out of their own pocket, per person, until it is paid back');
 -- wages and bank fees have a pay slip or a bank statement, not a receipt
 alter table zil.expense_categories add column receipt boolean not null default true;
+-- locks-ok: the list of expense categories has about a dozen rows
 update zil.expense_categories set receipt = false where slug in ('wages', 'bank');
 
 create table zil.expense_repays (
