@@ -85,6 +85,7 @@ export function Checkout() {
             <H2>Order summary</H2>
             {items.map((i) => <P key={i.id}>{i.quantity} x {i.productName}</P>)}
             <Field label="Discount code" value={b.promoCode} onChangeText={set('promoCode')} maxLength={20} autoCapitalize="characters" />
+            {info.data?.gifts ? <P quiet>You have a gift card? You use it on the next page, once the order is placed.</P> : null}
             {promo ? <><P quiet>{promo.words}</P>{promo.ok ? null : <Button kind="quiet" title="Go on without a code" onPress={() => set('promoCode')('')} />}</> : null}
             {offer && !b.promoCode.trim() ? <><P>{offer.words}</P><Button kind="quiet" title={`Use ${offer.code}`} onPress={() => set('promoCode')(offer.code)} /></> : null}
             {reward?.note ? <><P quiet>{reward.note}</P>{signedIn ? null : <Button kind="quiet" title="Sign in" onPress={() => go('/account/login')} />}</> : null}

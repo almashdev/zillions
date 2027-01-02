@@ -52,6 +52,9 @@ Source: this repo's email catalogue plus the kit investor emails. Reference: the
 | `customer_order_cancelled` | customer | transactional | Staff cancel an order | yes |
 | `customer_order_refunded` | customer | transactional | The payment provider records a full refund of an order | yes |
 | `customer_game_code` | customer | transactional | A discount game prize is claimed | yes |
+| `customer_gift_card_pay` | customer | transactional | A person asks for a gift card: how to pay it | yes |
+| `customer_gift_card_paid` | customer | transactional | Finance record the money of a gift card | yes |
+| `customer_gift_card` | customer | transactional | A paid gift card on its day, or again with a new code | yes |
 | `customer_new_products` | customer | marketing | An Admin presses Send on the New products page, to customers who agreed to news and offers | yes |
 | `holiday_greeting` | customer | marketing | The day of a holiday, to customers who agreed to news and offers | yes |
 | `customer_quote_ready` | customer | transactional | Staff send a quote | yes |

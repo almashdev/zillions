@@ -3,7 +3,7 @@ import { lineFiles } from '@/lib/editor/sides';
 import { CLAIM_FAULT, CLAIM_KIND, CLAIM_STATUS } from '@/features/shop/claims';
 import { jobEvent, JOB_ISSUE, JOB_STATUS, METHOD, PAYOUT_STATUS, PO_STATUS } from '@/features/shop/labels';
 import { orderLabel, STATUS_LABEL } from '@/features/orders/OrderSummary';
-import { backWords, EXTRA, extraLeft, extraUndo, extraWords, fixable, fixWords, HELD_WORDS, PAY_WORDS, payWhat, refundWarning, type ExtraPayment, type StaffPayment } from '@/features/orders/payment-words';
+import { backWords, EXTRA, extraLeft, extraUndo, extraWords, fixable, fixWords, GIFT_BACK, HELD_WORDS, PAY_WORDS, payWhat, refundWarning, type ExtraPayment, type StaffPayment } from '@/features/orders/payment-words';
 import type { Qc } from '@/server/fulfilment';
 import type { Order } from '@/types/database';
 import type { DAct, DBlock } from '@/features/mobile/desk';
@@ -45,7 +45,7 @@ interface Proof { id: string; version: number; status: string; note: string | nu
 type Detail = Order & { change: ChangeView; data_checks?: Issue[]; customer_id: string;
   customer_phone: string | null; next: string[]; events: Array<{ at: string; kind: string; to: string | null; note: string | null; by: string | null }>;
   proofs: Proof[]; proof_required: boolean; untold: boolean; price_open: boolean; print_by?: string | null; documents: Array<{ id: string; kind: string; filename: string | null; created_at: string }>;
-  payments: StaffPayment[]; etransfer_cents: number; etransfer_answer?: string | null; extra_payments: ExtraPayment[]; refund_suggestion: { stage: string; pct: number; cents: number } | null; designs: Array<{ item_id: string; product_name: string; design_key: string | null; render_key: string | null }>;
+  payments: StaffPayment[]; etransfer_cents: number; gift_cents: number; etransfer_answer?: string | null; extra_payments: ExtraPayment[]; refund_suggestion: { stage: string; pct: number; cents: number } | null; designs: Array<{ item_id: string; product_name: string; design_key: string | null; render_key: string | null }>;
 };
 const PROOF: Record<string, string> = { draft: 'Not sent', sent: 'Waiting for the customer', approved: 'Approved', changes: 'Changes asked', replaced: 'Replaced' };
 interface Job { id: string; number: string; status: string; issue: string | null; item: string; shop_name: string | null; provider_name: string | null; ship_due: string | null; tracking: string | null; carrier: string | null; late: boolean }
@@ -107,6 +107,7 @@ export const order: Builder = async ({ staff, path, segs }) => {
         input('to', 'Move it to order (number)', { max: 12 }), input('amount', 'Right amount in dollars', { kind: 'number', max: 12 }), input('reason', 'Why (staff read it)', { required: true, max: 300 })] })] }] : []),
       ...(mayPay && o.etransfer_cents > 0 && o.status !== 'new' ? [...(refundWarning(o) ? [text(refundWarning(o)!, false, 'warn')] : []), { t: 'buttons' as const, acts: [act('order_payment', 'Record a refund sent', { fields: { id: o.id, do: 'refund' }, quiet: true, done: 'Refund recorded.',
         inputs: [input('amount', `Amount sent back ($), at most ${cad(o.etransfer_cents)}`, { kind: 'number', required: true }), input('reference', 'e-Transfer reference', { required: true })] })] }] : []),
+      ...(mayPay && o.status !== 'new' && o.gift_cents > 0 ? [text(GIFT_BACK.what(o.gift_cents)), { t: 'buttons' as const, acts: [act('gift_card_back', GIFT_BACK.label, { fields: { id: o.id, was: String(o.gift_cents) }, quiet: true, confirm: GIFT_BACK.ask, done: 'Given back.', inputs: [input('amount', GIFT_BACK.amount(o.gift_cents), { kind: 'number', required: true })] })] }] : []),
       text(PAY_WORDS, true)] },
     { t: 'card', title: 'Shipping', blocks: [text([a.line1, a.line2, a.city, a.province, a.postal_code].filter(Boolean).join(', ')), ...(o.tracking ? [text(`Tracking: ${o.tracking}`)] : []),
       ...(o.documents.length ? [{ t: 'links' as const, items: o.documents.map((d) => ({ label: `${d.filename ?? d.kind} ${when(d.created_at)}`, file: 'order_document', query: { order_id: o.id, id: d.id } })) }] : [])] },

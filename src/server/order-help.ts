@@ -3,11 +3,12 @@ import { call } from './db';
 import { str } from './http';
 import type { Product } from '@/types/database';
 import { cartSides } from '@/lib/editor/sides';
+import { giftPay } from './gift-cards';
 import { once } from './uploads';
 import { ChangeProblem, customerChange } from './order-change';
 
 // What a buyer can do on their own order page with its link: say the e-Transfer was sent, cancel an order nothing was paid
-// on, add the artwork of a line, ask for a change or answer ours, and take the items into a new cart. The site's /api/order and the app both call this; the database
+// on, add the artwork of a line, ask for a change or answer ours, pay with a gift card, and take the items into a new cart. The site's /api/order and the app both call this; the database
 // checks every step.
 export const ORDER_TOKEN = /^[0-9a-f]{48}$/;
 const ID = /^[0-9a-f-]{36}$/;
@@ -26,6 +27,7 @@ export async function orderDo(what: string, b: Record<string, unknown>, key: str
   if (what === 'change') {
     try { return await customerChange(token, b); } catch (e) { if (e instanceof ChangeProblem) return { ok: false, message: e.message }; throw e; }
   }
+  if (what === 'gift') return giftPay(token, str(b.code, 60) ?? '');
   if (what === 'artwork') {
     const item = str(b.item, 40) ?? '', url = str(b.url, 300) ?? '';
     if (!ID.test(item) || !url.startsWith('/files/')) return { ok: false, message: 'Upload the file again.' };

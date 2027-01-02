@@ -5,6 +5,7 @@ import { graph, jsonLdScript, organization, website } from "@almash/kit/seo";
 import { currentTenant } from "@/server/tenant";
 import { siteData } from "@/server/settings";
 import { SITE, ORG } from "@/lib/site-seo";
+import { giftShop } from "@/server/gift-cards";
 import { TenantProvider } from "@/features/providers/TenantProvider";
 import { CurrencyProvider } from "@/lib/currency/context";
 import { CookieBanner } from "@/features/layout/CookieBanner";
@@ -80,7 +81,7 @@ export async function generateMetadata(): Promise<Metadata> {
 const EmailsAsWritten = ({ mark }: { mark: string }) => <div hidden dangerouslySetInnerHTML={{ __html: `<!--${mark}-->` }} />;
 
 export default async function RootLayout({ children }: { children: React.ReactNode }) {
-  const [tenant, data, h, view] = await Promise.all([currentTenant(), siteData().catch(() => null), headers(), viewed()]);
+  const [tenant, data, h, view, gifts] = await Promise.all([currentTenant(), siteData().catch(() => null), headers(), viewed(), giftShop()]);
   if (!tenant) {
     // a host that is not a storefront (the server only routes known hosts here, so this is a retired storefront)
     return (<html lang="en-CA"><body><main style={{ padding: "4rem 1rem", textAlign: "center", fontFamily: "sans-serif" }}><h1>Storefront not found</h1><p>This address is not an active store.</p></main><SelectSearch /></body></html>);
@@ -100,7 +101,7 @@ export default async function RootLayout({ children }: { children: React.ReactNo
           <script type="application/ld+json" nonce={nonce} dangerouslySetInnerHTML={{ __html: jsonLdScript(graph([organization(SITE, ORG), website(SITE)])) }} />
         )}
         {tenant.is_platform && <AppShellMount />}
-        <TenantProvider tenant={tenant} pricing={data?.settings.pricing ?? null} promo={tenant.is_platform ? data?.promo ?? null : null}>
+        <TenantProvider tenant={tenant} pricing={data?.settings.pricing ?? null} promo={tenant.is_platform ? data?.promo ?? null : null} gifts={!!gifts}>
           <UnsentForms />
           <CurrencyProvider rate={currency ? (currency.rate ?? currency.fallback_rate) * (1 - currency.usd_markup_pct / 100) : null}>
             {children}

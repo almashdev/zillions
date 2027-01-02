@@ -54,6 +54,12 @@ export async function previewNews(products: NewProduct[], intro: string) {
   return layout(TEMPLATES.customer_new_products!.build({ products: products as unknown as Record<string, unknown>[], intro }, s), s, `${s.origin}/unsubscribe`, null, `${s.origin}/notifications`);
 }
 
+/** The gift card email, written at once: its code never waits in a job row (app.gift_card_deliver, 0239). */
+export async function renderGiftCard(vars: Record<string, unknown>) {
+  const s = await sender();
+  return layout(TEMPLATES.customer_gift_card!.build(vars, s), s);
+}
+
 /** One of the emails of a document to sign, written and queued in one step: the link opens the document, so it never waits in a job row
  *  and the outbox forgets it once it is sent (app.sign_tell). False when the address bounced or complained. */
 export async function queueDocumentEmail(template: string, to: string, vars: Record<string, unknown>, dedupe: string, doc: { id?: string; number?: string; title?: string }): Promise<boolean> {

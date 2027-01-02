@@ -16,7 +16,7 @@ function formatPhone(raw: string): string {
 }
 
 // Server component - read tenant from context via prop
-export function Footer({ tenant }: { tenant: { name: string; contact_email: string; contact_phone: string | null; is_platform: boolean; plan: string } }) {
+export function Footer({ tenant, gifts = false }: { gifts?: boolean; tenant: { name: string; contact_email: string; contact_phone: string | null; is_platform: boolean; plan: string } }) {
   return (
     <footer className="bg-brand-black text-white mt-auto">
       <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-16">
@@ -68,7 +68,7 @@ export function Footer({ tenant }: { tenant: { name: string; contact_email: stri
             </div>
           </div>
 
-          {footerGroups(tenant.is_platform).map((g) => (
+          {footerGroups(tenant.is_platform, gifts).map((g) => (
             <nav key={g.title} aria-label={`${g.title}, footer`}>
               <h2 className="font-subheading text-sm font-semibold uppercase tracking-widest text-brand-red-on-dark mb-2">{g.title}</h2>
               <ul>{g.links.map(([label, href]) => <li key={href}><Link href={href} prefetch={false} className="flex items-center min-h-11 text-sm text-white/70 hover:text-white transition-colors">{label}</Link></li>)}</ul>

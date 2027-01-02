@@ -1,4 +1,5 @@
 import 'server-only';
+import { GIFT_ACTS, GIFT_OFF, GIFT_PURPOSE, GIFT_RESEND, GIFT_SHOW, GIFT_VOID, giftBadge, giftDoes, giftLine, giftMore, giftNone, giftOwed, type GiftDesk } from '@/lib/gift-cards';
 import { CHARGES, CHARGE_STATUS, chargeWords, type ShopCharge } from '@/features/shop/charges';
 import { actionWords, fillScript, progressWords, waitsOn, type Track } from '@almash/kit/steps';
 import type { BankReceiptData } from '@almash/kit/payments/BankReceipts';
@@ -329,4 +330,21 @@ export const shopStatement: Builder = async ({ staff, path, segs }) => {
     { t: 'card', title: 'Jobs shipped', blocks: [{ t: 'table', head: ['Job', 'Shipped', 'Item', 'Pieces', 'Earned'], rows: s.jobs.map((j) => [j.number, j.shipped_on, `${j.item}${j.reprint ? ' (reprint)' : ''}`, String(j.pieces), cad(j.earned_cents)]) }] },
     { t: 'card', title: 'Charges', blocks: [s.charges.length ? { t: 'table', head: ['Date', 'Reason', 'Amount'], rows: s.charges.map((c) => [c.on, c.reason, cad(c.amount_cents)]) } : text('None.', true)] },
     { t: 'card', title: 'Payments', blocks: [s.payouts.length ? { t: 'table', head: ['Reference', 'Sent', 'Amount'], rows: s.payouts.map((p) => [p.reference, p.sent_on, cad(p.amount_cents)]) } : text('None.', true)] }] };
+};
+
+// ---- gift cards (src/app/staff/gift-cards/page.tsx)
+export const giftCards: Builder = async ({ staff, path, query }) => {
+  const on = query.get('on') ?? '', q = (query.get('q') ?? '').slice(0, 100), show = query.get('show') === 'all' ? 'all' : 'open';
+  const d = await read<GiftDesk>(staff, 'staff_read', 'gift_cards', { on, q, show });
+  if (!d) return closed(path, 'Gift cards');
+  const mayPay = staff.role === 'admin' || staff.role === 'finance';
+  return { path, title: 'Gift cards', purpose: GIFT_PURPOSE, live: ['gift_cards'], up: '/staff', chips: GIFT_SHOW.map(([v, label]) => ({ label, path: `/staff/gift-cards?show=${v}`, on: !on && !q && v === show })), blocks: [
+    ...(d.enabled ? [] : [text(GIFT_OFF, true)]), text(giftOwed(d)), ...(d.rows.length ? [] : [text(giftNone(!!q || !!on, show), true)]),
+    ...d.rows.map((r): DBlock => { const can = giftDoes(r, mayPay), f = (what: string) => ({ id: r.id, do: what }); return { t: 'card', title: `${r.number}, ${giftBadge(r)}`, blocks: [text(giftLine(r)), ...giftMore(r).map((m) => text(m, true)), ...(can.paid && r.answer ? [text(`Security answer to accept the e-Transfer: ${r.answer}`)] : []),
+      { t: 'buttons', acts: [
+        ...(can.paid ? [act('gift_card', GIFT_ACTS.paid, { fields: f('paid'), done: 'Recorded.', inputs: [input('reference', 'e-Transfer reference', { required: true, max: 60 }), input('accepted', GIFT_ACTS.accepted(r.cents), { kind: 'check', required: true })] })] : []),
+        ...(can.resend ? [act('gift_card', GIFT_ACTS.resend, { fields: f('resend'), quiet: true, confirm: GIFT_RESEND, done: 'A new code is on its way.' })] : []),
+        ...(can.email ? [act('gift_card', GIFT_ACTS.email, { fields: f('email'), quiet: true, confirm: r.sent_at ? GIFT_RESEND : undefined, done: 'Saved.', inputs: [input('email', 'Email of the person who gets it', { required: true, max: 200 })] })] : []),
+        ...(can.cancel ? [act('gift_card', GIFT_ACTS.cancel, { fields: f('cancel'), quiet: true, confirm: GIFT_ACTS.cancelAsk, done: 'Cancelled.' })] : []),
+        ...(can.void ? [act('gift_card', GIFT_ACTS.void, { fields: f('void'), quiet: true, confirm: GIFT_VOID, done: 'Taken back.', inputs: [input('reason', GIFT_ACTS.why, { required: true, max: 300 }), input('sent', GIFT_ACTS.sent, { kind: 'check', required: true })] })] : [])] }] }; })] };
 };

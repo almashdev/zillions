@@ -7,6 +7,7 @@ import { tickWithHeal } from '@almash/kit/heal';
 import { adminDigest, type DigestLine } from '@almash/kit/email';
 import { call, callRows, clearCache } from './db';
 import { signDocs } from './sign-docs';
+import { sendGiftCards } from './gift-cards';
 import { renderEmailJobs, sendGreetings, sendOutbox } from './email';
 import { env } from './env';
 import { hubPost } from './session';
@@ -95,6 +96,7 @@ async function sanmarOrders(): Promise<string> {
 export const JOBS: Job[] = [
   { name: 'email_render', every: 1, run: () => renderEmailJobs() },
   { name: 'greetings', every: 1, run: () => sendGreetings() },   // the day of a holiday (0168)
+  { name: 'gift_cards', every: 1, run: () => sendGiftCards() },   // paid gift cards whose day has come (0239)
   { name: 'product_news', every: 1, run: () => call('product_news_job') },   // the email an Admin sent off on the New products page, a few people at a time (0238)
   { name: 'product_news_remind', dailyAt: '09:40', run: () => call('product_news_remind') },
   { name: 'outbox', every: 1, run: () => sendOutbox() },

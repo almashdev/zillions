@@ -21,7 +21,6 @@ export async function NewProducts({ data, chosen, intro }: { data: ProductNews; 
         {data.ready.length === 0 ? <p>{NEWS_NONE}</p> : (
           <form method="get" action="/admin/promos" className="flex flex-col gap-3"><input type="hidden" name="view" value="new" />
             <ul className="flex flex-col">{data.ready.map((p, i) => <li key={p.id} className="border-t border-brand-grey-dark"><label className="flex items-center gap-3 py-2 min-h-11"><input type="checkbox" name="p" value={p.id} defaultChecked={chosen.length ? chosen.includes(p.id) : i < NEWS_MAX} className="w-5 h-5 shrink-0" />
-              {/* eslint-disable-next-line @next/next/no-img-element -- the photo route already serves the size it has */}
               {p.photo && <img src={p.photo} alt="" width={48} height={48} loading="lazy" className="w-12 h-12 object-contain shrink-0" />}
               <span className="min-w-0 break-words"><strong>{p.name}</strong><span className="block">{newProductLine(p)}</span></span></label></li>)}</ul>
             <label>Your own words above the list (optional)<br /><textarea name="intro" maxLength={400} defaultValue={intro} className="w-full h-20 px-3 py-2 border border-brand-grey-dark bg-white" /></label>

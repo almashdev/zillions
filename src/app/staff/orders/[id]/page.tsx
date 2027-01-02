@@ -10,7 +10,7 @@ import { Badge } from "@/features/staff/kit";
 import { needStaff, read, when, whenEnd } from "@/features/staff/need";
 import { DesignFiles } from "@/features/orders/DesignFiles";
 import { OrderSummary, STATUS_LABEL, cad, orderLabel } from "@/features/orders/OrderSummary";
-import { backWords, EXTRA, extraLeft, extraUndo, extraWords, fixable, fixWords, HELD_WORDS, PAY_WORDS, payWhat, refundWarning, type ExtraPayment, type StaffPayment } from "@/features/orders/payment-words";
+import { backWords, EXTRA, extraLeft, extraUndo, extraWords, fixable, fixWords, GIFT_BACK, HELD_WORDS, PAY_WORDS, payWhat, refundWarning, type ExtraPayment, type StaffPayment } from "@/features/orders/payment-words";
 import { ProofUpload } from "@/features/proofs/ProofUpload";
 import { phoneWords, type Replies } from "@/features/staff/leads";
 import type { Order } from "@/types/database";
@@ -29,7 +29,7 @@ type Detail = Order & {
   change: ChangeView;
   customer_phone: string | null; data_checks: unknown; customer_id: string; next: string[]; events: Array<{ at: string; kind: string; to: string | null; note: string | null; by: string | null }>;
   proofs: Proof[]; proof_required: boolean; untold: boolean; price_open: boolean; print_by?: string | null; documents: Array<{ id: string; kind: string; filename: string | null; created_at: string }>;
-  payments: StaffPayment[]; etransfer_cents: number; etransfer_answer?: string | null; extra_payments: ExtraPayment[]; refund_suggestion: { stage: string; pct: number; cents: number } | null; designs: Array<{ item_id: string; product_name: string; design_key: string | null; render_key: string | null }>;
+  payments: StaffPayment[]; etransfer_cents: number; /** what gift cards paid and did not go back yet */ gift_cents: number; etransfer_answer?: string | null; extra_payments: ExtraPayment[]; refund_suggestion: { stage: string; pct: number; cents: number } | null; designs: Array<{ item_id: string; product_name: string; design_key: string | null; render_key: string | null }>;
 };
 const input = "h-11 px-3 border border-brand-grey-dark font-body text-sm bg-white";
 const box = "bg-white border border-brand-grey-dark p-5 scroll-mt-24";
@@ -156,6 +156,8 @@ export default async function StaffOrder({ params }: { params: Promise<{ id: str
                 <label className="flex items-center gap-2 min-h-11 basis-full"><input type="checkbox" name="accepted" required className="w-5 h-5" />I accepted it and the money is in the bank account</label>
                 <label className="flex items-center gap-2 min-h-11 basis-full"><input type="checkbox" name="over" required className="w-5 h-5" />{EXTRA.againTick}</label></Act></details>}
             {mayPay && o.status !== "new" && o.etransfer_cents > 0 && <div className="mt-4" data-testid="record-refund">{refundWarning(o) && <p className="font-body text-sm mb-3" data-testid="refund-warning">{refundWarning(o)}</p>}<Act action="order_payment" guide="order-refund-record" label="Record a refund sent" tone="plain" fields={{ id: o.id, do: "refund" }} done="Refund recorded."><PayFields amount={`Amount sent back ($), at most ${cad(o.etransfer_cents)}`} /></Act></div>}
+            {mayPay && o.status !== "new" && o.gift_cents > 0 && <div className="mt-4 font-body text-sm" data-testid="gift-back"><p className="mb-3">{GIFT_BACK.what(o.gift_cents)}</p><Act action="gift_card_back" label={GIFT_BACK.label} tone="plain" fields={{ id: o.id, was: String(o.gift_cents) }} ask={GIFT_BACK.ask}>
+              <label>{GIFT_BACK.amount(o.gift_cents)}<br /><input name="amount" inputMode="decimal" autoComplete="off" required maxLength={12} className={`${input} w-40`} /></label></Act></div>}
             {mayPay && fixable(o).length > 0 && <details className="mt-3 font-body text-sm" data-testid="payment-fix"><summary className="underline cursor-pointer min-h-11 flex items-center">Put an e-Transfer right</summary>
               <p className="mb-3">It says so on the order and in the books. No money moves. The customer gets an email. Leave the order and the amount empty to take the payment off this order.</p>
               <Act action="order_payment_fix" guide="order-payment-fix" label="Put it right" tone="plain" fields={{ id: o.id }} ask="Take this payment off the order as it is written now?">

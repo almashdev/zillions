@@ -219,9 +219,9 @@ export const TEMPLATES: Record<string, Template> = {
   },
   customer_payment_refunded: {
     trigger: 'A part of a payment, or money paid above the order, went back to the customer', category: 'transactional',
-    build: (v, c) => ({ subject: `We sent back ${s(v.refunded)} for order ${s(v.order_number)}`, preheader: v.method === 'etransfer' ? 'It went to you by Interac e-Transfer.' : 'It goes back to the card you paid with.',
+    build: (v, c) => ({ subject: `We sent back ${s(v.refunded)} for order ${s(v.order_number)}`, preheader: v.method === 'etransfer' ? 'It went to you by Interac e-Transfer.' : v.method === 'gift_card' ? 'It is back on your gift card.' : 'It goes back to the card you paid with.',
       blocks: [h('Your refund was sent'), p(hi(v)), p(v.over === true ? `You paid ${s(v.refunded)} more than order ${s(v.order_number)} needed. We sent it back. Your order stays as it is.` : `We sent back ${s(v.refunded)} of what you paid for order ${s(v.order_number)}.`),
-        p(v.method === 'etransfer' ? 'It went by Interac e-Transfer. Look for the email of your bank and accept it there, unless your bank puts it in your account by itself.' : 'It goes back to the card you paid with. Banks usually show a card refund within 5 to 10 business days.'),
+        p(v.method === 'etransfer' ? 'It went by Interac e-Transfer. Look for the email of your bank and accept it there, unless your bank puts it in your account by itself.' : v.method === 'gift_card' ? 'It is back on the gift card you paid with. The same code works again, on any order.' : 'It goes back to the card you paid with. Banks usually show a card refund within 5 to 10 business days.'),
         ...(s(v.left) ? [p(`${s(v.left)} is still to pay on this order.`)] : []),
         button('See your order', orderLink(v, c)), note('Did it not arrive? Reply to this email and a person on the team looks into it.')] })
   },
@@ -334,6 +334,25 @@ export const TEMPLATES: Record<string, Template> = {
           { kind: 'products', products: all.map((x) => ({ title: s(x.name), detail: newProductLine(x), href: `${c.origin}/product/${s(x.slug)}`, src: s(x.photo) ? `${c.origin}${s(x.photo)}` : null })) },
           button('See the catalogue', `${c.origin}/catalog`), note('Put your design on any of them and the price shows as you go.')] };
     }
+  },
+  // Gift cards (0239)
+  customer_gift_card_pay: {
+    trigger: 'A person asks for a gift card: how to pay it', category: 'transactional',
+    build: (v, c) => ({ subject: `Pay for your Zillions gift card ${s(v.number)}`, preheader: `${s(v.amount)} by Interac e-Transfer. The steps are on one page.`,
+      blocks: [h('One step to go'), p(hi(v)), p(`You asked for a gift card of ${s(v.amount)}. Pay it by Interac e-Transfer: the address, the message and the security answer are on the page below.`), button('See how to pay', `${c.origin}/gift-cards/${s(v.token)}`),
+        p('When the money is in, we make the card and send it by email.'), note('Changed your mind? Do nothing. The request closes by itself after 30 days and nothing is charged.')] })
+  },
+  customer_gift_card_paid: {
+    trigger: 'Finance record the money of a gift card', category: 'transactional',
+    build: (v) => ({ subject: `Receipt for your gift card ${s(v.number)}`, preheader: `We received ${s(v.amount)}. Thank you.`,
+      blocks: [h('Payment received'), p(hi(v)), p(`We received ${s(v.amount)} (CAD) for gift card ${s(v.number)}. No tax is charged on a gift card. Tax is part of the order it pays for.`),
+        p(s(v.for_name) ? (s(v.send_on) ? `We send the card to ${s(v.for_name)} on ${s(v.send_on)}.` : `The card is on its way to ${s(v.for_name)} by email.`) : 'The card with its code comes in the next email.'), note('Keep this email as your receipt.')] })
+  },
+  customer_gift_card: {
+    trigger: 'A paid gift card on the day it is sent, or again with a new code when staff press Send a new code', category: 'transactional',
+    build: (v, c) => ({ subject: s(v.from_name) ? `${s(v.from_name)} sent you a Zillions gift card` : 'Your Zillions gift card', preheader: `${s(v.amount)} to spend on custom merch.`,
+      blocks: [h(`${s(v.amount)} to spend`), p(hi(v)), p(s(v.from_name) ? `${s(v.from_name)} sent you a gift card for custom merch: T-shirts, hoodies, hats and more, with your own design.` : 'Here is your gift card for custom merch.'), ...paras(v.message), { kind: 'code', text: s(v.code) },
+        p('Design something, check out, and enter this code on the page where you pay. What is left stays on the card for next time.'), button('Start your design', `${c.origin}/catalog`), note('Keep this email: the code is only here, and whoever has it can use it. Lost it? Reply to this email and we send a new code.')] })
   },
   // The one marketing email (0168): the day of a holiday. Its variables are a row of app.greeting_next (kit greetings).
   holiday_greeting: {
