@@ -34,7 +34,7 @@
       "title": "Your agent",
       "scenes": [
         {
-          "caption": "Agents in the menu shows the agent of your role. Write what it should do and press Ask.",
+          "caption": "Five agents do ordinary work: Olivia, Felix, Gordon, Victoria and Skye. Open Agents in the menu, write what the one of your team should do and press Ask.",
           "points": [
             "Name the order, the lead, the chat or the job",
             "It starts within a few minutes"

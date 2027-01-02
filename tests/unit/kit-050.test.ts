@@ -5,8 +5,8 @@ import { join } from "node:path";
 import { describe, expect, test, vi } from "vitest";
 
 // REQ-112 (kit 0.50.0): what a waiting chat may answer, what the phone app's error report becomes, and the fee check's public log line.
-const call = vi.fn(async () => ({}));
-vi.mock("@/server/db", () => ({ call }));
+const call = vi.fn(async (name?: string): Promise<unknown> => (name === "site_knowledge" ? [] : {}));
+vi.mock("@/server/db", () => ({ call, cached: async (_key: string, _ms: number, load: () => Promise<unknown>) => load() }));
 vi.mock("@/server/session", () => ({ allowed: async () => true }));
 
 describe("kit 0.50", () => {

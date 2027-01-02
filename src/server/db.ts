@@ -17,7 +17,7 @@ function db(): Sql {
   return pool;
 }
 
-const NAME = /^[a-z][a-z0-9_]{1,62}$/;
+const NAME = /^_?[a-z][a-z0-9_]{1,61}$/;
 // argument names may be one letter (the kit's functions take `p jsonb`)
 const ARG = /^[a-z][a-z0-9_]{0,62}$/;
 export type JsonArg = { readonly [k: string]: unknown } | readonly unknown[];

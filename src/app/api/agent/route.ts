@@ -1,6 +1,6 @@
 import { agentRoute } from '@almash/kit/agents';
 import { askedIn, siteAnswer } from '@almash/kit/chat';
-import { zillionsChat } from '@/features/chat/brand';
+import { brandChat } from '@/server/chat';
 import { call } from '@/server/db';
 import { siteAi } from '@/server/site-ai';
 
@@ -9,4 +9,4 @@ import { siteAi } from '@/server/site-ai';
 export const dynamic = 'force-dynamic';
 export const POST = agentRoute((hash, op, args) => call('agent_op', hash, op, args as never), {}, undefined,
   // before an agent starts: the site's own code, then its AI, answer a form, an email or a message when the facts hold the answer (REQ-142)
-  async ({ record }) => { const text = askedIn(record); return text ? siteAnswer(zillionsChat, siteAi(), { text }) : null; });
+  async ({ record }) => { const text = askedIn(record); return text ? siteAnswer(await brandChat(), siteAi(), { text }) : null; });

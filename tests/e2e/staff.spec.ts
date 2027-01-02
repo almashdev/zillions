@@ -33,17 +33,18 @@ test('a role sees only what it may: sales cannot open Admin, an admin can', asyn
 test('the Agents page opens for an Admin and for a staff role, and nobody else gets the switches', async ({ page }) => {
   await signInAs(page, 'admin');
   await page.goto('/admin/agents');
-  await expect(page.getByTestId('agents').getByRole('heading', { level: 2 })).toHaveText(['Admin', 'Finance', 'Production', 'Sales', 'Support', 'What the agents changed', 'What the agents did']);
-  await expect(page.getByRole('button', { name: 'Switch on the Sales agent' })).toBeDisabled();
+  await expect(page.getByTestId('agents').getByRole('heading', { level: 2 })).toHaveText(['Olivia', 'Felix', 'Gordon', 'Victoria', 'Skye', 'What we tell customers', 'What the agents changed', 'What the agents did']);
+  await expect(page.getByRole('button', { name: 'Switch on Felix' })).toBeDisabled();
   await checkPage(page, 'admin agents');
   await page.getByText('Extra instructions').first().click();
-  await page.getByLabel('For the Admin agent').fill('Look at print shops first.');
+  await page.getByLabel('For the Support agent').fill('Look at print shops first.');
   await page.getByRole('button', { name: 'Save', exact: true }).click();
   await expect(page.getByText('Instructions saved.')).toBeVisible();
   await signInAs(page, 'sales');
   await page.locator('button[aria-controls="staff-more"]').click(); // Menu on a phone, More on a wide screen
   await page.getByRole('navigation', { name: 'Staff' }).getByRole('link', { name: 'Agents' }).click();
   await expect(page.getByTestId('agent-sales')).toBeVisible();
+  await expect(page.getByTestId('agent-growth')).toBeVisible(); // Skye works with a Sales account
   await expect(page.getByTestId('agent-support')).toHaveCount(0);
   await expect(page.getByRole('button', { name: /^Switch (on|off)/ })).toHaveCount(0);
   await page.setViewportSize({ width: 360, height: 780 });

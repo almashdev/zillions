@@ -31,13 +31,13 @@ select test.throws('a garment without a price is refused', $$select app._agent_p
 
 -- the accounts: trained and switched on for this test only
 insert into app.academy_attempt (staff_id, section_id, correct, total, score_bps, passed, answers)
-  select r.staff_id, s.section_id, 1, 1, 10000, true, '[0]' from app.agent_role r join (select distinct p.roles, ps.section_id from app.academy_path p join app.academy_path_section ps on ps.path_code = p.code) s on r.role = any (s.roles);
+  select r.staff_id, s.section_id, 1, 1, 10000, true, '[0]' from app.agent_role r join (select distinct p.roles, ps.section_id from app.academy_path p join app.academy_path_section ps on ps.path_code = p.code) s on app._agent_staff_role(r.role) = any (s.roles);
 select test.throws('an agent without its academy cannot be switched on', $$delete from app.academy_attempt where staff_id = (select staff_id from app.agent_role where role = 'sales'); select app._agent_switch('sales', true)$$, 'not passed its academy');
-select app._agent_switch(role, true) from app.agent_role;
+select app._agent_switch(role, true) from app.agent_role where gone_to is null;
 select test.mk_staff('ag_admin', 'admin');
 select test.mk_staff('ag_sales', 'sales');
 
-create function pg_temp.op(p_role text, p_op text, p_args jsonb default '{}') returns jsonb language sql as $$ select app.agent_op(md5(p_role) || md5(p_role), p_op, p_args) $$;
+create function pg_temp.op(p_role text, p_op text, p_args jsonb default '{}') returns jsonb language sql as $$ select app.agent_op(md5(k) || md5(k), p_op, p_args) from (select case p_role when 'admin' then 'production' else p_role end) x(k) $$;
 create function pg_temp.sweep() returns void language plpgsql as $$ begin update app.agent_setting set swept_at = null; perform pg_temp.op('sales', 'sweep'); end $$;
 create temp table cur (role text primary key, item jsonb);
 -- takes items until the one with this ref; the others go back untouched, as cancelled
@@ -131,7 +131,7 @@ select test.eq('Sales takes the quote request', pg_temp.take('sales', 'lead:' ||
 select test.ok('Sales reads the lead', pg_temp.use('sales', 'lead', jsonb_build_object('id', test.id('ag:quote'))) #>> '{result,name}' = 'Quinn Quote');
 select test.eq('a lead of a colleague is not theirs to read', pg_temp.use('sales', 'lead', jsonb_build_object('id', test.id('ag:owned'))) #>> '{result,found}', 'false');
 select test.ok('nor to write to', pg_temp.use('sales', 'lead_note', jsonb_build_object('id', test.id('ag:owned'), 'note', 'Hello there')) ->> 'message' like 'You have not read this record%');
-select test.ok('a tool of another role is refused', pg_temp.use('sales', 'chat_reply', jsonb_build_object('id', test.id('ag:chat'), 'message', 'Hello from Sales.')) ->> 'message' like 'That tool is not one of yours%');
+select test.ok('a tool of another role is refused', pg_temp.use('sales', 'claim_note', jsonb_build_object('id', test.id('ag:chat'), 'note', 'Hello from Sales.')) ->> 'message' like 'That tool is not one of yours%');
 create temp table ag_q as select pg_temp.write('sales', 'quote_make', jsonb_build_object('lead_id', test.id('ag:quote'), 'lines', '[{"garment":"hoodie","garment_colour":"black","method":"screen_print","quantity":24,"colours":2,"print_on":["front"]}]'::jsonb)) as r;
 select test.eq('the quote carries the site''s price', (select r #>> '{result,total_cents}' from ag_q), (select app._agent_price('{"garment":"hoodie","method":"screen_print","quantity":24,"colours":2}') ->> 'line_total_cents'));
 select test.eq('and the site''s own words', (select r #>> '{result,lines,0,description}' from ag_q), 'Black hoodie, screen print, 2 ink colours, on front');
@@ -174,12 +174,16 @@ select test.ok('Finance writes what it found', pg_temp.write('finance', 'todo_no
 select test.ok('the To do stays open with the note', (select done_at is null and detail like '%Tracking is missing.%' from app.todo where source like 'dispute:dp_agent:%'));
 select test.eq('Finance finishes', pg_temp.finish('finance'), 'done');
 
--- ---------------------------------------------------------------- Admin only prepares
+-- ---------------------------------------------------------------- the Admin desk, with the key of Operations: it finishes plain work, and a person decides the rest
 select test.eq('Admin takes the application', pg_temp.take('admin', 'shop:' || test.id('ag:shop') || '@%'), 'inbox');
 select test.ok('Admin reads the shop', pg_temp.use('admin', 'shop', jsonb_build_object('id', test.id('ag:shop'))) #>> '{result,name}' = 'Agent Press');
 select test.ok('and previews the question', pg_temp.use('admin', 'shop_ask', jsonb_build_object('id', test.id('ag:shop'), 'note', 'Please tell us how many days you need for a normal job.')) ? 'preview');
-select test.ok('a confirm is refused', pg_temp.use('admin', 'shop_ask', jsonb_build_object('id', test.id('ag:shop'), 'note', 'Please tell us how many days you need for a normal job.'), true) ->> 'message' like 'This agent can only preview%');
-select test.eq('nothing went to the shop', (select count(*) from zil.email_jobs where to_address = 'sam-agent@example.test' and template = 'shop_info_requested'), 0::bigint);
+select test.ok('nothing went to the shop yet', not exists (select 1 from zil.email_jobs where to_address = 'sam-agent@example.test' and template = 'shop_info_requested'));
+select test.ok('confirmed, the shop is asked', pg_temp.use('admin', 'shop_ask', jsonb_build_object('id', test.id('ag:shop'), 'note', 'Please tell us how many days you need for a normal job.'), true) #>> '{result,ok}' = 'true');
+select test.eq('once', (select count(*) from zil.email_jobs where to_address = 'sam-agent@example.test' and template = 'shop_info_requested'), 1::bigint);
+select test.eq('the plain work it may finish, and nothing else', (select string_agg(tool, ' ' order by tool) from app.agent_tool where role = 'admin' and call like '%\_do' and not preview), 'lead_give lead_message order_message order_note shop_ask todo_done todo_make todo_note');
+select test.eq('it has no other tool that writes', (select count(*) from app.agent_tool where role = 'admin' and call like '%\_do' and preview is distinct from false), 0::bigint);
+select test.throws('and no approval can be set free', $$update app.agent_tool set preview = false where role = 'support' and tool = 'review_publish'$$, 'agent_tool_preview');
 select test.eq('Admin hands back', pg_temp.finish('admin', 'hand_back'), 'handed_back');
 select test.eq('and a person gets one To do', (select count(*) from app.todo where source = 'agent_handback:admin:shop:' || test.id('ag:shop') and done_at is null), 1::bigint);
 update app.todo set created_at = now() - interval '1 hour' where source like 'agent_handback:%';
@@ -207,10 +211,10 @@ select test.eq('no agent is in a staff list or count', (select string_agg(x, ','
 select test.ok('self-healing never reports as an agent', not app._agent_is(app.heal_reporter()));
 
 -- ---------------------------------------------------------------- the page and the server's access
-select test.eq('Sales see their own agent only', (select string_agg(x ->> 'role', ',') from jsonb_array_elements(app.agent_overview(test.id('staff:ag_sales')) -> 'roles') x), 'sales');
+select test.eq('Sales see the agents of their role only', (select string_agg(x ->> 'role', ',') from jsonb_array_elements(app.agent_overview(test.id('staff:ag_sales')) -> 'roles') x), 'sales,growth');
 select test.eq('an Admin sees all five', jsonb_array_length(app.agent_overview(test.id('staff:ag_admin')) -> 'roles'), 5);
 select test.throws('Sales cannot switch an agent', format('select app.agent_desk_do(%L, ''switch'', ''{"role":"sales","on":false}'')', test.id('staff:ag_sales')), 'administrators');
-select test.eq('the server role calls only the runner and the page', (select string_agg(p.proname, ',' order by p.proname) from pg_proc p join pg_namespace n on n.oid = p.pronamespace where n.nspname = 'app' and p.proname ~ '^_?agent_' and has_function_privilege('service_role', p.oid, 'execute')), 'agent_desk_do,agent_op,agent_overview');
+select test.eq('the server role calls only the runner, the page and the steps of a call', (select string_agg(p.proname, ',' order by p.proname) from pg_proc p join pg_namespace n on n.oid = p.pronamespace where n.nspname = 'app' and p.proname ~ '^_?agent_' and has_function_privilege('service_role', p.oid, 'execute')), '_agent_call_steps,agent_desk_do,agent_op,agent_overview');
 -- ---------------------------------------------------------------- the stricter rules (0106)
 create function pg_temp.give(p_role text, p_source text, p_ref text, p_title text, p_detail text default null) returns void language plpgsql as $$
 declare v jsonb;
@@ -462,7 +466,7 @@ select test.ok('nor does the lead itself', (select r ->> 'repeat_of' is null and
 select test.eq('the phone number of a customer opens neither the lead nor the order', array[pg_temp.use('support', 'lead', jsonb_build_object('id', test.id('ag:first'))) -> 'result', pg_temp.use('support', 'order', jsonb_build_object('id', test.id('ag:noraorder'))) -> 'result', pg_temp.use('support', 'find_order', '{"q":"ZAG-"}') #> '{result,orders}'], array[app._agent_not_theirs(), app._agent_not_theirs(), '[]'::jsonb]);
 select pg_temp.use('support', 'shop_facts', '{}');
 select test.eq('an answer with ' || m, pg_temp.use('support', 'lead_message', jsonb_build_object('id', test.id('ag:samephone'), 'message', m)) ? 'preview', w) from (values
-  ('Shipping is $25.00, and the tax in Ontario is 13%.', true), ('A shirt is $5 for you.', false), ('We give you 10% off the order.', false), ('You can cancel free of charge until you approve the proof.', true), ('Pay at http://203.0.113.5/x now.', false), ('Pay at http://zillions.ink@203.0.113.5/x now.', false)) q(m, w);
+  ('Shipping is $25.00, and the tax in Ontario is 13%.', true), ('A shirt is $5 for you.', false), ('We give you 10% off the order.', false), ('You can cancel at no charge until you approve the proof.', true), ('You can cancel free of charge until you approve the proof.', false), ('Pay at http://203.0.113.5/x now.', false), ('Pay at http://zillions.ink@203.0.113.5/x now.', false)) q(m, w);
 select pg_temp.give('support', 'inbox', 'lead:' || test.id('ag:samemail') || '@1', 'A contact message waits', 'Lead id ' || test.id('ag:samemail'));
 select test.eq('the same email address opens the earlier lead', pg_temp.use('support', 'lead', jsonb_build_object('id', test.id('ag:first'))) #>> '{result,name}', 'Fay First');
 update zil.customers set email = 'fay-agent@example.test' where id = test.id('ag:nora');
@@ -520,20 +524,28 @@ insert into ag_w (role, read, rid, tool, args) values
   ('sales', 'lead', test.id('ag:advert')::text, 'lead_spam', '{}'), ('sales', 'todo', test.id('ag:note:sales')::text, 'todo_note', '{"note":"Nothing is missing."}'), ('sales', 'todo', test.id('ag:done:sales')::text, 'todo_done', '{"note":"Sorted."}'),
   ('sales', null, null, 'todo_make', '{"title":"Answer this customer","detail":"It is about an open order","role":"support"}'),
   ('production', 'claim', test.id('ag:claim')::text, 'claim_note', '{"note":"The proof matches."}'), ('production', 'todo', test.id('ag:note:production')::text, 'todo_note', '{"note":"Nothing is missing."}'), ('production', 'todo', test.id('ag:done:production')::text, 'todo_done', '{"note":"Sorted."}'),
-  ('admin', 'lead', test.id('ag:m4')::text, 'lead_give', jsonb_build_object('owner', test.id('staff:ag_sales'))), ('admin', 'lead', test.id('ag:m4')::text, 'lead_message', '{"message":"Which colour do you want?"}'),
+  ('admin', 'lead', test.id('ag:m4')::text, 'lead_message', '{"message":"Which colour do you want?"}'), ('admin', 'lead', test.id('ag:m4')::text, 'lead_give', jsonb_build_object('owner', test.id('staff:ag_sales'))),
   ('admin', 'order', test.id('ag:veraorder')::text, 'order_message', '{"message":"Your order is with us."}'), ('admin', 'order', test.id('ag:veraorder')::text, 'order_note', '{"note":"Checked."}'),
-  ('admin', 'todo', test.id('ag:done:admin')::text, 'todo_note', '{"note":"Checked."}'), ('admin', 'todo', test.id('ag:done:admin')::text, 'todo_done', '{"note":"Sorted."}'), ('admin', null, null, 'todo_make', '{"title":"Call the shop back","detail":"It asked for a call","role":"production"}');
+  ('admin', 'todo', test.id('ag:done:admin')::text, 'todo_note', '{"note":"Checked."}'), ('admin', 'todo', test.id('ag:done:admin')::text, 'todo_done', '{"note":"Sorted."}'), ('admin', null, null, 'todo_make', '{"title":"Call the shop back","detail":"It asked for a call","role":"production"}'),
+  ('production', 'lead', test.id('ag:work')::text, 'lead_message', '{"message":"Thanks for writing to us. What does your club do, and who do you reach?"}'), ('sales', 'chat', test.id('ag:buy')::text, 'chat_reply', '{"message":"A hoodie with embroidery suits a small team. Start in the designer on our site."}'),
+  ('growth', 'social_draft', test.id('ag:post1')::text, 'social_edit', '{"caption":"Team hoodies for the new season. Pick a colour and add your logo."}'), ('growth', 'social_draft', test.id('ag:post2')::text, 'social_rewrite', '{}'),
+  ('growth', null, null, 'todo_make', '{"title":"Look at the leads from search","detail":"They fell by a half in one week","role":"sales"}');
+insert into app.lead (id, kind, name, email, message, status, created_at) values (test.id('ag:work'), 'partner', 'Wes Work', 'wes-agent@example.test', 'Our school wants to work with you', 'new', now());
+insert into app.chat_conversation (id, name) values (test.id('ag:buy'), 'Bea Buyer');
+insert into app.chat_message (conversation_id, sender, body) values (test.id('ag:buy'), 'visitor', 'What do you suggest for a small team?');
+insert into app.social_plan_post (id, month, channel, day, pillar, format, caption) select test.id('ag:post' || n), '2031-03-01', 'instagram', date '2031-03-09' + n, 'product', 'photo', 'A first draft of this post.' from generate_series(1, 2) n;
 create function pg_temp.path(w ag_w) returns text language plpgsql as $$
 declare v jsonb; a jsonb := w.args || case when w.rid is null then '{}'::jsonb else jsonb_build_object('id', w.rid) end;
 begin
   perform pg_temp.give(w.role, 'staff', null, 'Please do this', 'A cost of $1,049.95 with 120.79 HST');
+  if w.tool = 'lead_message' then perform pg_temp.use(w.role, 'shop_facts', '{}'); end if;
   if w.read is not null then perform pg_temp.use(w.role, w.read, jsonb_build_object('id', w.rid)); end if;
-  v := case when w.role = 'admin' then pg_temp.use(w.role, w.tool, a) else pg_temp.write(w.role, w.tool, a) end;
+  v := pg_temp.write(w.role, w.tool, a);
   return case when v ? 'result' then 'done' when v ? 'preview' then 'preview' else v ->> 'message' end;
 end $$;
-select test.eq('the normal path of ' || w.role || ' ' || w.tool, pg_temp.path(w), case when w.role = 'admin' then 'preview' else 'done' end) from ag_w w order by w.n;
+select test.eq('the normal path of ' || w.role || ' ' || w.tool, pg_temp.path(w), 'done') from ag_w w order by w.n;
 select test.eq('no write tool is without a proof', (select string_agg(t.role || '.' || t.tool, ', ') from app.agent_tool t where t.call like '%\_do'
-  and not exists (select 1 from app.agent_call c join app.agent_item i on i.id = c.item_id where i.role = t.role and c.tool = t.tool and c.state = case when t.role = 'admin' then 'preview' else 'done' end)), null);
+  and not exists (select 1 from app.agent_call c join app.agent_item i on i.id = c.item_id where i.role = t.role and c.tool = t.tool and c.state = 'done')), null);
 -- ---- a live chat nobody has waits 2 minutes, one a person has waits 10, and a person can step in at any time
 insert into app.chat_conversation (id, status, name, visitor_seen_at) values (test.id('ag:soon'), 'waiting', 'Sue Soon', now());
 insert into app.chat_message (conversation_id, sender, body, at) values (test.id('ag:soon'), 'visitor', 'Are you open on Sunday?', now() - interval '1 minute');
@@ -608,7 +620,7 @@ select test.eq('one we never made', pg_temp.use('sales', 'promo_lookup', '{"code
 select test.ok('the code of one person says nothing about it', (select not v ? 'gives' and not v::text like '%example.test%' from (select pg_temp.use('sales', 'promo_lookup', '{"code": "AGMINE"}') -> 'result' v) x));
 select test.ok('five codes are the most', pg_temp.said(pg_temp.use('sales', 'promo_lookup', '{"code": "NOPE2"}')) ~ 'Five codes');
 
-select app._agent_switch(role, false) from app.agent_role;
+select app._agent_switch(role, false) from app.agent_role where gone_to is null;
 
 -- 0181: an agent never promises money back, a stopped payment, or tells somebody to wait with paying or signing
 select test.eq('refused words: ' || m, app._agent_text_error(test.id('ag:chat'), m) is not null, w) from (values

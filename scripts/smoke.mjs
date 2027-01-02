@@ -449,6 +449,10 @@ try {
   const lookup = await (await internal('/internal/v1/customers/lookup?phone=%2B16475550177')).json();
   check('the shared phone line finds the customer by number, with the open order', lookup.data?.length === 1 && lookup.data[0].open_items.some((i) => i.kind === 'order'), JSON.stringify(lookup).slice(0, 200));
   check('an unknown number finds nobody', (await (await internal('/internal/v1/customers/lookup?phone=%2B14165550000')).json()).data.length === 0);
+  // what was agreed in a call (REQ-162): a signed call is read, a stranger's number is nobody here, and an unsigned one is refused
+  const steps = { event_id: '00000000-0000-4000-8000-0000000ca110', phone: '+14165550000', ended_at: new Date().toISOString(), steps: ['Send the link'] };
+  check('the steps of a call from an unknown number are nobody\'s', (await (await internal('/internal/v1/calls/steps', { method: 'POST', body: steps })).json()).data?.why === 'unknown');
+  check('and without a signature they are refused', (await fetch(`${BASE}/internal/v1/calls/steps`, { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify(steps) })).status === 401);
   const act = await internal('/internal/v1/actions', { method: 'POST', actor: actorMoney, headers: { 'idempotency-key': 'smoke-1' }, body: { action: 'lead.assign', target: { kind: 'lead', id: leadId }, params: { staff_id: STAFF_ID } } });
   const act2 = await internal('/internal/v1/actions', { method: 'POST', actor: actorMoney, headers: { 'idempotency-key': 'smoke-1' }, body: { action: 'lead.assign', target: { kind: 'lead', id: leadId }, params: { staff_id: STAFF_ID } } });
   check('a hub action runs once and replays the same answer', act.status === 200 && act2.status === 200 && (await act.text()).replace(/"as_of":"[^"]+"/, '') === (await act2.text()).replace(/"as_of":"[^"]+"/, ''));

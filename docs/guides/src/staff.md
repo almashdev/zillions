@@ -499,12 +499,25 @@ Who: Support, Finance and Admin.
 **Data checks** lists records with something missing or wrong: a postal code in the wrong province, a missing phone or name, a print shop without its agreement or payout details. Blocking checks stop the work until fixed; warnings can be set aside for 30 days. Press **Email the shop** to ask a print shop to fix its own details. People see the same check as a pop-up in their own portal and fix it in place.
 
 ## Agents {#agents}
-> blurb: Ask the agent of your role to do a piece of work.
+> blurb: Five agents help with ordinary work. Ask the one of your team.
 
-**Agents** in the menu shows the agent of your role. It works from our records: it answers people who waited too long, prepares To dos and does daily checks. A visitor in a live chat who asks about an order is sent to the order page in their own email; if that does not help, you get a To do.
+Five agents answer people who wait, work some To dos and check a short list every day. The names are for us only: to customers they are the Zillions team.
+
+| Agent | Team | What it does |
+| --- | --- | --- |
+| Olivia | Support | Live chats, contact messages, problem reports and reviews |
+| Felix | Sales | Quote requests, quotes, and leads that did not answer |
+| Gordon | Production, Admin | Print jobs, print shops, people who want to work with us, and plain work for an Admin |
+| Victoria | Finance | Invoices that owe money, held charges and disputes |
+| Skye | Sales | Social drafts, words for pages, and where leads come from |
+
+An agent can give a piece of work to another one, twice at most. Then a person gets it.
+
+**Agents** in the menu shows the agents of your role. An agent works from our records: it answers people who waited too long, prepares To dos and does daily checks. A visitor in a live chat who asks about an order is sent to the order page in their own email; if that does not help, you get a To do.
 
 1. Write what it should do and press **Ask**. Name the order, lead, chat or job. It starts within a few minutes.
 2. Read the answer under **Your requests, and what your agent gave to a person**. "Needs a person" means that you must finish it: the answer says what is left.
 3. An agent never moves money, never promises a reprint or money back, never takes a chat or a lead from you, and never sends or closes a quote you made.
+4. When you tell a customer something we did not have on record, the agents learn it. An Admin decides if the website may say it too.
 
 When an agent answered a customer you see it in the chat, the lead or the order, signed by the team agent. If an answer is wrong, write to the customer yourself and tell an Admin. If no agent is on, the page says so. The assistant shows products as cards in the live chat. A visitor can press I like it or Not for me on each. You read both beside the chat, as Likes and Not for them: offer what they liked and leave out the rest.

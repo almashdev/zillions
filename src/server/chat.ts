@@ -1,7 +1,7 @@
 import 'server-only';
 import { createHash } from 'node:crypto';
-import { codeThenAi, siteAnswer, visitorAction, type ChatDb, type StaffDb, type VisitorDeps } from '@almash/kit/chat';
-import { call } from './db';
+import { codeThenAi, siteAnswer, visitorAction, type BrandChat, type ChatDb, type StaffDb, type VisitorDeps } from '@almash/kit/chat';
+import { cached, call } from './db';
 import type { Customer } from './session';
 import { siteAi } from './site-ai';
 import { zillionsChat } from '@/features/chat/brand';
@@ -19,6 +19,10 @@ export const staffChatDb: StaffDb = {
   // the visitor has left the page: each answer goes to the email they gave (REQ-035). A second press of the same words within ten minutes sends one.
   away: (m) => call('email_enqueue', 'customer_chat_reply', m.email, { first_name: m.name?.split(' ')[0] ?? '', message: m.body }, 'transactional', `${m.once}:${createHash('sha256').update(m.body).digest('hex').slice(0, 16)}`)
 };
+/** The assistant with what our people tell customers and an Admin let the website say (app.site_knowledge, REQ-162). Without it, it says what it always did. */
+export async function brandChat(): Promise<BrandChat> {
+  return { ...zillionsChat, known: await cached('site_knowledge', 60_000, () => call<NonNullable<BrandChat['known']>>('site_knowledge')).catch(() => []) };
+}
 const GREETING = 'Hi, I am the Zillions assistant. Ask about products, prices or shipping, or ask for a person any time.';
 
 /** The visitor side: the assistant answers in plain code (kit rulesAgent, REQ-086), then through the website's AI (REQ-142); what neither can answer goes to an agent or a person. */
@@ -27,8 +31,8 @@ export const visitorDeps: VisitorDeps = {
   greeting: () => GREETING,
   choices: () => ['What can you print on?', 'Is there a minimum order?', 'How long does an order take?'],
   // while the chat waits for a person, a question the site already answers in words is answered at once
-  known: (st, text) => siteAnswer(zillionsChat, siteAi(), { text, history: st.history, waits: true }),
-  answer: (st, text) => codeThenAi(zillionsChat, siteAi(), { history: st.history, text, liked: st.liked, passed: st.passed, page: st.page, item: st.item, name: st.name, email: st.email, phone: st.phone })
+  known: async (st, text) => siteAnswer(await brandChat(), siteAi(), { text, history: st.history, waits: true }),
+  answer: async (st, text) => codeThenAi(await brandChat(), siteAi(), { history: st.history, text, liked: st.liked, passed: st.passed, page: st.page, item: st.item, name: st.name, email: st.email, phone: st.phone })
 };
 
 /** A signed-in customer's chat carries who they are: the desk sees a name, nobody asks them for an email they gave, and it stands with their orders in the staff inbox. */

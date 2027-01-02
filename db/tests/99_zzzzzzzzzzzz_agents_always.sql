@@ -1,13 +1,13 @@
 -- 0176: an agent always answers and never promises money (REQ-050). The kit's own test covers the rules; here: the fixed text really
 -- goes out through this site's own tools, for each kind of wait and with nothing opened, and a person's answer closes the To do.
 select test.suite('agents always answer');
-select app._agent_setup_make((select jsonb_object_agg(role, md5(role) || md5(role)) from app.agent_role));
+select app._agent_setup_make((select jsonb_object_agg(role, md5(role) || md5(role)) from app.agent_role where gone_to is null));
 insert into app.academy_attempt (staff_id, section_id, correct, total, score_bps, passed, answers)
-  select distinct r.staff_id, ps.section_id, 1, 1, 10000, true, '[]'::jsonb from app.agent_role r join app.academy_path p on r.role = any (p.roles) join app.academy_path_section ps on ps.path_code = p.code;
-select app._agent_switch(role, true) from app.agent_role;
+  select distinct r.staff_id, ps.section_id, 1, 1, 10000, true, '[]'::jsonb from app.agent_role r join app.academy_path p on app._agent_staff_role(r.role) = any (p.roles) join app.academy_path_section ps on ps.path_code = p.code;
+select app._agent_switch(role, true) from app.agent_role where gone_to is null;
 update app.agent_role set max_per_day = 500, max_per_hour = 120 where true;
 insert into app.staff (id, email, name, role) values (test.id('aa:sup'), 'aa-support@example.test', 'Sol Support', 'support');
-create function pg_temp.op(p_role text, p_op text, p_args jsonb default '{}') returns jsonb language sql as $$ select app.agent_op(md5(p_role) || md5(p_role), p_op, p_args) $$;
+create function pg_temp.op(p_role text, p_op text, p_args jsonb default '{}') returns jsonb language sql as $$ select app.agent_op(md5(k) || md5(k), p_op, p_args) from (select case p_role when 'admin' then 'production' else p_role end) x(k) $$;
 create function pg_temp.start(p_role text, p_ref text) returns uuid language plpgsql as $$
 declare v uuid; begin
   update app.agent_setting set swept_at = null; perform pg_temp.op(p_role, 'sweep');
