@@ -4,10 +4,11 @@ import { dbMessage } from './db';
 import { door, type Staff } from './session';
 import { files, roomForFiles } from './storage';
 import { sniffPaper } from './company-documents';
+import { FILE_FORMS } from '@/features/uploads/file-forms';
 
 // The receipt of an expense (0237): the size is capped, what it is comes from its bytes, and the server makes its key. The site's form and the
 // app both end here. Finance and Admin only: the database refuses the rest before a file is stored.
-export const MAX_RECEIPT_BYTES = 15 * 1024 * 1024;
+export const MAX_RECEIPT_BYTES = FILE_FORMS.receipt.bytes;
 export async function readReceipt(file: FormDataEntryValue | null): Promise<{ ok: true; message: string; bytes: Uint8Array | null } | { ok: false; message: string }> {
   if (!(file instanceof File) || file.size === 0) return { ok: true, message: '', bytes: null };
   if (file.size > MAX_RECEIPT_BYTES) return { ok: false, message: 'The receipt is larger than 15 MB. Take a smaller photo.' };

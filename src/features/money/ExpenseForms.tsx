@@ -1,22 +1,18 @@
 "use client";
 
-import { useActionState, startTransition, useEffect, useRef } from "react";
 import { Said } from "@almash/kit/ui/said";
-import { expenseAdd, expenseReceipt } from "@/server/money-actions";
+import { useFileForm } from "@/features/uploads/use-file-form";
 import type { ActionState } from "@/server/staff-actions";
 
-const START: ActionState = { ok: true, message: "" };
 const input = "h-11 px-3 border border-brand-grey-dark font-body text-sm bg-white";
 const PAPER = "application/pdf,image/png,image/jpeg";
 const answer = (state: ActionState) => (state.ok ? <Said text={state.message} at={state} className="font-body text-sm basis-full text-green-800" /> : state.message && <p role="alert" className="font-body text-sm basis-full text-brand-red">{state.message}</p>);
 
 /** A new expense, with its receipt and who paid. A refusal keeps what was typed. */
 export function ExpenseForm({ categories, people, today }: { categories: Array<{ slug: string; label: string; gl: string }>; people: Array<{ id: string; name: string }>; today: string }) {
-  const form = useRef<HTMLFormElement>(null), [state, run, pending] = useActionState(expenseAdd, START);
-  useEffect(() => { if (state.ok && state.message) form.current?.reset(); }, [state]);
+  const { state, pending, submit } = useFileForm("expense");
   return (
-    // onSubmit, not action: React empties a form after its action, also after a refusal
-    <form ref={form} onSubmit={(e) => { e.preventDefault(); const f = new FormData(e.currentTarget); startTransition(() => run(f)); }} className="flex flex-wrap items-end gap-3" data-testid="expense-form">
+    <form onSubmit={submit} className="flex flex-wrap items-end gap-3" data-testid="expense-form">
       <label className="font-body text-sm">Date paid<br /><input name="spent_on" type="date" max={today} required className={input} /></label>
       <label className="font-body text-sm">Category<br /><select name="category" className={input}>{categories.map((c) => <option key={c.slug} value={c.slug}>{c.label} ({c.gl})</option>)}</select></label>
       <label className="font-body text-sm">Amount in dollars<br /><input name="amount" inputMode="decimal" required placeholder="49.95" className={`${input} w-28`} /></label>
@@ -33,9 +29,9 @@ export function ExpenseForm({ categories, people, today }: { categories: Array<{
 
 /** The receipt of an expense that is on the list. */
 export function ReceiptForm({ id }: { id: string }) {
-  const [state, run, pending] = useActionState(expenseReceipt, START);
+  const { state, pending, submit } = useFileForm("receipt");
   return (
-    <form action={run} className="flex flex-wrap items-end gap-2 font-body text-sm">
+    <form onSubmit={submit} className="flex flex-wrap items-end gap-2 font-body text-sm">
       <input type="hidden" name="id" value={id} />
       <label className="max-w-full">PDF or photo<br /><input type="file" name="file" accept={PAPER} required className="mt-1 max-w-full" /></label>
       <button data-bm="sm" disabled={pending} title={pending ? "One moment: this is still working." : undefined} className="h-11 px-4 border border-brand-black font-subheading font-semibold uppercase tracking-widest text-xs disabled:opacity-60">{pending ? "Saving" : "Save the receipt"}</button>

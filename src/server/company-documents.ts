@@ -4,11 +4,12 @@ import { storageKey } from '@almash/kit/security';
 import { dbMessage } from './db';
 import { door, type Staff } from './session';
 import { files } from './storage';
+import { FILE_FORMS } from '@/features/uploads/file-forms';
 
 // Admin > Company documents: a file is checked here (size, and what it is read from its bytes), stored under a key the
-// server makes, then the database records it as the document's next version. The site's form action and the native app's
+// server makes, then the database records it as the document's next version. The site's form (file-forms.ts) and the native app's
 // upload (src/server/mobile/admin-custom.ts) both call this one function.
-export const MAX_COMPANY_DOCUMENT_BYTES = 20 * 1024 * 1024;
+export const MAX_COMPANY_DOCUMENT_BYTES = FILE_FORMS['company-document'].bytes;
 /** A PDF, PNG or JPEG, read from its first bytes. */
 export function sniffPaper(b: Uint8Array): { ext: 'pdf' | 'png' | 'jpg'; type: string } | null {
   if (Buffer.from(b.subarray(0, 5)).toString('latin1') === '%PDF-') return { ext: 'pdf', type: 'application/pdf' };

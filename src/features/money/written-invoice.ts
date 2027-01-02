@@ -26,7 +26,7 @@ export const INVOICE_STATE: Record<InvoiceState, string> = { draft: 'Draft', ope
 /** The word and the badge colour of a row in the list: an order keeps its own words. */
 export const INVOICE_TONE: Record<InvoiceState, string> = { draft: 'draft', open: 'new', part_paid: 'new', late: 'late', paid: 'paid', credited: 'refunded', give_back: 'late', void: 'refunded' };
 export const WHO_OWES = [['not_due_cents', 'Not due yet'], ['d30_cents', '1 to 30 days'], ['d60_cents', '31 to 60 days'], ['older_cents', 'Over 60 days']] as const;
-export const HOW_PAID = [['etransfer', 'e-Transfer'], ['bank', 'Bank transfer or cheque']] as const;
+export const HOW_PAID = [['etransfer', 'e-Transfer'], ['bank', 'Bank transfer'], ['cheque', 'Cheque']] as const;
 export const EVENT_WORDS: Record<StaffInvoice['events'][number]['kind'], string> = { payment: 'Payment', refund: 'Given back', credit: 'Credit', mistake: 'Payment taken off' };
 
 const signed = (c: number) => (c < 0 ? `-${cad(-c)}` : cad(c));

@@ -15,13 +15,15 @@ create temp table e as select (pg_temp.fin('expense_add', jsonb_build_object('sp
 select app.ledger_sweep();
 select test.eq('76.50 is owed to the person in the books', pg_temp.bal((select ben from m0)), 7650::bigint);
 select test.eq('an expense of the company leaves the bank', (select string_agg(account_code || '=' || (debit_cents - credit_cents), ' ' order by account_code) from zil.journal_lines l join zil.journal j on j.id = l.journal_id join e on j.source_key = 'exp:' || e.c), '1010=-900 6500=900');
+select test.ok('and it is on the list of what is owed', exists (select 1 from jsonb_array_elements(app.ledger_report('{"view": "payouts"}') -> 'rows') r, m0 where r ->> 'code' = '2100' and r ->> 'party_id' = ben::text and r ->> 'cents' = '7650' and r ->> 'name' = 'Ben Buyer'));
 select test.throws('who paid must be staff', $$ select pg_temp.fin('expense_add', jsonb_build_object('spent_on', app.today(), 'category', 'samples', 'amount', '5', 'vendor', 'Any place', 'paid_by', test.id('nobody'))) $$, 'Choose who paid.');
 create function pg_temp.back(p jsonb) returns jsonb language sql as $$ select pg_temp.fin('expense_repay', jsonb_build_object('staff', test.id('staff:Ben Buyer'), 'reference', 'EXBACK1', 'amount', '76.50', 'sent', 'on') || p) $$;
 select test.throws('another amount than what is owed', $$ select pg_temp.back('{"amount": "70"}') $$, '$76.50 is owed to Ben Buyer now.');
 select test.throws('recorded after it was sent', $$ select pg_temp.back('{"sent": ""}') $$, 'Send it from the bank first.');
 select pg_temp.back('{}'); select app.ledger_sweep();
 select test.eq('paid back: the books owe nothing', pg_temp.bal((select ben from m0)), 0::bigint);
-select test.throws('a second press', $$ select pg_temp.back('{}') $$, 'That e-Transfer is already recorded.');
+select test.eq('Accounting names the person who is owed', app.ledger_party('2100', (select ben from m0)), 'Ben Buyer');
+select test.throws('a second press', $$ select pg_temp.back('{}') $$, 'That e-Transfer is already recorded on the pay back to Ben Buyer.');
 select test.throws('nor with another reference', $$ select pg_temp.back('{"reference": "EXBACK2"}') $$, 'Nothing is owed to Ben Buyer now.');
 select test.throws('what was paid back is not removed', $$ select pg_temp.fin('expense_remove', jsonb_build_object('id', e.a)) from e $$, 'This was paid back already.');
 select pg_temp.fin('expense_repay', jsonb_build_object('do', 'undo', 'id', (select repay_id from zil.expenses join e on id = e.a))); select app.ledger_sweep();
@@ -64,3 +66,9 @@ select test.throws('a stopped bill adds nothing', $$ select pg_temp.rep(jsonb_bu
 select test.eq('the page has it all', (select concat_ws(' ', v -> 'owed_people' -> 0 ->> 'name', v -> 'owed_people' -> 0 ->> 'cents', (select count(*) from jsonb_array_elements(v -> 'repeats') x where x ->> 'vendor' = 'Font shop'), (select string_agg(concat_ws(' ', x ->> 'paid_by', x ->> 'receipt', x ->> 'tax_cents'), ',') from jsonb_array_elements(v -> 'expenses') x where x ->> 'vendor' = 'Paper place'))
   from (select pg_temp.fin('money', jsonb_build_object('month', (select m from m0)), 'Eda Money', 'staff_read') v) q), 'Ben Buyer 5650 1 Ben Buyer true 650');
 update zil.company_statements s set status = k.status from keep_ex k where k.month = s.month and k.status <> s.status;
+-- a bill of a month that is final goes in today, and its note says which month it was for
+insert into zil.company_statements (month, status, lines) select prev, 'final', '[]' from m0 on conflict (month) do update set status = 'final';
+select pg_temp.rep(jsonb_build_object('do', 'new', 'vendor', 'Late bill', 'category', 'software', 'amount', '10', 'note', 'Plan B', 'next_on', prev)) from m0;
+select pg_temp.rep(jsonb_build_object('do', 'add', 'id', x.id, 'next_on', x.next_on)) from zil.expense_repeats x where vendor = 'Late bill';
+select test.eq('added today with its month', (select (spent_on = app.today()) || ' ' || note from zil.expenses where vendor = 'Late bill'), (select 'true Bill of ' || to_char(prev, 'FMMonth YYYY') || '. Plan B' from m0));
+select test.eq('and the next is a month later', (select next_on from zil.expense_repeats where vendor = 'Late bill'), (select m from m0));

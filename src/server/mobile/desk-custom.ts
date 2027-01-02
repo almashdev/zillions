@@ -98,13 +98,13 @@ export const DESK_CUSTOM: Record<string, Custom> = {
     if (!r.ok) throw new Error(r.message);
     return { message: `Key made. Copy it now, it is shown only once: ${r.key}` };
   },
-  // /staff/money, the card provider's payout file (payoutFileImport): the same 10 MB cap
+  // /staff/money, the card provider's payout file (the site: file-forms.ts): the same 10 MB cap
   async payout_file_import(staff, _f, file) {
     if (!file) throw new Error('Choose the payout report file (CSV) first.');
     if (file.bytes.length > 10_000_000) throw new Error('The file is larger than 10 MB. Download one month at a time.');
     return said(await (await import('../staff-cores')).payoutImportCore(staff, file.name, new TextDecoder().decode(file.bytes)));
   },
-  // /staff/money, an expense with its receipt and a receipt added later (expenseAdd, expenseReceipt): what the file is comes from its bytes
+  // /staff/money, an expense with its receipt and a receipt added later (the site: file-forms.ts): what the file is comes from its bytes
   async expense_add(staff, f, file) {
     const { attachReceipt, MAX_RECEIPT_BYTES } = await import('../receipts');
     if (file && (file.bytes.length > MAX_RECEIPT_BYTES || !(await import('../company-documents')).sniffPaper(file.bytes))) throw new Error(file.bytes.length > MAX_RECEIPT_BYTES ? 'The receipt is larger than 15 MB. Take a smaller photo.' : 'The receipt must be a PDF, PNG or JPEG file.');

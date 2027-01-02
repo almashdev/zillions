@@ -33,7 +33,7 @@ select pg_temp.patch_fn('app.data_checks_view()'::regprocedure, $o$from zil.cust
 -- "thanks" and "ok" end a conversation. The first word decides for nearly every message, so the whole text is read only when it can be one
 create or replace function app.message_is_closing(p_body text) returns boolean
 language sql immutable set search_path = pg_catalog as $$
-  select case when left(p_body, 200) !~* '^[^[:alnum:]]*($|ok|k|alright|all|great|perfect|cool|awesome|got|sounds|no|thank|thx|ty|so|a|very|will|bye|have)' then false else
+  select case when left(regexp_replace(p_body, '^[^[:alnum:]]+', ''), 200) !~* '^($|ok|k|alright|all|great|perfect|cool|awesome|got|sounds|no|thank|thx|ty|so|a|very|will|bye|have)' then false else
     lower(regexp_replace(coalesce(p_body, ''), '[^[:alnum:]]+', ' ', 'g')) ~
     '^ *((ok|okay|k|kk|alright|all right|great|perfect|cool|awesome|got it|sounds good|no problem|thanks|thank you|thank u|thx|ty|so much|a lot|very much|will do|bye|have a (good|great|nice) (day|night|one)) *)+$' end $$;
 -- asked several times for each conversation: without a setting of its own it becomes part of the query

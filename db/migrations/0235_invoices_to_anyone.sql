@@ -105,7 +105,7 @@ create function app.invoice_state(i zil.invoices) returns text language sql stab
   select case when i.status <> 'sent' then i.status when app.invoice_balance(i) < 0 then 'give_back' when app.invoice_balance(i) = 0 then case when i.paid_cents > i.refunded_cents then 'paid' else 'credited' end
     when i.due_on < app.today() then 'late' when i.paid_cents > i.refunded_cents then 'part_paid' else 'open' end $$;
 
--- What the invoice has put in the books so far, by account (a credit is above zero): what was earned splits by the invoice's own tax, the rest is the customer's.
+-- What the invoice has put in the books so far, by account (money in is above zero, what it is for below): what was earned splits by the invoice's own tax, the rest is the customer's.
 create function app.invoice_books(i zil.invoices) returns jsonb language sql stable set search_path = pg_catalog, pg_temp as $$
   select app.ledger_alloc(x.earned, jsonb_build_array(jsonb_build_object('a', '4030', 'cents', i.subtotal_cents), jsonb_build_object('a', '2200', 'cents', i.tax_cents), jsonb_build_object('a', '2210', 'cents', i.pst_cents)), -1)
       || jsonb_build_array(jsonb_build_object('a', '2400', 'cents', x.earned - x.cash), jsonb_build_object('a', '1010', 'cents', x.cash))
@@ -114,18 +114,50 @@ create function app.invoice_book_diff(p_new jsonb, p_old jsonb) returns jsonb la
   select coalesce(jsonb_agg(jsonb_build_object('a', a, 'cents', c) order by a), '[]'::jsonb) from (
     select e ->> 'a' as a, sum(s * (e ->> 'cents')::bigint) as c from (select 1 as s, e from jsonb_array_elements(p_new) e union all select -1, e from jsonb_array_elements(p_old) e) z group by 1) y where c <> 0 $$;
 
--- One reference counts once, wherever it is written down: a payment, a second payment or a print shop charge cannot use one that is on an invoice.
-create function app.invoice_ref_taken() returns trigger language plpgsql security definer set search_path = pg_catalog, pg_temp as $$
-declare v text;
+-- One reference counts once, wherever it is written down and however it is typed: only its letters and digits count, so "CA-77", "ca 77" and the
+-- same transfer written as a bank transfer are one. Money in and money out are kept apart. Keys made here (they have small letters) and a cheque
+-- that a person marked as another one with this number ("cheque:101#ZI-1002") have no such key.
+create function app.money_key(p_ref text) returns text language sql immutable set search_path = pg_catalog, pg_temp as $$
+  select case when p_ref ~ '^(etransfer|bank|cheque)(_out)?:[^a-z#]*[0-9A-Z][^a-z#]*$' and p_ref !~ '-CREDIT[0-9]+$'
+    then case when p_ref ~ '^[a-z]+_out:' then 'out:' else 'in:' end || regexp_replace(split_part(p_ref, ':', 2), '[^0-9A-Z]', '', 'g') end $$;
+-- where a reference is written down already
+create function app.money_ref_uses(p_key text) returns table (src text, ref text, order_id uuid, words text) language sql stable security definer set search_path = pg_catalog, pg_temp as $$
+  select 'invoice_events', e.ref, null::uuid, 'invoice ' || i.number from zil.invoice_events e join zil.invoices i on i.id = e.invoice_id where app.money_key(e.ref) = p_key
+  union all select 'payments', y.stripe_ref, y.order_id, 'order ' || o.number from zil.payments y join zil.orders o on o.id = y.order_id where app.money_key(y.stripe_ref) = p_key
+  union all select 'extra_payments', y.stripe_ref, y.order_id, 'order ' || o.number from zil.extra_payments y join zil.orders o on o.id = y.order_id where app.money_key(y.stripe_ref) = p_key
+  union all select 'extra_returns', r.ref, y.order_id, 'order ' || o.number from zil.extra_returns r join zil.extra_payments y on y.id = r.extra_id join zil.orders o on o.id = y.order_id where app.money_key(r.ref) = p_key
+  union all select 'shop_charge_takes', t.reference, null, 'charge ' || c.number from zil.shop_charge_takes t join zil.shop_charges c on c.id = t.charge_id where app.money_key(t.reference) = p_key
+  -- a person types these without a kind
+  union all select 'investments', v.received_reference, null, 'investment ' || v.number from zil.investments v where app.money_key('bank:' || upper(v.received_reference)) = p_key
+  union all select 'investor_returns', v.paid_reference, null, 'an investor''s return' from zil.investor_returns v where app.money_key('bank_out:' || upper(v.paid_reference)) = p_key
+  union all select 'partner_commissions', v.paid_reference, null, 'a partner''s commission' from zil.partner_commissions v where app.money_key('bank_out:' || upper(v.paid_reference)) = p_key
+  union all select 'shop_referral_rewards', v.reference, null, 'a print shop''s reward' from zil.shop_referral_rewards v where app.money_key('bank_out:' || upper(v.reference)) = p_key $$;
+-- locks-ok: these tables have a few hundred rows
+create index payments_money_key on zil.payments (app.money_key(stripe_ref));
+create index extra_payments_money_key on zil.extra_payments (app.money_key(stripe_ref));
+create index extra_returns_money_key on zil.extra_returns (app.money_key(ref));
+create index shop_charge_takes_money_key on zil.shop_charge_takes (app.money_key(reference));
+create index invoice_events_money_key on zil.invoice_events (app.money_key(ref));
+
+create function app.money_ref_once() returns trigger language plpgsql security definer set search_path = pg_catalog, pg_temp as $$
+declare v_ref text := to_jsonb(new) ->> tg_argv[0]; v_key text := app.money_key(v_ref); v text;
 begin
-  select i.number into v from zil.invoice_events e join zil.invoices i on i.id = e.invoice_id where e.ref = to_jsonb(new) ->> tg_argv[0];
-  if v is not null then raise exception 'That e-Transfer is already recorded on invoice %.', v using errcode = '22023'; end if;
+  if v_key is null then return new; end if;
+  perform pg_advisory_xact_lock(hashtext('money_ref:' || v_key));
+  -- the same row again is for the table's own rule; what an order does not owe of one e-Transfer stands beside its payment with the same reference
+  select u.words into v from app.money_ref_uses(v_key) u
+   where not (u.ref = v_ref and (u.src = tg_table_name or u.src in ('payments', 'extra_payments') and tg_table_name in ('payments', 'extra_payments') and u.order_id::text = to_jsonb(new) ->> 'order_id')) limit 1;
+  if v is not null then raise exception 'That reference is already recorded on %.', v using errcode = '22023'; end if;
   return new;
 end $$;
-create trigger invoice_ref_taken before insert on zil.payments for each row when (new.stripe_ref like 'etransfer%') execute function app.invoice_ref_taken('stripe_ref');
-create trigger invoice_ref_taken before insert on zil.extra_payments for each row when (new.stripe_ref like 'etransfer%') execute function app.invoice_ref_taken('stripe_ref');
-create trigger invoice_ref_taken before insert on zil.extra_returns for each row when (new.ref like 'etransfer%') execute function app.invoice_ref_taken('ref');
-create trigger invoice_ref_taken before insert on zil.shop_charge_takes for each row when (new.reference like 'etransfer%') execute function app.invoice_ref_taken('reference');
+create trigger money_ref_once before insert on zil.payments for each row when (new.stripe_ref is not null) execute function app.money_ref_once('stripe_ref');
+create trigger money_ref_once before insert on zil.extra_payments for each row execute function app.money_ref_once('stripe_ref');
+create trigger money_ref_once before insert on zil.extra_returns for each row execute function app.money_ref_once('ref');
+create trigger money_ref_once before insert on zil.shop_charge_takes for each row execute function app.money_ref_once('reference');
+create trigger money_ref_once before insert on zil.invoice_events for each row when (new.ref is not null) execute function app.money_ref_once('ref');
+do $$ declare f regprocedure; begin
+  foreach f in array array['app.money_key(text)', 'app.money_ref_uses(text)', 'app.money_ref_once()']::regprocedure[] loop execute format('revoke all on function %s from public, anon, authenticated, service_role', f); end loop;
+end $$;
 
 -- the answer to the bank's security question, made from the page's own token as an order's is
 create function app.invoice_answer(i zil.invoices) returns text language sql immutable set search_path = pg_catalog, pg_temp as $$
@@ -146,7 +178,7 @@ create function app.invoice_view(i zil.invoices, p_staff boolean default false) 
       'by', (select f.name from app.staff f where f.id = i.created_by),
       'bounced', exists (select 1 from app.email_suppression x where x.address = lower(i.email) and x.reason <> 'unsubscribe'),
       'events', (select coalesce(jsonb_agg(jsonb_build_object('id', e.id, 'kind', e.kind, 'amount_cents', e.amount_cents, 'at', e.at, 'note', e.note, 'undone', e.undone_at is not null, 'by', f.name,
-          'ref', regexp_replace(e.ref, '^[a-z_]+:|:undone:.*$', '', 'g'), 'bank', exists (select 1 from app.bank_receipt b where b.status = 'recorded' and b.payment_ref = 'invoice:' || e.id)) order by e.at desc), '[]'::jsonb)
+          'ref', regexp_replace(e.ref, '^[a-z_]+:|:undone:.*$|#.*$', '', 'g'), 'bank', exists (select 1 from app.bank_receipt b where b.status = 'recorded' and b.payment_ref = 'invoice:' || e.id)) order by e.at desc), '[]'::jsonb)
         from zil.invoice_events e left join app.staff f on f.id = e.staff_id where e.invoice_id = i.id)) else '{}'::jsonb end
     from (select app.setting('invoice') s) x $$;
 
@@ -305,6 +337,7 @@ begin
     v_msg := 'The due day is ' || to_char(i.due_on, 'FMMonth FMDD') || ' now. Reminders follow it.';
   elsif v_do = 'remind' then
     if b <= 0 then raise exception 'Nothing is open on %.', i.number using errcode = '22023'; end if;
+    if 'invoice:' || i.id = any (app.invoices_maybe_paid()) then raise exception 'A bank email that may be this payment waits on Money. Settle it there first.' using errcode = '22023'; end if;
     if i.reminded_at > now() - interval '24 hours' then raise exception 'A reminder went out in the last 24 hours.' using errcode = '22023'; end if;
     update zil.invoices set reminded_at = now() where id = i.id returning * into i;
     perform app.invoice_mail(i, 'customer_invoice_reminder', jsonb_build_object('late', i.due_on < app.today()), 'invoice_remind:' || i.id || ':' || app.today());
@@ -326,16 +359,21 @@ begin
       if v_cents > i.total_cents - i.credited_cents then raise exception 'At most % can be credited.', app.money(i.total_cents - i.credited_cents) using errcode = '22023'; end if;
       if exists (select 1 from zil.invoice_events x where x.invoice_id = i.id and x.kind = 'credit' and x.amount_cents = v_cents and x.note = v_why and x.at > now() - interval '2 minutes') then return jsonb_build_object('ok', true, 'message', 'That credit is recorded already.'); end if;
     else
-      if length(v_ref) not between 3 and 60 then raise exception 'Write the reference the bank shows (3 to 60 characters).' using errcode = '22023'; end if;
-      if v_how not in ('etransfer', 'bank') then raise exception 'Choose how it was paid.' using errcode = '22023'; end if;
-      v_key := v_how || case when v_do = 'refund' then '_out:' else ':' end || upper(regexp_replace(v_ref, '\s+', '', 'g'));
+      if length(v_ref) not between 3 and 60 or v_ref !~ '[A-Za-z0-9]' then raise exception 'Write the reference the bank shows (3 to 60 characters).' using errcode = '22023'; end if;
+      if v_how not in ('etransfer', 'bank', 'cheque') then raise exception 'Choose how it was paid.' using errcode = '22023'; end if;
+      v_key := v_how || case when v_do = 'refund' then '_out:' else ':' end || upper(regexp_replace(v_ref, '[\s#]+', '', 'g'));
       select * into e from zil.invoice_events where ref = v_key;
       if e.invoice_id = i.id and e.amount_cents = v_cents and e.at > now() - interval '2 minutes' then return jsonb_build_object('ok', true, 'message', 'That is recorded already.'); end if;
-      select w into v_other from (select 'invoice ' || x.number as w from zil.invoices x where x.id = e.invoice_id
-        union all select 'order ' || o.number from zil.payments y join zil.orders o on o.id = y.order_id where y.stripe_ref = v_key
-        union all select 'order ' || o.number from zil.extra_payments y join zil.orders o on o.id = y.order_id where y.stripe_ref = v_key
-        union all select 'order ' || o.number from zil.extra_returns r join zil.extra_payments y on y.id = r.extra_id join zil.orders o on o.id = y.order_id where r.ref = v_key
-        union all select 'charge ' || c.number from zil.shop_charge_takes t join zil.shop_charges c on c.id = t.charge_id where t.reference = v_key) q limit 1;
+      select u.words into v_other from app.money_ref_uses(app.money_key(v_key)) u limit 1;
+      if v_other is not null and v_how = 'cheque' then
+        -- two people can both send cheque 101, one person does not
+        if exists (select 1 from app.money_ref_uses(app.money_key(v_key)) u where u.words = 'invoice ' || i.number) then raise exception 'That cheque is already recorded on invoice %.', i.number using errcode = '22023'; end if;
+        if coalesce(p ->> 'another', '') <> 'on' then raise exception 'That number is already recorded on %. If this is somebody else''s cheque, tick "It is another cheque with this number".', v_other using errcode = '22023'; end if;
+        v_key := v_key || '#' || i.number; v_other := null;
+        select * into e from zil.invoice_events where ref = v_key;
+        if e.id is not null and e.amount_cents = v_cents and e.at > now() - interval '2 minutes' then return jsonb_build_object('ok', true, 'message', 'That is recorded already.'); end if;
+        if e.id is not null then raise exception 'That cheque is already recorded on invoice %.', i.number using errcode = '22023'; end if;
+      end if;
       if v_other is not null then raise exception 'That reference is already recorded on %.', v_other using errcode = '22023'; end if;
     end if;
     if v_do = 'payment' then
@@ -354,7 +392,7 @@ begin
     if coalesce(v_cents, 0) <= 0 then raise exception 'Give the amount in dollars, like 480.25.' using errcode = '22023'; end if;
     i := app.invoice_event(i, v_do, v_cents, v_key, v_why, p_staff);
     if v_do = 'payment' then
-      perform app._bank_pair(r.id) from app.bank_receipt r where r.status = 'new' and v_how = 'etransfer' and r.bank_reference = upper(regexp_replace(v_ref, '[^A-Za-z0-9]', '', 'g'));
+      perform app._bank_pair(r.id) from app.bank_receipt r where r.status = 'new' and v_how <> 'cheque' and r.bank_reference = upper(regexp_replace(v_ref, '[^A-Za-z0-9]', '', 'g'));
     end if;
     b := app.invoice_balance(i);
     v_msg := case v_do when 'credit' then app.money(v_cents) || ' is credited.' when 'refund' then 'Recorded. ' || app.money(v_cents) || ' went back.' else app.money(v_cents) || ' is recorded.' end
@@ -393,14 +431,19 @@ begin
   return n;
 end $$;
 
+-- the invoices that a bank email waiting for a person may be about: nobody is asked for money that may be here
+create function app.invoices_maybe_paid() returns text[] language sql stable security definer set search_path = pg_catalog, pg_temp as $$
+  select coalesce(array_agg(distinct c.item), '{}') from app.bank_receipt r cross join lateral app._bank_candidates(r) c where r.status = 'new' and c.item like 'invoice:%' $$;
+
 -- ---- reminders ---------------------------------------------------------------------------------------------------------------------------------
 -- Once a day. Each step is counted from the due day (minus: before it). A day that was missed is not made up: only the newest step goes.
 create function app.invoices_remind() returns jsonb language plpgsql security definer set search_path = pg_catalog, pg_temp as $$
-declare i zil.invoices; s jsonb := coalesce(app.setting('invoices'), '{}'); v_before integer := greatest(coalesce((s ->> 'remind_before_days')::integer, 0), 0); v_after integer[]; v_last integer; v_step integer; v_day integer; n integer := 0; v_todo integer := 0;
+declare i zil.invoices; s jsonb := coalesce(app.setting('invoices'), '{}'); v_before integer := greatest(coalesce((s ->> 'remind_before_days')::integer, 0), 0); v_after integer[]; v_last integer; v_step integer; v_day integer; n integer := 0; v_todo integer := 0; v_wait text[] := app.invoices_maybe_paid();
 begin
   select coalesce(array_agg(x order by x), '{}') into v_after from (select distinct (e)::integer as x from jsonb_array_elements_text(case when jsonb_typeof(s -> 'remind_after_days') = 'array' then s -> 'remind_after_days' else '[]' end) e where e ~ '^[0-9]{1,3}$' and e::integer > 0) q;
   v_last := v_after[cardinality(v_after)];
   for i in select * from zil.invoices x where x.status = 'sent' and x.total_cents - x.credited_cents > x.paid_cents - x.refunded_cents and x.due_on <= app.today() + v_before order by x.due_on for update skip locked loop
+    continue when 'invoice:' || i.id = any (v_wait);
     begin
       v_day := app.today() - i.due_on;
       v_step := case when v_day <= 0 then case when v_before > 0 then -v_before end else (select max(a) from unnest(v_after) a where a <= v_day) end;
@@ -502,14 +545,12 @@ select pg_temp.patch_fn('app._bank_owed()'::regprocedure, $o$ and (o.status <> '
     from zil.invoices i where i.status = 'sent' and i.total_cents - i.credited_cents > i.paid_cents - i.refunded_cents$n$);
 select pg_temp.patch_fn('app._bank_paid(date)'::regprocedure, $o$not exists (select 1 from zil.payments y where y.stripe_ref = x.stripe_ref)$o$, $n$not exists (select 1 from zil.payments y where y.stripe_ref = x.stripe_ref)
   union all
-  select 'invoice:' || i.id, i.number, array_remove(array[i.name, i.company], null), e.amount_cents, (e.at at time zone 'America/Toronto')::date, substring(e.ref from '^etransfer:([^a-z]+)$'), 'invoice:' || e.id
-    from zil.invoice_events e join zil.invoices i on i.id = e.invoice_id where e.kind = 'payment' and e.undone_at is null and e.ref like 'etransfer:%' and e.at >= p_since::timestamp at time zone 'America/Toronto'$n$);
+  select 'invoice:' || i.id, i.number, array_remove(array[i.name, i.company], null), e.amount_cents, (e.at at time zone 'America/Toronto')::date, substring(e.ref from '^(?:etransfer|bank):([^a-z]+)$'), 'invoice:' || e.id
+    from zil.invoice_events e join zil.invoices i on i.id = e.invoice_id where e.kind = 'payment' and e.undone_at is null and e.ref ~ '^(etransfer|bank):' and e.at >= p_since::timestamp at time zone 'America/Toronto'$n$);
 select pg_temp.patch_fn('app._bank_record(text, bigint, date, text, uuid)'::regprocedure, $o$  select * into o from zil.orders where id = split_part(p_item, ':', 2)::uuid;$o$, $n$  if p_item like 'invoice:%' then
     declare i zil.invoices; begin
       select * into i from zil.invoices where id = split_part(p_item, ':', 2)::uuid for update;
       if i.id is null or i.status <> 'sent' then raise exception 'That invoice is not open.' using errcode = 'P0001'; end if;
-      if exists (select 1 from zil.payments where stripe_ref = v_key) or exists (select 1 from zil.extra_payments where stripe_ref = v_key) or exists (select 1 from zil.shop_charge_takes where reference = v_key) then
-        raise exception 'That e-Transfer is already recorded.' using errcode = 'P0001'; end if;
       i := app.invoice_event(i, 'payment', p_amount_cents, v_key, null, p_staff);
       perform app.invoice_todos(i);
       insert into app.audit_log (actor, action, subject, detail) values (p_staff::text, 'invoice.payment', i.id::text, jsonb_build_object('number', i.number, 'amount_cents', p_amount_cents, 'reference', p_bank_reference, 'from', 'bank email', 'sent', p_day));
@@ -540,11 +581,36 @@ select pg_temp.patch_fn('app.internal_money_summary(date, date)'::regprocedure, 
 select pg_temp.patch_fn('app.internal_money_summary(date, date)'::regprocedure, $o$'gross_cents', s.gross + q.gross, 'refunds_cents', s.refunds + q.refunds, 'fees_cents', 0, 'net_cents', s.gross + q.gross - s.refunds - q.refunds,$o$, $n$'gross_cents', s.gross + q.gross + v.gross, 'refunds_cents', s.refunds + q.refunds + v.refunds, 'fees_cents', 0, 'net_cents', s.gross + q.gross + v.gross - s.refunds - q.refunds - v.refunds,$n$);
 select pg_temp.patch_fn('app.internal_money_summary(date, date)'::regprocedure, $o$'etransfer', s.other))$o$, $n$'etransfer', s.other + v.gross))$n$);
 
+-- the same by day: it read the orders alone, so the days did not add up to the sum
+create or replace function app.internal_money_days(p_from date, p_to date) returns jsonb language sql stable security definer set search_path = pg_catalog, pg_temp as $$
+  select coalesce(jsonb_agg(jsonb_build_object('day', to_char(d.day, 'YYYY-MM-DD'), 'currency', 'CAD', 'gross_cents', d.gross, 'refunds_cents', d.refunds, 'fees_cents', 0,
+      'net_cents', d.gross - d.refunds, 'payouts_cents', 0, 'outstanding_cents', 0, 'orders_count', d.n, 'average_order_cents', case when d.n > 0 then d.orders / d.n else 0 end,
+      'by_method', jsonb_build_object('card', d.gross - d.other, 'etransfer', d.other)) order by d.day), '[]'::jsonb)
+  from (select (p.at at time zone 'America/Toronto')::date as day, coalesce(sum(p.cents) filter (where p.kind = 'payment'), 0)::bigint as gross, coalesce(sum(p.cents) filter (where p.kind = 'payment' and p.method <> 'card'), 0)::bigint as other,
+               coalesce(sum(p.cents) filter (where p.kind = 'payment' and p.n <> 0), 0)::bigint as orders, coalesce(sum(p.cents) filter (where p.kind = 'refund'), 0)::bigint as refunds, greatest(coalesce(sum(p.n) filter (where p.kind = 'payment'), 0), 0)::bigint as n
+        from (select z.at, case z.kind when 'refund' then 'refund' else 'payment' end as kind, z.amount_cents as cents, z.method, 1 as n from zil.payments z
+          union all select z.back_at, 'payment', -z.amount_cents, z.method, -1 from zil.payments z where z.kind = 'taken_back'
+          union all select x.created_at, case x.kind when 'refund' then 'refund' else 'payment' end, case x.kind when 'refund' then x.amount_cents else x.captured_cents end, 'card', 0 from app.payment x where x.reference like 'PLAN-%' and x.status = 'succeeded' and x.kind in ('charge', 'refund')
+          union all select e.at, case e.kind when 'refund' then 'refund' else 'payment' end, case e.kind when 'mistake' then -e.amount_cents else e.amount_cents end, 'etransfer', 0 from zil.invoice_events e where e.kind <> 'credit') p
+        where (p.at at time zone 'America/Toronto')::date between p_from and p_to group by 1) d $$;
+-- the company model: sales by invoice are what was earned, so money above an invoice and money given back are taken off here
+select pg_temp.patch_fn('app.finance_model_actuals()'::regprocedure, $o$jsonb_array_elements(app.statement_lines(ms.m) -> 'lines') x group by 1) q)$o$, $n$(select x from jsonb_array_elements(app.statement_lines(ms.m) -> 'lines') x
+          union all select jsonb_build_object('gl', '4030', 'cents', sum(coalesce((select sum((l ->> 'cents')::bigint) from jsonb_array_elements(e.book) l where l ->> 'a' = '2400'), 0) - case when e.kind = 'refund' then e.amount_cents else 0 end))
+            from zil.invoice_events e where e.at >= ms.m::timestamp at time zone 'America/Toronto' and e.at < (ms.m + interval '1 month')::timestamp at time zone 'America/Toronto' having count(*) > 0) x group by 1) q)$n$);
+
 -- ---- where a customer shows --------------------------------------------------------------------------------------------------------------------
 select pg_temp.patch_fn('app.customer_page(uuid)'::regprocedure, $o$    'quotes', (select$o$, $n$    'invoices', app.invoices_of(c.id, true),
     'quotes', (select$n$);
-select pg_temp.patch_fn('app.customer_remove_waits(uuid)'::regprocedure, $o$    union all select 4,$o$, $n$    union all select 3, 'Invoice ' || i.number || case when app.invoice_balance(i) > 0 then ' is not paid' else ' has money to give back' end from zil.invoices i where i.customer_id = p_customer and app.invoice_balance(i) <> 0
+select pg_temp.patch_fn('app.customer_remove_waits(uuid)'::regprocedure, $o$    union all select 4,$o$, $n$    union all select 3, 'Invoice ' || i.number || case when app.invoice_balance(i) > 0 then ' is not paid' else ' has money to give back' end from zil.invoices i where (i.customer_id = p_customer or lower(i.email) = (select lower(c.email) from zil.customers c where c.id = p_customer)) and app.invoice_balance(i) <> 0
     union all select 4,$n$);
+
+-- a person whose data is removed: a draft is gone, one that never got money is blank, one with money keeps what a tax invoice must say. Every link ends.
+select pg_temp.patch_fn('app.customer_remove(jsonb, uuid)'::regprocedure, $o$  -- the private order link in old emails shows the address: it ends$o$, $n$  delete from zil.invoices where status = 'draft' and (customer_id = c.id or lower(email) = lower(c.email));
+  update zil.invoices set name = 'Account removed', company = null, address = null, po = null, note = null, void_reason = case when void_reason is not null then 'Account removed' end,
+    lines = (select coalesce(jsonb_agg(l || '{"what": "Removed"}' order by n), '[]'::jsonb) from jsonb_array_elements(lines) with ordinality z(l, n))
+    where (customer_id = c.id or lower(email) = lower(c.email)) and not exists (select 1 from zil.invoice_events e where e.invoice_id = invoices.id and e.kind = 'payment' and e.undone_at is null);
+  update zil.invoices set token = encode(public.gen_random_bytes(24), 'hex'), email = v_gone where customer_id = c.id or lower(email) = lower(c.email);
+  -- the private order link in old emails shows the address: it ends$n$);
 
 select pg_temp.patch_fn('app.notify_class(text)'::regprocedure, $o$t like 'customer_etransfer\_%'$o$, $n$t like 'customer_etransfer\_%' or t like 'customer_invoice%'$n$);
 
@@ -563,7 +629,7 @@ select pg_temp.patch_fn('app.door(uuid, text, text, text, jsonb)'::regprocedure,
     when 'staff_do:order_charge' then$new$);
 
 do $$ declare f record; s regprocedure; begin
-  for f in select p.oid::regprocedure as s from pg_proc p join pg_namespace n on n.oid = p.pronamespace where n.nspname = 'app' and (p.proname like 'invoice\_%' or p.proname in ('invoices_of', 'account_invoices', 'invoices_remind', 'invoices_owing')) loop
+  for f in select p.oid::regprocedure as s from pg_proc p join pg_namespace n on n.oid = p.pronamespace where n.nspname = 'app' and (p.proname like 'invoice\_%' or p.proname in ('invoices_of', 'account_invoices', 'invoices_remind', 'invoices_maybe_paid', 'invoices_owing')) loop
     execute format('revoke all on function %s from public, anon, authenticated, service_role', f.s);
   end loop;
   foreach s in array array['app.invoice_public(text)', 'app.account_invoices(uuid)', 'app.invoices_remind()']::regprocedure[] loop execute format('grant execute on function %s to service_role', s); end loop;

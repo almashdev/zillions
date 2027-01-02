@@ -94,7 +94,7 @@ select test.eq('and counts where it belongs', pg_temp.st('iv us'), 'part_paid 40
 -- a reference of an invoice is taken everywhere
 create temp table o as select (app.order_create(jsonb_build_object('name', 'Oda Order', 'email', 'iv9@example.test', 'speed_tier', 'standard', 'shipping_address', '{"line1":"9 Pay St","city":"Ottawa","province":"ON","postal_code":"K1A 0B1"}'::jsonb,
     'items', jsonb_build_array(jsonb_build_object('product_id', (select id from zil.products where sanmar_style = 'PC61'), 'color', 'White', 'sizes', '{"M": 10}'::jsonb, 'quantity', 10, 'print_method', 'dtg', 'locations', '["front"]'::jsonb, 'specs', '{"print_size":"medium"}'::jsonb, 'garment_unit_cents', 800, 'decoration_unit_cents', 700, 'unit_cents', 1500, 'setup_cents', 0, 'line_total_cents', 15000)))) ->> 'id')::uuid id;
-select test.throws('an order does not take the e-Transfer of an invoice', format($$ select pg_temp.fin('order_payment', '{"id": "%s", "do": "payment", "accepted": "on", "amount": "10", "reference": "IVREF02"}') $$, id), 'That e-Transfer is already recorded on invoice ZI-') from o;
+select test.throws('an order does not take the e-Transfer of an invoice', format($$ select pg_temp.fin('order_payment', '{"id": "%s", "do": "payment", "accepted": "on", "amount": "10", "reference": "IVREF02"}') $$, id), 'already recorded on invoice ZI-') from o;
 select pg_temp.fin('order_payment', jsonb_build_object('id', id, 'do', 'payment', 'accepted', 'on', 'amount', '10', 'reference', 'IVORD1')) from o;
 select test.throws('nor an invoice the one of an order', $$ select pg_temp.pay('iv bc', '10', 'IVORD1') $$, 'That reference is already recorded on order Z');
 
@@ -149,5 +149,58 @@ select test.throws('nothing is paid on it', $$ select pg_temp.pay('iv v', '10', 
 create temp table cp as select (pg_temp.act('iv v', 'copy') ->> 'id')::uuid id;
 select test.eq('a copy is a new draft with the same lines', (select i.status || ' ' || i.total_cents || ' ' || coalesce(i.number, 'none') from zil.invoices i join cp using (id)), 'draft 45200 none');
 select test.eq('the hub''s totals have the invoices: in less what never came, and what went back', (select (v ->> 'refunds_cents')::bigint >= 4520 and (v ->> 'gross_cents')::bigint >= 45200 + 11199 + 3500 + 5200 from (select app.internal_money_summary(app.today(), app.today()) v) x), true);
+-- 10. one reference counts once: letters and digits only, however it is written and whatever way it came
+create function pg_temp.keep(k text, p_cents text default '100') returns void language plpgsql as $$ begin perform pg_temp.save(k, jsonb_build_object('email', replace(k, ' ', '') || '@example.test', 'price_1', p_cents, 'qty_1', '1', 'what_2', '', 'price_2', '', 'what_3', '', 'price_3', '')); perform pg_temp.act(k, 'send'); end $$;
+select pg_temp.keep('iv k1'), pg_temp.keep('iv k2'), pg_temp.keep('iv k3');
+select pg_temp.pay('iv k1', '20', 'RV-20 2');
+select test.throws('the same transfer as a bank transfer', $$ select pg_temp.pay('iv k2', '20', 'rv202', '{"how": "bank"}') $$, 'already recorded on invoice ZI-');
+select test.throws('on an order without the sign', format($$ select pg_temp.fin('order_payment', '{"id": "%s", "do": "payment", "accepted": "on", "amount": "10", "reference": "RV202"}') $$, id), 'already recorded on invoice ZI-') from o;
+select pg_temp.fin('order_payment', jsonb_build_object('id', id, 'do', 'payment', 'accepted', 'on', 'amount', '5', 'reference', 'CA-77')) from o;
+select test.throws('two orders do not share it either', format($$ select pg_temp.fin('order_payment', '{"id": "%s", "do": "payment", "accepted": "on", "amount": "5", "reference": "CA77"}') $$, id), 'already recorded on order Z') from o;
+select pg_temp.pay('iv k1', '30', '101', '{"how": "cheque"}');
+select test.throws('a cheque number is asked about', $$ select pg_temp.pay('iv k2', '30', '101', '{"how": "cheque"}') $$, 'another cheque with this number');
+select pg_temp.pay('iv k2', '30', '101', '{"how": "cheque", "another": "on"}'); select pg_temp.pay('iv k2', '30', '101', '{"how": "cheque", "another": "on"}');
+select test.eq('another person''s cheque 101 counts, once', pg_temp.st('iv k2'), 'part_paid 8300');
+select test.throws('the tick is for cheques only', $$ select pg_temp.pay('iv k3', '20', 'RV202', '{"another": "on"}') $$, 'already recorded on invoice ZI-');
+-- 11. nobody is reminded while a bank email that may be their payment waits
+select pg_temp.keep('iv w1'); update zil.invoices set sent_at = now() - interval '60 days', due_on = app.today() - 30 where id = test.id('iv w1');
+select app.bank_receipt_take(jsonb_build_object('ref', 'iv-w', 'amount_cents', 11300, 'sender_name', 'Somebody Else', 'memo', 'for ' || (pg_temp.i('iv w1')).number || ' and ZI-999999', 'bank_reference', 'IVWAIT1', 'sent_at', now(), 'verified', true, 'deposited', true));
+select test.eq('it waits for a person', (select status from app.bank_receipt where ref = 'iv-w'), 'new');
+select app.invoices_remind();
+select test.eq('no reminder and no To do to call them', pg_temp.mails('iv w1') || coalesce(pg_temp.todo('iv w1', 'invoice_late'), ''), 'customer_invoice');
+select test.throws('nor by the button', $$ select pg_temp.act('iv w1', 'remind') $$, 'A bank email that may be this payment waits on Money');
+select app.bank_receipt_settle(jsonb_build_object('id', (select id from app.bank_receipt where ref = 'iv-w'), 'do', 'ignore', 'note', 'Not for us', 'reason', 'Not for us'), test.id('staff:Ina Money'));
+select app.invoices_remind();
+select test.eq('when it was not theirs the reminder goes', pg_temp.mails('iv w1'), 'customer_invoice, customer_invoice_reminder');
+-- 12. the hub's days are the hub's sum, and orders keep their average
+select test.eq('the days add up to the sum', (select (app.internal_money_days(app.today(), app.today()) -> 0) - array['day']), app.internal_money_summary(app.today(), app.today()) - array['from', 'to']);
+-- 13. the company model counts what was earned: 113.00 in is 100.00 of sales, and money above an invoice is none
+create function pg_temp.sales() returns bigint language sql as $$ select coalesce((g ->> '4000')::bigint, 0) + coalesce((g ->> '4010')::bigint, 0) + coalesce((g ->> '4030')::bigint, 0) - coalesce((g ->> '2200')::bigint, 0) from (select app.finance_model_actuals() -> -1 -> 'gl' g) x $$;
+create temp table s0 as select pg_temp.sales() v;
+select pg_temp.pay('iv k3', '113', 'IVSALE1');
+select test.eq('a paid invoice of 113.00 adds 100.00', pg_temp.sales() - v, 10000::bigint) from s0;
+select pg_temp.pay('iv k3', '50', 'IVSALE2', '{"over": "on"}');
+select test.eq('50.00 above it adds nothing', pg_temp.sales() - v, 10000::bigint) from s0;
+select pg_temp.act('iv k3', 'refund', '{"amount": "50", "reference": "IV-OUT 77", "sent": "on"}');
+select test.eq('and its way back takes nothing off', pg_temp.sales() - v, 10000::bigint) from s0;
+-- 14. a person whose data is removed: their pages end, what the books need stays
+select pg_temp.save('iv g1', '{"email": "iv.gone@example.test"}'), pg_temp.save('iv g2', '{"email": "iv.gone@example.test", "address": "1 Test St"}'), pg_temp.save('iv g3', '{"email": "iv.gone@example.test"}');
+select pg_temp.act('iv g1', 'send'), pg_temp.act('iv g2', 'send');
+select pg_temp.pay('iv g1', '452', 'IVGONE1');
+create temp table gone as select app.customer_upsert('iv.gone@example.test', 'Ivy Event') id; create temp table tok as select id, token from zil.invoices where email = 'iv.gone@example.test';
+update zil.customers set deletion_requested_at = now() where id = (select id from gone);
+select test.ok('an open invoice sent before the account holds it back', (select app.customer_remove_waits(id)::text like '%is not paid%' from gone));
+select pg_temp.act('iv g2', 'void', '{"reason": "Called off by them"}');
+select app.door(test.id('staff:Ada Admin'), 'aal2', 'staff_do', 'customer_remove', jsonb_build_object('id', id)) from gone;
+select test.ok('the links in old emails end', not exists (select 1 from tok where app.invoice_public(token) is not null));
+select test.eq('the paid one stays for the books, the other is blank, the draft is gone', (select string_agg(name || ' ' || (email = 'iv.gone@example.test') || ' ' || coalesce(address, '-') || ' ' || (lines -> 0 ->> 'what'), ', ' order by paid_cents desc) from zil.invoices where id in (select id from tok)), 'Ivy Event false - Booth set up, Account removed false - Removed');
+-- 15. one transfer out of the bank counts once: paid back to staff, or given back to a customer
+select pg_temp.pay('iv k3', '9', 'IVSALE3', '{"over": "on"}');
+select pg_temp.fin('expense_add', jsonb_build_object('spent_on', app.today(), 'category', 'samples', 'amount', '7', 'vendor', 'Glue place', 'paid_by', test.id('staff:Ina Money')));
+select pg_temp.fin('expense_repay', jsonb_build_object('staff', test.id('staff:Ina Money'), 'reference', 'IV-OUT 5', 'sent', 'on', 'amount', '7'));
+select test.throws('paid back to staff, so not to a customer', $$ select pg_temp.act('iv k3', 'refund', '{"amount": "7", "reference": "ivout5", "sent": "on"}') $$, 'already recorded on the pay back to Ina Money');
+select pg_temp.act('iv k3', 'refund', '{"amount": "9", "reference": "ivout6", "sent": "on"}');
+select pg_temp.fin('expense_add', jsonb_build_object('spent_on', app.today(), 'category', 'samples', 'amount', '9', 'vendor', 'Glue place', 'paid_by', test.id('staff:Ina Money')));
+select test.throws('and the other way round', format($$ select pg_temp.fin('expense_repay', '{"staff": "%s", "reference": "IV OUT-6", "sent": "on", "amount": "9"}') $$, test.id('staff:Ina Money')), 'already recorded on invoice ZI-');
 select test.ok('the web role calls three of them only', (select string_agg(p.proname, ',' order by p.proname) = 'account_invoices,invoice_public,invoices_remind' from pg_proc p where p.pronamespace = 'app'::regnamespace and (p.proname like 'invoice\_%' or p.proname in ('invoices_of', 'account_invoices', 'invoices_remind', 'invoices_owing')) and has_function_privilege('service_role', p.oid, 'execute')));
 update zil.settings t set value = k.value from keep_iv k where k.key = t.key and t.value <> k.value;

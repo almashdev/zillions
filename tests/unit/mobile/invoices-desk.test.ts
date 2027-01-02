@@ -25,6 +25,8 @@ describe('invoice desks', () => {
     reads.invoice = INV;
     const l = labels(await desk('finance', `/staff/invoices/${ID}`));
     expect(l).toEqual(expect.arrayContaining(['Record the payment', 'Send a reminder now', 'Move the due day', 'Give a credit', 'It never arrived: take it off', 'Copy as a draft'])); expect(l).not.toContain('Make it void');
+    const pay = acts((await desk('finance', `/staff/invoices/${ID}`))!.blocks).find((a) => a.label === 'Record the payment')!;
+    expect(pay.inputs!.find((i) => i.name === 'how')!.options!.map((o) => o.label)).toEqual(['e-Transfer', 'Bank transfer', 'Cheque']); expect(pay.inputs!.some((i) => i.name === 'another')).toBe(true);
   });
   test('Sales read it and get no button', async () => { reads.invoice = INV; expect(labels(await desk('sales', `/staff/invoices/${ID}`))).toEqual([]); });
   test('a draft has its form, with a discount as a line of its own kind; a closed role gets words, a wrong id nothing', async () => {

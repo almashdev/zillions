@@ -34,6 +34,11 @@ create table zil.expense_repays (
 );
 create index expense_repays_staff on zil.expense_repays (staff_id);
 create index expense_repays_paid_by on zil.expense_repays (paid_by);
+create index expense_repays_money_key on zil.expense_repays (app.money_key(ref));
+-- one transfer out of the bank counts once: paid back to staff, or given back to a customer
+select pg_temp.patch_fn('app.money_ref_uses(text)'::regprocedure, $o$  -- a person types these without a kind$o$, $n$  union all select 'expense_repays', b.ref, null, 'the pay back to ' || f.name from zil.expense_repays b join app.staff f on f.id = b.staff_id where app.money_key(b.ref) = p_key
+  -- a person types these without a kind$n$);
+create trigger money_ref_once before insert on zil.expense_repays for each row execute function app.money_ref_once('ref');
 create table zil.expense_repeats (
   id           uuid primary key default gen_random_uuid(),
   vendor       text not null check (length(vendor) between 2 and 120),
@@ -87,9 +92,14 @@ select pg_temp.patch_fn('app.ledger_sweep(integer)'::regprocedure, $o$        wh
             from zil.expense_repays b join app.staff f on f.id = b.staff_id where b.id = r.i::uuid;
         when 22, 23 then$n$);
 
+-- Accounting lists who is owed, staff too
+select pg_temp.patch_fn('app.ledger_report(jsonb)'::regprocedure, $o$('2000', '2300', '2510')$o$, $n$('2000', '2100', '2300', '2510')$n$);
+select pg_temp.patch_fn('app.ledger_party(text, uuid)'::regprocedure, $o$    when p_code = '2300' then$o$, $n$    when p_code = '2100' then (select name from app.staff where id = p_party)
+    when p_code = '2300' then$n$);
+
 -- Pays back everything a person is owed, in one transfer. Recorded after it was sent from the bank: nothing moves from here.
 create function app.expense_repay(p jsonb, p_staff uuid) returns jsonb language plpgsql security definer set search_path = pg_catalog, pg_temp as $$
-declare v_who uuid; v_ref text := btrim(coalesce(p ->> 'reference', '')); v_key text; v_sum bigint; v_amt text := app.amount_text(p ->> 'amount'); v_id uuid; b zil.expense_repays; v_name text;
+declare v_who uuid; v_ref text := btrim(coalesce(p ->> 'reference', '')); v_key text; v_sum bigint; v_amt text := app.amount_text(p ->> 'amount'); v_id uuid; b zil.expense_repays; v_name text; v_used text;
 begin
   if not app.money_role_ok() then raise exception 'This is for Finance and Admin.' using errcode = '42501'; end if;
   if p ->> 'do' = 'undo' then
@@ -103,10 +113,10 @@ begin
   end if;
   select id, name into v_who, v_name from app.staff where id::text = p ->> 'staff' for update;
   if v_who is null then raise exception 'Choose who is paid back.' using errcode = '22023'; end if;
-  if length(v_ref) not between 3 and 60 then raise exception 'Write the e-Transfer reference (3 to 60 characters).' using errcode = '22023'; end if;
-  v_key := 'etransfer_out:' || upper(regexp_replace(v_ref, '\s+', '', 'g'));
-  if exists (select 1 from zil.expense_repays where ref = v_key) or exists (select 1 from zil.invoice_events where ref = v_key) or exists (select 1 from zil.payments where stripe_ref = v_key) or exists (select 1 from zil.extra_returns where ref = v_key) then
-    raise exception 'That e-Transfer is already recorded.' using errcode = '22023'; end if;
+  if length(v_ref) not between 3 and 60 or v_ref !~ '[A-Za-z0-9]' then raise exception 'Write the e-Transfer reference (3 to 60 characters).' using errcode = '22023'; end if;
+  v_key := 'etransfer_out:' || upper(regexp_replace(v_ref, '[\s#]+', '', 'g'));
+  select u.words into v_used from app.money_ref_uses(app.money_key(v_key)) u limit 1;
+  if v_used is not null then raise exception 'That e-Transfer is already recorded on %.', v_used using errcode = '22023'; end if;
   perform 1 from zil.expenses where paid_by = v_who and repay_id is null for update;
   select coalesce(sum(amount_cents), 0) into v_sum from zil.expenses where paid_by = v_who and repay_id is null;
   if v_sum = 0 then raise exception 'Nothing is owed to % now.', v_name using errcode = '22023'; end if;
@@ -151,7 +161,7 @@ create function app.expense_repeat_next(r zil.expense_repeats) returns date lang
   select m + least(r.day, extract(day from m + interval '1 month - 1 day')::integer) - 1 from (select (date_trunc('month', r.next_on::timestamp) + case r.every when 'year' then interval '1 year' else interval '1 month' end)::date as m) x $$;
 
 create function app.expense_repeat_act(p jsonb, p_staff uuid) returns jsonb language plpgsql security definer set search_path = pg_catalog, pg_temp as $$
-declare r zil.expense_repeats; v_do text := coalesce(p ->> 'do', ''); v_amt text := app.amount_text(p ->> 'amount'); v_tax text := app.amount_text(p ->> 'tax'); v_on text := coalesce(btrim(p ->> 'next_on'), ''); v_msg text; x jsonb; v_cents bigint;
+declare r zil.expense_repeats; v_do text := coalesce(p ->> 'do', ''); v_amt text := app.amount_text(p ->> 'amount'); v_tax text := app.amount_text(p ->> 'tax'); v_on text := coalesce(btrim(p ->> 'next_on'), ''); v_msg text; x jsonb; v_cents bigint; v_late boolean;
 begin
   if not app.money_role_ok() then raise exception 'This is for Finance and Admin.' using errcode = '42501'; end if;
   if v_do not in ('new', 'add', 'skip', 'stop', 'start') then raise exception 'That action is not available.' using errcode = '22023'; end if;
@@ -179,9 +189,11 @@ begin
       if r.next_on > app.today() then raise exception 'It is paid on %. Add it then.', to_char(r.next_on, 'FMMonth FMDD') using errcode = '22023'; end if;
       v_cents := coalesce(round(nullif(v_amt, '')::numeric * 100)::bigint, r.amount_cents);
       if v_tax = '' then v_tax := round(r.tax_cents::numeric * v_cents / r.amount_cents / 100, 2)::text; end if;
-      x := app.expense_add(jsonb_build_object('spent_on', r.next_on, 'category', r.category, 'vendor', r.vendor, 'note', r.note, 'amount', round(v_cents / 100.0, 2)::text, 'tax', case when v_tax::numeric > 0 then v_tax end));
+      -- a month that is final takes nothing more: it goes in today, and says which month it was for
+      v_late := exists (select 1 from zil.company_statements s where s.month = date_trunc('month', r.next_on)::date and s.status = 'final');
+      x := app.expense_add(jsonb_build_object('spent_on', case when v_late then app.today() else r.next_on end, 'category', r.category, 'vendor', r.vendor, 'note', case when v_late then concat_ws('. ', 'Bill of ' || to_char(r.next_on, 'FMMonth YYYY'), r.note) else r.note end, 'amount', round(v_cents / 100.0, 2)::text, 'tax', case when v_tax::numeric > 0 then v_tax end));
       update zil.expenses set repeat_id = r.id where id = (x ->> 'id')::uuid;
-      v_msg := 'Added to ' || to_char(r.next_on, 'FMMonth') || '. Add its receipt in the list.';
+      v_msg := case when v_late then to_char(r.next_on, 'FMMonth') || ' is final, so it is added with today''s date and a note' else 'Added to ' || to_char(r.next_on, 'FMMonth') end || '. Add its receipt in the list.';
     end if;
     if v_do in ('add', 'skip') then update zil.expense_repeats set next_on = app.expense_repeat_next(r) where id = r.id returning * into r; v_msg := coalesce(v_msg, 'Skipped. The next is ' || to_char(r.next_on, 'FMMonth FMDD, YYYY') || '.');
     else
