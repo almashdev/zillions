@@ -4,7 +4,7 @@ import { call } from '@/server/db';
 import type { StaffQuote } from '@/server/quotes';
 import { HEAT_WORD } from '@/features/staff/today';
 import { ANSWER, askedLine, askedRows, canAnswer, EMAIL_LABEL, KIND, kindWords, LEAD_FILTERS, leadFilter, OUTCOMES, phoneWords, scriptsFor, unfinishedWords, callFirst, wasCalled, type Lead, type Replies } from '@/features/staff/leads';
-import { customerTotals, MAIL_BACK, alsoOpens, MERGE, twinWords, REMOVAL, removalWords, type CustomerPage } from '@/features/customers/page-data';
+import { customerTotals, MAIL_BACK, alsoOpens, MERGE, twinWords, REMOVAL, removalWords, VIEW_AS, type CustomerPage } from '@/features/customers/page-data';
 import { orderLabel } from '@/features/orders/OrderSummary';
 import { CLAIM_KIND, CLAIM_STATUS } from '@/features/shop/claims';
 import { replyActs } from './replies';
@@ -187,6 +187,7 @@ export const customer: Builder = async ({ staff, path, segs }) => {
       ...(c.twins.length ? [{ t: 'list' as const, empty: '', rows: c.twins.map((x) => row(x.id, x.name ?? x.email, { detail: twinWords(x), path: `/staff/customers/${x.id}` })) }] : []), text(MERGE.what, true),
       { t: 'buttons' as const, acts: [act('customer_merge', 'Join another account', { fields: { id: c.id }, quiet: true, inputs: [input('email', MERGE.email, { kind: 'email', required: true, max: 200, value: c.twins.length === 1 ? c.twins[0]!.email : '' }),
         input('do', 'What to do', { kind: 'select', required: true, value: 'look', options: MERGE.ways.map(([value, label]) => ({ value, label })) }), input('sure', MERGE.sure, { kind: 'check' })] })] }] }] : []),
+    ...(staff.role === 'admin' ? [{ t: 'card' as const, title: VIEW_AS.title, blocks: [text(VIEW_AS.what, true), { t: 'buttons' as const, acts: [act('view_as', VIEW_AS.button, { fields: { id: c.id }, quiet: true })] }] }] : []),
     text('With only a person: no news, no reminders and no agent. What they must know about an order still goes.', true)] };
 };
 

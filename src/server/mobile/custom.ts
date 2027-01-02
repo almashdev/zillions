@@ -40,6 +40,11 @@ export const CUSTOM: Record<string, Custom> = {
   },
   // a change to a confirmed order: its lines are priced on the server first (the site's form does the same, src/server/staff-actions.ts)
   async order_change(staff, f) { const r = await staffChange(staff, f); return { message: r.message, ...onlyLook(r) }; },
+  // View as: the website opens the account read only in its own tab; the app opens that form in the browser
+  async view_as(staff, f) {
+    if (staff.role !== 'admin' || !/^[0-9a-f-]{36}$/.test(String(f.id ?? ''))) throw new Error('This is for administrators.');
+    return { message: 'The website opens this page. Press View as there.', url: `${env.origin}/staff/customers/${f.id}#view-as` };
+  },
   // /staff/notifications (saveNotify as staff)
   async staff_notify_save(staff, f) { await call('staff_notify', staff.id, f); return { message: 'Saved.' }; },
   // /staff/agreement (signStaffAgreement)

@@ -10,6 +10,8 @@ export interface CustomerPage { id: string; name: string | null; email: string; 
   claims: Array<{ id: string; number: string; status: string; kind: string; created_at: string }>;
   reviews: Array<{ rating: number; comment: string | null; created_at: string }> }
 export const MAIL_BACK = 'Our emails to this address do not arrive. Call or text, and ask for another address.';
+/** An Admin reads the account exactly as the person does (0237). */
+export const VIEW_AS = { title: 'View as this person', what: 'Opens their account for 30 minutes, exactly as they see it. Nothing can be changed there and they get no message. The reason is kept in the record of changes.', reason: 'Why you open it', button: 'View as' };
 export const MERGE = { title: 'Same person, two accounts', what: 'Join another account of this person to this one. Look first: nothing moves until you choose Join them. This account stays.', email: 'Email of the other account', sure: 'I checked that both are the same person', button: 'Go on',
   ways: [['look', 'Show me what moves first'], ['merge', 'Join them']] as const, drop: 'Take it away', dropAsk: 'Stop this address from opening the account? Everybody in the account is signed out.' };
 export const alsoOpens = (e: { email: string; proven: boolean }): string => `${e.email} ${e.proven ? 'opens this account too' : 'can open this account too, once a sign-in link sent there is used'}`;

@@ -28,6 +28,8 @@ import { searchVerification } from "@almash/kit/seo";
 import { AppShellMount } from "@/features/app-shell/AppShellMount";
 import { accentVars } from "@/lib/store-theme";
 import { env } from "@/server/env";
+import { viewed } from "@/server/session";
+import { ViewBanner } from "@/features/account/ViewBanner";
 
 // Brand fonts are files in the repository (SIL Open Font License, src/app/fonts): no request to a font service at build
 // time or from the visitor's browser.
@@ -78,7 +80,7 @@ export async function generateMetadata(): Promise<Metadata> {
 const EmailsAsWritten = ({ mark }: { mark: string }) => <div hidden dangerouslySetInnerHTML={{ __html: `<!--${mark}-->` }} />;
 
 export default async function RootLayout({ children }: { children: React.ReactNode }) {
-  const [tenant, data, h] = await Promise.all([currentTenant(), siteData().catch(() => null), headers()]);
+  const [tenant, data, h, view] = await Promise.all([currentTenant(), siteData().catch(() => null), headers(), viewed()]);
   if (!tenant) {
     // a host that is not a storefront (the server only routes known hosts here, so this is a retired storefront)
     return (<html lang="en-CA"><body><main style={{ padding: "4rem 1rem", textAlign: "center", fontFamily: "sans-serif" }}><h1>Storefront not found</h1><p>This address is not an active store.</p></main><SelectSearch /></body></html>);
@@ -91,6 +93,7 @@ export default async function RootLayout({ children }: { children: React.ReactNo
       <head><DomGuard shell={tenant.is_platform} />{env.turnstileSiteKey ? <meta name="zil-bot-key" content={env.turnstileSiteKey} /> : null}</head>
       <body className="font-body bg-white text-brand-black antialiased">
         <EmailsAsWritten mark="email_off" />
+        {view && <ViewBanner {...view} />}
         <StaleGuard />
         <RouteProgress />
         {tenant.is_platform && (

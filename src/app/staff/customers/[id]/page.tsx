@@ -9,7 +9,7 @@ import { Live } from "@/features/staff/Live";
 import { needStaff, read, when } from "@/features/staff/need";
 import { KIND, phoneWords } from "@/features/staff/leads";
 import { Listed } from "@almash/kit/list/listed";
-import { customerTotals, alsoOpens, MAIL_BACK, MERGE, REMOVAL, twinWords, removalWords, type CustomerPage } from "@/features/customers/page-data";
+import { customerTotals, alsoOpens, MAIL_BACK, MERGE, REMOVAL, twinWords, removalWords, VIEW_AS, type CustomerPage } from "@/features/customers/page-data";
 import { cad, orderLabel } from "@/features/orders/OrderSummary";
 import { CLAIM_KIND, CLAIM_STATUS } from "@/features/shop/claims";
 
@@ -61,6 +61,9 @@ export default async function StaffCustomer({ params }: { params: Promise<{ id: 
               <label className="basis-full">What to do<br /><select name="do" defaultValue="look" className="w-full h-11 px-3 border border-brand-grey-dark bg-white">{MERGE.ways.map(([v, l]) => <option key={v} value={v}>{l}</option>)}</select></label>
               <label className="flex items-center gap-2 min-h-11 basis-full"><input type="checkbox" name="sure" className="w-5 h-5" />{MERGE.sure}</label>
             </Act></section>}
+          {staff.role === "admin" && <section id="view-as" className={`${box} font-body text-sm`} aria-labelledby="view-h" data-testid="customer-view"><h2 id="view-h" className="text-xl mb-2">{VIEW_AS.title}</h2><p className="mb-3">{VIEW_AS.what}</p>
+            <form method="post" action="/api/staff/view-as" target="_blank" className="flex flex-col gap-3"><input type="hidden" name="id" value={c.id} /><label>{VIEW_AS.reason}<br /><input name="reason" required minLength={3} maxLength={300} autoComplete="off" className="w-full h-11 px-3 border border-brand-grey-dark bg-white" /></label>
+              <button data-bm="sm" className="self-start inline-flex items-center h-11 px-4 border border-brand-black font-subheading font-semibold uppercase tracking-widest text-xs">{VIEW_AS.button}</button></form></section>}
         </aside>
       </div>
     </>

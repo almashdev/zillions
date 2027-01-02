@@ -2,6 +2,7 @@ import { contentPolicy, takesCards } from '@/lib/csp';
 import { permissionsPolicy } from '@/lib/permissions-policy';
 import { NextResponse, type NextRequest } from 'next/server';
 import { EDGE_HEADER, edgeCache } from '@/lib/edge-cache';
+import { VIEW_COOKIES, VIEW_HEADER, VIEW_ONLY, VIEW_STOP, viewsAs } from '@/lib/view-as';
 import { isRootHost, ZILLIONS_ONLY } from '@/lib/hosts';
 
 // Runs before every page and route: a nonce CSP and the security headers, the cross-site write guard (a POST, PUT, PATCH
@@ -26,16 +27,21 @@ export function proxy(req: NextRequest) {
     const sameOrigin = origin ? (() => { try { return new URL(origin).host === host; } catch { return false; } })() : site === 'same-origin' || site === null;
     if (!sameOrigin || (site && site !== 'same-origin' && site !== 'none')) return new NextResponse('This form was sent from another website, so it was not accepted. Open the site and try again.', { status: 403 });
   }
+  // an Admin views a customer's account: pages are read, and nothing is sent, whatever the page offers. (The database
+  // refuses a change too: src/server/db.ts reads through a read only transaction.)
+  const view = viewsAs(pathname, req.headers.get('referer'), VIEW_COOKIES.some((c) => req.cookies.has(c)));
+  if (view && pathname !== VIEW_STOP && !['GET', 'HEAD', 'OPTIONS'].includes(method)) return new NextResponse(VIEW_ONLY, { status: 403, headers: { 'content-type': 'text/plain; charset=utf-8' } });
   // customer account pages and the print shop portal need the customer session: no session cookie at all is a real
   // 307 to sign-in here (the account and shop layouts check the session itself, above their skeletons' boundaries)
-  if (/^\/(account|shop)(\/|$)/.test(pathname) && !/^\/account\/(login|verify|email|almash)(\/|$)/.test(pathname) && !/^\/shop\/jobs\/[^/]+\/(file|qc)\//.test(pathname) && method === 'GET' && !req.cookies.has('zil_session') && !req.cookies.has('__Host-zil_session')) {
+  if (/^\/(account|shop)(\/|$)/.test(pathname) && !/^\/account\/(login|verify|email|almash)(\/|$)/.test(pathname) && !/^\/shop\/jobs\/[^/]+\/(file|qc)\//.test(pathname) && method === 'GET' && !view && !req.cookies.has('zil_session') && !req.cookies.has('__Host-zil_session')) {
     const to = req.nextUrl.clone(); to.pathname = '/account/login'; to.search = `?next=${encodeURIComponent(pathname)}`;
     return NextResponse.redirect(to, 307);
   }
   const nonce = Buffer.from(crypto.randomUUID()).toString('base64');
   const csp = contentPolicy(pathname, nonce, process.env.NODE_ENV === 'development');
   const h = new Headers(req.headers);
-  for (const k of [...h.keys()]) if (k.startsWith('x-tenant') || k === 'x-is-zillions') h.delete(k);
+  for (const k of [...h.keys()]) if (k.startsWith('x-tenant') || k === 'x-is-zillions' || k === VIEW_HEADER) h.delete(k);
+  if (view) h.set(VIEW_HEADER, '1');
   h.set('x-nonce', nonce);
   h.set('x-pathname', pathname);
   h.set('content-security-policy', csp);

@@ -1,8 +1,10 @@
 import { describe, expect, test, vi } from 'vitest';
 import { changePrice, lastWords } from '@/features/orders/change-words';
+import { VIEW_ONLY, VIEW_STOP, viewsAs } from '@/lib/view-as';
 import { jobSteps, orderSteps } from '@/features/orders/step-fix';
 vi.mock('server-only', () => ({}));
 const { wantedOf } = await import('@/server/order-change');
+const { dbMessage } = await import('@/server/db');
 
 describe('a change to a confirmed order', () => {
   const rows: Array<{ item: string; name: string; sizes: Record<string, number> }> = [{ item: 'a', name: 'Essential T-Shirt', sizes: { M: 10 } }, { item: 'b', name: 'Mug', sizes: {} }];
@@ -28,4 +30,22 @@ describe('a step put right', () => {
   test('the step of now only takes another day', () => expect(jobSteps('printed').find(([s]) => s === 'printed')![1]).toBe('Printed (now): only the day'));
   test.each(['new', 'cancelled', 'refunded'])('nothing for an order that is %s', (s) => expect(orderSteps(s, [])).toEqual([]));
   test('nor for a job without a press', () => expect([jobSteps('unrouted'), jobSteps('cancelled')]).toEqual([[], []]));
+});
+
+describe('view as (0237)', () => {
+  const site = 'https://zillions.ink';
+  it('counts on customer and public pages, never on staff pages', () => {
+    for (const p of ['/', '/account', '/account/orders', '/shop/jobs/1', '/order/abc', '/checkout']) expect(viewsAs(p, null, true)).toBe(true);
+    for (const p of ['/staff', '/staff/customers/1', '/admin', '/sso/callback', '/api/staff/view-as', '/api/tick', '/api/m/v1/me']) expect(viewsAs(p, null, true)).toBe(false);
+    expect(viewsAs('/staffing', null, true)).toBe(true);
+    expect(viewsAs('/account', null, false)).toBe(false);
+  });
+  it('a shared route answers the page that calls it', () => {
+    expect(viewsAs('/api/upload', `${site}/staff/orders/1`, true)).toBe(false);
+    expect(viewsAs('/api/upload', `${site}/account`, true)).toBe(true);
+    expect(viewsAs('/api/upload', null, true)).toBe(true);
+    expect(viewsAs('/api/upload', 'not a page', true)).toBe(true);
+  });
+  it('stop always belongs to the view', () => expect(viewsAs(VIEW_STOP, `${site}/staff`, true)).toBe(true));
+  it('the database refusal is said in plain words', () => expect(dbMessage({ code: '25006', message: 'cannot execute UPDATE in a read-only transaction' })).toBe(VIEW_ONLY));
 });
