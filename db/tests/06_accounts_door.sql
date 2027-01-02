@@ -1,6 +1,6 @@
 select test.suite('06 accounts and the door');
 do $$
-declare r jsonb; h text := encode(sha256('tok-1'), 'hex'); sh text := encode(sha256('sess-1'), 'hex');
+declare m jsonb; r jsonb; h text := encode(sha256('tok-1'), 'hex'); sh text := encode(sha256('sess-1'), 'hex');
   adm uuid := test.mk_staff('Ada', 'admin'); sal uuid := test.mk_staff('Sol', 'sales'); pro uuid := test.mk_staff('Pru', 'production'); i int;
 begin
   r := app.signin_request('New.Person@Example.test', h, '/account/orders');
@@ -36,9 +36,24 @@ begin
   perform test.eq('a setting change is saved', app.setting('lead') ->> 'unassigned_minutes', '5');
   perform test.ok('and audited', (select count(*) from app.audit_log where actor = adm::text and action = 'admin_do' and subject = 'setting_set') = 1);
   perform test.throws('the audit log cannot be edited', 'update app.audit_log set action = ''x'' where true', 'cannot be changed');
-  perform app.staff_set_active(sal, false);
+  -- staff access follows the hub's list (0231): the message as the hub sends it
+  m := jsonb_build_object('staff_id', sal, 'email', (select email from app.staff where id = sal), 'name', 'Sal Test', 'role', 'sales', 'functions', '[]'::jsonb, 'mv', 4);
+  insert into zil.push_device (staff_id, token, platform) values (sal, 'token-of-sal-0123456789abcdef', 'ios');
+  perform test.eq('a session the hub confirmed is good', app.staff_state(sal, 'sid-1', extract(epoch from now())::bigint) ->> 'revoked', 'false');
+  perform app.staff_sessions_end(sal);
+  perform test.eq('a revoke by person ends every session from before, and leaves them staff', (app.staff_state(sal, 'sid-1', extract(epoch from now())::bigint - 1) ->> 'revoked') || (app.staff_state(sal, 'sid-2', extract(epoch from now())::bigint) ->> 'revoked') || (app.staff_state(sal, 'sid-1') ->> 'active'), 'truefalsetrue');
+  perform test.eq('somebody who never signed in here gets no row', app.staff_sync(m || jsonb_build_object('staff_id', gen_random_uuid(), 'status', 'active')), false);
+  perform app.staff_sync(m || '{"status":"ended"}');
+  perform test.ok('and no alert reaches their phone', not exists (select 1 from zil.push_device where staff_id = sal));
   perform test.throws('a suspended person is refused at once', format('select app.door(%L, %L, %L, %L)', sal, 'aal2', 'staff_read', 'whoami'), 'access');
   perform test.eq('staff state says inactive', (app.staff_state(sal, 'sid-1') ->> 'active')::boolean, false);
+  perform app.staff_sync(m || '{"status":"active","role":"support"}');
+  perform test.eq('let back in, with the role of now', (select role || active from app.staff where id = sal), 'supporttrue');
+  perform app.staff_sync(m || '{"status":"active","role":"pilot"}');
+  perform test.eq('a role this business does not have opens nothing', (select role || active from app.staff where id = sal), 'supportfalse');
+  perform test.eq('a sign-in the hub allowed opens it again', (app.staff_from_sso(sal, m ->> 'email', 'Sal Test', 'sales') ->> 'active')::boolean, true);
+  perform test.throws('a message without a status is refused', format('select app.staff_sync(%L)', m), 'active or ended');
+  perform app.staff_sync(m || '{"status":"ended"}');
   perform app.session_revoke('sid-9', 'hub');
   perform test.eq('a revoked session is known', (app.staff_state(adm, 'sid-9') ->> 'revoked')::boolean, true);
   perform test.throws('an unknown staff role is refused', 'select app.staff_from_sso(gen_random_uuid(), ''x@example.test'', ''X'', ''wizard'')', 'staff_role_known');

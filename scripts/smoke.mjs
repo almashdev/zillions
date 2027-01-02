@@ -504,6 +504,15 @@ try {
     for (const f of words.faults.slice(0, 40)) console.log(`     app words: ${f}`);
     check(`no screen of the app shows an empty value, with every optional field empty: ${words.pages} pages`, words.pages > 150 && words.faults.length === 0, `${words.faults.length} faults`);
   }
+
+  // ---- staff access follows the hub's list, with the messages as the hub sends them (last: it ends the session used above)
+  const inside = async () => `${(await get('/staff/orders', { redirect: 'manual' })).status === 200} ${(await get('/api/live')).status}`;
+  const hubSays = async (path, body) => (await internal(`/internal/v1/staff/${path}`, { method: 'POST', body })).status;
+  const person = { staff_id: STAFF_ID, email: staff.email, name: staff.name, role: 'admin', functions: [], mv: 2 }, before = await inside();
+  const out = await hubSays('sync', { ...person, status: 'ended' }), after = await inside();
+  check('a person the hub ended is out on the next request', out === 200 && before.startsWith('true') && after.startsWith('false') && before !== after, `${before} / ${out} ${after}`);
+  check('the hub lets them back in, and they sign in again', (await hubSays('sync', { ...person, status: 'active' })) === 200 && (await inside()) === after);
+  check('a revoke by person is taken, a message without a status is not', (await hubSays('revoke', { staff_id: STAFF_ID })) === 200 && (await hubSays('sync', { staff_id: STAFF_ID })) === 400);
 } catch (e) {
   check(`smoke run threw: ${e?.message ?? e}`, false);
   console.log(e?.stack ?? '');
