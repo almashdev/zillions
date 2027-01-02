@@ -12,7 +12,7 @@ interface Row { rating: number; comment: string | null; name: string; date: stri
 export default async function Reviews() {
   const rows = await call<Row[]>("reviews_published", 50).catch(() => []);
   return (
-    <ContentPage path="/reviews" title="Customer reviews" lead="What customers say after their order arrives. Every review comes from a delivered order.">
+    <ContentPage offers path="/reviews" title="Customer reviews" lead="What customers say after their order arrives. Every review comes from a delivered order.">
       {rows.length === 0 ? <p>No reviews are published yet. After your order is delivered we email you a link to leave one.</p> : rows.map((r, i) => (
         <section key={i}>
           <h2>{r.rating} of 5 stars</h2>

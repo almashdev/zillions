@@ -14,6 +14,6 @@ export default function Guides() {
       { title: "Where does the design go, and is my file good?", fold: true, cards: ["/tools/size-guide", "/placement", "/tools/artwork-checklist"].map(card) },
       { title: "What should I order?", fold: true, cards: ["/for", "/brands", "/catalog"].map(card).concat([{ href: "/custom", title: "Custom merch by product", text: "Each product with its methods and its price at 12, 50 and 100 pieces." }]) },
       { title: "How does it work, and when does it arrive?", fold: true, cards: ["/how-it-works", "/shipping", "/in", "/faq"].map(card) },
-      { title: "Read more", fold: true, cards: ["/blog", "/reviews"].map(card) }
+      { title: "Read more", fold: true, cards: ["/answers", "/blog", "/reviews"].map(card) }
     ]} />;
 }

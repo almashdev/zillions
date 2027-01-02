@@ -1,4 +1,4 @@
--- 0232 Inbox repairs (platform REQ-150): Take it, Give back and No answer needed reach the lead and the chat itself. Nobody is reminded of what is done.
+-- 0234 Inbox repairs (platform REQ-150): Take it, Give back and No answer needed reach the lead and the chat itself. Nobody is reminded of what is done.
 select test.suite('inbox repairs');
 insert into app.staff (id, email, name, role) select test.id('ir:' || r), r || '.ir@example.test', initcap(r) || ' Irwin', case when r like 'sales%' then 'sales' else r end from unnest(array['admin', 'sales', 'sales2', 'support']) r;
 create function pg_temp.d(p_who text, p_call text, p_name text, p jsonb default '{}') returns jsonb language sql as $$ select app.door(test.id('ir:' || p_who), 'aal2', p_call, p_name, p) $$;

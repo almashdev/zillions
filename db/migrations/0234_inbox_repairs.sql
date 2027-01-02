@@ -1,6 +1,6 @@
--- 0232_inbox_repairs: what two reviewers found in the inbox (kit 0.123.1, platform REQ-150): Take it, Give back and No answer needed reach the lead
+-- 0234_inbox_repairs: what two reviewers found in the inbox (kit 0.123.1, platform REQ-150): Take it, Give back and No answer needed reach the lead
 -- and the chat itself, so nobody is reminded of what is done, and only who may answer a conversation may say so.
--- See docs/changes/2027-01-02-0232_inbox_repairs.md.
+-- See docs/changes/2027-01-02-0234_inbox_repairs.md.
 create function pg_temp.patch_fn(p_sig regprocedure, p_old text, p_new text) returns void
 language plpgsql as $$
 declare
@@ -149,4 +149,4 @@ do $$ declare f regprocedure; begin
   end loop;
 end $$;
 
-update app.schema_marker set version = 232, applied_at = now();
+update app.schema_marker set version = 234, applied_at = now();
