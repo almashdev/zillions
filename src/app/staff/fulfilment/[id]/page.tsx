@@ -7,6 +7,8 @@ import { Live } from "@/features/staff/Live";
 import { needStaff, read, when } from "@/features/staff/need";
 import { cad } from "@/features/orders/OrderSummary";
 import { QcCard } from "@/features/shop/QcCard";
+import { StepFix } from "@/features/staff/StepFix";
+import { jobSteps } from "@/features/orders/step-fix";
 import type { Qc } from "@/server/fulfilment";
 import { jobEvent, JOB_ISSUE, JOB_STATUS, PAYOUT_STATUS, PO_STATUS } from "@/features/shop/labels";
 
@@ -82,6 +84,7 @@ export default async function FulfilmentJob({ params }: { params: Promise<{ id: 
             <Kv rows={[["Line as sold", cad(j.revenue_cents)], ["Shipping share", cad(j.shipping_cents)], ["Blanks", cad(j.blanks_cost_cents)], ...(j.white_label ? [["Platform fee", cad(j.platform_fee_cents)] as [string, string]] : [["Shop price", cad(j.print_cost_cents)] as [string, string]]),
               ["Paid to the shop", cad(j.payout_cents)], ["Zillions keeps", cad(j.margin_cents)], ["Payout", j.payout ? `${PAYOUT_STATUS[j.payout.status] ?? j.payout.status}, ${when(j.payout.eligible_at)}` : "When it ships"]]} />
           </Card>
+          {may && !open && j.status !== "cancelled" && <Card title="Steps"><p className="font-body text-sm">This job is {(JOB_STATUS[j.status] ?? j.status).toLowerCase()}.</p><StepFix of="job" id={j.id} steps={jobSteps(j.status)} /></Card>}
           {may && open && j.status !== "unrouted" && (
             <Card title="Move it on">
               <p className="font-body text-sm mb-3">The shop does this in its portal. Use it when the shop asks you to.</p>
@@ -90,6 +93,7 @@ export default async function FulfilmentJob({ params }: { params: Promise<{ id: 
                   {(s === "printed" || s === "shipped") && <label className="font-body text-sm basis-full">If quality check photos are missing, the reason<br /><input name="waive" className={`${input} w-full`} placeholder="For example: the shop emailed the photos" /></label>}
                   {s === "shipped" && <><label className="font-body text-sm">Carrier<br /><input name="carrier" className={input} /></label><label className="font-body text-sm">Tracking<br /><input name="tracking" className={input} /></label></>}
                 </Act>))}</div>
+              <StepFix of="job" id={j.id} steps={jobSteps(j.status)} />
             </Card>
           )}
           {may && open && (

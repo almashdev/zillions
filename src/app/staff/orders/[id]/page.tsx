@@ -16,6 +16,8 @@ import { phoneWords, type Replies } from "@/features/staff/leads";
 import type { Order } from "@/types/database";
 import { JOB_ISSUE, JOB_STATUS } from "@/features/shop/labels";
 import { OrderChangeCard } from "@/features/staff/OrderChangeCard";
+import { StepFix } from "@/features/staff/StepFix";
+import { orderSteps as fixSteps, STEP_FIX } from "@/features/orders/step-fix";
 import type { ChangeView } from "@/features/orders/change-words";
 import { staffChangeLines } from "@/server/order-change";
 import { StaffDataChecks } from "@/features/staff/DataChecks";
@@ -183,6 +185,8 @@ export default async function StaffOrder({ params }: { params: Promise<{ id: str
                 ))}
               </div>
             )}
+            {mayMove && <StepFix of="order" id={o.id} steps={fixSteps(o.status, jobs ?? [])} />}
+            {mayMove && ["shipped", "delivered"].includes(o.status) && fixSteps(o.status, jobs ?? []).length === 0 && <p className="font-body text-sm mt-3 text-brand-black/70">{STEP_FIX.jobs}</p>}
           </section>
           <div id="messages" className="flex flex-col gap-6 scroll-mt-24">
             <EmailCard fields={{ order: o.id }} phone={["delivered", "cancelled", "refunded"].includes(o.status) ? null : o.customer_phone} />

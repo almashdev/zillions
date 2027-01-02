@@ -14,6 +14,7 @@ import { replyActs } from './replies';
 import { mailCard } from './mail';
 import { dataCheckCard, type Issue } from './queues';
 import { ASK_WAYS, changeBy, changePrice, CHANGE_RUSH, lastWords, type ChangeView } from '@/features/orders/change-words';
+import { jobSteps, orderSteps, STEP_FIX } from '@/features/orders/step-fix';
 import { staffChangeLines } from '@/server/order-change';
 import { longDay } from '@/lib/clock';
 
@@ -32,6 +33,11 @@ async function changeCard(staff: Staff, o: Detail, may: boolean): Promise<DBlock
       input('do', 'What to do', { kind: 'select', required: true, value: 'price', options: ASK_WAYS.map(([value, label]) => ({ value, label })) }), ...pieces, input('line1', 'Street address', { value: a.line1, max: 200 }), input('line2', 'Unit or suite', { value: a.line2 ?? '', max: 200 }), input('city', 'City', { value: a.city, max: 100 }),
       input('province', 'Province (two letters)', { value: a.province, max: 2 }), input('postal_code', 'Postal code', { value: a.postal_code, max: 10 }), input('needed_by', 'Delivered by', { kind: 'date' }), input('note', 'Message (the customer reads it)', { kind: 'long', max: 1000 })] })] }, text(CHANGE_RUSH, true)])] };
 }
+
+/** Take a step back, set one in silence, or correct its day (src/features/staff/StepFix.tsx). */
+const stepFix = (of: 'order' | 'job', id: string, steps: Array<[string, string]>): DBlock[] => (steps.length === 0 ? [] : [text(STEP_FIX.hint, true), { t: 'buttons', acts: [act('step_fix', STEP_FIX.title, { fields: { [of]: id }, quiet: true, inputs: [
+  input('to', 'Step', { kind: 'select', required: true, options: steps.map(([value, label]) => ({ value, label })) }), input('on', STEP_FIX.day, { kind: 'date' }),
+  ...(of === 'job' ? [input('carrier', 'Carrier, when it shipped', { max: 40 }), input('tracking', 'Tracking, when it shipped', { max: 80 })] : []), input('reason', STEP_FIX.why, { required: true, max: 500 })] })] }]);
 
 // ---- one order (src/app/staff/orders/[id]/page.tsx)
 interface Proof { id: string; version: number; status: string; note: string | null; changes_note: string | null; created_at: string; sent_at: string | null; decided_at: string | null; document_id: string; filename: string | null;
@@ -104,7 +110,7 @@ export const order: Builder = async ({ staff, path, segs }) => {
       text(PAY_WORDS, true)] },
     { t: 'card', title: 'Shipping', blocks: [text([a.line1, a.line2, a.city, a.province, a.postal_code].filter(Boolean).join(', ')), ...(o.tracking ? [text(`Tracking: ${o.tracking}`)] : []),
       ...(o.documents.length ? [{ t: 'links' as const, items: o.documents.map((d) => ({ label: `${d.filename ?? d.kind} ${when(d.created_at)}`, file: 'order_document', query: { order_id: o.id, id: d.id } })) }] : [])] },
-    { t: 'card', title: 'Move the order', blocks: !mayMove ? [text('Production and Admin move orders along. You can add notes.', true)] : o.next.length === 0 ? [text('This order is at the end of its flow.', true)] : [{ t: 'buttons', acts: moves }] },
+    { t: 'card', title: 'Move the order', blocks: !mayMove ? [text('Production and Admin move orders along. You can add notes.', true)] : [o.next.length === 0 ? text('This order is at the end of its flow.', true) : { t: 'buttons', acts: moves }, ...stepFix('order', o.id, orderSteps(o.status, jobs ?? [])), ...(['shipped', 'delivered'].includes(o.status) && orderSteps(o.status, jobs ?? []).length === 0 ? [text(STEP_FIX.jobs, true)] : [])] },
     { t: 'card', title: 'Email', blocks: [...(mayText ? [text(callFirst(o.customer_phone!), true)] : []), { t: 'buttons', acts: [act('record_email', 'Send email', { fields: { order: o.id }, done: 'Sent.', inputs: [input('body', EMAIL_LABEL, { kind: 'long', required: true, max: 4000 })] })] }] },
     ...(await mailCard(staff, o.id)),
     { t: 'thread', title: 'Text', lines: texts.map((t) => ({ who: `${t.signer}, ${t.status}`, text: t.body, at: when(t.created_at), mine: true })), reply: mayText ? act('text_send', 'Send text', { fields: { order: o.id }, done: 'The text is on its way.', inputs: [input('body', 'Message (signed with your first name)', { kind: 'long', required: true, max: 480 })] }) : undefined },
@@ -175,8 +181,9 @@ export const job: Builder = async ({ staff, path, segs }) => {
     ...(j.claims.length ? [{ t: 'card' as const, title: 'Problems the customer reported', blocks: [{ t: 'list' as const, empty: '', rows: j.claims.map((c) => row(c.id, c.number, { detail: `${c.kind.replace(/_/g, ' ')}, ${c.status.replace(/_/g, ' ')}`, path: `/staff/claims/${c.id}` })) }] }] : []),
     { t: 'card', title: 'Money', blocks: [{ t: 'kv', rows: [['Line as sold', cad(j.revenue_cents)], ['Shipping share', cad(j.shipping_cents)], ['Blanks', cad(j.blanks_cost_cents)], j.white_label ? ['Platform fee', cad(j.platform_fee_cents)] : ['Shop price', cad(j.print_cost_cents)],
       ['Paid to the shop', cad(j.payout_cents)], ['Zillions keeps', cad(j.margin_cents)], ['Payout', j.payout ? `${PAYOUT_STATUS[j.payout.status] ?? j.payout.status}, ${when(j.payout.eligible_at)}` : 'When it ships']] }] },
+    ...(may && !open && j.status !== 'cancelled' ? [{ t: 'card' as const, title: 'Steps', blocks: [text(`This job is ${(JOB_STATUS[j.status] ?? j.status).toLowerCase()}.`), ...stepFix('job', j.id, jobSteps(j.status))] }] : []),
     ...(may && open && j.status !== 'unrouted' ? [{ t: 'card' as const, title: 'Move it on', blocks: [text('The shop does this in its portal. Use it when the shop asks you to.', true), { t: 'buttons' as const, acts: next.map((s) => act('fulfilment_act', `Mark ${(JOB_STATUS[s] ?? s).toLowerCase()}`, { fields: { id: j.id, do: 'step', to: s }, quiet: true, done: 'Saved.',
-      inputs: stepInputs(s) })) }] }] : []),
+      inputs: stepInputs(s) })) }, ...stepFix('job', j.id, jobSteps(j.status))] }] : []),
     ...(may && open ? [{ t: 'card' as const, title: 'Problem or cancel', blocks: [{ t: 'buttons' as const, acts: [
       act('fulfilment_act', 'Flag a problem', { fields: { id: j.id, do: 'issue' }, quiet: true, done: 'Flagged. A To-do is open.', inputs: [{ name: 'kind', label: 'Kind', kind: 'select' as const, required: true, options: Object.entries(JOB_ISSUE).map(([value, label]) => ({ value, label })) }, input('note', 'What happened', { kind: 'long', max: 2000 })] }),
       act('fulfilment_act', 'Cancel this job', { fields: { id: j.id, do: 'cancel' }, quiet: true, done: 'Cancelled.', confirm: 'Cancel this job?' })] }] }] : []),
