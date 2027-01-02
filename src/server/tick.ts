@@ -95,6 +95,8 @@ async function sanmarOrders(): Promise<string> {
 export const JOBS: Job[] = [
   { name: 'email_render', every: 1, run: () => renderEmailJobs() },
   { name: 'greetings', every: 1, run: () => sendGreetings() },   // the day of a holiday (0168)
+  { name: 'product_news', every: 1, run: () => call('product_news_job') },   // the email an Admin sent off on the New products page, a few people at a time (0238)
+  { name: 'product_news_remind', dailyAt: '09:40', run: () => call('product_news_remind') },
   { name: 'outbox', every: 1, run: () => sendOutbox() },
   { name: 'glance', every: 1, run: () => runGlance() },   // the Lock Screen card of a closed app
   { name: 'leads_unassigned', every: 1, run: () => call('leads_unassigned_alert') },

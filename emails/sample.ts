@@ -42,6 +42,7 @@ const ONLY: Record<string, Record<string, unknown>> = {
   shop_charge_late: { shop_name: 'Maple Print', number: 'FEE-1001', reason: 'Blanks at cost for reprint J-10012 (C-1004)', amount: '$48.00', left: '$18.00' },
   shop_charge_void: { shop_name: 'Maple Print', number: 'FEE-1001', reason: 'Blanks at cost for reprint J-10012 (C-1004)', amount: '$48.00', left: '$48.00', why: 'The photos show that the blanks came damaged.' },
   customer_payment_corrected: { removed: '$230.25', received: '$0.00', left: '$230.25', waits: true },
+  customer_new_products: { intro: 'Heavier hoodies and a new cap, ready for your design.', products: [{ slug: 'heavy-hoodie', name: 'Heavy Fleece Hoodie', methods: ['screen_print', 'embroidery'], colours: 12, photo: '/Icon.png' }, { slug: 'rope-cap', name: 'Rope Cap', methods: ['embroidery'], colours: 1, photo: null }] },
   customer_order_again: { items: '24 x Essential T-Shirt' },
   staff_owed_digest: { count: 2, total: '$380.25', orders: [{ number: 'Z-10001', name: 'Sam Lee', amount: '$230.25', days: 12, said: false }, { number: 'Z-10004', name: 'Robin Park', amount: '$150.00', days: 4, said: true }] },
   shop_job_week: { open: 2, late: 1, sent: 3, jobs_open: [{ number: 'J-1001', item: 'Essential T-Shirt, 24 x Black, screen print', ship_due: 'November 24', late: true }, { number: 'J-1003', item: 'Fleece Hoodie, 12 x Navy, embroidery', ship_due: 'December 1', late: false }] },

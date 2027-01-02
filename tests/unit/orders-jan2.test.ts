@@ -1,6 +1,7 @@
 import { describe, expect, test, vi } from 'vitest';
 import { changePrice, lastWords } from '@/features/orders/change-words';
 import { VIEW_ONLY, VIEW_STOP, viewsAs } from '@/lib/view-as';
+import { newProductLine, newsAsk } from '@/lib/product-news';
 import { jobSteps, orderSteps } from '@/features/orders/step-fix';
 vi.mock('server-only', () => ({}));
 const { wantedOf } = await import('@/server/order-change');
@@ -48,4 +49,16 @@ describe('view as (0237)', () => {
   });
   test('stop always belongs to the view', () => expect(viewsAs(VIEW_STOP, `${site}/staff`, true)).toBe(true));
   test('the database refusal is said in plain words', () => expect(dbMessage({ code: '25006', message: 'cannot execute UPDATE in a read-only transaction' })).toBe(VIEW_ONLY));
+});
+
+describe('new products (0238)', () => {
+  test('a product in one line', () => {
+    expect(newProductLine({ methods: ['screen_print', 'dtf', 'embroidery'], colours: 12 })).toBe('Screen printing, DTF printing or embroidery, in 12 colours');
+    expect(newProductLine({ methods: ['embroidery'], colours: 1 })).toBe('Embroidery');
+    expect(newProductLine({ methods: [], colours: 0 })).toBe('Custom printing');
+  });
+  test('the question before sending names how many', () => {
+    expect(newsAsk(1, 1)).toBe('Send this product to 1 person now? It cannot be called back.');
+    expect(newsAsk(3, 1204)).toBe('Send these 3 products to 1,204 people now? It cannot be called back.');
+  });
 });

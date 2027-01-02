@@ -1,6 +1,7 @@
 // The email catalogue of Zillions. Each template is a pure function of its variables; the database queues a job with the
 // template code and variables (zil.email_jobs) and the minute tick renders it here in the Zillions theme.
 // Ported from the platform catalogue this business copies from (see docs/handoff/BUILD_PLAN.md, "Emails"), with the nouns of a merch shop.
+import { newProductLine } from '../src/lib/product-news';
 import { markTogether } from '@almash/kit/email';
 import { greetingWords, type GreetingRow } from '@almash/kit/greetings/model';
 import type { Block, EmailContent, Rendered } from './theme.ts';
@@ -323,6 +324,16 @@ export const TEMPLATES: Record<string, Template> = {
     build: (v, c) => ({ subject: 'Your Zillions discount code', preheader: `${s(v.prize)}. Valid until ${s(v.expires)}.`,
       blocks: [h('You won'), p(hi(v)), p(`Here is your code for ${s(v.prize)}.`), { kind: 'code', text: s(v.code) },
         p(`Enter it at checkout. It works once and is valid until ${s(v.expires)}.`), button('Start your order', `${c.origin}/catalog`)] })
+  },
+  customer_new_products: {
+    trigger: 'An Admin presses Send on the New products page, once for each batch, to customers who agreed to news and offers', category: 'marketing',
+    build: (v, c) => {
+      const all = (Array.isArray(v.products) ? v.products as V[] : []), n = all.length;
+      return { subject: n === 1 ? `New at Zillions: ${s(all[0]!.name)}` : `${n} new products at Zillions`, preheader: n > 1 ? all.slice(0, 3).map((x) => s(x.name)).join(', ') : 'See it, put your design on it and watch the price.',
+        blocks: [h(n === 1 ? 'Something new to print on' : 'New things to print on'), p(hi(v)), ...(s(v.intro) ? paras(v.intro) : [p(n === 1 ? 'We added a product to the catalogue.' : 'We added these to the catalogue.')]),
+          { kind: 'products', products: all.map((x) => ({ title: s(x.name), detail: newProductLine(x), href: `${c.origin}/product/${s(x.slug)}`, src: s(x.photo) ? `${c.origin}${s(x.photo)}` : null })) },
+          button('See the catalogue', `${c.origin}/catalog`), note('Put your design on any of them and the price shows as you go.')] };
+    }
   },
   // The one marketing email (0168): the day of a holiday. Its variables are a row of app.greeting_next (kit greetings).
   holiday_greeting: {
