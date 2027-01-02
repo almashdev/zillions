@@ -119,6 +119,20 @@ A payment on a cancelled order can be moved or taken back too, and its refund To
 
 An order of a print shop's own store has no price change here: the shop's share follows its lines. Change its quote while it is not paid, or make a new quote.
 
+### Change the sizes, the address or the day (Sales, Support and Admin)
+
+A paid order changes when both sides agree. Under **Changes** on the order:
+
+1. The customer asked? Read what changes and the new price, then press **Accept the change**, or write why not and press **Decline the change**.
+2. You ask? Open **Ask the customer for a change**, type the new sizes, address or day, and press **Go on**. First you see the new price. Then choose **Send it to the customer** and press **Go on** again.
+3. The order stays as it is until the other side accepts. After one day we remind once, after three days it ends. An Admin changes the days in **Settings**, the order settings.
+
+The price follows the price list, so nobody types it. It costs more: the rest is on the order page of the customer. It costs less: the To do for Finance goes up. Pieces cannot change once the work is at the press. Production gets a To do when a purchase order for blanks was sent already and is replaced: call the supplier.
+
+### Put a step right (Production and Admin)
+
+A step pressed by mistake, or a day late? Open **Put a step right** on the order or on the job. Choose the **Step**, the day when it is not today, write why, and press **Save without telling anyone**. Nobody gets an email. Your reason stays in the history. A step you take back tells the customer when it really happens. Payments do not change here.
+
 ### Email the customer
 
 Open the order, write in the **Email** box and press **Send email**. It is signed with your first name and kept in Notes and history. The reply comes in to the **Inbox**, and it shows on the order too, under **Emails from the customer**. Sales, Support and Admins open the conversation from there. A line in red says when we could not prove who sent it: change nothing because of it before you ask. Is there a phone number? A line above the box says to call first when you can. It never stops you from writing. Sales, Support and Admins have the same box on the customer page.
@@ -267,6 +281,20 @@ Type part of a name, an email address or a phone number and press **Search**. Op
 Under **Notes**, set **Who writes to them** to **Only a person on the team** and press **Save**. They get no news, no reminders and no message from an agent, so answer their questions yourself. What they must know about an order, a quote or a payment still goes.
 
 When our emails to a customer do not arrive while an order, a quote or a request is open, Admin, Sales and Support get an alert. The customer's page says it too. Call or text the customer and ask for another address.
+
+### One person with two accounts (Support and Admin)
+
+1. Open the account that stays. Under **Same person, two accounts** type the **Email of the other account** and press **Go on**. You see what moves. Nothing moved yet.
+2. Check with the customer that both are theirs. Choose **Join them**, tick **I checked that both are the same person** and press **Go on**.
+3. Orders, quotes, requests, chats, points and codes are in one account now. The other one is signed out everywhere, and both addresses get an email.
+
+The other address can open the account too, once the person used a sign-in link sent there. **Take it away** stops that.
+
+Does a customer want another sign-in email? They change it in **Your profile** themselves, and confirm it from the new address.
+
+### See what the customer sees (Admin)
+
+On the customer's page write **Why you open it** and press **View as**. Their account opens in a new tab for 30 minutes, exactly as they see it. Nothing can be changed there and they get no message. Press **Stop viewing** when you are done. The reason is kept in the audit log.
 
 ### Import a list (Admin)
 
@@ -502,6 +530,17 @@ On **Manual entries**, write an entry for what Zillions does not post itself (a 
 2. **Staff agreement** comes before the academy: read it, type your full name as on your account and press **I agree**. The academy opens once it is signed.
 3. **Work chats**: press **Open the group invite**, join, then press **I joined**. Set your member tag in the group and press **My tag is set**.
 4. After 5 days without the portal your access is paused. The sign-in page then says **Your access is paused**: write why you were away and press **Ask for access back**. An Admin restores it.
+
+## Gift cards (Finance, Support and Admin) {#gift-cards}
+
+**Gift cards** lists who asked for one, what was paid and what is left. They are switched off until an Admin turns them on in **Settings**.
+
+1. Somebody asked for a card and sent an e-Transfer? Accept it at the bank with the security answer on the card. Then open **Record its e-Transfer**, type the reference, tick that the money is in the bank account and press the button (Finance and Admin).
+2. The card is made and emailed on the day the buyer chose. The code is only in that email. Nobody here can read it.
+3. The email is lost? Press **Send a new code**. The old code stops. A wrong address? Use **Send it to another email**.
+4. The money went back, or never arrived? **Take it back** stops the card (Finance and Admin). Send the money back from the bank first.
+
+A card pays an order on the order page. What it paid goes back to the card: on the order, under **Payment**, type the amount and press **Give back to the gift card**. What was paid another way goes back as before.
 
 ## Listings and the content calendar {#listings}
 Who: Sales and Admin.

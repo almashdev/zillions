@@ -1,5 +1,5 @@
 import { useEffect, useState } from 'react';
-import { Alert, AppState, Linking, Share, Text, View } from 'react-native';
+import { Alert, AppState, Linking, Text, View } from 'react-native';
 import { fromSite } from '../cart';
 import { useUploads } from '@almash/kit/uploads';
 import { chooseFile, MAX_MB } from '../design/artwork';

@@ -64,4 +64,7 @@ select pg_temp.patch_fn('app.door(uuid, text, text, text, jsonb)'::regprocedure,
     when 'admin_do:customers_import' then$n$);
 revoke all on function app.view_as_start(jsonb, uuid), app.view_as(text), app.view_as_end(text) from public, anon, authenticated, service_role;
 grant execute on function app.view_as(text), app.view_as_end(text) to service_role;
+-- a friend code is made on the person's own first visit: a view cannot write one, so it shows that there is none yet
+select pg_temp.patch_fn('app.customer_referral(uuid)'::regprocedure, $o$  if v_code is null then$o$, $n$  if v_code is null and current_setting('transaction_read_only') = 'on' then v_code := 'ZF...';
+  elsif v_code is null then$n$);
 update app.schema_marker set version = 237, applied_at = now();

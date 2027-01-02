@@ -18,7 +18,8 @@ create function pg_temp.st(k uuid) returns text language sql as $$ select status
 create function pg_temp.mail() returns bigint language sql as $$ select count(*) from zil.email_jobs $$;
 create temp table s as select pg_temp.ord('sf1') a, pg_temp.ord('sf2') b;
 alter table s add j uuid; update s set j = (select id from zil.fulfilment_jobs where order_id = a) where true;
-select test.eq('the job has its press', (select status from zil.fulfilment_jobs, s where id = j), 'routed');
+-- its blanks may be on their way already, when a provider exists
+select test.eq('the job has its press', (select p.slug from zil.fulfilment_jobs f join zil.print_shops p on p.id = f.shop_id, s where f.id = j), 'steps99');
 
 -- who, why, when
 select test.throws('Sales does not', format($$ select pg_temp.fix(%L, 'Sf Sales') $$, jsonb_build_object('order', a, 'to', 'paid', 'reason', 'A long reason')), 'Production') from s;

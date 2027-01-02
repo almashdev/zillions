@@ -2,6 +2,16 @@ import type { ReleaseNote } from '@almash/kit/whatsnew';
 
 // What staff see once after a release (newest by date). Add a note when a release changes what staff do; the release name is unique.
 export const STAFF_NOTES: ReleaseNote[] = [
+  { release: 'p2027-01-02-orders', date: '2027-01-02', summary: 'Change a confirmed order with the customer, put a step right, and join two accounts.',
+    items: [
+      'Sales, Support and Admins: under Changes on an order, answer what the customer asks or ask for other sizes, an address or a day. The price list sets the price, and nothing changes before the other side accepts.',
+      'Production and Admins: Put a step right takes a step back, sets one in silence or corrects its day. Write why. Nobody gets an email.',
+      'Support and Admins: one person with two accounts? Join them on the customer page. Look first at what moves.',
+      'Customers change their sign-in email in their profile now. It counts once they confirm it from the new address.',
+      'Admins: View as opens the account of a customer as they see it, for 30 minutes. Nothing can be changed there.',
+      'Admins: Promos, New products shows what went live. Read the email, then send it to customers who agreed to news.',
+      'Finance, Support and Admins: Gift cards has its own page. It is switched off until an Admin turns it on in Settings.'
+    ] },
   { release: 'p2027-01-01-gaps', date: '2027-01-01', summary: 'Money that came in twice has its own place, replies show on the order, and charges to print shops have a number.',
     items: [
       'Finance and Admins: when more money came in than an order owes, or a second e-Transfer, record it with the new tick. The order gets its part. One To do waits until you gave the rest back or credited it to another order of the same customer.',

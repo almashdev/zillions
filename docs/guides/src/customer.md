@@ -62,6 +62,28 @@ Did you send more than the order needed, or send it twice? Your order is paid on
 
 > Tip: The amount on the page is always the newest one. An older payment page stops working when the price changes, so nobody pays twice.
 
+## Change an order after you paid {#order-change}
+> blurb: Other sizes, another address or day, and the new price at once.
+
+1. Open your order. Under **Change this order**, open **Other sizes, another address or day**.
+2. Type what changes and press **See the new price**. Nothing is sent yet.
+3. Press **Ask for this change**. We answer by email. Your order stays as it is until then, and **Take it back** stops it.
+4. It costs more? Pay the rest on the order page. It costs less? We check it and send it back the way you paid.
+
+Sometimes we ask you. Press **Accept the change** or **Decline**. No answer after three days means nothing changes.
+
+> Tip: The number of pieces can change until we print. Ask early.
+
+## Gift cards {#gift-cards}
+> blurb: When we offer them: buy one, or pay with one.
+
+Gift cards are not always on sale. When they are, **Gift Cards** is at the bottom of the site and under More in the app.
+
+1. Choose an amount, say who it is for and press **See how to pay**. Send the e-Transfer with the details on the page, then press **I sent the e-Transfer**.
+2. We accept it by hand. The card goes by email, at once or on the day you chose. The code is only in that email.
+3. To use one, place your order as usual. On the order page type the code under **Pay with a gift card** and press **Pay with the card**. What is left stays on the card.
+4. A refund of what the card paid goes back to the card. The same code works again.
+
 ## Ask for a quote {#quote}
 > blurb: Bulk orders, embroidery and anything special.
 
@@ -92,6 +114,8 @@ Rather ask first? Press **Chat** on any page of the website. In the app, open **
 2. **Your orders** lists every order. **Still to pay** stands at the top while an order waits for your payment: press **Pay** to see how. We start on it once it is paid. Open one to see its status, its proofs and its tracking number once it ships.
 3. **Download your invoice (PDF)** on the order gives you an invoice with the tax, what you paid and, if anything is still owing, how to pay it. Your receipt email has the same link.
 4. **Order again** on a paid order puts the same items in your cart, with the same artwork. Change the sizes before you pay. An embroidered design pays digitizing once: the same design at the same size in the same place uses its stitch file again at no charge, on a repeat order and for a second colour in one cart. Screen printing makes new screens for each order, so it pays setup once per order.
+5. Another sign-in email? Open **Your profile**, type the **New email** and press **Send the link**. Open the email we send there and press **Confirm this address**. Your other devices are signed out.
+6. Two accounts? Write to us. We join them, and everything is in one place.
 
 ## Updates, texts and the app {#updates}
 > blurb: How we keep you posted.

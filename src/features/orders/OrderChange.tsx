@@ -64,7 +64,8 @@ export function OrderChange({ token, view, lines, address, provinces }: { token:
             <label className="text-sm">Anything we should know (optional)<br /><textarea className={`${field} w-full h-20 py-2`} maxLength={1000} value={f.note} onChange={set("note")} /></label>
             {price && <div role="status" data-testid="change-price" className="bg-brand-grey p-4"><ul className="list-disc pl-5">{price.said.map((s) => <li key={s} className="break-words">{s}</li>)}</ul><p className="font-semibold mt-2">{price.text}</p></div>}
             <div className="flex flex-wrap items-center gap-3">
-              <button type="submit" data-bm="primary" {...off} className={red}>{busy ? "One moment" : price ? "Ask for this change" : "See the new price"}</button>
+              {/* its own button for each step: one that was just switched off and on again can lose the next press */}
+              <button key={price ? "ask" : "price"} type="submit" data-bm="primary" {...off} className={red}>{busy ? "One moment" : price ? "Ask for this change" : "See the new price"}</button>
               <p className="text-sm text-brand-black/70 flex-1 basis-56">{price ? "We look at it and answer by email. Nothing is charged now." : "Nothing is sent yet."}</p>
             </div>
           </form>

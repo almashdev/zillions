@@ -38,7 +38,7 @@ select test.throws('the money is accepted first', format($$ select pg_temp.d(%L)
 select pg_temp.d(jsonb_build_object('id', a, 'do', 'paid', 'reference', 'ca 1001', 'accepted', 'on')), pg_temp.d(jsonb_build_object('id', b, 'do', 'paid', 'reference', 'CA1002', 'accepted', 'on')) from k;
 select test.eq('now it is worth its amount', (select (pg_temp.g(a)).balance_cents from k), 10000::bigint);
 select test.throws('pressed twice, paid once', format($$ select pg_temp.d(%L) $$, jsonb_build_object('id', a, 'do', 'paid', 'reference', 'CA1003', 'accepted', 'on')), 'paid already') from k;
-select test.throws('one e-Transfer pays one card', format($$ select pg_temp.d(%L) $$, jsonb_build_object('id', (pg_temp.ask()).id, 'do', 'paid', 'reference', 'CA1001', 'accepted', 'on')), 'already recorded on GC-');
+select test.throws('one e-Transfer pays one card', format($$ select pg_temp.d(%L) $$, jsonb_build_object('id', (pg_temp.ask()).id, 'do', 'paid', 'reference', 'CA1001', 'accepted', 'on')), 'already recorded on gift card GC-');
 select test.ok('the To do is done', not exists (select 1 from app.todo, k where source = 'gift_card:' || a and done_at is null));
 select test.eq('only the card whose day has come is sent', (select jsonb_agg(x ->> 'id') from jsonb_array_elements(app.gift_cards_due()) x), (select jsonb_build_array(a) from k));
 select test.ok('sent once', (select app.gift_card_deliver(a, pg_temp.h('1'), '1111', 'S', '<p>CODE</p>', 'CODE') and not app.gift_card_deliver(a, pg_temp.h('2'), '2222', 'S', 'x', 'x') from k));
@@ -61,7 +61,7 @@ select test.eq('the second order by hand', (select total_cents from o2), 11865::
 select test.eq('a card pays what it has', (select (r ->> 'paid_cents') || ' ' || (r ->> 'left_cents') || ' ' || (r ->> 'due_cents') from (select app.gift_card_pay(token, pg_temp.h('1')) r from o2) x), '2655 0 9210');
 select test.ok('and the order still waits for the rest', (select o.status = 'new' and o.paid_cents = 2655 from zil.orders o join o2 using (id)));
 select test.throws('a used up card pays nothing', format($$ select app.gift_card_pay(%L, pg_temp.h('1')) $$, token), 'used up') from o2;
-select test.throws('its e-Transfer is not recorded on an order too', format($$ select pg_temp.d(%L, 'Gc Finance', 'order_payment') $$, jsonb_build_object('id', id, 'do', 'payment', 'amount', '92.10', 'reference', 'CA1001', 'accepted', 'on')), 'already recorded on GC-') from o2;
+select test.throws('its e-Transfer is not recorded on an order too', format($$ select pg_temp.d(%L, 'Gc Finance', 'order_payment') $$, jsonb_build_object('id', id, 'do', 'payment', 'amount', '92.10', 'reference', 'CA1001', 'accepted', 'on')), 'already recorded on gift card GC-') from o2;
 select pg_temp.d(jsonb_build_object('id', id, 'do', 'payment', 'amount', '92.10', 'reference', 'CA2001', 'accepted', 'on'), 'Gc Finance', 'order_payment') from o2;
 select test.eq('the rest by e-Transfer, and the words are right again', (select o.status || (select note from zil.order_events e where e.order_id = o.id and e.kind = 'paid') from zil.orders o join o2 using (id)), 'paid$92.10 by e-Transfer');
 

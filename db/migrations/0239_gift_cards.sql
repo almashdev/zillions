@@ -271,7 +271,7 @@ begin
     select x.number into v_other from zil.payments y join zil.orders x on x.id = y.order_id where y.stripe_ref = v_key
       union all select x.number from zil.extra_payments y join zil.orders x on x.id = y.order_id where y.stripe_ref = v_key
       union all select x.number from zil.gift_cards x where x.pay_ref = v_key limit 1;
-    if v_other is not null then raise exception 'That e-Transfer is already recorded on %.', v_other using errcode = '22023'; end if;
+    if v_other is not null then raise exception 'That e-Transfer is already recorded on %.', case when v_other like 'GC-%' then 'gift card ' else 'order ' end || v_other using errcode = '22023'; end if;
     update zil.gift_cards set status = 'active', pay_ref = v_key, paid_at = now(), paid_by = p_staff where id = g.id;
     perform app.gift_card_move(g.id, 'issue', g.cents, null, p_staff);
     update app.todo set done_at = now() where source = 'gift_card:' || g.id and done_at is null;
@@ -312,7 +312,7 @@ end $$;
 -- an e-Transfer that paid a gift card does not pay an order too
 select pg_temp.patch_fn('app.order_payment(jsonb, uuid)'::regprocedure, $o$    union all select x.number from zil.extra_returns z$o$, $n$    union all select g.number from zil.gift_cards g where g.pay_ref = v_key
     union all select x.number from zil.extra_returns z$n$);
-select pg_temp.patch_fn('app.order_payment(jsonb, uuid)'::regprocedure, $o$'That e-Transfer is already recorded on order %.'$o$, $n$'That e-Transfer is already recorded on %.'$n$);
+select pg_temp.patch_fn('app.order_payment(jsonb, uuid)'::regprocedure, $o$'That e-Transfer is already recorded on order %.', v_other$o$, $n$'That e-Transfer is already recorded on %.', case when v_other like 'GC-%' then 'gift card ' else 'order ' end || v_other$n$);
 select pg_temp.patch_fn('app.order_detail(uuid)'::regprocedure, $o$    'extra_payments', (select$o$, $n$    'gift_cents', app.order_gift_cents(o.id),
     'extra_payments', (select$n$);
 -- the To dos about a refund say where the gift card's part goes

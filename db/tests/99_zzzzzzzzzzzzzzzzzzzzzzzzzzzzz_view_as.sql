@@ -44,3 +44,9 @@ update app.staff set suspended_at = now() where id = test.id('staff:Va Admin');
 select test.ok('an Admin whose access ended sees nothing', app.view_as(pg_temp.h('5')) is null);
 update app.staff set suspended_at = null where id = test.id('staff:Va Admin');
 select test.ok('a visitor role cannot open the table', not has_table_privilege('service_role', 'zil.customer_views', 'select') and not has_function_privilege('service_role', 'app.view_as_start(jsonb,uuid)', 'execute') and not has_function_privilege('anon', 'app.view_as(text)', 'execute'));
+-- the friend code is written on the person's own first visit, so a view shows none and does not fail
+begin read only;
+select app.customer_referral((select id from c)) ->> 'code' as code \gset
+commit;
+select test.eq('a view reads the rewards of somebody without a friend code', :'code', 'ZF...');
+select test.ok('and the person gets one on their own visit', app.customer_referral((select id from c)) ->> 'code' ~ '^ZF[0-9A-F]{8}$');

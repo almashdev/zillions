@@ -30,6 +30,8 @@ Each job is one item of a customer's order. It arrives by email and on **Jobs**,
 4. **Ship**: add the photo of the order packed with the shipping label on, then pack in plain packaging (no flyers, prices or your own branding in a Zillions box), ship to the address on the job, enter the carrier and the tracking number and press **Shipped**. The customer gets the tracking by email at once.
 5. When the parcel arrives you may press **Mark delivered**; we also close it from the tracking.
 
+The customer may change sizes or the address until you print. You get an email, and the job shows the new numbers and the new purchase order. Count the blanks against the job before you print.
+
 Every Monday morning you get one email with your open jobs, the next to ship first, what is late and what you shipped in the last seven days.
 
 Each job shows **Print by** and **Ship by**. A job past its ship-by date is flagged late and we ask you where it stands.
