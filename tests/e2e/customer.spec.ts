@@ -219,5 +219,5 @@ test('a rewards member sees the birthday discount before paying, and the order t
   const chat = page.getByRole('dialog', { name: 'Chat with Zillions' });
   await chat.getByRole('textbox').last().fill('Where is my order?');
   await page.keyboard.press('Enter');
-  await expect(chat.getByText(/^Order Z-\d+ waits for its payment/)).toBeVisible();
+  await expect(chat.getByText(/^Order Z-\d+: Your order is saved/)).toBeVisible();
 });
