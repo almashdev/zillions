@@ -49,7 +49,7 @@ jobs:
         # react-dom and react-native-web are for this preview alone, so they are not in the app's own packages
         run: |
           npm ci --no-audit --no-fund
-          npm install --no-save --no-audit --no-fund react-dom@19.3.0 react-native-web @expo/metro-runtime
+          npm install --no-save --no-audit --no-fund react-dom@19.3.0 react-native-web @expo/metro-runtime html2canvas-pro
           npx expo export --platform web --output-dir "$GITHUB_WORKSPACE/.walk/web"
       - name: Walk the pages
         run: bash apps/zillions-native/scripts/preview/walk.sh "${{ matrix.part }}"
