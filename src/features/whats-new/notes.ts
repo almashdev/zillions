@@ -64,6 +64,7 @@ export const STAFF_NOTES: ReleaseNote[] = [
       'Finance and Admins: each charge to a print shop has a number on the shop page. Record an e-Transfer for it or void it, and the shop is emailed.',
       'Everyone who opens an order: what the customer wrote about it by email shows under Emails from the customer. Sales, Support and Admins open the conversation from there.',
       'Sales, Support and Admins: a line above the email box says when you can call first. It is a hint and never stops you.'
+    ] },
   { release: 'p2027-01-02-staff-tools', date: '2027-01-02', summary: 'To dos that say what the person asked, and open the right page.',
     items: [
       'Sales, Support and Admins: the To do of a chat that waits shows the last three things the person wrote.',
