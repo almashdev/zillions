@@ -2,5 +2,17 @@
   "ignore": {
     "/q": "compared with, so that a proof link with no token opens the orders instead"
   },
-  "datesAfter": "0222"
+  "datesAfter": "0222",
+  "pages": {
+    "/admin/ops app.text_result": "it is about the text line, which this page shows",
+    "/account/orders app.push_test": "it only says that alerts work, there is nothing to open",
+    "/staff app.push_test": "it only says that alerts work, there is nothing to open",
+    "/staff/investors app.investors_job": "it is about all payouts of the month",
+    "/staff/accounting app.ledger_sweep": "the payment never reached the books, so it has no row there: the page lists what waits",
+    "/staff app.push_device_gone": "it is about the phone: alerts are turned on from here",
+    "/staff/academy app.academy_nudge_job": "the next section opens from this page",
+    "/staff/agreement app.academy_nudge_job": "the agreement to sign is this page",
+    "/admin/self-healing app.heal_alert_admins": "it is about the site as a whole: the page shows what was fixed and what is open",
+    "/staff/alerts app.sanmar_finish": "the alert itself holds the prices, and there is no other page for them"
+  }
 }
