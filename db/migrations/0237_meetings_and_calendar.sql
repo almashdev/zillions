@@ -130,7 +130,7 @@ begin
   v_cal := jsonb_build_object('uid', 'call-' || m.id || '@zillions.ink', 'sequence', m.sequence, 'method', case when m.status = 'cancelled' then 'CANCEL' else 'REQUEST' end, 'start', m.starts_at, 'end', m.ends_at);
   v := jsonb_build_object('first_name', split_part(coalesce(l.name, ''), ' ', 1), 'with', v_first, 'topic', l.topic, 'when', app.meeting_when(m.starts_at, m.tz), 'phone', m.phone, 'token', l.token, 'moved', m.sequence > 0, 'why', m.why, 'by', m.cancelled_by);
   if p_what in ('confirmed', 'reminder', 'cancelled') then
-    perform app.email_enqueue('meeting_' || p_what, l.email, v || case when p_what = 'reminder' then '{}'::jsonb else jsonb_build_object('_calendar', v_cal || jsonb_build_object('title', 'Call with ' || v_first || ' at Zillions', 'about', l.topic || '. We call you at ' || m.phone || '.')) end, 'transactional', 'meeting_' || p_what || ':' || m.id || ':' || p_key);
+    perform app.email_enqueue(case p_what when 'confirmed' then 'meeting_confirmed' when 'reminder' then 'meeting_reminder' else 'meeting_cancelled' end, l.email, v || case when p_what = 'reminder' then '{}'::jsonb else jsonb_build_object('_calendar', v_cal || jsonb_build_object('title', 'Call with ' || v_first || ' at Zillions', 'about', l.topic || '. We call you at ' || m.phone || '.')) end, 'transactional', 'meeting_' || p_what || ':' || m.id || ':' || p_key);
   end if;
   if p_what in ('confirmed', 'cancelled') then
     v := jsonb_build_object('who', coalesce(nullif(l.name, ''), l.email), 'topic', l.topic, 'when', app.meeting_when(m.starts_at), 'phone', m.phone, 'note', m.note, 'moved', m.sequence > 0, 'why', m.why, 'by', m.cancelled_by, 'meeting_id', m.id, 'url', coalesce('/staff/leads/' || l.lead_id, '/staff/print-shops/' || l.shop_id),

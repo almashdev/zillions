@@ -26,6 +26,7 @@ export const SAMPLE: Record<string, unknown> = {
 
 /** Values that mean something else in one template than in the rest. */
 const DOCUMENT = { document_number: 'DOC-1042', document_title: 'Wholesale terms for Example Dental Group', sign_by: 'January 9, 2027', document_url: `${origin}/document/${'d'.repeat(64)}`, withdrawn_why: 'The order is cancelled.' };
+const MEETING = { with: 'Alex', who: 'Sam Lee', topic: 'Your quote for 50 hoodies', minutes: 30, token: '9'.repeat(48), ends: 'January 16', when: 'Tuesday, January 12 at 10:30 AM (Toronto time)', phone: '+1 555 0100', note: 'Please ask for me at the front desk.', moved: false, meeting_id: '00000000-0000-0000-0000-000000000009' };
 const ONLY: Record<string, Record<string, unknown>> = {
   shop_step_reminder: { shop_name: 'Example Press', first_name: 'Pria', action: 'Add your methods, rates and delivery address', why: 'We match each job to a shop by method and price, and we ship the blanks to your address.', time: '10 minutes', href: '/shop/profile' },
   document_to_sign: DOCUMENT, document_reminder: DOCUMENT, document_signed: DOCUMENT, document_withdrawn: DOCUMENT, staff_document_signed: { ...DOCUMENT, document_url: `${origin}/staff/documents/00000000-0000-0000-0000-000000000004` },
@@ -41,6 +42,13 @@ const ONLY: Record<string, Record<string, unknown>> = {
   shop_charge_paid: { shop_name: 'Maple Print', number: 'FEE-1001', reason: 'Blanks at cost for reprint J-10012 (C-1004)', amount: '$48.00', left: '$0.00', how: 'payout' },
   shop_charge_late: { shop_name: 'Maple Print', number: 'FEE-1001', reason: 'Blanks at cost for reprint J-10012 (C-1004)', amount: '$48.00', left: '$18.00' },
   shop_charge_void: { shop_name: 'Maple Print', number: 'FEE-1001', reason: 'Blanks at cost for reprint J-10012 (C-1004)', amount: '$48.00', left: '$48.00', why: 'The photos show that the blanks came damaged.' },
+  shop_agreement_new: { summary: 'We made the part about reprints clearer, and we added how we handle your documents.', sign_by: 'February 1, 2027', remind: false, late: false },
+  shop_fee_change: { what: 'platform_fee', store: 'Lake Print store', was: '10%', value: '8%', starts_on: 'February 1, 2027', note: 'You sold more than planned. Thank you.', up: false, off: false, today: false },
+  shop_document_asked: { document: 'Proof of liability insurance', note: 'The page that shows the dates and the amount.' }, shop_document_approved: { document: 'Proof of liability insurance', ends: 'December 31, 2027' },
+  shop_document_returned: { document: 'Proof of liability insurance', reason: 'The page with the dates is missing.' }, shop_document_ending: { document: 'Proof of liability insurance', ends: 'January 31, 2027', over: false },
+  shop_recruit: { subject: 'Print work for Lake Print', message: 'Hi,\n\nI saw that you screen print in Hamilton. We send shops like yours print jobs with the blanks delivered.\n\nAlex at Zillions' },
+  meeting_invite: MEETING, meeting_confirmed: MEETING, meeting_reminder: MEETING, meeting_cancelled: { ...MEETING, by: 'staff', why: 'Alex is out sick.' },
+  staff_meeting_booked: MEETING, staff_meeting_cancelled: { ...MEETING, by: 'visitor', why: 'I have another appointment.' },
   customer_payment_corrected: { removed: '$230.25', received: '$0.00', left: '$230.25', waits: true },
   customer_order_again: { items: '24 x Essential T-Shirt' },
   staff_owed_digest: { count: 2, total: '$380.25', orders: [{ number: 'Z-10001', name: 'Sam Lee', amount: '$230.25', days: 12, said: false }, { number: 'Z-10004', name: 'Robin Park', amount: '$150.00', days: 4, said: true }] },

@@ -136,6 +136,10 @@ export const JOBS: Job[] = [
   { name: 'plans', every: 5, run: runPlans },
   { name: 'signed_copies', every: 1, run: runSignedCopies },
   // print shops (REQ-112): their guided steps, the reminder emails and the To dos that follow them
+  { name: 'shop_fees', every: 1, run: () => call('shop_fee_start') },   // a planned fee starts on its day (0234)
+  { name: 'shop_resign', dailyAt: '09:30', run: () => call('shop_resign_tick', null) },
+  { name: 'shop_documents', dailyAt: '09:35', run: () => call('shop_documents_tick', null) },   // a paper that ends (0235)
+  { name: 'meetings', every: 5, run: () => call('meetings_tick') },   // the reminder before a call (0237)
   { name: 'shop_steps', every: 60, run: () => call('shop_steps_tick') },
   // documents to sign (REQ-112): the signed copies and their emails, PDFs of withdrawn ones, and a daily look at the signatures
   { name: 'sign_copies', every: 1, run: () => signDocs.copies() },

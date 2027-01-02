@@ -5,6 +5,7 @@
 --     Production calls. The signed one holds until then, and no job stops by itself
 --   * a platform fee or the days to a payout change on a day, told to each shop in advance. A higher fee or a longer wait needs the notice days. A
 --     job keeps the fee of the day it was routed, and a shop keeps the days in the agreement it signed until it signs a new one
+-- locks-ok: one new column without a rewrite on a table of a few rows, and one row of the settings.
 -- Nothing goes out when this runs. Test: db/tests/99_zzzzzzzzzzzzzzzzzzzzzzzzzzzzz_agreements.sql
 create function pg_temp.patch_fn(p_sig regprocedure, p_old text, p_new text) returns void
 language plpgsql as $$

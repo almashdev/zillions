@@ -5,6 +5,7 @@ import { env } from './env';
 import { setting } from './settings';
 import { layout, storeBrand, type Sender, type StoreBrand } from '../../emails/theme';
 import { TEMPLATES, together } from '../../emails/templates';
+import { calendarFile, type CalendarEntry } from '@/lib/calendar';
 import { runGreetings, type GreetingRow } from '@almash/kit/greetings/model';
 
 interface EmailSetting { from_name: string; from_address: string; reply_to: string; staff_address: string; daily_cap: number; footer_address: string }
@@ -65,13 +66,14 @@ export async function renderEmailJobs(): Promise<number> {
     try {
       let unsub: string | null = null;
       if (t.category === 'marketing') {
-        if (!(await call<boolean>('may_market_email', j.to))) { await call('email_job_done', j.id, null, null, null, null, 'no marketing consent'); continue; }
+        // an email to a print shop we would like to work with rests on the address it publishes (0236), not on a news consent
+        if (!(await call<boolean>(j.template === 'shop_recruit' ? 'prospect_may' : 'may_market_email', j.to))) { await call('email_job_done', j.id, null, null, null, null, 'no marketing consent'); continue; }
         unsub = await unsubscribeLink(s, j.to);
       }
       // a print shop store's customer email: in the store's brand, its links on the store's own address
       const store = t.category === 'staff' ? null : storeBrand(j.vars._brand);
       // every email to a customer, print shop, partner, investor or staff member carries the link to their own choices
-      const tok = j.template === 'account_sign_in_link' ? null : await call<string | null>('notify_link_token', j.template, typeof j.vars._test_for === 'string' ? j.vars._test_for : j.to).catch(() => null);
+      const tok = ['account_sign_in_link', 'shop_recruit'].includes(j.template) ? null : await call<string | null>('notify_link_token', j.template, typeof j.vars._test_for === 'string' ? j.vars._test_for : j.to).catch(() => null);
       const r = together(j.template, layout(t.build(j.vars, { origin: store?.origin ?? s.origin }), s, unsub, store, tok ? `${store?.origin ?? s.origin}/notifications/${tok}` : null));
       // a test print shop's notice comes to the test inbox, marked with who it was for
       const testFor = typeof j.vars._test_for === 'string' ? j.vars._test_for : null;
@@ -90,10 +92,13 @@ const AUTO_REPLY = 'customer_message_received';
 /** The same sender, with the header that says no person wrote this. */
 export const autoReplied = (to: NonNullable<Senders['ses']>): NonNullable<Senders['ses']> => ({ send: (m) => to.send({ ...m, headers: { ...m.headers, 'Auto-Submitted': 'auto-replied' } }) });
 
+/** The same sender, with the calendar entry of a call as a file (0237). */
+export const withCalendar = (to: NonNullable<Senders['ses']>, entry: CalendarEntry, organizer: { name: string; email: string }): NonNullable<Senders['ses']> => ({ send: (m) => to.send({ ...m, attachments: [...(m.attachments ?? []), calendarFile(entry, organizer, m.to)] }) });
+
 /** Tick job: send due outbox rows. Every category goes through Amazon SES (kit 0.3.0, owner Dec 5 2026: no Resend). */
 export async function sendOutbox(): Promise<number> {
   await call('outbox_drop_late');
-  const due = await call<{ rows: Array<OutboxRow & { fromName?: string | null; replyTo?: string | null; template?: string | null }>; suppressed: string[]; unsubscribed: string[]; ses_today: number }>('outbox_due', 50);
+  const due = await call<{ rows: Array<OutboxRow & { fromName?: string | null; replyTo?: string | null; template?: string | null; calendar?: CalendarEntry | null }>; suppressed: string[]; unsubscribed: string[]; ses_today: number }>('outbox_due', 50);
   if (due.rows.length === 0) return 0;
   const s = await sender();
   const ses = sesConfig((k) => process.env[k]);
@@ -101,12 +106,13 @@ export async function sendOutbox(): Promise<number> {
   // a reply no person wrote says so in its header, so that no machine answers it (RFC 3834)
   // one run per sender name: a print shop store's email is from the store's name (same verified address), replies go to the store
   const groups = new Map<string, typeof due.rows>();
-  for (const r of due.rows) { const k = `${r.template === AUTO_REPLY ? 'auto' : ''}>${(r.fromName ?? '').replace(/[<>"\r\n]/g, '').trim()}`; groups.set(k, [...(groups.get(k) ?? []), r]); }
+  for (const r of due.rows) { const k = `${r.calendar ? r.id : r.template === AUTO_REPLY ? 'auto' : ''}>${(r.fromName ?? '').replace(/[<>"\r\n]/g, '').trim()}`; groups.set(k, [...(groups.get(k) ?? []), r]); }
   const out = [];
   let sesUsed = due.ses_today;
   for (const [key, rows] of groups) {
     const [auto, name] = key.split('>') as [string, string];
-    const res = await runOutbox(rows.map((r) => ({ id: r.id, to: r.to, subject: r.subject, html: r.html, text: r.text, category: r.category, attempts: r.attempts, unsubscribeUrl: r.unsubscribeUrl, replyTo: r.replyTo || s.replyTo })), `${name || s.fromName} <${s.fromAddress}>`, auto ? { ses: senders.ses && autoReplied(senders.ses) } : senders, {
+    const entry = rows[0]?.calendar, ses1 = senders.ses && entry ? withCalendar(senders.ses, entry, { name: s.fromName, email: s.fromAddress }) : senders.ses;
+    const res = await runOutbox(rows.map((r) => ({ id: r.id, to: r.to, subject: r.subject, html: r.html, text: r.text, category: r.category, attempts: r.attempts, unsubscribeUrl: r.unsubscribeUrl, replyTo: r.replyTo || s.replyTo })), `${name || s.fromName} <${s.fromAddress}>`, { ses: ses1 && auto === 'auto' ? autoReplied(ses1) : ses1 }, {
       now: Date.now(), suppressed: new Set(due.suppressed), unsubscribed: new Set(due.unsubscribed), sesUsedToday: sesUsed, sesDailyCap: s.cap, sesEnabled: true,
       quiet: { from: 21, until: 8, offsetMinutes: torontoOffset(Date.now()) }   // hours, not minutes: minutes held every marketing email for good
     });
