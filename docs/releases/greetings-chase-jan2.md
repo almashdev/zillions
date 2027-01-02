@@ -8,6 +8,8 @@ Investor update: Papers that wait for a signature are followed up by themselves,
 - Print shops that work with us get the words of a holiday by email, without a code or points. Off for one that switched these emails off, unsubscribed or texted STOP.
 - A customer never gets two emails with offers within two days.
 - Staff access follows the hub's list. When it ends, the website and the app close at once, and a sign-in under way opens nothing.
+- A signed-in customer who asks the chat "where is my order?" reads the status, the day and the tracking number at once, on the site and in the app. An order past its promised day goes to a person.
+- The price chart on the compare page counts in even steps.
 - Late follow-ups become a To do even when the agents are silent.
 - In the hub a lead and an order say what the person wrote and how hot a lead is. An old hot lead is never cut off the list, a waiting chat shows its last three messages, and work an agent hands back opens its record.
 

@@ -98,7 +98,7 @@ Gift cards are not always on sale. When they are, **Gift Cards** is at the botto
 5. Did we change the quote? Your link stays the same and shows the new price.
 6. Not for you? Press **Decline this quote** and tell us what would have made it work.
 
-Rather ask first? Press **Chat** on any page of the website. In the app, open **Live chat** under More, or ask from the page of a product. Tap a card to see a product or to tell us what you like.
+Rather ask first? Press **Chat** on any page of the website. In the app, open **Live chat** under More, or ask from the page of a product. Tap a card to see a product or to tell us what you like. Signed in, ask "where is my order?" and the chat says at once what each open order is waiting for and when to expect it.
 
 > Tip: An Apple Hide My Email address may not get our messages. Use your real email address so your quote and proof reach you.
 

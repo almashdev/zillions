@@ -2,6 +2,7 @@ import { beforeEach, expect, test, vi } from 'vitest';
 vi.mock('server-only', () => ({}));
 const { call } = vi.hoisted(() => ({ call: vi.fn() }));
 vi.mock('@/server/db', () => ({ call }));
+vi.mock('@/server/my-orders', () => ({ myOrders: async () => [{ number: 'Z-10001', status: 'in_production', expected_from: null, expected_to: null, tracking: null }] }));
 import { customerChat } from '@/server/chat';
 
 const me = { id: 'c1', name: 'Rory Points', email: 'rory@example.test' }, token = 'a'.repeat(64);
@@ -37,4 +38,13 @@ test("after the session ended nobody reads or writes in it with the key that sta
   await customerChat({ action: 'open', token }, null);
   expect(calls('chat_open')[0][0]).toMatchObject({ token: '' });
   expect(await customerChat({ action: 'poll', token }, me)).toMatchObject({ ok: true });
+});
+test('"where is my order" is answered from the orders of the account, and never for a visitor', async () => {
+  call.mockImplementation(async (name: string) => (name === 'chat_open_to' ? true : name === 'chat_visitor_message' ? { ok: true, ai: true, history: [], messages: [] } : { ok: true, token, messages: [] }));
+  await customerChat({ action: 'send', token, text: 'Where is my order?' }, me);
+  expect(calls('chat_ai_reply')[0][1]).toMatchObject({ body: expect.stringContaining('Order Z-10001: in production.') });
+  expect(calls('chat_handoff')).toEqual([]);
+  call.mockClear();
+  await customerChat({ action: 'send', token, text: 'Where is my order?' }, null);
+  expect(JSON.stringify(calls('chat_ai_reply'))).not.toContain('Z-10001');
 });
