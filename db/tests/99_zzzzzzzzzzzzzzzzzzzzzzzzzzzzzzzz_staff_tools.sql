@@ -1,4 +1,4 @@
--- 0231: what they wrote and how hot, for the hub; an old hot lead is never cut off; three messages of a chat; a hand-back opens its record.
+-- 0233: what they wrote and how hot, for the hub; an old hot lead is never cut off; three messages of a chat; a hand-back opens its record.
 select test.suite('staff_tools');
 select test.mk_staff('St Support', 'support') as sup \gset
 select test.mk_staff('St Finance', 'finance') as fin \gset
@@ -49,3 +49,10 @@ insert into app.chat_message (conversation_id, sender, body, at) values ('000000
 update app.reply_event set received_at = now() - interval '3 hours' where ref = '00000000-0000-4000-8000-0000000231c1';
 select app.reply_watch();
 select test.eq('hello? does not hide the question, and last week stays out', (select detail from app.todo where source = 'reply_unanswered:chat:00000000-0000-4000-8000-0000000231c1' and done_at is null), 'They wrote: Do you print on caps? / hello?');
+
+-- each message is cut by itself: two long older ones never push the newest out
+insert into app.chat_conversation (id) values ('00000000-0000-4000-8000-0000000231c2');
+insert into app.chat_message (conversation_id, sender, body, at) values ('00000000-0000-4000-8000-0000000231c2', 'visitor', repeat('a', 400), now() - interval '5 hours'), ('00000000-0000-4000-8000-0000000231c2', 'visitor', repeat('b', 400), now() - interval '4 hours'), ('00000000-0000-4000-8000-0000000231c2', 'visitor', 'Can I still come today?', now() - interval '3 hours');
+update app.reply_event set received_at = now() - interval '3 hours' where ref = '00000000-0000-4000-8000-0000000231c2';
+select app.reply_watch();
+select test.eq('the newest of three is in the To do, whole, after two long ones', (select detail from app.todo where source = 'reply_unanswered:chat:00000000-0000-4000-8000-0000000231c2' and done_at is null), 'They wrote: ' || repeat('a', 117) || '... / ' || repeat('b', 117) || '... / Can I still come today?');
