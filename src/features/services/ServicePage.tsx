@@ -2,6 +2,7 @@ import { faq as faqLd, service as serviceLd, type Node, type Trail } from "@alma
 import { VizFaq } from "@almash/kit/seo-viz";
 import "@/features/seo/viz";
 import { StorefrontLayout } from "@/features/layout/StorefrontLayout";
+import { OfferBand } from "@/features/seo/OfferBand";
 import { Crumbs, JsonLd } from "@/features/seo/JsonLd";
 import { PriceCalc } from "@/features/tools/PriceCalc";
 import { MethodChart } from "@/features/tools/MethodChart";
@@ -102,6 +103,7 @@ export function ServicePage({ c }: { c: ServiceCopy }) {
           <p className="flex flex-wrap gap-3"><a href="/tools/method-picker" className={`${btn} bg-brand-black text-white hover:bg-brand-red`}>Pick a method</a><a href={`/quote?product=${c.product}&method=${c.method}`} className={`${btn} border border-brand-black hover:border-brand-red hover:text-brand-red`}>Get a quote</a></p>
         </section>
       </div>
+      <div className="max-w-6xl mx-auto px-4 sm:px-6 lg:px-8 pb-12"><OfferBand /></div>
     </StorefrontLayout>
   );
 }

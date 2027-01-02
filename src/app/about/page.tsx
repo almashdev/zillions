@@ -8,7 +8,7 @@ export const metadata = staticMeta("/about");
 
 export default function About() {
   return (
-    <ContentPage path="/about" title="About Zillions" lead="Zillions makes custom merch in Canada: T-shirts, hoodies, hats, totes and more, printed or embroidered to order for teams, brands and events."
+    <ContentPage offers path="/about" title="About Zillions" lead="Zillions makes custom merch in Canada: T-shirts, hoodies, hats, totes and more, printed or embroidered to order for teams, brands and events."
       nodes={[{ ...organization(SITE, { description: ORG.description, email: ORG.email, address: ORG.address }), "@type": "Organization" }]}>
       <h2>What we make</h2>
       <p>We decorate apparel and promo products four ways: <Link href="/services/screen-printing">screen printing</Link> for bold colours at volume, <Link href="/services/embroidery">embroidery</Link> for logos that last on hats, polos and jackets, <Link href="/services/dtf">DTF transfers</Link> for full-colour art on any fabric, and <Link href="/services/dtg">DTG printing</Link> for detailed designs from a single piece. Not sure which fits? <Link href="/services">Compare the methods</Link>.</p>

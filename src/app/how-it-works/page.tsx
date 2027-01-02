@@ -16,7 +16,7 @@ const STEPS = [
 
 export default function HowItWorks() {
   return (
-    <ContentPage path="/how-it-works" title="How ordering works" lead="Six steps from your idea to merch at your door. You see the price first and approve a proof before we print.">
+    <ContentPage offers path="/how-it-works" title="How ordering works" lead="Six steps from your idea to merch at your door. You see the price first and approve a proof before we print.">
       {STEPS.map(([h, t], i) => (<section key={h}><h2>{i + 1}. {h}</h2><p>{t}</p></section>))}
       <h2>Ready to start?</h2>
       <p><Link href="/catalog">Browse the catalogue</Link> or <Link href="/quote">ask for a quote</Link>. Questions first? Read the <Link href="/faq">answers</Link> or <Link href="/contact">send us a message</Link>.</p>
