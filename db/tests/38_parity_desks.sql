@@ -49,6 +49,8 @@ begin
   perform test.throws('hiding it needs a reason', format($q$select app.internal_approval_decide('00000000-0000-4000-8000-0000000000f1', 'review:%s', false, null)$q$, (select id from zil.order_reviews where order_id = oid)), 'why');
   perform app.internal_approval_decide('00000000-0000-4000-8000-0000000000f1', 'review:' || (select id from zil.order_reviews where order_id = oid), false, 'Names a person');
   perform test.eq('the hub hides it', (select status from zil.order_reviews where order_id = oid), 'hidden');
+  perform test.throws('one decided already is not decided again from an old hub card', format($q$select app.internal_approval_decide('00000000-0000-4000-8000-0000000000f1', 'review:%s', true, null)$q$, (select id from zil.order_reviews where order_id = oid)), 'already decided');
+  update zil.order_reviews set status = 'new' where order_id = oid;
   perform app.internal_approval_decide('00000000-0000-4000-8000-0000000000f1', 'review:' || (select id from zil.order_reviews where order_id = oid), true, null);
   perform test.eq('the hub publishes it', (select status from zil.order_reviews where order_id = oid), 'published');
   perform test.eq('a decided review left the queue', (select count(*)::int from jsonb_array_elements(app.internal_approvals()) a where a ->> 'kind' = 'review'), 0);

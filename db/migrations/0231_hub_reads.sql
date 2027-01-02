@@ -27,6 +27,9 @@ $n$    select jsonb_build_object('id', 'review:' || r.id, 'kind', 'review', 'tit
     select x from app.bug_report_approvals() x$n$);
 select pg_temp.patch_fn('app.internal_approval_decide(uuid, text, boolean, text, text)'::regprocedure, $o$    when 'claim' then raise$o$,
 $n$    when 'review' then
+      -- the hub shows a copy: one decided on the page in the meantime stays as it was decided
+      perform 1 from zil.order_reviews where id::text = v_ref::text and status = 'new' for update;
+      if not found then raise exception 'This review was already decided.' using errcode = 'P0001'; end if;
       perform app._hub_door(p_staff, 'staff_do', 'review_set', jsonb_build_object('id', v_ref, 'status', case when p_approve then 'published' else 'hidden' end));
     when 'claim' then raise$n$);
 
