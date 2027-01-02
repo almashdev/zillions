@@ -1,4 +1,4 @@
--- 0235 The phone number of a customer is hidden from who does not need it, and calls go through the shared line (REQ-157).
+-- 0236 The phone number of a customer is hidden from who does not need it, and calls go through the shared line (REQ-157).
 --   * Admin and Support see numbers. Sales, Production and Finance read "(416) ... 12": enough to know that it is the right one
 --   * "Show the number" gives it for one record and writes down who asked. Sales: only of a lead they took, as with the call button
 --   * the call button is on a customer and an order too. The number never reaches the browser for a call
@@ -48,7 +48,7 @@ begin
   return jsonb_build_object('phone', c.phone, 'name', c.name, 'about', jsonb_build_object('kind', v_kind, 'id', v_id));
 end $$;
 -- the server asks this for the call and hands the number to the shared line, never to the browser. Each press is written down: who called a
--- lead keeps it (0234 _lead_idle), also when they did not save how the call went
+-- lead keeps it (0235 _lead_idle), also when they did not save how the call went
 create function app.call_to(p jsonb, p_staff uuid) returns jsonb language plpgsql security definer set search_path = app, pg_temp as $$
 declare v jsonb := app._phone_of(p, p_staff);
 begin
@@ -98,4 +98,4 @@ do $$ declare f regprocedure; begin
     execute format('revoke all on function %s from public, anon, authenticated, service_role', f);
   end loop;
 end $$;
-update app.schema_marker set version = 235, applied_at = now();
+update app.schema_marker set version = 236, applied_at = now();

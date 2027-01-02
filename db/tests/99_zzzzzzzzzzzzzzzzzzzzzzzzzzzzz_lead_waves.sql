@@ -1,4 +1,4 @@
--- 0234 A new lead goes to one seller first, and only one person answers it (REQ-157).
+-- 0235 A new lead goes to one seller first, and only one person answers it (REQ-157).
 select test.suite('lead waves');
 create temp table was as select id from app.staff where role = 'sales' and active;
 update app.staff set active = false where id in (select id from was);

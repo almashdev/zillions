@@ -5,7 +5,7 @@ import { doorAction, type ActionState } from "@/server/staff-actions";
 
 const START: ActionState = { ok: true, message: "" };
 
-/** The number of a person, for a role that sees it in part only (0235). Each press is written down; the number then stays in place of the button. */
+/** The number of a person, for a role that sees it in part only (0236). Each press is written down; the number then stays in place of the button. */
 export function ShowNumber({ of }: { of: { id: string } | { customer: string } | { order: string } }) {
   const [state, run, pending] = useActionState(doorAction, START);
   if (state.ok && state.message) return <p role="status" className="font-body font-semibold">{state.message}</p>;

@@ -320,7 +320,7 @@ export const TEMPLATES: Record<string, Template> = {
       blocks: [h('Your quote has expired'), p(hi(v)), p(`Quote ${s(v.quote_number)} was open until ${s(v.expires)} and has now closed.`), p('Still planning the order? Open the quote and press Ask for this quote again. We look at it the same business day.'),
         button('Open the quote', quoteLink(v, c))] })
   },
-  // one press on the Follow-ups page (0236). Four kinds of people who wait: a message of theirs, a quote that is over, an open quote, a call nobody picked up
+  // one press on the Follow-ups page (0237). Four kinds of people who wait: a message of theirs, a quote that is over, an open quote, a call nobody picked up
   customer_follow_up: {
     trigger: 'Staff press Send on the Follow-ups page, after they read it: at most one in seven days', category: 'transactional',
     build: (v, c) => {
@@ -979,7 +979,7 @@ export const TEMPLATES: Record<string, Template> = {
       blocks: [h('Texts are paused'), p('The shared text line answered that it is out of credits. Urgent texts fall back to their email, so nobody misses a notice.'),
         p(`The line is tried again every ${s(String(v.minutes ?? 60))} minutes and resumes by itself once credits are added in the phone workspace.`), button('Open Server', `${c.origin}/admin/ops`)] })
   },
-  // The summary of each role (0237): vars when morning, evening or week; queues [{k, n, url}], todos [{title, late}], week [{k, v}]
+  // The summary of each role (0238): vars when morning, evening or week; queues [{k, n, url}], todos [{title, late}], week [{k, v}]
   staff_digest: {
     trigger: 'Monday to Friday at the set hours: what waits for that role in the morning and in the evening, and the numbers of the week on Monday', category: 'staff',
     build: (v, c) => {

@@ -1,4 +1,4 @@
--- 0237 The morning, evening and weekly summary of the team (REQ-157).
+-- 0238 The morning, evening and weekly summary of the team (REQ-157).
 select test.suite('staff digest');
 insert into app.staff (id, email, name, role) select test.id('sd:' || r), r || '.sd@example.test', initcap(r) || ' Sum', case r when 'gone' then 'sales' when 'quiet' then 'sales' else r end from unnest(array['admin', 'sales', 'support', 'production', 'finance', 'gone', 'quiet']) r;
 update app.staff set suspended_at = now() where id = test.id('sd:gone');

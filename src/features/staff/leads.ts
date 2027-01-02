@@ -7,7 +7,7 @@ export interface Lead { id: string; created_at: string; kind: string; status: st
   source_label?: string | null; source_detail?: { source?: string; medium?: string; campaign?: string; term?: string; referrer?: string; landing?: string }; repeat_of?: string | null; repeat_of_name?: string | null;
   /** a form they began and did not send, in words; and the contacts typed into forms */ unfinished?: string | null; typed?: Array<{ form: string; about: string | null; at: string; sent: boolean }>;
   repeats?: Array<{ id: string; at: string; kind: string; source_label: string | null }>;
-  /** whose turn it is, until when who took it makes contact, and who answers it now (0234) */
+  /** whose turn it is, until when who took it makes contact, and who answers it now (0235) */
   held?: { name: string; mine: boolean; until: string } | null; claim_until?: string | null; answering?: { name: string; mine: boolean; since: string } | null }
 /** Whose turn a lead is, in one line, for the site and the app. Null when it is open to everybody. */
 export const turnWords = (l: Pick<Lead, 'held' | 'claim_until' | 'owner_id'>, me: string): string | null =>
@@ -15,7 +15,7 @@ export const turnWords = (l: Pick<Lead, 'held' | 'claim_until' | 'owner_id'>, me
     : l.claim_until && l.owner_id === me ? `Make contact until ${clockTo(l.claim_until)} After that a colleague may take it.` : null;
 /** Somebody else answers it now. */
 export const answeringWords = (l: Pick<Lead, 'answering'>): string | null => (l.answering && !l.answering.mine ? `${l.answering.name} is answering this lead since ${clockTo(l.answering.since)} One person answers, so please wait.` : null);
-/** A number this role sees in part only (0235). */
+/** A number this role sees in part only (0236). */
 export const phoneHidden = (p: string | null | undefined): boolean => !!p && p.includes('\u2022');
 export const KIND: Record<string, string> = { quote: "Quote request", contact: "Contact", supplier: "Print shop", partner: "Partner", game: "Discount game", checkout: "Checkout" };
 /** What kind of lead it is, in words: a form that was not sent says so. */

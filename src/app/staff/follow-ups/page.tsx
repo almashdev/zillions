@@ -9,7 +9,7 @@ import { env } from "@/server/env";
 export const metadata = { title: "Follow-ups" };
 const box = "bg-white border border-brand-grey-dark p-5 mb-6 min-w-0", red = "inline-flex items-center h-11 px-4 bg-brand-red text-white font-subheading font-semibold uppercase tracking-widest text-xs";
 
-// Everybody who waits for us, in four groups (0236). Choose who, read the email each of them gets, then send with one press.
+// Everybody who waits for us, in four groups (0237). Choose who, read the email each of them gets, then send with one press.
 export default async function StaffFollowUps({ searchParams }: { searchParams: Promise<{ kind?: string; who?: string | string[] }> }) {
   const staff = await needStaff(), sp = await searchParams;
   const v = await read<FollowUps>(staff, "staff_read", "follow_ups");

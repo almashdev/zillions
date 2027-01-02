@@ -11,7 +11,7 @@ export function replyActs(v: Replies | null, kind: 'lead' | 'order', id: string,
   return list.length ? [{ t: 'card', title: 'Saved replies', blocks: [{ t: 'buttons', acts: list.map((r) => act('text_send', r.title, { fields: { [kind]: id }, quiet: true, done: 'The text is on its way.', inputs: [input('body', 'Message (signed with your first name)', { kind: 'long', required: true, max: 480, value: fillReply(r.body, name, number) })] })) }] }] : [];
 }
 
-/** Call on the shared line, and the number itself where this role sees it in part only (0235). */
+/** Call on the shared line, and the number itself where this role sees it in part only (0236). */
 export const callActs = (of: PhoneOf, phone: string | null): DAct[] => [act('lead_call', 'Call on the shared line', { fields: { ...of }, done: 'The call is ready.', quiet: true }),
   ...(phoneHidden(phone) ? [act('phone_show', 'Show the number', { fields: { ...of }, quiet: true })] : [])];
 

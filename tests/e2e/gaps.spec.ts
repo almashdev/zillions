@@ -31,7 +31,7 @@ test('money above an order is put aside and given back, a reply shows, and a cha
   await mail.locator('summary').click();
   await expect(mail).toContainText('The blue is right');
   await expect(page.getByTestId('call-first')).toContainText('Can you call first?');
-  // Finance reads a part of the number (0235)
+  // Finance reads a part of the number (0236)
   await expect(page.getByText('(416) 555-0143')).toHaveCount(0);
   await checkPage(page, 'order with money put aside');
   // shot:staff-order-extra

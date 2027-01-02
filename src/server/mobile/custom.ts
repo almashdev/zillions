@@ -52,7 +52,7 @@ export const CUSTOM: Record<string, Custom> = {
     await call('staff_terms', staff.id, { version });
     return { message: 'Thank you.' };
   },
-  // an email that was set aside is from a customer (0236, kit mail-in)
+  // an email that was set aside is from a customer (0237, kit mail-in)
   async mail_customer(staff, f) { return { message: 'It is a lead now and waits for an answer.', path: `/staff/leads/${await passMailOn((p) => door(staff, 'staff_do', 'mail_customer', p), String(f.id ?? ''))}` }; },
   // CallButton / callLead: the call is placed in the hub's browser phone from the shared number, never the person's own
   async lead_call(staff, f) {

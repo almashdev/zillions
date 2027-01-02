@@ -47,14 +47,14 @@ export async function callLead(_prev: ActionState, form: FormData): Promise<Acti
   redirect(r.url);
 }
 
-/** Somebody starts to write to a lead (0234): it is theirs for some minutes, or the words say who answers it now. */
+/** Somebody starts to write to a lead (0235): it is theirs for some minutes, or the words say who answers it now. */
 export async function leadAnswering(id: string): Promise<ActionState> {
   const staff = await currentStaff();
   if (!staff) return { ok: false, message: "Your session has ended. Sign in again." };
   try { await door(staff, "staff_do", "lead_answering", { id }); return { ok: true, message: "" }; } catch (e) { return { ok: false, message: dbMessage(e) }; }
 }
 
-/** "This is a customer" on an email that was set aside (0236). */
+/** "This is a customer" on an email that was set aside (0237). */
 export async function mailIsCustomer(id: string): Promise<{ ok: boolean; message?: string; url?: string }> {
   const staff = await currentStaff();
   if (!staff) return { ok: false, message: "Your session has ended. Sign in again." };

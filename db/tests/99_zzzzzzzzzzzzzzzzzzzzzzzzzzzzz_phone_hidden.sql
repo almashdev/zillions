@@ -1,4 +1,4 @@
--- 0235 A phone number is shown only to who needs it, and each look is written down (REQ-157).
+-- 0236 A phone number is shown only to who needs it, and each look is written down (REQ-157).
 select test.suite('phone hidden');
 insert into app.staff (id, email, name, role) select test.id('ph:' || r), r || '.ph@example.test', initcap(r) || ' Hide', case r when 'sales2' then 'sales' else r end from unnest(array['admin', 'sales', 'sales2', 'support', 'production', 'finance']) r;
 create function pg_temp.d(p_who text, p_call text, p_name text, p jsonb default '{}') returns jsonb language sql as $$ select app.door(test.id('ph:' || p_who), 'aal2', p_call, p_name, p) $$;

@@ -1,4 +1,4 @@
--- 0234 A new lead goes to one seller first, and only one person answers it (REQ-157).
+-- 0235 A new lead goes to one seller first, and only one person answers it (REQ-157).
 --   * with two sellers or more, a new request is held for one of them for some minutes, then for the next, then it is open to all. By day only
 --   * with one seller, or none, nothing waits: everybody sees it at once, as before
 --   * who takes a lead has some time to make contact. Without an email, a text, a call or a quote it is open again, and everybody is told
@@ -206,4 +206,4 @@ do $$ declare f regprocedure; begin
     execute format('revoke all on function %s from public, anon, authenticated, service_role', f);
   end loop;
 end $$;
-update app.schema_marker set version = 234, applied_at = now();
+update app.schema_marker set version = 235, applied_at = now();

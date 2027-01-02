@@ -1,4 +1,4 @@
--- 0236 Nobody who waits is left alone, and no customer stays in a mail filter (REQ-157).
+-- 0237 Nobody who waits is left alone, and no customer stays in a mail filter (REQ-157).
 --   * emails that were set aside stand on a page with the reason, and "This is a customer" passes one on as if it had just come in (kit sql/mail-aside)
 --   * who left only a phone number, in a form or in the chat, is one To do "Call them" with what to say: today, and after 1, 2 and 4 days
 --     when nobody picked up. Four tries in all
@@ -240,4 +240,4 @@ do $$ declare f regprocedure; begin
     execute format('revoke all on function %s from public, anon, authenticated, service_role', f);
   end loop;
 end $$;
-update app.schema_marker set version = 236, applied_at = now();
+update app.schema_marker set version = 237, applied_at = now();

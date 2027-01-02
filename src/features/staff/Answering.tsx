@@ -4,7 +4,7 @@ import { useEffect, useState } from "react";
 import { leadAnswering } from "@/server/staff-actions";
 
 const EVERY = 3 * 60_000;
-/** While somebody writes in a box inside [data-answers], the lead is theirs to answer (0234): colleagues see it and nobody answers twice.
+/** While somebody writes in a box inside [data-answers], the lead is theirs to answer (0235): colleagues see it and nobody answers twice.
  *  Said at the first letter and again every three minutes of writing. */
 export function Answering({ id }: { id: string }) {
   const [said, setSaid] = useState("");

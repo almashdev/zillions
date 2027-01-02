@@ -1,4 +1,4 @@
--- 0237 Each of the team gets a short email in the morning, in the evening and on Monday for the week (REQ-157).
+-- 0238 Each of the team gets a short email in the morning, in the evening and on Monday for the week (REQ-157).
 --   * Monday to Friday. In the morning what waits for that role and the To dos due, in the evening what still waits and what is due tomorrow
 --   * the Monday morning email also has the numbers of the last seven days that belong to the role. Money only for Admin and Finance
 --   * an email with nothing to say is not sent. An Admin keeps the daily summary for the mornings and gets the evening and the weekly one
@@ -64,4 +64,4 @@ end $$;
 revoke all on function app._digest_week(uuid, text, timestamptz) from public, anon, authenticated, service_role;
 revoke all on function app.staff_digest_job(timestamptz) from public, anon, authenticated;
 grant execute on function app.staff_digest_job(timestamptz) to service_role;
-update app.schema_marker set version = 237, applied_at = now();
+update app.schema_marker set version = 238, applied_at = now();

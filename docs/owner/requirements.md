@@ -581,7 +581,7 @@ REQ-028 addendum, Dec 5 15:49 and 15:49 Toronto. Owner: "How is it that few when
 
 ### REQ-055 Nobody who waits is left alone (platform REQ-157)
 - Status: in progress
-- Proof: db/migrations/0234_lead_waves.sql, db/migrations/0235_phone_hidden.sql, db/migrations/0236_nobody_waits.sql, db/migrations/0237_staff_digest.sql, src/app/staff/follow-ups/page.tsx, src/app/staff/inbox/aside/page.tsx, src/server/calls.ts, src/server/mobile/desks/inbox.ts; docs/releases/nobody-waits-jan2.md
+- Proof: db/migrations/0235_lead_waves.sql, db/migrations/0236_phone_hidden.sql, db/migrations/0237_nobody_waits.sql, db/migrations/0238_staff_digest.sql, src/app/staff/follow-ups/page.tsx, src/app/staff/inbox/aside/page.tsx, src/server/calls.ts, src/server/mobile/desks/inbox.ts; docs/releases/nobody-waits-jan2.md
 - Test: db/tests/99_zzzzzzzzzzzzzzzzzzzzzzzzzzzzz_lead_waves.sql, db/tests/99_zzzzzzzzzzzzzzzzzzzzzzzzzzzzz_phone_hidden.sql, db/tests/99_zzzzzzzzzzzzzzzzzzzzzzzzzzzzz_nobody_waits.sql, db/tests/99_zzzzzzzzzzzzzzzzzzzzzzzzzzzzz_staff_digest.sql, tests/unit/nobody-waits.test.ts, tests/e2e/nobody-waits.spec.ts
 - Asked: platform REQ-157, this brand's share of the lines about leads, messages and staff.
 - Rule: a follow-up to many people goes out only after a person read it and pressed Send. One person answers a lead. A phone number is shown in full only to who needs it, and each look is written down.

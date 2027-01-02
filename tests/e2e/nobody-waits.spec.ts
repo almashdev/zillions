@@ -2,7 +2,7 @@ import { spawnSync } from 'node:child_process';
 import { expect, test, type Page } from '@playwright/test';
 import { checkPage, signInAs } from './helpers';
 
-// Nobody who waits is left alone (0234 to 0236): the follow-ups with a preview, a lead one person answers, a hidden number, and an email that was set aside.
+// Nobody who waits is left alone (0235 to 0237): the follow-ups with a preview, a lead one person answers, a hidden number, and an email that was set aside.
 const DB = `${(process.env.ZIL_PGURL ?? '').replace(/\/[^/]*$/, '')}/${process.env.ZIL_E2E_DB ?? 'zillions_e2e'}`;
 const sql = (q: string) => { const r = spawnSync('psql', ['-X', '-q', '-At', DB, '-c', q], { encoding: 'utf8' }); if (r.status !== 0) throw new Error(r.stderr); return r.stdout.trim(); };
 const shot = async (page: Page, what: string) => { if (process.env.E2E_SHOTS) await page.screenshot({ path: `${process.env.E2E_SHOTS}/${what}-${page.viewportSize()!.width}.png`, fullPage: true }); };

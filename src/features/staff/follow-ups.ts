@@ -1,4 +1,4 @@
-// The Follow-ups page of the site and the app (0236): who waits, in which group, and the email each of them would get.
+// The Follow-ups page of the site and the app (0237): who waits, in which group, and the email each of them would get.
 import { TEMPLATES } from '../../../emails/templates';
 
 export interface FollowUp { kind: string; ref: string; name: string; email: string | null; since: string; about: string | null; number: string | null; url: string; skip: string | null; vars: Record<string, unknown> }
