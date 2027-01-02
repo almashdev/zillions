@@ -155,8 +155,8 @@ export function createShopApi(base: string, build: number, f: Fetch = fetch as u
     estimate: (items: EstimateItem[]) => call<{ rows: Array<{ low_cents: Money; high_cents: Money } | null> }>('POST', '/shop/estimate', { items }),
     contact: () => call<{ email: string | null; phone: string | null }>('GET', '/shop/contact'),
     typed: (b: Record<string, unknown>) => call<object>('POST', '/shop/typed', b),
-    /** one request of the live chat, opened as the signed-in customer; null: no signal, or refused */
-    chat: async (b: Record<string, unknown>): Promise<Poll | null> => { const r = await call<Poll>('POST', '/shop/chat', b, false, undefined, b.action === 'open'); return r.ok ? r.data : null; },
+    /** one request of the live chat, opened and written in as the signed-in customer; null: no signal, or refused */
+    chat: async (b: Record<string, unknown>): Promise<Poll | null> => { const r = await call<Poll>('POST', '/shop/chat', b, false, undefined, b.action === 'open' || b.action === 'send'); return r.ok ? r.data : null; },
     lead: (b: { kind: 'contact' | 'quote' | 'supplier' | 'partner'; name: string; email: string; phone: string; message: string; detail?: unknown }) => call<{ ok: boolean; estimate?: { low_cents: Money; high_cents: Money } | null }>('POST', '/shop/lead', b),
     careers: (all = false) => call<{ roles: Role[]; all_roles_url: string; reachable: boolean }>('GET', all ? '/careers?all=1' : '/careers'),
     careersApply: (b: { role: string; name: string; email: string; phone: string; country: string; experience: string; about: string }) => call<{ applied: boolean }>('POST', '/careers/apply', b, true),

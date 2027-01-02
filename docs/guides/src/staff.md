@@ -232,7 +232,7 @@ An answer also marks their new request as contacted, in your name. A quote that 
 
 ### Whose conversation is it
 
-Anybody can type an address. So a request or an email that does not prove who wrote it is only a suggestion: "Is this" and the name of a customer. Look at the words, then press **Yes, link** or **Not them**. Wrong? Open **Linked conversations** and press **Not theirs**. Linking sends nothing.
+A chat of a customer who is signed in stands with their orders by itself. Anybody can type an address. So a request or an email that does not prove who wrote it is only a suggestion: "Is this" and the name of a customer. Look at the words, then press **Yes, link** or **Not them**. Wrong? Open **Linked conversations** and press **Not theirs**. Linking sends nothing.
 
 Does somebody write from another address? Open **Link to a customer**, type their name, email, phone or order number, and press the right one.
 

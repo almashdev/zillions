@@ -99,6 +99,19 @@ select test.eq('an email goes where they wrote from last', pg_temp.th('admin', '
 select pg_temp.mail('<ib9>', 'no-reply@ib-bank.ca', 'Ibis code 000111', '{"automated": true, "why": "code"}');
 select test.eq('a sign-in code is for Admin and Support only', (select string_agg((pg_temp.d(w, 'staff_read', 'inbox', '{"tab": "aside", "q": "ibis code"}') -> 'rows' <> '[]')::text, ',' order by o) from unnest(array['admin', 'support', 'sales']) with ordinality u(w, o)), 'true,true,false');
 
+-- 0228: a chat of a signed-in customer is theirs by itself; a typed address is not, and a chat that is somebody's stays theirs
+insert into app.chat_conversation (id, name, email, status, token) values (test.id('ib:mine'), 'Typed Other', 'other@ib-typed.ca', 'waiting', 'ib-mine'), (test.id('ib:typed'), 'Olive Typed', 'olive@ib-client.ca', 'waiting', 'ib-typed');
+insert into app.chat_message (conversation_id, sender, body) values (test.id('ib:mine'), 'visitor', 'Ibis signed in'), (test.id('ib:typed'), 'visitor', 'Ibis typed only');
+select app.chat_mine('ib-mine', test.id('ib:c')), app.chat_mine('ib-mine', test.id('ib:c3')), app.chat_mine('ib-typed', test.id('ib:nobody')), app.chat_mine('ib-none', test.id('ib:c'));
+select test.eq('the chat of a signed-in customer stands with them', pg_temp.find('sales', 'ibis signed in'), 'Olive Ibis|waits');
+select test.ok('and in their conversation, with the chat as a way to answer', pg_temp.lines('support', (select c from k)) like '%Ibis signed in%' and pg_temp.th('support', (select c from k)) -> 'ways' @> '[{"channel": "chat"}]');
+select test.ok('an address typed in the chat gets no email about their orders', pg_temp.th('support', (select c from k)) -> 'ways' @> '[{"channel": "email", "to": "olive@ib-client.ca"}]');
+select test.eq('a typed address is still only suggested', pg_temp.find('sales', 'ibis typed only'), 'Olive Typed|waits|Olive Ibis');
+select test.eq('the same thread, read alone and in the whole', (select count(*) from app._inbox_thread('chat:' || test.id('ib:mine'))), (select count(*) from app._inbox_all() a where a.key = (select c from k)));
+select pg_temp.d('admin', 'staff_do', 'inbox', jsonb_build_object('do', 'unlink', 'c', (select c from k), 'conv', 'chat:' || test.id('ib:mine')));
+select test.eq('Not theirs takes it out again', pg_temp.find('admin', 'ibis signed in'), 'Typed Other|waits');
+update app.chat_conversation set email = null, phone = null where id = test.id('ib:mine');
+
 -- a removed account leaves no words, also of what staff linked from another address
 select pg_temp.mail('<ib7>', 'olive2@ib-client.ca', 'Ibis from my other address');
 select pg_temp.d('admin', 'staff_do', 'inbox', jsonb_build_object('do', 'link', 'c', pg_temp.of('<ib7>'), 'to', (select c from k)));
@@ -108,5 +121,6 @@ set session_replication_role = default;
 update zil.customers set deletion_requested_at = now() where id = test.id('ib:c');
 select test.eq('removed', pg_temp.say('support', 'staff_do', 'customer_remove', jsonb_build_object('id', test.id('ib:c'))), '{"ok": true}');
 select test.eq('no words are left', (select count(*) from app.lead where message like 'Ibis form one%' or message like '%Ibis mail%' or message like '%Ibis answers%' or message like '%other address%') + (select count(*) from app.inbound_mail where from_address like 'olive%@ib-client.ca') + (select count(*) from app.lead_email_sent where lead_id = 'inbox:' || (select c from k)) + (select count(*) from app.inbox_state where link_to = (select c from k)), 0::bigint);
+select test.eq('and their chats are gone, also one without an address', (select count(*) from app.chat_conversation where id in (test.id('ib:mine'), test.id('ib:typed'))), 0::bigint);
 select test.eq('and nobody waits there', (select count(*) from app._inbox_all() where key = (select c from k)), 0::bigint);
 select test.throws('an agent does not read it', format($$select app.inbox_read(%L, '{}')$$, (select s.id from app.staff s join app.agent_role r on r.staff_id = s.id limit 1)), 'The inbox is for people.') where exists (select 1 from app.agent_role where staff_id is not null);
