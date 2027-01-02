@@ -44,6 +44,14 @@ begin
   perform test.eq('a sales alert is for sales too', (select count(*)::int from app.alert where code = 'review_new' and staff_id = '00000000-0000-4000-8000-0000000000f1'), 1);
   perform test.throws('one review per order', format($q$select app.order_review_submit(%L, 5, 'again')$q$, tok), 'already reviewed');
   perform test.eq('not public until published', jsonb_array_length(app.reviews_published()), 0);
+  -- the hub decides it too (0231): hide with a reason, or publish
+  perform test.eq('a new review waits in the hub, with no customer name', (select a ->> 'kind' || ':' || (a ->> 'decide') || ':' || (a ->> 'requested_by') from jsonb_array_elements(app.internal_approvals()) a where a ->> 'id' = 'review:' || (select id from zil.order_reviews where order_id = oid)), 'review:hub:Customer');
+  perform test.throws('hiding it needs a reason', format($q$select app.internal_approval_decide('00000000-0000-4000-8000-0000000000f1', 'review:%s', false, null)$q$, (select id from zil.order_reviews where order_id = oid)), 'why');
+  perform app.internal_approval_decide('00000000-0000-4000-8000-0000000000f1', 'review:' || (select id from zil.order_reviews where order_id = oid), false, 'Names a person');
+  perform test.eq('the hub hides it', (select status from zil.order_reviews where order_id = oid), 'hidden');
+  perform app.internal_approval_decide('00000000-0000-4000-8000-0000000000f1', 'review:' || (select id from zil.order_reviews where order_id = oid), true, null);
+  perform test.eq('the hub publishes it', (select status from zil.order_reviews where order_id = oid), 'published');
+  perform test.eq('a decided review left the queue', (select count(*)::int from jsonb_array_elements(app.internal_approvals()) a where a ->> 'kind' = 'review'), 0);
   perform app.review_set('00000000-0000-4000-8000-0000000000f1', jsonb_build_object('id', (select id from zil.order_reviews limit 1), 'status', 'published'));
   perform test.throws('a stranger cannot publish', format($q$select app.review_set(%L, jsonb_build_object('id', %L, 'status', 'published'))$q$, '00000000-0000-4000-8000-0000000000aa', (select id from zil.order_reviews limit 1)), 'Sales, Support and Admin');
   perform test.eq('published reviews are public', jsonb_array_length(app.reviews_published()), 1);
