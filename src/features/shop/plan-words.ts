@@ -34,7 +34,7 @@ export function planName(s: PlanStore): string {
 /** A guide as the app shows it: the steps that price or pay a plan become one line that says where plans are managed
  *  (App Store guideline 3.1.3, Play payments policy). The website shows the guide as written. */
 export function appGuideBody(md: string): string {
-  return md.split('\n').flatMap((l) => {
+  return md.replace('**Charges and plan payments**', '**Charges**').replace(', and your Pro plan payments', '').split('\n').flatMap((l) => {
     const step = /^(\d+\. )\*\*Your plan\*\*/.exec(l);
     return step ? [`${step[1]}Plans are managed on your account page on the website.`] : /^\d+\. Pro /.test(l) ? [] : [l];
   }).join('\n');

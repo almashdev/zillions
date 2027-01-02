@@ -50,7 +50,7 @@ test('late and unpaid orders on Today open exactly those orders', async ({ page 
   await signInAs(page, 'support');
   for (const [name, word] of [['Late orders', 'Was due'], ['Unpaid orders', 'Owing']] as const) {
     await page.goto('/staff');
-    const tile = page.getByTestId('queues').getByRole('link', { name }), n = Number((await tile.locator('.adm-tile__v').innerText()).trim());
+    const tile = page.getByTestId('queues').getByRole('link', { name }), n = Number((await tile.locator('.today-tile__value').innerText()).trim());
     expect(n).toBeGreaterThan(0);
     await tile.click();
     await expect(page.getByTestId('orders').locator('tbody tr')).toHaveCount(Math.min(n, 60));

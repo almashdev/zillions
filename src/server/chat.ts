@@ -31,8 +31,13 @@ export const visitorDeps: VisitorDeps = {
   answer: (st, text) => codeThenAi(zillionsChat, siteAi(), { history: st.history, text, liked: st.liked, passed: st.passed, page: st.page, item: st.item, name: st.name, email: st.email, phone: st.phone })
 };
 
-/** A signed-in customer's chat carries who they are: the desk sees a name, nobody asks them for an email they gave, and it stands with their orders in the staff inbox. */
+/** A signed-in customer's chat carries who they are: the desk sees a name, nobody asks them for an email they gave, and it stands with their orders in the staff inbox.
+ *  It answers only to them. The key stays in the browser when the session ends: whoever comes next hears "not found", and the page lets go of the key. */
 export async function customerChat(b: J, me: Customer | null): Promise<J> {
+  if (b.token && !(await call<boolean>('chat_open_to', String(b.token), me?.id ?? null))) {
+    if (b.action !== 'open') return { ok: false, error: 'not_found' };
+    b = { ...b, token: undefined };   // a new chat, not theirs
+  }
   if (!me || (b.action !== 'open' && b.action !== 'send')) return visitorAction(visitorDeps, b);
   // a chat is answered also when this note fails: then staff are asked who it is, as for a visitor
   const mine = async (token: unknown) => { if (typeof token === 'string' && token) await call('chat_mine', token, me.id).catch(() => undefined); };

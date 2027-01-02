@@ -7,6 +7,7 @@ import { tickWithHeal } from '@almash/kit/heal';
 import { adminDigest, type DigestLine } from '@almash/kit/email';
 import { call, callRows, clearCache } from './db';
 import { signDocs } from './sign-docs';
+import { sendGiftCards } from './gift-cards';
 import { renderEmailJobs, sendGreetings, sendOutbox } from './email';
 import { env } from './env';
 import { hubPost } from './session';
@@ -95,14 +96,23 @@ async function sanmarOrders(): Promise<string> {
 export const JOBS: Job[] = [
   { name: 'email_render', every: 1, run: () => renderEmailJobs() },
   { name: 'greetings', every: 1, run: () => sendGreetings() },   // the day of a holiday (0168)
+  { name: 'gift_cards', every: 1, run: () => sendGiftCards() },   // paid gift cards whose day has come (0244)
+  { name: 'product_news', every: 1, run: () => call('product_news_job') },   // the email an Admin sent off on the New products page, a few people at a time (0243)
+  { name: 'product_news_remind', dailyAt: '09:40', run: () => call('product_news_remind') },
   { name: 'outbox', every: 1, run: () => sendOutbox() },
   { name: 'glance', every: 1, run: () => runGlance() },   // the Lock Screen card of a closed app
+  { name: 'lead_waves', every: 1, run: () => call('lead_waves') },   // one seller first, then the next, then all (0235)
   { name: 'leads_unassigned', every: 1, run: () => call('leads_unassigned_alert') },
   { name: 'lead_follow', every: 5, run: () => call('lead_follow_job') },   // forms left unfinished (0127), their email and the leads taken and left alone (0212)
+  { name: 'lead_calls', every: 5, run: () => call('lead_call_steps') },   // who left only a phone number (0237)
+  { name: 'staff_digest', every: 15, run: () => call('staff_digest_job') },   // morning, evening and Monday (0238)
   { name: 'leads_hot', every: 5, run: () => call('leads_hot_alert') },   // a hot lead is on the site now (0212)
   { name: 'etransfers', every: 5, run: () => call('bank_receipt_tick') },   // the bank's emails about e-Transfers: a To do with the likely order (0216)
   { name: 'orders_owed_digest', dailyAt: '09:05', run: () => call('orders_owed_digest') },
   { name: 'orders_owed', dailyAt: '09:15', run: () => call('orders_owed_chase') },
+  { name: 'invoices', dailyAt: '09:35', run: () => call('invoices_remind') },   // before and after the due day of an invoice without an order (0250)
+  { name: 'expenses_missing', dailyAt: '07:15', run: () => call('expenses_missing_todo') },   // bills and receipts of the month before (0252)
+  { name: 'slow_pages', every: 60, run: () => call('slow_pages_job') },   // one To do for a page that opens slowly (0251)
   { name: 'shop_week', dailyAt: '09:20', run: () => call('shop_week_mail') },   // does its work on a Monday
   { name: 'order_again', dailyAt: '10:20', run: () => call('order_again_ask') },
   // open card payments read again: a lost webhook never loses a paid order, and an ended order's form closes
@@ -112,12 +122,14 @@ export const JOBS: Job[] = [
   { name: 'notes', every: 60, run: () => runNotes() },
   { name: 'lens', every: 60, run: () => call('lens_housekeeping') },
   { name: 'live_map', every: 60, run: () => call('visit_live_purge') },   // the Live map keeps a visit 8 days (0112)
+  { name: 'order_changes', every: 10, run: () => call('order_changes_tick') },   // a change to an order that nobody answers: one reminder, then it ends (0239)
   { name: 'quotes', every: 10, run: () => call('quotes_tick') },
   { name: 'proofs', every: 30, run: () => call('proofs_tick') },
   { name: 'proofs_watch', every: 30, run: () => call('proofs_watch') },   // not approved near the day printing must start (0149)
   { name: 'our_picks', every: 30, run: async () => { await siteData(); await call('our_picks_refresh', GARMENT_BASE_PRICES); return call('kind_watch'); } },   // buy by category (0212)
   { name: 'fulfilment', every: 15, run: () => call('fulfilment_tick') },
   { name: 'shop_payouts', every: 10, run: runShopPayouts },
+  { name: 'shop_charges_late', dailyAt: '09:25', run: () => call('shop_charges_late') },
   { name: 'shop_statements', dailyAt: '06:10', run: () => call('shop_statements_run') },
   { name: 'partners', dailyAt: '06:20', run: () => call('partners_tick') },
   { name: 'company_statement', dailyAt: '06:30', run: () => call('statement_draft_job') },
@@ -135,6 +147,10 @@ export const JOBS: Job[] = [
   { name: 'plans', every: 5, run: runPlans },
   { name: 'signed_copies', every: 1, run: runSignedCopies },
   // print shops (REQ-112): their guided steps, the reminder emails and the To dos that follow them
+  { name: 'shop_fees', every: 1, run: () => call('shop_fee_start') },   // a planned fee starts on its day (0245)
+  { name: 'shop_resign', dailyAt: '09:30', run: () => call('shop_resign_tick', null) },
+  { name: 'shop_documents', dailyAt: '09:35', run: () => call('shop_documents_tick', null) },   // a paper that ends (0246)
+  { name: 'meetings', every: 5, run: () => call('meetings_tick') },   // the reminder before a call (0248)
   { name: 'shop_steps', every: 60, run: () => call('shop_steps_tick') },
   // documents to sign (REQ-112): the signed copies and their emails, PDFs of withdrawn ones, and a daily look at the signatures
   { name: 'sign_copies', every: 1, run: () => signDocs.copies() },

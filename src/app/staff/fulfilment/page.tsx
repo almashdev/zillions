@@ -1,6 +1,6 @@
 import { longDay } from "@/lib/clock";
 import Link from "next/link";
-import { Badge, PageHead, Tiles } from "@/features/staff/kit";
+import { Badge, PageHead, Tiles, LINK_BTN } from "@/features/staff/kit";
 import { Live } from "@/features/staff/Live";
 import { needStaff, read, when } from "@/features/staff/need";
 import { Listed } from "@almash/kit/list/listed";
@@ -21,8 +21,8 @@ export default async function Fulfilment({ searchParams }: { searchParams: Promi
     <>
       <Live topics={["fulfilment"]} />
       <PageHead title="Fulfilment" purpose="Each paid order line, at the print shop that makes it.">
-        <Link href="/staff/print-shops" className="underline font-body text-sm">Print shops</Link>
-        <Link href="/staff/blanks" className="underline font-body text-sm">Blanks providers</Link>
+        <Link href="/staff/print-shops" className={LINK_BTN}>Print shops</Link>
+        <Link href="/staff/blanks" className={LINK_BTN}>Blanks providers</Link>
       </PageHead>
       <Tiles items={[{ k: "Open jobs", v: r.counts.open, href: "/staff/fulfilment" }, { k: "Problems", v: r.counts.issues, href: "/staff/fulfilment?filter=issues", warn: r.counts.issues > 0 },
         { k: "Late", v: r.counts.late, href: "/staff/fulfilment?filter=late", warn: r.counts.late > 0 }]} />

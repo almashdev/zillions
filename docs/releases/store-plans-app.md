@@ -1,6 +1,6 @@
 # The app sells no plan, and the privacy page covers chat, alerts and error reports
 
-Built 2027-01-02 (REQ-120, REQ-136; migration 0233).
+Built 2027-01-02 (REQ-120, REQ-136; migration 0254).
 
 Investor update: The phone apps are made ready for the store rules on plans and on AI reading a chat.
 

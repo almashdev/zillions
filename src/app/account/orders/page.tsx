@@ -13,6 +13,8 @@ import type { SavedCart } from "@/server/carts";
 import { currentCustomer } from "@/server/session";
 import { currentTenant } from "@/server/tenant";
 import { myNotices, myOrders } from "@/server/my-orders";
+import { myInvoices } from "@/server/invoices";
+import { invoiceRowWords } from "@/features/money/written-invoice";
 import { privateMeta } from "@/lib/pages";
 
 export function generateMetadata(): Promise<Metadata> { return forStore(privateMeta("Your orders")); }
@@ -25,6 +27,7 @@ export default async function AccountOrders() {
   const me = await currentCustomer();
   if (!me) redirect("/account/login?next=/account/orders");
   const [tenant, orders, notices, carts] = await Promise.all([currentTenant(), myOrders(me.id), myNotices(me.id, 1), call<SavedCart[]>("customer_saved_carts", me.id)]);
+  const invoices = tenant?.is_platform ? await myInvoices(me.id) : [];   // our own invoices: a print shop's store does not show them
   return (
     <StorefrontLayout>
       <div className="max-w-4xl mx-auto px-4 sm:px-6 lg:px-8 py-10">
@@ -48,6 +51,11 @@ export default async function AccountOrders() {
               </li>
             ))}
           </ul>
+        )}
+        {invoices.length > 0 && (
+          <section aria-labelledby="invoices-h" className="mt-10"><h2 id="invoices-h" className="font-display text-3xl tracking-widest mb-3">Invoices</h2>
+            <ul className="flex flex-col gap-3">{invoices.map((v) => <li key={v.id}><Link href={`/invoice/${v.token}`} className="flex flex-wrap items-center justify-between gap-3 border border-brand-grey-dark p-4 hover:border-brand-red font-body text-sm">
+              <span className="font-subheading font-semibold uppercase tracking-wide">Invoice {v.number}</span><span className="text-brand-black/70">{day(v.at)}</span><span>{invoiceRowWords(v)}</span><span className="font-subheading font-semibold">{cad(v.total_cents)}</span></Link></li>)}</ul></section>
         )}
         {carts.length > 0 && (
           <section aria-labelledby="carts-h" className="mt-10"><h2 id="carts-h" className="font-display text-3xl tracking-widest mb-3">Saved carts</h2>

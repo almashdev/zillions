@@ -1,5 +1,6 @@
 "use client";
 
+import { PostalInput } from "@/features/forms/PostalInput";
 import { useActionState } from "react";
 import { AppleRelayNote } from "@almash/kit/forms/relay-note";
 import type { ActionState } from "@/server/staff-actions";
@@ -37,9 +38,9 @@ export function ShopForm({ action, v, admin = false, isNew = false }: { action: 
       <fieldset className="grid sm:grid-cols-2 gap-3"><legend className="font-semibold mb-2">Delivery address for blanks</legend>
         <label className="sm:col-span-2">Street<input name="line1" defaultValue={a.line1 ?? ""} autoComplete="address-line1" className={input} /></label>
         <label className="sm:col-span-2">Unit (optional)<input name="line2" defaultValue={a.line2 ?? ""} autoComplete="address-line2" className={input} /></label>
+        <label>Postal code<PostalInput defaultValue={a.postal_code ?? ""} autoComplete="postal-code" className={input} /></label>
         <label>City<input name="city" defaultValue={a.city ?? ""} autoComplete="address-level2" className={input} /></label>
         <label>Province<select name="province" defaultValue={a.province ?? "ON"} className={input}>{PROVINCES.map((p) => <option key={p}>{p}</option>)}</select></label>
-        <label>Postal code<input name="postal_code" defaultValue={a.postal_code ?? ""} autoComplete="postal-code" className={input} /></label>
       </fieldset>
       <fieldset><legend className="font-semibold mb-2">Methods and your price per piece to Zillions (blanks are supplied)</legend>
         <div role="region" aria-label="Rates" tabIndex={0} className="overflow-x-auto -mx-1 px-1"><table className="w-full"><caption className="sr-only">Rates by method</caption>

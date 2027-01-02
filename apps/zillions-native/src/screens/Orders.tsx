@@ -1,19 +1,20 @@
 import { owedTotal } from '@almash/kit/payments/owed';
 import { useCallback, useEffect, useState } from 'react';
-import { money, statusWords, type Me, type Order } from '../api';
+import { money, statusWords, type InvoiceLine, type Me, type Order } from '../api';
 import { api } from '../session';
 import { useGo } from '../nav';
 import { PullList } from '../portal-ui';
-import { Button, Card, Note, P, success } from '../ui';
+import { Button, Card, Note, P, Row, success } from '../ui';
 
 const DONE = ['delivered', 'cancelled', 'refunded'];
 // The customer's orders, newest first. Pull a little to search, further for the filters (open, delivered).
 export function Orders({ open }: { open: (number: string) => void }) {
   const go = useGo();
-  const [me, setMe] = useState<Me | null>(null); const [rows, setRows] = useState<Order[] | null>(null); const [err, setErr] = useState<string | null>(null);
+  const [me, setMe] = useState<Me | null>(null); const [rows, setRows] = useState<Order[] | null>(null); const [bills, setBills] = useState<InvoiceLine[]>([]); const [err, setErr] = useState<string | null>(null);
   const load = useCallback(async () => {
-    const [m, o] = await Promise.all([api.me(), api.orders()]);
+    const [m, o, v] = await Promise.all([api.me(), api.orders(), api.invoices()]);
     if (m.ok) setMe(m.data); else setErr(m.error);
+    if (v.ok) setBills(v.data.rows);
     if (o.ok) { setRows(o.data.rows); setErr(null); } else setErr(o.error);
   }, []);
   useEffect(() => { Promise.resolve().then(load); }, [load]);
@@ -38,6 +39,12 @@ export function Orders({ open }: { open: (number: string) => void }) {
             <P bold>Still to pay{total ? `: ${money(total.cents, total.currency)}` : ''}</P>
             <P quiet>{owed.some((o) => o.isNew) ? 'We start on an order once it is paid.' : 'The price changed after you paid.'}</P>
             {owed.map((o) => <Button key={o.key} title={`Pay ${money(o.cents, o.currency)} for ${o.number}`} onPress={() => open(o.number)} />)}
+          </Card>
+        ) : null}
+        {bills.length ? (
+          <Card>
+            <P bold>Invoices</P>
+            {bills.map((v) => <Row key={v.token} title={`Invoice ${v.number}`} detail={v.words} trailing={money(v.total_cents, 'CAD')} onPress={() => go(`/invoice/${v.token}`)} />)}
           </Card>
         ) : null}
         {me?.data_checks.map((d) => (

@@ -41,15 +41,22 @@ export interface ShopJob {
   blanks?: { po_number: string; status: string; expected_on: string | null; carrier: string | null; tracking: string | null; lines: Array<{ style: string; color: string; size: string; qty: number }> } | null;
   events?: Array<{ at: string; kind: string; actor: string; note: string | null }>;
 }
+/** A paper of the shop (0246), with its state in words. */
+export interface ShopPaper { id: string; kind: string; title: string; status: 'asked' | 'review' | 'approved' | 'returned' | 'replaced' | 'ended'; words: string; file: boolean; filename: string | null; expires_on: string | null; note: string | null; reason: string | null; sent_at: string | null }
+export interface ShopPapers { owner: boolean; kinds: Record<string, string>; items: ShopPaper[] }
 export interface ShopHome {
   shop: { id: string; name: string; status: string; email: string; phone: string | null; contact_name: string | null; address: Record<string, string>; capabilities: string[]; service_provinces: string[]; capacity_per_day: number;
     turnaround_days: number | null; agreement_signed_at: string | null; open_pieces: number; role: 'owner' | 'staff' };
   rates: Array<{ method: string; unit_cents: number; extra_location_cents: number; setup_cents: number }>;
+  /** these three are not in an older copy on the phone (0245) */
+  notice?: { text: string; href: string; label: string } | null; changes?: string[]; agreement?: { signed: { version: number; document_id: string | null } | null; waiting: { why: string; sign_by: string; late: boolean } | null };
   payout_account: { payouts_enabled: boolean } | null; bank_added: boolean; /** not in an older copy on the phone */ steps?: Track | null; jobs: ShopJob[];
   payouts: Array<{ reference: string; amount_cents: number; status: string; eligible_at: string; sent_at: string | null }>;
 }
 export interface Payouts { role: 'owner' | 'staff'; payouts: ShopHome['payouts']; payout_account: { payouts_enabled: boolean; currently_due: string[] } | null; bank: { holder: string; last4: string; verified: boolean } | null; test_provider: boolean }
 export interface StatementRow { id: string; period_start: string; earned_cents: number; charges_cents: number; paid_cents: number }
+/** A charge to the shop. */
+export interface ChargeRow { id: string; number: string; what: string; amount_cents: number; left_cents: number; status: 'open' | 'paid' | 'void'; at: string; paid_at: string | null; why: string | null }
 export interface Statement {
   id: string; shop_name: string; shop_address: string; period_start: string; period_end: string; earned_cents: number; charges_cents: number; paid_cents: number; pending_cents: number;
   jobs: Array<{ number: string; shipped_on: string; item: string; pieces: number; reprint: boolean; earned_cents: number }>;
@@ -116,6 +123,8 @@ export function createPortalApi(base: string, build: number, tokens: { customer:
   };
   return {
     profile: () => c<Profile>('/profile'),
+    askEmail: (email: string) => p<typeof msg>('/profile/email', { email }),
+    confirmEmail: (t: string) => p<typeof msg>('/profile/email-confirm', { t }),
     saveProfile: (b: { name: string; phone: string }) => p<typeof msg>('/profile', b),
     guide: (portal: 'customer' | 'print-shop') => c<Guide>(`/guide?portal=${portal}`),
     orderFull: (n: string) => c<OrderFull>(`/orders/${q(n)}`),
@@ -138,9 +147,11 @@ export function createPortalApi(base: string, build: number, tokens: { customer:
     shopPayoutSetup: () => p<{ url: string | null }>('/shop/payout-setup'),
     shopStore: () => c<StoreRead>('/shop/store'),
     saveStore: (fields: Record<string, string>, logo: Upload | null) => call<typeof msg>('customer', 'POST', '/shop/store', undefined, form(fields, logo ? [['logo', logo]] : [])),
-    statements: () => c<{ rows: StatementRow[] }>('/shop/statements'),
+    statements: () => c<{ rows: StatementRow[]; charges?: ChargeRow[] }>('/shop/statements'),
     statement: (id: string) => c<Statement>(`/shop/statements/${q(id)}`),
     referrals: () => c<Referrals>('/shop/referrals'),
+    shopPapers: () => c<ShopPapers>('/shop/documents'),
+    sendPaper: (fields: Record<string, string>, file: Upload) => call<typeof msg>('customer', 'POST', '/shop/documents', undefined, form(fields, [['file', file]])),
     agreementStart: () => p<{ token: string }>('/shop/agreement/start'),
     investorLink: (email: string) => call<{ sent: boolean }>('none', 'POST', '/investor/link', { email }),
     investorVerify: (t: string) => call<{ token: string; expires_in_days: number }>('none', 'POST', '/investor/verify', { t }),
@@ -155,6 +166,8 @@ export function createPortalApi(base: string, build: number, tokens: { customer:
     orderFile: (n: string, doc: string): FileRef => ({ path: `/orders/${q(n)}/file?doc=${q(doc)}`, as: 'customer' }),
     proofImage: (token: string): FileRef => ({ path: `/sign/proof?token=${q(token)}`, as: 'none' }),
     shopFile: (id: string, which: string): FileRef => ({ path: `/shop/jobs/${q(id)}/file?which=${which}`, as: 'customer' }),
+    shopPaper: (id: string): FileRef => ({ path: `/shop/documents/${q(id)}/file`, as: 'customer' }),
+    shopAgreement: (): FileRef => ({ path: '/shop/agreement/copy', as: 'customer' }),
     qcPhoto: (id: string): FileRef => ({ path: `/shop/qc/${q(id)}`, as: 'customer' }),
     statementPdf: (token: string, year: number): FileRef => ({ path: `/investor/statement?token=${q(token)}&year=${year}`, as: 'none' })
   };

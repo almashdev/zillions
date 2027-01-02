@@ -10,7 +10,7 @@ Cloudflare (free plan, DNS and proxy only) needs one cache rule for the zone, be
 1. Rules > Cache Rules > Create rule, name "Public pages".
 2. When: hostname equals `zillions.ink` (or ends with `.zillions.ink` for storefronts) AND the Cookie header does not
    contain `zil_session` AND does not contain `_staff` AND the path does not start with `/api`, `/internal`, `/sso`,
-   `/staff`, `/admin`, `/account`, `/cart`, `/checkout`, `/order`, `/files`.
+   `/staff`, `/admin`, `/account`, `/cart`, `/checkout`, `/order`, `/invoice`, `/gift-cards`, `/meet`, `/calendar`, `/files`.
 3. Then: Eligible for cache; Edge TTL: use the cache-control header if present, bypass if not; serve stale content
    while revalidating: on.
 

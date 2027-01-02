@@ -10,7 +10,7 @@ import { currentCustomer } from "@/server/session";
 // pop-up. The gate runs here, above the account skeleton's Suspense boundary, so a visitor gets a real 307 to sign-in
 // (the proxy turns away visitors with no session cookie before this); a redirect from inside the boundary would
 // stream as a 200 meta refresh (docs/almash-port/design-rules-reels.md, HTTP status).
-const OPEN = /^\/account\/(login|verify)(\/|$)/;
+const OPEN = /^\/account\/(login|verify|email)(\/|$)/;
 export default async function AccountLayout({ children }: { children: React.ReactNode }) {
   const path = (await headers()).get("x-pathname") ?? "/account";
   const me = await currentCustomer();

@@ -48,7 +48,7 @@ describe("release 48 port", () => {
     const kit: DisputeKit = {
       dispute: { id: "dp_test_1", status: "needs_response", amount_cents: 67800, reason: "product_not_received", evidence_due_at: "2026-12-01T00:00:00Z" },
       business: { name: "Zillions", origin: "https://zillions.example.test", support_email: "hello@zillions.example.test" },
-      order: { number: "Z-10001", placed_at: "2026-11-01T15:00:00Z", paid_at: "2026-11-01T15:01:00Z", status: "delivered", total_cents: 67800, paid_cents: 67800, refunded_cents: 0, subtotal_cents: 60000, shipping_cents: 0, tax_cents: 7800, discount_cents: 0,
+      order: { id: "o1", number: "Z-10001", placed_at: "2026-11-01T15:00:00Z", paid_at: "2026-11-01T15:01:00Z", status: "delivered", total_cents: 67800, paid_cents: 67800, refunded_cents: 0, subtotal_cents: 60000, shipping_cents: 0, tax_cents: 7800, discount_cents: 0,
         customer_name: "Sam Example", customer_email: "sam@example.test", customer_phone: null, shipping_address: { line1: "1 Test St", city: "Toronto", province: "ON", postal_code: "M5V 2T6" }, tracking: "1Z999" },
       items: [{ quantity: 40, product_name: "Essential T-Shirt", print_method: "dtg", color: "Grey", line_total_cents: 60000 }],
       timeline: [{ at: "2026-11-01T15:01:00Z", what: "paid", note: null }],

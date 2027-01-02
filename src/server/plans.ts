@@ -5,6 +5,7 @@ import { planCharge, planPaid, renewDue, startPlanPurchase } from '@almash/kit/p
 import { subscriptions } from '@/integrations/subscriptions';
 import { domainEventFromFacts } from '@/integrations/subscriptions/core';
 import { airwallexOnly, cardRefused } from './airwallex';
+import { viewKey } from './view-as';
 import { call, callNamed, clearCache, dbMessage } from './db';
 import { env } from './env';
 import { payDb, payments } from './fulfilment';
@@ -64,7 +65,7 @@ export async function payLink(token: string): Promise<PayLink | null> {
   if (f.status === 'paid') return { ...base, status: await planPaid(payDb, f.reference) ? 'paid' : 'returned' };
   if (f.status !== 'open' || !f.intent_id) return { ...base, status: 'closed' };
   const a = planAdapter();
-  if (!a) return { ...base, status: 'off' };
+  if (!a || await viewKey()) return { ...base, status: 'off' };   // an Admin who views the account opens and settles no payment
   // a card form lasts about 50 minutes: one that is over is opened again, and one that was paid is settled now
   let moved = false, took: Awaited<ReturnType<typeof settlePay>> | null = null;
   const now = await payLinkNow(a, payDb, token, f, async () => { moved = true; took = await settlePay(token); });

@@ -1,3 +1,4 @@
+import { withPostal } from '../postal';
 import { useEffect, useState } from 'react';
 import { dollars, profileFields, toCents } from '../portal-api';
 import { portal } from '../portal-session';
@@ -47,9 +48,9 @@ export function ShopProfile() {
               <H2>Delivery address for blanks</H2>
               <Field label="Street" value={v.line1} onChangeText={set('line1')} autoComplete="address-line1" />
               <Field label="Unit (optional)" value={v.line2} onChangeText={set('line2')} autoComplete="address-line2" />
+              <Field label="Postal code" value={v.postal_code} onChangeText={(t) => setV((x) => withPostal(x, t))} autoCapitalize="characters" autoComplete="postal-code" />
               <Field label="City" value={v.city} onChangeText={set('city')} />
               <Pick label="Province" value={v.province} options={PROVINCES.map((p) => [p, p] as [string, string])} onChange={set('province')} />
-              <Field label="Postal code" value={v.postal_code} onChangeText={set('postal_code')} autoCapitalize="characters" autoComplete="postal-code" />
             </Card>
             <H2>Methods and your price per piece to Zillions (blanks are supplied)</H2>
             {Object.entries(METHOD).map(([k, label]) => (

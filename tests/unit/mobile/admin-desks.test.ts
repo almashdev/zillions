@@ -48,7 +48,7 @@ beforeEach(() => {
     audit: [{ at: '2026-12-01T10:00:00Z', actor: 'Ada', action: 'setting_set', subject: 'pricing' }],
     company_documents: { rows: [{ id: '11111111-1111-1111-1111-111111111111', kind: 'lease', title: 'Office lease', notes: null, expires_on: '2026-12-20', archived: false, version: 2, days_left: 9,
       current: { id: '22222222-2222-2222-2222-222222222222', size_bytes: 10, created_at: '2026-11-01T10:00:00Z', note: null }, history: [{ id: '22222222-2222-2222-2222-222222222222', version: 2, created_at: '2026-11-01T10:00:00Z', note: null }, { id: '33333333-3333-3333-3333-333333333333', version: 1, created_at: '2026-10-01T10:00:00Z', note: 'first' }] }] },
-    ops: { heartbeats: [{ name: 'backup', at: '2026-12-10T03:00:00Z', ok: true, detail: { size_mb: 4 } }], problems: [], site: null, schema: 78, usage: [], jobs: [] },
+    ops: { heartbeats: [{ name: 'backup', at: '2026-12-10T03:00:00Z', ok: true, detail: { size_mb: 4 } }], problems: [], site: null, schema: 78, usage: [], pages: { limit_ms: 4000, openings: 5, rows: [{ route: '/staff/orders', openings: 12, usual_ms: 300, slow_ms: 5200, slow: true }] }, jobs: [] },
     payout_approvals: { banks: [{ id: 'b1', holder: 'Pia Print', institution_no: '001', transit_no: '12345', last4: '4242', shop: 'Pia Print' }], waiting: [{ id: 'w1', shop: 'Pia Print', reference: 'P-1', amount_cents: 12000, eligible_at: '2026-12-12', bank_verified: true }], failed: [], on: false },
     rewards: { tiers: [{ code: 'member', name: 'Member', min_points: 0, occasion_pct: 0, perks: ['Codes'] }], actions: [{ code: 'review', label: 'A review', points: 50, on_off: true }], members: [], recent: [] },
     seo: { link: { status: 'not_connected', account_email: null, property: null, last_sync_at: null, last_error: null, window_start: null, window_end: null, clicks: 0, impressions: 0, ctr: null, position: null, sitemap_at: null, sitemap_error: null }, pages: [], queries: [], index: {}, rewrite: [] },
@@ -144,7 +144,7 @@ describe('Admin desks', () => {
   test('the Admin index lists the site menu for Admin', async () => {
     const d = (await ask(admin, '/admin'))!;
     const l = d.blocks[0]!;
-    expect(l.t === 'list' && l.rows.map((r) => r.path)).toEqual(['/admin/settings', '/admin/staff-access', '/admin/payouts', '/admin/rewards', '/admin/promos', '/admin/terms', '/admin/company-documents', '/admin/investors', '/admin/deck', '/admin/academy', '/admin/seo', '/admin/lens', '/admin/reply-channels', '/admin/ops', '/admin/self-healing', '/admin/agents', '/admin/audit']);
+    expect(l.t === 'list' && l.rows.map((r) => r.path)).toEqual(['/admin/settings', '/admin/staff-access', '/admin/payouts', '/admin/rewards', '/admin/promos', '/admin/terms', '/admin/agreements', '/admin/company-documents', '/admin/investors', '/admin/deck', '/admin/academy', '/admin/seo', '/admin/lens', '/admin/reply-channels', '/admin/ops', '/admin/self-healing', '/admin/agents', '/admin/audit']);
   });
 });
 
