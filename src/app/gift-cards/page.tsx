@@ -12,7 +12,7 @@ import { currentCustomer } from "@/server/session";
 
 export const metadata: Metadata = privateMeta("Gift cards");
 
-// Gift cards (0239). Not there at all until an Admin switches them on. Once one was sold, its balance can always be checked here.
+// Gift cards (0244). Not there at all until an Admin switches them on. Once one was sold, its balance can always be checked here.
 export default async function GiftCards() {
   const [shop, me] = await Promise.all([giftShop(), currentCustomer()]);
   if (!shop) notFound();

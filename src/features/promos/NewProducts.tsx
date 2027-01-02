@@ -8,7 +8,7 @@ import { previewNews } from "@/server/email";
 
 const button = "self-start inline-flex items-center h-11 px-5 bg-brand-red text-white font-subheading font-semibold uppercase tracking-widest text-xs";
 
-/** Admin, Promos, New products (0238): choose, read the email as it will arrive, then send. Choosing only opens the preview. */
+/** Admin, Promos, New products (0243): choose, read the email as it will arrive, then send. Choosing only opens the preview. */
 export async function NewProducts({ data, chosen, intro }: { data: ProductNews; chosen: string[]; intro: string }) {
   const picked = data.ready.filter((p) => chosen.includes(p.id)), ids = picked.map((p) => p.id).join(",");
   const mail = picked.length > 0 && picked.length <= NEWS_MAX ? await previewNews(picked, intro) : null;

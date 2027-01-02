@@ -1,4 +1,4 @@
--- 0238 (REQ-001): new products are told in one email, only after an Admin pressed Send, only to people who agreed.
+-- 0243 (REQ-001): new products are told in one email, only after an Admin pressed Send, only to people who agreed.
 select test.suite('product news');
 select test.mk_staff('Pn Admin', 'admin'), test.mk_staff('Pn Sales', 'sales');
 create function pg_temp.do_(p jsonb, p_who text default 'Pn Admin') returns jsonb language sql as $$ select app.door(test.id('staff:' || p_who), 'aal2', 'admin_do', 'product_news', p) $$;

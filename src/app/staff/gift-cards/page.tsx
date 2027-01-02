@@ -8,7 +8,7 @@ import { GIFT_ACTS, GIFT_OFF, GIFT_PURPOSE, GIFT_RESEND, GIFT_SHOW, GIFT_VOID, g
 export const metadata = { title: "Gift cards" };
 const input = "h-11 px-3 border border-brand-grey-dark font-body text-sm bg-white";
 
-// Gift cards (0239), newest first: who asked, what was paid, what is left. Finance and Admin record the money and take a card back; Support can send a card again.
+// Gift cards (0244), newest first: who asked, what was paid, what is left. Finance and Admin record the money and take a card back; Support can send a card again.
 export default async function GiftCardsDesk({ searchParams }: { searchParams: Promise<{ on?: string; show?: string; q?: string }> }) {
   const staff = await needStaff(), sp = await searchParams, q = (sp.q ?? "").slice(0, 100), show = sp.show === "all" ? "all" : "open";
   const d = await read<GiftDesk>(staff, "staff_read", "gift_cards", { on: sp.on ?? "", show, q });

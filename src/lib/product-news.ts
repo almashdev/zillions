@@ -1,6 +1,6 @@
 import { METHOD_LABEL } from './site-seo';
 
-// New products (0238): one email an Admin sends to customers who agreed to news. The words the page, the app and the email share.
+// New products (0243): one email an Admin sends to customers who agreed to news. The words the page, the app and the email share.
 export interface NewProduct { id: string; slug: string; name: string; brand: string | null; methods: string[]; colours: number; photo: string | null }
 export interface ProductNews { ready: NewProduct[]; ready_all: number; people: number; address_ok: boolean; stops_ok: boolean; runs: Array<{ id: string; at: string; by: string; products: number; people: number; waiting: number }> }
 

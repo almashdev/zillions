@@ -48,13 +48,13 @@ export async function sendGreetings(): Promise<unknown> {
   }, room);
 }
 
-/** The New products email as a customer gets it, for the Admin to read before pressing Send (0238). Nothing is queued. */
+/** The New products email as a customer gets it, for the Admin to read before pressing Send (0243). Nothing is queued. */
 export async function previewNews(products: NewProduct[], intro: string) {
   const s = await sender(true);
   return layout(TEMPLATES.customer_new_products!.build({ products: products as unknown as Record<string, unknown>[], intro }, s), s, `${s.origin}/unsubscribe`, null, `${s.origin}/notifications`);
 }
 
-/** The gift card email, written at once: its code never waits in a job row (app.gift_card_deliver, 0239). */
+/** The gift card email, written at once: its code never waits in a job row (app.gift_card_deliver, 0244). */
 export async function renderGiftCard(vars: Record<string, unknown>) {
   const s = await sender();
   return layout(TEMPLATES.customer_gift_card!.build(vars, s), s);

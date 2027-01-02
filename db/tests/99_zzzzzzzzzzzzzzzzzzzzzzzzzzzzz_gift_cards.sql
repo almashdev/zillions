@@ -1,4 +1,4 @@
--- 0239 (REQ-001): a gift card is worth something only after Finance took the money, pays orders as a payment, and the books show it as owed.
+-- 0244 (REQ-001): a gift card is worth something only after Finance took the money, pays orders as a payment, and the books show it as owed.
 select test.suite('gift cards');
 select test.mk_staff('Gc Finance', 'finance'), test.mk_staff('Gc Support', 'support'), test.mk_staff('Gc Sales', 'sales');
 create function pg_temp.d(p jsonb, p_who text default 'Gc Finance', p_name text default 'gift_card') returns jsonb language sql as $$ select app.door(test.id('staff:' || p_who), 'aal2', 'staff_do', p_name, p) $$;

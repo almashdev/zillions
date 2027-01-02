@@ -8,7 +8,7 @@ import { str } from './http';
 import { allowed, sha256 } from './session';
 import { currentTenant } from './tenant';
 
-// Gift cards (0239): asked for on the site or in the app, paid by e-Transfer, made by the server on the day they are sent.
+// Gift cards (0244): asked for on the site or in the app, paid by e-Transfer, made by the server on the day they are sent.
 // The code leaves this process once, inside the email; the database holds its fingerprint.
 const LETTERS = '23456789ABCDEFGHJKMNPQRSTUVWXYZ';
 const newCode = () => Array.from({ length: 16 }, () => LETTERS[randomInt(LETTERS.length)]).join('');

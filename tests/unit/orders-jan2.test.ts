@@ -41,7 +41,7 @@ describe('a step put right', () => {
   test('nor for a job without a press', () => expect([jobSteps('unrouted'), jobSteps('cancelled')]).toEqual([[], []]));
 });
 
-describe('view as (0237)', () => {
+describe('view as (0242)', () => {
   const site = 'https://zillions.ink';
   test('counts on customer and public pages, never on staff pages', () => {
     for (const p of ['/', '/account', '/account/orders', '/shop/jobs/1', '/order/abc', '/checkout']) expect(viewsAs(p, null, true)).toBe(true);
@@ -76,7 +76,7 @@ describe('view as (0237)', () => {
   test('the database refusal is said in plain words', () => expect(dbMessage({ code: '25006', message: 'cannot execute UPDATE in a read-only transaction' })).toBe(VIEW_ONLY));
 });
 
-describe('new products (0238)', () => {
+describe('new products (0243)', () => {
   test('a product in one line', () => {
     expect(newProductLine({ methods: ['screen_print', 'dtf', 'embroidery'], colours: 12 })).toBe('Screen printing, DTF printing or embroidery, in 12 colours');
     expect(newProductLine({ methods: ['embroidery'], colours: 1 })).toBe('Embroidery');
@@ -88,8 +88,8 @@ describe('new products (0238)', () => {
   });
 });
 
-test('the app says the same about an email link (0236)', () => expect(readFileSync('apps/zillions-native/src/email-link.ts', 'utf8')).toBe(readFileSync('src/lib/email-link.ts', 'utf8')));
-test('the email that joins two accounts names both and opens the page that says so (0236)', () => {
+test('the app says the same about an email link (0241)', () => expect(readFileSync('apps/zillions-native/src/email-link.ts', 'utf8')).toBe(readFileSync('src/lib/email-link.ts', 'utf8')));
+test('the email that joins two accounts names both and opens the page that says so (0241)', () => {
   const m = JSON.stringify(TEMPLATES.account_merge_confirm!.build({ email: 'keep@example.test', other: 'goes@example.test', what: ['2 orders'], token: 'a'.repeat(48) }, { origin: 'https://zillions.example.test' } as Parameters<(typeof TEMPLATES)[string]['build']>[1]));
   for (const x of ['keep@example.test', 'goes@example.test', '2 orders', `https://zillions.example.test/account/email?t=${'a'.repeat(48)}&join=1`]) expect(m).toContain(x);
 });

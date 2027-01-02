@@ -1,6 +1,6 @@
 import { longDay } from './clock';
 
-// Gift cards (0239): the shapes and the words the site, the staff desk and the app share.
+// Gift cards (0244): the shapes and the words the site, the staff desk and the app share.
 export interface GiftShop { enabled: boolean; amounts_cents: number[]; min_cents: number; max_cents: number; /** a card was sold once: its balance can be checked and it pays an order */ used: boolean }
 export interface GiftAsked { number: string; status: 'waiting' | 'active' | 'cancelled' | 'void'; cents: number; first_name: string; for_name: string | null; for_email: string; send_on: string | null; said_at: string | null; sent_at: string | null; etransfer_email: string | null; answer: string | null; contact: string | null }
 export interface GiftMove { kind: 'issue' | 'use' | 'back' | 'void'; cents: number; at: string; order_id: string | null; order: string | null; by: string | null; note: string | null }

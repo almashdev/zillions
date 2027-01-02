@@ -1,4 +1,4 @@
--- 0235 (REQ-001): a step of an order or a print job taken back, set in silence, or given its right day. A reason always; a message never.
+-- 0240 (REQ-001): a step of an order or a print job taken back, set in silence, or given its right day. A reason always; a message never.
 select test.suite('step fix');
 select test.mk_staff('Sf Prod', 'production'), test.mk_staff('Sf Sales', 'sales'), test.mk_staff('Sf Fin', 'finance');
 update zil.print_shops set status = 'paused' where status = 'active';

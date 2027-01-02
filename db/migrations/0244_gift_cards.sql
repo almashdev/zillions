@@ -1,4 +1,4 @@
--- 0239: gift cards, the whole path, switched off by the setting gift_cards.enabled until an Admin turns it on.
+-- 0244: gift cards, the whole path, switched off by the setting gift_cards.enabled until an Admin turns it on.
 -- A person asks for a card of an amount, for themselves or for someone else, and pays it by e-Transfer like an order.
 -- Nothing exists before Finance says the money is in: then the card is worth its amount, and its code is made on the day
 -- it is sent and goes only into that email. The database keeps a fingerprint of the code, never the code, so a lost email
@@ -384,4 +384,4 @@ select pg_temp.patch_fn('app.door(uuid, text, text, text, jsonb)'::regprocedure,
 revoke all on function app.gift_card_move(uuid, text, bigint, uuid, uuid, text), app.gift_cards_public(), app.gift_card_answer(text), app.gift_card_request(jsonb), app.gift_card_by_token(text), app.gift_card_said(text), app.gift_cards_due(), app.gift_card_deliver(uuid, text, text, text, text, text),
   app.gift_card_balance(text), app.pay_method(), app.pay_by(text), app.pay_name(text), app.gift_card_pay(text, text), app.order_gift_cents(uuid), app.gift_card_back(jsonb, uuid), app.gift_cards_staff(jsonb), app.gift_card_do(jsonb, uuid), app.etransfer_ref(text), app.gift_card_of_ref(text) from public, anon, authenticated, service_role;
 grant execute on function app.gift_cards_public(), app.gift_card_request(jsonb), app.gift_card_by_token(text), app.gift_card_said(text), app.gift_cards_due(), app.gift_card_deliver(uuid, text, text, text, text, text), app.gift_card_balance(text), app.gift_card_pay(text, text) to service_role;
-update app.schema_marker set version = 239, applied_at = now();
+update app.schema_marker set version = 244, applied_at = now();

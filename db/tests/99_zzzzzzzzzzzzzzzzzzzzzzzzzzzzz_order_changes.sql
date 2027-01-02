@@ -1,4 +1,4 @@
--- 0234 (REQ-001): a change to a confirmed order, asked by one side and answered by the other. Ontario: 13% tax; shipping $25.00 under $500.00.
+-- 0239 (REQ-001): a change to a confirmed order, asked by one side and answered by the other. Ontario: 13% tax; shipping $25.00 under $500.00.
 select test.suite('order changes');
 select test.mk_staff('Oc Sales', 'sales'), test.mk_staff('Oc Support', 'support'), test.mk_staff('Oc Prod', 'production'), test.mk_staff('Oc Fin', 'finance');
 update zil.print_shops set status = 'paused' where status = 'active';

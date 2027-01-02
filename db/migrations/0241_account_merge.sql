@@ -1,4 +1,4 @@
--- 0236 One person with two accounts, and a new sign-in email (platform REQ-001, account-merge).
+-- 0241 One person with two accounts, and a new sign-in email (platform REQ-001, account-merge).
 --   * Support and Admin ask to join two accounts after a look at what moves. Nothing tells us that two addresses are one person: a phone number
 --     is typed by anybody, and a sign-in proves one address only. So a link goes to the other address, and only the person who presses it there
 --     joins the accounts. Nobody of the team can skip that
@@ -267,4 +267,4 @@ select pg_temp.patch_fn('app.door(uuid, text, text, text, jsonb)'::regprocedure,
 
 revoke all on function app.email_tied(text), app.customer_mail_move(text, text, uuid), app.customer_merge(jsonb, uuid), app.customer_merge_stop(zil.customers, zil.customers), app.customer_merge_what(zil.customers), app.customer_merge_do(uuid, text, uuid), app.count_of(bigint, text), app.email_change_ask(uuid, text, text), app.email_change_confirm(text, text) from public, anon, authenticated, service_role;
 grant execute on function app.email_change_ask(uuid, text, text), app.email_change_confirm(text, text) to service_role;
-update app.schema_marker set version = 236, applied_at = now();
+update app.schema_marker set version = 241, applied_at = now();

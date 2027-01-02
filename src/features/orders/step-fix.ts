@@ -1,6 +1,6 @@
 import { JOB_STATUS } from '@/features/shop/labels';
 import { STATUS_LABEL } from './OrderSummary';
-// Put a step right (db/migrations/0235_step_fix.sql): the choices and the words of the team's pages and the app's desks.
+// Put a step right (db/migrations/0240_step_fix.sql): the choices and the words of the team's pages and the app's desks.
 const ORDER = ['paid', 'in_production', 'shipped', 'delivered'], JOB = ['blanks_ordered', 'blanks_shipped', 'blanks_received', 'printing', 'printed', 'shipped', 'delivered'];
 export const STEP_FIX = { title: 'Put a step right', button: 'Save without telling anyone', hint: 'Take a step back, set one without the usual message, or correct its day. Nobody gets an email. Your reason stays in the history.',
   day: 'On which day (empty: now)', why: 'Why (staff read it)', jobs: 'Shipped and delivered follow the print jobs. Put those right on the job.' } as const;

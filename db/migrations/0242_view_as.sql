@@ -1,4 +1,4 @@
--- 0237: "View as". An Admin opens the account of a customer or a print shop exactly as that person sees it, and can
+-- 0242: "View as". An Admin opens the account of a customer or a print shop exactly as that person sees it, and can
 -- change nothing there. The reason is asked for and kept, the view ends by itself after 30 minutes, and both the start
 -- and the end stand in the record of changes. While it is open the website reads through a READ ONLY transaction, so
 -- the database itself refuses every change (src/server/db.ts); nothing is sent to the customer about it.
@@ -67,4 +67,4 @@ grant execute on function app.view_as(text), app.view_as_end(text) to service_ro
 -- a friend code is made on the person's own first visit: a view cannot write one, so it shows that there is none yet
 select pg_temp.patch_fn('app.customer_referral(uuid)'::regprocedure, $o$  if v_code is null then$o$, $n$  if v_code is null and current_setting('transaction_read_only') = 'on' then v_code := 'ZF...';
   elsif v_code is null then$n$);
-update app.schema_marker set version = 237, applied_at = now();
+update app.schema_marker set version = 242, applied_at = now();

@@ -1,4 +1,4 @@
--- 0238: "New products". The products that went live since the last email stand on one page; an Admin picks them, writes a
+-- 0243: "New products". The products that went live since the last email stand on one page; an Admin picks them, writes a
 -- line, reads the email and presses Send. Then one batched email goes to every customer who agreed to news and offers,
 -- a few a minute behind the emails about orders, never in the evening or at night, each with an unsubscribe link.
 -- Nothing is sent without that press. A product is told once, or set aside.
@@ -135,4 +135,4 @@ select pg_temp.patch_fn('app.door(uuid, text, text, text, jsonb)'::regprocedure,
     when 'admin_do:customers_import' then$n$);
 revoke all on function app.product_news_ready(), app.product_news_json(zil.products), app.product_news_people(), app.product_news_view(), app.product_news_do(jsonb, uuid), app.product_news_job(), app.product_news_remind() from public, anon, authenticated, service_role;
 grant execute on function app.product_news_job(), app.product_news_remind() to service_role;
-update app.schema_marker set version = 238, applied_at = now();
+update app.schema_marker set version = 243, applied_at = now();

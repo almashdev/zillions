@@ -24,5 +24,5 @@ export function useTenant(): TenantContext {
 
 /** The promo of today, on our own site only (a print shop's store has its own prices). */
 export const usePromo = () => useContext(PromoCtx);
-/** Gift cards are sold here, or were: one can pay an order (0239). */
+/** Gift cards are sold here, or were: one can pay an order (0244). */
 export const useGifts = () => useContext(GiftCtx);

@@ -1,4 +1,4 @@
--- 0237 (REQ-001): an Admin reads a customer's account as that person, for 30 minutes, and can change nothing.
+-- 0242 (REQ-001): an Admin reads a customer's account as that person, for 30 minutes, and can change nothing.
 select test.suite('view as');
 select test.mk_staff('Va Admin', 'admin'), test.mk_staff('Va Support', 'support'), test.mk_staff('Va Finance', 'finance');
 create function pg_temp.v(p jsonb, p_who text default 'Va Admin', p_aal text default 'aal2') returns jsonb language sql as $$ select app.door(test.id('staff:' || p_who), p_aal, 'admin_do', 'view_as', p) $$;

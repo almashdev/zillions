@@ -1,4 +1,4 @@
--- 0235 Put a step of an order or a print job right (platform REQ-001, overdue-steps-warn).
+-- 0240 Put a step of an order or a print job right (platform REQ-001, overdue-steps-warn).
 --   * Production and Admin take a step back, set it without the usual message, or correct its day. A reason is required and stays in the history
 --   * nobody is emailed, texted or alerted by it: app.email_enqueue is quiet while it runs. A purchase order for blanks is never marked sent in
 --     silence: it stays a draft and the answer says so
@@ -153,7 +153,7 @@ begin
 end $$;
 
 -- quiet: nothing is written to anyone; a purchase order that did not go out is not marked sent
-select pg_temp.patch_fn('app.email_enqueue(text, text, jsonb, text, text)'::regprocedure, $o$  if p_to is null or$o$, $n$  if current_setting('app.quiet', true) = 'on' then return null; end if;   -- a step that is put right (0235)
+select pg_temp.patch_fn('app.email_enqueue(text, text, jsonb, text, text)'::regprocedure, $o$  if p_to is null or$o$, $n$  if current_setting('app.quiet', true) = 'on' then return null; end if;   -- a step that is put right (0240)
   if p_to is null or$n$);
 select pg_temp.patch_fn('app.po_send(uuid, text, uuid)'::regprocedure, $o$  if po.status not in ('draft', 'sent') then$o$, $n$  if current_setting('app.quiet', true) = 'on' then return jsonb_build_object('ok', false, 'number', po.number); end if;
   if po.status not in ('draft', 'sent') then$n$);
@@ -188,4 +188,4 @@ select pg_temp.patch_fn('app.door(uuid, text, text, text, jsonb)'::regprocedure,
     when 'ops_do:fulfilment_act' then$n$);
 
 revoke all on function app.job_payout_drop(uuid), app.step_fix(jsonb, uuid), app.order_step_back(uuid, text, text, uuid), app.order_step_day(uuid, text, timestamptz, text, uuid, boolean), app.step_message_free(text[]) from public, anon, authenticated, service_role;
-update app.schema_marker set version = 235, applied_at = now();
+update app.schema_marker set version = 240, applied_at = now();

@@ -342,7 +342,7 @@ export const TEMPLATES: Record<string, Template> = {
           button('See the catalogue', `${c.origin}/catalog`), note('Put your design on any of them and the price shows as you go.')] };
     }
   },
-  // Gift cards (0239)
+  // Gift cards (0244)
   customer_gift_card_pay: {
     trigger: 'A person asks for a gift card: how to pay it', category: 'transactional',
     build: (v, c) => ({ subject: `Pay for your Zillions gift card ${s(v.number)}`, preheader: `${s(v.amount)} by Interac e-Transfer. The steps are on one page.`,

@@ -1,4 +1,4 @@
--- 0234 A change to an order that is confirmed (platform REQ-001, order-change-notices).
+-- 0239 A change to an order that is confirmed (platform REQ-001, order-change-notices).
 --   * the customer or the team proposes other sizes, pieces, another address or day. The other side accepts or declines. Nothing changes before
 --   * the new price comes from the price list, as at checkout: the site works the line out, the database checks it and adds shipping and tax.
 --     Nobody types it. More is owed on the order like any other rest; less waits as the one refund To do of Finance (0154)
@@ -341,4 +341,4 @@ do $$ declare f regprocedure; begin
   end loop;
 end $$;
 grant execute on function app.order_change_customer(text, jsonb), app.order_change_lines_of(text), app.order_changes_tick() to service_role;
-update app.schema_marker set version = 234, applied_at = now();
+update app.schema_marker set version = 239, applied_at = now();

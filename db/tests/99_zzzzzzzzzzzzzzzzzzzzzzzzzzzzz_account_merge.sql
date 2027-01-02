@@ -1,4 +1,4 @@
--- 0236 (REQ-001): two accounts of one person become one, a second address opens it only by its own link, and a customer changes the sign-in email.
+-- 0241 (REQ-001): two accounts of one person become one, a second address opens it only by its own link, and a customer changes the sign-in email.
 select test.suite('account merge');
 select test.mk_staff('Am Support', 'support'), test.mk_staff('Am Sales', 'sales'), test.mk_staff('Am Admin', 'admin');
 create function pg_temp.cid(p text) returns uuid language sql as $$ select id from zil.customers where email = p || '@example.test' $$;

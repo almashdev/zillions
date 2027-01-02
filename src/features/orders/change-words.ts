@@ -1,4 +1,4 @@
-// A change to a confirmed order (0234): the shapes and the words the customer's page, the team's page and the app share.
+// A change to a confirmed order (0239): the shapes and the words the customer's page, the team's page and the app share.
 export interface OpenChange { id: string; asked_by: 'customer' | 'staff'; lines: string[]; note?: string; from_cents: number; to_cents: number; at: string; until: string; by?: string }
 export interface ChangeView { /** why nothing can be changed any more */ stop: string | null; /** why the sizes and pieces stay */ pieces_stop: string | null; open: OpenChange | null; last: { status: string; asked_by: string; lines: string[]; reason?: string; at: string } | null }
 export interface ChangeLine { item: string; name: string; color: string; sizes: Record<string, number>; quantity: number; offered: string[] }

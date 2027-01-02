@@ -2,7 +2,7 @@ import { longDay } from '@/lib/clock';
 
 // One customer as app.customer_page answers it (0094), shared by the site and the app.
 export interface CustomerPage { id: string; name: string | null; email: string; phone: string | null; notes: string | null; person_only: boolean; mail_back: boolean; created_at: string;
-  /** other addresses that open this account (0236) */ emails: Array<{ email: string; proven: boolean }>; /** links that wait to be pressed */ joins: Array<{ email: string; until: string }>; /** accounts with the same phone, which proves nothing */ twins: Array<{ id: string; name: string | null; email: string; proven: boolean; orders: number }>;
+  /** other addresses that open this account (0241) */ emails: Array<{ email: string; proven: boolean }>; /** links that wait to be pressed */ joins: Array<{ email: string; until: string }>; /** accounts with the same phone, which proves nothing */ twins: Array<{ id: string; name: string | null; email: string; proven: boolean; orders: number }>;
   /** they asked to delete their account: since when, and what has to end first */ removal: { asked_at: string; waits: string[] } | null;
   orders: Array<{ id: string; number: string; held?: boolean; status: string; total_cents: number; paid_cents: number; refunded_cents: number; created_at: string; items: string | null }>;
   quotes: Array<{ id: string; number: string; status: string; total_cents: number; created_at: string }>;
@@ -10,7 +10,7 @@ export interface CustomerPage { id: string; name: string | null; email: string; 
   claims: Array<{ id: string; number: string; status: string; kind: string; created_at: string }>;
   reviews: Array<{ rating: number; comment: string | null; created_at: string }> }
 export const MAIL_BACK = 'Our emails to this address do not arrive. Call or text, and ask for another address.';
-/** An Admin reads the account exactly as the person does (0237). */
+/** An Admin reads the account exactly as the person does (0242). */
 export const VIEW_AS = { title: 'View as this person', what: 'Opens their account for 30 minutes, exactly as they see it. Nothing can be changed there and they get no message. The reason is kept in the record of changes.', reason: 'Why you open it', button: 'View as' };
 export const MERGE = { title: 'Same person, two accounts', what: 'Join another account of this person to this one. Look first. Then we send a link to the other address, and the accounts are joined when the person presses it there. This account stays.', email: 'Email of the other account', sure: 'I checked that both are the same person', button: 'Go on',
   ways: [['look', 'Show me what moves first'], ['merge', 'Send the link that joins them']] as const, drop: 'Take it away', dropAsk: 'Stop this address from opening the account? Everybody in the account is signed out.', stop: 'Stop the link' };

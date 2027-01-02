@@ -9,7 +9,7 @@ import type { ChangeLine, ChangeView } from '@/features/orders/change-words';
 import type { PrintLocation, PrintMethod, Product, SpeedTier } from '@/types/database';
 import type { PrintSize } from '@/lib/pricing/types';
 
-// A change to a confirmed order (db/migrations/0234_order_changes.sql). The database keeps every rule; the one thing done here is the price of a
+// A change to a confirmed order (db/migrations/0239_order_changes.sql). The database keeps every rule; the one thing done here is the price of a
 // catalogue line for its new sizes, from the same engine as the cart. Nothing the browser or the app says about money is read.
 interface Row { item: string; product_id: string | null; name: string; color: string; sizes: Record<string, number>; quantity: number; print_method: PrintMethod; locations: PrintLocation[]; specs: Record<string, unknown> }
 type Wanted = { sizes?: Record<string, number>; quantity?: number };

@@ -34,7 +34,7 @@ export interface CartLinePriced { product_name: string; color: string; sizes: Re
 export interface CartSummary { subtotal_cents: Money; shipping_cents: Money; shipping: { free: boolean; until_free_cents: Money; progress_pct: number } | null; lines: CartLinePriced[]; offered?: string[][] }
 export interface Province { code: string; name: string }
 export type PayMode = 'card' | 'etransfer' | 'test' | 'paid' | 'closed';
-export interface CheckoutInfo { provinces: Province[]; provider: string; test_pay: boolean; /** gift cards are sold or can be used; missing in a kept answer from before 0239 */ gifts?: boolean }
+export interface CheckoutInfo { provinces: Province[]; provider: string; test_pay: boolean; /** gift cards are sold or can be used; missing in a kept answer from before 0244 */ gifts?: boolean }
 export interface Totals { subtotal_cents: Money; discount_cents: Money; shipping_cents: Money; tax_cents: Money; tax_rate_bps: number; total_cents: Money; province: string }
 /** what a signed-in rewards member gets by themselves, or one line on how to get it */
 export interface Reward { discount?: { pct: number; tier: string; name: string }; note?: string }
@@ -50,7 +50,7 @@ export interface OrderStep { key: string; title: string; text: string; state: 'd
 /** A change to a confirmed order: the one that waits, or the lines to ask for one. Every word and figure is made on the server. */
 export interface OrderChangeInfo { view: { stop: string | null; pieces_stop: string | null; open: { id: string; asked_by: 'customer' | 'staff'; lines: string[]; note?: string; until: string } | null }; lines: Array<{ item: string; name: string; color: string; sizes: Record<string, number>; quantity: number; offered: string[] }>; price: string | null; last: string | null; provinces: Province[] }
 export interface OrderPage { order: OrderView; mode: PayMode; etransfer: { steps: string[] | null; contact: string | null; reference: string; email: string | null; answer?: string | null; amount_cents: Money; sent: boolean; can_cancel: boolean; part_paid?: boolean } | null; proofs: ProofRow[]; paid: boolean;
-  lead: string; timeline: OrderStep[]; artwork_open: boolean; can_review: boolean; tracking_url: string | null; /** missing in an answer this phone kept from before 0234 */ change?: OrderChangeInfo; /** a gift card can pay what is owed */ gift?: boolean }
+  lead: string; timeline: OrderStep[]; artwork_open: boolean; can_review: boolean; tracking_url: string | null; /** missing in an answer this phone kept from before 0239 */ change?: OrderChangeInfo; /** a gift card can pay what is owed */ gift?: boolean }
 export interface GiftShop { shop: { enabled: boolean; amounts_cents: Money[]; min_cents: Money; max_cents: Money }; today: string; last: string }
 export interface GiftAsked { card: { number: string; status: string; cents: Money; said_at: string | null; etransfer_email: string | null; answer: string | null; contact: string | null }; /** where the card is, in words */ state: string }
 export interface SizeListView { title: string; color: string; sizes: string[]; open: boolean; closes_on: string | null; people: number; mine: { name: string; size: string; quantity: number } | null }

@@ -4,7 +4,7 @@ import { queueEmail } from './email';
 import { newToken, sha256 } from './session';
 import type { StoreBrand } from '../../emails/theme';
 
-// The customer's new sign-in email (db/migrations/0236_account_merge.sql): the site's profile page and the app both call this. The link goes to
+// The customer's new sign-in email (db/migrations/0241_account_merge.sql): the site's profile page and the app both call this. The link goes to
 // the new address only; the database changes the email when it is confirmed from there. The same link, asked by our team, joins two accounts.
 export async function askEmailChange(customer: string, email: string, origin: string, store?: StoreBrand | null): Promise<string> {
   const token = newToken();
