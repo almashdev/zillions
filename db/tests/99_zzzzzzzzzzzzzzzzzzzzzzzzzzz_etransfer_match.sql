@@ -24,7 +24,7 @@ select test.ok('nothing switches it on', to_regprocedure('app.bank_receipt_switc
 select test.eq('a proven email with the number and the exact amount waits for a person', pg_temp.take('et-1', pg_temp.due(a), 'Tara Vance', (pg_temp.o(a)).number, 'ETZIL001'), 'new') from s;
 update app.bank_receipt set received_at = now() - interval '30 minutes' where ref = 'et-1';
 select app.bank_receipt_tick();
-select test.ok('as one To do of Finance that opens Money', (select count(*) = 1 and bool_and(role = 'finance' and url = '/staff/money' and kind = 'money') from app.todo where source = 'bank_receipt:' || (select id from app.bank_receipt where ref = 'et-1') and done_at is null));
+select test.ok('as one To do of Finance that opens Money', (select count(*) = 1 and bool_and(role = 'finance' and url = '/staff/money?on=' || split_part(source, ':', 2) and kind = 'money') from app.todo where source = 'bank_receipt:' || (select id from app.bank_receipt where ref = 'et-1') and done_at is null));
 select test.ok('with the order it is for', (select app.door(test.id('staff:Etta Bank'), 'aal2', 'staff_read', 'bank_receipts', '{}') #>> '{waiting,0,number}' = (pg_temp.o(a)).number from s));
 select test.throws('Sales does not read it', $$ select app.door(test.id('staff:Solo Bank'), 'aal2', 'staff_read', 'bank_receipts', '{}') $$, 'You do not have access.');
 select app.bank_receipt_tick();

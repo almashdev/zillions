@@ -1,15 +1,16 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
-import { AppState, View } from 'react-native';
+import { AppState, Pressable, View } from 'react-native';
 import { useFrame } from '../frame';
 import { stay } from '../stay';
 import { useBarAct } from '@almash/kit/native-app/bar';
 import { PullActionsList } from '@almash/kit/native-app/PullActions';
 import { besides, blockKeys, startCase, type Desk } from '../desk';
 import { Button, Chips, Cols, Empty, Enter, Field, H1, Kicker, Note, P, Screen, Skeleton, useLatest, useTheme, Said } from '../ui';
-import { space } from '../theme';
+import { radius, space } from '../theme';
 import { useGo, useOnShow, useShown } from '../nav';
 import { useBack } from '../net-session';
 import { staffApi, startStaffSignIn, useStaffState } from '../staff-session';
+import { useSaved } from '../uploads';
 import { BlockView, onPage } from './Blocks';
 import { StaffRestore } from '../screens/StaffRestore';
 
@@ -33,8 +34,11 @@ export function DeskView({ path }: { path: string }) {
   const { me, ready } = useStaffState();
   const go = useGo(); const { c } = useTheme(); const { wide } = useFrame(); const shown = useShown();
   const [desk, setDesk] = useState<Desk | null>(null); const [err, setErr] = useState<{ text: string; offline: boolean } | null>(null);
-  const [note, setNote] = useState<string | null>(null); const [search, setSearch] = useState(''); const [showSearch, setShowSearch] = useState(false);
+  const [note, setNote] = useState<{ text: string; over: boolean } | null>(null); const [search, setSearch] = useState(''); const [showSearch, setShowSearch] = useState(false);
   const seen = useRef<Record<string, number> | null>(null);
+  // the answer to a button low on a long page stands over the page: at its top nobody would see it
+  const deep = useRef(false);
+  useEffect(() => { if (!note?.over) return; const t = setTimeout(() => setNote(null), 6000); return () => clearTimeout(t); }, [note]);
   const load = useCallback(async () => {
     const r = await staffApi.desk(path);
     if (r.ok) { setDesk(r.data); setErr(null); } else setErr({ text: r.error, offline: r.code === 'offline' });
@@ -42,6 +46,7 @@ export function DeskView({ path }: { path: string }) {
   const again = useLatest(async () => { if (me) await load(); });
   useEffect(() => { if (me) Promise.resolve().then(load); }, [me, load]);
   useBack(again); useOnShow(again);
+  useSaved('proof:', again);   // a proof that went behind the person has arrived: the page shows it
   useEffect(() => { if (shown) onPage(path); }, [path, shown]);
   // live: ask the topic versions; refetch only when a topic this page shows has moved (2 s on the site; 4 s here, paused in the background)
   useEffect(() => {
@@ -66,7 +71,7 @@ export function DeskView({ path }: { path: string }) {
   }
   const hasSearch = desk.blocks.some((b) => b.t === 'list' && b.search && b.rows.length > 5) && !desk.blocks.some((b) => b.t === 'search');
   const lines = besides(desk.blocks), lineKeys = blockKeys(lines.map((l) => (l[0]!.t === 'card' || l[0]!.t === 'form' ? { t: 'card', title: 'side by side', blocks: [] } : l[0]!)));
-  const ctx = { path, done: (m: string) => { setNote(m); void load(); }, search, hasSearch };
+  const ctx = { path, done: (m: string) => { setNote({ text: m, over: deep.current }); void load(); }, search, hasSearch };
   return (
     <PullActionsList
       renderScrollComponent={stay}
@@ -77,6 +82,8 @@ export function DeskView({ path }: { path: string }) {
       onAction={(id) => { if (id === 'menu') go('/staff'); else void again(); }}
       actions={[{ id: 'refresh', label: 'Refresh' }, { id: 'menu', label: 'Today' }]}
       hasSearch={hasSearch}
+      deep={deep}
+      over={note?.over ? <Pressable accessible={false} onPress={() => setNote(null)} style={{ padding: space.m, borderRadius: radius.inner, borderWidth: 1, borderColor: c.text, backgroundColor: c.card }}><Said ok>{note.text}</Said></Pressable> : null}
       onSearch={() => setShowSearch(true)}
       contentContainerStyle={{ padding: space.l, paddingBottom: space.xxl, gap: space.l, width: '100%', maxWidth: wide, alignSelf: 'center' }}
       style={{ backgroundColor: c.bg }}
@@ -87,7 +94,7 @@ export function DeskView({ path }: { path: string }) {
           {desk.purpose ? <P quiet>{desk.purpose}</P> : null}
           {desk.chips?.length ? <Chips label="Pages" options={desk.chips.map((x) => ({ value: x.path, label: startCase(x.label) }))} value={desk.chips.find((x) => x.on)?.path} onChange={go} /> : null}
           {hasSearch || showSearch || search ? <Field label="Search" value={search} onChangeText={setSearch} autoCapitalize="none" /> : null}
-          {note ? <Said ok>{note}</Said> : null}
+          {note && !note.over ? <Said ok>{note.text}</Said> : null}
           {err && !err.offline ? <Note kind="bad">{err.text}</Note> : null}
         </View>
       }
