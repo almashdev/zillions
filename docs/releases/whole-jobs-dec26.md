@@ -38,6 +38,7 @@ Roles: customers, print shops, Admin and every staff role.
 - An amount typed with a decimal comma (12,50) is read as 12.50, on the site, in the app and in the database. A print width of 12,5 inches is no longer 125. A website form puts it right as you leave the field, and the app shows what you typed.
 - A chat of a signed-in customer goes to their own record in the staff inbox by itself. Staff no longer confirm who it is. Change record: `docs/changes/0228-chat-of-a-customer.md`.
 - In the staff app, the answer to a button low on a page ("Payment recorded.") stands over the page, where it was out of sight at the top. A proof that was sent shows on the order as soon as it arrives.
+- The hub reads what a person wrote on a lead or an order and how hot a lead is. An old hot lead is never cut off the list, a waiting chat shows its last three messages, and work an agent hands back opens its record. Change record: `docs/changes/2027-01-02-0231_staff_tools.md`.
 
 What's new: none, small repairs of the chat, the cart button and the keyboard; nothing to learn.
 Guide: none, one button says Reply instead of Send and one line of the order page lost a word.
