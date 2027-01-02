@@ -41,7 +41,7 @@ export default async function StaffHome() {
   const got = await read<Dash>(staff, "staff_read", "dashboard").catch(() => null);
   const d = got ?? NO_DASH;
   const money = staff.role === "admin" || staff.role === "finance";
-  const now = new Date(), hour = torontoAt(now)!.hour;
+  const now = new Date(), hour = torontoAt(now)?.hour ?? 12;
   const urgent = d.queues.some((q) => q.now);
   const lead = !got ? "Today did not load this time. The page tries again in a moment."
     : d.todos.length ? `${d.todos.length} ${d.todos.length === 1 ? "thing" : "things"} on your To do list.${urgent ? " The red boxes cannot wait." : ""}`
@@ -54,11 +54,11 @@ export default async function StaffHome() {
   return (
     <>
       <Live topics={["orders", "leads", "alerts", "money", "fulfilment", "claims", "quotes"]} />
-      <div data-testid={d.queues.length ? "queues" : undefined}>
+      <section aria-label={d.queues.length ? "Work waiting" : undefined} data-testid={d.queues.length ? "queues" : undefined}>
         {/* the three pages this role opens most, from its own menu */}
-        <TodayHero link={Link} eyebrow={weekdayDateTo(now)} title={`Good ${hour < 12 ? "morning" : hour < 18 ? "afternoon" : "evening"}`} lead={lead}
-          actions={staffMenu(staff.role).main.slice(1, 4).map(([href, label]) => ({ href, label }))} tiles={tiles} />
-      </div>
+        <TodayHero link={Link} eyebrow={`${weekdayDateTo(now)} · ${staff.name}, ${staff.role}`} title={`Good ${hour < 12 ? "morning" : hour < 18 ? "afternoon" : "evening"}`} lead={lead}
+          actions={staffMenu(staff.role).main.filter(([href]) => href !== "/staff").slice(0, 3).map(([href, label]) => ({ href, label }))} tiles={tiles} />
+      </section>
       <section aria-labelledby="todo-h" className="mb-8">
         <h2 id="todo-h" className="text-2xl mb-3 scroll-mt-4">To do</h2>
         {d.todos.length === 0 ? <p className="font-body bg-white border border-brand-grey-dark p-4">{d.queues.length ? "Nothing with your name on it. Start with the boxes above." : "Nothing needs you right now."}</p> : (

@@ -113,7 +113,7 @@
   /* a link in a row is a full finger tall, and the link that names the row opens it from anywhere on it */
   .zil-portal tbody [data-l] a { display: inline-flex; align-items: center; min-height: 2.75rem; }
   .zil-portal tbody > tr:has(> [data-l]:first-child a) { position: relative; padding-right: 2rem; }
-  .zil-portal tbody > tr:has(> [data-l]:first-child a)::after { content: "\203A"; position: absolute; right: 0.75rem; top: 0.75rem; font-size: 1.5rem; line-height: 1.6; color: var(--text-2); }
+  .zil-portal tbody > tr:has(> [data-l]:first-child a)::after { content: "\203A"; position: absolute; right: 0.75rem; top: 0.75rem; font-size: 1.5rem; line-height: 1.6; color: var(--text-2); pointer-events: none; }
   .zil-portal tbody > tr > [data-l]:first-child a { text-decoration: none; }
   .zil-portal tbody > tr > [data-l]:first-child a::after { content: ""; position: absolute; inset: 0; }
   .zil-portal tbody > tr:has(> [data-l]:first-child a) :is(a, button, input, select, textarea, label, summary):not([data-l]:first-child > a) { position: relative; z-index: 1; }
