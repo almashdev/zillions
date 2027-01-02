@@ -7,6 +7,7 @@ Signing in: customers use a one-time link sent by email, there is no password. E
 Native features to try: the camera and the photo picker in the designer; phone alerts (Account, Settings, Turn alerts on: a test alert arrives); Face ID or fingerprint unlock (Account, Settings); the home screen widget; share on a product; order and proof links that open the app; last seen orders stay readable without a connection.
 
 Voice: after signing in, long text boxes have Speak instead of typing. The app asks before the first recording; the clip is turned into words by an AI speech service and is not kept.
+Chat: before the first words of a chat are sent, the app says that AI services run by Cloudflare and Anthropic read them and asks. Press Allow and send.
 Shop plans: the app names a print shop's plan only. It has no price, purchase, link or call to buy.
 
 Account deletion: Account, Settings, Delete my account. The request is recorded at once and the account is removed within 30 days.

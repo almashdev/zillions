@@ -21,7 +21,7 @@ DATA COLLECTED, not linked to the person, App Functionality:
 
 NOT COLLECTED: precise or coarse location, contacts, calendar, health, browsing history, search history, usage analytics.
 
-SHARED: with service providers that run the service only (payment, email, delivery, hosting, alert delivery through Google Firebase, speech to text, and AI services run by Cloudflare and Anthropic that read chat text and messages to write answers). Not sold.
+SHARED: with service providers that run the service only (payment, email, delivery, hosting, alert delivery through Google Firebase, speech to text, and AI services run by Cloudflare and Anthropic that read chat text and messages to write answers; the app asks before the first words of a chat are sent to them). Not sold.
 
 SECURITY: sent over HTTPS. The sign-in token is kept in the phone's Keychain or Keystore. Pages kept for reading without a signal are sealed with a key from there and go after seven days or on sign-out.
 

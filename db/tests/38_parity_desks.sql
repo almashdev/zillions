@@ -44,7 +44,7 @@ begin
   perform test.eq('a sales alert is for sales too', (select count(*)::int from app.alert where code = 'review_new' and staff_id = '00000000-0000-4000-8000-0000000000f1'), 1);
   perform test.throws('one review per order', format($q$select app.order_review_submit(%L, 5, 'again')$q$, tok), 'already reviewed');
   perform test.eq('not public until published', jsonb_array_length(app.reviews_published()), 0);
-  -- the hub decides it too (0231): hide with a reason, or publish
+  -- the hub decides it too (0232): hide with a reason, or publish
   perform test.eq('a new review waits in the hub, with no customer name', (select a ->> 'kind' || ':' || (a ->> 'decide') || ':' || (a ->> 'requested_by') from jsonb_array_elements(app.internal_approvals()) a where a ->> 'id' = 'review:' || (select id from zil.order_reviews where order_id = oid)), 'review:hub:Customer');
   perform test.throws('hiding it needs a reason', format($q$select app.internal_approval_decide('00000000-0000-4000-8000-0000000000f1', 'review:%s', false, null)$q$, (select id from zil.order_reviews where order_id = oid)), 'why');
   perform app.internal_approval_decide('00000000-0000-4000-8000-0000000000f1', 'review:' || (select id from zil.order_reviews where order_id = oid), false, 'Names a person');

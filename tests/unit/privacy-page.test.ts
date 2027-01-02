@@ -5,6 +5,6 @@ import { describe, expect, test } from "vitest";
 describe("the privacy page", () => {
   const page = readFileSync("src/app/privacy/page.tsx", "utf8");
   test("names who reads a chat, and covers alerts and error reports", () => {
-    for (const words of ["Cloudflare and Anthropic", "token your phone gives", "report: what went wrong"]) expect(page).toContain(words);
+    for (const words of ["Cloudflare and Anthropic", "before your first chat words", "token your phone gives", "report: what went wrong"]) expect(page).toContain(words);
   });
 });

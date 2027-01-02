@@ -28,7 +28,7 @@ export default async function Privacy() {
       <h2>Who we share it with</h2>
       <p>Only the service providers that help us run Zillions, each bound to protect it: our payment processor, our email providers, our shipping carriers, our hosting, the AI services named under Chat and messages, and Google, which delivers the app&rsquo;s alerts. We do not sell personal information. A print shop storefront on Zillions receives the orders placed in its own store.</p>
       <h2>Chat and messages</h2>
-      <p>What you write to us in the chat or the contact form is read by AI services run by Cloudflare and Anthropic, to write answers. Our team reads it too.</p>
+      <p>What you write to us in the chat or the contact form is read by AI services run by Cloudflare and Anthropic, to write answers. Our team reads it too. In the app, we ask you before your first chat words are sent.</p>
       <h2>Phone alerts and app error reports</h2>
       <p>When you turn alerts on in the app, we keep the token your phone gives for them and use it only to send them, through Google. When something goes wrong in the app, it sends our server a report: what went wrong, the app version and the screen, with email addresses and long numbers masked.</p>
       <h2>Voice in the app</h2>
