@@ -112,6 +112,15 @@ It refuses to sign in while the hub is answering, and locks for 15 minutes after
 
 Add a shop yourself with **Add a print shop** at the foot of the list.
 
+### Change an agreement
+
+1. Open **Agreements and fees** and choose the agreement.
+2. Change the text. Each field above it, such as the name of the shop, must stay in: a missing one is red. Write what changed, and pick the day shops sign by. Press **Save the draft**.
+3. Read **How it reads**. Then press the publish button. What is signed stays as it was signed.
+4. A new partner agreement is emailed to each shop that signed before. They get reminders, and Production gets a To do to call who is late. Their jobs go on, under the one they signed.
+
+> Watch out: this is legal text. Have a lawyer read a change that matters before you publish it.
+
 ### Payouts to banks
 
 1. A shop owner adds the bank account on the shop's Payments page. You get a To-do. Open **Payouts to banks**.
@@ -140,7 +149,16 @@ Every e-Transfer waits for a person: nothing is recorded by itself. The invoice 
 
 ### Stores and fees
 
-**Stores** lists every print shop store. Set a store's platform fee with **Set fee**, switch a store off with **Switch off**, and use **Mark domain verified** only when you have checked the domain yourself. An own domain comes with the Pro plan and is served only while Pro runs. Set the price a month under **Pro plan** and press **Save the price**: it is for shops that choose Pro from then on, and a plan that runs keeps its price. The days of grace are in **Settings**, white-label stores. **Include Pro free** gives a shop Pro with nothing to pay (for a deal you made); **Stop including Pro** takes that back. Pro ends by itself when a failed payment passes its grace or a stopped month runs out, and the shop is emailed. A store on the first version of the plan cannot also get Pro until that one has ended, so a shop never pays twice. While card payments are off, no shop can buy Pro; you can still include it.
+**Stores** lists every print shop store. Set a store's platform fee with **Set fee** and the day it starts, switch a store off with **Switch off**, and use **Mark domain verified** only when you have checked the domain yourself. An own domain comes with the Pro plan and is served only while Pro runs. Set the price a month under **Pro plan** and press **Save the price**: it is for shops that choose Pro from then on, and a plan that runs keeps its price. The days of grace are in **Settings**, white-label stores. **Include Pro free** gives a shop Pro with nothing to pay (for a deal you made); **Stop including Pro** takes that back. Pro ends by itself when a failed payment passes its grace or a stopped month runs out, and the shop is emailed. A store on the first version of the plan cannot also get Pro until that one has ended, so a shop never pays twice. While card payments are off, no shop can buy Pro; you can still include it.
+
+### Change a fee
+
+1. Open **Agreements and fees** and go to **Change a fee**.
+2. For the platform fee choose one store or all stores on the standard fee. For payouts write the days from shipped to paid.
+3. Pick the day it starts and press **Plan the fee** or **Plan the days**. Each shop is emailed at once with the old value, the new one and the day.
+4. A higher fee or a longer wait starts after the notice days in **Settings** (14). A lower one may start today. **Call it off** stops a planned change, and the shops are told.
+
+Jobs that were routed before the day keep their fee. With more days to a payout, a shop keeps the days it signed for until it signs again.
 
 ### Fulfilment settings
 

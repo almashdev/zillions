@@ -346,7 +346,7 @@ begin
   if s.id is null then return null; end if;
   update zil.calendar_feeds set read_at = now() where staff_id = s.id and (read_at is null or read_at < now() - interval '1 hour');
   return jsonb_build_object('name', split_part(s.name, ' ', 1), 'events', coalesce((select jsonb_agg(e) from (
-    select jsonb_build_object('uid', 'call-' || m.id, 'sequence', m.sequence, 'start', m.starts_at, 'end', m.ends_at, 'title', 'Call ' || coalesce(nullif(l.name, ''), 'a lead'), 'about', l.topic, 'path', '/staff/meetings?on=' || m.id) as e
+    select jsonb_build_object('uid', 'call-' || m.id || '@zillions.ink', 'sequence', m.sequence, 'start', m.starts_at, 'end', m.ends_at, 'title', 'Call ' || coalesce(nullif(l.name, ''), 'a lead'), 'about', l.topic, 'path', '/staff/meetings?on=' || m.id) as e
       from zil.meetings m join zil.meeting_links l on l.id = m.link_id where m.staff_id = s.id and m.status = 'booked' and m.starts_at > now() - interval '30 days'
     union all
     select jsonb_build_object('uid', 'lead-' || l.id, 'sequence', 0, 'day', l.next_on, 'title', 'Follow up: ' || coalesce(nullif(l.name, ''), 'a lead'), 'about', coalesce(l.next_step, ''), 'path', '/staff/leads/' || l.id)

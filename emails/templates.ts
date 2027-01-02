@@ -746,7 +746,7 @@ export const TEMPLATES: Record<string, Template> = {
       blocks: [h(v.moved === true ? 'Your call has a new time' : 'Your call is booked'), p(hi(v)), { kind: 'table', rows: [['When', s(v.when)], ['With', s(v.with)], ['About', s(v.topic)], ['We call', s(v.phone)]] }, p('The calendar entry is attached to this email.'), button('Move or cancel', `${c.origin}/meet/${s(v.token)}`)] })
   },
   meeting_reminder: {
-    trigger: 'The day before a booked call, or a few hours before it', category: 'transactional',
+    trigger: 'The day before a booked call, unless it was booked less than 12 hours ago', category: 'transactional',
     build: (v, c) => ({ subject: `Your call with ${s(v.with, 'us')}: ${s(v.when)}`, preheader: `${s(v.with, 'We')} will call you at ${s(v.phone)}.`,
       blocks: [h('We talk soon'), p(hi(v)), p(`${s(v.with, 'We')} from Zillions will call you at ${s(v.phone)}.`), { kind: 'table', rows: [['When', s(v.when)], ['About', s(v.topic)]] }, p('Is another time better? Move it with the button.'), button('Move or cancel', `${c.origin}/meet/${s(v.token)}`)] })
   },

@@ -1,6 +1,6 @@
 import { Act } from "@/features/staff/Act";
 import { Badge, Card } from "@/features/staff/kit";
-import { when } from "@/features/staff/need";
+import { whenEnd } from "@/features/staff/need";
 import { longDay } from "@/lib/clock";
 import { DOCUMENT_KINDS, DOCUMENT_STAFF, DOCUMENT_TONE, type ShopDocument } from "./documents";
 
@@ -9,7 +9,7 @@ const input = "h-11 px-3 border border-brand-grey-dark font-body text-sm bg-whit
 /** The documents of a print shop on its staff page: what waits to be checked first, then the rest, and a way to ask for one. */
 export function ShopDocumentsCard({ shop, items }: { shop: { id: string; name: string; status: string }; items: ShopDocument[] }) {
   const old = items.filter((d) => d.status === "replaced"), now = items.filter((d) => d.status !== "replaced").sort((a, b) => Number(b.status === "review") - Number(a.status === "review"));
-  const line = (d: ShopDocument) => <p>{d.file && <a className="underline" href={`/staff/print-shops/${shop.id}/documents/${d.id}`} target="_blank" rel="noopener">Open the file</a>}{d.sent_at ? ` Sent ${when(d.sent_at)}.` : ` Asked for ${when(d.created_at)}.`}{d.expires_on ? ` ${d.status === "ended" ? "Ended" : "Ends"} ${longDay(d.expires_on)}.` : ""}{d.decided_by ? ` ${d.decided_by} decided.` : ""}</p>;
+  const line = (d: ShopDocument) => <p>{d.file && <a className="underline" href={`/staff/print-shops/${shop.id}/documents/${d.id}`} target="_blank" rel="noopener">Open the file</a>}{d.sent_at ? ` Sent ${whenEnd(d.sent_at)}` : ` Asked for ${whenEnd(d.created_at)}`}{d.expires_on ? ` ${d.status === "ended" ? "Ended" : "Ends"} ${longDay(d.expires_on)}.` : ""}{d.decided_by ? ` ${d.decided_by} decided.` : ""}</p>;
   return (
     <Card title="Documents" id="documents">
       {now.length === 0 ? <p className="font-body text-sm mb-4">None yet.</p> : <ul className="font-body text-sm flex flex-col gap-4 mb-4" data-testid="shop-documents">{now.map((d) => (

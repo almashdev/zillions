@@ -2,6 +2,14 @@ import type { ReleaseNote } from '@almash/kit/whatsnew';
 
 // What staff see once after a release (newest by date). Add a note when a release changes what staff do; the release name is unique.
 export const STAFF_NOTES: ReleaseNote[] = [
+  { release: 'p2027-01-02-shop-terms', date: '2027-01-02', summary: 'People pick a time to talk to you, and the agreements, fees and papers of print shops each have a place.',
+    items: [
+      'Everyone: open Calls and calendar and set your hours. It also makes a private address that shows your calls and days in your own calendar.',
+      'Sales, Support and Admins: on a lead, Call by appointment emails a link to pick a time. You both get a calendar entry. Production has it on a print shop.',
+      'Production, Finance and Admins: ask a print shop for its insurance or tax form on its page, then approve the file or send it back with the reason.',
+      'Sales and Admins: Find print shops is a list of shops to write to. You send one email to one shop after you read it, and one follow-up at most.',
+      'Admins: Agreements and fees changes the text shops sign and the fees they pay. Each shop is told before it counts.'
+    ] },
   { release: 'p2027-01-01-gaps', date: '2027-01-01', summary: 'Money that came in twice has its own place, replies show on the order, and charges to print shops have a number.',
     items: [
       'Finance and Admins: when more money came in than an order owes, or a second e-Transfer, record it with the new tick. The order gets its part. One To do waits until you gave the rest back or credited it to another order of the same customer.',

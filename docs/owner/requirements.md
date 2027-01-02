@@ -578,3 +578,11 @@ REQ-028 addendum, Dec 5 15:49 and 15:49 Toronto. Owner: "How is it that few when
 - Asked: platform REQ-150, the gaps left for this brand on 2027-01-01.
 - Rule: a person accepts each e-Transfer. An order is never marked paid before the money is confirmed, and never with more than it owes. What came in above it is one To do until it went back or was credited. Call first is a hint, never a stop.
 - Done when: live, a second e-Transfer on a paid order made one To do that closed when the money went back, and the customer got the email.
+
+### REQ-055 Agreements, fees, documents, outreach and calls of print shops (platform REQ-001)
+- Status: in progress
+- Proof: db/migrations/0234_agreements_and_fees.sql, db/migrations/0235_shop_documents.sql, db/migrations/0236_shop_prospects.sql, db/migrations/0237_meetings_and_calendar.sql, src/app/admin/agreements/page.tsx, src/app/shop/documents/page.tsx, src/app/staff/prospects/page.tsx, src/app/staff/meetings/page.tsx, src/app/meet/[token]/page.tsx, src/server/mobile/desks/terms.ts; docs/releases/shop-terms-jan2.md
+- Test: db/tests/99_zzzzzzzzzzzzzzzzzzzzzzzzzzzzz_agreements.sql, db/tests/99_zzzzzzzzzzzzzzzzzzzzzzzzzzzzza_shop_documents.sql, db/tests/99_zzzzzzzzzzzzzzzzzzzzzzzzzzzzzb_prospects.sql, db/tests/99_zzzzzzzzzzzzzzzzzzzzzzzzzzzzzc_meetings.sql, tests/unit/shop-terms.test.ts, tests/unit/mobile/terms-desk.test.ts, tests/e2e/shop-terms.spec.ts
+- Asked: platform REQ-001, the port of 2027-01-02 (print shops and agreements).
+- Rule: what is signed never changes. A shop is told before a term or a fee counts, and no job stops by itself. Outreach is one person writing to one published business address after reading the email, with one follow-up at most. Two people never get the same time.
+- Done when: live, an Admin published a version and a shop signed it, a document was approved, and a lead booked, moved and cancelled a call with the calendar entry following.

@@ -118,7 +118,7 @@ Source: this repo's email catalogue plus the kit investor emails. Reference: the
 | `shop_recruit` | print shop we write to | marketing | A person in Sales sends one email, or one follow-up, to one print shop they chose, after the preview | yes |
 | `meeting_invite` | lead or print shop | transactional | A person on our team sends a link to pick a time for a call | yes |
 | `meeting_confirmed` | lead or print shop | transactional | Someone picks a time for a call, or moves it | yes |
-| `meeting_reminder` | lead or print shop | transactional | The day before a booked call, or a few hours before it | yes |
+| `meeting_reminder` | lead or print shop | transactional | The day before a booked call, unless it was booked less than 12 hours ago | yes |
 | `meeting_cancelled` | lead or print shop | transactional | A booked call is cancelled, by the visitor or by our team | yes |
 | `staff_meeting_booked` | staff | staff | Someone picks a time for a call with a staff member, or moves it | yes |
 | `staff_meeting_cancelled` | staff | staff | A booked call of a staff member is cancelled | yes |

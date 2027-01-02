@@ -8,7 +8,7 @@ import type { ShopAgreement, ShopFees as MyFees } from '@/server/fulfilment';
 import type { DAct, DBlock, DRow } from '@/features/mobile/desk';
 import { longDay } from '@/lib/clock';
 import { env } from '../../env';
-import { act, closed, count, input, join, read, row, text, tone, when, type Builder, type Staff } from './kit';
+import { act, closed, count, input, join, read, row, text, tone, when, whenEnd, type Builder, type Staff } from './kit';
 
 // Agreements and fees (0234), the papers of a print shop (0235), print shops to write to (0236), calls and calendar (0237): each
 // desk reads what the site's page reads.
@@ -22,7 +22,7 @@ export const agreements: Builder = async ({ staff, path }) => {
   const plan = (what: 'platform_fee' | 'payout_days', label: string, more: DAct['inputs'], value: string) => act('shop_fee_act', label, { fields: { do: 'plan', what }, done: 'Planned. The shops are told.', confirm: 'Each shop it is about gets an email now. Go on?', quiet: true,
     inputs: [...(more ?? []), input('value', value, { kind: 'number', required: true }), input('starts_on', 'Starts on', { kind: 'date', value: f.first_day }), input('note', 'Why (they read it, optional)', { max: 400 })] });
   return { path, title: 'Agreements and fees', purpose: 'Change a text or a fee here. Print shops are told before it counts.', live: ['agreements', 'stores', 'fulfilment'], up: '/admin', blocks: [
-    { t: 'list', empty: '', rows: rows.map((r) => row(r.kind, r.title, { detail: `${r.about} Version ${r.version}, ${when(r.published_at)}.${r.waiting ? ` ${count(r.waiting, 'shop')} not signed yet.` : ''}`, path: `/admin/agreements/${r.kind}`, badge: r.draft ? { text: 'Draft to publish', tone: 'warn' } : undefined })) },
+    { t: 'list', empty: '', rows: rows.map((r) => row(r.kind, r.title, { detail: `${r.about} Version ${r.version}, ${whenEnd(r.published_at)}${r.waiting ? ` ${count(r.waiting, 'shop')} not signed yet.` : ''}`, path: `/admin/agreements/${r.kind}`, badge: r.draft ? { text: 'Draft to publish', tone: 'warn' } : undefined })) },
     { t: 'card', title: 'Change a fee', blocks: [
       text(`The platform fee is ${f.platform_fee}% for a new store. A payout is sent ${count(f.payout_days, 'day')} after a job ships. A higher fee or a longer wait starts ${f.notice_days} days later or more; a lower one may start today.`),
       text('The days to a payout are in the agreement each shop signed. With more days a shop keeps the days it signed for until it signs again.', true),
@@ -133,7 +133,7 @@ export async function meetingBlocks(staff: Staff, about: { lead_id: string } | {
   if (!m) return [];
   const call = m.link?.call;
   return [{ t: 'card', title: 'Call by appointment', blocks: [
-    ...(m.link ? [text(call ? `${CALL_STATE[call.state]}: ${call.when}, with ${m.link.with}.` : m.link.open ? `${m.link.mine ? 'Your' : `${m.link.with}'s`} link went out ${when(m.link.sent_at)}. They have not picked a time yet.` : 'The last link ended and no time was picked.')] : []),
+    ...(m.link ? [text(call ? `${CALL_STATE[call.state]}: ${call.when}, with ${m.link.with}.` : m.link.open ? `${m.link.mine ? 'Your' : `${m.link.with}'s`} link went out ${whenEnd(m.link.sent_at)} They have not picked a time yet.` : 'The last link ended and no time was picked.')] : []),
     ...(call ? [{ t: 'links' as const, items: [{ label: 'Open the call', path: `/staff/meetings?on=${call.id}` }] }] : []),
     ...(call?.state === 'booked' ? [] : m.hours_set ? buttons(act('meeting_act', 'Email a link to pick a time', { fields: { do: 'invite', ...about }, quiet: true, done: 'Sent.', inputs: [input('topic', 'What the call is about (they read it)', { required: true, max: 120, value: topic })] }))
       : [text('Set your hours first, then send a link here.', true), { t: 'links' as const, items: [{ label: 'Calls and calendar', path: '/staff/meetings' }] }])] }];

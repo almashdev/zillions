@@ -48,7 +48,7 @@ export default async function Agreement({ params }: { params: Promise<{ kind: st
       </section>}
       <h2 className="text-2xl mt-8 mb-3">Versions</h2>
       <ul className="bg-white border border-brand-grey-dark divide-y divide-brand-grey-dark" data-testid="agreement-versions">{a.versions.map((v) => (
-        <li key={v.version} className="p-4 font-body text-sm"><details><summary><strong>Version {v.version}</strong>, {when(v.published_at)}{v.published_by ? `, ${v.published_by}` : ""}. Signed {v.signed} {v.signed === 1 ? "time" : "times"}</summary>
+        <li key={v.version} className="p-4 font-body text-sm"><details><summary><span><strong>Version {v.version}</strong>, {v.published_by ? `${when(v.published_at)}, ${v.published_by}.` : whenEnd(v.published_at)} Signed {v.signed} {v.signed === 1 ? "time" : "times"}</span></summary>
           <p className="my-3">{v.summary ?? ""} Published {whenEnd(v.published_at)}</p><pre className="whitespace-pre-wrap break-words font-body text-sm border border-brand-grey-dark p-4">{v.body}</pre></details></li>))}</ul>
     </>
   );

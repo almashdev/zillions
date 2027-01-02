@@ -84,7 +84,7 @@ select pg_temp.act(:'pro', '{"do":"feed_new"}') is not null;
 update app.lead set owner_id = :'sal2', next_on = app.today() + 2, next_step = 'Send the sizes' where id = :'lead2';
 select pg_temp.door(:'sal2', 'staff_read', 'meetings') ->> 'feed' as feed \gset
 select test.eq('calls and follow-up days', (select string_agg(e ->> 'title', '; ' order by e ->> 'title') from jsonb_array_elements(app.calendar_feed(:'feed') -> 'events') e), 'Call Lena Lead; Follow up: Lars Lead');
-select test.ok('no phone number and no address in it', app.calendar_feed(:'feed')::text !~ '(@|555)');
+select test.ok('no phone number and no address in it', replace(app.calendar_feed(:'feed')::text, '@zillions.ink', '') !~ '(@|555)');   -- the id of a call ends in our own domain
 select test.ok('print and ship days are for Admin and Production', exists (select 1 from jsonb_array_elements(app.calendar_feed((select token from zil.calendar_feeds where staff_id = :'pro')) -> 'events') e where e ->> 'title' like 'Print by: J-%')
   = exists (select 1 from zil.fulfilment_jobs where status not in ('shipped', 'delivered', 'cancelled') and print_due between app.today() - 14 and app.today() + 365));
 select pg_temp.act(:'sal2', '{"do":"feed_new"}') is not null;
