@@ -7,6 +7,7 @@ import { Listed } from "@almash/kit/list/listed";
 import { cad } from "@/features/orders/OrderSummary";
 import { PayoutFileImport } from "@/features/money/PayoutFileImport";
 import { longMonth } from "@/lib/clock";
+import { count } from "@/lib/count";
 import { BankReceiptsCard } from "@/features/money/BankReceiptsCard";
 import type { BankReceiptData } from "@almash/kit/payments/BankReceipts";
 
@@ -84,25 +85,25 @@ export default async function Money({ searchParams }: { searchParams: Promise<{ 
         <aside className="flex flex-col gap-6">
           <Card title="Checks" tone={r.order_mismatches.length || r.unlinked_payments || r.failed_payouts ? "next" : undefined}>
             <ul className="font-body text-sm flex flex-col gap-2" data-testid="checks">
-              <li>{r.orders_checked} orders paid this month. {r.order_mismatches.length === 0 ? <Badge s="ok">all tie to their payments</Badge> : <><Badge s="failed">{r.order_mismatches.length} do not tie</Badge>{" "}
+              <li>{count(r.orders_checked, "order")} paid this month. {r.order_mismatches.length === 0 ? <Badge s="ok">all tie to their payments</Badge> : <><Badge s="failed">{r.order_mismatches.length} {r.order_mismatches.length === 1 ? "does" : "do"} not tie</Badge>{" "}
                 {r.order_mismatches.map((m) => <Link key={m.id} href={`/staff/orders/${m.id}`} className="underline mr-2">{m.number}</Link>)}</>}</li>
-              <li>{r.unlinked_payments === 0 ? "No payment from the provider is waiting for its order." : <><Badge s="failed">{r.unlinked_payments}</Badge> payments from the provider have no order yet.</>}</li>
-              <li>{r.failed_payouts === 0 ? "No print shop payout has failed." : <><Badge s="failed">{r.failed_payouts}</Badge> print shop payouts failed: <Link href="/staff/payouts" className="underline">open Payouts</Link>.</>}</li>
+              <li>{r.unlinked_payments === 0 ? "No payment from the provider is waiting for its order." : <><Badge s="failed">{r.unlinked_payments}</Badge> {r.unlinked_payments === 1 ? "payment from the provider has" : "payments from the provider have"} no order yet.</>}</li>
+              <li>{r.failed_payouts === 0 ? "No print shop payout has failed." : <><Badge s="failed">{r.failed_payouts}</Badge> print shop {r.failed_payouts === 1 ? "payout" : "payouts"} failed: <Link href="/staff/payouts" className="underline">open Payouts</Link>.</>}</li>
             </ul>
           </Card>
           <Card title="Fee check" tone={d.fee_check.problems.length ? "next" : undefined}>
-            <p className="font-body text-sm mb-2" data-testid="fee-check">{d.fee_check.orders_checked} orders paid this month checked against the tax rates, the shipping rule, the print shop payouts, the partner commission rates and the expected card fee. The same check prints on every deploy.</p>
+            <p className="font-body text-sm mb-2" data-testid="fee-check">{count(d.fee_check.orders_checked, "order")} paid this month checked against the tax rates, the shipping rule, the print shop payouts, the partner commission rates and the expected card fee. The same check prints on every deploy.</p>
             {d.fee_check.problems.length === 0 ? <Badge s="ok">every fee matches its rule</Badge> : <ul className="font-body text-sm flex flex-col gap-1">{d.fee_check.problems.slice(0, 30).map((x, i) => <li key={i}><Badge s="failed">{x.kind.replace("_", " ")}</Badge> {x.ref}: {x.detail}</li>)}</ul>}
           </Card>
           <Card title="Payout files" tone={r.payout_unmatched.length ? "next" : undefined}>
             <p className="font-body text-sm mb-2">Import the card provider's itemized payout report for the month (Reports, Payout reconciliation, Itemized, CSV). Each charge and refund is tied to its payment; the fees go on 6400.</p>
             <ul className="font-body text-sm flex flex-col gap-2 mb-3" data-testid="payout-checks">
-              <li>{r.payout_lines === 0 ? "No payout file lines for this month yet." : `${r.payout_lines} lines this month, ${cad(r.payout_fee_cents)} in fees.`}</li>
-              {r.payout_lines > 0 && <li>{r.payout_unmatched.length === 0 ? <Badge s="ok">every charge and refund ties to a payment</Badge> : <><Badge s="failed">{r.payout_unmatched.length} do not tie</Badge>{" "}
+              <li>{r.payout_lines === 0 ? "No payout file lines for this month yet." : `${count(r.payout_lines, "line")} this month, ${cad(r.payout_fee_cents)} in fees.`}</li>
+              {r.payout_lines > 0 && <li>{r.payout_unmatched.length === 0 ? <Badge s="ok">every charge and refund ties to a payment</Badge> : <><Badge s="failed">{r.payout_unmatched.length} {r.payout_unmatched.length === 1 ? "does" : "do"} not tie</Badge>{" "}
                 {r.payout_unmatched.slice(0, 20).map((u) => <span key={u.balance_txn} className="block">{u.paid_out_on} {u.category} {cad(u.gross_cents)} {u.intent_ref ?? u.balance_txn}</span>)}</>}</li>}
             </ul>
             <PayoutFileImport />
-            {r.payout_files.length > 0 && <p className="font-body text-xs mt-3">Last imported: {r.payout_files.map((f) => `${f.name} (${f.lines} lines)`).join(", ")}</p>}
+            {r.payout_files.length > 0 && <p className="font-body text-xs mt-3">Last imported: {r.payout_files.map((f) => `${f.name} (${count(f.lines, "line")})`).join(", ")}</p>}
           </Card>
           <Card title="Ledger accounts">
             <ul className="font-body text-sm">{d.accounts.map((a) => <li key={a.code}>{a.code} {a.name}</li>)}</ul>

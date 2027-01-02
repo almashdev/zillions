@@ -1,4 +1,5 @@
 import { ClaimForm } from "./ClaimForm";
+import { count } from "@/lib/count";
 import { CLAIM_KIND, CLAIM_STATUS } from "@/features/shop/claims";
 import { dayClock } from "@/lib/clock";
 
@@ -14,7 +15,7 @@ export function OrderProblems({ order, sizes, claims, canReport }: { order: stri
         <ul className="flex flex-col gap-3 mb-6 font-body">
           {claims.map((c) => (
             <li key={c.number} className="bg-white border border-brand-grey-dark p-4">
-              <p><strong>Report {c.number}</strong>: {CLAIM_KIND[c.kind] ?? c.kind}{c.pieces > 0 ? `, ${c.pieces} pieces` : ""}. <span className="font-semibold">{CLAIM_STATUS[c.status] ?? c.status}.</span></p>
+              <p><strong>Report {c.number}</strong>: {CLAIM_KIND[c.kind] ?? c.kind}{c.pieces > 0 ? `, ${count(c.pieces, "piece")}` : ""}. <span className="font-semibold">{CLAIM_STATUS[c.status] ?? c.status}.</span></p>
               {c.resolution && <p className="text-sm mt-1">{c.resolution}</p>}
               {c.tracking && <p className="text-sm mt-1">Reprint tracking: {c.tracking}</p>}
               <p className="text-sm text-brand-black/70 mt-1">Sent {dayClock(c.created_at)}</p>

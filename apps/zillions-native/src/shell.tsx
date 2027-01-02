@@ -30,7 +30,7 @@ function TopBar({ pieces }: { pieces: number }) {
           </Pressable>
         </View>
         <View style={{ width: 88, alignItems: 'flex-end' }}>
-          {pieces > 0 ? <Pressable accessibilityRole="button" accessibilityLabel={`Cart, ${pieces} pieces`} onPress={() => go('/cart')} style={{ minHeight: HIT, minWidth: HIT, paddingHorizontal: space.s, alignItems: 'center', justifyContent: 'center' }}><Text numberOfLines={1} maxFontSizeMultiplier={1.2} style={{ color: brand.white, fontFamily: font.sub, fontSize: type.body }}>Cart {pieces > 999 ? '999+' : pieces}</Text></Pressable> : null}
+          {pieces > 0 ? <Pressable accessibilityRole="button" accessibilityLabel={`Cart, ${pieces} ${pieces === 1 ? 'piece' : 'pieces'}`} onPress={() => go('/cart')} style={{ minHeight: HIT, minWidth: HIT, paddingHorizontal: space.s, alignItems: 'center', justifyContent: 'center' }}><Text numberOfLines={1} maxFontSizeMultiplier={1.2} style={{ color: brand.white, fontFamily: font.sub, fontSize: type.body }}>Cart {pieces > 999 ? '999+' : pieces}</Text></Pressable> : null}
         </View>
       </View>
     </View>
@@ -107,7 +107,7 @@ export function Shell({ portals, at, setAt, pieces, shown }: { portals: Portal[]
         {portal.tabs.map((t) => {
           const on = t.id === tab.id; const n = t.id === 'cart' && pieces > 0 ? pieces : 0;
           return (
-            <Pressy key={t.id} role="tab" label={n ? `${t.label}, ${n} pieces` : t.label} onPress={() => setAt({ portal: portal.id, tab: t.id })} style={{ flex: 1, maxWidth: 180 }}>
+            <Pressy key={t.id} role="tab" label={n ? `${t.label}, ${n} ${n === 1 ? 'piece' : 'pieces'}` : t.label} onPress={() => setAt({ portal: portal.id, tab: t.id })} style={{ flex: 1, maxWidth: 180 }}>
               <View accessibilityState={{ selected: on }} style={{ minHeight: TAB_BAR, alignItems: 'center', justifyContent: 'center', gap: 2, borderTopWidth: 3, borderTopColor: on ? brand.red : 'transparent', paddingBottom: 3 }}>
                 <TabIcon id={t.id} color={on ? c.accentInk : c.text2} />
                 <Text numberOfLines={1} adjustsFontSizeToFit minimumFontScale={0.8} maxFontSizeMultiplier={portal.tabs.length > 4 ? 1 : 1.2} style={{ color: on ? c.accentInk : c.text2, fontFamily: font.sub, fontSize: type.label, letterSpacing: 0.3 }}>{t.label}{n ? ` ${n > 999 ? '999+' : n}` : ''}</Text>

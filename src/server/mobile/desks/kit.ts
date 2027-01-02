@@ -1,6 +1,7 @@
 import 'server-only';
 import { door, type Staff } from '../../session';
 import { dayClock } from '@/lib/clock';
+import { count } from '@/lib/count';
 import type { DAct, DBlock, DField, Desk, DRow, Tone } from '@/features/mobile/desk';
 
 // Small helpers for the desk builders: a door read that answers null when the role may not read it (as the site's
@@ -30,8 +31,7 @@ export const row = (id: string, title: string, o: Partial<DRow> = {}): DRow => (
 export const join = (...p: Array<string | null | undefined | false>) => p.filter(Boolean).join(', ');
 /** Parts that hold something as sentences: one full stop after each, none after an empty one. */
 export const sentences = (...p: Array<string | null | undefined | false>) => p.map((x) => (x || '').trim()).filter(Boolean).map((x) => (/[.!?]$/.test(x) ? x : `${x}.`)).join(' ');
-/** A number with its word: "1 lesson", "3 lessons". */
-export const count = (n: number, one: string, many = `${one}s`) => `${n.toLocaleString('en-CA')} ${n === 1 ? one : many}`;
+export { count };
 /** The status words and tones the site's badges use. */
 export function tone(status: string): Tone {
   if (['paid', 'ok', 'delivered', 'won', 'approved', 'verified', 'posted', 'shipped', 'final', 'signed', 'done', 'active'].includes(status)) return 'ok';

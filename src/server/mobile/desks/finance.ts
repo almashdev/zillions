@@ -55,18 +55,18 @@ export const money: Builder = async ({ staff, path, query }) => {
         { label: 'Company model', path: '/staff/money/model' }, { label: 'Accounting', path: '/staff/accounting' }] },
       ...(staff.role === 'admin' && d.status !== 'final' && month < monthOf(new Date()) ? [{ t: 'buttons' as const, acts: [act('statement_finalise', 'Finalise this month', { fields: { month }, money: true, confirm: 'Finalise this month? It takes no more expenses.', done: 'Final. The month takes no more expenses.' })] }] : [])] },
     { t: 'card', title: 'Checks', tone: bad ? 'next' : undefined, blocks: [
-      text(`${count(r.orders_checked, 'order')} paid this month. ${r.order_mismatches.length === 0 ? 'All tie to their payments.' : `${r.order_mismatches.length} do not tie.`}`, false, r.order_mismatches.length ? 'bad' : 'ok'),
+      text(`${count(r.orders_checked, 'order')} paid this month. ${r.order_mismatches.length === 0 ? 'All tie to their payments.' : `${r.order_mismatches.length} ${r.order_mismatches.length === 1 ? 'does' : 'do'} not tie.`}`, false, r.order_mismatches.length ? 'bad' : 'ok'),
       ...(r.order_mismatches.length ? [{ t: 'links' as const, items: r.order_mismatches.map((m) => ({ label: m.number, path: `/staff/orders/${m.id}` })) }] : []),
-      text(r.unlinked_payments === 0 ? 'No payment from the provider is waiting for its order.' : `${r.unlinked_payments} payments from the provider have no order yet.`, true, r.unlinked_payments ? 'bad' : undefined),
-      text(r.failed_payouts === 0 ? 'No print shop payout has failed.' : `${r.failed_payouts} print shop payouts failed.`, true, r.failed_payouts ? 'bad' : undefined),
+      text(r.unlinked_payments === 0 ? 'No payment from the provider is waiting for its order.' : `${count(r.unlinked_payments, 'payment')} from the provider ${r.unlinked_payments === 1 ? 'has' : 'have'} no order yet.`, true, r.unlinked_payments ? 'bad' : undefined),
+      text(r.failed_payouts === 0 ? 'No print shop payout has failed.' : `${count(r.failed_payouts, 'print shop payout')} failed.`, true, r.failed_payouts ? 'bad' : undefined),
       ...(r.failed_payouts ? [{ t: 'links' as const, items: [{ label: 'Open Payouts', path: '/staff/payouts' }] }] : [])] },
     { t: 'card', title: 'Fee check', tone: d.fee_check.problems.length ? 'next' : undefined, blocks: [
       text(`${count(d.fee_check.orders_checked, 'order')} paid this month checked against the tax rates, the shipping rule, the print shop payouts, the partner commission rates and the expected card fee.`, true),
       d.fee_check.problems.length === 0 ? text('Every fee matches its rule.', false, 'ok') : { t: 'table', head: ['Kind', 'Ref', 'Detail'], rows: d.fee_check.problems.slice(0, 30).map((x) => [words(x.kind), x.ref, x.detail]) }] },
     { t: 'card', title: 'Payout files', tone: r.payout_unmatched.length ? 'next' : undefined, blocks: [
-      text(r.payout_lines === 0 ? 'No payout file lines for this month yet.' : `${r.payout_lines} lines this month, ${cad(r.payout_fee_cents)} in fees.`),
+      text(r.payout_lines === 0 ? 'No payout file lines for this month yet.' : `${count(r.payout_lines, 'line')} this month, ${cad(r.payout_fee_cents)} in fees.`),
       ...(r.payout_lines > 0 ? [r.payout_unmatched.length === 0 ? text('Every charge and refund ties to a payment.', false, 'ok') : { t: 'table' as const, head: ['Paid out', 'Kind', 'Amount', 'Ref'], rows: r.payout_unmatched.slice(0, 20).map((u) => [u.paid_out_on, u.category, cad(u.gross_cents), u.intent_ref ?? u.balance_txn]) }] : []),
-      ...(r.payout_files.length ? [text(`Last imported: ${r.payout_files.map((f) => `${f.name} (${f.lines} lines)`).join(', ')}`, true)] : []),
+      ...(r.payout_files.length ? [text(`Last imported: ${r.payout_files.map((f) => `${f.name} (${count(f.lines, 'line')})`).join(', ')}`, true)] : []),
       { t: 'buttons', acts: [act('payout_file_import', 'Import a payout file', { quiet: true, money: true, inputs: [{ name: 'file', label: 'Itemized payout report (CSV)', kind: 'file', hint: 'csv', required: true }] })] }] },
     { t: 'card', title: 'Expenses', blocks: [
       ...(d.status !== 'final' ? [{ t: 'form' as const, act: act('expense_add', 'Add the expense', { money: true, done: 'Added.', inputs: [

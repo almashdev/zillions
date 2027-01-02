@@ -51,7 +51,7 @@ export function ShopPayouts() {
             {d.test_provider && owner ? (
               <Card>
                 <H2>Payout account (test provider)</H2>
-                <P>{ready ? 'Ready. Payments go to your payout account.' : d.payout_account ? `Almost there: ${d.payout_account.currently_due.length || 'a few'} detail(s) still needed.` : 'Not set up yet. Payments wait until it is.'}</P>
+                <P>{ready ? 'Ready. Payments go to your payout account.' : d.payout_account ? `Almost there: ${d.payout_account.currently_due.length === 1 ? '1 detail' : `${d.payout_account.currently_due.length || 'a few'} details`} still needed.` : 'Not set up yet. Payments wait until it is.'}</P>
                 <Msg m={setup.msg} />
                 <Button title={ready ? 'Update payout details' : 'Set up payouts'} busy={setup.busy} onPress={async () => { const r = await setup.run(() => portal.shopPayoutSetup(), () => 'Saved.'); if (r.ok && r.data.url) Linking.openURL(r.data.url).catch(() => {}); load(); }} />
               </Card>
