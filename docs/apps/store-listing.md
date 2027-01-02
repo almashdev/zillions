@@ -16,7 +16,7 @@ Everything the two stores ask for is in `apps/zillions-native/store`, checked ag
 
 Privacy, age, category and ads answers: `store/privacy_answers.txt`. Notes for the review team: `store/review_notes.txt`. Captions: `store/screenshots.json`.
 
-The screenshots show the app's own screens with test data, drawn at each store's exact size from the app's code. The status bar is drawn (9:41). They may be taken again on a phone from the first test build.
+The screenshots show the app's own screens with test data, drawn at each store's exact size from the app's code. The status bar is drawn (9:41). They may be taken again on a phone from the first test build. Each picture is framed with its caption in the brand red by the kit frame tool; the captions are in `store/screenshots.json`.
 
 ## One decision before review
 

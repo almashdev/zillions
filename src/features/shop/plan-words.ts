@@ -1,7 +1,7 @@
-import { planAction, planDay, planLines, planMoney, planNotice, type PlanData, type PlanDo, type PlanWords } from '@almash/kit/plans';
+import { planDay, planMoney, type PlanData, type PlanWords } from '@almash/kit/plans';
 
 // Free and Pro for a print shop's store (REQ-039). Only what the code gives today: Pro is the own web address, nothing else. One
-// set of words and rules for the site's Your store page and the app's.
+// set of words and rules for the site's Your store page. The app names the plan and sells none.
 export const PLAN_WORDS: PlanWords = {
   features: { own_domain: 'Your store on your own web address, with its security certificate' },
   limits: {},
@@ -25,23 +25,19 @@ export function shopPlan(s: PlanStore, cards: boolean): ShopPlan {
   return { data, note };
 }
 
-/** The plans as plain lines and one button each, for the app. */
-export interface PlanCard { key: string; name: string; price: string; now: boolean; blurb: string; lines: Array<{ text: string; has: boolean }>; act: { do: PlanDo; label: string; ask?: string } | null }
-export function planCards(p: ShopPlan, cards: boolean): { cards: PlanCard[]; notice: { tone: 'info' | 'warn'; text: string } | null; note: string | null; receipts: string[] } {
-  const d = p.data, s = d.subscription, paid = d.plans.find((x) => x.key === s?.plan)?.name ?? 'Pro';
-  const act = (x: PlanData['plans'][number]): PlanCard['act'] => {
-    const what = planAction(d, x);
-    if (!what || (what === 'pay' && !cards)) return null;
-    if (what === 'choose') return { do: what, label: `Upgrade to ${x.name}` };
-    if (what === 'pay') return { do: what, label: 'Pay with another card' };
-    if (what === 'resume') return { do: what, label: `Keep ${x.name}` };
-    return { do: what, label: `Stop ${paid}`, ask: s!.status === 'past_due' ? `${paid} stops now and nothing more is charged.` : `${paid} stays on until ${planDay(s!.period_end)}, then your store goes back to its free address.` };
-  };
-  return {
-    notice: planNotice(d), note: p.note, receipts: d.receipts.map((r) => `${planDay(r.paid_at)}: ${planMoney(r.amount_cents, d.currency)}, ${r.number}`),
-    cards: d.plans.map((x) => ({ key: x.key, name: x.name, now: x.key === d.current, blurb: x.blurb, lines: planLines(x, d.plans, PLAN_WORDS), act: act(x),
-      price: x.price_cents > 0 ? `${planMoney(s?.plan === x.key && s.source === 'card' ? s.price_cents : x.price_cents, d.currency)} a ${x.period}` : `${planMoney(0, d.currency)} always` }))
-  };
+/** The plan's name, for the app: no price, no offer. */
+export function planName(s: PlanStore): string {
+  const d = shopPlan(s, false).data;
+  return d.plans.find((x) => x.key === d.current)?.name ?? 'Free';
+}
+
+/** A guide as the app shows it: the steps that price or pay a plan become one line that says where plans are managed
+ *  (App Store guideline 3.1.3, Play payments policy). The website shows the guide as written. */
+export function appGuideBody(md: string): string {
+  return md.split('\n').flatMap((l) => {
+    const step = /^(\d+\. )\*\*Your plan\*\*/.exec(l);
+    return step ? [`${step[1]}Plans are managed on your account page on the website.`] : /^\d+\. Pro /.test(l) ? [] : [l];
+  }).join('\n');
 }
 
 const OLD: Record<string, string> = { active: 'first plan, paid', canceling: 'first plan, stopped, on to the month end', past_due: 'first plan, payment failed, in grace' };

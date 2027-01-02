@@ -1,12 +1,11 @@
 import { useEffect, useState } from 'react';
-import { Alert, Linking, View } from 'react-native';
+import { Linking, View } from 'react-native';
 import { money, statusWords } from '../api';
 import { choosePicture, portal } from '../portal-session';
 import { DOMAIN_DNS } from '../portal-labels';
 import { Loaded, longDay, Msg, Pull, useAct, useLoad } from '../portal-ui';
 import { useCallback } from 'react';
-import type { PlanCard } from '../portal-api';
-import { Badge, Button, Card, Field, H1, H2, Note, P } from '../ui';
+import { Button, Card, Field, H1, H2, Note, P } from '../ui';
 import { brand, space } from '../theme';
 import { APPLE_RELAY_NOTE, isAppleRelay } from '@almash/kit/forms/apple-relay';
 import { NotMember } from './ShopHome';
@@ -16,7 +15,7 @@ const HEX = /^#[0-9a-fA-F]{6}$/;
 // The shop's own branded store: name, colours, logo and prices (our price plus its markup), at a subdomain or its own
 // domain (site: /shop/store). Orders placed there come to this shop.
 export function ShopStore() {
-  const act = useAct(); const plan = useAct();
+  const act = useAct();
   const fn = useCallback(() => portal.shopStore(), []);
   const { data: r, err, load } = useLoad(fn);
   const [v, setV] = useState({ slug: '', name: '', tagline: '', primary: brand.red as string, secondary: brand.black as string, markup_pct: '', contact_email: '', contact_phone: '', custom_domain: '' });
@@ -36,12 +35,6 @@ export function ShopStore() {
     const x = await act.run(() => portal.saveStore(f, logo));
     if (x.ok) { setLogo(null); load(); }
   }
-  async function doPlan(a: NonNullable<PlanCard['act']>) {
-    const x = await plan.run(() => portal.shopPlan(a.do), (d) => (d.url ? 'The payment page is open in your browser. Come back here when you are done and pull down.' : d.message));
-    if (x.ok && x.data.url) Linking.openURL(x.data.url).catch(() => plan.setMsg({ kind: 'bad', text: 'The payment page did not open. Open Your store on the website to pay.' }));
-    else if (x.ok) load();
-  }
-  const askPlan = (a: NonNullable<PlanCard['act']>) => (a.ask ? Alert.alert(a.label, a.ask, [{ text: 'Cancel', style: 'cancel' }, { text: a.label, onPress: () => { void doPlan(a); } }]) : void doPlan(a));
   return (
     <Loaded ready={!!r} err={err} load={load}>
       <Pull onRefresh={load}>
@@ -75,33 +68,21 @@ export function ShopStore() {
               <Card>
                 <H2>Your own domain</H2>
                 <P>Domain: {s.custom_domain}{'\n'}DNS: {DOMAIN_DNS[s.domain_status] ?? s.domain_status}{'\n'}Opens your store: {s.domain_live ? 'Yes' : 'Not yet'}</P>
-                <P quiet>Your free address {s.free_origin.replace('https://', '')} always works. Your own domain comes with the Pro plan below.</P>
+                <P quiet>Your free address {s.free_origin.replace('https://', '')} always works.</P>
                 {s.domain_status !== 'verified' ? (
                   <>
-                    <P quiet>First, at the company that holds your domain, add this record, then wait. We check every few minutes and email you when we see it. You pay only once it works:</P>
+                    <P quiet>First, at the company that holds your domain, add this record, then wait. We check every few minutes and email you when we see it:</P>
                     <View style={{ gap: space.xs }}><P>CNAME{'\n'}Name: {s.custom_domain}{'\n'}Value: {s.cname_target}</P><P>TXT (if your domain cannot take a CNAME){'\n'}Name: _zillions-verify.{s.custom_domain}{'\n'}Value: {s.domain_token}</P></View>
                   </>
                 ) : null}
               </Card>
             ) : null}
-            {r.plan ? (
+            {r.plan_name ? (
+              // No price, link or payment here: store rules do not allow an app to sell or point to a plan sold outside it.
               <Card>
                 <H2>Your plan</H2>
-                {r.plan.note ? <Note kind="warn">{r.plan.note}</Note> : null}
-                {r.plan.notice ? <Note kind={r.plan.notice.tone === 'warn' ? 'warn' : 'ok'}>{r.plan.notice.text}</Note> : null}
-                <Msg m={plan.msg} />
-                {r.plan.cards.map((x) => (
-                  <Card key={x.key}>
-                    <P bold>{x.name}: {x.price}</P>
-                    {x.now ? <Badge kind="ok">Your plan</Badge> : null}
-                    <P quiet>{x.blurb}</P>
-                    {x.lines.map((l) => <P key={l.text} quiet={!l.has}>{l.has ? 'Yes: ' : 'Not included: '}{l.text}</P>)}
-                    {r.owner && x.act ? <Button title={x.act.label} kind={x.act.do === 'cancel' ? 'quiet' : 'primary'} busy={plan.busy} onPress={() => askPlan(x.act!)} /> : null}
-                  </Card>
-                ))}
-                <P quiet>You can stop Pro at any time: it stays on to the end of the month you paid for. If a payment fails, it stays on for {s!.domain_grace_days} days while you pay with another card.</P>
-                {!r.owner ? <P quiet>Only the shop owner changes the plan.</P> : null}
-                {r.plan.receipts.length ? <P quiet>Receipts{'\n'}{r.plan.receipts.join('\n')}</P> : null}
+                <P>{r.plan_name}</P>
+                <P quiet>Plans are managed on your account page on the website.</P>
               </Card>
             ) : null}
             <Card>

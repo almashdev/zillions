@@ -2,6 +2,11 @@ import type { ReleaseNote } from '@almash/kit/whatsnew';
 
 // What staff see once after a release (newest by date). Add a note when a release changes what staff do; the release name is unique.
 export const STAFF_NOTES: ReleaseNote[] = [
+  { release: 'p2027-01-02-app-plans', date: '2027-01-02', summary: 'In the app, points can be taken off, and a shop sees its plan name only.',
+    items: [
+      'Admins: in the app, the keyboard for Points (minus to take) now has a minus.',
+      'Admins: a print shop sees the name of its plan in the phone app. It changes the plan on the website.'
+    ] },
   { release: 'p2027-01-01-inbox', date: '2027-01-01', summary: 'One inbox: the chats, emails and requests of a person in one conversation.',
     items: [
       'Sales, Support and Admins: open Inbox. Who waits for an answer comes first, and the number is on Today.',
