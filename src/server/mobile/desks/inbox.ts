@@ -7,6 +7,8 @@ import { act, closed, input, join, row, text, when } from './kit';
 
 // /staff/inbox (0226): the same conversations as the site's inbox, by the same door. Who waits comes first; an answer goes out the way it came in.
 const TEAM = ['admin', 'sales', 'support'];
+/** who may answer may take it and may say it needs no answer (0231); the kit's own type has these from 0.123.1 */
+type May = { can_take: boolean; can_done: boolean };
 const ask = <T>(staff: Staff, p: Record<string, unknown>) => door<T>(staff, 'staff_read', 'inbox', p);
 const KIND: Record<HistoryRow['kind'], string> = { message: 'Message', site: 'Site', update: 'Update', work: 'Work' };
 const to = (c: string, more = '') => `/staff/inbox?c=${encodeURIComponent(c)}${more}`;
@@ -21,7 +23,7 @@ export const inbox: Builder = async ({ staff, path, query }) => {
         ...(h.more ? [{ t: 'links' as const, items: [{ label: 'Older', path: to(c, `&history=${only}&before=${encodeURIComponent(h.rows.at(-1)!.at)}`) }] }] : [])] };
   }
   if (c) {
-    const t = await ask<InboxThread>(staff, { what: 'thread', c }), way = t.ways.find((w) => w.channel === query.get('by')) ?? wayFirst(t), find = (query.get('find') ?? '').trim(), newest = newestShown(t.lines);
+    const t = await ask<InboxThread & May>(staff, { what: 'thread', c }), way = t.ways.find((w) => w.channel === query.get('by')) ?? wayFirst(t), find = (query.get('find') ?? '').trim(), newest = newestShown(t.lines);
     const move = (what: string, label: string, f: Record<string, string> = {}, quiet = true) => act('inbox_do', label, { fields: { action: 'do', do: what, c: t.c, ...f }, quiet, done: 'Done.', go: true });
     const found = t.can_link && !t.person && find.length > 1 ? (await ask<Array<{ key: string; label: string; detail?: string }>>(staff, { what: 'find', q: find })).filter((f) => f.key !== t.c).slice(0, 8) : null;
     return { path, title: t.name ?? 'Visitor', kicker: t.waits ? `Waits ${waitFor(t.since)}` : 'Answered', purpose: join(t.email, t.phone) || 'No contact yet', live: ['messages', 'leads'], up: '/staff/inbox',
@@ -29,7 +31,7 @@ export const inbox: Builder = async ({ staff, path, query }) => {
       ...(t.guess ? [{ t: 'card' as const, title: `Is this ${t.guess.label ?? 'the same person'}?`, blocks: [{ t: 'buttons' as const, acts: [move('link', 'Yes, link', { to: t.guess.key }, false), move('unlink', 'Not them')] }] }] : []),
       ...(t.card ? [{ t: 'links' as const, items: [...(t.card.url ? [{ label: 'Open the customer', path: t.card.url }] : []), { label: 'History', path: to(t.c, '&history=') }, ...(t.card.records ?? []).flatMap((r) => (r.url ? [{ label: join(r.label, r.status), path: r.url }] : []))] }] : []),
       ...(t.lead && !t.person ? [{ t: 'links' as const, items: [{ label: 'Open the lead', path: `/staff/leads/${t.lead}` }] }] : []),
-      { t: 'buttons', acts: [t.mine ? move('release', 'Give back') : move('take', t.with ? `Take from ${t.with}` : 'Take it'), ...(t.waits && newest ? [move('done', 'No answer needed', { at: newest })] : [])] },
+      ...(t.can_take || t.can_done ? [{ t: 'buttons' as const, acts: [...(t.can_take ? [t.mine ? move('release', 'Give back') : move('take', t.with ? `Take from ${t.with}` : 'Take it')] : []), ...(t.can_done && t.waits && newest ? [move('done', 'No answer needed', { at: newest })] : [])] }] : []),
       { t: 'thread', lines: t.lines.map((l) => ({ who: `${l.note ? 'Staff only: ' : ''}${l.sent ? l.who ?? 'Us' : t.name ?? 'Visitor'}, ${CHANNEL_WORD[l.channel].toLowerCase()}`, text: [l.channel === 'email' ? l.subject : null, l.body, l.state].filter(Boolean).join('\n'), at: when(l.at), mine: l.sent })),
         reply: way ? act('inbox_do', 'Reply', { fields: way.channel === 'email' ? { action: 'email', id: way.id, to: way.to ?? '', c: t.c } : { action: 'do', do: 'reply', c: t.c, channel: way.channel, id: way.id }, done: 'Sent.',
           inputs: [...(way.channel === 'email' ? [input('subject', 'Subject', { required: true, max: 200, value: answerSubject(t.lines, INBOX_SUBJECT) })] : []), input('body', way.channel === 'chat' ? 'Answer in the chat' : `Email to ${way.to ?? 'them'}`, { kind: 'long', required: true, max: way.channel === 'chat' ? 2000 : 20000 })] }) : undefined },

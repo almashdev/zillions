@@ -80,6 +80,18 @@ The bank's email about an e-Transfer finds its order. It waits under **e-Transfe
 
 Did the e-Transfer not work? Under **Payment** open **The e-Transfer did not work**, write what went wrong and press **Tell the customer**. They read your words, what is still to pay and how to send it again. Settle an e-Transfer that waits on **Money** for this order first.
 
+### More money came in than the order owes (Finance and Admin)
+
+An order is only ever paid with what it owes. The rest is kept apart, with one To do that names the order and the amount.
+
+1. Did one e-Transfer bring more than is owed? Type the whole amount under **Record an e-Transfer** and tick "It is more than the order owes". The order gets its part.
+2. Did another one come in for an order that is paid or cancelled? Under **Payment** open **Another e-Transfer came in for this order**, fill it in and press **Put it aside**. The order stays as it is.
+3. The customer is told once that more came in. Send the money back from the bank. Then type the amount and the reference on the same line, tick that it left the bank account and press **Record what went back**. The customer gets an email.
+4. Does the customer owe money on another order? Ask them first, then type its number and press **Credit it to another order**. It takes what that order owes, and no more. A credit stays there, so check the number first.
+5. Did the whole e-Transfer bounce, or was its amount typed wrong? Use **Put an e-Transfer right**: the list shows all of it, the part on the order and the part above it, and both are changed together. Did only the extra money never arrive, or is it on no order of its own? Open **It never arrived, or was typed by mistake** beside it, say what happened and press **Take it off the list**. What you credited to another order comes off that order, which owes it again. Neither works once a part was sent back to the customer. Money that the bank's own email shows stays on the list. The customer gets an email.
+
+The To do closes when nothing is left. A card that was charged twice is given back in the card account, and the order shows it by itself.
+
 ### Put an e-Transfer right (Finance and Admin)
 
 1. Open the order. Under **Payment** open **Put an e-Transfer right** and choose the payment.
@@ -91,7 +103,7 @@ Did the e-Transfer not work? Under **Payment** open **The e-Transfer did not wor
 - An order in production goes on. Production gets one To do and decides with you.
 - An amount that comes from the bank's email stays as it is, and a payment that was partly sent back cannot be taken back.
 
-To give an e-Transfer back, send it from the bank first, then type the amount and the reference and press **Record a refund sent**. A card refund is made in the card account and shows here by itself.
+To give an e-Transfer back, send it from the bank first, then type the amount and the reference and press **Record a refund sent**. A card refund is made in the card account and shows here by itself. The customer gets an email for every refund, also when it is a part: how much, and how it was sent.
 
 A payment on a cancelled order can be moved or taken back too, and its refund To do closes. When two orders carried one code, the code goes along with the payment. Was a partner already paid for that money? You get a To do with the name and the amount.
 
@@ -109,7 +121,7 @@ An order of a print shop's own store has no price change here: the shop's share 
 
 ### Email the customer
 
-Open the order, write in the **Email** box and press **Send email**. It is signed with your first name and kept in Notes and history. The reply comes in as a new lead that says it came by email. Sales, Support and Admins have the same box on the customer page.
+Open the order, write in the **Email** box and press **Send email**. It is signed with your first name and kept in Notes and history. The reply comes in to the **Inbox**, and it shows on the order too, under **Emails from the customer**. Sales, Support and Admins open the conversation from there. A line in red says when we could not prove who sent it: change nothing because of it before you ask. Is there a phone number? A line above the box says to call first when you can. It never stops you from writing. Sales, Support and Admins have the same box on the customer page.
 
 ### Help with an unpaid order
 
@@ -224,9 +236,9 @@ Who: Sales, Support and Admin. Sales does not see the lead of a colleague.
 ### Answer somebody
 
 1. Open **Inbox** and press a name. You read everything they wrote and what we answered, newest last, with their last orders above it.
-2. Press **Take it** when you work on it, so a colleague does not answer too.
+2. Press **Take it** when you work on it, so a colleague does not answer too. A lead in it is then yours on **Leads** as well, and **Give back** frees it. Sales take a lead nobody has.
 3. Write your answer and press **Send**. It goes out the way they wrote: in the chat, or by email with your first name. With more than one way, choose **Chat** or **Email** above the box (in the app: above the conversation). A visitor who left the chat gets your answer by email.
-4. Nothing to answer, such as "thank you"? Press **No answer needed**. When they write again, they wait again.
+4. Nothing to answer, such as "thank you"? Press **No answer needed**. The lead or the chat waits no longer, and nobody is reminded of it. When they ask something again, they wait again.
 
 An answer also marks their new request as contacted, in your name. A quote that you send is an answer too.
 
@@ -435,6 +447,15 @@ This page orders nothing and pays nothing.
 ### Statements (Finance and Admin)
 
 On the 2nd of each month every print shop with jobs, charges or payments in the month before gets its statement by email and in its portal, and Finance gets one email when they are out. Open a shop on **Print shops** to see its statements; **Make this month's statement so far** shows the month to date (the final one is still made on the 2nd). A reprint at the shop's cost becomes a charge that comes off the shop's next payout by itself.
+
+### Charges of a print shop (Finance and Admin)
+
+Each charge has a number, such as FEE-1001. Find them on the shop's page under **Charges and plan payments**, together with its Pro plan payments. The shop is emailed when a charge is made, when it is paid and when it is void.
+
+1. Did the shop send the money itself? Accept the e-Transfer at the bank. Open **Close this charge**, type the amount and the reference, tick that the money is in and press **Record an e-Transfer**.
+2. Is the charge not right? Open **Close this charge**, write why and press **Void the charge**. The shop reads your words and owes nothing more for it. What came off a payout before stays as it is.
+
+A charge that is still open after a month gives Finance a To do, and the shop one email. An Admin changes the number of days in **Settings**, the fulfilment settings. A charge that waits for its evidence is not shown to the shop yet.
 
 ### Partners (Finance, Admin; Sales reads)
 

@@ -1,3 +1,4 @@
+import { CHARGES, chargeWords, type ShopCharge } from "@/features/shop/charges";
 import Link from "next/link";
 import "@almash/kit/steps/steps.css";
 import type { Track } from "@almash/kit/steps";
@@ -20,6 +21,7 @@ export const metadata = { title: "Print shop" };
 type Shop = ShopFormValues & { id: string; name: string; status: string; email: string; slug: string; open_pieces: number; jobs_done: number; agreement_signed_at: string | null; notes: string | null; created_at: string; data_checks: unknown; first_choice: boolean; steps: Track | null;
   payout_account: { payouts_enabled: boolean; currently_due: string[] } | null; jobs: Array<{ id: string; number: string; status: string; quantity: number; payout_cents: number; created_at: string }>;
   payouts: Array<{ id: string; reference: string; amount_cents: number; status: string; eligible_at: string }> };
+const field = "h-11 px-3 border border-brand-grey-dark font-body text-sm bg-white";
 const MOVES: Record<string, Array<[string, string]>> = { applied: [["approved", "Approve"], ["declined", "Decline"]], approved: [["active", "Activate"], ["paused", "Pause"]], active: [["paused", "Pause"], ["ended", "End"]], paused: [["active", "Activate"], ["ended", "End"]], declined: [["approved", "Approve"]] };
 
 // One shop: status, agreement, payout account, profile and rates (Admin edits), its jobs and payouts.
@@ -32,6 +34,7 @@ export default async function PrintShop({ params }: { params: Promise<{ id: stri
   const money = admin || staff.role === "finance";
   const refs = await read<Referrals>(staff, "staff_read", "shop_referrals", { shop_id: s.id });
   const statements = money ? (await read<Array<{ id: string; period_start: string; earned_cents: number; charges_cents: number; paid_cents: number }>>(staff, "staff_read", "shop_statements", { shop_id: s.id })) ?? [] : [];
+  const charges = money ? (await read<ShopCharge[]>(staff, "staff_read", "shop_charges", { shop_id: s.id })) ?? [] : [];
   return (
     <>
       <Live topics={["fulfilment"]} />
@@ -51,6 +54,14 @@ export default async function PrintShop({ params }: { params: Promise<{ id: stri
           {money && <Card title="Statements">
             {statements.length === 0 ? <p className="font-body text-sm">None yet. Each month's statement is made on the 2nd of the next month.</p> : <ul className="font-body text-sm flex flex-col gap-1">{statements.map((x) => <li key={x.id}><Link className="underline" href={`/staff/print-shops/${s.id}/statements/${x.id}`}>{longMonth(x.period_start)}</Link>: earned {cad(x.earned_cents)}, charges {cad(x.charges_cents)}, paid {cad(x.paid_cents)}</li>)}</ul>}
             <div className="mt-3"><Act action="shop_statement_make" label="Make this month's statement so far" tone="plain" fields={{ shop_id: s.id, month: isoDay() }} done="Made. It is in the list." /></div>
+            <h3 id="charges" className="scroll-mt-24 mt-6 mb-2 font-body text-sm font-bold">{CHARGES.title}</h3>
+            {charges.length === 0 ? <p className="font-body text-sm">None.</p> : <ul className="font-body text-sm flex flex-col gap-4" data-testid="shop-charges">{charges.map((c) => <li key={c.id} className="border-t border-brand-grey-dark pt-3">
+              <p className="flex flex-wrap justify-between gap-x-4"><span className="min-w-0 break-words"><strong>{c.number}</strong>, {when(c.at)}: {c.what}</span><span>{cad(c.amount_cents)}</span></p><p className="text-brand-black/70 mb-2">{chargeWords(c, when)}</p>
+              {c.kind === "charge" && c.status === "open" && <details><summary className="underline cursor-pointer min-h-11 flex items-center">Close this charge</summary><div className="flex flex-col gap-4">
+                {!c.waits && <Act action="shop_charge_act" guide="shop-charge-paid" label="Record an e-Transfer" fields={{ id: c.id, do: "paid" }} done="Recorded. The shop is emailed."><label>Amount received ($), {cad(c.left_cents)} is open<br /><input name="amount" inputMode="decimal" required maxLength={12} autoComplete="off" className={field} /></label><label>e-Transfer reference<br /><input name="reference" required minLength={3} maxLength={60} autoComplete="off" className={field} /></label>
+                  <label className="flex items-center gap-2 min-h-11 basis-full"><input type="checkbox" name="accepted" required className="w-5 h-5" />I accepted it and the money is in the bank account</label></Act>}
+                <Act action="shop_charge_act" guide="shop-charge-void" label="Void the charge" tone="plain" ask={`Void ${c.number}? The shop owes nothing more for it.`} fields={{ id: c.id, do: "void" }} done="Void. The shop is emailed."><label className="basis-full">Why (the shop reads it)<br /><input name="reason" required minLength={5} maxLength={300} autoComplete="off" className={`${field} w-full`} /></label></Act>
+              </div></details>}</li>)}</ul>}
           </Card>}
           {refs && <Card title="Referrals">
             <p className="font-body text-sm mb-2">{refs.referred_by ? <>Referred by <Link className="underline" href={`/staff/print-shops/${refs.referred_by.id}`}>{refs.referred_by.name}</Link>. </> : ""}Their link: {refs.link}</p>

@@ -9,7 +9,7 @@ import { Badge } from "@/features/staff/kit";
 import { cad } from "@/features/orders/OrderSummary";
 import type { StaffQuote } from "@/server/quotes";
 import { CallHelper } from "@/features/staff/CallHelper";
-import { ANSWER, askedRows, canAnswer, kindWords, phoneWords, unfinishedWords, type Lead, type Replies } from "@/features/staff/leads";
+import { ANSWER, askedRows, canAnswer, kindWords, phoneWords, callFirst, wasCalled, unfinishedWords, type Lead, type Replies } from "@/features/staff/leads";
 import { HEAT_WORD } from "@/features/staff/today";
 import { CallButton } from "@/features/staff/CallButton";
 import { LeadEmailBox } from "@almash/kit/ui/lead-email-box";
@@ -82,7 +82,7 @@ export default async function StaffLead({ params }: { params: Promise<{ id: stri
             {mayQuote && !openQuote && l.email && <Link data-bm="sm" href={`/staff/quotes/new?lead=${l.id}`} className="inline-flex items-center h-11 px-4 bg-brand-red text-white font-subheading font-semibold uppercase tracking-widest text-xs">Make a quote</Link>}
             {mayQuote && !l.email && <p className="font-body text-sm">Add their email address to send a quote.</p>}
           </section>
-          {mayQuote && <section className="bg-white border border-brand-grey-dark p-5"><h2 className="text-xl mb-3">Email</h2><LeadEmailBox to={l.email} add={addLeadAddress.bind(null, l.id)} send={emailLead.bind(null, l.id)} signature={staff.name.split(" ")[0]} /></section>}
+          {mayQuote && <section className="bg-white border border-brand-grey-dark p-5"><h2 className="text-xl mb-3">Email</h2>{l.phone && open && !wasCalled(l.notes) && <p className="font-body text-sm text-brand-black/70 mb-3" data-testid="call-first">{callFirst(l.phone)}</p>}<LeadEmailBox to={l.email} add={addLeadAddress.bind(null, l.id)} send={emailLead.bind(null, l.id)} signature={staff.name.split(" ")[0]} /></section>}
           {mayQuote && canAnswer(l) && <section className="bg-white border border-brand-grey-dark p-5 flex flex-col gap-4" data-testid="lead-answer"><h2 className="text-xl">Answer the request</h2>
             <Act action="lead_answer" label="Ask for details" tone="plain" fields={{ id: l.id, do: "needs_info" }} done="Sent. Their reply comes in as an email."><label className="font-body text-sm basis-full">{ANSWER.ask}<br /><textarea name="words" required minLength={10} maxLength={1000} className={`${input} w-full h-20 py-2`} /></label><label className="font-body text-sm">{ANSWER.by}<br /><input type="date" name="reply_by" className={input} /></label></Act>
             <Act action="lead_answer" label="Decline" tone="plain" ask={ANSWER.sure} fields={{ id: l.id, do: "decline" }} done="Declined. They have the reason by email."><label className="font-body text-sm basis-full">{ANSWER.why}<br /><textarea name="words" required minLength={10} maxLength={1000} className={`${input} w-full h-20 py-2`} /></label></Act>

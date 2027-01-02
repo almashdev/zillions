@@ -66,7 +66,7 @@ Open the job on your phone or computer. Press **Add the missing photos** to choo
 ## Statements {#statements}
 > blurb: Your month on one page.
 
-On the 2nd of each month you get the statement of the month before, by email and under **Statements**: every job shipped and what it earned, any charges (such as blanks for a reprint at your cost), and every payment sent with its transfer reference. Earned less charges always equals what was paid plus what is still to be paid. Charges come off your next payments by themselves. Print it from the page if you need a paper copy.
+On the 2nd of each month you get the statement of the month before, by email and under **Statements**: every job shipped and what it earned, any charges (such as blanks for a reprint at your cost), and every payment sent with its transfer reference. Earned less charges always equals what was paid plus what is still to be paid. Charges come off your next payments by themselves. Below the statements, **Charges and plan payments** lists each charge with its number, what is open, when it was paid or why it is void, and your Pro plan payments. You get an email when a charge is made, paid, void or still open after a month. Print it from the page if you need a paper copy.
 
 ## Refer a print shop {#referrals}
 > blurb: Bring a shop, earn a reward.

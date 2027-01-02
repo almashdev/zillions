@@ -183,10 +183,26 @@ export const TEMPLATES: Record<string, Template> = {
       blocks: [h('Your e-Transfer did not work'), p(hi(v)), p(`We could not take the e-Transfer for order ${s(v.order_number)}:`), ...paras(v.reason), p(`${s(v.amount)} is still to pay. The steps are on your order page: the address, the message to write and the security answer.`),
         { kind: 'table', rows: orderRows(v) }, button('See how to send it again', `${orderLink(v, c)}?pay=etransfer`), note('Did the money leave your account? Your bank gives it back when an e-Transfer is not taken. Reply to this email if something is not clear.')] })
   },
+  customer_payment_extra: {
+    trigger: 'Money arrived that the order did not owe: paid twice, too much, or on a cancelled order', category: 'transactional',
+    build: (v, c) => ({ subject: `${s(v.extra)} more than order ${s(v.order_number)} needed`, preheader: 'We keep it apart from the order. You do not need to do anything.',
+      blocks: [h('More came in than your order needed'), p(hi(v)), p(s(v.on_order) ? `${s(v.arrived)} arrived for order ${s(v.order_number)}. ${s(v.on_order)} of it is on the order. The other ${s(v.extra)} is more than the order needed.`
+        : `${s(v.arrived)} arrived for order ${s(v.order_number)}, ${v.why === 'cancelled' ? 'but the order is cancelled' : v.why === 'double' ? 'but the order was paid already' : 'but that is not the amount the order needs'}.`),
+        p(v.method === 'etransfer' ? `A person on the team looks at the ${s(v.extra)} and gives it back, or credits it to another order of yours. You get an email when that is done.` : `A person on the team looks at the ${s(v.extra)} and gives it back to the card you paid with. You get an email when that is done.`),
+        button('See your order', orderLink(v, c)), note('Was this money for another order? Reply to this email with its number.')] })
+  },
+  customer_payment_refunded: {
+    trigger: 'A part of a payment, or money paid above the order, went back to the customer', category: 'transactional',
+    build: (v, c) => ({ subject: `We sent back ${s(v.refunded)} for order ${s(v.order_number)}`, preheader: v.method === 'etransfer' ? 'It went to you by Interac e-Transfer.' : 'It goes back to the card you paid with.',
+      blocks: [h('Your refund was sent'), p(hi(v)), p(v.over === true ? `You paid ${s(v.refunded)} more than order ${s(v.order_number)} needed. We sent it back. Your order stays as it is.` : `We sent back ${s(v.refunded)} of what you paid for order ${s(v.order_number)}.`),
+        p(v.method === 'etransfer' ? 'It went by Interac e-Transfer. Look for the email of your bank and accept it there, unless your bank puts it in your account by itself.' : 'It goes back to the card you paid with. Banks usually show a card refund within 5 to 10 business days.'),
+        ...(s(v.left) ? [p(`${s(v.left)} is still to pay on this order.`)] : []),
+        button('See your order', orderLink(v, c)), note('Did it not arrive? Reply to this email and a person on the team looks into it.')] })
+  },
   customer_payment_corrected: {
-    trigger: 'Finance put an e-Transfer on an order right: taken back, moved or another amount', category: 'transactional',
+    trigger: 'Finance put an e-Transfer on an order right: taken back, moved, another amount, or money above the order that never arrived', category: 'transactional',
     build: (v, c) => ({ subject: `We put a payment right on order ${s(v.order_number)}`, preheader: s(v.left) ? `This change takes no money from you. ${s(v.left)} is to pay.` : 'This change takes no money from you.',
-      blocks: [h('We put a payment right'), p(hi(v)), p(s(v.right_amount) ? `We wrote an e-Transfer of ${s(v.removed)} on order ${s(v.order_number)}. The right amount is ${s(v.right_amount)}, and the order says so now.`
+      blocks: [h('We put a payment right'), p(hi(v)), p(v.extra === true ? `We told you that ${s(v.removed)} more than order ${s(v.order_number)} needed had arrived. That was not right: it did not arrive, so nothing goes back. Your order stays as it is.` : s(v.right_amount) ? `We wrote an e-Transfer of ${s(v.removed)} on order ${s(v.order_number)}. The right amount is ${s(v.right_amount)}, and the order says so now.`
         : s(v.moved_to) ? `We wrote an e-Transfer of ${s(v.removed)} on order ${s(v.order_number)}. It was for your order ${s(v.moved_to)}, so it is there now.` : `We took an e-Transfer of ${s(v.removed)} off order ${s(v.order_number)}. It does not belong to this order, or it did not reach us.`),
         p(`This change takes no money from you.${s(v.left) ? ` ${s(v.left)} is to pay on this order.${v.waits === true ? ' It goes on as soon as that arrives.' : ''}` : ''}`), { kind: 'table', rows: [...orderRows(v), ['Received', s(v.received)]] },
         button(s(v.left) ? 'See how to pay' : 'View your order', orderLink(v, c)), note('Did you pay this amount for this order? Reply to this email with the date, and we will look again.')] })
@@ -542,6 +558,7 @@ export const TEMPLATES: Record<string, Template> = {
     trigger: 'A print shop store\'s Pro plan ends (stopped month ran out, or a failed payment past its grace)', category: 'transactional',
     build: (v, c) => ({ subject: `Your store is at ${bare(v.free_url) || 'its free address'}`, preheader: `${s(v.domain, 'Your own domain')} is off.`,
       blocks: [h('Your store is on its free address'), p(`Hi ${s(v.shop_name, 'there')}, ${s(v.domain, 'your own domain')} is off and your store now opens at ${bare(v.free_url)}.`),
+        ...(s(v.void) ? [p(`Payment ${s(v.void)} is void. You owe nothing for it.`)] : []),
         p('Your products, prices and orders are all still there. Switch your domain on again at any time from Your store.'),
         button('Open Your store', `${c.origin}/shop/store`)] })
   },
@@ -649,6 +666,32 @@ export const TEMPLATES: Record<string, Template> = {
         { kind: 'table', rows: [['Earned', s(v.earned)], ['Charges', s(v.charges)], ['Paid in the month', s(v.paid)]] },
         note('Charges, such as blanks for a reprint at your cost, come off your next payments. Reply to this email with any question.'),
         button('Open the statement', `${c.origin}/shop/statements/${s(v.statement_id)}`)] })
+  },
+  shop_charge_added: {
+    trigger: 'A charge to a print shop is made, once its evidence is there', category: 'transactional',
+    build: (v, c) => ({ subject: `Charge ${s(v.number)}: ${s(v.amount)}`, preheader: 'It comes off your next payout. You do not have to send anything.',
+      blocks: [h(`Charge ${s(v.number)}`), p(`Hi ${s(v.shop_name, 'there')}, this charge is on your account with us.`), { kind: 'table', rows: [['Number', s(v.number)], ['What it is for', s(v.reason)], ['Amount', s(v.amount)]] },
+        p('It comes off your next payout by itself. You do not have to send anything.'), button('See your charges', `${c.origin}/shop/statements#charges`), note('Is it not right? Reply to this email and say why.')] })
+  },
+  shop_charge_paid: {
+    trigger: 'A charge to a print shop is paid, from a payout or by its own e-Transfer', category: 'transactional',
+    build: (v, c) => ({ subject: s(v.part) ? `We received ${s(v.part)} for charge ${s(v.number)}` : `Charge ${s(v.number)} is paid`, preheader: s(v.part) ? `${s(v.left)} is still open.` : 'Nothing is open on it.',
+      blocks: [h(s(v.part) ? 'We received your payment' : 'This charge is paid'), p(`Hi ${s(v.shop_name, 'there')},`),
+        p(s(v.part) ? `we received your e-Transfer of ${s(v.part)} for charge ${s(v.number)} (${s(v.reason)}). ${s(v.left)} is still open and comes off your next payout.`
+          : v.how === 'etransfer' ? `we received your e-Transfer. Charge ${s(v.number)} (${s(v.reason)}) of ${s(v.amount)} is paid. Thank you.` : `charge ${s(v.number)} (${s(v.reason)}) of ${s(v.amount)} came off your payout. It is paid.`),
+        button('See your charges', `${c.origin}/shop/statements#charges`)] })
+  },
+  shop_charge_late: {
+    trigger: 'A charge to a print shop is still open after a month', category: 'transactional',
+    build: (v, c) => ({ subject: `Charge ${s(v.number)} is still open: ${s(v.left)}`, preheader: 'It comes off your next payout, or you pay it now.',
+      blocks: [h('This charge is still open'), p(`Hi ${s(v.shop_name, 'there')}, ${s(v.left)} of charge ${s(v.number)} (${s(v.reason)}) is still open. No payout was large enough to cover it.`),
+        p('It still comes off your next payout by itself. Would you rather pay it now? Reply to this email and we send you the steps.'), button('See your charges', `${c.origin}/shop/statements#charges`)] })
+  },
+  shop_charge_void: {
+    trigger: 'Finance voids a charge to a print shop', category: 'transactional',
+    build: (v, c) => ({ subject: `Charge ${s(v.number)} is void`, preheader: 'You owe nothing more for it.',
+      blocks: [h('This charge is void'), p(`Hi ${s(v.shop_name, 'there')}, charge ${s(v.number)} (${s(v.reason)}) is void. You owe nothing more for it.`), ...paras(v.why),
+        ...(s(v.taken) ? [p(`${s(v.taken)} of it was paid before and stays as it is. Reply to this email if you have a question about that part.`)] : []), button('See your charges', `${c.origin}/shop/statements#charges`)] })
   },
   staff_shop_statements_ready: {
     trigger: 'The monthly print shop statements are made', category: 'staff',
