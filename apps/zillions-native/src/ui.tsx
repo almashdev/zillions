@@ -2,7 +2,7 @@
 // Behaviour (press squash, reveal, skeleton, photo, theme, haptics) is the kit's; only the pieces whose look is
 // Zillions' own are drawn here, once, and every screen imports them from this file.
 import { useCallback, useEffect, useRef, useState, type ComponentRef, type ReactNode, type Ref } from 'react';
-import { ActivityIndicator, Keyboard, Modal, Pressable, RefreshControl, ScrollView, StyleSheet, Switch as RNSwitch, Text, TextInput, View, useWindowDimensions, type GestureResponderEvent, type TextInputProps } from 'react-native';
+import { ActivityIndicator, Image, Keyboard, Modal, Pressable, RefreshControl, ScrollView, StyleSheet, Switch as RNSwitch, Text, TextInput, View, useWindowDimensions, type GestureResponderEvent, type TextInputProps } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { ThemeProvider as KitTheme, useTheme } from '@almash/kit/native-app/theme';
 import { typingFor } from '@almash/kit/native-app/typing';
@@ -136,12 +136,13 @@ export function Chips<T extends string | number>({ options, value, onChange, lab
 }
 
 /** A row in a list: title, detail and trailing words in full; the whole row is one tap target. */
-export function Row({ title, detail, trailing, badge, onPress }: { title: string; detail?: string; trailing?: string; badge?: ReactNode; onPress?: () => void }) {
+export function Row({ title, detail, trailing, badge, onPress, image }: { /** a small picture at the left */ image?: string; title: string; detail?: string; trailing?: string; badge?: ReactNode; onPress?: () => void }) {
   const { c } = useTheme(); const { room, max, grow } = useFrame();
   // an email address or a web address that has no room at the side stands under the title, so it never breaks inside a word
   const under = !!trailing && Math.max(...trailing.split(/\s/).map((x) => x.length)) * 8 * grow > 0.45 * (Math.min(room, max) - space.l * 4);
   const body = (
     <View style={[s.row, { borderColor: c.line }]}>
+      {image ? <Thumb key={image} uri={image} /> : null}
       <View style={{ flex: 1, gap: 2 }}>
         <Text style={{ color: c.text, fontSize: type.body, fontFamily: font.bodyBold }}>{title}</Text>
         {detail ? <Text style={{ color: c.text2, fontSize: type.small, lineHeight: 20, fontFamily: font.body }}>{detail}</Text> : null}
@@ -153,6 +154,14 @@ export function Row({ title, detail, trailing, badge, onPress }: { title: string
     </View>
   );
   return onPress ? <Pressy onPress={onPress} role="link" label={[title, detail, trailing].filter(Boolean).join(', ')}>{body}</Pressy> : body;
+}
+
+/** A row's picture. The row's words say what it is, so a screen reader passes it by; one that does not load leaves no box. */
+function Thumb({ uri }: { uri: string }) {
+  const { c } = useTheme();
+  const [gone, setGone] = useState(false);
+  if (gone) return null;
+  return <Image source={{ uri }} accessibilityElementsHidden importantForAccessibility="no" onError={() => setGone(true)} style={[s.thumb, { backgroundColor: c.surface }]} resizeMode="cover" />;
 }
 
 export function Empty({ title, body }: { title: string; body?: string }) {
@@ -213,5 +222,6 @@ const s = StyleSheet.create({
   card: { borderWidth: 1, padding: space.l, gap: space.s },
   badge: { alignSelf: 'flex-start', borderWidth: 1, borderRadius: 99, paddingHorizontal: space.s + 2, paddingVertical: 2 },
   chip: { minHeight: HIT, paddingHorizontal: space.m, borderWidth: 1, alignItems: 'center', justifyContent: 'center' },
-  row: { flexDirection: 'row', alignItems: 'center', gap: space.m, paddingVertical: space.m, minHeight: HIT, borderBottomWidth: 1 }
+  row: { flexDirection: 'row', alignItems: 'center', gap: space.m, paddingVertical: space.m, minHeight: HIT, borderBottomWidth: 1 },
+  thumb: { width: 52, height: 52 }
 });

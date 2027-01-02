@@ -218,7 +218,7 @@ export const promos: Builder = async ({ staff, path, query }) => {
     const first = d.ready.slice(0, NEWS_MAX), warn = !d.address_ok ? GREETING_NO_ADDRESS : !d.stops_ok ? NEWS_STOPS : null;
     return { path, title: 'Promos', kicker: 'Admin', up: '/admin', purpose: NEWS_PURPOSE, chips, blocks: [
       ...(warn ? [text(warn, false, 'bad')] : []), text(newsPeople(d)),
-      { t: 'list', title: `New products (${d.ready_all})`, empty: NEWS_NONE, rows: d.ready.map((p) => row(p.id, p.name, { detail: newProductLine(p), path: `/product/${p.slug}` })) },
+      { t: 'list', title: `New products (${d.ready_all})`, empty: NEWS_NONE, rows: d.ready.map((p) => row(p.id, p.name, { detail: newProductLine(p), path: `/product/${p.slug}`, image: p.photo ? `${env.origin}${p.photo}` : undefined })) },
       ...(first.length ? [{ t: 'buttons' as const, acts: [act('product_news', 'Write the email', { inputs: [...first.map((p) => input(`p_${p.id}`, p.name, { kind: 'check', value: 'true' })), input('intro', 'Your own words above the list (optional)', { kind: 'long', max: 400 }),
         input('do', 'What to do', { kind: 'select', required: true, value: 'look', options: NEWS_WAYS.map(([value, label]) => ({ value, label })) })] })] }] : []),
       { t: 'list', title: 'Sent', empty: 'Nothing sent yet.', rows: d.runs.map((r) => row(r.id, when(r.at), { detail: `${newsRun(r)}.` })) }] };
