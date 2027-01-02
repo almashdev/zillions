@@ -57,11 +57,11 @@ const routes: Record<string, Route> = {
     return { data: { ok: true, known: await call<boolean>('staff_sync', b as Row) } };
   } },
   'POST /staff/revoke': { async handle(c) {
-    const b = (c.body ?? {}) as { sid?: unknown; staff_id?: unknown };
+    const b = (c.body ?? {}) as { sid?: unknown; staff_id?: unknown; before?: unknown };   // before: a new authenticator, only the sessions from before that moment
     const sid = typeof b.sid === 'string' && b.sid && b.sid.length <= 100 ? b.sid : null, staff = UUID.test(String(b.staff_id)) ? String(b.staff_id) : null;
     if (!sid && !staff) throw new ApiFailure(400, 'bad_request', 'sid or staff_id is required.');
     if (sid) await call('session_revoke', sid, 'hub');
-    if (staff) await call('staff_sessions_end', staff);
+    if (staff) await call('staff_sessions_end', staff, typeof b.before === 'string' && Number.isFinite(Date.parse(b.before)) ? b.before : null);
     return { data: { ok: true } };
   } },
   // the hub's admin bridge (kit internal/bridge.ts): approvals, and this business's own door for the names it lists

@@ -509,6 +509,8 @@ try {
   const inside = async () => `${(await get('/staff/orders', { redirect: 'manual' })).status === 200} ${(await get('/api/live')).status}`;
   const hubSays = async (path, body) => (await internal(`/internal/v1/staff/${path}`, { method: 'POST', body })).status;
   const person = { staff_id: STAFF_ID, email: staff.email, name: staff.name, role: 'admin', functions: [], mv: 2 }, before = await inside();
+  const old = [await hubSays('sync', { ...person, status: 'active' }), await hubSays('sync', { ...person, mv: 1, status: 'ended' }), await hubSays('revoke', { staff_id: STAFF_ID, before: '2026-01-01T00:00:00.123456+00:00' })].join(' '), still = await inside();
+  check('an older message, and a revoke of the sessions from before a moment, leave a newer session alone', old === '200 200 200' && still === before, `${old} / ${still}`);
   const out = await hubSays('sync', { ...person, status: 'ended' }), after = await inside();
   check('a person the hub ended is out on the next request', out === 200 && before.startsWith('true') && after.startsWith('false') && before !== after, `${before} / ${out} ${after}`);
   check('the hub lets them back in, and they sign in again', (await hubSays('sync', { ...person, status: 'active' })) === 200 && (await inside()) === after);

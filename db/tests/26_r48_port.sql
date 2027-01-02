@@ -166,6 +166,7 @@ begin
     and exists (select 1 from app.alert where staff_id = adm and code = 'staff_suspended'));
   perform test.throws('the door is closed to a suspended person', format('select app.door(%L, ''aal2'', ''staff_read'', ''whoami'', ''{}'')', sal), 'do not have access');
   perform test.throws('nor what they do from the hub', format('select app.internal_action(%L, %L)', '{"action":"todo.close","target":{"id":"x"}}', sal), 'do not have access');
+  perform test.throws('nor in bug reports', format('select app.bug_reports_read(%L)', sal), 'Bug reports are for staff');
   perform test.eq('the session says suspended', app.staff_state(sal, 'sid-r48') ->> 'suspended', 'true');
   perform test.throws('a reason is needed to come back', format('select app.staff_restore_request(%L, '''')', sal), 'why you were away');
   perform app.staff_restore_request(sal, 'I was on leave last week.'); perform app.staff_restore_request(sal, 'I was on leave last week.');

@@ -36,7 +36,7 @@ begin
   perform test.eq('a setting change is saved', app.setting('lead') ->> 'unassigned_minutes', '5');
   perform test.ok('and audited', (select count(*) from app.audit_log where actor = adm::text and action = 'admin_do' and subject = 'setting_set') = 1);
   perform test.throws('the audit log cannot be edited', 'update app.audit_log set action = ''x'' where true', 'cannot be changed');
-  -- staff access follows the hub's list (0231): the message as the hub sends it
+  -- staff access follows the hub's list (0233): the message as the hub sends it
   m := jsonb_build_object('staff_id', sal, 'email', (select email from app.staff where id = sal), 'name', 'Sal Test', 'role', 'sales', 'functions', '[]'::jsonb, 'mv', 4);
   insert into zil.push_device (staff_id, token, platform) values (sal, 'token-of-sal-0123456789abcdef', 'ios');
   perform test.eq('a session the hub confirmed is good', app.staff_state(sal, 'sid-1', extract(epoch from now())::bigint) ->> 'revoked', 'false');
@@ -49,6 +49,18 @@ begin
   perform test.eq('staff state says inactive', (app.staff_state(sal, 'sid-1') ->> 'active')::boolean, false);
   perform app.staff_sync(m || '{"status":"active","role":"support"}');
   perform test.eq('let back in, with the role of now', (select role || active from app.staff where id = sal), 'supporttrue');
+  perform app.staff_sync(m || '{"status":"ended","mv":3}');
+  perform test.eq('the message before the last one changes nothing', (select concat_ws(' ', role, active::text, hub_mv) from app.staff where id = sal), 'support true 4');
+  perform app.staff_sync(m || '{"status":"ended","mv":5,"email":"other@example.test"}');
+  perform test.eq('an end changes that only, not the email', (select concat_ws(' ', role, active::text, email, hub_mv) from app.staff where id = sal), 'support false ' || (m ->> 'email') || ' 5');
+  m := m || '{"mv":5}';
+  perform app.staff_sync(m || '{"status":"active","role":"support"}');
+  update app.staff set sessions_from = null where id = sal;
+  insert into app.staff_app_token (token_hash, staff_id, sid, sfa, expires_at, hard_expires_at, created_at)
+    select encode(sha256(x.n::bytea), 'hex'), sal, x.n, 0, now() + interval '1 hour', now() + interval '1 day', x.at from (values ('mv-old', now() - interval '2 hours'), ('mv-new', now() - interval '10 minutes')) x (n, at);
+  perform app.staff_sessions_end(sal, now() - interval '1 hour');
+  perform test.eq('a new authenticator ends the sessions from before it only', concat_ws(' ', app.staff_state(sal, 'sid-3', extract(epoch from now() - interval '2 hours')::bigint) ->> 'revoked', app.staff_state(sal, 'sid-4', extract(epoch from now() - interval '10 minutes')::bigint) ->> 'revoked',
+    (select string_agg(sid || ':' || (ended_at is null), ',' order by sid) from app.staff_app_token where staff_id = sal and sid like 'mv-%')), 'true false mv-new:true,mv-old:false');
   perform app.staff_sync(m || '{"status":"active","role":"pilot"}');
   perform test.eq('a role this business does not have opens nothing', (select role || active from app.staff where id = sal), 'supportfalse');
   perform test.eq('a sign-in the hub allowed opens it again', (app.staff_from_sso(sal, m ->> 'email', 'Sal Test', 'sales') ->> 'active')::boolean, true);
