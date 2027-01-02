@@ -60,6 +60,7 @@ export default async function StaffOrder({ params }: { params: Promise<{ id: str
       <p className="label-red mb-1">{orderLabel(o)}</p>
       <h1 className="font-display text-4xl tracking-widest mb-2">Order {o.number}</h1>
       <p className="font-body text-sm mb-4"><Link href={`/staff/customers/${o.customer_id}`} className="underline">{o.customer_name}</Link>, {o.customer_email}{o.customer_phone ? `, ${phoneWords(o.customer_phone)}` : ""}. Placed {whenEnd(o.created_at)}</p>
+      {o.customer_phone && <div className="flex flex-wrap items-start gap-3 mb-4" data-testid="order-call"><CallButton of={{ order: o.id }} />{phoneHidden(o.customer_phone) && <ShowNumber of={{ order: o.id }} />}</div>}
       <StaffDataChecks issues={o.data_checks} who={`order ${o.number}`} ids={{ order: o.id, customer: o.customer_id }} remind={{ subject: "order", id: o.id }} />
       <nav aria-label="Sections of the order" className="flex flex-wrap gap-x-4 gap-y-2 font-body text-sm mb-6">{SECTIONS.map(([a, t]) => <a key={a} href={`#${a}`} className="underline">{t}</a>)}</nav>
       <div className="grid grid-cols-1 lg:grid-cols-3 gap-8">
@@ -183,7 +184,6 @@ export default async function StaffOrder({ params }: { params: Promise<{ id: str
           <div id="messages" className="flex flex-col gap-6 scroll-mt-24">
             <EmailCard fields={{ order: o.id }} phone={["delivered", "cancelled", "refunded"].includes(o.status) ? null : o.customer_phone} />
             <RecordMail staff={staff} order={o.id} />
-            {o.customer_phone && <section className="bg-white border border-brand-grey-dark p-5"><h2 className="text-xl mb-3">Call</h2><div className="flex flex-col gap-3"><CallButton of={{ order: o.id }} />{phoneHidden(o.customer_phone) && <ShowNumber of={{ order: o.id }} />}</div></section>}
             <TextBox staff={staff} kind="order" id={o.id} hasPhone={!!o.customer_phone} name={o.customer_name} number={o.number} replies={replies} />
             <section className={box}>
               <h2 className="text-xl mb-3">Notes and history</h2>

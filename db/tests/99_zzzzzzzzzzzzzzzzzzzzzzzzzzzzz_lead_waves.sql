@@ -76,5 +76,25 @@ select test.eq('they are told once', (select count(*) from app.alert where code 
 select test.eq('contact keeps a lead', pg_temp.say('cam', 'staff_do', 'lead_assign', jsonb_build_object('id', test.id('lw:b'), 'owner', test.id('lw:cam'))) || pg_temp.mail('cam', 'b'), 'okok');
 select test.ok('no end any more', (pg_temp.l('b')).claim_until is null and (pg_temp.l('b')).owner_id = test.id('lw:cam'));
 
+-- a call is an answer too: it is not logged over the head of who has the lead
+select pg_temp.mk('c'), pg_temp.mk('d'), pg_temp.mk('e');
+update app.lead set offered_to = test.id('lw:ana'), offered_until = now() + interval '5 minutes', wave = 1 where id = test.id('lw:c');
+select test.ok('a colleague logs no call on a lead held for Ana', pg_temp.say('bea', 'staff_do', 'lead_call_log', jsonb_build_object('id', test.id('lw:c'), 'outcome', 'no_answer')) like 'This lead is held for Ana until %');
+select test.ok('and does not get it that way', (pg_temp.l('c')).owner_id is null);
+select test.eq('Ana does', pg_temp.say('ana', 'staff_do', 'lead_call_log', jsonb_build_object('id', test.id('lw:c'), 'outcome', 'no_answer')), 'ok');
+
+-- who pressed Call and did not save how it went keeps the lead
+select pg_temp.say('bea', 'staff_do', 'lead_assign', jsonb_build_object('id', test.id('lw:' || x), 'owner', test.id('lw:bea'))) from unnest(array['d', 'e']) x;
+select test.eq('Bea calls', pg_temp.say('bea', 'staff_read', 'lead_call', jsonb_build_object('id', test.id('lw:d'))), 'ok');
+update app.lead set answering_at = now() - interval '30 minutes', claim_until = now() - interval '1 minute' where id in (test.id('lw:d'), test.id('lw:e'));
+select app.lead_follow(now());
+select test.ok('the one she called stays hers, the other is open', (pg_temp.l('d')).owner_id = test.id('lw:bea') and (pg_temp.l('e')).owner_id is null);
+
+-- a hold that nobody ended does not keep the alert back
+select pg_temp.mk('f'), pg_temp.mk('g');
+update app.lead set offered_to = test.id('lw:ana'), offered_until = now() + case when id = test.id('lw:f') then interval '5 minutes' else interval '-1 minute' end, wave = 1, created_at = now() - interval '3 hours' where id in (test.id('lw:f'), test.id('lw:g'));
+select app.leads_unassigned_alert();
+select test.ok('held: no alert yet. Hold over: an alert', (pg_temp.l('f')).alerted_at is null and (pg_temp.l('g')).alerted_at is not null);
+
 update app.staff set active = false where id in (select test.id('lw:' || x) from unnest(array['ana', 'bea', 'cam', 'sup', 'adm', 'pro']) x);
 update app.staff set active = true where id in (select id from was);

@@ -28,4 +28,26 @@ select test.eq('a call from the page still works: the server has the number', pg
 -- a hidden number never becomes the number
 select pg_temp.d('sales', 'staff_do', 'quote_save', jsonb_build_object('name', 'Hal Hide', 'email', 'hal@ph-client.ca', 'phone', '(555) ••• ••42', 'speed_tier', 'standard', 'valid_days', 14, 'lines', '[{"description": "Shirts", "quantity": 20, "unit_cents": 1500, "setup_cents": 0, "print_method": "dtg", "unit_price": "15", "setup_price": "0"}]'::jsonb));
 select test.eq('a quote keeps the real one', (select l.phone from app.lead l where l.email = 'hal@ph-client.ca' order by l.created_at desc limit 1), '+15555550142');
+-- a name that is missing is not filled with the number in full
+insert into app.lead (id, phone, message, kind) values (test.id('ph:bare'), '+15555550145', 'Ring me about hats', 'quote');
+insert into app.chat_conversation (id, phone, status) values (test.id('ph:bare2'), '+15555550146', 'human');
+insert into app.chat_message (conversation_id, sender, body) values (test.id('ph:bare2'), 'visitor', 'Ring me about socks');
+create function pg_temp.names(p_who text, p jsonb) returns text language sql as $$ select string_agg(distinct x[1], ' ' order by x[1]) from regexp_matches(pg_temp.d(p_who, 'staff_read', 'inbox', p)::text, '(\+155555501(?:45|46)|\(555\) ••• ••4[56])', 'g') x $$;
+select test.eq('the inbox: list, search and conversation', concat_ws(' | ', pg_temp.names('sales', '{"what": "list"}'), pg_temp.names('sales', '{"what": "list", "q": "5555550145"}'), pg_temp.names('sales', jsonb_build_object('what', 'thread', 'c', 'lead:' || test.id('ph:bare'))), pg_temp.names('sales', jsonb_build_object('what', 'thread', 'c', 'chat:' || test.id('ph:bare2')))),
+  '(555) ••• ••45 (555) ••• ••46 | (555) ••• ••45 | (555) ••• ••45 | (555) ••• ••46');
+select test.eq('Support reads them', pg_temp.names('support', '{"what": "list"}'), '+15555550145 +15555550146');
+update app.lead set follow_up_at = now() where id = test.id('ph:bare');
+select app.lead_follow(now());
+select test.eq('the To do of the team', (select title from app.todo where source = 'lead:' || test.id('ph:bare')), 'Contact a new lead: (555) ••• ••45');
+update app.todo set done_at = now(), created_at = now() - interval '3 days' where source = 'lead:' || test.id('ph:bare');
+update app.lead set owner_id = test.id('ph:sales'), assigned_at = now() - interval '2 days' where id = test.id('ph:bare');
+select app.lead_owner_todo();
+select test.eq('the To do of who took it', (select title from app.todo where source = 'lead:' || test.id('ph:bare') and done_at is null), 'Answer the lead you took: (555) ••• ••45');
+
+-- the pack for the card provider
+update zil.orders set stripe_payment_intent = 'pi_ph_1' where id = test.id('ph:o');
+insert into app.payment_dispute (dispute_id, status, amount_cents, reason, evidence_due_at, intent_id) values ('dp_ph_1', 'needs_response', 5000, 'general', now() + interval '5 days', 'pi_ph_1');
+select test.eq('the dispute kit hides it from Finance', concat_ws(' ', pg_temp.has('admin', 'dispute_kit', '{"id": "dp_ph_1"}'), pg_temp.has('finance', 'dispute_kit', '{"id": "dp_ph_1"}')), 'number hidden');
+select test.eq('who sends the pack gets it for that order', pg_temp.say('finance', 'staff_do', 'phone_show', jsonb_build_object('order', pg_temp.d('finance', 'staff_read', 'dispute_kit', '{"id": "dp_ph_1"}') #>> '{order,id}')), '(555) 555-0142');
+select test.eq('and it is written down', (select count(*) from app.audit_log where action = 'phone.shown' and actor = test.id('ph:finance')::text and subject = 'order:' || test.id('ph:o')), 1::bigint);
 update app.staff set active = false where email like '%.ph@example.test';

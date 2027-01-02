@@ -54,13 +54,15 @@ create function app._call_words(p_kind text) returns text language sql stable se
    where s.kind = 'situation' and (s.brand_id = 'zillions' or s.brand_id is null) and s.body -> 'for' ? p_kind order by (s.body ->> 'sort')::integer limit 1 $$;
 create function app._only_phone(l app.lead) returns boolean language sql stable security definer set search_path = app, pg_temp as $$
   select nullif(btrim(l.phone), '') is not null and (nullif(btrim(l.email), '') is null or not app.email_may_send(l.email, 'transactional')) $$;
+-- the first day this looks at: who wrote longer ago was called already, or is past calling
+do $$ begin execute format('create function app._calls_from() returns timestamptz language sql stable set search_path = pg_catalog, pg_temp as %L', format('select %L::timestamptz', now() - interval '2 days')); end $$;
 -- a visitor who left a number in the chat and went away without an answer: a lead like any other
 create function app._chat_phone_leads(p_now timestamptz) returns integer language plpgsql security definer set search_path = app, pg_temp as $$
 declare c record; v uuid; n integer := 0;
 begin
   for c in select x.id, x.number, x.name, app.e164(x.phone) as phone, x.page, m.body from app.chat_conversation x
       cross join lateral (select y.body, y.at from app.chat_message y where y.conversation_id = x.id and y.sender = 'visitor' order by y.id desc limit 1) m
-     where x.email is null and x.customer_id is null and x.lead_ref is null and app.e164(x.phone) is not null and x.created_at > p_now - interval '7 days' and coalesce(x.visitor_seen_at, x.last_message_at) < p_now - interval '30 minutes'
+     where x.email is null and x.customer_id is null and x.lead_ref is null and app.e164(x.phone) is not null and x.created_at > greatest(p_now - interval '7 days', app._calls_from()) and coalesce(x.visitor_seen_at, x.last_message_at) < p_now - interval '30 minutes'
        and x.closed_reason is distinct from 'staff' and not exists (select 1 from app.chat_message y where y.conversation_id = x.id and y.sender = 'staff' and y.at >= m.at) for update of x skip locked loop
     select l.id into v from app.lead l where l.phone = c.phone and l.status in ('new', 'contacted') and l.created_at > p_now - interval '30 days' order by l.created_at desc limit 1;
     if v is null then
@@ -68,27 +70,36 @@ begin
       perform app.lead_say(v, null, 'They left this number in the chat LC-' || c.number || ' and no email address.');
       perform app.activity_add('created', 'lead', v::text, 'A number left in the chat', '/staff/leads/' || v);
       n := n + 1;
+    else
+      -- we know this number: the question goes to that lead, and lead_follow makes the To do for it
+      perform app.lead_say(v, null, 'They wrote in the chat LC-' || c.number || ' and left no email address: ' || c.body);
+      update app.lead set follow_up_at = p_now, updated_at = now() where id = v;
     end if;
     update app.chat_conversation set lead_ref = v::text where id = c.id;
   end loop;
   return n;
 end $$;
--- the tries so far: each call that reached nobody. Then again after about 1, 2 and 4 days, or on the day the team chose
+-- the tries so far: each saved call that reached nobody, and each of these To dos, also one that was pressed Done without a saved call. Then again
+-- after about 1, 2 and 4 days, or on the day the team chose with the last call
 create function app.lead_call_steps(p_now timestamptz default now()) returns integer language plpgsql security definer set search_path = app, pg_temp as $$
 declare l record; n integer := 0;
 begin
   n := app._chat_phone_leads(p_now);
   if extract(hour from p_now at time zone 'America/Toronto') not between 9 and 19 then return n; end if;
   for l in select x.id, x.name, x.phone, x.kind, x.owner_id, t.tries from app.lead x
-      cross join lateral (select count(*)::integer as tries, max(c.at) as last_at, bool_or(c.note ~ '^Call: (spoke with them|wrong number)') as over from zil.lead_notes c where c.lead_id = x.id and c.note like 'Call: %' and c.at >= x.created_at) t
-     where x.status in ('new', 'contacted') and x.kind in ('quote', 'contact', 'partner') and x.created_at > p_now - interval '30 days' and x.no_answer_at is null and app._only_phone(x) and t.over is not true and t.tries < 4
+      cross join lateral (select count(*)::integer as calls, max(c.at) as at, bool_or(c.note ~ '^Call: (spoke with them|wrong number)') as over from zil.lead_notes c where c.lead_id = x.id and c.note like 'Call: %' and c.at >= x.created_at) c
+      cross join lateral (select coalesce(max(coalesce(substring(d.title from ', try ([2-4]) of 4$')::integer, 1)), 0) as n, max(greatest(d.created_at, d.done_at)) as at, max(d.created_at) as made_at from app.todo d where d.source = 'lead:' || x.id and d.title like 'Call them: %') d
+      cross join lateral (select greatest(c.calls, d.n) as tries, d.made_at > coalesce(c.at, '-infinity') as unsaved, case when d.made_at > coalesce(c.at, '-infinity') then d.at else c.at end as last_at) t
+     where x.status in ('new', 'contacted') and x.kind in ('quote', 'contact', 'partner') and x.created_at > greatest(p_now - interval '30 days', app._calls_from()) and x.no_answer_at is null and app._only_phone(x) and c.over is not true and t.tries < 4
+       -- contact without a saved call was a text: they were answered
+       and (c.calls > 0 or x.status = 'new')
        -- the first To do of an unfinished form has its own time
        and not (t.tries = 0 and x.follow_up_at is not null)
-       and coalesce((x.next_on + time '09:00') at time zone 'America/Toronto', case t.tries when 0 then x.created_at + interval '10 minutes' when 1 then t.last_at + interval '20 hours' when 2 then t.last_at + interval '44 hours' else t.last_at + interval '92 hours' end) <= p_now
-       and not exists (select 1 from app.todo d where d.source = 'lead:' || x.id and (d.done_at is null or t.tries = 0 and d.title like 'Call them: %')) order by x.created_at limit 50 loop
-    insert into app.todo (title, detail, kind, role, assignee_staff_id, url, source, object_id, priority, due)
+       and coalesce(case when t.unsaved is not true then (x.next_on + time '09:00') at time zone 'America/Toronto' end, case t.tries when 0 then x.created_at + interval '10 minutes' when 1 then t.last_at + interval '20 hours' when 2 then t.last_at + interval '44 hours' else t.last_at + interval '92 hours' end) <= p_now
+       and not exists (select 1 from app.todo o where o.source = 'lead:' || x.id and o.done_at is null) order by x.created_at limit 50 loop
+    insert into app.todo (title, detail, kind, role, assignee_staff_id, url, source, object_id, priority, due, created_at)
     values (left('Call them: ' || coalesce(l.name, 'no name') || case when l.tries > 0 then ', try ' || l.tries + 1 || ' of 4' else '' end, 160), 'Nobody can email them: they left only a phone number. ' || coalesce(app._call_words(l.kind), '') || ' Then save how the call went.', 'lead', 'sales',
-      (select s.id from app.staff s where s.id = l.owner_id and s.active and s.suspended_at is null), '/staff/leads/' || l.id, 'lead:' || l.id, l.id::text, 1, (p_now at time zone 'America/Toronto')::date);
+      (select s.id from app.staff s where s.id = l.owner_id and s.active and s.suspended_at is null), '/staff/leads/' || l.id, 'lead:' || l.id, l.id::text, 1, (p_now at time zone 'America/Toronto')::date, p_now);
     n := n + 1;
   end loop;
   if n > 0 then perform app.live_bump(array['todos', 'leads']); end if;
@@ -111,12 +122,36 @@ create index follow_up_sent_staff on app.follow_up_sent (staff_id);
 alter table app.follow_up_sent enable row level security;
 revoke all on app.follow_up_sent from public, anon, authenticated, service_role;
 
--- one row a person, in the group that fits best. skip: why no email goes to them, in words
-create function app._follow_up_rows(p_staff uuid) returns table (kind text, ref text, lead_id uuid, email text, phone text, name text, since timestamptz, about text, number text, token text, url text, skip text)
-language plpgsql stable security definer set search_path = app, pg_temp set jit = off as $$
-declare v_all app.inbox_at[];
+-- every conversation that belongs to one of these: the walk of _inbox_thread, for one or for many
+create function app._inbox_around(p_convs text[]) returns text[] language plpgsql stable set search_path = app, pg_temp set jit = off as $$
+declare v_all text[] := p_convs; v_new text[] := p_convs;
 begin
-  select array_agg(a) into v_all from app._inbox_all() a;
+  for i in 1..8 loop
+    select array_agg(distinct n) into v_new from app._inbox_near(v_new) n where n <> all (v_all);
+    exit when v_new is null;
+    v_all := v_all || v_new;
+  end loop;
+  return v_all;
+end $$;
+select pg_temp.patch_fn('app._inbox_thread(text)'::regprocedure, $o$declare v_all text[] := array[p_conv]; v_new text[] := v_all;
+begin
+  for i in 1..8 loop
+    select array_agg(distinct n) into v_new from app._inbox_near(v_new) n where n <> all (v_all);
+    exit when v_new is null;
+    v_all := v_all || v_new;
+  end loop;$o$, $n$declare v_all text[] := app._inbox_around(array[p_conv]);
+begin$n$);
+-- one row a person, in the group that fits best. skip: why no email goes to them, in words. The newest 200, who had a follow-up this week last, and
+-- who was chosen (p_refs); others: how many more there are. Who waits is read from inbox_wait first, so that the other conversations stay unread
+create function app._follow_up_rows(p_staff uuid, p_refs text[] default '{}') returns table (kind text, ref text, lead_id uuid, email text, phone text, name text, since timestamptz, about text, number text, token text, url text, skip text, others integer)
+language plpgsql stable security definer set search_path = app, pg_temp set jit = off as $$
+declare v_all app.inbox_at[]; v_keys text[]; v_more integer;
+begin
+  with k as (select i.key, max(i.in_at) as at from app.inbox_wait i where app._inbox_sees(p_staff, case when app._inbox_is_person(i.key) then i.key end, nullif(i.lead, ''))
+      group by i.key having max(i.in_at) > coalesce(max(i.out_at), '-infinity') and max(i.in_at) < now() - interval '1 hour'),
+    o as (select k.key, row_number() over (order by k.key in (select s.ref from app.follow_up_sent s where s.kind = 'waiting' and s.sent_at > now() - interval '7 days'), k.at desc) as pos from k)
+  select array_agg(o.key) filter (where o.pos <= 200 or o.key = any (p_refs)), count(*) filter (where o.pos > 200 and o.key <> all (p_refs)) into v_keys, v_more from o;
+  if v_keys is not null then select array_agg(a) into v_all from app._inbox_all(app._inbox_around(v_keys)) a where a.key = any (v_keys); end if;
   return query
   with w as (
     select 1 as n, 'waiting' as kind, t.key as ref, case when t.lead ~ '^[0-9a-f-]{36}$' then t.lead::uuid end as lead_id, lower(coalesce(app._inbox_card(t.key) ->> 'email', t.email)) as email, coalesce(app._inbox_card(t.key) ->> 'phone', t.phone) as phone,
@@ -131,22 +166,27 @@ begin
     union all
     select 4, 'not_reached', l.id::text, l.id, lower(l.email), l.phone, l.name, c.at, coalesce(nullif(left(regexp_replace(l.message, '\s+', ' ', 'g'), 160), ''), 'Their request'), null, null, '/staff/leads/' || l.id
       from app.lead l cross join lateral (select y.at, y.note from zil.lead_notes y where y.lead_id = l.id and y.note like 'Call: %' order by y.at desc limit 1) c
-     where l.status in ('new', 'contacted') and l.kind in ('quote', 'contact', 'partner') and l.source <> 'unfinished_form' and c.note ~ '^Call: (left a voicemail|no answer)' and c.at between now() - interval '30 days' and now() - interval '1 day' and app.lead_seen(l.owner_id)
+     where l.status in ('new', 'contacted') and l.kind in ('quote', 'contact', 'partner') and l.source <> 'unfinished_form' and l.last_contact_at > now() - interval '30 days' and c.note ~ '^Call: (left a voicemail|no answer)' and c.at between now() - interval '30 days' and now() - interval '1 day' and app.lead_seen(l.owner_id)
        and not exists (select 1 from app.lead_email_sent e where e.lead_id = l.id::text and e.sent_at > c.at) and not exists (select 1 from zil.quotes q where q.lead_id = l.id and q.sent_at > c.at)),
-  one as (select distinct on (coalesce(w.email, w.phone, w.ref)) w.* from w order by coalesce(w.email, w.phone, w.ref), w.n, w.since desc)
+  one as (select distinct on (coalesce(w.email, w.phone, w.ref)) w.* from w order by coalesce(w.email, w.phone, w.ref), w.n, w.since desc),
+  page as (select x.* from (select one.*, f.at as had_at, row_number() over (order by f.at is not null, one.since desc) as pos, v_more + greatest(count(*) over () - 200, 0)::integer as others
+      from one left join (select s.email, max(s.sent_at) as at from app.follow_up_sent s where s.sent_at > now() - interval '7 days' group by 1) f on f.email = one.email) x where x.pos <= 200 or x.ref = any (p_refs))
   select o.kind, o.ref, o.lead_id, o.email, o.phone, o.name, o.since, o.about, o.number, o.token, o.url,
       case when o.email is null then 'They left no email address. Call them.'
            when not app.email_may_send(o.email, 'transactional') then 'Email to this address does not arrive. Call them.'
            when app.person_only(o.email) then 'Only a person writes to this customer. Write them yourself.'
            when app._agent_opted_out(o.email) then 'They asked for no more emails.'
            when not app.notify_allows('customer_follow_up', o.email, 'email') then 'They switched these emails off.'
-           when f.at is not null then 'Got a follow-up on ' || to_char(f.at at time zone 'America/Toronto', 'FMMonth FMDD') || '.'
+           when o.had_at is not null then 'Got a follow-up on ' || to_char(o.had_at at time zone 'America/Toronto', 'FMMonth FMDD') || '.'
            when e.at is not null then 'Somebody of us wrote to them on ' || to_char(e.at at time zone 'America/Toronto', 'FMMonth FMDD') || '.'
-           when a.who is not null then a.who || ' is answering them now.' end
-    from one o left join lateral (select max(x.sent_at) as at from app.follow_up_sent x where x.email = o.email and x.sent_at > now() - interval '7 days') f on true
+           when h.who is not null then 'Held for ' || h.who || ' until ' || app._clock(h.until)
+           when a.who is not null then a.who || ' is answering them now.' end, o.others
+    from page o
+    left join lateral (select split_part(s.name, ' ', 1) as who, y.offered_until as until from app.lead y join app.staff s on s.id = y.offered_to
+      where y.id = o.lead_id and y.owner_id is null and y.offered_until > now() and y.offered_to <> p_staff and current_setting('app.staff_role', true) = 'sales') h on true
     left join lateral (select max(x.sent_at) as at from app.lead_email_sent x join app.lead y on y.id::text = x.lead_id where lower(y.email) = o.email and x.sent_at > now() - interval '2 days' and o.kind <> 'waiting') e on true
     left join lateral (select split_part(s.name, ' ', 1) as who from app.lead y join app.staff s on s.id = y.answering_by where y.id = o.lead_id and y.answering_by <> p_staff and y.answering_at > now() - make_interval(mins => app.lead_opt('answering_minutes'))) a on true
-   order by o.n, o.since;
+   order by o.n, o.since desc;
 end $$;
 create function app._follow_up_vars(p_kind text, p_name text, p_number text, p_token text, p_about text, p_staff uuid) returns jsonb language sql stable security definer set search_path = app, pg_temp as $$
   select jsonb_strip_nulls(jsonb_build_object('kind', p_kind, 'first_name', nullif(split_part(coalesce(case when p_name not like '%@%' then p_name end, ''), ' ', 1), ''), 'quote_number', p_number, 'quote_token', p_token, 'about', case when p_kind like 'quote%' then p_about end,
@@ -156,8 +196,9 @@ create function app._follow_up_day(p_now timestamptz) returns boolean language s
 create function app.follow_ups(p jsonb, p_staff uuid) returns jsonb language plpgsql stable security definer set search_path = app, pg_temp as $$
 begin
   if current_setting('app.staff_role', true) not in ('admin', 'sales', 'support') or app._agent_is(p_staff) then raise exception 'Follow-ups are for Sales, Support and Admins.' using errcode = '42501'; end if;
-  return jsonb_build_object('day', app._follow_up_day(now()), 'rows', (select coalesce(jsonb_agg(jsonb_build_object('kind', r.kind, 'ref', r.ref, 'name', coalesce(nullif(btrim(r.name), ''), r.email, 'No name'), 'email', r.email, 'since', r.since, 'about', r.about,
-    'number', r.number, 'url', r.url, 'skip', r.skip, 'vars', app._follow_up_vars(r.kind, r.name, r.number, r.token, r.about, p_staff)) order by r.skip is not null, r.since), '[]') from app._follow_up_rows(p_staff) r));
+  return (with r as materialized (select * from app._follow_up_rows(p_staff))
+    select jsonb_build_object('day', app._follow_up_day(now()), 'more', coalesce(max(r.others), 0), 'rows', coalesce(jsonb_agg(jsonb_build_object('kind', r.kind, 'ref', r.ref, 'name', coalesce(nullif(btrim(r.name), ''), r.email, 'No name'), 'email', r.email, 'since', r.since, 'about', r.about,
+      'number', r.number, 'url', r.url, 'skip', r.skip, 'vars', app._follow_up_vars(r.kind, r.name, r.number, r.token, r.about, p_staff)) order by r.skip is not null, r.since desc), '[]')) from r);
 end $$;
 -- p: kind, refs (who stood in the preview, at most 50). Who got an answer since is left out, and so is who got a follow-up by another press
 create function app.follow_ups_send(p jsonb, p_staff uuid, p_now timestamptz default now()) returns jsonb language plpgsql security definer set search_path = app, pg_temp as $$
@@ -168,9 +209,11 @@ begin
   if cardinality(v_refs) > 50 then raise exception 'At most 50 people at a time.' using errcode = '22023'; end if;
   if not app._follow_up_day(p_now) then raise exception 'These emails go out between 8 in the morning and 8 in the evening, Toronto time.' using errcode = '22023'; end if;
   perform pg_advisory_xact_lock(hashtextextended('app.follow_ups', 0));
-  for r in select * from app._follow_up_rows(p_staff) x where x.kind = p ->> 'kind' and x.ref = any (v_refs) and x.skip is null loop
+  for r in select * from app._follow_up_rows(p_staff, v_refs) x where x.kind = p ->> 'kind' and x.ref = any (v_refs) and x.skip is null loop
     continue when app.email_enqueue('customer_follow_up', r.email, app._follow_up_vars(r.kind, r.name, r.number, r.token, r.about, p_staff), 'transactional', 'follow_up:' || md5(r.email) || ':' || (now() at time zone 'America/Toronto')::date) is null;
     insert into app.follow_up_sent (email, kind, ref, staff_id) values (r.email, r.kind, r.ref, p_staff);
+    -- this is the reminder of that quote: quotes_tick sends no second one
+    if r.kind = 'quote_open' then update zil.quotes set reminded_at = now() where id = r.ref::uuid; end if;
     if r.lead_id is not null then
       perform app.lead_say(r.lead_id, p_staff, case r.kind when 'waiting' then 'Follow-up by email: we have your message and a person answers.' when 'quote_over' then 'Follow-up by email: the quote is over, do you still want it?' when 'quote_open' then 'Follow-up by email: is there a question about the quote?' else 'Follow-up by email: we tried to call.' end);
     end if;
@@ -193,7 +236,7 @@ select pg_temp.patch_fn('app.door(uuid, text, text, text, jsonb)'::regprocedure,
     when 'staff_read:lead_dashboard' then$n$);
 
 do $$ declare f regprocedure; begin
-  for f in select p.oid::regprocedure from pg_proc p where p.pronamespace = 'app'::regnamespace and p.proname in ('inbound_mail_customer', 'mail_aside', '_call_words', '_only_phone', '_chat_phone_leads', '_follow_up_rows', '_follow_up_vars', '_follow_up_day', 'follow_ups', 'follow_ups_send') loop
+  for f in select p.oid::regprocedure from pg_proc p where p.pronamespace = 'app'::regnamespace and p.proname in ('inbound_mail_customer', 'mail_aside', '_call_words', '_only_phone', '_chat_phone_leads', '_calls_from', '_inbox_around', '_follow_up_rows', '_follow_up_vars', '_follow_up_day', 'follow_ups', 'follow_ups_send') loop
     execute format('revoke all on function %s from public, anon, authenticated, service_role', f);
   end loop;
 end $$;

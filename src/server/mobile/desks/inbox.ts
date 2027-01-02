@@ -4,7 +4,7 @@ import { door, type Staff } from '../../session';
 import { INBOX_SUBJECT } from '../../inbox';
 import { asideRows } from '@almash/kit/mail-in/aside';
 import type { MailRow } from '@almash/kit/mail-in/MailList';
-import { canGet, emailTo, groupOf, GROUPS, NIGHT, type FollowUps } from '@/features/staff/follow-ups';
+import { canGet, emailTo, groupOf, GROUPS, moreWords, NIGHT, type FollowUps } from '@/features/staff/follow-ups';
 import { fillReply, type Replies } from '@/features/staff/leads';
 import { env } from '../../env';
 import type { Builder } from './kit';
@@ -80,9 +80,9 @@ export const followUps: Builder = async ({ staff, path, query }) => {
       ...to.map((r) => { const m = emailTo(r, env.origin); return { t: 'card' as const, title: `To ${r.name}`, blocks: [text(r.email ?? '', true), text(m.subject), text(m.lines.join('\n\n'), true), { t: 'links' as const, items: [{ label: `Leave ${r.name} out`, path: at([...out, r.ref]) }] }] }; }),
       ...(out.size ? [{ t: 'links' as const, items: [{ label: 'Everybody again', path: at([]) }] }] : [])] };
   }
-  return { path, title: 'Follow-ups', purpose: 'Everybody who waits for us. At most one email a person in seven days.', live: ['leads', 'messages', 'quotes'], up: '/staff/inbox', blocks: v.rows.length === 0 ? [text('Nobody waits. Every message, quote and call is dealt with.')] : GROUPS.flatMap(([kind, title, what]) => {
+  return { path, title: 'Follow-ups', purpose: 'Everybody who waits for us. At most one email a person in seven days.', live: ['leads', 'messages', 'quotes'], up: '/staff/inbox', blocks: v.rows.length === 0 ? [text('Nobody waits. Every message, quote and call is dealt with.')] : [...(moreWords(v) ? [text(moreWords(v)!)] : []), ...GROUPS.flatMap(([kind, title, what]) => {
     const rows = v.rows.filter((r) => r.kind === kind), n = canGet(v, kind).length;
     return rows.length ? [{ t: 'card' as const, title, blocks: [text(what, true), { t: 'list' as const, empty: '', rows: rows.map((r) => row(r.ref, r.name, { detail: [r.about, join(r.number, `since ${when(r.since)}`), r.skip].filter(Boolean).join('\n'), path: r.url })) },
       n ? { t: 'links' as const, items: [{ label: `See the ${n === 1 ? 'email' : `${n} emails`}`, path: `${path}?kind=${kind}` }] } : text('No email goes to this group now.', true)] }] : [];
-  }) };
+  })] };
 };

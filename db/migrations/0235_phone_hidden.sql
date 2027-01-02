@@ -47,11 +47,13 @@ begin
   if nullif(btrim(c.phone), '') is null then raise exception 'There is no phone number to call.' using errcode = '22023'; end if;
   return jsonb_build_object('phone', c.phone, 'name', c.name, 'about', jsonb_build_object('kind', v_kind, 'id', v_id));
 end $$;
--- the server asks this for the call and hands the number to the shared line, never to the browser
+-- the server asks this for the call and hands the number to the shared line, never to the browser. Each press is written down: who called a
+-- lead keeps it (0234 _lead_idle), also when they did not save how the call went
 create function app.call_to(p jsonb, p_staff uuid) returns jsonb language plpgsql security definer set search_path = app, pg_temp as $$
 declare v jsonb := app._phone_of(p, p_staff);
 begin
   if v #>> '{about,kind}' = 'lead' then perform app._lead_answering((v #>> '{about,id}')::uuid, p_staff); end if;
+  insert into app.audit_log (actor, action, subject) values (p_staff::text, 'phone.called', (v #>> '{about,kind}') || ':' || (v #>> '{about,id}'));
   return v;
 end $$;
 drop function app.lead_call(uuid);
@@ -78,6 +80,15 @@ end $$;
 select pg_temp.patch_fn('app.door(uuid, text, text, text, jsonb)'::regprocedure, $o$return app.lead_call((p ->> 'id')::uuid);$o$, $n$return app.call_to(p, p_staff);
     when 'staff_read:phone_of' then return app._phone_of(p, p_staff);
     when 'staff_do:phone_show' then return app.phone_show(p, p_staff);$n$);
+-- the pack for the card provider. The server makes it with the number in it, by the same press on "Show the number" that is written down
+select pg_temp.patch_fn('app.door(uuid, text, text, text, jsonb)'::regprocedure, $o$else app.dispute_kit(p ->> 'id') end;$o$, $n$else app._phones_out(p_staff, app.dispute_kit(p ->> 'id')) end;$n$);
+select pg_temp.patch_fn('app.dispute_kit(text)'::regprocedure, $o$jsonb_build_object('number', o.number, 'placed_at'$o$, $n$jsonb_build_object('id', o.id, 'number', o.number, 'placed_at'$n$);
+-- where a name is missing the number stands in its place: in the inbox, and in the titles of To dos, which everybody in Sales reads
+select pg_temp.patch_fn('app._inbox_row(record)'::regprocedure, $o$t.name, t.email, t.phone)$o$,
+  $n$t.name, t.email, case when app._phone_sees(nullif(current_setting('app.staff_id', true), '')::uuid) then t.phone else app.phone_hidden(t.phone) end)$n$);
+select pg_temp.patch_fn('app.lead_follow(timestamptz)'::regprocedure, $o$coalesce(l.name, l.phone, l.email, 'no name')$o$, $n$coalesce(l.name, app.phone_hidden(l.phone), l.email, 'no name')$n$);
+select pg_temp.patch_fn('app.lead_owner_todo()'::regprocedure, $o$coalesce(l.name, l.email, l.phone, 'no name')$o$, $n$coalesce(l.name, l.email, app.phone_hidden(l.phone), 'no name')$n$);
+update app.todo t set title = replace(t.title, l.phone, app.phone_hidden(l.phone)) from app.lead l where t.source = 'lead:' || l.id and length(l.phone) > 6 and position(l.phone in t.title) > 0;
 -- the chat desk reads by its own way
 select pg_temp.patch_fn('app.chat_inbox(uuid, jsonb)'::regprocedure, $o$'phone', c.phone,$o$, $n$'phone', case when app._phone_sees(p_by) then c.phone else app.phone_hidden(c.phone) end,$n$);
 select pg_temp.patch_fn('app.chat_thread(uuid, jsonb)'::regprocedure, $o$'phone', c.phone,$o$, $n$'phone', case when app._phone_sees(p_by) then c.phone else app.phone_hidden(c.phone) end,$n$);

@@ -1,5 +1,5 @@
 import { expect, test } from 'vitest';
-import { canGet, emailTo, GROUPS, type FollowUp } from '@/features/staff/follow-ups';
+import { canGet, emailTo, GROUPS, moreWords, type FollowUp } from '@/features/staff/follow-ups';
 import { answeringWords, callFirst, phoneHidden, phoneWords, turnWords } from '@/features/staff/leads';
 import { callLine } from '@/server/calls';
 
@@ -16,7 +16,13 @@ test('the preview is the email itself, with the name, the number and who signs',
 });
 test('who cannot get it is in no preview, and a press holds 50 at most', () => {
   const rows = [row({ ref: 'x', skip: 'They asked for no more emails.' }), row({ ref: 'y', kind: 'waiting' }), ...Array.from({ length: 60 }, (_, i) => row({ ref: `q${i}` }))];
-  expect(canGet({ day: true, rows }, 'quote_over').map((r) => r.ref)).toEqual(Array.from({ length: 50 }, (_, i) => `q${i}`));
+  expect(canGet({ day: true, rows, more: 0 }, 'quote_over').map((r) => r.ref)).toEqual(Array.from({ length: 50 }, (_, i) => `q${i}`));
+});
+test('a long list says how many more wait', () => {
+  const rows = [row()];
+  expect(moreWords({ day: true, rows, more: 0 })).toBeNull();
+  expect(moreWords({ day: true, rows, more: 1 })).toBe('The newest 1 are here. 1 more waits and comes up when these are dealt with.');
+  expect(moreWords({ day: true, rows, more: 43 })).toContain('43 more wait and come up');
 });
 test('whose turn a lead is', () => {
   const until = '2027-01-02T15:25:00Z';

@@ -109,7 +109,7 @@ end $$;
 create trigger lead_hold_over before update of owner_id, status, last_contact_at on app.lead for each row execute function app.lead_hold_over();
 
 -- while it is held for one seller, it is not open for everybody: that alert comes when it is
-select pg_temp.patch_fn('app.leads_unassigned_alert()'::regprocedure, $o$status = 'new' and alerted_at is null and$o$, $n$status = 'new' and alerted_at is null and offered_until is null and$n$);
+select pg_temp.patch_fn('app.leads_unassigned_alert()'::regprocedure, $o$status = 'new' and alerted_at is null and$o$, $n$status = 'new' and alerted_at is null and (offered_until is null or offered_until < now()) and$n$);
 
 -- ---- one person answers ------------------------------------------------------------------------------------------------------------------------
 -- Everybody who writes to, calls, texts or quotes a lead passes here. Who starts holds it for some minutes, each step starts them again.
@@ -158,16 +158,20 @@ select pg_temp.patch_fn('app.quote_save(jsonb, uuid)'::regprocedure, $o$  if coa
 select pg_temp.patch_fn('app.quote_send(uuid, uuid)'::regprocedure, $o$  perform app.quote_opened(q);$o$, $n$  perform app._lead_answering(q.lead_id, p_staff);
   perform app.quote_opened(q);$n$);
 
+select pg_temp.patch_fn('app.lead_call_log(jsonb, uuid)'::regprocedure, $o$  insert into zil.lead_notes$o$, $n$  perform app._lead_answering(l.id, p_by);
+  insert into zil.lead_notes$n$);
+
 -- ---- taking a lead -----------------------------------------------------------------------------------------------------------------------------
 -- until when who took it may be silent. By night nobody loses a lead: it ends at ten in the morning. Where nobody else could take it, never
 create function app._lead_claim_end(p_owner uuid, p_now timestamptz default now()) returns timestamptz language sql stable security definer set search_path = app, pg_temp as $$
   select case when app.lead_opt('claim_minutes') > 0 and exists (select 1 from app._lead_sellers() x(id) where x.id <> p_owner) then
     case when l::time < '10:00' then (l::date + time '10:00') at time zone 'America/Toronto' when l::time >= '20:00' then (l::date + 1 + time '10:00') at time zone 'America/Toronto' else l at time zone 'America/Toronto' end end
     from (select (p_now + make_interval(mins => app.lead_opt('claim_minutes'))) at time zone 'America/Toronto' as l) x $$;
--- nothing of the one who took it yet: no text, no quote they work on, and they are not writing now. An email, a call and an answer are contact
+-- nothing of the one who took it yet: no text, no press on Call, no quote they work on, and they are not writing now. An email, a saved call and an answer are contact
 create function app._lead_idle(l app.lead) returns boolean language sql stable security definer set search_path = app, pg_temp as $$
   select not (coalesce(l.answering_by = l.owner_id, false) and l.answering_at > now() - make_interval(mins => greatest(app.lead_opt('answering_minutes'), 1)))
      and not exists (select 1 from zil.text_outbox t where t.about_kind = 'lead' and t.about_id = l.id and t.staff_id = l.owner_id and t.created_at >= l.assigned_at)
+     and not exists (select 1 from app.audit_log c where c.actor = l.owner_id::text and c.at >= l.assigned_at and c.action = 'phone.called' and c.subject = 'lead:' || l.id)
      and not exists (select 1 from zil.quotes q where q.lead_id = l.id and q.updated_at >= l.assigned_at) $$;
 create function app._lead_freed(l app.lead, p_now timestamptz) returns void language plpgsql security definer set search_path = app, pg_temp as $$
 begin

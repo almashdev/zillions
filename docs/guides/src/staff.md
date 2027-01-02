@@ -210,7 +210,7 @@ Under **Calls and texts** you read the calls and texts of the shared line with t
 
 ### Only a phone number
 
-Who left no email address is a To do: "Call them". It has what to say. Save how the call went. When nobody picked up, the To do comes back after about one, two and four days, four tries in all.
+Who left no email address is a To do: "Call them". It has what to say. Save how the call went. When nobody picked up, or you pressed Done without saving the call, the To do comes back after about one, two and four days, four tries in all.
 
 ### Unfinished forms
 

@@ -7,7 +7,7 @@ const line = { conv: 'lead:1', at: '2027-01-01T15:00:00Z', channel: 'email', sen
 vi.mock('@/server/inbox', () => ({ INBOX_SUBJECT: 'Your message to Zillions' }));
 vi.mock('@/server/session', () => ({ door: async (_s: unknown, _k: string, n: string, p: Record<string, unknown>) => {
   if (n === 'replies') return { replies: [], scripts: [] };
-  if (n === 'follow_ups') return { day: true, rows: [['a', 'Wes'], ['b', 'Ida']].map(([ref, name]) => ({ kind: 'waiting', ref, name, email: `${name}@example.test`, since: line.at, about: 'Caps', number: null, url: '/staff/inbox', skip: null, vars: { kind: 'waiting', first_name: name } })) };
+  if (n === 'follow_ups') return { day: true, more: 43, rows: [['a', 'Wes'], ['b', 'Ida']].map(([ref, name]) => ({ kind: 'waiting', ref, name, email: `${name}@example.test`, since: line.at, about: 'Caps', number: null, url: '/staff/inbox', skip: null, vars: { kind: 'waiting', first_name: name } })) };
   asked.push(p);
   if (p.what === 'history') return { rows: [], more: false };
   if (p.what === 'thread') return { c: p.c, name: 'Olive', channels: ['email'], words: '', waits: true, since: line.at, person: p.c, card: null, parts: [], guess: null, can_link: true, ...may, mine: false, with: null, lead: null, email: 'olive@example.test', phone: null, more: false, lines: [line], ways: [{ channel: 'email', id: 'inbox:x', to: 'olive@example.test' }] };
@@ -43,6 +43,7 @@ test('follow-ups in the app: nothing is sent before the emails were on the scree
   const { followUps } = await import('@/server/mobile/desks/inbox');
   const at = async (q: string, role = 'sales') => (await followUps({ staff: { id: 's1', role } as never, segs: [], path: '/staff/follow-ups', query: new URLSearchParams(q) }))!;
   expect(JSON.stringify(await at(''))).not.toContain('follow_ups_send');
+  expect(JSON.stringify(await at(''))).toContain('43 more wait');
   const both = JSON.stringify(await at('kind=waiting'));
   expect(both).toContain('Send to 2 people');
   expect(both).toContain('Hi Wes,');

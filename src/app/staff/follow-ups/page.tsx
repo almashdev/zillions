@@ -1,6 +1,6 @@
 import Link from "next/link";
 import { Act } from "@/features/staff/Act";
-import { canGet, emailTo, groupOf, GROUPS, MOST, NIGHT, type FollowUps } from "@/features/staff/follow-ups";
+import { canGet, emailTo, groupOf, GROUPS, moreWords, MOST, NIGHT, type FollowUps } from "@/features/staff/follow-ups";
 import { Live } from "@/features/staff/Live";
 import { PageHead } from "@/features/staff/kit";
 import { needStaff, read, when } from "@/features/staff/need";
@@ -37,6 +37,7 @@ export default async function StaffFollowUps({ searchParams }: { searchParams: P
       <Live topics={["leads", "messages", "quotes"]} />
       <PageHead title="Follow-ups" purpose="Everybody who waits for us. At most one email a person in seven days." />
       {v.rows.length === 0 && <p role="status" className="font-body">Nobody waits. Every message, quote and call is dealt with.</p>}
+      {moreWords(v) && <p role="status" className="font-body mb-4">{moreWords(v)}</p>}
       {GROUPS.map(([kind, title, what]) => { const rows = v.rows.filter((r) => r.kind === kind), can = new Set(canGet(v, kind).map((r) => r.ref)); return rows.length > 0 && (
         <section key={kind} className={box} aria-labelledby={`${kind}-h`}>
           <h2 id={`${kind}-h`} className="text-xl mb-2">{title}</h2><p className="font-body text-sm mb-3">{what}</p>

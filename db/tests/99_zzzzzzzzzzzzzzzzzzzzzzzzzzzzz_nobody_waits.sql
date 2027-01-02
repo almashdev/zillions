@@ -73,6 +73,8 @@ insert into zil.lead_notes (lead_id, note, at) values (test.id('nw:n1'), 'Call: 
 insert into zil.quotes (id, number, token, tenant_id, customer_name, email, lines, subtotal_cents, status, sent_at, decided_at, expires_at) select test.id('nw:' || n), n, md5(n), (select id from zil.tenants where is_zillions limit 1), 'Quinn ' || n, e, '[{"description": "Mugs", "quantity": 40}]', 4000, s, now() - interval '20 days', d, x from (values
   ('Q-990001', 'over@nw-wait.ca', 'expired', now() - interval '5 days', now() - interval '5 days'), ('Q-990002', 'open@nw-wait.ca', 'sent', null, now() + interval '5 days'), ('Q-990003', 'wes@nw-wait.ca', 'expired', now() - interval '5 days', now() - interval '5 days')) v(n, e, s, d, x);
 insert into app.agent_person_only (conv) select 'lead:' || test.id('nw:s1') on conflict do nothing;
+-- as the minute job does
+select app.inbox_wait_fill();
 create function pg_temp.rows(p_who text) returns text language sql as $$ select string_agg(split_part(r ->> 'name', ' ', 1) || ':' || (r ->> 'kind') || case when r ->> 'skip' is null then '' else ' (' || (r ->> 'skip') || ')' end, ', ' order by r ->> 'name', r ->> 'ref') from jsonb_array_elements(pg_temp.d(p_who, 'staff_read', 'follow_ups') -> 'rows') r
   where r ->> 'email' like '%@nw-wait.ca' or r ->> 'name' = 'Pia Phone' $$;
 select test.eq('each person once, in the group that fits best, with the reason when no email goes', pg_temp.rows('admin'),
@@ -95,4 +97,58 @@ select test.eq('nor their old quote', pg_temp.go('admin', 'quote_over', test.id(
 select test.eq('a quote that is over', pg_temp.go('support', 'quote_over', test.id('nw:Q-990001')::text), 'Sent to 1 person.');
 select test.eq('with its number and its link', (select (vars ->> 'quote_number') || ' ' || (vars ->> 'quote_token' = md5('Q-990001')) || ' ' || (vars ->> 'about') from zil.email_jobs where to_address = 'over@nw-wait.ca'), 'Q-990001 true 40 x Mugs');
 select test.eq('each press is written down', (select count(*) from app.audit_log where action = 'follow_ups.sent' and actor in (test.id('nw:sales')::text, test.id('nw:support')::text)), 2::bigint);
+-- a To do pressed Done without a saved call counts as a try: it is not made again at once, and comes back on its own day
+insert into app.lead (id, name, phone, message, kind, created_at, status) select test.id('nw:' || n), n, '+155555501' || p, 'Call me', 'quote', noon - age, s from t, (values ('Dot', '61', interval '1 hour', 'new'), ('Old', '62', interval '3 days', 'new'), ('Tex', '63', interval '1 hour', 'contacted')) v(n, p, age, s);
+create function pg_temp.done(p_at timestamptz) returns void language sql as $$ update app.todo set done_at = p_at where source = 'lead:' || test.id('nw:Dot') and done_at is null $$;
+select app.lead_call_steps(noon) from t;
+select test.ok('who waited before this began, or was answered another way, gets no first To do', pg_temp.todo('Old') is null and pg_temp.todo('Tex') is null);
+select pg_temp.done(noon + interval '1 hour') from t;
+select app.lead_call_steps(noon + x * interval '5 minutes') from t, generate_series(13, 20) x;
+select test.eq('Done is done for the day', pg_temp.todo('Dot'), 'Dot done');
+select app.lead_call_steps(noon + interval '1 day') from t;
+select test.eq('the second try, the next day', pg_temp.todo('Dot'), 'Dot done | Dot, try 2 of 4');
+select pg_temp.done(noon + interval '25 hours') from t;
+select app.lead_call_steps(noon + interval '25 hours' + x * interval '5 minutes') from t, generate_series(1, 9) x;
+select test.eq('not again at the next run', (select count(*) from app.todo where source = 'lead:' || test.id('nw:Dot')), 2::bigint);
+select app.lead_call_steps(noon + x * interval '1 day'), pg_temp.done(noon + x * interval '1 day') from t, generate_series(2, 25) x;
+select test.eq('and never more than four', (select count(*) from app.todo where source = 'lead:' || test.id('nw:Dot')), 4::bigint);
+
+insert into app.lead (id, name, phone, message, kind, created_at) select test.id('nw:Lou'), 'Lou', '+15555550166', 'Call me', 'quote', noon - interval '30 hours' from t;
+select pg_temp.called('Lou', 'no answer', noon - interval '24 hours') from t;
+select app.lead_call_steps(noon) from t;
+update app.todo set done_at = (select noon + interval '1 minute' from t) where source = 'lead:' || test.id('nw:Lou');
+select app.lead_call_steps(noon + interval '5 minutes') from t;
+select test.eq('also after a call that was saved', pg_temp.todo('Lou'), 'Lou, try 2 of 4 done');
+
+-- a chat with the number of a lead we have: the question is on that lead and somebody is told
+insert into app.lead (id, name, email, phone, message, kind, owner_id, created_at, status, last_contact_at) values (test.id('nw:Kit'), 'Kit', 'kit@nw-client.ca', '+14165550164', 'Mugs', 'quote', test.id('nw:sales'), now() - interval '9 days', 'contacted', now() - interval '8 days');
+insert into app.chat_conversation (id, name, phone, status, last_message_at, visitor_seen_at, created_at) select test.id('nw:' || n), n, p, 'ai', now() - interval '2 hours', now() - interval '1 hour', now() - age from (values ('chat3', '(416) 555-0164', interval '2 hours'), ('chat4', '(416) 555-0165', interval '4 days')) v(n, p, age);
+insert into app.chat_message (conversation_id, sender, body) select test.id('nw:' || n), 'visitor', 'Can you also do towels' from unnest(array['chat3', 'chat4']) n;
+select app.lead_call_steps(now());
+select test.ok('the question is a note on the lead', exists (select 1 from zil.lead_notes where lead_id = test.id('nw:Kit') and note like '%Can you also do towels%'));
+select app.lead_follow(now());
+select test.eq('and a To do', (select title from app.todo where source = 'lead:' || test.id('nw:Kit') and done_at is null), 'Contact this lead again: Kit');
+select test.ok('a chat from before this began is left alone', not exists (select 1 from app.lead where phone = '+14165550165'));
+
+-- a quote follow-up is the reminder too
+update zil.quotes set sent_at = now() - interval '3 days', expires_at = now() + interval '2 days' where id = test.id('nw:Q-990002');
+select test.eq('a follow-up about an open quote', pg_temp.go('admin', 'quote_open', test.id('nw:Q-990002')::text), 'Sent to 1 person.');
+select app.quotes_tick();
+select test.eq('no reminder on top of it', (select string_agg(template, ',') from zil.email_jobs where to_address = 'open@nw-wait.ca'), 'customer_follow_up');
+
+-- a lead held for a colleague, or a colleague is writing: no follow-up from somebody else
+insert into app.lead (id, name, email, message, kind, created_at, offered_to, offered_until, answering_by, answering_at) values
+  (test.id('nw:h1'), 'Hob Held', 'hob@nw-wait.ca', 'Pens', 'quote', now() - interval '5 hours', test.id('nw:sales2'), now() + interval '10 minutes', null, null),
+  (test.id('nw:h2'), 'Ivy Inuse', 'ivy@nw-wait.ca', 'Pens', 'quote', now() - interval '5 hours', null, null, test.id('nw:sales2'), now());
+select app.inbox_wait_fill();
+select test.ok('the list says so', pg_temp.rows('sales') like '%Hob:waiting (Held for Sales2 until %' and pg_temp.rows('sales') like '%Ivy:waiting (Sales2 is answering them now.)%');
+select test.ok('who it is held for may write, and an Admin', pg_temp.rows('sales2') ~ 'Hob:waiting(,|$)' and pg_temp.rows('admin') ~ 'Hob:waiting(,|$)');
+select test.eq('and no press sends it', pg_temp.go('sales', 'waiting', 'lead:' || test.id('nw:h1') || ' lead:' || test.id('nw:h2')), 'Nobody of them waits any more, or they had a follow-up already. Nothing was sent.');
+
+-- a long list: the newest 200, and how many more
+insert into app.lead (name, email, message, kind, created_at) select 'Many ' || i, 'm' || i || '@nw-many.ca', 'Pins', 'quote', now() - interval '2 hours' - i * interval '1 minute' from generate_series(1, 230) i;
+select app.inbox_wait_fill();
+create temp table f as select pg_temp.d('admin', 'staff_read', 'follow_ups') as v;
+select test.eq('200 rows', jsonb_array_length(v -> 'rows'), 200) from f;
+select test.ok('the newest, and the number of the others', v -> 'rows' @> '[{"name": "Many 1"}]' and not v -> 'rows' @> '[{"name": "Many 230"}]' and (v ->> 'more')::integer >= 30) from f;
 update app.staff set active = false where email like '%.nw@example.test';
