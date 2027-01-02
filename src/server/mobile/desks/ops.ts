@@ -89,7 +89,7 @@ export const order: Builder = async ({ staff, path, segs }) => {
       ...(o.documents.length ? [{ t: 'links' as const, items: o.documents.map((d) => ({ label: `${d.filename ?? d.kind} ${when(d.created_at)}`, file: 'order_document', query: { order_id: o.id, id: d.id } })) }] : [])] },
     { t: 'card', title: 'Move the order', blocks: !mayMove ? [text('Production and Admin move orders along. You can add notes.', true)] : o.next.length === 0 ? [text('This order is at the end of its flow.', true)] : [{ t: 'buttons', acts: moves }] },
     { t: 'card', title: 'Email', blocks: [...(mayText ? [text(callFirst(o.customer_phone!), true)] : []), { t: 'buttons', acts: [act('record_email', 'Send email', { fields: { order: o.id }, done: 'Sent.', inputs: [input('body', EMAIL_LABEL, { kind: 'long', required: true, max: 4000 })] })] }] },
-    ...(await mailCard(staff, { order: o.id })),
+    ...(await mailCard(staff, o.id)),
     { t: 'thread', title: 'Text', lines: texts.map((t) => ({ who: `${t.signer}, ${t.status}`, text: t.body, at: when(t.created_at), mine: true })), reply: mayText ? act('text_send', 'Send text', { fields: { order: o.id }, done: 'The text is on its way.', inputs: [input('body', 'Message (signed with your first name)', { kind: 'long', required: true, max: 480 })] }) : undefined },
     ...(mayText ? replyActs(replies, 'order', o.id, o.customer_name, o.number) : o.customer_phone ? [text('This order is closed, so no text can be sent about it.', true)] : []),
     { t: 'card', title: 'Notes and history', blocks: [{ t: 'buttons', acts: [act('order_note', 'Add note', { fields: { id: o.id }, done: 'Note added.', inputs: [input('note', 'Note', { kind: 'long', required: true, max: 2000 })] })] },

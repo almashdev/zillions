@@ -1,8 +1,8 @@
--- 0226 Money that came in twice, every refund told, emails on the order, and charges of print shops with a number (REQ-150).
+-- 0230 Money that came in twice, every refund told, emails on the order, and charges of print shops with a number (REQ-150).
 --   * more money than an order owes, by e-Transfer: a person accepts it and ticks that it is more. The order gets its part, the rest is kept
 --     apart and is one To do for Finance, made in the same transaction. It closes when the money went back or was credited
 --   * a refund of a part is emailed to the customer, once, with the amount and how it was sent
---   * the emails a customer wrote back show on the order and on the customer
+--   * the emails a customer wrote about an order show on it
 --   * a charge to a print shop has a number, and the shop is told when it is made, paid, still open after a month, or void
 -- No money moves here. Nothing goes out about anything older than this migration.
 -- Test: db/tests/99_zzzzzzzzzzzzzzzzzzzzzzzzzzzz_gaps_jan1.sql
@@ -262,21 +262,15 @@ begin
 end $$;
 create trigger extra_returned_tell after update of returned_cents on zil.extra_payments for each row execute function app.extra_returned_tell();
 
--- ---- what a customer wrote by email, on the order and on the customer ------------------------------------------------------------------------
-create function app.record_mail(p jsonb) returns jsonb
-language plpgsql stable security definer set search_path = app, pg_temp as $$
-declare v_order text := p ->> 'order'; v_person text := p ->> 'customer';
-begin
-  if v_order is null and coalesce(current_setting('app.staff_role', true), '') not in ('admin', 'sales', 'support') and not exists (select 1 from app.staff where id::text = current_setting('app.staff_id', true) and owner) then return '[]'; end if;
-  return (select coalesce(jsonb_agg(jsonb_build_object('id', m.id, 'from', m.from_address, 'subject', m.subject, 'body', left(m.body, 4000), 'at', m.received_at, 'proven', m.proven,
-      'lead_id', (select l.id from app.lead l where l.id = m.lead_id and app.lead_seen(l.owner_id))) order by m.received_at desc), '[]')
-    from (select * from app.inbound_mail x where x.status = 'filed' and case when v_order is not null then x.item = v_order
-            -- a request another person in Sales looks after stays with them
-            else x.person = v_person and (x.item is not null or x.lead_id is null or exists (select 1 from app.lead l where l.id = x.lead_id and app.lead_seen(l.owner_id))) end
-          order by x.received_at desc limit 20) m);
-end $$;
+-- ---- what a customer wrote by email, on the order ---------------------------------------------------------------------------------------
+-- On a customer it is the history of the inbox (0226). An order has its own: only what was written about it, also for Production and Finance,
+-- who do not read the inbox. c: its conversation there, for who may open it
+create function app.record_mail(p jsonb, p_staff uuid) returns jsonb
+language sql stable security definer set search_path = app, pg_temp as $$
+  select coalesce(jsonb_agg(jsonb_build_object('id', m.id, 'from', m.from_address, 'subject', m.subject, 'body', left(m.body, 4000), 'at', m.received_at, 'proven', m.proven,
+      'c', (select h.home from app._inbox_mails(array[m.conv]) h where h.id = m.id and app._inbox_sees(p_staff, m.person, m.lead_id::text))) order by m.received_at desc), '[]')
+    from (select * from app.inbound_mail x where x.status = 'filed' and x.item = p ->> 'order' order by x.received_at desc limit 20) m $$;
 create index if not exists inbound_mail_item on app.inbound_mail (item, received_at desc) where item is not null;
-create index if not exists inbound_mail_person on app.inbound_mail (person, received_at desc) where person is not null;
 
 -- ---- charges to a print shop -------------------------------------------------------------------------------------------------------------------
 create sequence zil.shop_charge_no start 1001;
@@ -413,53 +407,25 @@ select pg_temp.patch_fn('app.notify_class(text)'::regprocedure, $o$'shop_referra
 
 -- ---- the staff door ------------------------------------------------------------------------------------------------------------------------------
 select pg_temp.patch_fn('app.door(uuid, text, text, text, jsonb)'::regprocedure, $old$    when 'staff_do:order_charge' then$old$, $new$    when 'staff_do:extra_payment_act' then return app.extra_payment_act(p, p_staff);
-    when 'staff_read:record_mail' then return app.record_mail(p);
+    when 'staff_read:record_mail' then return app.record_mail(p, p_staff);
     when 'staff_do:shop_charge_act' then return app.shop_charge_act(p, p_staff);
     when 'staff_read:shop_charges' then
       if v_role not in ('admin', 'finance') and not v_owner then raise exception 'This is for Finance.' using errcode = '42501'; end if;
       return app.shop_charges_of((p ->> 'shop_id')::uuid, true);
     when 'staff_do:order_charge' then$new$);
 
--- ---- a live chat belongs to the customer who wrote it -----------------------------------------------------------------------------------------
--- client_email: the account a chat belongs to. Our server sets it from the sign-in, never the page. From then on only that customer, signed in,
--- reads it or writes in it, whoever holds the key.
-alter table app.chat_conversation add column client_email text;
-create index chat_conversation_client on app.chat_conversation (client_email) where client_email is not null;
-comment on column app.chat_conversation.client_email is 'The signed-in customer a chat belongs to. Null: a visitor''s chat.';
-/* May this person go on with this chat? One begun before the sign-in goes with the customer when it names nobody, or them. */
-create function app.chat_mine(p jsonb) returns boolean
-language plpgsql security definer set search_path = pg_catalog, pg_temp as $$
-declare c app.chat_conversation; v_client text := lower(nullif(btrim(p ->> 'client'), '')); u record;
-begin
-  select * into c from app.chat_conversation where token = p ->> 'token';
-  if c.id is null then return false; end if;
-  if c.client_email is not null then return c.client_email is not distinct from v_client; end if;
-  if v_client is null then return true; end if;
-  select name, phone into u from zil.customers where lower(email) = v_client limit 1;
-  if lower(c.email) <> v_client or c.email is null and (c.name is not null
-      or c.phone is not null and right(regexp_replace(c.phone, '\D', '', 'g'), 10) is distinct from right(regexp_replace(coalesce(u.phone, ''), '\D', '', 'g'), 10)) then return false; end if;
-  update app.chat_conversation set client_email = v_client, email = v_client, name = coalesce(left(nullif(u.name, ''), 120), name) where id = c.id and client_email is null;
-  if not found then return app.chat_mine(p); end if;
-  perform app.live_bump(array['messages']);
-  return true;
-end $$;
-select pg_temp.patch_fn('app.chat_open(jsonb)'::regprocedure, $old$    select * into c from app.chat_conversation where token = p ->> 'token';$old$, $new$    if app.chat_mine(p) then select * into c from app.chat_conversation where token = p ->> 'token'; end if;$new$);
-select pg_temp.patch_fn('app.chat_open(jsonb)'::regprocedure, $old$    returning * into c;
-    if nullif(p ->> 'greeting', '')$old$, $new$    returning * into c;
-    if nullif(p ->> 'client', '') is not null then
-      update app.chat_conversation set client_email = lower(p ->> 'client'), email = lower(p ->> 'client'), phone = null,
-        name = (select left(nullif(u.name, ''), 120) from zil.customers u where lower(u.email) = lower(p ->> 'client') limit 1) where id = c.id returning * into c;
-    end if;
-    if nullif(p ->> 'greeting', '')$new$);
--- an account that is removed takes its chats along
-select pg_temp.patch_fn('app.customer_remove(jsonb, uuid)'::regprocedure, $o$where lower(x.email) = c.email or x.email is null$o$, $n$where lower(x.email) = c.email or x.client_email = c.email or x.email is null$n$);
+-- ---- a chat of a customer answers only to them -----------------------------------------------------------------------------------------------
+-- Whose chat it is: app.chat_mine (0228). Its key stays in the browser when a session ends, so the website asks this with every request:
+-- may the person who is signed in now (null: nobody) go on with it? No: the page hears "not found" and lets go of the key.
+create function app.chat_open_to(p_token text, p_customer uuid) returns boolean language sql stable security definer set search_path = pg_catalog, pg_temp as $$
+  select not exists (select 1 from app.chat_conversation c where c.token = p_token and c.customer_id is not null and c.customer_id is distinct from p_customer) $$;
 
 do $$ declare f text; begin
-  foreach f in array array['app.extra_told()', 'app.chat_mine(jsonb)', 'app.extra_title(zil.extra_payments, text)', 'app.payment_over(zil.orders, text, bigint, text, uuid)', 'app.extra_payment_act(jsonb, uuid)', 'app.extra_undo(uuid, text, uuid)', 'app.extra_returned_tell()', 'app.record_mail(jsonb)',
+  foreach f in array array['app.extra_told()', 'app.chat_open_to(text, uuid)', 'app.extra_title(zil.extra_payments, text)', 'app.payment_over(zil.orders, text, bigint, text, uuid)', 'app.extra_payment_act(jsonb, uuid)', 'app.extra_undo(uuid, text, uuid)', 'app.extra_returned_tell()', 'app.record_mail(jsonb, uuid)',
       'app.shop_charge_mail(zil.shop_charges, text, jsonb, text)', 'app.shop_charge_tell()', 'app.shop_charges_late()', 'app.shop_charge_act(jsonb, uuid)', 'app.shop_charges_of(uuid, boolean)', 'app.shop_charges(uuid)'] loop
     execute format('revoke all on function %s from public, anon, authenticated', f);
   end loop;
-  foreach f in array array['app.shop_charges_late()', 'app.shop_charges(uuid)', 'app.chat_mine(jsonb)'] loop execute format('grant execute on function %s to service_role', f); end loop;
+  foreach f in array array['app.shop_charges_late()', 'app.shop_charges(uuid)', 'app.chat_open_to(text, uuid)'] loop execute format('grant execute on function %s to service_role', f); end loop;
 end $$;
 
-update app.schema_marker set version = 226, applied_at = now();
+update app.schema_marker set version = 230, applied_at = now();

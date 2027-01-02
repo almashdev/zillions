@@ -2,7 +2,7 @@ import { expect, test } from "vitest";
 import { SAMPLE_SENDER, sampleFor } from "../../emails/sample";
 import { TEMPLATES } from "../../emails/templates";
 import { layout } from "../../emails/theme";
-import { extraUndo, extraWords, fixWords, type ExtraPayment, type StaffPayment } from "@/features/orders/payment-words";
+import { extraUndo, extraWords, fixable, fixWords, type ExtraPayment, type StaffPayment } from "@/features/orders/payment-words";
 import { chargeWords, type ShopCharge } from "@/features/shop/charges";
 import { callFirst, wasCalled } from "@/features/staff/leads";
 import { mailNote } from "@/features/staff/record-mail";
@@ -54,4 +54,8 @@ test("call first is a hint until somebody called, and an email that is not prove
   expect(wasCalled(null)).toBe(false);
   expect(mailNote({ proven: true, from: "a@example.test" })).toBeNull();
   expect(mailNote({ proven: false, from: "a@example.test" })).toContain("could not prove");
+});
+test("a credited payment is not offered to be put right (REQ-150)", () => {
+  const p = { id: "1", kind: "payment", method: "etransfer" } as StaffPayment;
+  expect(fixable({ status: "new", payments: [p, { ...p, id: "2", credit_from: "ZL-1" }] }).map((x) => x.id)).toEqual(["1"]);
 });

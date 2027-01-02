@@ -1,35 +1,40 @@
 import { beforeEach, expect, test, vi } from 'vitest';
-const m = vi.hoisted(() => ({ calls: [] as Array<[string, unknown]>, owner: null as string | null }));
 vi.mock('server-only', () => ({}));
-vi.mock('@/server/db', () => ({ call: async (name: string, p: Record<string, unknown>) => {
-  m.calls.push([name, p]);
-  if (name === 'chat_mine') return m.owner === null || m.owner === p.client;
-  return name === 'chat_open' ? { ok: true, token: 'a'.repeat(64), messages: [] } : { ok: true, messages: [{ id: 1, sender: 'staff', body: 'Hi Rory' }] };
-} }));
-vi.mock('@/server/site-ai', () => ({ siteAi: () => null }));
-import { chatVisitor } from '@/server/chat';
-import { fixable, type StaffPayment } from '@/features/orders/payment-words';
+const { call } = vi.hoisted(() => ({ call: vi.fn() }));
+vi.mock('@/server/db', () => ({ call }));
+import { customerChat } from '@/server/chat';
 
-const token = 'b'.repeat(64);
-beforeEach(() => { m.calls.length = 0; m.owner = null; });
-test('a signed-in customer opens the chat as themselves, whatever the phone says', async () => {
-  await chatVisitor({ action: 'open', email: 'other@example.test', name: 'Somebody', client: 'x@example.test', page: '/chat' }, 'rory@example.test');
-  expect(m.calls.at(-1)![1]).toMatchObject({ client: 'rory@example.test', name: undefined, email: undefined });
+const me = { id: 'c1', name: 'Rory Points', email: 'rory@example.test' }, token = 'a'.repeat(64);
+const calls = (name: string) => call.mock.calls.filter((c) => c[0] === name).map((c) => c.slice(1));
+beforeEach(() => { call.mockReset(); call.mockImplementation(async (name: string) => (name === 'chat_open_to' ? true : name === 'chat_open' ? { ok: true, token } : { ok: true, messages: [] })); });
+
+test('a signed-in customer opens the chat as themselves, whatever the phone says, and it is theirs', async () => {
+  await customerChat({ action: 'open', email: 'other@example.test', page: '/chat' }, me);
+  expect(calls('chat_open')[0][0]).toMatchObject({ name: 'Rory Points', email: 'rory@example.test' });
+  expect(calls('chat_mine')).toEqual([[token, 'c1']]);
 });
-test('a visitor cannot name a customer', async () => {
-  await chatVisitor({ action: 'open', client: 'rory@example.test', page: '/' }, null);
-  expect(m.calls.at(-1)![1]).not.toHaveProperty('client');
+test('a chat begun before they signed in becomes theirs with their next message', async () => {
+  await customerChat({ action: 'send', token, text: 'Hi' }, me);
+  expect(calls('chat_mine')).toEqual([[token, 'c1']]);
 });
-test("every action on a customer's chat is refused to anybody else, before it is read or written", async () => {
-  m.owner = 'rory@example.test';
-  for (const action of ['poll', 'typing', 'taste', 'send', 'contact', 'person']) for (const who of [null, 'sam@example.test']) {
-    m.calls.length = 0;
-    expect(await chatVisitor({ action, token, text: 'Hi', email: 'sam@example.test' }, who), action).toEqual({ ok: false, error: 'not_found' });
-    expect(m.calls.map((c) => c[0])).toEqual(['chat_mine']);
+test('a visitor and reading stay as they came', async () => {
+  await customerChat({ action: 'open', page: '/', email: 'me@example.test' }, null);
+  expect(calls('chat_open')[0][0]).toMatchObject({ email: 'me@example.test' });
+  await customerChat({ action: 'poll', token }, me);
+  expect(calls('chat_mine')).toEqual([]);
+});
+test('the chat goes on when the note fails', async () => {
+  call.mockImplementation(async (name: string) => { if (name === 'chat_mine') throw new Error('down'); return name === 'chat_open_to' ? true : { ok: true, token }; });
+  expect(await customerChat({ action: 'open' }, me)).toMatchObject({ ok: true, token });
+});
+test("after the session ended nobody reads or writes in it with the key that stayed, and opening makes a new chat (0230)", async () => {
+  call.mockImplementation(async (name: string, _t: unknown, who: unknown) => (name === 'chat_open_to' ? who === 'c1' : { ok: true, token, messages: [] }));
+  for (const action of ['poll', 'typing', 'taste', 'send', 'contact', 'person']) for (const who of [null, { ...me, id: 'c2' }]) {
+    call.mockClear();
+    expect(await customerChat({ action, token, text: 'Hi', email: 'sam@example.test' }, who), action).toEqual({ ok: false, error: 'not_found' });
+    expect(call.mock.calls.map((c) => c[0]), action).toEqual(['chat_open_to']);
   }
-  expect(await chatVisitor({ action: 'poll', token }, 'rory@example.test')).toMatchObject({ ok: true });
-});
-test('a credited payment is not offered to be put right', () => {
-  const p = { id: '1', kind: 'payment', method: 'etransfer' } as StaffPayment;
-  expect(fixable({ status: 'new', payments: [p, { ...p, id: '2', credit_from: 'ZL-1' }] }).map((x) => x.id)).toEqual(['1']);
+  await customerChat({ action: 'open', token }, null);
+  expect(calls('chat_open')[0][0]).toMatchObject({ token: '' });
+  expect(await customerChat({ action: 'poll', token }, me)).toMatchObject({ ok: true });
 });

@@ -1,4 +1,4 @@
--- 0226 (REQ-150): money above an order, refunds of a part, emails on the record, and charges of print shops with a number.
+-- 0230 (REQ-150): money above an order, refunds of a part, emails on the record, and charges of print shops with a number.
 select test.suite('gaps jan1');
 create temp table keep_gj as select key, value from zil.settings;
 select test.mk_staff('Gwen Money', 'finance'), test.mk_staff('Sol Sales', 'sales'), test.mk_staff('Saba Sales', 'sales'), test.mk_staff('Pru Prod', 'production');
@@ -183,17 +183,18 @@ select pg_temp.pay(c, 4000, 'GJPART01') from s;
 select app.order_refunded(c, 1500, 'etransfer', 'etransfer_out:GJPART02', test.id('staff:Gwen Money')) from s;
 select test.eq('an order that is not paid yet says what is open again', (select pg_temp.mails(c) from s), (select '$15.00 etransfer left ' || app.money(pg_temp.due(c)) from s));
 
--- 5. what a customer wrote shows on the order and on their page
+-- 5. what was written by email about an order shows on it
 select app.inbound_mail_take(jsonb_build_object('message_id', '<gj1>', 'from', 'gj1@example.test', 'name', 'Ola Twice', 'to', 'hello@example.test', 'subject', 'Re: order ' || a, 'body', 'The blue is right', 'words', 'The blue is right', 'proven', true, 'received_at', now())) from n;
 select app.inbound_mail_take(jsonb_build_object('message_id', '<gj2>', 'from', 'gj1@example.test', 'name', 'Ola Twice', 'to', 'hello@example.test', 'subject', 'Another thing', 'body', 'Do you make caps?', 'words', 'Do you make caps?', 'proven', false, 'received_at', now())) from n;
 select app.inbound_mail_take(jsonb_build_object('message_id', '<gj3>', 'from', 'stranger.gj@example.test', 'name', 'Stan Ger', 'to', 'hello@example.test', 'subject', 'Re: order ' || a, 'body', 'Send it to my house', 'words', 'Send it to my house', 'proven', true, 'received_at', now())) from n;
 create function pg_temp.mail(p jsonb, p_who text) returns text language sql as $$ select coalesce(string_agg(m ->> 'body' || ' ' || (m ->> 'proven'), ', ' order by m ->> 'body'), 'none') from jsonb_array_elements(pg_temp.fin('record_mail', p, p_who, 'staff_read')) m $$;
 select test.eq('the reply is on its order, for everyone who opens it', (select pg_temp.mail(jsonb_build_object('order', a), 'Pru Prod') from s), 'The blue is right true');
 select test.eq('a stranger who names the order is not on it', (select pg_temp.mail(jsonb_build_object('order', a), 'Sol Sales') from s) like '%my house%', false);
-select test.eq('both are on the customer, with the one that is not proven marked', (select pg_temp.mail(jsonb_build_object('customer', (pg_temp.o(a)).customer_id), 'Sol Sales') from s), 'Do you make caps? false, The blue is right true');
-select test.eq('Production reads no customer page mail', (select pg_temp.mail(jsonb_build_object('customer', (pg_temp.o(a)).customer_id), 'Pru Prod') from s), 'none');
-update app.lead set owner_id = test.id('staff:Saba Sales') where id = (select lead_id from app.inbound_mail where message_id = '<gj2>');
-select test.eq('a request of a colleague in Sales stays with them', (select pg_temp.mail(jsonb_build_object('customer', (pg_temp.o(a)).customer_id), 'Sol Sales') from s), 'The blue is right true');
+select test.eq('the rest of what they wrote is not on it', (select pg_temp.mail(jsonb_build_object('order', a), 'Sol Sales') from s), 'The blue is right true');
+create function pg_temp.open_(p_who text) returns text language sql as $$ select m ->> 'c' from s, jsonb_array_elements(pg_temp.fin('record_mail', jsonb_build_object('order', s.a), p_who, 'staff_read')) m $$;
+select test.ok('who reads the inbox opens the conversation from there', (select pg_temp.fin('inbox', jsonb_build_object('what', 'thread', 'c', pg_temp.open_('Sol Sales')), 'Sol Sales', 'staff_read')::text like '%The blue is right%'));
+select test.eq('Production and Finance only read it', coalesce(pg_temp.open_('Pru Prod'), pg_temp.open_('Gwen Money'), 'no link'), 'no link');
+select test.ok('the customer''s page has all of it, in the history of the inbox', (select h like '%The blue is right%' and h like '%Do you make caps?%' from (select pg_temp.fin('inbox', jsonb_build_object('what', 'history', 'person', 'customer:' || (pg_temp.o(a)).customer_id), 'Sol Sales', 'staff_read')::text h from s) q));
 
 -- 6. charges of a print shop
 insert into zil.print_shops (slug, name, email, status, capabilities, agreement_signed_at) values ('gj-press', 'GJ Press', 'gj.press@example.test', 'active', array['dtg'], now()), ('gj-else', 'GJ Else', 'gj.else@example.test', 'active', array['dtg'], now());
@@ -253,25 +254,10 @@ insert into app.plan_charge (subscription_id, period_no, number, amount_cents, s
 select app.plan_tell(jsonb_build_object('kind', 'ended', 'subject', t.id, 'subscription_id', u.id, 'dedupe', 'gj-' || r, 'reason', r)) from t join app.plan_subscription u on u.subject = t.id cross join unnest(array['unpaid', 'cancelled']) r;
 select test.eq('a plan that ended unpaid names the void payment, a stopped one does not', (select string_agg(coalesce(vars ->> 'void', '-'), ' ' order by dedupe_key) from zil.email_jobs where template = 'shop_domain_ended' and dedupe_key like 'plan:gj-%'), '- PLAN-GJ2');
 select test.ok('and the shop sees it in its list', (select exists (select 1 from jsonb_array_elements(app.shop_charges(me)) c where c ->> 'number' = 'PLAN-GJ2' and c ->> 'status' = 'void') from p));
--- 7. the live chat of a customer answers only to them
-create function pg_temp.chat(p jsonb) returns text language sql as $$ select app.chat_open(p || '{"greeting": "Hi"}') ->> 'token' $$;
-create function pg_temp.who(t text) returns text language sql as $$ select concat_ws(' ', coalesce(client_email, '-'), coalesce(name, '-'), coalesce(email, '-')) from app.chat_conversation where token = t $$;
-create function pg_temp.mine(t text, p_client text default null) returns boolean language sql as $$ select app.chat_mine(jsonb_build_object('token', t, 'client', p_client)) $$;
-create temp table ch as select pg_temp.chat('{"client": "GJ1@example.test", "name": "Somebody Else", "email": "x@example.test"}') own, pg_temp.chat('{"vid": "00000000-0000-4000-8000-0000000000a1"}') free, pg_temp.chat('{"vid": "00000000-0000-4000-8000-0000000000a2", "email": "gj2@example.test"}') named;
-select test.eq('a signed-in customer opens it as themselves, whatever the page sent', (select pg_temp.who(own) from ch), 'gj1@example.test Ola Twice gj1@example.test');
-select test.eq('only they go on with it', (select concat_ws(' ', pg_temp.mine(own), pg_temp.mine(own, 'gj2@example.test'), pg_temp.mine(own, 'gj1@example.test')) from ch), 'f f t');
-select test.ok('the next person on the computer gets a new chat, not theirs', (select pg_temp.chat(jsonb_build_object('token', own)) <> own and pg_temp.chat(jsonb_build_object('token', own, 'client', 'gj2@example.test')) <> own from ch));
-select test.eq('they get their own back', (select pg_temp.chat(jsonb_build_object('token', own, 'client', 'gj1@example.test')) = own from ch), true);
-select test.eq('a chat with the address of somebody else does not go along', (select pg_temp.mine(named, 'gj1@example.test') from ch), false);
-select test.eq('a chat without a name goes along at the sign-in, with their name', (select pg_temp.mine(free) and pg_temp.mine(free, 'gj1@example.test') from ch), true);
-select test.eq('and is theirs from then on', (select pg_temp.who(free) || ' ' || pg_temp.mine(free) from ch), 'gj1@example.test Ola Twice gj1@example.test false');
-select test.eq('an unknown key is nobody''s', pg_temp.mine('nope', 'gj1@example.test'), false);
-update app.chat_conversation set email = 'other.gj@example.test' where token = (select own from ch);
-update zil.customers set deletion_requested_at = now() where email = 'gj.else@example.test';
-select pg_temp.chat('{"client": "gj.else@example.test"}') gone \gset
-update app.chat_conversation set email = 'other.gj@example.test' where token = :'gone';
-delete from zil.print_shop_members where email = 'gj.else@example.test';
-select test.mk_staff('Sue Port', 'support');
-select pg_temp.fin('customer_remove', jsonb_build_object('id', (select other from p)), 'Sue Port');
-select test.eq('an account that is removed takes its chat along', (select count(*) from app.chat_conversation where token = :'gone'), 0::bigint);
+-- 7. the live chat of a customer answers only to them, signed in (whose it is: 0228)
+insert into app.chat_conversation (token, name, status) values ('gj-own', 'Ola', 'waiting'), ('gj-free', 'Vi Sitor', 'waiting');
+create function pg_temp.may(t text, k uuid) returns boolean language sql as $$ select app.chat_open_to(t, k) $$;
+select app.chat_mine('gj-own', (pg_temp.o(a)).customer_id) from s;
+select test.eq('only they go on with it: not without a sign-in, not as somebody else', (select concat_ws(' ', pg_temp.may('gj-own', null), pg_temp.may('gj-own', (pg_temp.o(c)).customer_id), pg_temp.may('gj-own', (pg_temp.o(a)).customer_id)) from s), 'f f t');
+select test.eq('a visitor''s chat and one begun before the sign-in go on', (select concat_ws(' ', pg_temp.may('gj-free', null), pg_temp.may('gj-free', (pg_temp.o(a)).customer_id), pg_temp.may('nope', null)) from s), 't t t');
 update zil.settings t set value = k.value from keep_gj k where k.key = t.key and t.value <> k.value;

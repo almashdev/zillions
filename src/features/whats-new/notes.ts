@@ -7,8 +7,15 @@ export const STAFF_NOTES: ReleaseNote[] = [
       'Finance and Admins: when more money came in than an order owes, or a second e-Transfer, record it with the new tick. The order gets its part. One To do waits until you gave the rest back or credited it to another order of the same customer.',
       'Finance and Admins: the customer now gets an email for a refund of a part too, with the amount and how it was sent.',
       'Finance and Admins: each charge to a print shop has a number on the shop page. Record an e-Transfer for it or void it, and the shop is emailed.',
-      'Everyone who opens an order: what the customer wrote by email shows under Emails from the customer. Sales, Support and Admins see it on the customer page too.',
+      'Everyone who opens an order: what the customer wrote about it by email shows under Emails from the customer. Sales, Support and Admins open the conversation from there.',
       'Sales, Support and Admins: a line above the email box says when you can call first. It is a hint and never stops you.'
+    ] },
+  { release: 'p2027-01-01-inbox', date: '2027-01-01', summary: 'One inbox: the chats, emails and requests of a person in one conversation.',
+    items: [
+      'Sales, Support and Admins: open Inbox. Who waits for an answer comes first, and the number is on Today.',
+      'Sales, Support and Admins: read what somebody wrote in the chat, by email and in a request in one place, and answer there. It goes out the way they wrote.',
+      'Sales, Support and Admins: when a request may be from a customer we know, press Yes, link or Not them.',
+      'Sales, Support and Admins: the page of a customer shows the whole conversation with the orders, updates and visits.'
     ] },
   { release: 'p2027-01-01-etransfers', date: '2027-01-01', summary: 'An e-Transfer finds its order, and a payment typed wrong can be put right.',
     items: [

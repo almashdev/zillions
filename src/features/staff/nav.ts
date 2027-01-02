@@ -6,7 +6,7 @@ const GROUPS = ["Customers", "Production", "Money", "Grow", "Help and you", "Adm
 type Page = readonly [href: string, label: string, group: (typeof GROUPS)[number], roles?: Role[]];
 const PAGES: Page[] = [
   ["/staff", "Today", "Help and you"], ["/staff/orders", "Orders", "Customers"], ["/staff/leads", "Leads", "Customers"], ["/staff/quotes", "Quotes", "Customers"], ["/staff/customers", "Customers", "Customers"], ["/staff/documents", "Documents to sign", "Customers"],
-  ["/staff/chat", "Live chat", "Customers", ["admin", "sales", "support"]], ["/staff/replies", "Saved replies", "Customers", ["admin", "sales", "support", "production"]], ["/staff/reviews", "Reviews", "Customers"],
+  ["/staff/inbox", "Inbox", "Customers", ["admin", "sales", "support"]], ["/staff/chat", "Live chat", "Customers", ["admin", "sales", "support"]], ["/staff/replies", "Saved replies", "Customers", ["admin", "sales", "support", "production"]], ["/staff/reviews", "Reviews", "Customers"],
   ["/staff/fulfilment", "Fulfilment", "Production"], ["/staff/claims", "Problems", "Production"], ["/staff/print-shops", "Print shops", "Production"], ["/staff/blanks", "Blanks", "Production", ["admin", "production"]], ["/staff/supplier-prices", "Supplier prices", "Production", ["admin", "production", "finance"]], ["/staff/stores", "Stores", "Production"], ["/staff/data-checks", "Data checks", "Production"],
   ["/staff/invoices", "Invoices", "Money", ["admin", "finance", "sales", "support"]], ["/staff/payouts", "Payouts", "Money", ["admin", "finance"]], ["/staff/money", "Money", "Money", ["admin", "finance"]], ["/staff/accounting", "Accounting", "Money", ["admin", "finance"]],
   ["/staff/disputes", "Disputes", "Money", ["admin", "finance", "support"]], ["/staff/evidence", "Evidence", "Money", ["admin", "finance", "support"]], ["/staff/investors", "Investors", "Money", ["admin", "finance"]],
@@ -17,8 +17,8 @@ const PAGES: Page[] = [
 ];
 const MAIN: Record<Role, string[]> = {
   admin: ["/staff", "/staff/orders", "/staff/leads", "/staff/quotes", "/staff/fulfilment", "/staff/claims", "/staff/money"],
-  sales: ["/staff", "/staff/leads", "/staff/quotes", "/staff/customers", "/staff/orders", "/staff/chat", "/staff/listings"],
-  support: ["/staff", "/staff/orders", "/staff/claims", "/staff/chat", "/staff/leads", "/staff/customers", "/staff/reviews"],
+  sales: ["/staff", "/staff/leads", "/staff/quotes", "/staff/customers", "/staff/orders", "/staff/inbox", "/staff/listings"],
+  support: ["/staff", "/staff/orders", "/staff/claims", "/staff/inbox", "/staff/leads", "/staff/customers", "/staff/reviews"],
   production: ["/staff", "/staff/orders", "/staff/fulfilment", "/staff/claims", "/staff/print-shops", "/staff/blanks"],
   finance: ["/staff", "/staff/invoices", "/staff/payouts", "/staff/money", "/staff/accounting", "/staff/disputes", "/staff/orders"]
 };

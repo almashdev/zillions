@@ -148,6 +148,7 @@ html:root { --bm-ledge: rgb(110 0 0 / 0.6); --bm-glow: rgb(255 255 255 / 0.28); 
 /* Free and Pro (kit plans.css) in the brand's own colours */
 /* the photo picker and the line of files on their way (kit uploads): square, as our buttons */
 :root { --akup-radius: 0; --akup-focus: rgb(var(--brand-accent)); }
+.aki, .aki-history { --brand: #cc0000; --on-brand: #ffffff; --text: #0a0a0a; --line: #a3a3a3; --soft: var(--brand-grey); --surface: #ffffff; --muted: #525252; --radius: 0; --focus: #cc0000; --alert: #aa0000; }
 .zil-plans .akpl { --pl-text: var(--brand-black); --pl-accent: var(--brand-red); --pl-line: #d4d4d4; --pl-focus: var(--brand-red); --pl-info-bg: var(--brand-grey); --pl-muted: #525252; }
 .zil-plans .akpl-card, .zil-plans .akpl-btn, .zil-plans .akpl-note { border-radius: 0; }
 .zil-plans .akpl-btn { @apply font-subheading font-semibold uppercase tracking-widest text-xs; }

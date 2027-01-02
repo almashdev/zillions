@@ -8,7 +8,6 @@ import { customerTotals, MAIL_BACK, REMOVAL, removalWords, type CustomerPage } f
 import { orderLabel } from '@/features/orders/OrderSummary';
 import { CLAIM_KIND, CLAIM_STATUS } from '@/features/shop/claims';
 import { replyActs } from './replies';
-import { mailCard } from './mail';
 import type { DAct, DBlock, DField } from '@/features/mobile/desk';
 import type { Builder } from './kit';
 import { act, cad, closed, count, input, TELL, join, read, row, text, tone, when, whenEnd, words } from './kit';
@@ -171,7 +170,7 @@ export const customer: Builder = async ({ staff, path, segs }) => {
   const t = customerTotals(c);
   return { path, title: c.name ?? c.email, purpose: join(c.email, phoneWords(c.phone), `customer since ${when(c.created_at)}`), live: ['orders', 'leads', 'quotes', 'claims'], up: '/staff/customers', blocks: [
     text(`${t.paidOrders} paid ${t.paidOrders === 1 ? 'order' : 'orders'}, ${cad(t.paidCents)} after refunds.${t.openClaims ? ` ${t.openClaims} open ${t.openClaims === 1 ? 'problem' : 'problems'}.` : ''}`),
-    ...(['admin', 'sales', 'support'].includes(staff.role) ? [{ t: 'links' as const, items: [{ label: 'New quote', path: `/staff/quotes/new?customer=${c.id}` }] }] : []),
+    ...(['admin', 'sales', 'support'].includes(staff.role) ? [{ t: 'links' as const, items: [{ label: 'New quote', path: `/staff/quotes/new?customer=${c.id}` }, { label: 'Conversation and history', path: `/staff/inbox?c=customer:${c.id}` }] }] : []),
     ...(c.mail_back ? [{ t: 'text' as const, tone: 'bad' as const, text: MAIL_BACK }] : []),
     ...(c.removal ? [{ t: 'card' as const, title: REMOVAL.title, tone: 'next' as const, blocks: [text(removalWords(c.removal)),
       ...(!['admin', 'support'].includes(staff.role) ? [text('Support or an Admin removes it.', true)] : c.removal.waits.length ? [] : [{ t: 'buttons' as const, acts: [act('customer_remove', 'Remove the account', { fields: { id: c.id }, confirm: REMOVAL.ask, go: true })] }])] }] : []),
@@ -181,7 +180,6 @@ export const customer: Builder = async ({ staff, path, segs }) => {
     { t: 'list', title: 'Requests', empty: 'No request yet.', rows: c.leads.map((l) => row(l.id, KIND[l.kind] ?? l.kind, { detail: join(l.message, when(l.created_at)), badge: { text: l.status, tone: tone(l.status) }, path: `/staff/leads/${l.id}` })) },
     ...(c.reviews.length ? [{ t: 'kv' as const, rows: c.reviews.map((r): [string, string] => [`${r.rating} of 5`, r.comment ?? '']) }] : []),
     ...(['admin', 'sales', 'support'].includes(staff.role) ? [{ t: 'card' as const, title: 'Email', blocks: [...(c.phone ? [text(callFirst(c.phone), true)] : []), { t: 'buttons' as const, acts: [act('record_email', 'Send email', { fields: { customer: c.id }, done: 'Sent.', inputs: [input('body', EMAIL_LABEL, { kind: 'long', required: true, max: 4000 })] })] }] }] : []),
-    ...(['admin', 'sales', 'support'].includes(staff.role) ? await mailCard(staff, { customer: c.id }) : []),
     { t: 'form', title: 'Notes (only staff see this)', act: act('customer_note', 'Save', { fields: { id: c.id }, done: 'Saved.', inputs: [input('notes', 'Notes', { kind: 'long', max: 2000, value: c.notes ?? '' }),
       input('person_only', 'Who writes to them', { kind: 'select', value: String(c.person_only), options: [{ value: 'false', label: 'The team and automatic messages' }, { value: 'true', label: 'Only a person on the team' }] })] }) },
     text('With only a person: no news, no reminders and no agent. What they must know about an order still goes.', true)] };

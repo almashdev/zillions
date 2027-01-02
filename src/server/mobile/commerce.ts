@@ -22,7 +22,7 @@ import { approveQuote, askQuoteAgain, quoteByToken, quoteClosed, readApprover } 
 import { acceptTerms, saveNotify } from '../r48-actions';
 import { reviewSubmit } from '../parity-actions';
 import { allowed, callerKey, sha256 } from '../session';
-import { chatVisitor } from '../chat';
+import { customerChat } from '../chat';
 import { currentTenant } from '../tenant';
 import { homeProducts, siteData } from '../settings';
 import { promoWords } from '@/lib/promo';
@@ -289,7 +289,7 @@ export const COMMERCE_HANDLERS: Record<string, Handler> = {
   'POST /shop/chat': async ({ req, me }) => {
     const b = await readJson(req, 20_000);
     if (b.action !== 'poll' && b.action !== 'typing' && !(await allowed('chat', 30, '1 minute'))) return fail('rate', 'Too many requests. Try again in a minute.', 429);
-    return ok(await chatVisitor(b, me?.email ?? null));
+    return ok(await customerChat(b, me));
   },
   'POST /shop/lead': async ({ req }) => {
     const b = await readJson(req, 60_000);

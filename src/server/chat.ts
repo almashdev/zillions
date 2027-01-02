@@ -2,6 +2,7 @@ import 'server-only';
 import { createHash } from 'node:crypto';
 import { codeThenAi, siteAnswer, visitorAction, type ChatDb, type StaffDb, type VisitorDeps } from '@almash/kit/chat';
 import { call } from './db';
+import type { Customer } from './session';
 import { siteAi } from './site-ai';
 import { zillionsChat } from '@/features/chat/brand';
 
@@ -30,11 +31,18 @@ export const visitorDeps: VisitorDeps = {
   answer: (st, text) => codeThenAi(zillionsChat, siteAi(), { history: st.history, text, liked: st.liked, passed: st.passed, page: st.page, item: st.item, name: st.name, email: st.email, phone: st.phone })
 };
 
-/** One visitor request. `client` is the proven address of the signed-in customer: a chat they open is theirs, with the name of their record, whatever the page sent.
- *  A customer's chat answers only to that customer, signed in (0226): anybody else with its key hears "not found", and the page lets go of the key. */
-export async function chatVisitor(body: J, client: string | null): Promise<J> {
-  const opens = body.action === 'open' || body.action === 'hello';
-  if (body.token && !opens && !(await call<boolean>('chat_mine', { token: String(body.token), client }).catch(() => false))) return { ok: false, error: 'not_found' };
-  const open: ChatDb['open'] = (p) => chatDb.open((client ? { ...p, name: undefined, email: undefined, phone: undefined, client } : p) as never);
-  return (await visitorAction({ ...visitorDeps, db: { ...chatDb, open } }, body)) as J;
+/** A signed-in customer's chat carries who they are: the desk sees a name, nobody asks them for an email they gave, and it stands with their orders in the staff inbox.
+ *  It answers only to them. The key stays in the browser when the session ends: whoever comes next hears "not found", and the page lets go of the key. */
+export async function customerChat(b: J, me: Customer | null): Promise<J> {
+  if (b.token && !(await call<boolean>('chat_open_to', String(b.token), me?.id ?? null))) {
+    if (b.action !== 'open') return { ok: false, error: 'not_found' };
+    b = { ...b, token: undefined };   // a new chat, not theirs
+  }
+  if (!me || (b.action !== 'open' && b.action !== 'send')) return visitorAction(visitorDeps, b);
+  // a chat is answered also when this note fails: then staff are asked who it is, as for a visitor
+  const mine = async (token: unknown) => { if (typeof token === 'string' && token) await call('chat_mine', token, me.id).catch(() => undefined); };
+  if (b.action === 'send') { await mine(b.token); return visitorAction(visitorDeps, b); }
+  const r = await visitorAction(visitorDeps, { ...b, name: me.name, email: me.email });
+  await mine(r.token);
+  return r;
 }

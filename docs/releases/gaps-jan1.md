@@ -1,6 +1,6 @@
 # Money above an order, and refunds that are told
 
-Built 2027-01-01 (REQ-054, platform REQ-150; migrations 0226 and 0227).
+Built 2027-01-01 (REQ-054, platform REQ-150; migrations 0230 and 0231).
 
 Investor update: money that came in twice is never lost from sight, and every customer and print shop reads what happened to their money.
 
@@ -9,8 +9,8 @@ Investor update: money that came in twice is never lost from sight, and every cu
 - A live chat of a signed-in customer opens only for that customer, also on a shared computer.
 - A wrong amount typed by hand can be taken off the list, with a reason.
 - A refund of a part is emailed to the customer, with the amount and how it was sent.
-- What a customer writes by email shows on the order and on their page.
+- What a customer writes by email about an order shows on the order.
 - A charge to a print shop has a number, and the shop is told when it is made, paid, still open after a month, or void.
 - A line above the email box reminds staff to call first. It is a hint.
 
-Roles: Finance and Admin record the money and the charges. Every staff role reads the emails on an order; Sales, Support and Admin on the customer page. The website and the app have the same.
+Roles: Finance and Admin record the money and the charges. Every staff role reads the emails on an order; Sales, Support and Admin open the conversation. The website and the app have the same.

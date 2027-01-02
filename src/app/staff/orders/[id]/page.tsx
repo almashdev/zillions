@@ -180,7 +180,7 @@ export default async function StaffOrder({ params }: { params: Promise<{ id: str
           </section>
           <div id="messages" className="flex flex-col gap-6 scroll-mt-24">
             <EmailCard fields={{ order: o.id }} phone={["delivered", "cancelled", "refunded"].includes(o.status) ? null : o.customer_phone} />
-            <RecordMail staff={staff} of={{ order: o.id }} />
+            <RecordMail staff={staff} order={o.id} />
             <TextBox staff={staff} kind="order" id={o.id} hasPhone={!!o.customer_phone} name={o.customer_name} number={o.number} replies={replies} />
             <section className={box}>
               <h2 className="text-xl mb-3">Notes and history</h2>

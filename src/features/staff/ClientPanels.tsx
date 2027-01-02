@@ -6,4 +6,6 @@ import dynamic from "next/dynamic";
 // streamed HTML, and React threw the page away (error 418). The panels read their rows in the browser anyway.
 const Wait = () => <p role="status" className="font-body p-6">Loading.</p>;
 export const LensPanel = dynamic(() => import("@almash/kit/lens").then((m) => m.LensPanel), { ssr: false, loading: Wait });
+export const InboxPanel = dynamic(() => import("@almash/kit/inbox/Inbox").then((m) => m.Inbox), { ssr: false, loading: Wait });
+export const HistoryPanel = dynamic(() => import("@almash/kit/inbox/History").then((m) => m.History), { ssr: false, loading: Wait });
 export const ChatInbox = dynamic(() => import("@almash/kit/chat/inbox").then((m) => m.ChatInbox), { ssr: false, loading: Wait });

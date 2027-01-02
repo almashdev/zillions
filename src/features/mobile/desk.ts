@@ -38,8 +38,8 @@ export interface StaffMe { id: string; name: string; role: string; nav: Array<{ 
 /** The work shortcuts of each function: what the Work tab opens first. */
 export function workFor(role: string): Array<{ path: string; label: string }> {
   const m: Record<string, Array<[string, string]>> = {
-    sales: [['/staff/leads', 'Leads'], ['/staff/quotes', 'Quotes'], ['/staff/customers', 'Customers'], ['/staff/chat', 'Live chat'], ['/staff/partners', 'Partners']],
-    support: [['/staff/chat', 'Live chat'], ['/staff/orders', 'Orders'], ['/staff/claims', 'Problems'], ['/staff/customers', 'Customers'], ['/staff/disputes', 'Disputes']],
+    sales: [['/staff/leads', 'Leads'], ['/staff/quotes', 'Quotes'], ['/staff/customers', 'Customers'], ['/staff/inbox', 'Inbox'], ['/staff/partners', 'Partners']],
+    support: [['/staff/inbox', 'Inbox'], ['/staff/orders', 'Orders'], ['/staff/claims', 'Problems'], ['/staff/customers', 'Customers'], ['/staff/disputes', 'Disputes']],
     production: [['/staff/fulfilment', 'Fulfilment'], ['/staff/orders', 'Orders'], ['/staff/blanks', 'Blanks'], ['/staff/print-shops', 'Print shops'], ['/staff/claims', 'Problems']],
     finance: [['/staff/invoices', 'Invoices'], ['/staff/money', 'Money'], ['/staff/payouts', 'Payouts'], ['/staff/accounting', 'Accounting'], ['/staff/investors', 'Investors']],
     admin: [['/staff/orders', 'Orders'], ['/staff/leads', 'Leads'], ['/staff/money', 'Money'], ['/staff/payouts', 'Payouts'], ['/staff/print-shops', 'Print shops']]

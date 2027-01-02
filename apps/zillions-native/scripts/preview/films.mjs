@@ -18,16 +18,23 @@ const fail = (f, e) => { bad++; console.log(`::error::${f.name}: ${String(e.mess
 mkdirSync(OUT, { recursive: true });
 const tokensOf = (f) => ({ ...screens.find((s) => s.who === f.who).tokens, cart: '' });
 // the newest order is the one of the first film: its number and what is owed stand in the steps of the others
-const words = (f) => { const [order = '', owed = ''] = execFileSync('psql', ['-X', '-tA', process.env.FILM_PGURL, '-c', 'select number, total_cents from zil.orders order by created_at desc limit 1'], { encoding: 'utf8' }).trim().split('|'); return f.steps.map((s) => s.map((w) => w.replace('{order}', order).replace('{owed}', (owed / 100).toFixed(2)))); };
+const sql = (q) => execFileSync('psql', ['-X', '-tA', process.env.FILM_PGURL, '-c', q], { encoding: 'utf8' }).trim();
+const minute = () => sql('select app.inbox_minute()');   // who waits in the inbox: the minute job does it on the live site
+const words = (f) => { const [order = '', owed = ''] = sql('select number, total_cents from zil.orders order by created_at desc limit 1').split('|'); return f.steps.map((s) => s.map((w) => w.replace('{order}', order).replace('{owed}', (owed / 100).toFixed(2)))); };
 
 if (IOS) {
   const simctl = (...a) => execFileSync('xcrun', ['simctl', ...a], { encoding: 'utf8', timeout: 180_000 });
   const hand = (f, steps) => execFileSync('node', ['node_modules/@almash/kit/bin/sim-hand.mjs', '--id', IOS, '--bundle', 'ink.zillions.app', '--out', path.join(OUT, f.name), JSON.stringify(steps)], { stdio: 'inherit', timeout: 1_200_000 });
   let n = Date.now();
-  simctl('addmedia', IOS, ...Array(24).fill(PHOTO));   // the finger takes the first photo it sees: all of the newest are this one
+  // the finger takes the first photo it sees, so all of the newest are this one. A Mac that is still starting its photo library hangs: six at a
+  // time, each tried again. Without them only the film that picks a photo is lost
+  for (let i = 0; i < 4; i++) for (let t = 1; ; t++) {
+    try { simctl('addmedia', IOS, ...Array(6).fill(PHOTO)); break; } catch (e) { console.log(`photos ${i + 1}, try ${t}: ${e.code ?? e.message}`); if (t === 3) break; await nap(20_000); }
+  }
   simctl('launch', IOS, 'ink.zillions.app'); await nap(10_000);
   hand({ name: 'start' }, [['shot', 'start']]);   // builds the finger, so that no film waits for it
   for (const f of films) {
+    minute();
     await fetch(`${SERVER}/tour`, { method: 'POST', body: JSON.stringify({ n: ++n, path: f.from, tokens: tokensOf(f) }) });
     for (let i = 0; i < 400 && (await (await fetch(`${SERVER}/tour/seen`)).json()).n !== n; i++) await nap(250);
     await nap(4000);
@@ -41,6 +48,7 @@ if (IOS) {
   const { chromium } = await import('playwright'); const b = await chromium.launch();
   const KEYS = { customer: 'zillions.token', staff: 'zillions.staff.token', investor: 'zillions.investor', cart: 'zillions-cart' };
   for (const f of films) {
+    minute();
     const c = await b.newContext({ viewport: { width: 402, height: 874 }, hasTouch: true, locale: 'en-CA' });
     await c.addInitScript(([t, k]) => { if (sessionStorage.getItem('in')) return; sessionStorage.setItem('in', '1'); for (const x in t) localStorage.setItem(k[x], t[x]); }, [tokensOf(f), KEYS]);
     // the web preview cannot send a file as a phone does: the same picture goes to the same address here
@@ -61,9 +69,10 @@ if (IOS) {
       let picked; const steps = words(f);
       for (const [n, s] of steps.entries()) {
         if (steps[n + 1]?.[0] === 'photo') { picked = p.waitForEvent('filechooser'); picked.catch(() => {}); }
-        if (s[0] === 'tap' || s[0] === 'press') await (await button(s[1])).click();
+        const says = (w) => p.getByText(w).filter({ visible: true }).first().waitFor({ timeout: 15_000 });
+        if (s[0] === 'tap' || s[0] === 'press') { await (await button(s[1])).click(); if (s[2]) await says(s[2]); }
         else if (s[0] === 'type') { const q = JSON.stringify(s[1]).slice(1, -1); const e = p.locator(`:is(input,textarea):is([aria-label^="${q}"],[placeholder^="${q}"]):visible`).first(); await e.click({ timeout: 8000 }); await e.fill(s[2]); }
-        else if (s[0] === 'see') await p.getByText(s[1]).filter({ visible: true }).first().waitFor({ timeout: 15_000 });
+        else if (s[0] === 'see') await says(s[1]);
         else if (s[0] === 'photo') await (await picked).setFiles(PHOTO);
         else if (s[0] === 'enter') await p.keyboard.press('Enter');
         await nap(900); await p.screenshot({ path: path.join(OUT, `${f.name}-${String(++i).padStart(2, '0')}.png`) });

@@ -9,7 +9,7 @@ sort: 1
 > blurb: Sign in, read Today, know your menu.
 
 1. Open the Zillions staff portal. You are sent to the Almash hub to sign in with your two steps, then brought back.
-2. You land on **Today**. The boxes count what waits: leads with no owner, follow-ups due, chats, problems, proofs, late orders, unpaid orders, refunds. Only boxes with work in them show, and a red edge means now. Press one to open its list.
+2. You land on **Today**. The boxes count what waits: leads with no owner, follow-ups due, people waiting for an answer, problems, proofs, late orders, unpaid orders, refunds. Only boxes with work in them show, and a red edge means now. Press one to open its list.
 3. **To do** is your own list. Open one to do it; most close by themselves when the work is done. **Tomorrow** hides one until 8 the next morning. **Also:** on a To do means that the same person has more than one thing waiting. Do them all in one contact, then press **Done**.
 4. The menu shows the pages your role uses most. Everything else is under **More** (on a phone: **Menu**), in groups.
 5. **Search** (or the / key) finds an order, a quote or a job by its number, a person by name, email or phone, and any page.
@@ -17,8 +17,8 @@ sort: 1
 
 | Role | Mostly works in |
 | --- | --- |
-| Sales | Leads, Quotes, Customers, Live chat, Listings |
-| Support | Orders, Problems, Live chat, Leads, Reviews |
+| Sales | Leads, Quotes, Customers, Inbox, Listings |
+| Support | Orders, Problems, Inbox, Leads, Reviews |
 | Production | Orders, Fulfilment, Problems, Print shops, Blanks |
 | Finance | Invoices, Payouts, Money, Accounting, Disputes |
 | Admin | Everything, plus Settings |
@@ -121,7 +121,7 @@ An order of a print shop's own store has no price change here: the shop's share 
 
 ### Email the customer
 
-Open the order, write in the **Email** box and press **Send email**. It is signed with your first name and kept in Notes and history. The reply comes in as a new lead that says it came by email, and it shows on the order and on the customer's page under **Emails from the customer**. A line in red says when we could not prove who sent it: change nothing because of it before you ask. Is there a phone number? A line above the box says to call first when you can. It never stops you from writing. Sales, Support and Admins have the same box on the customer page.
+Open the order, write in the **Email** box and press **Send email**. It is signed with your first name and kept in Notes and history. The reply comes in to the **Inbox**, and it shows on the order too, under **Emails from the customer**. Sales, Support and Admins open the conversation from there. A line in red says when we could not prove who sent it: change nothing because of it before you ask. Is there a phone number? A line above the box says to call first when you can. It never stops you from writing. Sales, Support and Admins have the same box on the customer page.
 
 ### Help with an unpaid order
 
@@ -226,6 +226,34 @@ A print shop or partner application is answered on its own page. A message never
 4. The table below lists the last 30 minutes with an intent score (a product page is 3, the cart 8, the quote form 10, checkout 15). A score of 15 or more is in red.
 
 Visitors are not named. The map keeps a town and a point about 1 km wide, never a name or an address, and forgets a visit after 8 days.
+
+## The inbox {#inbox}
+Who: Sales, Support and Admin. Sales does not see the lead of a colleague.
+> blurb: Chats, emails and requests of one person in one conversation.
+
+**Inbox** has one conversation for each person: their live chats, their emails, their quote requests and messages, and the texts we sent them. Who waits for an answer is under **Waiting**, and the number is on **Today**.
+
+### Answer somebody
+
+1. Open **Inbox** and press a name. You read everything they wrote and what we answered, newest last, with their last orders above it.
+2. Press **Take it** when you work on it, so a colleague does not answer too.
+3. Write your answer and press **Send**. It goes out the way they wrote: in the chat, or by email with your first name. With more than one way, choose **Chat** or **Email** above the box (in the app: above the conversation). A visitor who left the chat gets your answer by email.
+4. Nothing to answer, such as "thank you"? Press **No answer needed**. When they write again, they wait again.
+
+An answer also marks their new request as contacted, in your name. A quote that you send is an answer too.
+
+### Whose conversation is it
+
+A chat of a customer who is signed in stands with their orders by itself. Anybody can type an address. So a request or an email that does not prove who wrote it is only a suggestion: "Is this" and the name of a customer. Look at the words, then press **Yes, link** or **Not them**. Wrong? Open **Linked conversations** and press **Not theirs**. Linking sends nothing.
+
+Does somebody write from another address? Open **Link to a customer**, type their name, email, phone or order number, and press the right one.
+
+### Good to know
+
+- The page of a customer shows **Conversation and history**: the messages with their orders, updates and visits. Press **Open in the inbox** to answer.
+- Write from the page of an order or a customer and it is in the conversation as well.
+- Texts go out from the page of a lead or an order. An answer by text and a phone call are in the Almash hub, not here.
+- Advertising and automatic emails are under **Set aside**.
 
 ## Customers {#customers}
 **Customers** lists everyone who ordered, signed in or was imported, newest first, with their orders and what they paid.
