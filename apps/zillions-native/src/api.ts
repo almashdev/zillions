@@ -14,6 +14,7 @@ export interface Update { id: string; title: string; body: string | null; link: 
 export interface Topic { topic: string; label: string; hint: string; locked: boolean; channels: string[]; on: Record<string, boolean> }
 export interface Choices { audience: string; profile: { cadence: 'instant' | 'daily' | 'weekly'; quiet_on: boolean; quiet_from: number; quiet_until: number }; topics: Topic[] }
 export interface Rewards { on: boolean; balance: number; points_12m: number; tier: { name: string }; next: { name: string; needs: number } | null; history: Array<{ kind: string; points: number; label: string; at: string }> }
+import { askedFirst } from '@almash/kit/native-app/row-first';
 import type { Block } from './blocks';
 /** A site page as native blocks (server: src/features/mobile/screens.ts). */
 export interface ScreenDoc { path: string; title: string; description: string | null; blocks: Block[] }
@@ -38,7 +39,7 @@ function makeCall(base: string, build: number, getToken: () => Promise<string | 
     try {
       const r = await f(`${base}${path}`, { method, headers, body: body === undefined ? undefined : multipart ? (body as FormData) : JSON.stringify(body) });
       const j = (await r.json().catch(() => null)) as Answer<T> | null;
-      if (j && typeof j === 'object' && 'ok' in j) return j;
+      if (j && typeof j === 'object' && 'ok' in j) return j.ok && method === 'GET' ? { ...j, data: askedFirst(j.data) } : j;
       return { ok: false, code: 'refused', error: 'Something went wrong. Try again.' };
     } catch {
       return { ok: false, code: 'offline', error: 'No connection. Check your signal and try again.' };
