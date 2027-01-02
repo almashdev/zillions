@@ -2,6 +2,13 @@ import type { ReleaseNote } from '@almash/kit/whatsnew';
 
 // What staff see once after a release (newest by date). Add a note when a release changes what staff do; the release name is unique.
 export const STAFF_NOTES: ReleaseNote[] = [
+  { release: 'p2027-01-01-inbox', date: '2027-01-01', summary: 'One inbox: the chats, emails and requests of a person in one conversation.',
+    items: [
+      'Sales, Support and Admins: open Inbox. Who waits for an answer comes first, and the number is on Today.',
+      'Sales, Support and Admins: read what somebody wrote in the chat, by email and in a request in one place, and answer there. It goes out the way they wrote.',
+      'Sales, Support and Admins: when a request may be from a customer we know, press Yes, link or Not them.',
+      'Sales, Support and Admins: the page of a customer shows the whole conversation with the orders, updates and visits.'
+    ] },
   { release: 'p2027-01-01-etransfers', date: '2027-01-01', summary: 'An e-Transfer finds its order, and a payment typed wrong can be put right.',
     items: [
       'Finance and Admins: e-Transfers from the bank wait on Money with the order they are most likely for. Accept it at the bank, then record it there, or close it and say why.',

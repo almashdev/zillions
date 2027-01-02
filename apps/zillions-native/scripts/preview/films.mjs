@@ -24,7 +24,11 @@ if (IOS) {
   const simctl = (...a) => execFileSync('xcrun', ['simctl', ...a], { encoding: 'utf8', timeout: 180_000 });
   const hand = (f, steps) => execFileSync('node', ['node_modules/@almash/kit/bin/sim-hand.mjs', '--id', IOS, '--bundle', 'ink.zillions.app', '--out', path.join(OUT, f.name), JSON.stringify(steps)], { stdio: 'inherit', timeout: 1_200_000 });
   let n = Date.now();
-  simctl('addmedia', IOS, ...Array(24).fill(PHOTO));   // the finger takes the first photo it sees: all of the newest are this one
+  // the finger takes the first photo it sees, so all of the newest are this one. A Mac that is still starting its photo library hangs: six at a
+  // time, each tried again. Without them only the film that picks a photo is lost
+  for (let i = 0; i < 4; i++) for (let t = 1; ; t++) {
+    try { simctl('addmedia', IOS, ...Array(6).fill(PHOTO)); break; } catch (e) { console.log(`photos ${i + 1}, try ${t}: ${e.code ?? e.message}`); if (t === 3) break; await nap(20_000); }
+  }
   simctl('launch', IOS, 'ink.zillions.app'); await nap(10_000);
   hand({ name: 'start' }, [['shot', 'start']]);   // builds the finger, so that no film waits for it
   for (const f of films) {
