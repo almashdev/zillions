@@ -563,9 +563,9 @@ select pg_temp.patch_fn('app._bank_words(text, timestamptz, timestamptz)'::regpr
     union all select lower(i.email), app.e164(c.phone) from zil.invoices i left join zil.customers c on c.id = i.customer_id where i.id = split_part(p_item, ':', 2)::uuid)$n$);
 
 -- ---- the books and the month's statement -------------------------------------------------------------------------------------------------------
-select pg_temp.patch_fn('app.ledger_sweep(integer)'::regprocedure, $o$    union all select 'xpay:' || x.id, 22,$o$, $n$    union all select 'inv:' || e.id, 27, e.id::text from zil.invoice_events e where e.book <> '[]'::jsonb and not exists (select 1 from j where source_key = 'inv:' || e.id)
+select pg_temp.patch_fn('app.ledger_sweep(integer)'::regprocedure, $o$    union all select 'xpay:' || x.id, 22,$o$, $n$    union all select 'inv:' || e.id, 30, e.id::text from zil.invoice_events e where e.book <> '[]'::jsonb and not exists (select 1 from j where source_key = 'inv:' || e.id)
     union all select 'xpay:' || x.id, 22,$n$);
-select pg_temp.patch_fn('app.ledger_sweep(integer)'::regprocedure, $o$        when 22, 23 then$o$, $n$        when 27 then
+select pg_temp.patch_fn('app.ledger_sweep(integer)'::regprocedure, $o$        when 22, 23 then$o$, $n$        when 30 then
           perform app.ledger_post(r.k, case e.kind when 'payment' then 'payment' when 'mistake' then 'reversal' else 'refund' end, app.ledger_day(e.at), i.number,
             case e.kind when 'payment' then 'Payment on invoice ' when 'refund' then 'Money given back on invoice ' when 'credit' then 'Credit on invoice ' else 'Payment that never arrived, invoice ' end || i.number, e.book)
             from zil.invoice_events e join zil.invoices i on i.id = e.invoice_id where e.id = r.i::uuid;
@@ -579,15 +579,15 @@ select pg_temp.patch_fn('app.internal_money_summary(date, date)'::regprocedure, 
        (select coalesce(sum(case e.kind when 'payment' then e.amount_cents when 'mistake' then -e.amount_cents end), 0)::bigint as gross, coalesce(sum(e.amount_cents) filter (where e.kind = 'refund'), 0)::bigint as refunds
         from zil.invoice_events e where (e.at at time zone 'America/Toronto')::date between p_from and p_to) v $n$);
 select pg_temp.patch_fn('app.internal_money_summary(date, date)'::regprocedure, $o$'gross_cents', s.gross + q.gross, 'refunds_cents', s.refunds + q.refunds, 'fees_cents', 0, 'net_cents', s.gross + q.gross - s.refunds - q.refunds,$o$, $n$'gross_cents', s.gross + q.gross + v.gross, 'refunds_cents', s.refunds + q.refunds + v.refunds, 'fees_cents', 0, 'net_cents', s.gross + q.gross + v.gross - s.refunds - q.refunds - v.refunds,$n$);
-select pg_temp.patch_fn('app.internal_money_summary(date, date)'::regprocedure, $o$'etransfer', s.other))$o$, $n$'etransfer', s.other + v.gross))$n$);
+select pg_temp.patch_fn('app.internal_money_summary(date, date)'::regprocedure, $o$'etransfer', s.other - s.gift)$o$, $n$'etransfer', s.other - s.gift + v.gross)$n$);
 
 -- the same by day: it read the orders alone, so the days did not add up to the sum
 create or replace function app.internal_money_days(p_from date, p_to date) returns jsonb language sql stable security definer set search_path = pg_catalog, pg_temp as $$
   select coalesce(jsonb_agg(jsonb_build_object('day', to_char(d.day, 'YYYY-MM-DD'), 'currency', 'CAD', 'gross_cents', d.gross, 'refunds_cents', d.refunds, 'fees_cents', 0,
       'net_cents', d.gross - d.refunds, 'payouts_cents', 0, 'outstanding_cents', 0, 'orders_count', d.n, 'average_order_cents', case when d.n > 0 then d.orders / d.n else 0 end,
-      'by_method', jsonb_build_object('card', d.gross - d.other, 'etransfer', d.other)) order by d.day), '[]'::jsonb)
+      'by_method', jsonb_build_object('card', d.gross - d.other, 'etransfer', d.other - d.gift) || case when d.gift <> 0 then jsonb_build_object('gift_card', d.gift) else '{}'::jsonb end) order by d.day), '[]'::jsonb)
   from (select (p.at at time zone 'America/Toronto')::date as day, coalesce(sum(p.cents) filter (where p.kind = 'payment'), 0)::bigint as gross, coalesce(sum(p.cents) filter (where p.kind = 'payment' and p.method <> 'card'), 0)::bigint as other,
-               coalesce(sum(p.cents) filter (where p.kind = 'payment' and p.n <> 0), 0)::bigint as orders, coalesce(sum(p.cents) filter (where p.kind = 'refund'), 0)::bigint as refunds, greatest(coalesce(sum(p.n) filter (where p.kind = 'payment'), 0), 0)::bigint as n
+               coalesce(sum(p.cents) filter (where p.kind = 'payment' and p.method = 'gift_card'), 0)::bigint as gift, coalesce(sum(p.cents) filter (where p.kind = 'payment' and p.n <> 0), 0)::bigint as orders, coalesce(sum(p.cents) filter (where p.kind = 'refund'), 0)::bigint as refunds, greatest(coalesce(sum(p.n) filter (where p.kind = 'payment'), 0), 0)::bigint as n
         from (select z.at, case z.kind when 'refund' then 'refund' else 'payment' end as kind, z.amount_cents as cents, z.method, 1 as n from zil.payments z
           union all select z.back_at, 'payment', -z.amount_cents, z.method, -1 from zil.payments z where z.kind = 'taken_back'
           union all select x.created_at, case x.kind when 'refund' then 'refund' else 'payment' end, case x.kind when 'refund' then x.amount_cents else x.captured_cents end, 'card', 0 from app.payment x where x.reference like 'PLAN-%' and x.status = 'succeeded' and x.kind in ('charge', 'refund')
