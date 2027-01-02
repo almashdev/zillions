@@ -2406,7 +2406,7 @@ export interface ZilEmailChangesRow {
   token_hash: string;
   customer_id: string;
   email: string;
-  session_hash: string | null;
+  staff_id: string | null;
   created_at: string;
   expires_at: string;
   used_at: string | null;
@@ -2836,6 +2836,8 @@ export interface ZilOrderChangesRow {
   created_at: string;
   decided_at: string | null;
   decided_by: string | null;
+  lines_cents: number | null;
+  off_cents: number | null;
 }
 
 /** zil.order_charges */
@@ -3851,8 +3853,8 @@ export const APP_FUNCTIONS = {
   document_verify: "(p_sha256 text) => jsonb",
   door: "(p_staff uuid, p_aal text, p_call text, p_name text, p jsonb) => jsonb",
   e164: "(p text) => text",
-  email_change_ask: "(p_customer uuid, p_email text, p_token_hash text, p_session_hash text) => jsonb",
-  email_change_confirm: "(p_token_hash text) => jsonb",
+  email_change_ask: "(p_customer uuid, p_email text, p_token_hash text) => jsonb",
+  email_change_confirm: "(p_token_hash text, p_session_hash text) => jsonb",
   email_enqueue: "(p_template text, p_to text, p_vars jsonb, p_category text, p_dedupe text) => uuid",
   email_job_done: "(p_id uuid, p_subject text, p_html text, p_text text, p_unsubscribe_url text, p_error text) => jsonb",
   email_jobs_take: "(p_limit integer) => jsonb",

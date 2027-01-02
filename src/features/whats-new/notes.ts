@@ -6,7 +6,7 @@ export const STAFF_NOTES: ReleaseNote[] = [
     items: [
       'Sales, Support and Admins: under Changes on an order, answer what the customer asks or ask for other sizes, an address or a day. The price list sets the price, and nothing changes before the other side accepts.',
       'Production and Admins: Put a step right takes a step back, sets one in silence or corrects its day. Write why. Nobody gets an email.',
-      'Support and Admins: one person with two accounts? Join them on the customer page. Look first at what moves.',
+      'Support and Admins: one person with two accounts? Ask for it on the customer page. The customer presses a link in the inbox of the other address, and then they are joined.',
       'Customers change their sign-in email in their profile now. It counts once they confirm it from the new address.',
       'Admins: View as opens the account of a customer as they see it, for 30 minutes. Nothing can be changed there.',
       'Admins: Promos, New products shows what went live. Read the email, then send it to customers who agreed to news.',

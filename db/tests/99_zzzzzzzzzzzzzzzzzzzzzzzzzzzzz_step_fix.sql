@@ -75,4 +75,43 @@ select test.eq('and back to paid: no job is routed and nothing is sent', (select
 update zil.orders set status = 'cancelled' where id = (select k from c);
 select test.throws('a cancelled order has no step', format($$ select pg_temp.fix(%L) $$, jsonb_build_object('order', k, 'to', 'paid', 'reason', 'A long reason')), 'not cancelled') from c;
 select test.throws('the guard still holds outside', format($$ update zil.orders set status = 'paid' where id = %L $$, a), 'cannot go from') from s;
+
+-- a charge that eats the whole payout of 65.00 is taken once, however often the job ships
+create temp table e as select pg_temp.ord('sf4') k, pg_temp.ord('sf5') w, pg_temp.ord('sf6') h;
+update zil.orders set status = 'in_production' where id in (select unnest(array[k, w, h]) from e);
+create function pg_temp.d2(p jsonb) returns jsonb language sql as $$ select app.door(test.id('staff:Sf Prod'), 'aal2', 'ops_do', 'fulfilment_act', p) $$;
+create function pg_temp.jb(k uuid) returns zil.fulfilment_jobs language sql as $$ select f from zil.fulfilment_jobs f where order_id = k $$;
+create function pg_temp.ship(k uuid) returns void language sql as $$ select app.job_step((pg_temp.jb(k)).id, 'shipped', 'staff', '{"carrier": "Test Post", "tracking": "TP9", "waive": "photos by email"}') $$;
+create function pg_temp.chg(p_why text) returns zil.shop_charges language sql as $$ select c from zil.shop_charges c where reason = p_why $$;
+insert into zil.shop_charges (shop_id, reason, amount_cents, evidence_state, override_reason) select id, 'Sf a lost parcel', 10000, 'override', 'Agreed in writing' from zil.print_shops where slug = 'steps99';
+select pg_temp.ship(k) from e;
+select test.eq('the charge of 100.00 takes the 65.00 of this job, so there is no payout', (select (pg_temp.chg('Sf a lost parcel')).taken_cents || ' ' || ((pg_temp.jb(k)).payout_id is null) from e), '6500 true');
+select pg_temp.fix(jsonb_build_object('job', (pg_temp.jb(k)).id, 'to', 'printed', 'reason', 'It did not ship')) from e;
+select test.throws('it goes back to printing at most, as with a payout', format($$ select pg_temp.fix(%L) $$, jsonb_build_object('job', (pg_temp.jb(k)).id, 'to', 'blanks_received', 'reason', 'A long reason')), 'printing at most') from e;
+select pg_temp.ship(k) from e;
+select test.eq('shipped again: nothing more is taken and nothing is paid', (select (pg_temp.chg('Sf a lost parcel')).taken_cents || ' ' || ((pg_temp.jb(k)).payout_id is null) from e), '6500 true');
+-- with the rest of the charge gone the job is still not paid: its 65.00 went to the charge
+update zil.shop_charges set status = 'waived' where reason = 'Sf a lost parcel';
+select pg_temp.fix(jsonb_build_object('job', (pg_temp.jb(k)).id, 'to', 'printed', 'reason', 'It did not ship')) from e;
+select pg_temp.ship(k) from e;
+select test.ok('nor is the shop paid in full the second time', (select (pg_temp.jb(k)).payout_id is null from e));
+
+-- 15.00 of the 65.00 covers a charge; the payout of 50.00 waits its days again when the job really ships
+insert into zil.shop_charges (shop_id, reason, amount_cents, evidence_state, override_reason) select id, 'Sf a late job', 1500, 'override', 'Agreed in writing' from zil.print_shops where slug = 'steps99';
+select pg_temp.ship(w) from e;
+update app.payout set eligible_at = now() - interval '1 day' where id = (select (pg_temp.jb(w)).payout_id from e);
+select pg_temp.fix(jsonb_build_object('job', (pg_temp.jb(w)).id, 'to', 'printed', 'reason', 'It did not ship')) from e;
+select pg_temp.ship(w) from e;
+select test.eq('the same 50.00, and not due for seven days', (select y.amount_cents || ' ' || y.status || ' ' || (y.eligible_at > now() + interval '6 days') from app.payout y, e where y.id = (pg_temp.jb(w)).payout_id), '5000 pending true');
+select test.eq('the shop reads the new day', (select count(*) || ' ' || max(vars ->> 'when') from zil.email_jobs, e where dedupe_key = 'shop_payout_queued:' || (pg_temp.jb(w)).id), '1 ' || to_char(app.today() + 7, 'FMMonth FMDD'));
+
+-- taken back, and then the order is cancelled: no payout is left to send, and the charge is open again
+select pg_temp.fix(jsonb_build_object('job', (pg_temp.jb(w)).id, 'to', 'printed', 'reason', 'It did not ship')) from e;
+update zil.orders set status = 'cancelled' where id = (select w from e);
+select test.eq('the payout is cancelled with the job', (select y.status || ' ' || (pg_temp.jb(w)).status from app.payout y, e where y.id = (pg_temp.jb(w)).payout_id), 'canceled cancelled');
+select test.eq('the charge it covered is open again', (select (c).status || ' ' || (c).taken_cents || ' ' || ((c).paid_at is null) from pg_temp.chg('Sf a late job') c), 'open 0 true');
+select pg_temp.ship(h) from e;
+select pg_temp.fix(jsonb_build_object('job', (pg_temp.jb(h)).id, 'to', 'printed', 'reason', 'It did not ship')) from e;
+select pg_temp.d2(jsonb_build_object('id', (pg_temp.jb(h)).id, 'do', 'cancel')) from e;
+select test.eq('a job that Production cancels loses it too', (select y.status from app.payout y, e where y.id = (pg_temp.jb(h)).payout_id), 'canceled');
 update zil.print_shops set status = 'paused' where slug = 'steps99';

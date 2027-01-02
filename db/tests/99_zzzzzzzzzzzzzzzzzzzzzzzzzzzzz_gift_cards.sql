@@ -118,3 +118,48 @@ select test.ok('no role of the site reads the tables', not has_table_privilege('
 update zil.gift_cards set created_at = now() - interval '31 days', said_at = null where status = 'waiting';
 select app.gift_cards_due();
 select test.eq('after 30 days it is closed', (select count(*) from zil.gift_cards where status = 'waiting'), 0::bigint);
+
+-- one $100.00 e-Transfer pays one thing, also when the bank's email is read
+update zil.settings set value = value || '{"enabled": true}' where key = 'gift_cards';
+create function pg_temp.bank(p_ref text, p_cents bigint, p_memo text default null) returns uuid language plpgsql as $$ begin
+  perform app.bank_receipt_take(jsonb_build_object('ref', 'gc-' || p_ref, 'amount_cents', p_cents, 'sender_name', 'GIL GIVER', 'memo', p_memo, 'bank_reference', p_ref, 'verified', true, 'deposited', true));
+  return (select id from app.bank_receipt where ref = 'gc-' || p_ref); end $$;
+create function pg_temp.r(p uuid) returns app.bank_receipt language sql as $$ select b from app.bank_receipt b where id = p $$;
+create temp table bk as select (select id from pg_temp.ask()) a, (select id from pg_temp.ask()) b, (select id from pg_temp.ask()) c, (select id from pg_temp.ord(1000)) o, (select id from pg_temp.ord(1000)) o2;
+alter table bk add r1 uuid, add r2 uuid;
+update bk set r1 = pg_temp.bank('CAGIFT001', 10000) where true;
+select test.eq('the bank email waits for a person', (select (pg_temp.r(r1)).status from bk), 'new');
+select pg_temp.d(jsonb_build_object('id', a, 'do', 'paid', 'reference', 'ca-gift 001', 'accepted', 'on')) from bk;
+select test.eq('the card is paid, and its bank email is settled with it', (select (pg_temp.r(r1)).status || ' ' || ((pg_temp.r(r1)).item = 'gift:' || a) from bk), 'recorded true');
+update app.bank_receipt set status = 'new', item = null, payment_ref = null, how = null, settled_at = null where id = (select r1 from bk);
+select test.throws('and it never pays an order too', format($$ select app.bank_receipt_settle(%L, test.id('staff:Gc Finance')) $$, jsonb_build_object('id', r1, 'do', 'record', 'item', 'order:' || o)), 'already recorded on gift card GC-') from bk;
+select test.eq('nothing came on the order', (select paid_cents from zil.orders, bk where id = o), 0::bigint);
+select test.throws('nor by hand with a dash in it', format($$ select pg_temp.d(%L, 'Gc Finance', 'order_payment') $$, jsonb_build_object('id', o, 'do', 'payment', 'amount', '100', 'reference', 'CAGIFT-001', 'accepted', 'on')), 'already recorded on gift card GC-') from bk;
+select app.bank_receipt_tick();
+select test.eq('read again, it settles by itself', (select (pg_temp.r(r1)).status from bk), 'recorded');
+-- the other way round: the order has it, so no card does
+update bk set r2 = pg_temp.bank('CAGIFT002', 10000) where true;
+select app.bank_receipt_settle(jsonb_build_object('id', r2, 'do', 'record', 'item', 'order:' || o2), test.id('staff:Gc Finance')) from bk;
+select test.throws('what paid an order makes no card', format($$ select pg_temp.d(%L) $$, jsonb_build_object('id', b, 'do', 'paid', 'reference', 'CA-GIFT-002', 'accepted', 'on')), 'already recorded on order Z-') from bk;
+select pg_temp.bank('CAGIFT003', 5000);
+select test.throws('a bank email of $50.00 makes no card of $100.00', format($$ select pg_temp.d(%L) $$, jsonb_build_object('id', b, 'do', 'paid', 'reference', 'CAGIFT003', 'accepted', 'on')), 'says $50.00') from bk;
+-- paid before the bank's email is read
+select pg_temp.d(jsonb_build_object('id', c, 'do', 'paid', 'reference', 'CAGIFT004', 'accepted', 'on')) from bk;
+select test.eq('an email that is read later is settled at once', (pg_temp.r(pg_temp.bank('CAGIFT004', 10000))).status, 'recorded');
+-- a charge of a print shop
+insert into zil.print_shops (slug, name, email, status) values ('gcfee', 'Gc Press', 'gcfee@example.test', 'paused');
+insert into zil.shop_charges (shop_id, reason, amount_cents, evidence_state, override_reason) select id, 'Gc a charge', 10000, 'override', 'Agreed in writing' from zil.print_shops where slug = 'gcfee';
+select test.throws('nor a charge of a print shop', format($$ select pg_temp.d(%L, 'Gc Finance', 'shop_charge_act') $$, jsonb_build_object('id', (select id from zil.shop_charges where reason = 'Gc a charge'), 'do', 'paid', 'reference', 'CAGIFT004', 'accepted', 'on')), 'already recorded');
+
+-- a cancelled order of $141.25, $100.00 of it by gift card: once that is back on the card, the To do says $41.25
+create temp table cx as select * from pg_temp.ord(1000);
+update zil.gift_cards set code_hash = pg_temp.h('9'), code_end = '9999', sent_at = now() where id = (select c from bk);
+select app.gift_card_pay(token, pg_temp.h('9')) from cx;
+select pg_temp.d(jsonb_build_object('id', id, 'do', 'payment', 'amount', '41.25', 'reference', 'CA3001', 'accepted', 'on'), 'Gc Finance', 'order_payment') from cx;
+update zil.orders set status = 'cancelled' where id = (select id from cx);
+create function pg_temp.back(k uuid) returns text language sql as $$ select title from app.todo where source = 'order_refund:' || k and done_at is null $$;
+select test.ok('the refund is the whole', (select pg_temp.back(id) like 'Refund $141.25 on%' from cx), (select pg_temp.back(id) from cx));
+select pg_temp.d(jsonb_build_object('id', id, 'amount', '100', 'was', '10000'), 'Gc Finance', 'gift_card_back') from cx;
+select test.ok('the rest after the card has its part back', (select pg_temp.back(id) like 'Refund $41.25 on cancelled order Z-%' from cx), (select pg_temp.back(id) from cx));
+select pg_temp.d(jsonb_build_object('id', id, 'do', 'refund', 'amount', '41.25', 'reference', 'CA3002'), 'Gc Finance', 'order_payment') from cx;
+select test.ok('and it closes with the last part', (select pg_temp.back(id) is null from cx));

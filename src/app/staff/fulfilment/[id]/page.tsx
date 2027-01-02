@@ -84,15 +84,14 @@ export default async function FulfilmentJob({ params }: { params: Promise<{ id: 
             <Kv rows={[["Line as sold", cad(j.revenue_cents)], ["Shipping share", cad(j.shipping_cents)], ["Blanks", cad(j.blanks_cost_cents)], ...(j.white_label ? [["Platform fee", cad(j.platform_fee_cents)] as [string, string]] : [["Shop price", cad(j.print_cost_cents)] as [string, string]]),
               ["Paid to the shop", cad(j.payout_cents)], ["Zillions keeps", cad(j.margin_cents)], ["Payout", j.payout ? `${PAYOUT_STATUS[j.payout.status] ?? j.payout.status}, ${when(j.payout.eligible_at)}` : "When it ships"]]} />
           </Card>
-          {may && !open && j.status !== "cancelled" && <Card title="Steps"><p className="font-body text-sm">This job is {(JOB_STATUS[j.status] ?? j.status).toLowerCase()}.</p><StepFix of="job" id={j.id} steps={jobSteps(j.status)} /></Card>}
-          {may && open && j.status !== "unrouted" && (
-            <Card title="Move it on">
-              <p className="font-body text-sm mb-3">The shop does this in its portal. Use it when the shop asks you to.</p>
-              <div className="flex flex-col gap-3">{next.map((s) => (
+          {may && !["cancelled", "unrouted"].includes(j.status) && (
+            <Card title={open ? "Move it on" : "Steps"}>
+              <p className="font-body text-sm mb-3">{open ? "The shop does this in its portal. Use it when the shop asks you to." : `This job is ${(JOB_STATUS[j.status] ?? j.status).toLowerCase()}.`}</p>
+              {open && <div className="flex flex-col gap-3">{next.map((s) => (
                 <Act key={s} action="fulfilment_act" label={`Mark ${(JOB_STATUS[s] ?? s).toLowerCase()}`} tone="plain" fields={{ id: j.id, do: "step", to: s }} done="Saved.">
                   {(s === "printed" || s === "shipped") && <label className="font-body text-sm basis-full">If quality check photos are missing, the reason<br /><input name="waive" className={`${input} w-full`} placeholder="For example: the shop emailed the photos" /></label>}
                   {s === "shipped" && <><label className="font-body text-sm">Carrier<br /><input name="carrier" className={input} /></label><label className="font-body text-sm">Tracking<br /><input name="tracking" className={input} /></label></>}
-                </Act>))}</div>
+                </Act>))}</div>}
               <StepFix of="job" id={j.id} steps={jobSteps(j.status)} />
             </Card>
           )}

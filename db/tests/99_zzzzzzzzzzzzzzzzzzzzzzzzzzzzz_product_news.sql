@@ -51,5 +51,10 @@ select test.ok('who said no meanwhile gets nothing', not exists (select 1 from z
 select test.eq('as marketing, with a product taken down left out', (select category || ' ' || jsonb_array_length(vars -> 'products') || ' ' || (vars ->> 'intro') from zil.email_jobs where template = 'customer_new_products' and to_address = 'nina@example.test'), 'marketing 1 Warm ones');
 select test.eq('run again, nobody gets it twice', app.product_news_job(), 0);
 select test.eq('the page says what was sent', pg_temp.view_() #>> '{runs,0,waiting}', '0');
+-- asked for, and then the only product of it is taken down
+insert into zil.product_news_run (product_ids, staff_id) select array[id], (select staff_id from zil.product_news_run limit 1) from zil.products where slug = 'pn-b';
+insert into zil.product_news_send (run_id, email) select id, 'nina@example.test' from zil.product_news_run order by created_at desc limit 1;
+select app.product_news_job();
+select test.eq('no product is left: nobody gets an empty email', (select count(*) from zil.email_jobs where template = 'customer_new_products' and vars ->> 'products' is null) || ' ' || (select status from zil.product_news_send s join zil.product_news_run r on r.id = s.run_id order by r.created_at desc limit 1), '0 skipped');
 select test.ok('it is a choice under rewards', (select topic = 'rewards' and not locked from app.notify_class('customer_new_products')));
 select test.ok('no role of the site reads the lists', not has_table_privilege('service_role', 'zil.product_news_send', 'select') and not has_function_privilege('service_role', 'app.product_news_do(jsonb,uuid)', 'execute'));

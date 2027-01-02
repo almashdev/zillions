@@ -98,13 +98,15 @@ end $$;
    is read again for each one. */
 create function app.product_news_job() returns integer
 language plpgsql security definer set search_path to 'pg_catalog', 'pg_temp' as $$
-declare w record; n integer := 0; v_room integer := app.greeting_room() - (select count(*) from zil.email_jobs where template = 'customer_new_products' and rendered_at is null and error is null)::integer; v_ok boolean;
+declare w record; n integer := 0; v_room integer := app.greeting_room() - (select count(*) from zil.email_jobs where template = 'customer_new_products' and rendered_at is null and error is null)::integer; v_ok boolean; v_items jsonb;
 begin
   if v_room <= 0 then return 0; end if;
   for w in select s.run_id, s.email, s.first_name, r.intro, r.product_ids from zil.product_news_send s join zil.product_news_run r on r.id = s.run_id
             where s.status = 'waiting' order by r.created_at, s.email limit v_room for update of s skip locked loop
-    v_ok := app.greeting_may(w.email) and not app.person_only(w.email) and app.email_enqueue('customer_new_products', w.email,
-      jsonb_build_object('first_name', w.first_name, 'intro', w.intro, 'products', (select jsonb_agg(app.product_news_json(p) order by array_position(w.product_ids, p.id)) from zil.products p where p.id = any (w.product_ids) and p.is_active)),
+    select jsonb_agg(app.product_news_json(p) order by array_position(w.product_ids, p.id)) into v_items from zil.products p where p.id = any (w.product_ids) and p.is_active;
+    -- every product of it was taken down since: nobody gets an email about nothing
+    v_ok := v_items is not null and app.greeting_may(w.email) and not app.person_only(w.email) and app.email_enqueue('customer_new_products', w.email,
+      jsonb_build_object('first_name', w.first_name, 'intro', w.intro, 'products', v_items),
       'marketing', 'product_news:' || w.run_id || ':' || w.email) is not null;
     update zil.product_news_send set status = case when v_ok then 'queued' else 'skipped' end, at = now() where run_id = w.run_id and email = w.email;
     if v_ok then n := n + 1; end if;

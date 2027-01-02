@@ -1,11 +1,19 @@
 import { describe, expect, test, vi } from 'vitest';
 import { changePrice, lastWords } from '@/features/orders/change-words';
-import { VIEW_ONLY, VIEW_STOP, viewsAs } from '@/lib/view-as';
+import { readFileSync } from 'node:fs';
+import { NextRequest } from 'next/server';
+import { VIEW_ENDED, VIEW_MS, VIEW_ONLY, VIEW_STOP, viewKeyMade, viewsAs } from '@/lib/view-as';
 import { newProductLine, newsAsk } from '@/lib/product-news';
+import { TEMPLATES } from '../../emails/templates';
 import { jobSteps, orderSteps } from '@/features/orders/step-fix';
 vi.mock('server-only', () => ({}));
+const asked = vi.hoisted(() => ({ view: null as string | null, calls: [] as string[] }));
+vi.mock('@/server/view-as', () => ({ viewKey: async () => asked.view, VIEW_COOKIE: 'zil_view' }));
+vi.mock('postgres', () => ({ default: () => { const q = { unsafe: async (t: string) => { asked.calls.push(t); return [{ r: { status: 'new', due_cents: 5000, intent_id: null } }]; } }; return { ...q, begin: async (_: string, f: (x: typeof q) => unknown) => f(q) }; } }));
 const { wantedOf } = await import('@/server/order-change');
 const { dbMessage } = await import('@/server/db');
+const { proxy } = await import('@/proxy');
+const { orderIntent } = await import('@/server/airwallex');
 
 describe('a change to a confirmed order', () => {
   const rows: Array<{ item: string; name: string; sizes: Record<string, number> }> = [{ item: 'a', name: 'Essential T-Shirt', sizes: { M: 10 } }, { item: 'b', name: 'Mug', sizes: {} }];
@@ -48,6 +56,23 @@ describe('view as (0237)', () => {
     expect(viewsAs('/api/upload', 'not a page', true)).toBe(true);
   });
   test('stop always belongs to the view', () => expect(viewsAs(VIEW_STOP, `${site}/staff`, true)).toBe(true));
+  test('a page that stayed open after the view ended writes nothing', async () => {
+    const post = (key: string) => proxy(new NextRequest(`${site}/api/order/change`, { method: 'POST', headers: { host: 'zillions.ink', origin: site, referer: `${site}/order/abc`, cookie: `zil_view=${key}` } }));
+    const now = post(viewKeyMade('k')), late = post(viewKeyMade('k', Date.now() - VIEW_MS - 1));
+    expect([now.status, await now.text()]).toEqual([403, VIEW_ONLY]);
+    expect([late.status, await late.text()]).toEqual([403, VIEW_ENDED]);
+  });
+  test('looking at an order opens no card payment', async () => {
+    process.env.DATABASE_URL ??= 'postgres://nobody@127.0.0.1:1/none';
+    const createIntent = vi.fn(async () => ({ id: 'int_1', status: 'requires_payment_method', amountCents: 5000, clientSecret: 's' }));
+    const open = () => orderIntent({ createIntent } as unknown as Parameters<typeof orderIntent>[0], { id: 'o', number: 'Z-1' });
+    asked.view = 'h';
+    expect(await open()).toBeNull();
+    expect([createIntent.mock.calls.length, asked.calls.length]).toEqual([0, 0]);
+    asked.view = null;
+    expect((await open())?.id).toBe('int_1');
+    expect(createIntent).toHaveBeenCalledTimes(1);
+  });
   test('the database refusal is said in plain words', () => expect(dbMessage({ code: '25006', message: 'cannot execute UPDATE in a read-only transaction' })).toBe(VIEW_ONLY));
 });
 
@@ -61,4 +86,10 @@ describe('new products (0238)', () => {
     expect(newsAsk(1, 1)).toBe('Send this product to 1 person now? It cannot be called back.');
     expect(newsAsk(3, 1204)).toBe('Send these 3 products to 1,204 people now? It cannot be called back.');
   });
+});
+
+test('the app says the same about an email link (0236)', () => expect(readFileSync('apps/zillions-native/src/email-link.ts', 'utf8')).toBe(readFileSync('src/lib/email-link.ts', 'utf8')));
+test('the email that joins two accounts names both and opens the page that says so (0236)', () => {
+  const m = JSON.stringify(TEMPLATES.account_merge_confirm!.build({ email: 'keep@example.test', other: 'goes@example.test', what: ['2 orders'], token: 'a'.repeat(48) }, { origin: 'https://zillions.example.test' } as Parameters<(typeof TEMPLATES)[string]['build']>[1]));
+  for (const x of ['keep@example.test', 'goes@example.test', '2 orders', `https://zillions.example.test/account/email?t=${'a'.repeat(48)}&join=1`]) expect(m).toContain(x);
 });

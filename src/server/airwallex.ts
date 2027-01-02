@@ -3,6 +3,7 @@ import { airwallexAdapter, airwallexApi, airwallexRecordCalls, cardRefusedAlert,
 import { call, callNamed, type JsonArg } from './db';
 import type { AppFunction } from '@/lib/db/types';
 import { env } from './env';
+import { viewKey } from './view-as';
 import type { Order } from '@/types/database';
 
 // Card payments on Airwallex (REQ-064: one joint Almash account, kit 0.4.9). Airwallex is on only with
@@ -28,10 +29,12 @@ export const airwallexSecret = (): string | null => { try { return setup().webho
 
 type PayOrder = Pick<Order, 'id' | 'number'>;
 interface CardFacts { status: string; due_cents: number; intent_id: string | null }
-/** The order's Airwallex payment for what it still owes: the open one while its form is fresh, else a new one (one per
+/** Null while an Admin views the customer's account: a page that is only looked at opens and settles no payment. Else:
+ *  the order's Airwallex payment for what it still owes: the open one while its form is fresh, else a new one (one per
  *  order and amount; a repeat gives the same). A payment that went through already settles the order here. Null: nothing
  *  to pay. The one it replaces is closed by the next checkCardForms. */
 export async function orderIntent(a: AirwallexAdapter, o: PayOrder): Promise<Intent | null> {
+  if (await viewKey()) return null;
   let f = await call<CardFacts | null>('order_card', o.id);
   if (!f || f.due_cents <= 0) return null;
   const cur = f.intent_id ? await a.retrieveIntent(f.intent_id).catch(() => null) : null;

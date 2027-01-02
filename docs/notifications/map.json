@@ -4,6 +4,7 @@
   "account_sign_in_link": {"roles": ["customer"], "channels": ["email"], "surfaces": [], "opens": null, "why": "the link itself is in the email, and it opens the app"},
   "account_email_confirm": {"roles": ["customer"], "channels": ["email"], "surfaces": [], "opens": null, "why": "the link itself is in the email, and it proves the address"},
   "account_email_changed": {"roles": ["customer"], "channels": ["email"], "surfaces": [], "opens": null, "why": "it goes to the old address, which has no account any more"},
+  "account_merge_confirm": {"roles": ["customer"], "channels": ["email"], "surfaces": [], "opens": null, "why": "the link itself is in the email, and it proves the address"},
   "account_merged": {"roles": ["customer"], "channels": ["email"], "surfaces": [], "opens": null, "why": "it goes to both addresses, and one of them has no account any more"},
   "account_security_notice": {"roles": ["customer"], "channels": ["email", "text", "push", "inbox"], "surfaces": ["alert"], "opens": "/account/orders"},
   "applicant_application_received": {"roles": ["applicant"], "channels": ["email"], "surfaces": [], "opens": null, "why": "an applicant has no account"},

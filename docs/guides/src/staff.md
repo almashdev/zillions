@@ -285,16 +285,17 @@ When our emails to a customer do not arrive while an order, a quote or a request
 ### One person with two accounts (Support and Admin)
 
 1. Open the account that stays. Under **Same person, two accounts** type the **Email of the other account** and press **Go on**. You see what moves. Nothing moved yet.
-2. Check with the customer that both are theirs. Choose **Join them**, tick **I checked that both are the same person** and press **Go on**.
-3. Orders, quotes, requests, chats, points and codes are in one account now. The other one is signed out everywhere, and both addresses get an email.
+2. It also says which address somebody signed in with. That, or the same phone number, does not prove that both are one person: anybody can type a phone number.
+3. Ask the customer if both are theirs. Choose **Send the link that joins them**, tick the box under it and press **Go on**. We email a link to the other address. Nobody of the team can skip it.
+4. The customer presses the link there within three days. Then orders, quotes, requests, chats, points and codes are in one account. The other one is signed out everywhere, and both addresses get an email. **Stop the link** ends it before that.
 
-The other address can open the account too, once the person used a sign-in link sent there. **Take it away** stops that.
+The other address opens the account too, with a sign-in link sent there. **Take it away** stops that.
 
-Does a customer want another sign-in email? They change it in **Your profile** themselves, and confirm it from the new address.
+Does a customer want another sign-in email? They change it in **Your profile** themselves, and confirm it from the new address. Every other device is signed out then.
 
 ### See what the customer sees (Admin)
 
-On the customer's page write **Why you open it** and press **View as**. Their account opens in a new tab for 30 minutes, exactly as they see it. Nothing can be changed there and they get no message. Press **Stop viewing** when you are done. The reason is kept in the audit log.
+On the customer's page write why you open it and press **View as**. Their account opens in a new tab for 30 minutes, exactly as they see it. Only a card form stays closed. Nothing can be changed there and they get no message. Press **Stop viewing** when you are done. The reason is kept in the audit log.
 
 ### Import a list (Admin)
 

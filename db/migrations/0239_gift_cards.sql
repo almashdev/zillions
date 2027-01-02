@@ -239,6 +239,16 @@ begin
   return jsonb_build_object('ok', true, 'message', app.money(v_cents) || ' is back on the gift card. The same code works again.');
 end $$;
 
+/* One e-Transfer pays one thing. The bank writes its reference with letters and numbers only, a person may type a space or a dash. */
+create function app.etransfer_ref(p text) returns text language sql immutable set search_path to '' as $$ select pg_catalog.upper(pg_catalog.regexp_replace(coalesce(p, ''), '[^A-Za-z0-9]', '', 'g')) $$;
+/* The gift card that this e-Transfer paid. Whoever records the same reference at this moment waits for us. Ask it in a statement of its own. */
+create function app.gift_card_of_ref(p_ref text) returns text
+language plpgsql security definer set search_path to 'pg_catalog', 'pg_temp' as $$
+begin
+  perform pg_advisory_xact_lock(hashtext('etransfer:' || app.etransfer_ref(p_ref)));
+  return (select g.number from zil.gift_cards g where app.etransfer_ref(substr(g.pay_ref, 11)) = app.etransfer_ref(p_ref) limit 1);
+end $$;
+
 /* The staff page. */
 create function app.gift_cards_staff(p jsonb) returns jsonb
 language plpgsql stable security definer set search_path to 'pg_catalog', 'pg_temp' as $$
@@ -259,21 +269,29 @@ end $$;
 /* What staff do with a card. paid and void: Finance and Admin. The rest also Support. */
 create function app.gift_card_do(p jsonb, p_staff uuid) returns jsonb
 language plpgsql security definer set search_path to 'pg_catalog', 'pg_temp' as $$
-declare g zil.gift_cards; v_do text := p ->> 'do'; v_key text := 'etransfer:' || upper(regexp_replace(coalesce(p ->> 'reference', ''), '\s+', '', 'g')); v_other text; v_why text := nullif(btrim(coalesce(p ->> 'reason', '')), ''); v_mail text; v_say text;
+declare g zil.gift_cards; v_do text := p ->> 'do'; v_key text := 'etransfer:' || upper(regexp_replace(coalesce(p ->> 'reference', ''), '\s+', '', 'g')); v_ref text := app.etransfer_ref(p ->> 'reference'); v_got bigint; v_other text; v_why text := nullif(btrim(coalesce(p ->> 'reason', '')), ''); v_mail text; v_say text;
 begin
   if not (app.money_role_ok() or v_do in ('resend', 'email', 'cancel') and app.staff_role_in(array['support'])) then raise exception 'This is for Finance and Admin.' using errcode = '42501'; end if;
+  if v_do = 'paid' then perform pg_advisory_xact_lock(hashtext('app.bank_receipt')); end if;   -- the bank's emails first, as everywhere
   select * into g from zil.gift_cards where id::text = p ->> 'id' for update;
   if g.id is null then raise exception 'That gift card does not exist.' using errcode = '22023'; end if;
   if v_do = 'paid' then
     if g.status not in ('waiting', 'cancelled') then raise exception 'This gift card is paid already.' using errcode = '22023'; end if;
     if coalesce(p ->> 'accepted', '') not in ('on', 'true') then raise exception 'Accept the e-Transfer first. Then tick that the money is in the bank account.' using errcode = '22023'; end if;
     if char_length(v_key) not between 13 and 70 then raise exception 'Write the e-Transfer reference (3 to 60 characters).' using errcode = '22023'; end if;
-    select x.number into v_other from zil.payments y join zil.orders x on x.id = y.order_id where y.stripe_ref = v_key
-      union all select x.number from zil.extra_payments y join zil.orders x on x.id = y.order_id where y.stripe_ref = v_key
-      union all select x.number from zil.gift_cards x where x.pay_ref = v_key limit 1;
-    if v_other is not null then raise exception 'That e-Transfer is already recorded on %.', case when v_other like 'GC-%' then 'gift card ' else 'order ' end || v_other using errcode = '22023'; end if;
+    v_other := app.gift_card_of_ref(v_ref);
+    if v_other is null then
+      select x.number into v_other from zil.payments y join zil.orders x on x.id = y.order_id where y.stripe_ref in (v_key, 'etransfer:' || v_ref)
+        union all select x.number from zil.extra_payments y join zil.orders x on x.id = y.order_id where y.stripe_ref in (v_key, 'etransfer:' || v_ref)
+        union all select c.number from zil.shop_charge_takes y join zil.shop_charges c on c.id = y.charge_id where y.reference in (v_key, 'etransfer:' || v_ref) limit 1;
+    end if;
+    if v_other is not null then raise exception 'That e-Transfer is already recorded on %.', case when v_other like 'GC-%' then 'gift card ' when v_other like 'FEE-%' then 'charge ' else 'order ' end || v_other using errcode = '22023'; end if;
+    select b.amount_cents into v_got from app.bank_receipt b where b.bank_reference = v_ref and b.verified and b.amount_cents < g.cents;
+    if found then raise exception 'The bank email of that e-Transfer says %, and this card is %. Ask the buyer for the rest first.', app.money(v_got), app.money(g.cents) using errcode = '22023'; end if;
     update zil.gift_cards set status = 'active', pay_ref = v_key, paid_at = now(), paid_by = p_staff where id = g.id;
     perform app.gift_card_move(g.id, 'issue', g.cents, null, p_staff);
+    -- the bank's own email about this e-Transfer is settled with it
+    perform app._bank_pair(b.id) from app.bank_receipt b where b.status = 'new' and b.bank_reference = v_ref;
     update app.todo set done_at = now() where source = 'gift_card:' || g.id and done_at is null;
     perform app.email_enqueue('customer_gift_card_paid', g.buyer_email, jsonb_build_object('first_name', split_part(g.buyer_name, ' ', 1), 'number', g.number, 'amount', app.money(g.cents), 'for_name', g.for_name,
       'send_on', case when g.send_on > app.today() then to_char(g.send_on, 'FMMonth FMDD, YYYY') end), 'transactional', 'gift_paid:' || g.id);
@@ -310,11 +328,27 @@ begin
 end $$;
 
 -- an e-Transfer that paid a gift card does not pay an order too
-select pg_temp.patch_fn('app.order_payment(jsonb, uuid)'::regprocedure, $o$    union all select x.number from zil.extra_returns z$o$, $n$    union all select g.number from zil.gift_cards g where g.pay_ref = v_key
-    union all select x.number from zil.extra_returns z$n$);
+select pg_temp.patch_fn('app.order_payment(jsonb, uuid)'::regprocedure, $o$  if v_other is not null then$o$, $n$  if v_other is null and v_do = 'payment' then v_other := app.gift_card_of_ref(v_ref); end if;
+  if v_other is not null then$n$);
+-- nor from the bank's email
+select pg_temp.patch_fn('app._bank_record(text, bigint, date, text, uuid)'::regprocedure, $o$  o := app.order_money_in(o.id, p_amount_cents$o$, $n$  if p_bank_reference is not null and app.gift_card_of_ref(p_bank_reference) is not null then raise exception 'That e-Transfer is already recorded on gift card %.', app.gift_card_of_ref(p_bank_reference) using errcode = '22023'; end if;
+  o := app.order_money_in(o.id, p_amount_cents$n$);
+-- nor a charge of a print shop
+select pg_temp.patch_fn('app.shop_charge_act(jsonb, uuid)'::regprocedure, $o$    if exists (select 1 from zil.shop_charge_takes where reference = v_key)$o$, $n$    if app.gift_card_of_ref(v_ref) is not null or exists (select 1 from zil.shop_charge_takes where reference = v_key)$n$);
+-- a card that is paid is a payment by hand: its bank email, now or later, is settled with it and never waits for an order
+select pg_temp.patch_fn('app._bank_paid(date)'::regprocedure, $o$  union all
+  select 'order:' || o.id, o.number, array_remove(array[o.customer_name, c.name], null), x.amount_cents,$o$, $n$  union all
+  select 'gift:' || g.id, g.number, array[g.buyer_name], g.cents, (g.paid_at at time zone 'America/Toronto')::date, substring(g.pay_ref from '^etransfer:([^a-z]+)$'), 'gift:' || g.id
+    from zil.gift_cards g where g.pay_ref is not null and g.paid_at >= p_since::timestamp at time zone 'America/Toronto'
+  union all
+  select 'order:' || o.id, o.number, array_remove(array[o.customer_name, c.name], null), x.amount_cents,$n$);
 select pg_temp.patch_fn('app.order_payment(jsonb, uuid)'::regprocedure, $o$'That e-Transfer is already recorded on order %.', v_other$o$, $n$'That e-Transfer is already recorded on %.', case when v_other like 'GC-%' then 'gift card ' else 'order ' end || v_other$n$);
 select pg_temp.patch_fn('app.order_detail(uuid)'::regprocedure, $o$    'extra_payments', (select$o$, $n$    'gift_cents', app.order_gift_cents(o.id),
     'extra_payments', (select$n$);
+-- a part that went back is off the refund a cancelled order waits for, whichever way it went
+select pg_temp.patch_fn('app.order_refunded(uuid, bigint, text, text, uuid)'::regprocedure, $o$  perform app.order_credit_todo(o);$o$, $n$  update app.todo t set done_at = case when x.c <= p_amount then now() end, title = case when x.c <= p_amount then t.title else 'Refund ' || app.money(x.c - p_amount) || ' on cancelled order ' || o.number end
+    from (select k.id, round(replace(substring(k.title from '^Refund [$]([0-9,.]+) '), ',', '')::numeric * 100)::bigint c from app.todo k where k.source = 'order_refund:' || o.id and k.done_at is null and k.title ~ '^Refund [$]') x where t.id = x.id;
+  perform app.order_credit_todo(o);$n$);
 -- the To dos about a refund say where the gift card's part goes
 select pg_temp.patch_fn('app.order_cancel_refund()'::regprocedure, $o$Send an e-Transfer back, then record it on the order.'$o$, $n$Send an e-Transfer back, then record it on the order.' || case when app.order_gift_cents(new.id) > 0 then ' What a gift card paid goes back to the card, on the order.' else '' end$n$);
 select pg_temp.patch_fn('app.order_credit_todo(zil.orders)'::regprocedure, $o$this closes by itself when the refund is recorded.'$o$, $n$this closes by itself when the refund is recorded.' || case when app.order_gift_cents(o.id) > 0 then ' What a gift card paid goes back to the card, on the order.' else '' end$n$);
@@ -348,6 +382,6 @@ select pg_temp.patch_fn('app.door(uuid, text, text, text, jsonb)'::regprocedure,
     when 'staff_do:customer_merge' then$n$);
 
 revoke all on function app.gift_card_move(uuid, text, bigint, uuid, uuid, text), app.gift_cards_public(), app.gift_card_answer(text), app.gift_card_request(jsonb), app.gift_card_by_token(text), app.gift_card_said(text), app.gift_cards_due(), app.gift_card_deliver(uuid, text, text, text, text, text),
-  app.gift_card_balance(text), app.pay_method(), app.pay_by(text), app.pay_name(text), app.gift_card_pay(text, text), app.order_gift_cents(uuid), app.gift_card_back(jsonb, uuid), app.gift_cards_staff(jsonb), app.gift_card_do(jsonb, uuid) from public, anon, authenticated, service_role;
+  app.gift_card_balance(text), app.pay_method(), app.pay_by(text), app.pay_name(text), app.gift_card_pay(text, text), app.order_gift_cents(uuid), app.gift_card_back(jsonb, uuid), app.gift_cards_staff(jsonb), app.gift_card_do(jsonb, uuid), app.etransfer_ref(text), app.gift_card_of_ref(text) from public, anon, authenticated, service_role;
 grant execute on function app.gift_cards_public(), app.gift_card_request(jsonb), app.gift_card_by_token(text), app.gift_card_said(text), app.gift_cards_due(), app.gift_card_deliver(uuid, text, text, text, text, text), app.gift_card_balance(text), app.gift_card_pay(text, text) to service_role;
 update app.schema_marker set version = 239, applied_at = now();

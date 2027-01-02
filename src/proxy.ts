@@ -2,7 +2,7 @@ import { contentPolicy, takesCards } from '@/lib/csp';
 import { permissionsPolicy } from '@/lib/permissions-policy';
 import { NextResponse, type NextRequest } from 'next/server';
 import { EDGE_HEADER, edgeCache } from '@/lib/edge-cache';
-import { VIEW_COOKIES, VIEW_HEADER, VIEW_ONLY, VIEW_STOP, viewsAs } from '@/lib/view-as';
+import { VIEW_COOKIES, VIEW_HEADER, VIEW_STOP, viewRefusal, viewsAs } from '@/lib/view-as';
 import { isRootHost, ZILLIONS_ONLY } from '@/lib/hosts';
 
 // Runs before every page and route: a nonce CSP and the security headers, the cross-site write guard (a POST, PUT, PATCH
@@ -29,8 +29,8 @@ export function proxy(req: NextRequest) {
   }
   // an Admin views a customer's account: pages are read, and nothing is sent, whatever the page offers. (The database
   // refuses a change too: src/server/db.ts reads through a read only transaction.)
-  const view = viewsAs(pathname, req.headers.get('referer'), VIEW_COOKIES.some((c) => req.cookies.has(c)));
-  if (view && pathname !== VIEW_STOP && !['GET', 'HEAD', 'OPTIONS'].includes(method)) return new NextResponse(VIEW_ONLY, { status: 403, headers: { 'content-type': 'text/plain; charset=utf-8' } });
+  const viewCookie = VIEW_COOKIES.find((c) => req.cookies.has(c)), view = viewsAs(pathname, req.headers.get('referer'), !!viewCookie);
+  if (view && pathname !== VIEW_STOP && !['GET', 'HEAD', 'OPTIONS'].includes(method)) return new NextResponse(viewRefusal(req.cookies.get(viewCookie!)!.value), { status: 403, headers: { 'content-type': 'text/plain; charset=utf-8' } });
   // customer account pages and the print shop portal need the customer session: no session cookie at all is a real
   // 307 to sign-in here (the account and shop layouts check the session itself, above their skeletons' boundaries)
   if (/^\/(account|shop)(\/|$)/.test(pathname) && !/^\/account\/(login|verify|email|almash)(\/|$)/.test(pathname) && !/^\/shop\/jobs\/[^/]+\/(file|qc)\//.test(pathname) && method === 'GET' && !view && !req.cookies.has('zil_session') && !req.cookies.has('__Host-zil_session')) {

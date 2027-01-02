@@ -3,7 +3,9 @@
 --   * nobody is emailed, texted or alerted by it: app.email_enqueue is quiet while it runs. A purchase order for blanks is never marked sent in
 --     silence: it stays a draft and the answer says so
 --   * a step that is taken back frees its message, so the customer and the print shop hear of it when it really happens
---   * the payout of a job whose "shipped" is taken back waits, and goes on by itself when the job ships. Once it was sent, only the day can change
+--   * the payout of a job whose "shipped" is taken back waits, and goes on by itself when the job ships, after its days of waiting. Once it was
+--     sent, only the day can change. A charge to the shop that was taken with it is not taken again. A job that is cancelled instead loses the
+--     payout, and the charge is open again
 --   * payments, cancelled and refunded orders are not touched here, and the customer's approval of the artwork is never skipped
 -- Test: db/tests/99_zzzzzzzzzzzzzzzzzzzzzzzzzzzzz_step_fix.sql
 create function pg_temp.patch_fn(p_sig regprocedure, p_old text, p_new text) returns void
@@ -84,6 +86,7 @@ begin
     if v_will is null or v_will < 2 then raise exception 'Choose the step.' using errcode = '22023'; end if;
     if v_will = v_is and v_at is null then raise exception 'This job is % already. Choose another step, or a day to correct.', replace(j.status, '_', ' ') using errcode = '22023'; end if;
     if v_will < v_is then
+      if v_will < 5 and j.payout_id is null and exists (select 1 from zil.shop_charge_takes where job_id = j.id) then raise exception 'The pay of this job covered a charge, so it goes back to printing at most.' using errcode = '22023'; end if;
       if v_will < 7 and j.payout_id is not null then
         select * into y from app.payout where id = j.payout_id for update;
         if y.status not in ('pending', 'held', 'failed', 'canceled') then raise exception 'The payout of this job went out, so it stays shipped. You can correct the day.' using errcode = '22023'; end if;
@@ -157,13 +160,32 @@ select pg_temp.patch_fn('app.po_send(uuid, text, uuid)'::regprocedure, $o$  if p
 -- a step back: no rule of a step forward runs
 select pg_temp.patch_fn('app.order_status_guard()'::regprocedure, $o$  if new.status is distinct from old.status and not exists$o$, $n$  if new.status is distinct from old.status and not (coalesce(pg_catalog.current_setting('app.step_back', true), '') = 'on' and old.status in ('in_production', 'shipped', 'delivered') and new.status in ('paid', 'in_production', 'shipped')) and not exists$n$);
 select pg_temp.patch_fn('app.order_fulfilment_hook()'::regprocedure, $o$  if new.status is not distinct from old.status then return new; end if;$o$, $n$  if new.status is not distinct from old.status or current_setting('app.step_back', true) = 'on' then return new; end if;$n$);
--- the payout that waited goes on when the job ships; its charges were taken the first time
+/* A job that will not ship: its payout ends, and what it covered of a charge to the shop is open again. */
+create function app.job_payout_drop(p_job uuid) returns void
+language plpgsql security definer set search_path = pg_catalog, pg_temp as $$
+declare t record; v uuid;
+begin
+  update app.payout set status = 'canceled', hold_reason = 'The job was cancelled before it shipped.', updated_at = now() where id = (select payout_id from zil.fulfilment_jobs where id = p_job) and status in ('pending', 'held', 'failed') returning id into v;
+  if v is not null then insert into app.audit_log (actor, action, subject, detail) values ('system', 'payout.cancel', v::text, '{"reason": "The job was cancelled before it shipped."}'); end if;
+  for t in select id, charge_id, amount_cents from zil.shop_charge_takes where job_id = p_job and how = 'payout' order by charge_id for update loop
+    delete from zil.shop_charge_takes where id = t.id;
+    update zil.shop_charges set taken_cents = taken_cents - t.amount_cents, status = case when status = 'taken' then 'open' else status end, paid_at = case when status = 'taken' then null else paid_at end where id = t.charge_id;
+  end loop;
+end $$;
+select pg_temp.patch_fn('app.order_fulfilment_hook()'::regprocedure, $o$      perform app.job_issue_close(j.id);$o$, $n$      perform app.job_issue_close(j.id);
+      perform app.job_payout_drop(j.id);$n$);
+select pg_temp.patch_fn('app.fulfilment_act(jsonb, uuid)'::regprocedure, $o$    perform app.job_event(j.id, 'cancelled', 'staff'$o$, $n$    perform app.job_payout_drop(j.id);
+    perform app.job_event(j.id, 'cancelled', 'staff'$n$);
+-- the payout that waited goes on when the job ships, and waits its days again; its charges were taken the first time
 select pg_temp.patch_fn('app.job_step(uuid, text, text, jsonb, uuid)'::regprocedure, $o$    v_net := j.payout_cents - app.shop_charges_take(s.id, j.id, j.payout_cents);$o$, $n$    if j.payout_id is not null then
-      update app.payout set status = 'pending', held_by = null, hold_reason = null, updated_at = now() where id = j.payout_id and status = 'held' and hold_reason like 'The step shipped was taken back:%';
-      v_net := 0;
-    else v_net := j.payout_cents - app.shop_charges_take(s.id, j.id, j.payout_cents); end if;$n$);
+      update app.payout set status = 'pending', held_by = null, hold_reason = null, eligible_at = greatest(eligible_at, now() + make_interval(days => coalesce((app.fulfil_setting('payout_hold_days'))::integer, 7))), updated_at = now()
+       where id = j.payout_id and status = 'held' and hold_reason like 'The step shipped was taken back:%' returning amount_cents into v_net;   -- the same payout is found below, and the shop reads its new day
+    else
+      v_net := j.payout_cents - (select coalesce(sum(t.amount_cents), 0) from zil.shop_charge_takes t where t.job_id = j.id);
+      v_net := v_net - app.shop_charges_take(s.id, j.id, v_net);
+    end if;$n$);
 select pg_temp.patch_fn('app.door(uuid, text, text, text, jsonb)'::regprocedure, $o$    when 'ops_do:fulfilment_act' then$o$, $n$    when 'ops_do:step_fix' then return app.step_fix(p, p_staff);
     when 'ops_do:fulfilment_act' then$n$);
 
-revoke all on function app.step_fix(jsonb, uuid), app.order_step_back(uuid, text, text, uuid), app.order_step_day(uuid, text, timestamptz, text, uuid, boolean), app.step_message_free(text[]) from public, anon, authenticated, service_role;
+revoke all on function app.job_payout_drop(uuid), app.step_fix(jsonb, uuid), app.order_step_back(uuid, text, text, uuid), app.order_step_day(uuid, text, timestamptz, text, uuid, boolean), app.step_message_free(text[]) from public, anon, authenticated, service_role;
 update app.schema_marker set version = 235, applied_at = now();

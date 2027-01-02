@@ -34,6 +34,8 @@ create table zil.order_changes (
   created_at  timestamptz not null default now(),
   decided_at  timestamptz,
   decided_by  uuid references app.staff (id) on delete set null,
+  lines_cents bigint,                               -- accepted with other pieces: what the lines and the discount were before it
+  off_cents   bigint,
   check ((status = 'open') = (decided_at is null))
 );
 create unique index order_changes_open on zil.order_changes (order_id) where status = 'open';
@@ -56,15 +58,20 @@ language sql stable security definer set search_path = pg_catalog, pg_temp as $$
   end $$;
 
 /* The money of the order with these lines and this address. Lines: shipping and the tax follow the price list. A code or member discount stays
-   as it is on a bigger order and goes down in step with a smaller one. What staff added or took off stays. */
+   as it is on a bigger order and goes down in step with a smaller one, always counted from the order as it was before its first change, so a
+   change and its way back cost nothing. What staff added or took off stays. */
 create function app.order_change_price(o zil.orders, p_changes jsonb) returns jsonb
 language plpgsql stable security definer set search_path = pg_catalog, pg_temp as $$
-declare v_old bigint; v_new bigint; v_setup bigint; v_off bigint; v_sub bigint; v_disc bigint; v_ship bigint := o.shipping_cents; v_tot jsonb; v_rate integer; v_tax bigint; v_prov text := coalesce(p_changes #>> '{address,province}', o.province);
+declare v_old bigint; v_new bigint; v_setup bigint; v_off bigint; v_lines bigint; v_was bigint; v_sub bigint; v_disc bigint; v_ship bigint := o.shipping_cents; v_tot jsonb; v_rate integer; v_tax bigint; v_prov text := coalesce(p_changes #>> '{address,province}', o.province);
 begin
   select sum(i.line_total_cents), sum(coalesce((l ->> 'line_total_cents')::bigint, i.line_total_cents)), sum(coalesce((l ->> 'setup_cents')::bigint, i.setup_cents)) into v_old, v_new, v_setup
     from zil.order_items i left join lateral (select x l from jsonb_array_elements(coalesce(p_changes -> 'lines', '[]')) x where x ->> 'item' = i.id::text) y on true where i.order_id = o.id;
   v_off := o.discount_cents - app.order_charged(o.id, -1);
-  if v_new < v_old then v_off := floor(v_off::numeric * v_new / v_old)::bigint; end if;
+  -- the first change that still explains the discount of today; none when something else changed it since
+  select c.lines_cents, c.off_cents into v_lines, v_was from zil.order_changes c where c.order_id = o.id and c.status = 'accepted' and c.lines_cents > 0
+     and least(c.off_cents, floor(c.off_cents::numeric * v_old / c.lines_cents)) = v_off order by c.decided_at, c.created_at limit 1;
+  if not found then v_lines := v_old; v_was := v_off; end if;
+  if v_new <> v_old then v_off := least(v_was, floor(v_was::numeric * v_new / v_lines)::bigint); end if;
   v_sub := o.subtotal_cents - v_old + v_new;
   v_disc := v_off + app.order_charged(o.id, -1);
   if v_sub <= v_disc then raise exception 'An order keeps a price above zero. Write to us and we put it right.' using errcode = '22023'; end if;
@@ -203,7 +210,8 @@ begin
     v_price := app.order_change_price(o, c.changes);
     if app.order_change_basis(o) <> c.basis or (v_price ->> 'total_cents')::bigint <> c.to_cents then raise exception 'The order changed since this was asked, so its price is not right any more. Ask for the change again.' using errcode = '22023'; end if;
   end if;
-  update zil.order_changes set status = case v_do when 'accept' then 'accepted' when 'decline' then 'declined' else 'withdrawn' end, reason = v_why, decided_at = now(), decided_by = p_staff where id = c.id returning * into c;
+  update zil.order_changes set status = case v_do when 'accept' then 'accepted' when 'decline' then 'declined' else 'withdrawn' end, reason = v_why, decided_at = now(), decided_by = p_staff,
+      lines_cents = case when v_do = 'accept' and v_pieces then (select sum(i.line_total_cents) from zil.order_items i where i.order_id = o.id) end, off_cents = case when v_do = 'accept' and v_pieces then o.discount_cents - app.order_charged(o.id, -1) end where id = c.id returning * into c;
   update app.todo set done_at = now() where source = 'order_change:' || c.id and done_at is null;
   v_what := replace(c.summary, E'\n', '. ');
   insert into zil.order_events (order_id, kind, staff_id, note) values (o.id, 'change_' || c.status, p_staff, left(v_what || coalesce('. ' || v_why, ''), 2000));

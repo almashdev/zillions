@@ -106,3 +106,17 @@ select test.eq('and the open change ends by itself', (select string_agg(status, 
 select test.throws('a short link opens nothing', $$ select app.order_change_customer('abc', '{"do":"view"}') $$, 'could not be found');
 select test.ok('visitors reach neither the table nor the staff functions', not has_table_privilege('anon', 'zil.order_changes', 'select') and not has_function_privilege('service_role', 'app.order_change_staff(jsonb,uuid)', 'execute') and not has_function_privilege('anon', 'app.order_change_customer(text,jsonb)', 'execute'));
 update zil.print_shops set status = 'paused' where slug = 'change99';
+
+-- there and back again: $30.00 off $300.00. 20 pieces, 10, 20, 40, 20: the same order has the same price every time
+create temp table ud as select pg_temp.ord('ocud', 20) k;
+update zil.orders set discount_cents = 3000, tax_cents = 3835, total_cents = 33335 where id = (select k from ud);
+select pg_temp.pay(k) from ud;
+create temp table went (n integer, t text);
+do $$ declare n integer; v uuid := (select k from ud); begin
+  foreach n in array array[10, 20, 40, 20, 5, 20] loop
+    perform pg_temp.cust(v, pg_temp.li(v, jsonb_build_object('M', n), n, 800, 700) || '{"do":"ask"}');
+    perform app.door(test.id('staff:Oc Sales'), 'aal2', 'staff_do', 'order_change', jsonb_build_object('id', v, 'do', 'accept'));
+    insert into went select n, discount_cents || ' ' || total_cents from zil.orders where id = v;
+  end loop;
+end $$;
+select test.eq('fewer pieces and back: the whole discount and the old total', (select string_agg(n || ': ' || t, ', ' order by ctid) from went), '10: 1500 18080, 20: 3000 33335, 40: 3000 64410, 20: 3000 33335, 5: 750 10453, 20: 3000 33335');

@@ -1,11 +1,13 @@
 -- 0236 One person with two accounts, and a new sign-in email (platform REQ-001, account-merge).
---   * Support and Admin join two accounts after a look at what moves. The account that is open stays; orders, quotes, requests, chats, problems,
---     points and codes of the other one move to it, its sessions end, and both addresses are told
---   * the address of the other account becomes a second way in (zil.customer_emails). It opens the account only through a sign-in link sent to it,
---     and it counts as proven from that moment. Support can take it away again
+--   * Support and Admin ask to join two accounts after a look at what moves. Nothing tells us that two addresses are one person: a phone number
+--     is typed by anybody, and a sign-in proves one address only. So a link goes to the other address, and only the person who presses it there
+--     joins the accounts. Nobody of the team can skip that
+--   * then the account that was open stays; orders, quotes, requests, chats, problems, points and codes of the other one move to it, its sessions
+--     end, and both addresses are told
+--   * the address of the other account becomes a second way in (zil.customer_emails), through a sign-in link sent to it. Support can take it away again
 --   * marketing consent is for one address: the other address gets no news any more, and nothing is added to the one that stays
 --   * a customer changes the sign-in email in the profile. It changes only when the link sent to the new address is opened and confirmed;
---     the old address is told and every other session ends
+--     the old address is told, and every session ends but the one that confirmed
 -- Test: db/tests/99_zzzzzzzzzzzzzzzzzzzzzzzzzzzzz_account_merge.sql
 create function pg_temp.patch_fn(p_sig regprocedure, p_old text, p_new text) returns void
 language plpgsql as $$
@@ -28,12 +30,13 @@ create table zil.email_changes (
   token_hash  text primary key,
   customer_id uuid not null references zil.customers (id) on delete cascade,
   email       text not null,
-  session_hash text,
+  staff_id    uuid references app.staff (id) on delete cascade,   -- set: the account of this address joins customer_id, asked by this person
   created_at  timestamptz not null default now(),
   expires_at  timestamptz not null,
   used_at     timestamptz
 );
 create index email_changes_customer on zil.email_changes (customer_id, created_at);
+create index email_changes_staff on zil.email_changes (staff_id) where staff_id is not null;
 alter table zil.customers add column merged_into uuid references zil.customers (id) on delete set null;
 create index customers_merged_into on zil.customers (merged_into) where merged_into is not null;
 alter table zil.customer_emails enable row level security;
@@ -60,10 +63,27 @@ begin
   delete from zil.sign_in_tokens where email = p_from;
 end $$;
 
-/* p: id (the account that stays), email (of the other one), do = look or merge, sure. Or do = drop_email to take a second address away. */
+/* Why these two stay apart; null when they can be joined. */
+create function app.customer_merge_stop(k zil.customers, g zil.customers) returns text
+language sql stable security definer set search_path = pg_catalog, pg_temp as $$
+  select case when k.deletion_requested_at is not null or g.deletion_requested_at is not null then 'One of them asked to have the account deleted. Finish that first.'
+    else 'One of the two is also the way in of ' || coalesce(app.email_tied(g.email), app.email_tied(k.email)) || ', so they stay apart.' end $$;
+create function app.count_of(n bigint, p_word text) returns text language sql immutable set search_path = pg_catalog, pg_temp as $$
+  select case when coalesce(n, 0) <> 0 then to_char(n, 'FM999,999,990') || ' ' || p_word || case when n = 1 then '' else 's' end end $$;
+/* What moves from an account, in words. */
+create function app.customer_merge_what(g zil.customers) returns text[]
+language sql stable security definer set search_path = pg_catalog, pg_temp as $$
+  select array_remove(array[
+      (select app.count_of(count(*), 'order') from zil.orders where customer_id = g.id), (select app.count_of(count(*), 'quote') from zil.quotes where lower(email) = g.email),
+      (select app.count_of(count(*), 'request') from app.lead where customer_id = g.id or lower(email) = g.email), (select app.count_of(count(*), 'chat') from app.chat_conversation where customer_id = g.id),
+      (select app.count_of(count(*), 'problem report') from zil.order_claims where customer_id = g.id), (select app.count_of(coalesce(sum(points), 0)::bigint, 'point') from zil.reward_ledger where customer_id = g.id),
+      (select app.count_of(count(*), 'unused code') from zil.promo_codes where used_at is null and (gift_customer_id = g.id or reward_customer_id = g.id or email = g.email))], null) $$;
+
+/* p: id (the account that stays), email (of the other one), do = look or merge (sends the link that joins them), sure. Or do = drop_email to take a
+   second address away, or to stop a link that waits. */
 create function app.customer_merge(p jsonb, p_staff uuid) returns jsonb
 language plpgsql security definer set search_path = pg_catalog, pg_temp as $$
-declare k zil.customers; g zil.customers; v_email text := app.email_norm(p ->> 'email'); v_do text := coalesce(p ->> 'do', ''); v_tie text; v_what text[]; v_pts bigint; v_gone text; a text;
+declare k zil.customers; g zil.customers; v_email text := app.email_norm(p ->> 'email'); v_do text := coalesce(p ->> 'do', ''); v_stop text; v_what text[]; v_token text;
 begin
   if not app.staff_role_in(array['admin', 'support']) then raise exception 'Support and Admins join accounts.' using errcode = '42501'; end if;
   if v_do not in ('look', 'merge', 'drop_email') then raise exception 'That action is not available.' using errcode = '22023'; end if;
@@ -73,6 +93,11 @@ begin
   select * into k from zil.customers where id = (p ->> 'id')::uuid and deleted_at is null;
   if k.id is null then raise exception 'That customer does not exist.' using errcode = '22023'; end if;
   if v_do = 'drop_email' then
+    update zil.email_changes set used_at = now() where customer_id = k.id and email = v_email and staff_id is not null and used_at is null;
+    if found then
+      insert into app.audit_log (actor, action, subject, detail) values (p_staff::text, 'customer.merge_stopped', k.id::text, '{}');
+      return jsonb_build_object('ok', true, 'message', 'Done. The link does not work any more, and the two accounts stay apart.');
+    end if;
     delete from zil.customer_emails where email = v_email and customer_id = k.id;
     if not found then raise exception 'That address does not open this account.' using errcode = '22023'; end if;
     delete from zil.sign_in_tokens where email = v_email;
@@ -83,22 +108,37 @@ begin
   select * into g from zil.customers where email = v_email and deleted_at is null;
   if g.id is null then raise exception 'No account has that email. Write it as it is on the other account.' using errcode = '22023'; end if;
   if g.id = k.id then raise exception 'That is this account. Write the email of the other one.' using errcode = '22023'; end if;
-  if k.deletion_requested_at is not null or g.deletion_requested_at is not null then raise exception 'One of them asked to have the account deleted. Finish that first.' using errcode = '22023'; end if;
-  v_tie := coalesce(app.email_tied(v_email), app.email_tied(k.email));
-  if v_tie is not null then raise exception 'One of the two is also the way in of %, so they stay apart.', v_tie using errcode = '22023'; end if;
-  select coalesce(sum(points), 0) into v_pts from zil.reward_ledger where customer_id = g.id;
-  select array_remove(array[
-      (select app.count_of(count(*), 'order') from zil.orders where customer_id = g.id), (select app.count_of(count(*), 'quote') from zil.quotes where lower(email) = g.email),
-      (select app.count_of(count(*), 'request') from app.lead where customer_id = g.id or lower(email) = g.email), (select app.count_of(count(*), 'chat') from app.chat_conversation where customer_id = g.id),
-      (select app.count_of(count(*), 'problem report') from zil.order_claims where customer_id = g.id), app.count_of(v_pts, 'point'),
-      (select app.count_of(count(*), 'unused code') from zil.promo_codes where used_at is null and (gift_customer_id = g.id or reward_customer_id = g.id or email = g.email))], null) into v_what;
+  v_stop := app.customer_merge_stop(k, g);
+  if v_stop is not null then raise exception '%', v_stop using errcode = '22023'; end if;
+  v_what := app.customer_merge_what(g);
   if v_do = 'look' then
-    return jsonb_build_object('ok', true, 'look', true, 'what', to_jsonb(v_what), 'message', 'This moves from ' || coalesce(nullif(btrim(g.name), '') || ', ', '') || g.email || ': ' || case when v_what = '{}' then 'nothing but the address' else array_to_string(v_what, ', ') end
-      || '. This account stays as ' || coalesce(nullif(btrim(k.name), '') || ', ', '') || k.email || '. The other one closes and is signed out everywhere. Its address opens this account with a sign-in link. Both addresses are told. This cannot be taken back.'
-      || case when k.phone is not null and g.phone is not null and k.phone <> g.phone then ' Look again: the phone numbers differ.' else '' end);
+    return jsonb_build_object('ok', true, 'look', true, 'proven', jsonb_build_object(k.email, k.email_verified, g.email, g.email_verified), 'what', to_jsonb(v_what), 'message', 'This moves from ' || coalesce(nullif(btrim(g.name), '') || ', ', '') || g.email || ': ' || case when v_what = '{}' then 'nothing but the address' else array_to_string(v_what, ', ') end
+      || '. This account stays as ' || coalesce(nullif(btrim(k.name), '') || ', ', '') || k.email || '. The other one closes and is signed out everywhere. Its address opens this account with a sign-in link. Both addresses are told. This cannot be taken back. '
+      || k.email || case when k.email_verified then ' is proven: somebody signed in with it. ' else ' is not proven: nobody signed in with it yet. ' end || g.email || case when g.email_verified then ' is proven: somebody signed in with it. ' else ' is not proven: nobody signed in with it yet. ' end
+      || 'That does not say that they are one person' || case when k.phone = g.phone then ', and the same phone number is no proof: nobody checked it' when k.phone <> g.phone then ', and the phone numbers differ' else '' end || '. So the person joins them, with a link we send to ' || g.email || '.');
   end if;
   if coalesce(p ->> 'sure', '') not in ('on', 'true') then raise exception 'Tick that you checked that both are the same person.' using errcode = '22023'; end if;
+  if (select count(*) from zil.email_changes where email = g.email and staff_id is not null and created_at > now() - interval '1 day') >= 3 then raise exception 'Three links went to % today already. Wait for the answer.', g.email using errcode = '22023'; end if;
+  update zil.email_changes set used_at = now() where email = g.email and staff_id is not null and used_at is null;   -- only the newest link works
+  v_token := encode(public.gen_random_bytes(24), 'hex');
+  insert into zil.email_changes (token_hash, customer_id, email, staff_id, expires_at) values (app.sha256_hex(v_token), k.id, g.email, p_staff, now() + interval '3 days');
+  if not app.email_may_send(g.email, 'transactional') or app.email_enqueue('account_merge_confirm', g.email, jsonb_build_object('first_name', split_part(coalesce(g.name, ''), ' ', 1), 'email', k.email, 'other', g.email, 'what', to_jsonb(v_what), 'token', v_token), 'transactional', 'merge_ask:' || app.sha256_hex(v_token)) is null then
+    raise exception '% does not take our email, so nobody can confirm there. The accounts stay apart.', g.email using errcode = '22023'; end if;
+  insert into app.audit_log (actor, action, subject, detail) values (p_staff::text, 'customer.merge_asked', k.id::text, jsonb_build_object('from', g.id));
+  return jsonb_build_object('ok', true, 'message', 'We sent a link to ' || g.email || '. The accounts are joined when it is pressed there, within three days. Nothing moved yet.');
+end $$;
 
+/* The person pressed the link in the inbox of the other address: that account goes into the one that stays. */
+create function app.customer_merge_do(p_keep uuid, p_email text, p_staff uuid) returns jsonb
+language plpgsql security definer set search_path = pg_catalog, pg_temp as $$
+declare k zil.customers; g zil.customers; v_stop text; v_what text[]; v_gone text; a text;
+begin
+  perform 1 from zil.customers where id = p_keep or email = p_email order by id for update;
+  select * into k from zil.customers where id = p_keep and deleted_at is null;
+  select * into g from zil.customers where email = p_email and deleted_at is null;
+  v_stop := app.customer_merge_stop(k, g);
+  if k.id is null or g.id is null or g.id = k.id or v_stop is not null then raise exception 'These two accounts cannot be joined any more. Write to us and we look at it.' using errcode = '22023'; end if;
+  v_what := app.customer_merge_what(g);
   perform app.inbox_moved('customer:' || g.id, 'customer:' || k.id);   -- before the records move
   update zil.orders set customer_id = k.id where customer_id = g.id;
   update zil.order_claims set customer_id = k.id where customer_id = g.id;
@@ -121,13 +161,13 @@ begin
   delete from zil.data_check_seen where who = app.nwho('customer', g.email);
   delete from app.glance_phone where who = 'customer:' || g.id; delete from zil.push_device where customer_id = g.id;
   update zil.customer_sessions set ended_at = now() where customer_id = g.id and ended_at is null;
-  update zil.email_changes set used_at = now() where customer_id = g.id and used_at is null;
+  update zil.email_changes set used_at = now() where (customer_id = g.id or email = g.email and staff_id is not null) and used_at is null;
   update app.todo set url = replace(url, g.id::text, k.id::text) where done_at is null and url like '%/staff/customers/' || g.id || '%';
   update app.alert set url = replace(url, g.id::text, k.id::text) where url like '%/staff/customers/' || g.id || '%';
   v_gone := 'merged-' || g.id || '@account.invalid';
   update zil.customers set email = v_gone, email_verified = false, name = null, phone = null, notes = null, birthday = null, deleted_at = now(), merged_into = k.id, updated_at = now() where id = g.id;
   update zil.customer_emails set customer_id = k.id where customer_id = g.id;
-  insert into zil.customer_emails (email, customer_id, added_by) values (g.email, k.id, p_staff);
+  insert into zil.customer_emails (email, customer_id, verified_at, added_by) values (g.email, k.id, now(), p_staff);
   update zil.customers set name = coalesce(name, g.name), phone = coalesce(phone, g.phone), birthday = coalesce(birthday, g.birthday), notes = nullif(left(concat_ws(E'\n', notes, g.notes), 2000), ''), person_only = person_only or g.person_only,
       created_at = least(created_at, g.created_at), updated_at = now() where id = k.id;
   foreach a in array array[k.email, g.email] loop
@@ -136,13 +176,11 @@ begin
   insert into app.audit_log (actor, action, subject, detail) values (p_staff::text, 'customer.merged', k.id::text, jsonb_build_object('from', g.id, 'moved', to_jsonb(v_what)));
   perform app.activity_add('changed', 'customer', k.id::text, 'Two accounts joined: ' || coalesce(array_to_string(v_what, ', '), 'nothing') || ' moved', '/staff/customers/' || k.id, p_staff);
   perform app.live_bump(array['orders', 'leads', 'quotes', 'claims', 'messages']);
-  return jsonb_build_object('ok', true, 'message', 'Joined. ' || case when v_what = '{}' then 'Nothing had to move.' else 'Moved here: ' || array_to_string(v_what, ', ') || '.' end || ' Both addresses were told.');
+  return jsonb_build_object('ok', true, 'joined', true, 'email', k.email);
 end $$;
-create function app.count_of(n bigint, p_word text) returns text language sql immutable set search_path = pg_catalog, pg_temp as $$
-  select case when coalesce(n, 0) <> 0 then to_char(n, 'FM999,999,990') || ' ' || p_word || case when n = 1 then '' else 's' end end $$;
 
 /* A new sign-in email. The answer is the same whether or not the address has an account; the email says which. */
-create function app.email_change_ask(p_customer uuid, p_email text, p_token_hash text, p_session_hash text) returns jsonb
+create function app.email_change_ask(p_customer uuid, p_email text, p_token_hash text) returns jsonb
 language plpgsql security definer set search_path = pg_catalog, pg_temp as $$
 declare c zil.customers; v_email text := app.email_norm(p_email); v_tie text;
 begin
@@ -152,18 +190,24 @@ begin
   if v_email = c.email then raise exception 'That is your email already.' using errcode = '22023'; end if;
   v_tie := app.email_tied(c.email);
   if v_tie is not null then raise exception 'Your email is also the way in of %. Write to us and we change it with you.', v_tie using errcode = '22023'; end if;
-  if (select count(*) from zil.email_changes where customer_id = c.id and created_at > now() - interval '1 hour') >= 5 then raise exception 'You asked for this a few times already. Wait an hour, then try again.' using errcode = '22023'; end if;
-  update zil.email_changes set used_at = now() where customer_id = c.id and used_at is null;   -- only the newest link works
-  insert into zil.email_changes (token_hash, customer_id, email, session_hash, expires_at) values (p_token_hash, c.id, v_email, p_session_hash, now() + interval '1 hour');
-  return jsonb_build_object('ok', true, 'email', v_email, 'first_name', split_part(coalesce(c.name, ''), ' ', 1),
+  if (select count(*) from zil.email_changes where customer_id = c.id and staff_id is null and created_at > now() - interval '1 hour') >= 5 then raise exception 'You asked for this a few times already. Wait an hour, then try again.' using errcode = '22023'; end if;
+  update zil.email_changes set used_at = now() where customer_id = c.id and staff_id is null and used_at is null;   -- only the newest link works
+  insert into zil.email_changes (token_hash, customer_id, email, expires_at) values (p_token_hash, c.id, v_email, now() + interval '1 hour');
+  return jsonb_build_object('ok', true, 'email', v_email, 'account', c.email, 'first_name', split_part(coalesce(c.name, ''), ' ', 1),
     'taken', app.email_tied(v_email) is not null or exists (select 1 from zil.customers where email = v_email) or exists (select 1 from zil.customer_emails where email = v_email and customer_id <> c.id));
 end $$;
-create function app.email_change_confirm(p_token_hash text) returns jsonb
+/* The link, pressed. p_session_hash: the sign-in of the browser that pressed it. Whoever reads the new address owns the account from now on, so
+   every other sign-in ends, the one that asked too. */
+create function app.email_change_confirm(p_token_hash text, p_session_hash text default null) returns jsonb
 language plpgsql security definer set search_path = pg_catalog, pg_temp as $$
-declare e zil.email_changes; c zil.customers; t text;
+declare e zil.email_changes; c zil.customers; t text; v_here boolean;
 begin
   select * into e from zil.email_changes where token_hash = p_token_hash and used_at is null and expires_at > now() for update;
-  if e.token_hash is null then raise exception 'This link has expired or was already used. Ask for a new one in your profile.' using errcode = '22023'; end if;
+  if e.token_hash is null then raise exception 'This link has expired or was already used. Ask for a new one.' using errcode = '22023'; end if;
+  if e.staff_id is not null then
+    update zil.email_changes set used_at = now() where token_hash = e.token_hash;
+    return app.customer_merge_do(e.customer_id, e.email, e.staff_id);
+  end if;
   select * into c from zil.customers where id = e.customer_id and deleted_at is null for update;
   if c.id is null or app.email_tied(e.email) is not null or exists (select 1 from zil.customers where email = e.email) or exists (select 1 from zil.customer_emails where email = e.email and customer_id <> c.id) then
     raise exception 'This address has an account of its own. Write to us and we join the two.' using errcode = '22023'; end if;
@@ -176,10 +220,11 @@ begin
   foreach t in array array['notify_pref', 'notify_profile', 'notify_token', 'terms_accept', 'data_check_seen'] loop
     execute format('update zil.%I set who = $1 where who = $2 and not exists (select 1 from zil.%I x where x.who = $1)', t, t) using app.nwho('customer', e.email), app.nwho('customer', c.email);
   end loop;
-  update zil.customer_sessions set ended_at = now() where customer_id = c.id and ended_at is null and token_hash is distinct from e.session_hash;
+  update zil.customer_sessions set ended_at = now() where customer_id = c.id and ended_at is null and token_hash is distinct from p_session_hash;
+  v_here := exists (select 1 from zil.customer_sessions where customer_id = c.id and token_hash = p_session_hash and ended_at is null);
   perform app.email_enqueue('account_email_changed', c.email, jsonb_build_object('first_name', split_part(coalesce(c.name, ''), ' ', 1)), 'transactional', 'email_changed:' || e.token_hash);
   insert into app.audit_log (actor, action, subject, detail) values ('customer:' || c.id, 'customer.email_changed', c.id::text, '{}');
-  return jsonb_build_object('ok', true, 'email', e.email);
+  return jsonb_build_object('ok', true, 'email', e.email, 'signed_in', v_here);
 end $$;
 
 /* A second address of an account is that account, everywhere an address is looked up. */
@@ -208,17 +253,18 @@ select pg_temp.patch_fn('app.customer_remove(jsonb, uuid)'::regprocedure, $o$  d
     delete from app.notification_outbox where lower(to_address) = v_files; delete from zil.email_jobs where lower(to_address) = v_files;
     update zil.promo_codes set email = null where email = v_files;
   end loop;
-  delete from zil.customer_emails where customer_id = c.id; delete from zil.email_changes where customer_id = c.id;
-  delete from zil.email_jobs where template = 'account_merged' and vars ->> 'email' = c.email;
+  delete from zil.customer_emails where customer_id = c.id; delete from zil.email_changes where customer_id = c.id or email = c.email;
+  delete from zil.email_jobs where template in ('account_merged', 'account_merge_confirm') and vars ->> 'email' = c.email;
   delete from zil.customer_sessions where customer_id = c.id;$n$);
 select pg_temp.patch_fn('app.customer_page(uuid)'::regprocedure, $o$'created_at', c.created_at,
 $o$, $n$'created_at', c.created_at,
     'emails', (select coalesce(jsonb_agg(jsonb_build_object('email', e.email, 'proven', e.verified_at is not null) order by e.created_at), '[]') from zil.customer_emails e where e.customer_id = c.id),
-    'twins', (select coalesce(jsonb_agg(jsonb_build_object('id', x.id, 'name', x.name, 'email', x.email, 'orders', (select count(*) from zil.orders o where o.customer_id = x.id))), '[]') from (select * from zil.customers y where y.phone = c.phone and y.id <> c.id and y.deleted_at is null order by y.created_at desc limit 5) x),
+    'joins', (select coalesce(jsonb_agg(jsonb_build_object('email', e.email, 'until', e.expires_at) order by e.created_at desc), '[]') from zil.email_changes e where e.customer_id = c.id and e.staff_id is not null and e.used_at is null and e.expires_at > now()),
+    'twins', (select coalesce(jsonb_agg(jsonb_build_object('id', x.id, 'name', x.name, 'email', x.email, 'proven', x.email_verified, 'orders', (select count(*) from zil.orders o where o.customer_id = x.id))), '[]') from (select * from zil.customers y where y.phone = c.phone and y.id <> c.id and y.deleted_at is null order by y.created_at desc limit 5) x),
 $n$);
 select pg_temp.patch_fn('app.door(uuid, text, text, text, jsonb)'::regprocedure, $o$    when 'staff_do:customer_remove' then$o$, $n$    when 'staff_do:customer_merge' then return app.customer_merge(p, p_staff);
     when 'staff_do:customer_remove' then$n$);
 
-revoke all on function app.email_tied(text), app.customer_mail_move(text, text, uuid), app.customer_merge(jsonb, uuid), app.count_of(bigint, text), app.email_change_ask(uuid, text, text, text), app.email_change_confirm(text) from public, anon, authenticated, service_role;
-grant execute on function app.email_change_ask(uuid, text, text, text), app.email_change_confirm(text) to service_role;
+revoke all on function app.email_tied(text), app.customer_mail_move(text, text, uuid), app.customer_merge(jsonb, uuid), app.customer_merge_stop(zil.customers, zil.customers), app.customer_merge_what(zil.customers), app.customer_merge_do(uuid, text, uuid), app.count_of(bigint, text), app.email_change_ask(uuid, text, text), app.email_change_confirm(text, text) from public, anon, authenticated, service_role;
+grant execute on function app.email_change_ask(uuid, text, text), app.email_change_confirm(text, text) to service_role;
 update app.schema_marker set version = 236, applied_at = now();

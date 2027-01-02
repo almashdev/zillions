@@ -79,7 +79,7 @@ Sometimes we ask you. Press **Accept the change** or **Decline**. No answer afte
 
 Gift cards are not always on sale. When they are, **Gift Cards** is at the bottom of the site and under More in the app.
 
-1. Choose an amount, say who it is for and press **See how to pay**. Send the e-Transfer with the details on the page, then press **I sent the e-Transfer**.
+1. Choose an amount, say who it is for and press **See how to pay**. Send the e-Transfer with the details on the page, then press the red button that says you sent it.
 2. We accept it by hand. The card goes by email, at once or on the day you chose. The code is only in that email.
 3. To use one, place your order as usual. On the order page type the code under **Pay with a gift card** and press **Pay with the card**. What is left stays on the card.
 4. A refund of what the card paid goes back to the card. The same code works again.
@@ -115,7 +115,7 @@ Rather ask first? Press **Chat** on any page of the website. In the app, open **
 3. **Download your invoice (PDF)** on the order gives you an invoice with the tax, what you paid and, if anything is still owing, how to pay it. Your receipt email has the same link.
 4. **Order again** on a paid order puts the same items in your cart, with the same artwork. Change the sizes before you pay. An embroidered design pays digitizing once: the same design at the same size in the same place uses its stitch file again at no charge, on a repeat order and for a second colour in one cart. Screen printing makes new screens for each order, so it pays setup once per order.
 5. Another sign-in email? Open **Your profile**, type the **New email** and press **Send the link**. Open the email we send there and press **Confirm this address**. Your other devices are signed out.
-6. Two accounts? Write to us. We join them, and everything is in one place.
+6. Two accounts? Write to us. We email a link to the other address. Press it there, and everything is in one place.
 
 ## Updates, texts and the app {#updates}
 > blurb: How we keep you posted.

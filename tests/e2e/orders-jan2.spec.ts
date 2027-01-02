@@ -102,6 +102,18 @@ test('Support joins two accounts, an Admin views the account read only, and the 
   await m.getByLabel('What to do').selectOption('merge');
   await m.getByLabel('I checked that both are the same person').check();
   await m.getByRole('button', { name: 'Go on' }).click();
+  await expect(m).toContainText(`We sent a link to ${other}`);
+  await page.reload();
+  await expect(page.getByTestId('merge-waits')).toContainText(other);
+  await checkPage(page, 'customer with a link that waits');
+  await shot(page, 'merge-asked');
+  expect(sql(`select count(*) from zil.orders where customer_id = '${gone}'`)).toBe('1');   // Support alone moves nothing
+  const join = `/account/email?t=${sql(`select vars ->> 'token' from zil.email_jobs where to_address = '${other}' and template = 'account_merge_confirm' order by created_at desc limit 1`)}&join=1`;   // the minute tick writes the email; its link is checked in the unit tests
+  await old.goto(join);
+  await expect(old.getByRole('heading', { name: 'Join your two accounts' })).toBeVisible();
+  await checkPage(old, 'join two accounts');
+  await shot(old, 'merge-confirm');
+  await old.getByRole('button', { name: 'Join the accounts' }).click();
   await expect.poll(() => sql(`select count(*) from zil.orders where customer_id = '${id}'`)).toBe('2');
   await page.reload();
   await checkPage(page, 'joined customer');
@@ -116,6 +128,7 @@ test('Support joins two accounts, an Admin views the account read only, and the 
   await page.getByTestId('customer-view').getByLabel('Why you open it').fill('They cannot find an order');
   const [view] = await Promise.all([page.waitForEvent('popup'), page.getByTestId('customer-view').getByRole('button', { name: 'View as' }).click()]);
   await view.waitForLoadState();
+  expect((await view.context().cookies()).find((k) => k.name.endsWith('zil_view'))!.expires).toBeGreaterThan(Date.now() / 1000 + 11 * 3600);   // longer than the view: a page left open writes nothing
   for (const path of ['/account/orders', '/account/updates', '/account/rewards', '/account/notifications', '/account/profile', '/account/guide', `/order/${second}`]) {
     expect((await view.goto(path))!.status(), path).toBe(200);
     await expect(view.getByTestId('view-banner'), path).toContainText('Viewing as Mia Merge');

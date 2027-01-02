@@ -28,13 +28,13 @@ export async function emailAsk(_prev: ActionState, form: FormData): Promise<Acti
   if (!(await allowed("email_change", 5, "10 minutes"))) return { ok: false, message: "Too many tries. Wait ten minutes, then try again." };
   try {
     const store = storeBrandOf(await currentTenant().catch(() => null));
-    return { ok: true, message: await askEmailChange(me.id, String(form.get("email") ?? ""), (await cookies()).get(CUSTOMER_COOKIE)?.value ?? null, store?.origin ?? env.origin, store) };
+    return { ok: true, message: await askEmailChange(me.id, String(form.get("email") ?? ""), store?.origin ?? env.origin, store) };
   } catch (e) { return { ok: false, message: dbMessage(e) }; }
 }
-/** The button on the page that the link opens. */
+/** The button on the page that the link opens: a new sign-in email, or two accounts that become one. */
 export async function emailConfirm(_prev: ActionState, form: FormData): Promise<ActionState> {
   if (!(await allowed("email_confirm", 10, "10 minutes"))) return { ok: false, message: "Too many tries. Wait ten minutes, then try again." };
-  try { return { ok: true, message: await confirmEmailChange(String(form.get("t") ?? "")) }; } catch (e) { return { ok: false, message: dbMessage(e) }; }
+  try { return { ok: true, message: await confirmEmailChange(String(form.get("t") ?? ""), (await cookies()).get(CUSTOMER_COOKIE)?.value ?? null) }; } catch (e) { return { ok: false, message: dbMessage(e) }; }
 }
 
 /** The review link holds the order's own token, so the token is the proof the person got our email. */
