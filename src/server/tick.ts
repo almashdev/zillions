@@ -103,9 +103,9 @@ export const JOBS: Job[] = [
   { name: 'etransfers', every: 5, run: () => call('bank_receipt_tick') },   // the bank's emails about e-Transfers: a To do with the likely order (0216)
   { name: 'orders_owed_digest', dailyAt: '09:05', run: () => call('orders_owed_digest') },
   { name: 'orders_owed', dailyAt: '09:15', run: () => call('orders_owed_chase') },
-  { name: 'invoices', dailyAt: '09:35', run: () => call('invoices_remind') },   // before and after the due day of an invoice without an order (0235)
-  { name: 'expenses_missing', dailyAt: '07:15', run: () => call('expenses_missing_todo') },   // bills and receipts of the month before (0237)
-  { name: 'slow_pages', every: 60, run: () => call('slow_pages_job') },   // one To do for a page that opens slowly (0236)
+  { name: 'invoices', dailyAt: '09:35', run: () => call('invoices_remind') },   // before and after the due day of an invoice without an order (0250)
+  { name: 'expenses_missing', dailyAt: '07:15', run: () => call('expenses_missing_todo') },   // bills and receipts of the month before (0252)
+  { name: 'slow_pages', every: 60, run: () => call('slow_pages_job') },   // one To do for a page that opens slowly (0251)
   { name: 'shop_week', dailyAt: '09:20', run: () => call('shop_week_mail') },   // does its work on a Monday
   { name: 'order_again', dailyAt: '10:20', run: () => call('order_again_ask') },
   // open card payments read again: a lost webhook never loses a paid order, and an ended order's form closes

@@ -1,4 +1,4 @@
--- 0235 (invoices-to-anyone): an invoice without an order. The money below was worked out by hand first.
+-- 0250 (invoices-to-anyone): an invoice without an order. The money below was worked out by hand first.
 select test.suite('invoices');
 create temp table keep_iv as select key, value from zil.settings;
 select test.mk_staff('Ina Money', 'finance'), test.mk_staff('Ada Admin', 'admin'), test.mk_staff('Sid Sales', 'sales'), test.mk_staff('Pia Prod', 'production'), test.mk_staff('Sue Support', 'support');

@@ -3,7 +3,7 @@ import { cad } from '@/features/orders/OrderSummary';
 import { longDay } from '@/lib/clock';
 import { isoDay } from '@almash/kit/time';
 
-// An invoice to any person or company, without an order (0235): its shape as the database answers it, its words, and the PDF.
+// An invoice to any person or company, without an order (0250): its shape as the database answers it, its words, and the PDF.
 // One copy for the customer's page, the staff pages, the app's desks and the file. Pure: no server import.
 export type InvoiceState = 'draft' | 'open' | 'part_paid' | 'late' | 'paid' | 'credited' | 'give_back' | 'void';
 export interface WrittenInvoice {

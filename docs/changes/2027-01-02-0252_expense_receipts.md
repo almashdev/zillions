@@ -1,4 +1,4 @@
-# 0237 Expenses: the receipt, who paid, and bills that come back
+# 0252 Expenses: the receipt, who paid, and bills that come back
 
 - An expense keeps its receipt: PDF, PNG or JPEG by its bytes, up to 15 MB, opened by Finance and Admin only. "There is none" says so for good. Wages and bank fees need none.
 - Who paid: the company, or a person of the staff. What a person paid is owed to them (new account 2100) until Finance records the pay back with its reference. Nothing is sent from here. A pay back can be taken off when it was not sent.

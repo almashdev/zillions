@@ -1,4 +1,4 @@
--- 0236 (failed-page-told): the time of each page, one To do for a slow one, and its end.
+-- 0251 (failed-page-told): the time of each page, one To do for a slow one, and its end.
 select test.suite('slow pages');
 select test.mk_staff('Pam Pages', 'admin'), test.mk_staff('Sam Pages', 'sales');
 update app.todo set done_at = now() where source = 'slow_pages' and done_at is null;

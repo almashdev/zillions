@@ -1,6 +1,6 @@
 # Invoices for any work, expenses with receipts, and fast pages
 
-Built 2027-01-02 (migrations 0234 to 0237).
+Built 2027-01-02 (migrations 0249 to 0252).
 
 Investor update: work without an order is now invoiced, reminded and counted in the books, and the staff pages stay fast with 20,000 orders.
 
@@ -12,4 +12,4 @@ Investor update: work without an order is now invoiced, reminded and counted in 
 - The site times its own pages. When one stays slow, the Admins get one To do.
 
 Roles: Finance and Admin write; Sales and Support read invoices and who owes. The website and the app have the same.
-Change records: `docs/changes/2027-01-02-0234_fast_lists.md` to `0237_expense_receipts.md`.
+Change records: `docs/changes/2027-01-02-0249_fast_lists.md` to `0252_expense_receipts.md`.

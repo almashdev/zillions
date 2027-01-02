@@ -1,4 +1,4 @@
-# 0235 An invoice to any person or company, without an order
+# 0250 An invoice to any person or company, without an order
 
 Before: an invoice came only from an order. Other work was billed outside the system and nobody was reminded of it.
 

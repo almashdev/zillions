@@ -1,4 +1,4 @@
-// What the Money page and the app's Money desk say about expenses (0237). Pure words and shapes, no server import.
+// What the Money page and the app's Money desk say about expenses (0252). Pure words and shapes, no server import.
 export interface Expense { id: string; spent_on: string; category: string; gl: string; amount_cents: number; tax_cents: number; vendor: string; note: string | null; receipt: boolean; no_receipt: boolean; /** it should have one and has none */ receipt_due: boolean; paid_by: string | null; repaid_on: string | null }
 export interface Repeat { id: string; vendor: string; category: string; amount_cents: number; every: 'month' | 'year'; next_on: string; due: boolean; active: boolean; note: string | null }
 export interface ExpenseExtras {

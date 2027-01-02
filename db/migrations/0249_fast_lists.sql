@@ -1,4 +1,4 @@
--- 0234 Staff lists stay fast with years of work in them (REQ-156, failed-page-told).
+-- 0249 Staff lists stay fast with years of work in them (REQ-156, failed-page-told).
 -- Measured on a made-up database with 20,000 orders, 20,000 leads and 20,000 conversations. Each change gives the same answer as before:
 -- a cheap condition goes before the rule that is asked for every row, and what is looked up often has an index.
 -- Test: db/tests/99_zzzzzzzzzzzzzzzzzzzzzzzzzzzzz_fast_lists.sql (the same rows, and no rule asked for a row that cannot match)
@@ -39,4 +39,4 @@ language sql immutable set search_path = pg_catalog as $$
 -- asked several times for each conversation: without a setting of its own it becomes part of the query
 alter function app._inbox_is_person(text) reset search_path;
 
-update app.schema_marker set version = 234, applied_at = now();
+update app.schema_marker set version = 249, applied_at = now();

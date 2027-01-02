@@ -1,4 +1,4 @@
--- 0237 (expenses-receipts): the receipt, who paid, the bills that come back. Money worked out by hand first.
+-- 0252 (expenses-receipts): the receipt, who paid, the bills that come back. Money worked out by hand first.
 select test.suite('expenses');
 select test.mk_staff('Eda Money', 'finance'), test.mk_staff('Ben Buyer', 'production'), test.mk_staff('Sal Sales', 'sales');
 create function pg_temp.fin(p_do text, p jsonb, p_who text default 'Eda Money', p_tier text default 'staff_do') returns jsonb language sql as $$ select app.door(test.id('staff:' || p_who), 'aal2', p_tier, p_do, p) $$;

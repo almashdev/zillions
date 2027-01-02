@@ -253,4 +253,4 @@ do $$ declare f regprocedure; begin
 end $$;
 grant execute on function app.expenses_missing_todo() to service_role;
 
-update app.schema_marker set version = 237, applied_at = now();
+update app.schema_marker set version = 252, applied_at = now();

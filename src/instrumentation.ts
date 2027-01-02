@@ -1,4 +1,4 @@
-// The time each page of a portal takes on this server (0236, kit page-time): its route's pattern and the milliseconds, nothing of a person.
+// The time each page of a portal takes on this server (0251, kit page-time): its route's pattern and the milliseconds, nothing of a person.
 // Written once a minute in one call; a failed write never touches a page.
 export async function register() {
   if (process.env.NEXT_RUNTIME !== 'nodejs') return;

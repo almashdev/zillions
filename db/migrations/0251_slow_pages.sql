@@ -112,4 +112,4 @@ do $$ declare f regprocedure; begin
 end $$;
 grant execute on function app.page_time_add(jsonb), app.slow_pages_job() to service_role;
 
-update app.schema_marker set version = 236, applied_at = now();
+update app.schema_marker set version = 251, applied_at = now();

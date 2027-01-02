@@ -1,4 +1,4 @@
--- 0234 (failed-page-told): the lists answer as before, and the slow rule is asked only for rows that can match.
+-- 0249 (failed-page-told): the lists answer as before, and the slow rule is asked only for rows that can match.
 select test.suite('fast lists');
 select test.mk_staff('Flo Lists', 'admin');
 create function pg_temp.r(p_name text, p jsonb default '{}') returns jsonb language sql as $$ select app.door(test.id('staff:Flo Lists'), 'aal2', 'staff_read', p_name, p) $$;

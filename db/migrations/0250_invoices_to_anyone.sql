@@ -635,4 +635,4 @@ do $$ declare f record; s regprocedure; begin
   foreach s in array array['app.invoice_public(text)', 'app.account_invoices(uuid)', 'app.invoices_remind()']::regprocedure[] loop execute format('grant execute on function %s to service_role', s); end loop;
 end $$;
 
-update app.schema_marker set version = 235, applied_at = now();
+update app.schema_marker set version = 250, applied_at = now();
