@@ -403,14 +403,14 @@ export const TEMPLATES: Record<string, Template> = {
   },
   // The one marketing email (0168): the day of a holiday. Its variables are a row of app.greeting_next (kit greetings).
   holiday_greeting: {
-    trigger: 'The day of a holiday, from 10 in the morning, to customers who agreed to news and offers', category: 'marketing',
+    trigger: 'The day of a holiday, from 10 in the morning, to customers who agreed to news and offers, and to the print shops that work with us', category: 'marketing',
     build: (v, c) => {
       const r = v as unknown as GreetingRow, w = greetingWords(r);
       return { subject: w.subject, preheader: w.code ? `${w.code.saves} your next order, until ${w.code.until}.` : w.message,
         blocks: [h(r.greeting), p(w.hello), p(w.message),
           ...(w.code ? [p(`A small gift for your next order: ${w.code.saves}. Enter this code at checkout until ${w.code.until}.`), { kind: 'code', text: w.code.code } as Block] : []),
           ...(w.points ? [p(`We ${w.code ? 'also ' : ''}added ${w.points} to your Zillions Rewards.`)] : []),
-          ...(r.solemn ? [] : [button('Visit Zillions', c.origin)]),
+          ...(r.solemn || r.partner ? [] : [button('Visit Zillions', c.origin)]),
           ...(w.code ? [note('The code works on one paid order for each person. It does not add up with another discount, and it is not for bundles or quotes.')] : [])] };
     }
   },
