@@ -13,7 +13,8 @@ import { linkSection } from "@/features/seo/viz";
 import { VizBoard, VizFaq } from "@almash/kit/seo-viz";
 import { call } from "@/server/db";
 import { siteData } from "@/server/settings";
-import { dynamicMeta, fit } from "@/lib/pages";
+import { bundleList } from "@/lib/bundles";
+import { dynamicMeta, fit, sayWithin } from "@/lib/pages";
 import { METHOD_SLUG, SITE } from "@/lib/site-seo";
 import { costSlug, fromPrice, METHOD_LABEL, METHOD_NOTES, money, placeNamed, productBySlug, shippingFacts, speedDays } from "@/lib/seo-pages";
 import type { Product } from "@/types/database";
@@ -27,18 +28,19 @@ export async function generateMetadata({ params }: Props): Promise<Metadata> {
   await siteData();
   const f = fromPrice(p, 50);
   return dynamicMeta({ path: `/custom/${p.slug}`, title: fit(`Custom ${p.plural.replace(/(^| )[a-z]/g, (c) => c.toUpperCase())}, No Minimum Order`, 49),
-    description: `Custom ${p.plural} with ${p.methods.map((m) => METHOD_LABEL[m]).join(", ")}. From ${money(f.perPiece)} a piece at 50 pieces, setup included. Design online, shipped across Canada.`.slice(0, 160) });
+    description: sayWithin(`Custom ${p.plural} with ${p.methods.map((m) => METHOD_LABEL[m]).join(", ")}. From ${money(f.perPiece)} a piece at 50 pieces, setup included. Design online, shipped across Canada.`) });
 }
 
 export default async function CustomProduct({ params }: Props) {
   const p = productBySlug((await params).product);
   if (!p) notFound();
-  const [, list, places] = await Promise.all([siteData(), call<{ rows: Product[] }>("products_list", { type: p.type, limit: 8 }), call<Array<{ slug: string; name: string }>>("seo_places")]);
+  const [data, list, places] = await Promise.all([siteData(), call<{ rows: Product[] }>("products_list", { type: p.type, limit: 8 }), call<Array<{ slug: string; name: string }>>("seo_places")]);
   const path = `/custom/${p.slug}`;
   const trail = [["Home", "/"], ["Custom merch", "/custom"], [`Custom ${p.plural}`]] as const;
   const from = [12, 50, 100].map((q) => ({ q, ...fromPrice(p, q) }));
   const ship = shippingFacts();
   const speeds = speedDays();
+  const packs = bundleList(data.settings.bundles).filter((b) => b.items.some((i) => i.type === p.type));
   const faqs = [
     { question: `How much do custom ${p.plural} cost?`, answer: `From ${from.map((f) => `${money(f.perPiece)} a piece at ${f.q} pieces (${METHOD_LABEL[f.method]})`).join(", ")}. Setup is included in those figures; tax and shipping are added at checkout.` },
     { question: `Is there a minimum order for custom ${p.plural}?`, answer: `No. You can order a single ${p.singular}: with ${METHOD_LABEL[fromPrice(p, 1).method]} it costs ${money(fromPrice(p, 1).perPiece)}, setup included. The price a piece drops as the quantity grows.` },
@@ -66,6 +68,8 @@ export default async function CustomProduct({ params }: Props) {
         </>)}
         <section className="my-10"><h2 className="text-3xl mb-4">Every method, by quantity</h2><MethodChart type={p.type} />
           <ul className="mt-4 grid grid-cols-1 sm:grid-cols-2 gap-4">{p.methods.map((m) => <li key={m}><a href={`/cost/${costSlug(p)}/${METHOD_SLUG[m]}/50`} className="block h-full border border-brand-grey-dark p-4 hover:border-brand-red"><span className="block font-subheading text-xl font-semibold">{METHOD_LABEL[m]!.replace(/^./, (c) => c.toUpperCase())}</span><span className="block font-body text-sm text-brand-black/80 mt-1">{METHOD_NOTES[m].best} {METHOD_NOTES[m].setup}</span><span className="block font-body text-sm underline underline-offset-2 mt-2">Price guide for {p.plural}</span></a></li>)}</ul></section>
+        {packs.length > 0 && <section className="my-10"><h2 className="text-3xl mb-3">Bundles with {p.plural}</h2>
+          <ul className="font-body flex flex-col">{packs.map((b) => <li key={b.id}><a href="/bundles" className="inline-flex min-h-11 items-center underline underline-offset-2 hover:text-brand-red">{b.name}: {b.pieces} pieces for {money(b.price)}</a></li>)}</ul></section>}
         <VizFaq items={faqs} />
         <div className="mt-8"><VizBoard idPrefix="vzl" sections={places.length ? [linkSection("ships", `Custom ${p.plural} shipped to`, places.slice(0, 60).map((pl) => ({ href: `/custom/${p.slug}/${pl.slug}`, label: `Custom ${p.plural} in ${placeNamed(pl).name}` })))] : []} /></div>
         <OfferBand />

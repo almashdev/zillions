@@ -1,5 +1,6 @@
 import Link from "next/link";
 import { StorefrontLayout } from "@/features/layout/StorefrontLayout";
+import { OfferBand } from "@/features/seo/OfferBand";
 import { JsonLd, Crumbs } from "@/features/seo/JsonLd";
 import { day } from "@/features/orders/OrderSummary";
 import { call } from "@/server/db";
@@ -32,6 +33,7 @@ export default async function Blog() {
             ))}
           </ul>
         )}
+        <OfferBand />
       </div>
     </StorefrontLayout>
   );
