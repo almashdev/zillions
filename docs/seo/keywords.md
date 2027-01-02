@@ -72,48 +72,45 @@ Note: the code keeps white label and print shop words off customer pages (src/fe
 | Can I get it same day or next day? | nowhere |
 | Where do these prices come from? | price tables say they are the checkout prices (ServicePage) |
 
-## 3. Offers and where they show
+## 3. Offers and where they show (read from code Jan 2 2027)
 
-Offers read from code:
-- 4 priced methods: screen printing, embroidery, DTF, DTG (src/lib/site-seo.ts).
-- 4 quote only methods: vinyl, heat press, sublimation, patches (src/lib/seo/methods.ts).
-- 11 product types in the catalogue: t-shirts, hoodies, crewnecks, long sleeves, polos, jackets, snapback, fitted and dad hats, tote bags, promo products (src/lib/catalog-filters.ts). SEO pages cover 9 (no fitted hats, no promo) (src/lib/site-seo.ts:13).
-- 6 fixed price bundles (src/app/bundles/page.tsx:33).
-- Speeds: economy, standard, rush. Online design and quotes.
-- Partner link for clubs (/partners), print shop storefront (/for-print-shops), decorating jobs for shops (/print-shops).
+Offers: 4 priced methods and 4 quote only methods (src/lib/seo/methods.ts), 10 product types (src/lib/site-seo.ts) plus promo products by quote, 6 bundles (src/lib/bundles.ts), 3 speeds, online design, quotes.
 
-Every storefront page has the header and footer menus (src/features/layout/menu.ts). They show: 4 priced methods, bundles, the glossary, and 4 (footer) or 5 (header) product types. They do not show long sleeves, polos, jackets, dad hats, fitted hats or promo products, the quote only methods by name, or the 3 partner pages.
+| Where | What shows |
+|---|---|
+| Header and footer | all 10 product types, 4 priced methods, glossary, bundles (src/features/layout/menu.ts) |
+| Brand, method, placement, compare, use case and place pages | the full list (src/features/seo/FamilyPage.tsx) |
+| Hubs and guides | the full list (src/features/seo/HubPage.tsx) |
+| Method services, tools | the full list (src/features/services/ServicePage.tsx, src/features/tools/ToolPage.tsx) |
+| Cost, shipping, product, product in a place, rush, bundles, blog | the full list (each page) |
+| Catalogue item pages on Zillions | the full list (src/app/product/[id]/page.tsx) |
+| Answers, FAQ, how it works, about, reviews | the full list (src/features/site/ContentPage.tsx, `offers`) |
+| Print shop pages | the other angles of the method and the other methods of the angle, shop side only, REQ-082 (src/lib/seo/shops.ts) |
 
-| Page family | Methods | Products | Bundles in body | Where |
-|---|---|---|---|---|
-| / | 4 priced | 5 types plus "All" | not seen | src/app/page.tsx:50-80 |
-| /services, /services/<method> | 4 compared, or 1 plus chart | per method | no | src/app/services/page.tsx, src/features/services/content.ts:10-31 |
-| /custom | price per card | 9 of 11 | no | src/app/custom/page.tsx |
-| /custom/<product> | that product's methods | 1, no links to others | no | src/app/custom/[product]/page.tsx:71-73 |
-| /cost/.../<qty> | that product's methods | 1 | no | src/app/cost/[product]/[decoration]/[qty]/page.tsx:86-88 |
-| /shipping/<place> | none | 9 of 11 when the place passes the gate | no | src/app/shipping/[place]/page.tsx:52 |
-| /in/<place> | 4 priced | t-shirts, hoodies only | no | src/lib/seo/localized.ts:101, 114 |
-| /brands/... | methods that fit the brand | brand's products | no | src/lib/seo/families.ts |
-| /decoration, /placement, /compare | related ones | related ones | no | src/lib/seo/families.ts |
-| /for/<use case> | suited ones | suited ones | no | src/lib/seo/localized.ts:61 |
+Test: tests/unit/seo-offers.test.ts.
 
-No SEO family body links to /bundles, as far as the files above show.
+## 4. Facts fixed
 
-## 4. Facts to fix (read in code)
+1. Bundle price claim: only the bundle with the lowest price a piece says so (src/lib/bundles.ts).
+2. Home categories read their names and prices from the catalogue (src/app/page.tsx).
+3. Bundle delivery days follow the settings (src/app/bundles/page.tsx).
 
-1. WRONG: the All-In bundle says "Best per-piece rate on the entire site" and "Lowest Per-Piece" (src/app/bundles/page.tsx:102, 110). At the default prices (db/migrations/0006_settings.sql:46) it is 2499 / 150 = 16.66 a piece. Event Pack is 999 / 100 = 9.99, Starter 12.98, Merch Drop 15.99, Full Team 16.65. Check the live setting, then move the claim.
-2. The home category "Hats from $10" links to snapback hats (src/app/page.tsx:78). $10 is the dad hat base price; snapback is $12 (src/lib/pricing/matrices.ts:253-265). These are blank prices with no decoration.
-3. Bundle delivery days and the rush percent are typed text (src/app/bundles/page.tsx:119-120). They match the code defaults today and will not follow a settings change.
+## 5. Gaps
 
-## 5. Gaps, ranked
+| Gap | State |
+|---|---|
+| False price claim on bundles | built: src/lib/bundles.ts |
+| Fitted hats page | built: src/lib/site-seo.ts |
+| Promo products | linked by quote: src/features/seo/OfferBand.tsx. A page of its own waits for facts on which items are sold and their prices |
+| All product types in menus | built: src/features/layout/menu.ts |
+| Offer list on the search page families | built: src/features/seo/OfferBand.tsx and the frames above |
+| Rush page | built: src/app/rush-orders/page.tsx |
+| "No minimum" in title and lead | built: src/app/custom/[product]/page.tsx |
+| Corporate swag and gifts | built: src/lib/seo/usecases.ts, linked to /bundles in src/lib/seo/localized.ts |
+| Price overview and one piece price | built: src/app/cost/page.tsx |
+| Bundles that hold a product | built: src/app/custom/[product]/page.tsx |
+| Other platforms' alternative pages | open: needs cited facts |
+| Brand store search (white label) | open: owner decision (src/features/notes/config.ts) |
+| French | open: owner decision |
 
-1. False price claim on the bundle page: src/app/bundles/page.tsx:102, 110.
-2. Fitted hats and promo products are sold but have no SEO page. Add them to PRODUCT_TYPES (src/lib/site-seo.ts:13) once price and method rules are confirmed.
-3. Offers missing from menus: add all product types to the shared lists (src/features/layout/menu.ts:4-6 and :31).
-4. SEO page bodies do not carry all offers. Add one shared "All products, methods and bundles" band in src/features/seo/FamilyPage.tsx (links section at the end), src/app/custom/[product]/page.tsx:71, and widen topBases at src/lib/seo/localized.ts:101.
-5. No rush or same day page. State only the real rush days and surcharge from settings. New entry beside src/lib/pages.ts:11; do not promise same day.
-6. "No minimum" is answered only in the FAQ. Put it in the product page title or lead: src/app/custom/[product]/page.tsx (generateMetadata).
-7. Corporate swag and gifts: retitle or extend the corporate use case (src/lib/seo/usecases.ts:11) and link the Corporate Gift Set bundle.
-8. No one page cost overview per product, and no 1 piece price page. Add to /cost (src/app/cost/page.tsx).
-9. No Custom Ink or Vistaprint alternative page. Only with facts that are cited.
-10. Brand store search (white label): no customer page. Owner decision needed (src/features/notes/config.ts:9).
+The keyword tables in section 1 are the state of Dec 25; this table is what changed since.

@@ -66,7 +66,7 @@ export function shopPage(a: ShopAddr, place: Place | null): ShopPage | null {
     lead: `${an.name} for a print shop that does ${m.short}.${place && !ok ? ` We take shops in Canada and the United States today; ${place.country} is coming soon.` : ""}`,
     trail: [["Home", "/"], ["Print shops", "/shops"], [m.name, `/shops/${a.method}/join-the-network`], ...(place ? [[an.name, `/shops/${a.method}/${a.angle}`] as [string, string], [place.name] as [string]] : [[an.name] as [string]])],
     sections: [...angleCards(a.angle, m), ...here.sections], sources: [GUIDE, ...here.sources],
-    links: [...others, ...near]
+    links: [...others, ...SHOP_METHODS.filter((x) => x !== a.method).map((x) => ({ href: pathOf({ ...a, method: x }), label: `${an.name} with ${methodBySlug(x)!.short}` })), ...near]
   };
 }
 

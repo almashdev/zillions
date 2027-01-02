@@ -24,7 +24,7 @@ export async function generateMetadata(p: Props): Promise<Metadata> {
 export default async function Answer(p: Props) {
   const { all, page } = await read(p);
   return (
-    <ContentPage path={answerPath(page)} title={page.question} parent={["Answers", "/answers"]} nodes={answerNodes(SITE, page).slice(1)}>
+    <ContentPage offers path={answerPath(page)} title={page.question} parent={["Answers", "/answers"]} nodes={answerNodes(SITE, page).slice(1)}>
       <AnswerBody page={page} all={all} button="inline-flex min-h-12 items-center px-6 !bg-brand-red !text-white !no-underline font-subheading font-semibold uppercase tracking-widest text-sm hover:!bg-brand-red-dark" />
     </ContentPage>
   );
