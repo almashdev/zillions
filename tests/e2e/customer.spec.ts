@@ -213,4 +213,11 @@ test('a rewards member sees the birthday discount before paying, and the order t
   await page.locator('form button[type=submit]').click();
   await expect(page).not.toHaveURL(/\/checkout$/);
   expect(sql(`select '$' || to_char(o.total_cents / 100.0, 'FM999,990.00') || ' ' || o.reward_occasion from zil.orders o join zil.customers c on c.id = o.customer_id where c.email = '${email}'`)).toBe(`${shown} birthday`);
+  // signed in, the chat knows their order
+  await page.goto('/account/orders');
+  await page.locator('.akch-launch').click();
+  const chat = page.getByRole('dialog', { name: 'Chat with Zillions' });
+  await chat.getByRole('textbox').last().fill('Where is my order?');
+  await page.keyboard.press('Enter');
+  await expect(chat.getByText(/^Order Z-\d+: Your order is saved/)).toBeVisible();
 });

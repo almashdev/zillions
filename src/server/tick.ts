@@ -155,6 +155,7 @@ export const JOBS: Job[] = [
   // documents to sign (REQ-112): the signed copies and their emails, PDFs of withdrawn ones, and a daily look at the signatures
   { name: 'sign_copies', every: 1, run: () => signDocs.copies() },
   { name: 'sign_files', every: 60, run: () => signDocs.clearFiles() },
+  { name: 'sign_chase', dailyAt: '09:50', run: () => signDocs.chase() },   // who has not signed yet: a reminder by itself (0257)
   { name: 'sign_check', dailyAt: '03:45', run: () => signDocs.check() },
   { name: 'texts', every: 1, run: sendTexts },
   { name: 'push', every: 1, run: () => runPush() },

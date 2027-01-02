@@ -77,7 +77,7 @@ async function readStaff(): Promise<Staff | null> {
   const opened = await open(jar.get(name)?.value, env.sessionSecret);
   if (!opened) return null;
   let s: StaffSession = opened;
-  const state = await call<{ active: boolean; revoked: boolean; role: string | null; name: string | null; suspended?: boolean }>('staff_state', s.staff_id, s.sid);
+  const state = await call<{ active: boolean; revoked: boolean; role: string | null; name: string | null; suspended?: boolean }>('staff_state', s.staff_id, s.sid, s.checked_at);
   if (!state.active) return null;
   // suspended (days without the portal, or by an Admin): no portal, only the page that asks for access back
   if (state.suspended) { suspended().id = s.staff_id; return null; }

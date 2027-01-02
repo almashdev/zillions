@@ -2,6 +2,20 @@ import type { ReleaseNote } from '@almash/kit/whatsnew';
 
 // What staff see once after a release (newest by date). Add a note when a release changes what staff do; the release name is unique.
 export const STAFF_NOTES: ReleaseNote[] = [
+  { release: 'p2027-01-02-chase', date: '2027-01-02', summary: 'Documents to sign are chased by themselves, and print shops get a greeting on holidays.',
+    items: [
+      'Sales, Support, Production and Finance: who has not signed a document gets a reminder by itself after 2, 5 and 10 days. Then you get one To do to call them.',
+      'Admins: print shops that work with us get the words of a holiday by email, without a code or points.',
+      'Admins and Sales: nobody gets two emails with offers within two days. New products and the reminder to order again wait for their turn.',
+      'Sales, Support and Admins: a signed-in customer who asks the chat where their order is reads its status and day at once. Past the promised day the question comes to you.',
+      'Everyone: when your access ends in the Almash hub, it ends here at the same moment, on the website and in the app.'
+    ] },
+  { release: 'p2027-01-02-artwork', date: '2027-01-02', summary: 'Customers add artwork more easily, and counts read right.',
+    items: [
+      'Sales and Support: in the designer a customer can pick several design files at once. Each goes on the side in view. A file that cannot be used is named, and the others still go on.',
+      'Sales and Support: a customer whose order page in the app asks for artwork can press Choose a photo to send one from their photo library, or Add artwork for a file.',
+      'Everyone: counts read in the singular or plural, such as 1 piece and 2 pieces, on reports, Money, payouts and statements.'
+    ] },
   { release: 'p2027-01-02-app-plans', date: '2027-01-02', summary: 'In the app, points can be taken off, and a shop sees its plan name only.',
     items: [
       'Admins: in the app, the keyboard for Points (minus to take) now has a minus.',
@@ -51,6 +65,11 @@ export const STAFF_NOTES: ReleaseNote[] = [
       'Finance and Admins: each charge to a print shop has a number on the shop page. Record an e-Transfer for it or void it, and the shop is emailed.',
       'Everyone who opens an order: what the customer wrote about it by email shows under Emails from the customer. Sales, Support and Admins open the conversation from there.',
       'Sales, Support and Admins: a line above the email box says when you can call first. It is a hint and never stops you.'
+    ] },
+  { release: 'p2027-01-02-staff-tools', date: '2027-01-02', summary: 'To dos that say what the person asked, and open the right page.',
+    items: [
+      'Sales, Support and Admins: the To do of a chat that waits shows the last three things the person wrote.',
+      'Everyone: a To do that an agent hands to you opens the lead, the order or the print job it is about.'
     ] },
   { release: 'p2027-01-01-inbox', date: '2027-01-01', summary: 'One inbox: the chats, emails and requests of a person in one conversation.',
     items: [

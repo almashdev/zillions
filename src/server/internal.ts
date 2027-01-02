@@ -11,6 +11,7 @@ import { SCHEMA_MARKER } from '@/lib/schema-marker';
 // The internal API v1 the Almash hub reads (hub spec section 7): signed requests only, an actor token for anything a
 // person is looking at, money for Admin and Finance. Lists page by keyset: one extra row is read to know there is more.
 type Row = Record<string, unknown>;
+const UUID = /^[0-9a-f]{8}(-[0-9a-f]{4}){3}-[0-9a-f]{12}$/i;
 const MONEY_ROLES = ['admin', 'finance'];
 const day = (v: string | null, fallback: number) => (v && /^\d{4}-\d{2}-\d{2}$/.test(v) ? v : new Date(Date.now() + fallback * 86400_000).toISOString().slice(0, 10));
 
@@ -49,10 +50,18 @@ const routes: Record<string, Route> = {
   } },
   // the whole list of numbers on STOP from the shared line: their marketing email stops too (0169, REQ-048)
   'POST /comms/stops': textStopsRoute((numbers) => call('text_stops_set', numbers)),
+  // the hub's word on a person: one flat person, active or ended; then their sessions, by person or one by one
+  'POST /staff/sync': { async handle(c) {
+    const b = (c.body ?? {}) as { staff_id?: unknown; status?: unknown };
+    if (!UUID.test(String(b.staff_id)) || (b.status !== 'active' && b.status !== 'ended')) throw new ApiFailure(400, 'bad_request', 'staff_id and status are required.');
+    return { data: { ok: true, known: await call<boolean>('staff_sync', b as Row) } };
+  } },
   'POST /staff/revoke': { async handle(c) {
-    const b = (c.body ?? {}) as { sid?: unknown; staff_id?: unknown; suspend?: unknown };
-    if (typeof b.sid === 'string' && b.sid.length <= 100) await call('session_revoke', b.sid, 'hub');
-    if (typeof b.staff_id === 'string' && /^[0-9a-f-]{36}$/.test(b.staff_id) && b.suspend === true) await call('staff_set_active', b.staff_id, false);
+    const b = (c.body ?? {}) as { sid?: unknown; staff_id?: unknown; before?: unknown };   // before: a new authenticator, only the sessions from before that moment
+    const sid = typeof b.sid === 'string' && b.sid && b.sid.length <= 100 ? b.sid : null, staff = UUID.test(String(b.staff_id)) ? String(b.staff_id) : null;
+    if (!sid && !staff) throw new ApiFailure(400, 'bad_request', 'sid or staff_id is required.');
+    if (sid) await call('session_revoke', sid, 'hub');
+    if (staff) await call('staff_sessions_end', staff, typeof b.before === 'string' && Number.isFinite(Date.parse(b.before)) ? b.before : null);
     return { data: { ok: true } };
   } },
   // the hub's admin bridge (kit internal/bridge.ts): approvals, and this business's own door for the names it lists

@@ -1,4 +1,5 @@
 import 'server-only';
+import { count } from '@/lib/count';
 import { customersFromCsv, skusFromCsv } from '@/lib/csv';
 import { door, type Staff } from './session';
 
@@ -26,7 +27,7 @@ export async function catalogueImport(staff: Staff, f: { provider_id: string; re
   if (parsed.problem) throw new Error(parsed.problem);
   const r = await door<{ saved: number; skipped_count: number; skipped_rows: number[]; turned_off: number }>(staff, 'admin_do', 'skus_import', { provider_id: f.provider_id, rows: parsed.rows, replace: f.replace });
   const skipped = r.skipped_count ? ` ${r.skipped_count} skipped (rows ${r.skipped_rows.map((n) => n + 1).join(', ')}${r.skipped_count > r.skipped_rows.length ? ' and more' : ''}).` : '';
-  return `${r.saved} items saved.${skipped}${r.turned_off ? ` ${r.turned_off} not in the file are now off.` : ''}`;
+  return `${count(r.saved, 'item')} saved.${skipped}${r.turned_off ? ` ${r.turned_off} not in the file ${r.turned_off === 1 ? 'is' : 'are'} now off.` : ''}`;
 }
 
 /** The picked file of a site form as bytes (null when none was picked). */

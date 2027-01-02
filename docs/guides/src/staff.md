@@ -427,7 +427,7 @@ Printing must start 7 days before the delivery date to keep it. From 3 days befo
 2. Press **Upload and find the places**. The page marks what is to be filled in: names, dates, boxes and signatures. Check each one. Drag a place to move it, and choose who fills it in. Fill in the places that are ours yourself: they are printed on the PDF before it goes out.
 3. Write in **What we must do once it is signed** what your desk does next. It becomes a to do at that moment.
 4. Press **Send to be signed**. Each person gets an email with a private link. They read the PDF, fill in their places, agree and sign, typed or drawn, on a phone or a computer. A link works for 14 days (Settings).
-5. The page of the document shows who opened it and who signed. **Send a reminder** sends a new email, once a day at most. **Copy the link** is for a person who does not find the email: give it to that person only, because it opens the document.
+5. The page of the document shows who opened it and who signed. Who has not signed gets a reminder by itself after 2, 5 and 10 days. Four days later your desk gets one To do to call them, and it closes when they sign. **Send a reminder** sends one sooner, once a day at most. **Copy the link** is for a person who does not find the email: give it to that person only, because it opens the document.
 6. When everyone has signed, each person and you get the signed PDF by email. Its last page is the certificate: who signed, when and how. Download it on the page of the document.
 7. A document that was sent does not change. Nobody signed yet: **Withdraw it**, then **Change it and send again**. Somebody signed: write why, and that person is told. Everyone signed: it stays. For a longer period or new terms, press **Make a new one from it**. The first one stays valid for its own period.
 
@@ -648,7 +648,7 @@ Who: Support, Finance and Admin.
 ## Agents {#agents}
 > blurb: Ask the agent of your role to do a piece of work.
 
-**Agents** in the menu shows the agent of your role. It works from our records: it answers people who waited too long, prepares To dos and does daily checks. A visitor in a live chat who asks about an order is sent to the order page in their own email; if that does not help, you get a To do.
+**Agents** in the menu shows the agent of your role. It works from our records: it answers people who waited too long, prepares To dos and does daily checks. A customer who is signed in and asks where their order is reads its status and day at once; past the promised day the question comes to you. Any other visitor in a live chat who asks about an order is sent to the order page in their own email; if that does not help, you get a To do.
 
 1. Write what it should do and press **Ask**. Name the order, lead, chat or job. It starts within a few minutes.
 2. Read the answer under **Your requests, and what your agent gave to a person**. "Needs a person" means that you must finish it: the answer says what is left.

@@ -5,6 +5,11 @@ import { call } from './db';
 import type { Customer } from './session';
 import { siteAi } from './site-ai';
 import { zillionsChat } from '@/features/chat/brand';
+import { asksMyOrder, ordersAsked, orderWords, type ChatOrder } from '@/features/chat/my-order';
+import type { Progress } from '@/lib/order-steps';
+import { isoDay } from '@almash/kit/time';
+import { checkoutProvider } from './checkout';
+import { myOrders } from './my-orders';
 
 type J = Record<string, unknown>;
 // The kit's chat on this business's database: every call is one function of migration 0068, as the site's own role.
@@ -31,6 +36,23 @@ export const visitorDeps: VisitorDeps = {
   answer: (st, text) => codeThenAi(zillionsChat, siteAi(), { history: st.history, text, liked: st.liked, passed: st.passed, page: st.page, item: st.item, name: st.name, email: st.email, phone: st.phone })
 };
 
+/** The visitor side for a signed-in customer: "where is my order?" is answered from their own orders, before anything else and also while the chat waits for a person. */
+const depsOf = (me: Customer): VisitorDeps => {
+  const mine = async (text: string): Promise<string | null> => {
+    if (!asksMyOrder(text)) return null;
+    try {
+      const about = ordersAsked(text, await myOrders<ChatOrder>(me.id), isoDay()), eTransfer = checkoutProvider() === 'off';
+      if (!about.length) return null;
+      const lines = await Promise.all(about.map(async (o) => orderWords(o, await call<Progress>('order_progress', o.token), eTransfer)));
+      return `${lines.join('\n')}\nEvery step is under Your orders in your account. Ask for a person any time.`;
+    } catch { return null; }   // the assistant and a person answer, as before
+  };
+  return { ...visitorDeps,
+    known: async (st, text) => { const reply = await mine(text); return reply ? { topic: 'Where is my order?', reply } : visitorDeps.known!(st, text); },
+    answer: async (st, text) => { const reply = await mine(text); return reply ? { ok: true, reply, model: 'rules', usage: { inputTokens: 0, outputTokens: 0 }, meta: { tools: [], faq: 'Where is my order?' } } : visitorDeps.answer(st, text); }
+  };
+};
+
 /** A signed-in customer's chat carries who they are: the desk sees a name, nobody asks them for an email they gave, and it stands with their orders in the staff inbox.
  *  It answers only to them. The key stays in the browser when the session ends: whoever comes next hears "not found", and the page lets go of the key. */
 export async function customerChat(b: J, me: Customer | null): Promise<J> {
@@ -40,8 +62,8 @@ export async function customerChat(b: J, me: Customer | null): Promise<J> {
   }
   if (!me || (b.action !== 'open' && b.action !== 'send')) return visitorAction(visitorDeps, b);
   // a chat is answered also when this note fails: then staff are asked who it is, as for a visitor
-  const mine = async (token: unknown) => { if (typeof token === 'string' && token) await call('chat_mine', token, me.id).catch(() => undefined); };
-  if (b.action === 'send') { await mine(b.token); return visitorAction(visitorDeps, b); }
+  const mine = async (token: unknown) => { if (typeof token !== 'string' || !token) return false; return call('chat_mine', token, me.id).then(() => true, () => false); };
+  if (b.action === 'send') return visitorAction(await mine(b.token) ? depsOf(me) : visitorDeps, b);   // not noted as theirs: no word about their orders in it
   const r = await visitorAction(visitorDeps, { ...b, name: me.name, email: me.email });
   await mine(r.token);
   return r;

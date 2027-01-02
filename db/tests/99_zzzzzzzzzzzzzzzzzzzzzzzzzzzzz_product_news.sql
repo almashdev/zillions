@@ -46,6 +46,11 @@ update zil.products set is_active = false where slug = 'pn-b';
 update zil.settings set value = value || '{"daily_cap": 0}' where key = 'email';
 select test.eq('no room today: it waits', app.product_news_job(), 0);
 update zil.settings set value = value || '{"daily_cap": 500}' where key = 'email';
+-- an offer of another test does not hold anybody back here (two days between two offers: greetings_and_chase)
+create function pg_temp.rested() returns void language sql as $$
+  update app.notification_outbox set created_at = now() - interval '3 days', sent_at = case when sent_at is null then null else now() - interval '3 days' end where category = 'marketing' and created_at > now() - interval '3 days';
+  update zil.email_jobs set rendered_at = now() where category = 'marketing' and rendered_at is null $$;
+select pg_temp.rested();
 select app.product_news_job();
 select test.ok('who said no meanwhile gets nothing', not exists (select 1 from zil.email_jobs where template = 'customer_new_products' and to_address in ('ned@example.test', 'noel@example.test', 'nora@example.test')));
 select test.eq('as marketing, with a product taken down left out', (select category || ' ' || jsonb_array_length(vars -> 'products') || ' ' || (vars ->> 'intro') from zil.email_jobs where template = 'customer_new_products' and to_address = 'nina@example.test'), 'marketing 1 Warm ones');
@@ -54,6 +59,7 @@ select test.eq('the page says what was sent', pg_temp.view_() #>> '{runs,0,waiti
 -- asked for, and then the only product of it is taken down
 insert into zil.product_news_run (product_ids, staff_id) select array[id], (select staff_id from zil.product_news_run limit 1) from zil.products where slug = 'pn-b';
 insert into zil.product_news_send (run_id, email) select id, 'nina@example.test' from zil.product_news_run order by created_at desc limit 1;
+select pg_temp.rested();
 select app.product_news_job();
 select test.eq('no product is left: nobody gets an empty email', (select count(*) from zil.email_jobs where template = 'customer_new_products' and vars ->> 'products' is null) || ' ' || (select status from zil.product_news_send s join zil.product_news_run r on r.id = s.run_id order by r.created_at desc limit 1), '0 skipped');
 select test.ok('it is a choice under rewards', (select topic = 'rewards' and not locked from app.notify_class('customer_new_products')));

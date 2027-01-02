@@ -493,6 +493,20 @@
     ]
   },
   {
+    "id": "greetings-chase-jan2",
+    "title": "Documents chased until signed, print shops greeted, staff access in step with the hub",
+    "date": "2027-01-02",
+    "summary": "Papers that wait for a signature are followed up by themselves, and print shops and customers hear from us at the right moments, never twice in two days.",
+    "points": [
+      "A document to sign gets its reminders by itself after 2, 5 and 10 days, then the desk gets one To do to call. It closes when the person signs.",
+      "Print shops that work with us get the words of a holiday by email, without a code or points. Off for one that switched these emails off, unsubscribed or texted STOP.",
+      "A customer never gets two emails with offers within two days.",
+      "Staff access follows the hub's list. When it ends, the website and the app close at once, and a sign-in under way opens nothing.",
+      "A signed-in customer who asks the chat \"where is my order?\" reads the status, the day and the tracking number at once, on the site and in the app. An order past its promised day goes to a person.",
+      "The price chart on the compare page counts in even steps."
+    ]
+  },
+  {
     "id": "garments-app-dec25",
     "title": "Garments, the new home page, Pro and the phone app",
     "date": "2026-12-25",
@@ -678,6 +692,17 @@
       "One line at the bottom of the page says what is on its way or was refused. Signing out removes files that were still waiting on the device.",
       "Still one at a time, on purpose: a store logo, CSV imports, company documents and investor PDFs.",
       "App: no new native module, so the version stays and the change goes out with the next build. Older app versions keep working."
+    ]
+  },
+  {
+    "id": "artwork-picks-jan2",
+    "title": "Several design files in one pick, a photo from the app, counts that read right",
+    "date": "2027-01-02",
+    "summary": "Customers send their artwork faster, several files at a time on the site and straight from their photos in the app.",
+    "points": [
+      "The designer takes several files in one pick. Each goes on the side in view and uploads in the background. A file that is too large or of the wrong kind is named, and the others still go on.",
+      "The app's order page has Choose a photo beside Add artwork and Swap the file, so a picture in the photo library can be sent.",
+      "Counts read \"1 piece\", \"1 payment\" and \"1 line\", never \"(s)\" or the wrong plural: orders, problem reports, Money, payouts, statements and company documents."
     ]
   },
   {

@@ -1,6 +1,6 @@
 select test.suite('06 accounts and the door');
 do $$
-declare r jsonb; h text := encode(sha256('tok-1'), 'hex'); sh text := encode(sha256('sess-1'), 'hex');
+declare m jsonb; r jsonb; h text := encode(sha256('tok-1'), 'hex'); sh text := encode(sha256('sess-1'), 'hex');
   adm uuid := test.mk_staff('Ada', 'admin'); sal uuid := test.mk_staff('Sol', 'sales'); pro uuid := test.mk_staff('Pru', 'production'); i int;
 begin
   r := app.signin_request('New.Person@Example.test', h, '/account/orders');
@@ -36,9 +36,47 @@ begin
   perform test.eq('a setting change is saved', app.setting('lead') ->> 'unassigned_minutes', '5');
   perform test.ok('and audited', (select count(*) from app.audit_log where actor = adm::text and action = 'admin_do' and subject = 'setting_set') = 1);
   perform test.throws('the audit log cannot be edited', 'update app.audit_log set action = ''x'' where true', 'cannot be changed');
-  perform app.staff_set_active(sal, false);
+  -- staff access follows the hub's list (0255): the message as the hub sends it
+  m := jsonb_build_object('staff_id', sal, 'email', (select email from app.staff where id = sal), 'name', 'Sal Test', 'role', 'sales', 'functions', '[]'::jsonb, 'mv', 4);
+  insert into zil.push_device (staff_id, token, platform) values (sal, 'token-of-sal-0123456789abcdef', 'ios');
+  perform test.eq('a session the hub confirmed is good', app.staff_state(sal, 'sid-1', extract(epoch from now())::bigint) ->> 'revoked', 'false');
+  perform app.staff_sessions_end(sal);
+  perform test.eq('a revoke by person ends every session from before, and leaves them staff', (app.staff_state(sal, 'sid-1', extract(epoch from now())::bigint - 1) ->> 'revoked') || (app.staff_state(sal, 'sid-2', extract(epoch from now())::bigint) ->> 'revoked') || (app.staff_state(sal, 'sid-1') ->> 'active'), 'truefalsetrue');
+  perform test.eq('somebody who never signed in here gets no row', app.staff_sync(m || jsonb_build_object('staff_id', gen_random_uuid(), 'status', 'active')), false);
+  perform app.staff_sync(m || '{"status":"ended"}');
+  perform test.ok('and no alert reaches their phone', not exists (select 1 from zil.push_device where staff_id = sal));
   perform test.throws('a suspended person is refused at once', format('select app.door(%L, %L, %L, %L)', sal, 'aal2', 'staff_read', 'whoami'), 'access');
   perform test.eq('staff state says inactive', (app.staff_state(sal, 'sid-1') ->> 'active')::boolean, false);
+  perform app.staff_sync(m || '{"status":"active","role":"support"}');
+  perform test.eq('let back in, with the role of now', (select role || active from app.staff where id = sal), 'supporttrue');
+  perform app.staff_sync(m || '{"status":"ended","mv":3}');
+  perform test.eq('the message before the last one changes nothing', (select concat_ws(' ', role, active::text, hub_mv) from app.staff where id = sal), 'support true 4');
+  perform app.staff_sync(m || '{"status":"ended","mv":5,"email":"other@example.test"}');
+  perform test.eq('an end changes that only, not the email', (select concat_ws(' ', role, active::text, email, hub_mv) from app.staff where id = sal), 'support false ' || (m ->> 'email') || ' 5');
+  m := m || '{"mv":5}';
+  perform app.staff_sync(m || '{"status":"active","role":"support"}');
+  update app.staff set sessions_from = null where id = sal;
+  insert into app.staff_app_token (token_hash, staff_id, sid, sfa, expires_at, hard_expires_at, created_at)
+    select encode(sha256(x.n::bytea), 'hex'), sal, x.n, 0, now() + interval '1 hour', now() + interval '1 day', x.at from (values ('mv-old', now() - interval '2 hours'), ('mv-new', now() - interval '10 minutes')) x (n, at);
+  perform app.staff_sessions_end(sal, now() - interval '1 hour');
+  perform test.eq('a new authenticator ends the sessions from before it only', concat_ws(' ', app.staff_state(sal, 'sid-3', extract(epoch from now() - interval '2 hours')::bigint) ->> 'revoked', app.staff_state(sal, 'sid-4', extract(epoch from now() - interval '10 minutes')::bigint) ->> 'revoked',
+    (select string_agg(sid || ':' || (ended_at is null), ',' order by sid) from app.staff_app_token where staff_id = sal and sid like 'mv-%')), 'true false mv-new:true,mv-old:false');
+  perform app.staff_sync(m || '{"status":"active","role":"pilot"}');
+  perform test.eq('a role this business does not have opens nothing', (select role || active from app.staff where id = sal), 'supportfalse');
+  perform test.eq('a sign-in the hub allowed opens it again', (app.staff_from_sso(sal, m ->> 'email', 'Sal Test', 'sales') ->> 'active')::boolean, true);
+  -- a sign-in under way at the moment the hub ends them (0255)
+  perform app.staff_sync(m || '{"status":"ended","mv":6}');
+  perform test.eq('a sign-in from before the end opens nothing, older or the same', concat_ws(' ', app.staff_from_sso(sal, m ->> 'email', 'Sal Test', 'sales', false, 5) ->> 'refused', app.staff_from_sso(sal, m ->> 'email', 'Sal Test', 'sales', false, 6) ->> 'refused', (select active from app.staff where id = sal)), 'true true f');
+  perform test.eq('a newer one does', app.staff_from_sso(sal, m ->> 'email', 'Sal Test', 'sales', false, 7) ->> 'active', 'true');
+  perform app.staff_sync(jsonb_build_object('staff_id', sal, 'status', 'ended', 'mv', 6));
+  perform test.eq('an older word of the hub that comes late ends nobody', (select active::text from app.staff where id = sal), 'true');
+  perform app.staff_sync(m || jsonb_build_object('staff_id', test.id('sso-late'), 'email', 'late@example.test', 'status', 'ended', 'mv', 3));
+  perform test.eq('nor the first sign-in of somebody ended meanwhile', app.staff_from_sso(test.id('sso-late'), 'late@example.test', 'Late', 'sales', false, 3) ->> 'refused', 'true');
+  perform app.staff_app_code_make(sal, 'sid-late', 0, 6, encode(sha256('code-late'), 'hex')); perform app.staff_sessions_end(sal);
+  perform test.eq('nor the app code they had in hand', app.staff_app_code_trade(encode(sha256('code-late'), 'hex'), encode(sha256('tok-late'), 'hex'), 'Phone', 'ios') ->> 'ok', 'false');
+  m := m || '{"mv":8}';
+  perform test.throws('a message without a status is refused', format('select app.staff_sync(%L)', m), 'active or ended');
+  perform app.staff_sync(m || '{"status":"ended"}');
   perform app.session_revoke('sid-9', 'hub');
   perform test.eq('a revoked session is known', (app.staff_state(adm, 'sid-9') ->> 'revoked')::boolean, true);
   perform test.throws('an unknown staff role is refused', 'select app.staff_from_sso(gen_random_uuid(), ''x@example.test'', ''X'', ''wizard'')', 'staff_role_known');

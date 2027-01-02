@@ -13,3 +13,12 @@ test('the alert of a waiting chat and its row in the list open the same chat', a
   expect(opened).toEqual([ID, ID]);
   expect((await at(''))?.title).toBe('Live chat');
 });
+
+test('the chats are kept from Production and Finance, as on the site', async () => {
+  const { chat } = await import('@/server/mobile/desks/misc');
+  const at = (role: string, q: string) => chat({ staff: { id: 's1', role } as never, segs: [], path: '/staff/chat', query: new URLSearchParams(q) });
+  const before = opened.length;
+  for (const role of ['production', 'finance']) { expect(await at(role, '')).toBeNull(); expect(await at(role, `c=${ID}`)).toBeNull(); }
+  expect(opened).toHaveLength(before);
+  for (const role of ['admin', 'support']) expect((await at(role, ''))?.title).toBe('Live chat');
+});

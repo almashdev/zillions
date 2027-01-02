@@ -1,4 +1,5 @@
 import { typedMoney } from '@/lib/typed-money';
+import { count } from '@/lib/count';
 import 'server-only';
 import { createHash, randomBytes } from 'node:crypto';
 import { createSignRequest } from '@almash/kit/esign';
@@ -99,6 +100,6 @@ export async function payoutImportCore(staff: Staff, name: string, text: string)
   if (parsed.problem) return { ok: false, message: parsed.problem };
   try {
     const r = await door<{ saved: number; already_in: number; skipped: number }>(staff, 'staff_do', 'payout_file_import', { name: name.slice(0, 200), rows: parsed.rows });
-    return { ok: true, message: `${r.saved} lines saved.${r.already_in ? ` ${r.already_in} were already in.` : ''}${r.skipped ? ` ${r.skipped} could not be read.` : ''}` };
+    return { ok: true, message: `${count(r.saved, 'line')} saved.${r.already_in ? ` ${r.already_in} ${r.already_in === 1 ? 'was' : 'were'} already in.` : ''}${r.skipped ? ` ${r.skipped} could not be read.` : ''}` };
   } catch (e) { return { ok: false, message: dbMessage(e) }; }
 }
