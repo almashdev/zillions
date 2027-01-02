@@ -8,6 +8,11 @@ export const STAFF_NOTES: ReleaseNote[] = [
       'Sales and Support: a customer whose order page in the app asks for artwork can press Choose a photo to send one from their photo library, or Add artwork for a file.',
       'Everyone: counts read in the singular or plural, such as 1 piece and 2 pieces, on reports, Money, payouts and statements.'
     ] },
+  { release: 'p2027-01-02-app-plans', date: '2027-01-02', summary: 'In the app, points can be taken off, and a shop sees its plan name only.',
+    items: [
+      'Admins: in the app, the keyboard for Points (minus to take) now has a minus.',
+      'Admins: a print shop sees the name of its plan in the phone app. It changes the plan on the website.'
+    ] },
   { release: 'p2027-01-02-nobody-waits', date: '2027-01-02', summary: 'One seller first on a new lead, everybody who waits on one page, and a summary each morning and evening.',
     items: [
       'Sales: a new lead is held for one of you for 10 minutes. Press Take this lead or Pass it on. Make contact within two hours, or a colleague may take it.',

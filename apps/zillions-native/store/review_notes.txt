@@ -1,10 +1,14 @@
-Zillions prints custom merch (shirts, hoodies, hats, tote bags) for people, teams and businesses in Canada. The goods are physical and are shipped, so in-app purchase does not apply (App Store guideline 3.1.3(e)). Every screen is native; the app has no web views.
+Zillions prints custom merch (T-shirts, hoodies, crewnecks, hats, tote bags) for people, teams and businesses in Canada. The goods are physical and are shipped, so in-app purchase does not apply (App Store guideline 3.1.3(e)). The app's screens are native; it has no web views.
 
 Without signing in you can: browse the catalogue, design a product (Catalogue, open a product, Add text, Take a photo, Choose a file), see the live price, add it to the cart, check out, and ask for a quote.
 
-Signing in: customers use a one-time link sent by email, there is no password. The app also takes the link pasted in (More, Sign in). The sign-in details for the review are in the sign-in fields of this submission.
+Signing in: customers use a one-time link sent by email, there is no password. Enter the review email address (in the sign-in fields of this submission), open that mailbox, copy the link from the email and paste it in the app (More, Sign in), or open the link on the test device.
 
-Native features to try: the camera and the photo picker in the designer; phone alerts (Account, Settings, Turn alerts on: a test alert arrives); Face ID or fingerprint unlock (Account, Settings); share sheet on a product; order and proof links that open the app; last seen orders stay readable without a connection.
+Native features to try: the camera and the photo picker in the designer; phone alerts (Account, Settings, Turn alerts on: a test alert arrives); Face ID or fingerprint unlock (Account, Settings); the home screen widget; share on a product; order and proof links that open the app; last seen orders stay readable without a connection.
+
+Voice: after signing in, long text boxes have Speak instead of typing. The app asks before the first recording; the clip is turned into words by an AI speech service and is not kept.
+Chat: before the first words of a chat are sent, the app says that AI services run by Cloudflare and Anthropic read them and asks. Press Allow and send.
+Shop plans: the app names a print shop's plan only. It has no price, purchase, link or call to buy.
 
 Account deletion: Account, Settings, Delete my account. The request is recorded at once and the account is removed within 30 days.
 

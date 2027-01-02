@@ -1,7 +1,8 @@
 import { beforeEach, describe, expect, test, vi } from "vitest";
 import { fakePayments, type PaymentsAdapter } from "@almash/kit/payments";
-import type { PlanData } from "@almash/kit/plans";
-import { planCards, planState, shopPlan, type PlanStore } from "@/features/shop/plan-words";
+import { planAction, type PlanData } from "@almash/kit/plans";
+import printShopGuide from "../../docs/guides/content/print-shop.json";
+import { appGuideBody, planName, planState, shopPlan, type PlanStore } from "@/features/shop/plan-words";
 
 // REQ-039: what the screens say about Free and Pro, and what the server does with a payment, a refusal, and cards switched off.
 const st = vi.hoisted(() => ({ calls: [] as Array<[string, unknown]>, paid: false, link: null as null | Record<string, unknown>, ctx: null as unknown, rate: true, fake: true, awx: null as unknown, cancelled: [] as unknown[], told: [] as unknown[] }));
@@ -151,7 +152,10 @@ const plans: PlanData["plans"] = [
 const store = (o: Partial<PlanStore> = {}, sub: Partial<NonNullable<PlanData["subscription"]>> | null = null): PlanStore => ({ is_active: true, custom_domain: "shop.example.test", domain_status: "verified", old_plan: false,
   plans: { on: true, currency: "cad", grace_days: 7, plans, current: sub ? "pro" : "free", card: null, receipts: [],
     subscription: sub && { plan: "pro", status: "active", source: "card", price_cents: 1500, period: "month", period_end: "2027-01-15T17:00:00Z", cancel_at_period_end: false, grace_until: null, paying: false, live: true, ...sub } }, ...o });
-const acts = (s: PlanStore, cards = true) => { const v = planCards(shopPlan(s, cards), cards); return { free: v.cards[0]!.act?.do ?? null, pro: v.cards[1]!.act?.do ?? null, note: v.note, now: v.cards.find((c) => c.now)?.key }; };
+const acts = (s: PlanStore, cards = true) => {
+  const { data: d, note } = shopPlan(s, cards), act = (x: PlanData["plans"][number]) => { const what = planAction(d, x); return what === "pay" && !cards ? null : what; };
+  return { free: act(d.plans[0]!), pro: act(d.plans[1]!), note, now: d.current };
+};
 
 describe("what the plan card offers", () => {
   test("Upgrade only with cards on, the store open and its domain proven", () => {
@@ -174,5 +178,18 @@ describe("what the plan card offers", () => {
     expect(planState({ ...store({}, { source: "granted" }), domain_sub_status: null })).toBe("Pro, included");
     expect(planState({ ...store({}, {}), domain_sub_status: null })).toBe("Pro at $15, renews January 15, 2027");
     expect(planState({ ...store({ old_plan: true }), domain_sub_status: "past_due" })).toContain("in grace");
+  });
+});
+
+describe("the app names the plan and sells none", () => {
+  test("the plan name only", () => {
+    expect(planName(store())).toBe("Free");
+    expect(planName(store({}, {}))).toBe("Pro");
+    expect(planName(store({ old_plan: true }))).toBe("Pro");
+  });
+  test("no price or payment step in the guide the app shows", () => {
+    const app = printShopGuide.sections.map((x) => appGuideBody(x.body_md)).join("\n");
+    expect(app).toContain("Plans are managed on your account page on the website.");
+    expect(app).not.toMatch(/\bPro\b|CA\$|pay by card|another card|payment page/);
   });
 });

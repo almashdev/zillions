@@ -19,7 +19,7 @@ export function ShopStatements() {
         title="Statements" rows={data?.rows ?? null} load={load} rowKey={(s) => s.id} match={(s, q) => `${s.period_start} ${longMonth(s.period_start)}`.toLowerCase().includes(q)}
         header={<P quiet>A statement for each month arrives on the 2nd of the next month, by email and here.</P>}
         empty={{ title: 'No statements yet', body: 'The first one comes after your first month of jobs.' }}
-        footer={<><H2>Charges and plan payments</H2>
+        footer={<><H2>Charges</H2>
           {(data?.charges ?? []).length === 0 ? <P quiet>No charges. Nothing to pay.</P> : <P quiet>An open charge comes off your next payout by itself.</P>}
           {(data?.charges ?? []).map((c) => <Card key={c.id} label={`${c.number}, ${money(c.amount_cents)}, ${CHARGE[c.status]}`}><P bold>{c.number}: {money(c.amount_cents)}</P><P quiet>{c.what}</P><P quiet>{chargeLine(c)}</P></Card>)}</>}
         render={(s) => <Card label={`Statement, ${longMonth(s.period_start)}`} onPress={() => go(`/shop/statements/${s.id}`)}><P bold>{longMonth(s.period_start)}</P><P quiet>Earned {money(s.earned_cents)}, charges {money(s.charges_cents)}, paid {money(s.paid_cents)}</P></Card>} />

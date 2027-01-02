@@ -16,6 +16,7 @@ step "old features"; npm run -s check:old-features
 step "lint";        npm run -s lint
 step "types";       npm run -s typecheck
 step "unit";        npm run -s test:unit
+step "emails";      npm run -s emails:preview -- "$(mktemp -d)"
 step "store app";   node apps/zillions/scripts/check-app.mjs
 step "native app";  npm run -s test:native
 step "native style"; node node_modules/@almash/kit/bin/native-style-check.mjs

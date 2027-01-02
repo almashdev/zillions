@@ -62,6 +62,12 @@ export function blockKeys(blocks: readonly DBlock[]): string[] {
 }
 
 /** What is missing from a form: the labels of required fields left empty and required ticks not set (the site lists them beside the send button). */
+/** The number pad of a desk field. The decimal pad has no minus key, so a field that asks for a minus number gets the
+ *  punctuation pad (iPhone) and no inputMode, which would put the decimal pad back. */
+export function numberKeys(label: string): { keyboardType: 'numbers-and-punctuation' } | { keyboardType: 'decimal-pad'; inputMode: 'decimal' } {
+  return /\bminus\b/i.test(label) ? { keyboardType: 'numbers-and-punctuation' } : { keyboardType: 'decimal-pad', inputMode: 'decimal' };
+}
+
 export function missing(inputs: DField[], values: Record<string, string>): string[] {
   return inputs.filter((f) => f.required && (f.kind === 'check' ? (values[f.name] ?? f.value) !== 'true' : !(values[f.name] ?? f.value ?? '').trim())).map((f) => f.label);
 }

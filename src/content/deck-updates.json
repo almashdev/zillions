@@ -63,6 +63,18 @@
     ]
   },
   {
+    "id": "store-plans-app",
+    "title": "The app sells no plan, and the privacy page covers chat, alerts and error reports",
+    "date": "2027-01-02",
+    "summary": "The phone apps are made ready for the store rules on plans and on AI reading a chat.",
+    "points": [
+      "Your store in the app names the plan only. Print shops change it on the website.",
+      "The privacy page says that AI services run by Cloudflare and Anthropic read chat and contact messages.",
+      "Admins can type a minus when they take points in the app.",
+      "Change record: docs/changes/2027-01-02-store-plans-and-privacy.md."
+    ]
+  },
+  {
     "id": "still-to-pay-dec25",
     "title": "Still to pay at the top of Your orders, an alarm for phone alerts that cannot go out",
     "date": "2026-12-25",

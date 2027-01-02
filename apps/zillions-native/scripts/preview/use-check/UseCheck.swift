@@ -102,6 +102,9 @@ import XCTest
     XCTAssertLessThanOrEqual(any.frame.minY + min(any.frame.height, room), keys.frame.minY + 1, "the keyboard covers the field")
     guard let back = env["ANSWER"], !back.isEmpty else { return }
     called(app.buttons, "Send").tap()
+    // the first chat words on a phone wait for a yes, because AI services read them
+    let allow = app.buttons["Allow and send"]
+    if allow.waitForExistence(timeout: 3) { allow.tap() }
     wait(3)
     let all = app.staticTexts.matching(NSPredicate(format: "label CONTAINS %@", back))
     let answer = all.element(boundBy: max(0, all.count - 1))   // an earlier run's answer can stand higher up

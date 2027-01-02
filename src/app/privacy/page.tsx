@@ -13,7 +13,7 @@ export default async function Privacy() {
   const tenant = await currentTenant().catch(() => null);
   if (tenant && !tenant.is_platform) return <StoreLegal kind="privacy" tenant={tenant} />;
   return (
-    <ContentPage path="/privacy" title="Privacy policy" lead="Last updated January 1, 2027. How Zillions collects, uses and protects personal information, under Canada&rsquo;s Personal Information Protection and Electronic Documents Act (PIPEDA).">
+    <ContentPage path="/privacy" title="Privacy policy" lead="Last updated January 2, 2027. How Zillions collects, uses and protects personal information, under Canada&rsquo;s Personal Information Protection and Electronic Documents Act (PIPEDA).">
       <h2>What we collect</h2>
       <ul>
         <li>What you give us: your name, email, phone, company, shipping address, artwork and the details of your order or quote request.</li>
@@ -26,7 +26,11 @@ export default async function Privacy() {
       <h2>Marketing emails</h2>
       <p>We may send you news and offers by email when Canada&rsquo;s Anti-Spam Legislation (CASL) allows it, for example after you order or ask for a quote. Every marketing email has a one-click unsubscribe link, and unsubscribing never stops the emails your order needs.</p>
       <h2>Who we share it with</h2>
-      <p>Only the service providers that help us run Zillions, each bound to protect it: our payment processor, our email providers, our shipping carriers and our hosting. We do not sell personal information. A print shop storefront on Zillions receives the orders placed in its own store.</p>
+      <p>Only the service providers that help us run Zillions, each bound to protect it: our payment processor, our email providers, our shipping carriers, our hosting, the AI services named under Chat and messages, and Google, which delivers the app&rsquo;s alerts. We do not sell personal information. A print shop storefront on Zillions receives the orders placed in its own store.</p>
+      <h2>Chat and messages</h2>
+      <p>What you write to us in the chat or the contact form is read by AI services run by Cloudflare and Anthropic, to write answers. Our team reads it too. In the app, we ask you before your first chat words are sent.</p>
+      <h2>Phone alerts and app error reports</h2>
+      <p>When you turn alerts on in the app, we keep the token your phone gives for them and use it only to send them, through Google. When something goes wrong in the app, it sends our server a report: what went wrong, the app version and the screen, with email addresses and long numbers masked.</p>
       <h2>Voice in the app</h2>
       <p>When you press &quot;Speak instead of typing&quot; or &quot;Fill by voice&quot;, the recording goes through our server to Cloudflare, whose speech service turns it into words. We do not keep the recording.</p>
       <h2>Cookies</h2>

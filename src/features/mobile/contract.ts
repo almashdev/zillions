@@ -85,7 +85,6 @@ export const MOBILE_ROUTES: readonly MobileRoute[] = [
   { method: 'POST', path: '/shop/payout-setup', auth: 'customer', perMinute: 10, what: 'Payout account set-up (test provider only)' },
   { method: 'GET', path: '/shop/store', auth: 'customer', perMinute: 60, what: 'The shop\'s own store' },
   { method: 'POST', path: '/shop/store', auth: 'customer', perMinute: 20, what: 'Save the store (multipart, with the logo)' },
-  { method: 'POST', path: '/shop/plan', auth: 'customer', perMinute: 10, what: 'Choose, pay, stop or keep the Pro plan of the store; a payment answers with the address of the pay page' },
   { method: 'GET', path: '/shop/statements', auth: 'customer', perMinute: 60, what: 'Monthly statements' },
   { method: 'GET', path: '/shop/statements/:id', auth: 'customer', perMinute: 60, what: 'One statement' },
   { method: 'GET', path: '/shop/referrals', auth: 'customer', perMinute: 60, what: 'The referral link and rewards' },
