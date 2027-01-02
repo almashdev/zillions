@@ -1,4 +1,4 @@
--- 0230_heal_back_on: repairs come back by themselves, failures are counted for a day, last month's plan is over (almash REQ-158).
+-- 0231_heal_back_on: repairs come back by themselves, failures are counted for a day, last month's plan is over (almash REQ-158).
 -- The kit's sql/patch-fn.sql.tmpl, then sql/heal-back-on.sql.tmpl (kit 0.124.0) as it is. See docs/changes/0230-heal-back-on.md.
 -- Put at the top of any migration that changes a function in place. Migrations are history (spec section 4): an applied
 -- migration is never edited, so a change to a function is a new migration that wraps or patches it. patch_fn stops the
@@ -106,4 +106,4 @@ select pg_temp.patch_fn('app.job_heal(timestamptz)'::regprocedure, '  -- 1. the 
 -- here the server role reaches tables only through functions (db/tests/01_rls.sql); the counter runs inside heal_tick_report
 revoke select on app.heal_tick_fail from service_role;
 
-update app.schema_marker set version = 230, applied_at = now();
+update app.schema_marker set version = 231, applied_at = now();
