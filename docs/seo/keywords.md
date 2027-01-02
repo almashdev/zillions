@@ -85,7 +85,7 @@ Offers: 4 priced methods and 4 quote only methods (src/lib/seo/methods.ts), 10 p
 | Cost, shipping, product, product in a place, rush, bundles, blog | the full list (each page) |
 | Catalogue item pages on Zillions | the full list (src/app/product/[id]/page.tsx) |
 | Answers, FAQ, how it works, about, reviews | the full list (src/features/site/ContentPage.tsx, `offers`) |
-| Print shop pages | every method and angle of the shop side only, REQ-082 (src/lib/seo/shops.ts) |
+| Print shop pages | the other angles of the method and the other methods of the angle, shop side only, REQ-082 (src/lib/seo/shops.ts) |
 
 Test: tests/unit/seo-offers.test.ts.
 
@@ -103,7 +103,7 @@ Test: tests/unit/seo-offers.test.ts.
 | Fitted hats page | built: src/lib/site-seo.ts |
 | Promo products | linked by quote: src/features/seo/OfferBand.tsx. A page of its own waits for facts on which items are sold and their prices |
 | All product types in menus | built: src/features/layout/menu.ts |
-| Offer list on every search page | built: src/features/seo/OfferBand.tsx and the frames above |
+| Offer list on the search page families | built: src/features/seo/OfferBand.tsx and the frames above |
 | Rush page | built: src/app/rush-orders/page.tsx |
 | "No minimum" in title and lead | built: src/app/custom/[product]/page.tsx |
 | Corporate swag and gifts | built: src/lib/seo/usecases.ts, linked to /bundles in src/lib/seo/localized.ts |

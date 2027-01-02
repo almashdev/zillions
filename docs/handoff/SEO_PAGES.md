@@ -45,7 +45,7 @@ Not a page: a method's other name, a comparison the other way round, a place tha
 
 ### The offer list (REQ-012)
 
-Every customer page a search can land on ends with `src/features/seo/OfferBand.tsx`: all 10 product types and promo products by quote, all 8 methods, bundles, rush orders, the price calculator and the quote form. A print shop store never shows it. The print shops' tree keeps to its own offer (REQ-082): every method and angle is linked from the hub and from each page. `tests/unit/seo-offers.test.ts` fails when a family loses the list.
+Every customer page in the families above, the FAQ, how it works, about and reviews end with `src/features/seo/OfferBand.tsx`: all 10 product types and promo products by quote, all 8 methods, bundles, rush orders, the price calculator and the quote form. The home page, catalogue, quote form, contact, cancellations, terms, privacy, notes, partner pages and careers do not carry it. A print shop store never shows it. The print shops' tree keeps to its own offer (REQ-082): the hub links every method and angle, and each page links the other angles of its method and the other methods of its angle. `tests/unit/seo-offers.test.ts` fails when a family loses the list.
 
 ### Sections, against the CarmaCars template
 

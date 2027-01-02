@@ -33,9 +33,13 @@ describe("the offer list", () => {
     for (const p of ["/answers", "/answers/x", "/rush-orders", "/faq", "/blog/x", "/tools", "/services/dtf"]) expect(ZILLIONS_ONLY.test(p), p).toBe(true);
     expect(read("app/product/[id]/page.tsx")).toMatch(/tenant\.is_platform && <div[^\n]*<OfferBand/);
   });
+  test("a print shop store's missing page offers no page the store answers 404 for", () => {
+    expect(read("app/not-found.tsx")).toContain('{own && <Link className="underline hover:text-brand-red" href="/cost">');
+  });
   test("a print shop page links to every method and every angle of its own side", () => {
     const hrefs = shopPage({ method: SHOP_METHODS[0], angle: ANGLES[0].slug, place: null }, null)!.links.map((l) => l.href);
     for (const m of SHOP_METHODS.slice(1)) expect(hrefs).toContain(`/shops/${m}/${ANGLES[0].slug}`);
     for (const a of ANGLES.slice(1)) expect(hrefs).toContain(`/shops/${SHOP_METHODS[0]}/${a.slug}`);
+    for (const h of hrefs) expect(h).toMatch(/^\/shops\//);
   });
 });
