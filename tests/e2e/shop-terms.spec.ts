@@ -229,7 +229,7 @@ test('a lead picks a time for a call, moves it and cancels it, and nobody else g
   await page.getByRole('button', { name: 'Make my address' }).click();
   const feed = (await page.getByTestId('calendar-feed').locator('code').textContent())!, path = new URL(feed).pathname;
   const ics = await (await page.request.get(path)).text();
-  expect(ics).toContain('BEGIN:VCALENDAR'); expect(ics.replace(/\r\n /g, '')).toContain(`Lee one ${tag}`);
+  expect(ics).toContain('BEGIN:VCALENDAR'); expect(ics.replace(/\r\n /g, '')).toContain('SUMMARY:Call Lee\r\n'); expect(ics).not.toContain(tag);   // a first name only
   await fine(page, 'calls and calendar');
   answer(page); await page.getByRole('button', { name: 'Make a new address' }).click();
   await expect(page.getByTestId('calendar-feed').locator('code')).not.toHaveText(feed);

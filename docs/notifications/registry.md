@@ -121,7 +121,7 @@ Source: this repo's email catalogue plus the kit investor emails. Reference: the
 | `meeting_reminder` | lead or print shop | transactional | The day before a booked call, unless it was booked less than 12 hours ago | yes |
 | `meeting_cancelled` | lead or print shop | transactional | A booked call is cancelled, by the visitor or by our team | yes |
 | `staff_meeting_booked` | staff | staff | Someone picks a time for a call with a staff member, or moves it | yes |
-| `staff_meeting_cancelled` | staff | staff | A booked call of a staff member is cancelled | yes |
+| `staff_meeting_cancelled` | staff | staff | A booked call of a staff member is cancelled, or a colleague takes it over | yes |
 | `shop_statement_ready` | shop | transactional | The monthly statement of a print shop is made | yes |
 | `staff_shop_statements_ready` | staff | staff | The monthly print shop statements are made | yes |
 | `partner_welcome` | partner | transactional | Finance adds a referral partner or sends a new private link | yes |

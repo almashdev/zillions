@@ -227,7 +227,7 @@ Who: every staff role. Sales, Support and Admin send the link from a lead, Produ
 3. They pick a time in their own time zone. You both get an email with a calendar entry. They can move or cancel it with the same link, and you are told.
 4. The call stands under **Next calls** with the number to call. To cancel it, open **Cancel this call** and write why: they read it.
 
-**Your calendar** on the same page makes a private address for Google Calendar, Outlook or your phone. It shows your calls, the days to follow up your leads and, for Production and Admin, the print and ship days of the jobs. Did somebody else see the address? Press **Make a new address** and the old one stops.
+**Your calendar** on the same page makes a private address for Google Calendar, Outlook or your phone. It shows your calls and the days to follow up your leads, with first names only, and, for Production and Admin, the print and ship days of the jobs. Did somebody else see the address? Press **Make a new address** and the old one stops.
 
 ### Visitors
 

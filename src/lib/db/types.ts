@@ -3429,6 +3429,7 @@ export interface ZilShopFeeChangeRow {
   value: number;
   starts_on: string;
   note: string;
+  applied_to: string[];
   told: string[];
   planned_by: string | null;
   created_at: string;
@@ -3451,6 +3452,7 @@ export interface ZilShopProspectsRow {
   notes: string | null;
   status: string;
   why: string | null;
+  answered_at: string | null;
   subject: string | null;
   body: string | null;
   shop_id: string | null;

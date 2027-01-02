@@ -73,4 +73,38 @@ select test.throws('a person writes to a few a day', format('select pg_temp.writ
 select test.ok('another person may', pg_temp.write(:'adm', :'p5') like 'On its way%');
 select test.eq('the list, newest first', (select string_agg(r ->> 'email', ' ') from jsonb_array_elements(pg_temp.door(:'sal', 'staff_read', 'prospects', '{"q":"236@"}') -> 'rows') r), 'f236@example.test e236@example.test d236@example.test c236@example.test a236@example.test');
 update zil.settings set value = value || '{"per_day": 20}' where key = 'recruit';
+
+-- an email that waits for the morning was taken by a run already: a stop or an answer in the night still holds it back
+create function pg_temp.night(p_staff uuid, p_mail text) returns uuid language plpgsql as $$
+declare v uuid := (pg_temp.act(p_staff, pg_temp.new(p_mail)) ->> 'id')::uuid;
+begin
+  perform pg_temp.write(p_staff, v);
+  perform app.email_job_done((select id from zil.email_jobs where template = 'shop_recruit' and to_address = p_mail), 'Print jobs', '<p>x</p>', 'x', 'https://zillions.example.test/u/x');
+  return v;
+end $$;
+create function pg_temp.out(p_mail text) returns text language sql as $$ select status || ' ' || (claimed_at is not null) from app.notification_outbox where template = 'shop_recruit' and to_address = p_mail $$;
+select pg_temp.night(:'adm', 'g236@example.test') is not null; select pg_temp.night(:'adm', 'h236@example.test') is not null; select pg_temp.night(:'adm', 'i236@example.test') is not null;
+select app.outbox_due(200) is not null;
+select test.eq('taken by the evening run, still here', pg_temp.out('g236@example.test') || ' ' || pg_temp.out('h236@example.test'), 'queued true queued true');
+select app.unsubscribe(app.unsubscribe_token('g236@example.test')) is not null;
+select test.eq('a stop in the night: it does not leave in the morning', pg_temp.out('g236@example.test'), 'suppressed true');
+select app.inbox_mail_in(jsonb_build_object('message_id', '<night-236>', 'from', 'h236@example.test', 'to', 'hello@example.test', 'subject', 'Re: jobs', 'body', 'Call me', 'words', 'Call me', 'received_at', now())) is not null;
+select test.eq('an answer in the night too', pg_temp.out('h236@example.test'), 'suppressed true');
+insert into app.email_suppression (address, reason) values ('i236@example.test', 'complaint') on conflict do nothing;
+update zil.shop_prospects set status = 'not_a_fit' where email = 'i236@example.test';
+select app.outbox_drop_late() is not null;
+select test.eq('looked at again before each run', pg_temp.out('i236@example.test'), 'suppressed true');
+
+-- somebody who answered is never written to again, also after closing and opening
+select id as p8 from zil.shop_prospects where email = 'h236@example.test' \gset
+update zil.prospect_messages set created_at = now() - interval '9 days' where prospect_id = :'p8';
+select pg_temp.act(:'adm', jsonb_build_object('do', 'close', 'id', :'p8', 'why', 'Too far')) is not null;
+select pg_temp.act(:'adm', jsonb_build_object('do', 'open', 'id', :'p8')) is not null;
+select test.eq('closed and opened again: still answered', (select status from zil.shop_prospects where id = :'p8') || ' ' || coalesce(pg_temp.page(:'adm', :'p8') #>> '{next,n}', 'none'), 'answered none');
+select pg_temp.night(:'adm', 'j236@example.test') as p9 \gset
+update zil.prospect_messages set created_at = now() - interval '9 days' where prospect_id = :'p9';
+select pg_temp.act(:'adm', jsonb_build_object('do', 'close', 'id', :'p9', 'why', 'Too far')) is not null;
+select app.inbox_mail_in(jsonb_build_object('message_id', '<closed-236>', 'from', 'j236@example.test', 'to', 'hello@example.test', 'subject', 'Re: jobs', 'body', 'Yes', 'words', 'Yes', 'received_at', now())) is not null;
+select pg_temp.act(:'adm', jsonb_build_object('do', 'open', 'id', :'p9')) is not null;
+select test.eq('an answer that came while it was closed counts', (select status from zil.shop_prospects where id = :'p9'), 'answered');
 update zil.settings set value = :'email_was' where key = 'email';

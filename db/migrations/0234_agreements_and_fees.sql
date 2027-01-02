@@ -112,7 +112,7 @@ begin
       update zil.shop_resign set reminders = reminders + 1, reminded_on = d where id = r.id;
       perform app.shop_resign_mail(r.id, true); v := v + 1;
     end if;
-    if d > r.sign_by and not r.is_test and not exists (select 1 from app.todo where source = 'shop_resign:' || r.shop_id and done_at is null) then
+    if d > r.sign_by and not r.is_test and not exists (select 1 from app.todo where source = 'shop_resign:' || r.shop_id and (done_at is null or (done_at at time zone 'America/Toronto')::date > d - 7)) then
       insert into app.todo (title, priority, source, kind, role, detail, url, object_id, due)
       values ('Call ' || r.name || ': the new agreement is not signed', 2, 'shop_resign:' || r.shop_id, 'task', 'production',
         'It was due ' || to_char(r.sign_by, 'FMMonth FMDD') || '. The agreement they signed before still holds, and their jobs go on. This closes when they sign.', '/staff/print-shops/' || r.shop_id || '#agreement', r.shop_id::text, d);
@@ -219,6 +219,7 @@ create table zil.shop_fee_change (
   value        numeric not null check (value >= 0),
   starts_on    date not null,
   note         text not null default '' check (length(note) <= 400),
+  applied_to   uuid[] not null default '{}',   -- the stores whose fee it changed on its day
   told         uuid[] not null default '{}',   -- the stores (or, for the days to a payout, the shops) that were told
   planned_by   uuid references app.staff (id) on delete set null,
   created_at   timestamptz not null default now(),
@@ -262,7 +263,7 @@ end $$;
 -- The day a change starts. It runs each minute and before a job is routed. A store that opened after the plan is told too.
 create function app.shop_fee_start() returns integer
 language plpgsql security definer set search_path = pg_catalog, pg_temp as $$
-declare c zil.shop_fee_change; s zil.print_shops; n integer := 0; v_by date; v_ver uuid;
+declare c zil.shop_fee_change; s zil.print_shops; n integer := 0; v_by date; v_ver uuid; v_ids uuid[] := '{}';
 begin
   for c in select * from zil.shop_fee_change where applied_at is null and cancelled_at is null order by created_at for update loop
     if c.starts_on > app.today() then
@@ -271,7 +272,9 @@ begin
     end if;
     perform app.shop_fee_tell(c.id);
     if c.what = 'platform_fee' then
-      update zil.tenants t set platform_fee_pct = c.value, updated_at = now() where t.id in (select w.id from app.shop_fee_who(c) w);
+      v_ids := array(select w.id from app.shop_fee_who(c) w);
+      update zil.tenants t set platform_fee_pct = c.value, updated_at = now() where t.id = any (v_ids);
+      update zil.shop_fee_change set applied_to = v_ids where id = c.id;
       if c.store_id is null then update zil.settings set value = value || jsonb_build_object('platform_fee_pct', c.value), updated_at = now(), updated_by = c.planned_by where key = 'white_label'; end if;
     else
       update zil.settings set value = value || jsonb_build_object('payout_hold_days', c.value::integer), updated_at = now(), updated_by = c.planned_by where key = 'fulfilment';
@@ -291,6 +294,12 @@ begin
   end loop;
   return n;
 end $$;
+
+-- The fee that counts for a sale: the one of the store on the day it was paid, also when its job is routed (again) later. On the day itself the shop gets the lower one.
+create function app.shop_fee_at(p_store uuid, p_at timestamptz) returns numeric
+language sql stable security definer set search_path = pg_catalog, pg_temp as $$
+  select coalesce((select c.was from zil.shop_fee_change c where c.what = 'platform_fee' and p_store = any (c.applied_to) and p_at < case when c.value > c.was then c.applied_at else c.starts_on::timestamp at time zone 'America/Toronto' end order by c.applied_at, c.created_at limit 1),
+    (select t.platform_fee_pct from zil.tenants t where t.id = p_store)) $$;
 
 -- The days from shipped to paid of one shop: the setting, and never more than the agreement it signed says.
 create function app.shop_hold_days(p_shop uuid) returns integer
@@ -378,6 +387,7 @@ select pg_temp.patch_fn('app.store_set(jsonb, uuid)'::regprocedure, $o$  if (p -
 select pg_temp.patch_fn('app.store_set(jsonb, uuid)'::regprocedure, $o$  return app.store_json(t);$o$, $n$  return app.store_json(t) || case when r is null then '{}'::jsonb else jsonb_build_object('message', r ->> 'message') end;$n$);
 select pg_temp.patch_fn('app.job_route(uuid, uuid, text, uuid, uuid)'::regprocedure, $o$  select * into t from zil.tenants where id = o.tenant_id;$o$, $n$  perform app.shop_fee_start();
   select * into t from zil.tenants where id = o.tenant_id;$n$);
+select pg_temp.patch_fn('app.job_route(uuid, uuid, text, uuid, uuid)'::regprocedure, $o$i.line_total_cents * t.platform_fee_pct / 100.0$o$, $n$i.line_total_cents * app.shop_fee_at(t.id, coalesce(o.paid_at, o.created_at)) / 100.0$n$);
 do $$ declare f regprocedure; begin
   select p.oid::regprocedure into f from pg_proc p where p.pronamespace = 'app'::regnamespace and p.prosrc like '%v_hold := coalesce((app.fulfil_setting(''payout_hold_days''))::integer, 7);%';
   perform pg_temp.patch_fn(f, $o$v_hold := coalesce((app.fulfil_setting('payout_hold_days'))::integer, 7);$o$, $n$v_hold := app.shop_hold_days(s.id);$n$);
@@ -413,7 +423,7 @@ select pg_temp.patch_fn('app.door(uuid, text, text, text, jsonb)'::regprocedure,
 
 do $$ declare f text; begin
   foreach f in array array['agreement_seal(app.agreement_draft)', 'agreement_fields_wrong(text, text)', 'shop_notice_days()', 'shop_resign_mail(uuid, boolean)', 'shop_resign_ask(uuid, uuid, text, date)', 'shop_resign_tick(date)', 'shop_agreement_state(uuid)',
-    'agreement_shops()', 'agreements_view()', 'agreement_page(text)', 'agreement_act(jsonb, uuid)', 'shop_fee_words(text, numeric)', 'shop_fee_who(zil.shop_fee_change)', 'shop_fee_tell(uuid, boolean)', 'shop_fee_start()', 'shop_hold_days(uuid)',
+    'agreement_shops()', 'agreements_view()', 'agreement_page(text)', 'agreement_act(jsonb, uuid)', 'shop_fee_words(text, numeric)', 'shop_fee_who(zil.shop_fee_change)', 'shop_fee_tell(uuid, boolean)', 'shop_fee_start()', 'shop_fee_at(uuid, timestamptz)', 'shop_hold_days(uuid)',
     'shop_fee_act(jsonb, uuid)', 'shop_fees_view()', 'shop_fees_mine(uuid)', 'shop_agreement_copy(uuid)', 'print_shop_agreement_copy(uuid)'] loop
     execute 'revoke all on function app.' || f || ' from public, anon, authenticated, service_role';
   end loop;

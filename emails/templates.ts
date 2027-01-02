@@ -761,9 +761,9 @@ export const TEMPLATES: Record<string, Template> = {
       blocks: [h(v.moved === true ? 'A call has a new time' : 'A call is booked'), { kind: 'table', rows: [['Who', s(v.who)], ['When', s(v.when)], ['About', s(v.topic)], ['Call', s(v.phone)]] }, ...(s(v.note) ? [p(`They wrote: ${s(v.note)}`)] : []), button('Open the call', `${c.origin}/staff/meetings?on=${s(v.meeting_id)}`)] })
   },
   staff_meeting_cancelled: {
-    trigger: 'A booked call of a staff member is cancelled', category: 'staff',
-    build: (v, c) => ({ subject: `Call cancelled: ${s(v.who)}, ${s(v.when)}`, preheader: v.by === 'visitor' ? 'They cancelled it.' : 'We cancelled it.',
-      blocks: [h('A call is cancelled'), p(`${v.by === 'visitor' ? `${s(v.who)} cancelled the call` : `The call with ${s(v.who)} is cancelled`}: ${s(v.when)}, ${s(v.topic)}.`), ...paras(v.why), button('Open the call', `${c.origin}/staff/meetings?on=${s(v.meeting_id)}`)] })
+    trigger: 'A booked call of a staff member is cancelled, or a colleague takes it over', category: 'staff',
+    build: (v, c) => ({ subject: `${v.by === 'taken' ? 'Call taken over' : 'Call cancelled'}: ${s(v.who)}, ${s(v.when)}`, preheader: v.by === 'taken' ? `${s(v.taker, 'A colleague')} calls them.` : v.by === 'visitor' ? 'They cancelled it.' : 'We cancelled it.',
+      blocks: [h(v.by === 'taken' ? 'A colleague takes this call' : 'A call is cancelled'), p(`${v.by === 'taken' ? `${s(v.taker, 'A colleague')} took over the call with ${s(v.who)}` : v.by === 'visitor' ? `${s(v.who)} cancelled the call` : `The call with ${s(v.who)} is cancelled`}: ${s(v.when)}, ${s(v.topic)}.`), ...paras(v.why), button('Open the call', `${c.origin}/staff/meetings?on=${s(v.meeting_id)}`)] })
   },
   staff_shop_statements_ready: {
     trigger: 'The monthly print shop statements are made', category: 'staff',

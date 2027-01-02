@@ -121,7 +121,8 @@ begin
 end $$;
 
 -- every email of a call, with the calendar event it carries
-create function app.meeting_mail(p_id uuid, p_what text, p_key text) returns void
+-- 'taken': a colleague takes the call over, so it leaves the calendar of the person who had it (before the row changes)
+create function app.meeting_mail(p_id uuid, p_what text, p_key text, p_by text default null) returns void
 language plpgsql security definer set search_path = pg_catalog, pg_temp as $$
 declare m zil.meetings; l zil.meeting_links; st app.staff; v jsonb; v_cal jsonb; v_first text;
 begin
@@ -132,12 +133,13 @@ begin
   if p_what in ('confirmed', 'reminder', 'cancelled') then
     perform app.email_enqueue(case p_what when 'confirmed' then 'meeting_confirmed' when 'reminder' then 'meeting_reminder' else 'meeting_cancelled' end, l.email, v || case when p_what = 'reminder' then '{}'::jsonb else jsonb_build_object('_calendar', v_cal || jsonb_build_object('title', 'Call with ' || v_first || ' at Zillions', 'about', l.topic || '. We call you at ' || m.phone || '.')) end, 'transactional', 'meeting_' || p_what || ':' || m.id || ':' || p_key);
   end if;
-  if p_what in ('confirmed', 'cancelled') then
-    v := jsonb_build_object('who', coalesce(nullif(l.name, ''), l.email), 'topic', l.topic, 'when', app.meeting_when(m.starts_at), 'phone', m.phone, 'note', m.note, 'moved', m.sequence > 0, 'why', m.why, 'by', m.cancelled_by, 'meeting_id', m.id, 'url', coalesce('/staff/leads/' || l.lead_id, '/staff/print-shops/' || l.shop_id),
+  if p_what in ('confirmed', 'cancelled', 'taken') then
+    if p_what = 'taken' then v_cal := v_cal || jsonb_build_object('method', 'CANCEL', 'sequence', m.sequence + 1); end if;
+    v := jsonb_build_object('who', coalesce(nullif(l.name, ''), l.email), 'topic', l.topic, 'when', app.meeting_when(m.starts_at), 'phone', m.phone, 'note', m.note, 'moved', m.sequence > 0, 'why', m.why, 'by', case when p_what = 'taken' then 'taken' else m.cancelled_by end, 'taker', p_by, 'meeting_id', m.id, 'url', coalesce('/staff/leads/' || l.lead_id, '/staff/print-shops/' || l.shop_id),
       '_calendar', v_cal || jsonb_build_object('title', 'Call ' || coalesce(nullif(l.name, ''), l.email), 'about', l.topic || '. Call ' || m.phone || coalesce(E'.\n' || m.note, '')));
     perform app.email_enqueue(case p_what when 'confirmed' then 'staff_meeting_booked' else 'staff_meeting_cancelled' end, st.email, v, 'staff', 'staff_meeting_' || p_what || ':' || m.id || ':' || p_key);
     if not (p_what = 'cancelled' and m.cancelled_by = 'staff') then
-      insert into app.alert (staff_id, code, tier, title, body, url, grp) values (st.id, 'meeting', 'normal', case when p_what = 'cancelled' then 'A call was cancelled: ' when m.sequence > 0 then 'A call was moved: ' else 'A call was booked: ' end || (v ->> 'who'), v ->> 'when', '/staff/meetings?on=' || m.id, 'leads');
+      insert into app.alert (staff_id, code, tier, title, body, url, grp) values (st.id, 'meeting', 'normal', case when p_what = 'taken' then p_by || ' took over your call: ' when p_what = 'cancelled' then 'A call was cancelled: ' when m.sequence > 0 then 'A call was moved: ' else 'A call was booked: ' end || (v ->> 'who'), v ->> 'when', '/staff/meetings?on=' || m.id, 'leads');
       perform app.live_bump(array['alerts']);
     end if;
   end if;
@@ -281,7 +283,9 @@ begin
     if coalesce(v_email, '') !~ '^[^@\s]+@[^@\s]+\.[^@\s]+$' then raise exception 'There is no email address to send the link to. Add one first.' using errcode = '22023'; end if;
     if not exists (select 1 from app.meeting_slots(p_staff)) then raise exception 'You have no time available. Set your hours under Calls first.' using errcode = '22023'; end if;
     if length(btrim(coalesce(p ->> 'topic', ''))) not between 3 and 120 then raise exception 'Say in a few words what the call is about. They read it.' using errcode = '22023'; end if;
-    select x.* into l from zil.meeting_links x where x.staff_id = p_staff and (x.lead_id = v_lead.id or x.shop_id = s.id) and x.expires_at > now() order by x.created_at desc limit 1 for update;
+    select x.* into l from zil.meeting_links x where x.staff_id = p_staff and (x.lead_id = v_lead.id or x.shop_id = s.id) and x.expires_at > now()
+      -- the link of a call that was held opens that call: another call needs a link of its own
+      and not exists (select 1 from zil.meetings y where y.link_id = x.id and y.status = 'booked' and y.starts_at <= now()) order by x.created_at desc limit 1 for update;
     if exists (select 1 from zil.meetings y join zil.meeting_links z on z.id = y.link_id where (z.lead_id = v_lead.id or z.shop_id = s.id) and y.status = 'booked' and y.starts_at > now()) then raise exception 'A call with them is booked already.' using errcode = '22023'; end if;
     if l.sent_at > now() - interval '20 hours' then raise exception 'They got your link today. Give them a day.' using errcode = '22023'; end if;
     if l.id is null then
@@ -308,6 +312,7 @@ begin
   elsif p ->> 'do' = 'take' then
     if m.staff_id = p_staff then raise exception 'It is your call already.' using errcode = '22023'; end if;
     if not (app.staff_role_in(array['admin']) or app.staff_role_in(array['sales']) and l.lead_id is not null and exists (select 1 from app.staff x where x.id = m.staff_id and not (x.active and x.suspended_at is null))) then raise exception 'That is the call of a colleague.' using errcode = '42501'; end if;
+    if exists (select 1 from app.staff x where x.id = m.staff_id and x.active and x.suspended_at is null) then perform app.meeting_mail(m.id, 'taken', (m.sequence + 1)::text, split_part(me.name, ' ', 1)); end if;
     begin update zil.meetings set staff_id = p_staff, sequence = sequence + 1 where id = m.id;
     exception when unique_violation or sqlstate '22023' then raise exception 'You have a call at that time.' using errcode = '22023'; end;
     update zil.meeting_links set staff_id = p_staff where id = l.id;
@@ -332,12 +337,16 @@ begin
     select 'Take over a call: ' || coalesce(nullif(l.name, ''), l.email), 1, 'meeting:' || x.id, 'task', case when l.lead_id is null then 'production' else 'sales' end,
            app.meeting_when(x.starts_at) || '. ' || s.name || ' does not work here any more. Take the call, or ask an Admin to cancel it.', '/staff/meetings?on=' || x.id, x.id::text, (x.starts_at at time zone 'America/Toronto')::date
       from zil.meetings x join zil.meeting_links l on l.id = x.link_id join app.staff s on s.id = x.staff_id
-     where x.status = 'booked' and x.starts_at > now() and not (s.active and s.suspended_at is null) and not exists (select 1 from app.todo t where t.source = 'meeting:' || x.id and t.done_at is null);
+     where x.status = 'booked' and x.starts_at > now() and not (s.active and s.suspended_at is null) and not exists (select 1 from app.todo t where t.source = 'meeting:' || x.id and (t.done_at is null or t.done_at > now() - interval '12 hours'));
   update app.todo t set done_at = now() where t.done_at is null and t.source like 'meeting:%' and not exists (select 1 from zil.meetings x join app.staff s on s.id = x.staff_id where t.source = 'meeting:' || x.id and x.status = 'booked' and x.starts_at > now() and not (s.active and s.suspended_at is null));
   return n;
 end $$;
 
--- the private calendar of one staff member. Names and links only: no phone number and no email address leaves with it.
+-- the first name for a calendar outside: never a number or an address that was typed as a name
+create function app.calendar_name(p_name text) returns text
+language sql immutable set search_path = pg_catalog, pg_temp as $$ select case when split_part(btrim(coalesce(p_name, '')), ' ', 1) ~ '^[^@0-9]+$' then split_part(btrim(p_name), ' ', 1) else 'a lead' end $$;
+
+-- the private calendar of one staff member. First names and links only: what staff type about a person (the topic, the next step) can hold a number or an address, so it stays here.
 create function app.calendar_feed(p_token text) returns jsonb
 language plpgsql security definer set search_path = pg_catalog, pg_temp as $$
 declare s app.staff;
@@ -346,10 +355,10 @@ begin
   if s.id is null then return null; end if;
   update zil.calendar_feeds set read_at = now() where staff_id = s.id and (read_at is null or read_at < now() - interval '1 hour');
   return jsonb_build_object('name', split_part(s.name, ' ', 1), 'events', coalesce((select jsonb_agg(e) from (
-    select jsonb_build_object('uid', 'call-' || m.id || '@zillions.ink', 'sequence', m.sequence, 'start', m.starts_at, 'end', m.ends_at, 'title', 'Call ' || coalesce(nullif(l.name, ''), 'a lead'), 'about', l.topic, 'path', '/staff/meetings?on=' || m.id) as e
+    select jsonb_build_object('uid', 'call-' || m.id || '@zillions.ink', 'sequence', m.sequence, 'start', m.starts_at, 'end', m.ends_at, 'title', 'Call ' || app.calendar_name(l.name), 'path', '/staff/meetings?on=' || m.id) as e
       from zil.meetings m join zil.meeting_links l on l.id = m.link_id where m.staff_id = s.id and m.status = 'booked' and m.starts_at > now() - interval '30 days'
     union all
-    select jsonb_build_object('uid', 'lead-' || l.id, 'sequence', 0, 'day', l.next_on, 'title', 'Follow up: ' || coalesce(nullif(l.name, ''), 'a lead'), 'about', coalesce(l.next_step, ''), 'path', '/staff/leads/' || l.id)
+    select jsonb_build_object('uid', 'lead-' || l.id, 'sequence', 0, 'day', l.next_on, 'title', 'Follow up: ' || app.calendar_name(l.name), 'path', '/staff/leads/' || l.id)
       from app.lead l where l.owner_id = s.id and l.status in ('new', 'contacted') and l.next_on between app.today() - 14 and app.today() + 365
     union all
     select jsonb_build_object('uid', 'job-' || d.what || '-' || j.id, 'sequence', 0, 'day', d.day, 'title', case d.what when 'print' then 'Print by: ' else 'Ship by: ' end || j.number || ', ' || j.quantity || ' pieces', 'about', coalesce((select name from zil.print_shops where id = j.shop_id), ''), 'path', '/staff/fulfilment/' || j.id)
@@ -367,8 +376,8 @@ select pg_temp.patch_fn('app.door(uuid, text, text, text, jsonb)'::regprocedure,
     when 'staff_read:whoami' then$n$);
 
 do $$ declare f text; begin
-  foreach f in array array['meeting_no_overlap()', 'meeting_setting(text, integer)', 'meeting_slots(uuid, uuid)', 'meeting_when(timestamptz, text)', 'meeting_mail(uuid, text, text)', 'meeting_page(text)', 'meeting_book(text, jsonb)', 'meeting_cancel(text, text)',
-    'meetings_view(uuid)', 'meeting_of(jsonb, uuid)', 'meeting_act(jsonb, uuid)', 'meetings_tick()', 'calendar_feed(text)'] loop
+  foreach f in array array['meeting_no_overlap()', 'meeting_setting(text, integer)', 'meeting_slots(uuid, uuid)', 'meeting_when(timestamptz, text)', 'meeting_mail(uuid, text, text, text)', 'meeting_page(text)', 'meeting_book(text, jsonb)', 'meeting_cancel(text, text)',
+    'meetings_view(uuid)', 'meeting_of(jsonb, uuid)', 'meeting_act(jsonb, uuid)', 'meetings_tick()', 'calendar_name(text)', 'calendar_feed(text)'] loop
     execute 'revoke all on function app.' || f || ' from public, anon, authenticated, service_role';
   end loop;
   foreach f in array array['meeting_page(text)', 'meeting_book(text, jsonb)', 'meeting_cancel(text, text)', 'meetings_tick()', 'calendar_feed(text)'] loop execute 'grant execute on function app.' || f || ' to service_role'; end loop;

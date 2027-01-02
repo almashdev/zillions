@@ -33,6 +33,7 @@ create table zil.shop_prospects (
   notes        text check (length(notes) <= 2000),
   status       text not null default 'new' check (status in ('new', 'written', 'followed_up', 'answered', 'applied', 'joined', 'not_a_fit', 'stopped')),
   why          text check (length(why) <= 300),
+  answered_at  timestamptz,                               -- they wrote or said something back: no email of this kind goes any more, also after closing and opening
   subject      text check (length(subject) <= 150),       -- the draft of the next email
   body         text check (length(body) <= 4000),
   shop_id      uuid references zil.print_shops (id) on delete set null,
@@ -123,11 +124,11 @@ begin
         'state', coalesce((select o.status from zil.email_jobs j join app.notification_outbox o on o.id = j.outbox_id where j.dedupe_key = 'shop_recruit:' || x.id || ':' || m.n), 'queued')) order by m.n desc), '[]'::jsonb) from zil.prospect_messages m where m.prospect_id = x.id));
 end $$;
 
--- what has not left yet does not leave
+-- what has not left yet does not leave. An email that waits for the morning was taken by a run already (claimed_at), so that does not count as left.
 create function app.prospect_hold_back(p_email text) returns void
 language plpgsql security definer set search_path = pg_catalog, pg_temp as $$
 begin
-  update app.notification_outbox set status = 'suppressed', last_error = 'they answered or asked us to stop' where to_address = lower(p_email) and template = 'shop_recruit' and status = 'queued' and claimed_at is null;
+  update app.notification_outbox set status = 'suppressed', last_error = 'they answered or asked us to stop' where to_address = lower(p_email) and template = 'shop_recruit' and status = 'queued';
   update zil.email_jobs set error = 'they answered or asked us to stop' where to_address = lower(p_email) and template = 'shop_recruit' and rendered_at is null and error is null;
 end $$;
 
@@ -187,14 +188,14 @@ begin
     return jsonb_build_object('ok', true, 'message', 'On its way to ' || x.name || '. Between 21:00 and 08:00 it waits for the morning.');
   elsif p ->> 'do' = 'answered' then
     if x.status not in ('new', 'written', 'followed_up') then raise exception 'This one is not waiting for an answer.' using errcode = '22023'; end if;
-    update zil.shop_prospects set status = 'answered', updated_at = now() where id = x.id;
+    update zil.shop_prospects set status = 'answered', answered_at = now(), updated_at = now() where id = x.id;
   elsif p ->> 'do' = 'close' then
     if x.status in ('applied', 'joined', 'stopped') then raise exception 'This one is closed already.' using errcode = '22023'; end if;
     update zil.shop_prospects set status = case when coalesce(p ->> 'stop', '') in ('on', 'true') then 'stopped' else 'not_a_fit' end, why = nullif(left(btrim(coalesce(p ->> 'why', '')), 300), ''), updated_at = now() where id = x.id;
     if coalesce(p ->> 'stop', '') in ('on', 'true') then perform app.consent_set(x.email, null, false); end if;
   elsif p ->> 'do' = 'open' then
     if x.status <> 'not_a_fit' then raise exception 'Only one marked as not a fit is opened again.' using errcode = '22023'; end if;
-    update zil.shop_prospects set status = coalesce((select case max(n) when 1 then 'written' when 2 then 'followed_up' end from zil.prospect_messages where prospect_id = x.id), 'new'), why = null, updated_at = now() where id = x.id;
+    update zil.shop_prospects set status = case when x.answered_at is not null then 'answered' else coalesce((select case max(n) when 1 then 'written' when 2 then 'followed_up' end from zil.prospect_messages where prospect_id = x.id), 'new') end, why = null, updated_at = now() where id = x.id;
   else raise exception 'That action is not available.' using errcode = '22023'; end if;
   if p ->> 'do' in ('answered', 'close') then perform app.prospect_hold_back(x.email); end if;
   perform app.live_bump(array['prospects']);
@@ -206,7 +207,7 @@ create function app.prospect_answered() returns trigger
 language plpgsql security definer set search_path = pg_catalog, pg_temp as $$
 begin
   if exists (select 1 from app.inbound_mail m where m.id = new.id and not m.automated and m.status <> 'system') then
-    update zil.shop_prospects set status = 'answered', updated_at = now() where email = new.from_address and status in ('written', 'followed_up');
+    update zil.shop_prospects set status = case status when 'not_a_fit' then status else 'answered' end, answered_at = now(), updated_at = now() where email = new.from_address and status in ('written', 'followed_up', 'not_a_fit');
     if found then perform app.prospect_hold_back(new.from_address); perform app.live_bump(array['prospects']); end if;
   end if;
   return null;
@@ -230,6 +231,11 @@ begin
   return null;
 end $$;
 create trigger prospect_joined after insert or update of status on zil.print_shops for each row execute function app.prospect_joined();
+
+-- and once more right before each run of the sender: an email made earlier goes only if it still may
+select pg_temp.patch_fn('app.outbox_drop_late()'::regprocedure, $o$  with late as ($o$, $n$  with no_more as (update app.notification_outbox set status = 'suppressed', last_error = 'this print shop gets no such email any more'
+     where status = 'queued' and template = 'shop_recruit' and not app.prospect_may(to_address)),
+  late as ($n$);
 
 select pg_temp.patch_fn('app.door(uuid, text, text, text, jsonb)'::regprocedure, $o$    when 'staff_read:whoami' then$o$, $n$    when 'staff_read:prospects' then return app.prospects_view(p);
     when 'staff_read:prospect' then return app.prospect_page((p ->> 'id')::uuid, p_staff);

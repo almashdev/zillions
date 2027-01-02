@@ -29,3 +29,8 @@ test("an email to a print shop goes out only when its own rule says yes, with th
   expect(done[2]).toBe("Print jobs for Ink"); expect(done[3]).toContain("/unsubscribe?t="); expect(done[3]).toContain("1 Test St, Toronto, ON M5V 2T6"); expect(done[6]).toBeNull();
   expect(calls.some((c) => c[0] === "notify_link_token")).toBe(false);
 });
+test("a colleague who loses a call reads who took it, not that it is cancelled", async () => {
+  const { TEMPLATES } = await import("../../emails/templates");
+  const v = { who: "Lee", when: "Monday at 2:00 PM Toronto time", topic: "Your hoodies", by: "taken", taker: "Ada", meeting_id: "m" }, m = JSON.stringify(TEMPLATES.staff_meeting_cancelled!.build(v, { origin: "https://zillions.example.test" } as never));
+  expect(m).toContain("Call taken over: Lee"); expect(m).toContain("Ada took over the call with Lee"); expect(m).not.toContain("is cancelled");
+});

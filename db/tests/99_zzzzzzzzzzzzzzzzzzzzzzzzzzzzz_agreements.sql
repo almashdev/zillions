@@ -60,7 +60,13 @@ select test.eq('one a week before, once', pg_temp.mails('shop_agreement_new'), 2
 select app.shop_resign_tick(app.today() + 19) is not null; select app.shop_resign_tick(app.today() + 20) is not null;
 select test.eq('one the day before, none on the day', pg_temp.mails('shop_agreement_new'), 3::bigint);
 select test.eq('no To do before the day is over', (select count(*) from app.todo where source = 'shop_resign:' || :'shop' and done_at is null), 0::bigint);
-select app.shop_resign_tick(app.today() + d) from generate_series(21, 60) d;
+select app.shop_resign_tick(app.today() + 21) is not null;
+-- Production calls and ticks it: it asks again after a week, not the next morning
+update app.todo set done_at = (app.today() + 21)::timestamp + interval '12 hours' where source = 'shop_resign:' || :'shop';
+select app.shop_resign_tick(app.today() + d) from generate_series(22, 27) d;
+select test.eq('ticked: quiet for a week', (select count(*) from app.todo where source = 'shop_resign:' || :'shop'), 1::bigint);
+select app.shop_resign_tick(app.today() + d) from generate_series(28, 60) d;
+select test.eq('then once more', (select count(*) from app.todo where source = 'shop_resign:' || :'shop'), 2::bigint);
 select test.eq('three more after it, then no more', pg_temp.mails('shop_agreement_new'), 6::bigint);
 select test.eq('Production calls, once', (select string_agg(role || ': ' || title, ';') from app.todo where source = 'shop_resign:' || :'shop' and done_at is null), 'production: Call Sign Press: the new agreement is not signed');
 select test.eq('and it is still active', (select status from zil.print_shops where id = :'shop'), 'active');
@@ -77,6 +83,20 @@ create function pg_temp.fee(p_staff uuid, p jsonb) returns jsonb language sql as
 select test.throws('the settings page sends you to the plan', format('select pg_temp.door(%L, ''admin_do'', ''setting_set'', %L)', :'adm', jsonb_build_object('key', 'white_label', 'value', app.setting('white_label') || '{"platform_fee_pct": 12}')), 'Agreements and fees');
 select test.throws('for the days to a payout too', format('select pg_temp.door(%L, ''admin_do'', ''setting_set'', %L)', :'adm', jsonb_build_object('key', 'fulfilment', 'value', app.setting('fulfilment') || '{"payout_hold_days": 10}')), 'Agreements and fees');
 select test.ok('another value of the same group is saved as before', (pg_temp.door(:'adm', 'admin_do', 'setting_set', jsonb_build_object('key', 'white_label', 'value', app.setting('white_label') || '{"domain_grace_days": 7}')) ->> 'ok')::boolean);
+-- two orders paid before the change: one with a job already, one that waits
+create function pg_temp.sale(p_store uuid, p_number text, p_paid timestamptz) returns uuid language plpgsql as $$
+declare v uuid; i uuid;
+begin
+  insert into zil.orders (number, token, tenant_id, customer_id, customer_name, status, subtotal_cents, shipping_cents, tax_cents, total_cents, paid_cents, shipping_address, province, created_at, paid_at)
+  values (p_number, md5(p_number) || md5(p_number), p_store, (select id from zil.customers where email = 'own234@example.test'), 'Olive Owner', 'paid', 10000, 0, 0, 10000, 10000, '{}', 'ON', p_paid, p_paid) returning id into v;
+  insert into zil.order_items (order_id, product_id, product_name, color, sizes, quantity, print_method, locations, garment_unit_cents, decoration_unit_cents, unit_cents, line_total_cents)
+  values (v, (select id from zil.products order by created_at, id limit 1), 'Tee', 'Black', '{"M":10}', 10, 'dtg', '{front}', 500, 500, 1000, 10000) returning id into i;
+  return i;
+end $$;
+create function pg_temp.cut(p_item uuid) returns bigint language plpgsql as $$ begin perform app.job_route(p_item, (select id from zil.print_shops where slug = 'sign234')); return (select platform_fee_cents from zil.fulfilment_jobs where order_item_id = p_item); end $$;
+select pg_temp.sale(:'store', 'FEE-234-1', now() - interval '2 days') as sale1 \gset
+select pg_temp.sale(:'store', 'FEE-234-2', now() - interval '1 day') as sale2 \gset
+select test.eq('a job pays the fee of its day: 10% of 100', pg_temp.cut(:'sale1'), 1000::bigint);
 select test.throws('only an Admin plans a fee', format('select pg_temp.fee(%L, ''{"do":"plan","what":"platform_fee","value":"12"}'')', :'fin'), 'administrators');
 select test.throws('a higher fee needs its days of notice', format('select pg_temp.fee(%L, %L)', :'adm', jsonb_build_object('do', 'plan', 'what', 'platform_fee', 'value', '12', 'starts_on', app.today() + 13)), '14 days ahead');
 select test.throws('a fee that is no number', format('select pg_temp.fee(%L, ''{"do":"plan","what":"platform_fee","value":"ten"}'')', :'adm'), 'Give a number');
@@ -92,12 +112,17 @@ update zil.shop_fee_change set starts_on = app.today() where id = (:'plan'::json
 select test.eq('on the day it starts', app.shop_fee_start(), 1);
 select test.eq('for the store on the standard fee and for new ones, not for the store with its own', concat_ws(' ', trim_scale((select platform_fee_pct from zil.tenants where id = :'store')), app.setting('white_label') ->> 'platform_fee_pct', (select count(*) from zil.tenants where not is_zillions and id <> :'store' and platform_fee_pct <> 9)), '12.5 12.5 0');
 select test.eq('once', app.shop_fee_start(), 0);
+select test.eq('routed again after the change: still 10%', pg_temp.cut(:'sale1'), 1000::bigint);
+select test.eq('paid before it and routed after it: 10% too', pg_temp.cut(:'sale2'), 1000::bigint);
+select pg_temp.sale(:'store', 'FEE-234-3', now() + interval '1 minute') as sale3 \gset
+select test.eq('a sale after it: 12.5%', pg_temp.cut(:'sale3'), 1250::bigint);
 select test.throws('a change that started is not called off', format('select pg_temp.fee(%L, %L)', :'adm', jsonb_build_object('do', 'cancel', 'id', :'plan'::jsonb ->> 'id')), 'started already');
 select pg_temp.fee(:'adm', jsonb_build_object('do', 'plan', 'what', 'platform_fee', 'store_id', :'store', 'value', '15')) as own \gset
 select pg_temp.fee(:'adm', jsonb_build_object('do', 'cancel', 'id', :'own'::jsonb ->> 'id')) ->> 'message' as off \gset
 select test.eq('called off, and the shop is told', :'off' || ' ' || (select count(*) from zil.email_jobs where template = 'shop_fee_change' and to_address = 'own234@example.test' and (vars ->> 'off')::boolean), 'Called off. 1 shop is told. 1');
 select test.eq('pressed again nothing goes out', (pg_temp.fee(:'adm', jsonb_build_object('do', 'cancel', 'id', :'own'::jsonb ->> 'id')) ->> 'message') || ' ' || pg_temp.mails('shop_fee_change'), 'It was called off before. 3');
 select test.eq('a lower fee on the stores page starts today', (select concat_ws('|', trim_scale((x ->> 'platform_fee_pct')::numeric), x ->> 'message') from (select pg_temp.door(:'adm', 'admin_do', 'store_set', jsonb_build_object('id', :'store', 'platform_fee_pct', '8')) as x) y), '8|8% from today. 1 shop is told by email.');
+select test.eq('a lower fee: older sales keep theirs, a sale of today gets the lower one', concat_ws(' ', pg_temp.cut(:'sale1'), pg_temp.cut(:'sale3')), '1000 800');
 select test.eq('a higher one waits', (select trim_scale((x ->> 'platform_fee_pct')::numeric) from (select pg_temp.door(:'adm', 'admin_do', 'store_set', jsonb_build_object('id', :'store', 'platform_fee_pct', '11')) as x) y), 8::numeric);
 
 -- ---------------------------------------------------------------- the days to a payout
