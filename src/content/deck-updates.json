@@ -63,6 +63,18 @@
     ]
   },
   {
+    "id": "store-plans-app",
+    "title": "The app sells no plan, and the privacy page covers chat, alerts and error reports",
+    "date": "2027-01-02",
+    "summary": "The phone apps are made ready for the store rules on plans and on AI reading a chat.",
+    "points": [
+      "Your store in the app names the plan only. Print shops change it on the website.",
+      "The privacy page says that AI services run by Cloudflare and Anthropic read chat and contact messages.",
+      "Admins can type a minus when they take points in the app.",
+      "Change record: docs/changes/2027-01-02-store-plans-and-privacy.md."
+    ]
+  },
+  {
     "id": "still-to-pay-dec25",
     "title": "Still to pay at the top of Your orders, an alarm for phone alerts that cannot go out",
     "date": "2026-12-25",
@@ -98,6 +110,20 @@
       "Orders by step, several orders or leads in one go, one page per customer, and a search of orders, quotes and people.",
       "Listings writes one ready-to-post text per print service for an area, for finding print shops and customers, each with its own tracked link.",
       "Admin: Settings are plain fields, with money in dollars."
+    ]
+  },
+  {
+    "id": "shop-terms-jan2",
+    "title": "Agreements, fees, documents and calls of print shops",
+    "date": "2027-01-02",
+    "summary": "print shops hear about every change of terms before it counts, their papers are in one place, and people pick a time for a call by themselves.",
+    "points": [
+      "An Admin changes the text of an agreement on a page, reads it as a signer will, and publishes it. What is signed never changes.",
+      "A new partner agreement asks each shop to sign by a day, with reminders. Their jobs go on.",
+      "A new platform fee or payout wait has a day it starts. Each shop is emailed ahead.",
+      "A print shop sends its insurance, tax form and other papers in its portal or the app. Staff approve them or send them back, and we write before one ends.",
+      "Sales keeps a list of print shops to write to. A person sends one email to one shop after reading it, and one follow-up at most.",
+      "A lead or a print shop picks a time for a call with a link, and gets a calendar entry."
     ]
   },
   {
@@ -287,6 +313,20 @@
     ]
   },
   {
+    "id": "orders-customers-jan2",
+    "title": "Orders and customers",
+    "date": "2027-01-02",
+    "summary": "customers change a confirmed order by themselves and see the new price at once, and the team helps them faster.",
+    "points": [
+      "A change to a confirmed order: one side asks, the other accepts, and the price list sets the price.",
+      "A step put right: back, in silence or with its right day, always with a reason.",
+      "Two accounts of one person become one. A new sign-in email counts once it is confirmed from that address.",
+      "View as: an Admin sees what the customer sees and can change nothing.",
+      "A postal code fills in the province, and the city where it is sure. No outside service reads it.",
+      "New products: one email that an Admin reads and sends to people who agreed."
+    ]
+  },
+  {
     "id": "offer-pages-dec25",
     "title": "Rush orders, the whole offer on every page, and a tidier app",
     "date": "2026-12-25",
@@ -312,6 +352,20 @@
       "Emails about a moment that is over are no longer sent.",
       "A customer can be set to hear only from a person.",
       "The quote, contact and partner forms are filled in for a signed-in customer."
+    ]
+  },
+  {
+    "id": "nobody-waits-jan2",
+    "title": "Nobody waits",
+    "date": "2027-01-02",
+    "summary": "every person who asks is answered by one named seller or called back up to four times, and the team reads each morning who still waits.",
+    "points": [
+      "Leads: one seller first, then the next, then all. Who takes a lead makes contact in two hours or it is open again. One person answers at a time.",
+      "Phone numbers: Sales, Production and Finance see a part of the number, call from the page, and each look is written down.",
+      "Follow-ups: everybody who waits on one page, with the email each would get and one press to send. Who left only a number is a To do to call, up to four times.",
+      "Inbox: saved replies in the answer box, and the emails that were set aside with their reason and one button.",
+      "Calls and texts of the shared line show on the lead and the customer.",
+      "The team gets a short summary in the morning, in the evening and on Monday for the week."
     ]
   },
   {
@@ -379,6 +433,20 @@
     ]
   },
   {
+    "id": "invoices-expenses-jan2",
+    "title": "Invoices for any work, expenses with receipts, and fast pages",
+    "date": "2027-01-02",
+    "summary": "work without an order is now invoiced, reminded and counted in the books, and the staff pages stay fast with 20,000 orders.",
+    "points": [
+      "Finance and Admin write an invoice to any person or company, with the tax of the province, a due day, part payments, credits and reminders.",
+      "The customer pays from one page, by Interac e-Transfer, and gets a receipt by email.",
+      "Who owes shows every open order and invoice by person and by how late it is.",
+      "An expense keeps its receipt and who paid it. What a staff person paid waits until it is paid back.",
+      "Bills that come back each month are added with one press, and one To do names what is missing.",
+      "The site times its own pages. When one stays slow, the Admins get one To do."
+    ]
+  },
+  {
     "id": "inbox-jan1",
     "title": "One inbox for staff",
     "date": "2027-01-01",
@@ -425,6 +493,20 @@
     ]
   },
   {
+    "id": "greetings-chase-jan2",
+    "title": "Documents chased until signed, print shops greeted, staff access in step with the hub",
+    "date": "2027-01-02",
+    "summary": "Papers that wait for a signature are followed up by themselves, and print shops and customers hear from us at the right moments, never twice in two days.",
+    "points": [
+      "A document to sign gets its reminders by itself after 2, 5 and 10 days, then the desk gets one To do to call. It closes when the person signs.",
+      "Print shops that work with us get the words of a holiday by email, without a code or points. Off for one that switched these emails off, unsubscribed or texted STOP.",
+      "A customer never gets two emails with offers within two days.",
+      "Staff access follows the hub's list. When it ends, the website and the app close at once, and a sign-in under way opens nothing.",
+      "A signed-in customer who asks the chat \"where is my order?\" reads the status, the day and the tracking number at once, on the site and in the app. An order past its promised day goes to a person.",
+      "The price chart on the compare page counts in even steps."
+    ]
+  },
+  {
     "id": "garments-app-dec25",
     "title": "Garments, the new home page, Pro and the phone app",
     "date": "2026-12-25",
@@ -436,6 +518,20 @@
       "Print shops choose Free, or Pro with their own web address for $15 a month.",
       "An agent for every staff role, switched on by an Admin, and a live street map of visitors.",
       "One Almash login for customers of every Almash brand."
+    ]
+  },
+  {
+    "id": "gaps-jan1",
+    "title": "Money above an order, and refunds that are told",
+    "date": "2027-01-01",
+    "summary": "money that came in twice is never lost from sight, and every customer and print shop reads what happened to their money.",
+    "points": [
+      "An order is only ever paid with what it owes. The rest of an e-Transfer, or a second one, is one To do for Finance until it went back or was credited to another order of the same customer.",
+      "The customer gets one email when more money arrived than the order needed.",
+      "A live chat of a signed-in customer opens only for that customer, also on a shared computer.",
+      "A wrong amount typed by hand can be taken off the list, with a reason.",
+      "A refund of a part is emailed to the customer, with the amount and how it was sent.",
+      "What a customer writes by email about an order shows on the order."
     ]
   },
   {
@@ -464,6 +560,16 @@
       "A hot lead on the site, a lead nobody took and a lead left alone each reach the person who can act.",
       "Print shops get their week every Monday.",
       "A person who agreed to news and offers is asked to finish a form and, weeks after a delivery, to order again."
+    ]
+  },
+  {
+    "id": "five-agents-jan2",
+    "title": "Five agents with a name each (platform REQ-162)",
+    "date": "2027-01-02",
+    "summary": "none, a tool of the staff.",
+    "points": [
+      "Olivia, Felix, Gordon, Victoria and Skye. Skye is new: the social drafts, words for pages, where leads come from, and a To do when a delivered order got no review request. The work of the Admin...",
+      "Skye stays off until an Admin switches her on after her training."
     ]
   },
   {
@@ -596,6 +702,17 @@
       "One line at the bottom of the page says what is on its way or was refused. Signing out removes files that were still waiting on the device.",
       "Still one at a time, on purpose: a store logo, CSV imports, company documents and investor PDFs.",
       "App: no new native module, so the version stays and the change goes out with the next build. Older app versions keep working."
+    ]
+  },
+  {
+    "id": "artwork-picks-jan2",
+    "title": "Several design files in one pick, a photo from the app, counts that read right",
+    "date": "2027-01-02",
+    "summary": "Customers send their artwork faster, several files at a time on the site and straight from their photos in the app.",
+    "points": [
+      "The designer takes several files in one pick. Each goes on the side in view and uploads in the background. A file that is too large or of the wrong kind is named, and the others still go on.",
+      "The app's order page has Choose a photo beside Add artwork and Swap the file, so a picture in the photo library can be sent.",
+      "Counts read \"1 piece\", \"1 payment\" and \"1 line\", never \"(s)\" or the wrong plural: orders, problem reports, Money, payouts, statements and company documents."
     ]
   },
   {

@@ -2,7 +2,7 @@
    accent and the base rules of the kit classes the portal uses (the kit sheet styles their shape on top of these). */
 .zil-portal {
   --red-700: #aa0000; --red-600: #cc0000; --accent: #cc0000; --accent-text: #cc0000; --focus: #cc0000;
-  --ff-display: var(--font-bebas, "Bebas Neue"); --ui-r-pill: 999px; --ui-r-tile: 4px;
+  --ff-display: var(--font-bebas, "Bebas Neue"); --ui-r-pill: 999px; --ui-r-tile: 4px; --ui-r-card: 4px;
   /* the kit works --font-display out at :root, where this font is not known: said again here, or titles fall back to the text font */
   --font-display: var(--font-bebas, "Bebas Neue"), var(--font-barlow, "Barlow"), sans-serif;
 }
@@ -24,8 +24,9 @@
 /* two tiles share the row */
 .zil-portal .adm-tiles:has(> :nth-child(2):last-child) { grid-template-columns: repeat(2, minmax(0, 1fr)); }
 @media (min-width: 1024px) { .zil-portal .adm-tiles { grid-template-columns: repeat(4, minmax(0, 1fr)); } }
-/* the shop home has three tiles with money in one: two a row on a phone, the last across */
-@media (max-width: 39.99rem) { .zil-portal .shop-tiles .adm-tiles { grid-template-columns: repeat(2, minmax(0, 1fr)); } .zil-portal .shop-tiles .adm-tiles > :last-child { grid-column: 1 / -1; } }
+/* tiles with money in them: two a row on a phone, a lone last one across, and an amount is never cut in two */
+.zil-portal .shop-tiles .adm-tile__v { white-space: nowrap; }
+@media (max-width: 39.99rem) { .zil-portal .shop-tiles .adm-tiles { grid-template-columns: repeat(2, minmax(0, 1fr)); } .zil-portal .shop-tiles .adm-tiles > :last-child { grid-column: auto; } .zil-portal .shop-tiles .adm-tiles > :last-child:nth-child(odd) { grid-column: 1 / -1; } }
 .zil-portal .adm-tile { display: flex; flex-direction: column; gap: 0.15rem; background: var(--white); border: 1px solid var(--line); border-radius: var(--ui-r-tile); padding: 1.1rem 1.25rem; color: var(--text); text-decoration: none; }
 @media (max-width: 39.99rem) { .zil-portal .adm-tile { padding: 0.7rem 0.6rem; overflow-wrap: break-word; hyphens: none; } }
 .zil-portal a.adm-tile:focus-visible { border-color: var(--accent); }
@@ -41,6 +42,8 @@
 .zil-portal .adm-b--red { background: var(--accent); border-color: var(--accent); color: var(--white); }
 .zil-portal .adm-b--grey, .zil-portal .adm-b--light { background: var(--grey-100); color: var(--grey-700); }
 .zil-portal .pt-card { background: var(--white); border: 1px solid var(--line); border-radius: var(--ui-r-tile); padding: 1.25rem; margin-bottom: 1.5rem; }
+/* the kit card looks like the other cards of the portal */
+.zil-portal section:is(.pt-card.adm-card, .ui-card) { box-shadow: none; }
 .zil-portal .pt-card__head { display: flex; flex-wrap: wrap; align-items: baseline; justify-content: space-between; gap: 0.5rem; margin-bottom: 0.75rem; }
 .zil-portal .pt-card__head h2 { margin: 0; font-size: 1.25rem; }
 .zil-portal .adm-card--warn { border-left: 4px solid var(--accent); }

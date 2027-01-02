@@ -1,6 +1,6 @@
 export const metadata = { title: "No access" };
 
-const WHY: Record<string, string> = { suspended: "Your access to Zillions is paused. Ask an administrator to restore it.", no_second_factor: "Sign in at the Almash hub with your second step, then try again.",
+const WHY: Record<string, string> = { ended: "Your access to Zillions ended. Ask an administrator if that is not right.", suspended: "Your access to Zillions is paused. Ask an administrator to restore it.", no_second_factor: "Sign in at the Almash hub with your second step, then try again.",
   unknown_role: "Your Almash account has no role at Zillions yet. Ask an administrator to add one.", role: "Your Almash account has no role at Zillions yet. Ask an administrator to add one." };
 
 export default async function NoAccess({ searchParams }: { searchParams: Promise<{ why?: string }> }) {

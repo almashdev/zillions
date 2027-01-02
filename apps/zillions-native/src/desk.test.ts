@@ -2,12 +2,16 @@ import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import { join } from 'node:path';
-import { actFields, blockKeys, deskAddress, fileAddress, fileNameFrom, fileOf, matches, missing, packFile, pickedOf, type DAct, type DBlock } from './desk.ts';
+import { actFields, blockKeys, deskAddress, fileAddress, fileNameFrom, fileOf, matches, missing, numberKeys, packFile, pickedOf, type DAct, type DBlock } from './desk.ts';
 
 const between = (f: string) => { const s = readFileSync(join(import.meta.dirname, f), 'utf8'); return s.slice(s.indexOf('// desk-types:begin'), s.indexOf('// desk-types:end')); };
 
 test('the app and the site describe a desk with the same types', () => {
   assert.equal(between('./desk.ts'), between('../../../src/features/mobile/desk.ts'));
+});
+test('a field that asks for a minus number gets a keyboard with a minus', () => {
+  assert.deepEqual(numberKeys('Points (minus to take)'), { keyboardType: 'numbers-and-punctuation' });
+  assert.deepEqual(numberKeys('Points'), { keyboardType: 'decimal-pad', inputMode: 'decimal' });
 });
 test('search needs every word', () => {
   const r = { id: '1', title: 'Order Z-1042', detail: 'Pia Print, paid' };

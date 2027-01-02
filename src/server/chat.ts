@@ -5,6 +5,9 @@ import { cached, call } from './db';
 import type { Customer } from './session';
 import { siteAi } from './site-ai';
 import { zillionsChat } from '@/features/chat/brand';
+import { asksMyOrder, myOrderAnswer, type ChatOrder } from '@/features/chat/my-order';
+import { isoDay } from '@almash/kit/time';
+import { myOrders } from './my-orders';
 
 type J = Record<string, unknown>;
 // The kit's chat on this business's database: every call is one function of migration 0068, as the site's own role.
@@ -35,12 +38,26 @@ export const visitorDeps: VisitorDeps = {
   answer: async (st, text) => codeThenAi(await brandChat(), siteAi(), { history: st.history, text, liked: st.liked, passed: st.passed, page: st.page, item: st.item, name: st.name, email: st.email, phone: st.phone })
 };
 
-/** A signed-in customer's chat carries who they are: the desk sees a name, nobody asks them for an email they gave, and it stands with their orders in the staff inbox. */
+/** The visitor side for a signed-in customer: "where is my order?" is answered from their own orders, before anything else and also while the chat waits for a person. */
+const depsOf = (me: Customer): VisitorDeps => {
+  const mine = async (text: string) => (asksMyOrder(text) ? myOrderAnswer(text, await myOrders<ChatOrder>(me.id).catch(() => []), isoDay()) : null);
+  return { ...visitorDeps,
+    known: async (st, text) => { const reply = await mine(text); return reply ? { topic: 'Where is my order?', reply } : visitorDeps.known!(st, text); },
+    answer: async (st, text) => { const reply = await mine(text); return reply ? { ok: true, reply, model: 'rules', usage: { inputTokens: 0, outputTokens: 0 }, meta: { tools: [], faq: 'Where is my order?' } } : visitorDeps.answer(st, text); }
+  };
+};
+
+/** A signed-in customer's chat carries who they are: the desk sees a name, nobody asks them for an email they gave, and it stands with their orders in the staff inbox.
+ *  It answers only to them. The key stays in the browser when the session ends: whoever comes next hears "not found", and the page lets go of the key. */
 export async function customerChat(b: J, me: Customer | null): Promise<J> {
+  if (b.token && !(await call<boolean>('chat_open_to', String(b.token), me?.id ?? null))) {
+    if (b.action !== 'open') return { ok: false, error: 'not_found' };
+    b = { ...b, token: undefined };   // a new chat, not theirs
+  }
   if (!me || (b.action !== 'open' && b.action !== 'send')) return visitorAction(visitorDeps, b);
   // a chat is answered also when this note fails: then staff are asked who it is, as for a visitor
   const mine = async (token: unknown) => { if (typeof token === 'string' && token) await call('chat_mine', token, me.id).catch(() => undefined); };
-  if (b.action === 'send') { await mine(b.token); return visitorAction(visitorDeps, b); }
+  if (b.action === 'send') { await mine(b.token); return visitorAction(depsOf(me), b); }
   const r = await visitorAction(visitorDeps, { ...b, name: me.name, email: me.email });
   await mine(r.token);
   return r;

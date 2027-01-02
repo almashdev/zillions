@@ -17,7 +17,7 @@ import "@/features/staff/portal.css";
 export const metadata: Metadata = { title: { default: "Print shop portal", template: "%s | Zillions print shops" }, robots: { index: false, follow: false } };
 
 const MAIN: NavItem[] = [["/shop", "Jobs"], ["/shop/profile", "Profile and rates"], ["/shop/store", "Your store"], ["/shop/payouts", "Payments"], ["/shop/statements", "Statements"]];
-const MORE: Array<{ label: string; items: NavItem[] }> = [{ label: "Your shop", items: [["/shop/referrals", "Referrals"], ["/shop/agreement", "Agreement"]] }, { label: "Help and you", items: [["/shop/guide", "Guide"], ["/account/notifications", "Notifications"]] }];
+const MORE: Array<{ label: string; items: NavItem[] }> = [{ label: "Your shop", items: [["/shop/referrals", "Referrals"], ["/shop/agreement", "Agreement"], ["/shop/documents", "Documents"]] }, { label: "Help and you", items: [["/shop/guide", "Guide"], ["/account/notifications", "Notifications"]] }];
 
 // The partner print shop portal. A shop member signs in with the email link (the customer sign-in); the database
 // decides which shop, if any, the person belongs to.

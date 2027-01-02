@@ -24,10 +24,12 @@ export async function GET(req: Request) {
   if (!v.ok) return fail(v.reason);
   const c = v.claims;
   if (c.sid.startsWith('bg-')) return fail('code');   // that prefix marks the local break-glass session only
-  let row: { active: boolean };
-  try { row = await call<{ active: boolean }>('staff_from_sso', c.sub, c.email, c.name, c.role, c.owner); } catch { return fail('role'); }
-  if (!row.active) return fail('suspended');
+  // made before the sign-in is kept: when the hub ends the person in between, that end is later than this session
   const session = newSession({ sid: c.sid, sub: c.sub, role: c.role, functions: c.functions, aal: c.aal, sfa: c.sfa, mv: c.mv });
+  let row: { active: boolean; refused?: boolean };
+  try { row = await call<{ active: boolean; refused?: boolean }>('staff_from_sso', c.sub, c.email, c.name, c.role, c.owner, c.mv); } catch { return fail('role'); }
+  if (row.refused) return fail('ended');
+  if (!row.active) return fail('suspended');
   const res = NextResponse.redirect(origin + flow.next, 303);
   res.cookies.set(STAFF_COOKIE, await seal(session, env.sessionSecret), { path: '/', httpOnly: true, secure: env.isProduction, sameSite: 'lax', maxAge: SESSION_LIFETIME_S });
   res.cookies.delete(SSO_COOKIE);

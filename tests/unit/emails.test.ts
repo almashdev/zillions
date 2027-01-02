@@ -36,7 +36,8 @@ describe("email catalogue", () => {
     const words = [c.subject, c.preheader, ...c.blocks.flatMap((b) => [b.text ?? "", ...(b.items ?? [])])];
     for (const w of words) expect(w).not.toMatch(/ [.,:;)]|\(\s*\)|\( |""| {2}|^[.,]/);
     for (const b of c.blocks) {
-      if (b.kind !== "table" && b.kind !== "steps" && b.kind !== "list") expect(b.text, `${code} ${b.kind}`).toBeTruthy();
+      if (b.kind !== "table" && b.kind !== "steps" && b.kind !== "list" && b.kind !== "products") expect(b.text, `${code} ${b.kind}`).toBeTruthy();
+      if (b.kind === "products") { expect(b.products!.length, code).toBeGreaterThan(0); for (const i of b.products!) { expect(i.title && i.detail, code).toBeTruthy(); expect(i.href).toMatch(/^https:/); } }
       if (b.kind === "steps" || b.kind === "list") expect(b.items!.length).toBeGreaterThan(0);
       for (const [k, v] of b.rows ?? []) { expect(k, code).toBeTruthy(); expect(v, `${code}: ${k}`).toBeTruthy(); }
       if (b.href) expect(b.href, code).toMatch(/^https:\/\/[^ ]+[^/=]$/);

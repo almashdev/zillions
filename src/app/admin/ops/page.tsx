@@ -9,9 +9,11 @@ interface Ops {
   heartbeats: Array<{ name: string; at: string; ok: boolean; detail: Record<string, unknown> }>; problems: Array<{ code: string; message: string; since: string }>;
   site: { problem: string | null; since: string | null } | null; schema: number;
   usage: Array<{ day: string; db_bytes: number; orders: number; paid_cents: number; leads: number; emails_sent: number; texts_sent: number; visitors: number }>;
+  pages: { limit_ms: number; openings: number; rows: Array<{ route: string; openings: number; usual_ms: number; slow_ms: number; slow: boolean }> };
   jobs: Array<{ name: string; at: string; ok: boolean; ms: number; error: string | null }>;
 }
 const NAME: Record<string, string> = { backup: "Nightly backup", backup_offsite: "Copy of the backup off the server", restore_test: "Weekly restore test", disk: "Disk space", deploy: "Last deploy", watchdog: "Watchdog" };
+const seconds = (ms: number) => `${(ms / 1000).toFixed(ms < 1000 ? 2 : 1)} s`;
 const mb = (b: number) => `${(b / 1048576).toFixed(1)} MB`;
 
 export default async function AdminOps() {
@@ -33,6 +35,13 @@ export default async function AdminOps() {
               <td data-l="Detail">{Object.entries(h.detail).map(([k, v]) => `${k.replace(/_/g, " ")}: ${String(v)}`).join(", ")}</td></tr>)}</tbody></table></div>
         )}
       </Card>
+      <div id="pages" className="scroll-mt-24"><Card title="How fast pages open" aside={<span className="small muted">Last 7 days, slowest first</span>} tone={d.pages.rows.some((p) => p.slow) ? "warn" : undefined}>
+        <p className="small muted mb-2">The time our server takes for each page. A page is slow when a quarter of its openings take longer than {d.pages.limit_ms / 1000} s, with at least {d.pages.openings} openings in a day. Then an Admin gets one To do. The limit is in Settings.</p>
+        {d.pages.rows.length === 0 ? <p className="small muted">No page was opened yet. The times are written each minute.</p> : (
+          <div className="adm-scroll" tabIndex={0}><table className="adm-table"><thead><tr><th>Page</th><th>State</th><th className="num">Opened</th><th className="num">Usual</th><th className="num">Slowest quarter from</th></tr></thead>
+            <tbody>{d.pages.rows.map((p) => <tr key={p.route}><td data-l="Page" className="break-all">{p.route}</td><td data-l="State"><Badge s={p.slow ? "late" : "ok"}>{p.slow ? "Slow" : "Fast"}</Badge></td><td data-l="Opened" className="num">{p.openings}</td><td data-l="Usual" className="num">{seconds(p.usual_ms)}</td><td data-l="Slowest quarter from" className="num">{seconds(p.slow_ms)}</td></tr>)}</tbody></table></div>
+        )}
+      </Card></div>
       <Card title="Usage by day">
         {d.usage.length === 0 ? <p className="small muted">The first day is recorded tonight.</p> : (
           <div className="adm-scroll" tabIndex={0}><table className="adm-table"><thead><tr><th>Day</th><th className="num">Orders</th><th className="num">Paid</th><th className="num">Leads</th><th className="num">Visitors</th><th className="num">Emails</th><th className="num">Texts</th><th className="num">Database</th></tr></thead>

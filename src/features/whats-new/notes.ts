@@ -10,6 +10,70 @@ export const STAFF_NOTES: ReleaseNote[] = [
       'Admins: the Admin agent is now a desk of Gordon. It asks a print shop for what is missing, answers, adds a note, gives a lead to a person and closes a plain To do. Approvals, refunds and access stay with you.',
       'Admins: What we tell customers, on Agents, lists what the agents learned from your answers. You say what the website may use.'
     ] },
+  { release: 'p2027-01-02-chase', date: '2027-01-02', summary: 'Documents to sign are chased by themselves, and print shops get a greeting on holidays.',
+    items: [
+      'Sales, Support, Production and Finance: who has not signed a document gets a reminder by itself after 2, 5 and 10 days. Then you get one To do to call them.',
+      'Admins: print shops that work with us get the words of a holiday by email, without a code or points.',
+      'Admins and Sales: nobody gets two emails with offers within two days. New products and the reminder to order again wait for their turn.',
+      'Sales, Support and Admins: a signed-in customer who asks the chat where their order is reads its status and day at once. Past the promised day the question comes to you.',
+      'Everyone: when your access ends in the Almash hub, it ends here at the same moment, on the website and in the app.'
+    ] },
+  { release: 'p2027-01-02-artwork', date: '2027-01-02', summary: 'Customers add artwork more easily, and counts read right.',
+    items: [
+      'Sales and Support: in the designer a customer can pick several design files at once. Each goes on the side in view. A file that cannot be used is named, and the others still go on.',
+      'Sales and Support: a customer whose order page in the app asks for artwork can press Choose a photo to send one from their photo library, or Add artwork for a file.',
+      'Everyone: counts read in the singular or plural, such as 1 piece and 2 pieces, on reports, Money, payouts and statements.'
+    ] },
+  { release: 'p2027-01-02-app-plans', date: '2027-01-02', summary: 'In the app, points can be taken off, and a shop sees its plan name only.',
+    items: [
+      'Admins: in the app, the keyboard for Points (minus to take) now has a minus.',
+      'Admins: a print shop sees the name of its plan in the phone app. It changes the plan on the website.'
+    ] },
+  { release: 'p2027-01-02-nobody-waits', date: '2027-01-02', summary: 'One seller first on a new lead, everybody who waits on one page, and a summary each morning and evening.',
+    items: [
+      'Sales: a new lead is held for one of you for 10 minutes. Press Take this lead or Pass it on. Make contact within two hours, or a colleague may take it.',
+      'Sales, Support and Admins: a lead says who is answering it now, so nobody writes twice. Support and Admins can press Answer it myself.',
+      'Sales, Support and Admins: open Follow-ups. Choose who waits, read the email each of them gets, and send it with one press.',
+      'Sales: who left only a phone number is a To do with what to say. It comes back up to four times while nobody picks up.',
+      'Sales, Production and Finance: phone numbers show in part. Press Call to ring them, or Show the number. Each look is written down.',
+      'Support and Admins: Emails set aside is on the Inbox, with the reason. Press This is a customer to bring one back.',
+      'Sales, Support and Admins: saved replies are in the answer box of the Inbox, and Calls and texts are on the page of a lead and a customer.',
+      'Everyone: a short email at 8 and at 5 says what waits for your role, and on Monday how the week went. Switch it off under Notifications.'
+    ] },
+  { release: 'p2027-01-02-orders', date: '2027-01-02', summary: 'Change a confirmed order with the customer, put a step right, and join two accounts.',
+    items: [
+      'Sales, Support and Admins: under Changes on an order, answer what the customer asks or ask for other sizes, an address or a day. The price list sets the price, and nothing changes before the other side accepts.',
+      'Production and Admins: Put a step right takes a step back, sets one in silence or corrects its day. Write why. Nobody gets an email.',
+      'Support and Admins: one person with two accounts? Ask for it on the customer page. The customer presses a link in the inbox of the other address, and then they are joined.',
+      'Customers change their sign-in email in their profile now. It counts once they confirm it from the new address.',
+      'Admins: View as opens the account of a customer as they see it, for 30 minutes. Nothing can be changed there.',
+      'Admins: Promos, New products shows what went live. Read the email, then send it to customers who agreed to news.',
+      'Finance, Support and Admins: Gift cards has its own page. It is switched off until an Admin turns it on in Settings.'
+    ] },
+  { release: 'p2027-01-02-shop-terms', date: '2027-01-02', summary: 'People pick a time to talk to you, and the agreements, fees and papers of print shops each have a place.',
+    items: [
+      'Everyone: open Calls and calendar and set your hours. It also makes a private address that shows your calls and days in your own calendar.',
+      'Sales, Support and Admins: on a lead, Call by appointment emails a link to pick a time. You both get a calendar entry. Production has it on a print shop.',
+      'Production, Finance and Admins: ask a print shop for its insurance or tax form on its page, then approve the file or send it back with the reason.',
+      'Sales and Admins: Find print shops is a list of shops to write to. You send one email to one shop after you read it, and one follow-up at most.',
+      'Admins: Agreements and fees changes the text shops sign and the fees they pay. Each shop is told before it counts.'
+    ] },
+  { release: 'p2027-01-02-invoices', date: '2027-01-02', summary: 'Invoices for work without an order, and expenses with their receipt.',
+    items: [
+      'Finance and Admins: press New invoice on Invoices for work without an order. It has the tax, a due day and reminders, and takes part payments.',
+      'Finance, Sales, Support and Admins: Who owes, on Invoices, shows every open order and invoice by person and how late it is.',
+      'Finance and Admins: an expense on Money keeps its receipt and who paid it. What a person of the team paid waits under Owed to staff until you paid it back.',
+      'Finance and Admins: a bill you pay each month is under Bills that come back. Add it with one press. One To do a month names what is missing.',
+      'Admins: Server shows how fast the pages open. One To do tells you when a page stays slow.'
+    ] },
+  { release: 'p2027-01-01-gaps', date: '2027-01-01', summary: 'Money that came in twice has its own place, replies show on the order, and charges to print shops have a number.',
+    items: [
+      'Finance and Admins: when more money came in than an order owes, or a second e-Transfer, record it with the new tick. The order gets its part. One To do waits until you gave the rest back or credited it to another order of the same customer.',
+      'Finance and Admins: the customer now gets an email for a refund of a part too, with the amount and how it was sent.',
+      'Finance and Admins: each charge to a print shop has a number on the shop page. Record an e-Transfer for it or void it, and the shop is emailed.',
+      'Everyone who opens an order: what the customer wrote about it by email shows under Emails from the customer. Sales, Support and Admins open the conversation from there.',
+      'Sales, Support and Admins: a line above the email box says when you can call first. It is a hint and never stops you.'
+    ] },
   { release: 'p2027-01-02-staff-tools', date: '2027-01-02', summary: 'To dos that say what the person asked, and open the right page.',
     items: [
       'Sales, Support and Admins: the To do of a chat that waits shows the last three things the person wrote.',

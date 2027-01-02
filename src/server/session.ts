@@ -10,6 +10,7 @@ import { addressKey } from '@almash/kit/security';
 import { call } from './db';
 import { clientIp } from '@/lib/client-ip';
 import { env } from './env';
+import { viewKey } from './view-as';
 
 export const sha256 = (s: string) => createHash('sha256').update(s).digest('hex');
 export const newToken = () => randomBytes(32).toString('base64url');
@@ -19,9 +20,19 @@ export const CUSTOMER_COOKIE = env.isProduction ? '__Host-zil_session' : 'zil_se
 export interface Customer { id: string; email: string; name: string | null }
 
 export async function currentCustomer(): Promise<Customer | null> {
+  const view = await viewKey();   // an Admin views this account: read only (src/server/view-as.ts)
+  if (view) return (await call<Customer | null>('view_as', view)) ?? null;
   const v = (await cookies()).get(CUSTOMER_COOKIE)?.value;
   if (!v || v.length < 20) return null;
   return (await call<Customer | null>('session_customer', sha256(v))) ?? null;
+}
+
+/** What the banner of an Admin's view says: whose account and until when (null: this request is no view; who null: it ended). */
+export async function viewed(): Promise<{ who: string | null; until: string | null } | null> {
+  const view = await viewKey();
+  if (!view) return null;
+  const c = await call<(Customer & { until: string }) | null>('view_as', view).catch(() => null);
+  return { who: c ? (c.name ? `${c.name} (${c.email})` : c.email) : null, until: c ? new Date(c.until).toLocaleTimeString('en-CA', { timeZone: 'America/Toronto', hour: 'numeric', minute: '2-digit' }) : null };
 }
 
 // ---------------------------------------------------------------- staff (hub single sign-on, kit sso)
@@ -66,7 +77,7 @@ async function readStaff(): Promise<Staff | null> {
   const opened = await open(jar.get(name)?.value, env.sessionSecret);
   if (!opened) return null;
   let s: StaffSession = opened;
-  const state = await call<{ active: boolean; revoked: boolean; role: string | null; name: string | null; suspended?: boolean }>('staff_state', s.staff_id, s.sid);
+  const state = await call<{ active: boolean; revoked: boolean; role: string | null; name: string | null; suspended?: boolean }>('staff_state', s.staff_id, s.sid, s.checked_at);
   if (!state.active) return null;
   // suspended (days without the portal, or by an Admin): no portal, only the page that asks for access back
   if (state.suspended) { suspended().id = s.staff_id; return null; }
@@ -106,6 +117,7 @@ export async function callerKey(): Promise<string> {
 
 /** True when the caller is within the limit for this action (app.rate_check). */
 export async function allowed(action: string, max: number, window = '1 minute'): Promise<boolean> {
+  if (await viewKey()) return true;   // an Admin reading as a customer: changes are refused before this, and nothing is counted
   // fails closed: when the limit cannot be checked the write is refused (kit 0.1.1 rule)
   try { return await call<boolean>('rate_check', `${action}:${await callerKey()}`, max, window); } catch { return false; }
 }

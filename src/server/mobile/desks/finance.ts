@@ -1,9 +1,12 @@
 import 'server-only';
+import { GIFT_ACTS, GIFT_OFF, GIFT_PURPOSE, GIFT_RESEND, GIFT_SHOW, GIFT_VOID, giftBadge, giftDoes, giftLine, giftMore, giftNone, giftOwed, type GiftDesk } from '@/lib/gift-cards';
+import { CHARGES, CHARGE_STATUS, chargeWords, type ShopCharge } from '@/features/shop/charges';
 import { actionWords, fillScript, progressWords, waitsOn, type Track } from '@almash/kit/steps';
 import type { BankReceiptData } from '@almash/kit/payments/BankReceipts';
 import { INPUT_FIELDS, OPEX_LINES, readInputs, runModel } from '@/features/investors/model';
 import { VIEWS, ledgerQuery, ledgerTables } from '@/features/money/ledger';
 import { JOB_STATUS, METHOD, PAYOUT_STATUS, PROVINCES, REWARD_STATUS, SHOP_STATUS, type Referrals } from '@/features/shop/labels';
+import { missingWords, paidByWords, receiptWord, type Expense, type ExpenseExtras } from '@/features/money/expenses';
 import type { Statement } from '@/features/shop/StatementView';
 import { dueOn, STATUS, type Investment, type InvestorSettings, type ModelData } from '@/server/investors';
 import { setting } from '../../settings';
@@ -11,6 +14,9 @@ import type { DBlock, DField } from '@/features/mobile/desk';
 import type { Builder } from './kit';
 import { act, cad, closed, count, input, join, read, row, text, tone, when, words } from './kit';
 import { dataCheckCard, type Issue } from './queues';
+import { meetingBlocks, shopPapers, shopTerms } from './terms';
+import type { ShopAgreement, ShopFees } from '@/server/fulfilment';
+import type { ShopDocument } from '@/features/shop/documents';
 import { longDay, longMonth } from '@/lib/clock';
 import { isoDay } from '@almash/kit/time';
 
@@ -22,13 +28,13 @@ const usd = (n: number) => (n < 0 ? `(${Math.round(-n).toLocaleString('en-CA')})
 
 // ---- money
 interface Line { gl: string; label: string; side: 'in' | 'out' | 'tax'; cents: number; count: number }
-interface MoneyView {
+interface MoneyView extends ExpenseExtras {
   month: string; status: 'live' | 'draft' | 'final'; finalised_at: string | null;
   statement: { lines: Line[]; in_cents: number; out_cents: number; tax_cents: number };
   reconcile: { orders_checked: number; order_mismatches: Array<{ number: string; id: string }>; unlinked_payments: number; failed_payouts: number; payout_lines: number;
     payout_unmatched: Array<{ balance_txn: string; category: string; gross_cents: number; paid_out_on: string; intent_ref: string | null }>; payout_fee_cents: number; payout_files: Array<{ name: string; lines: number; at: string }> };
   fee_check: { orders_checked: number; problems: Array<{ kind: string; ref: string; detail: string }> };
-  expenses: Array<{ id: string; spent_on: string; category: string; gl: string; amount_cents: number; vendor: string; note: string | null }>;
+  expenses: Expense[];
   categories: Array<{ slug: string; label: string; gl: string }>; accounts: Array<{ code: string; name: string }>; months: Array<{ month: string; status: string }>;
 }
 /** The bank's emails about e-Transfers (src/features/money/BankReceiptsCard.tsx): what waits for a person. Nothing is recorded by itself. */
@@ -38,6 +44,33 @@ const etransferCard = (e: BankReceiptData): DBlock[] => !e.waiting.length && !e.
     path: r.url?.split('#')[0], acts: [
       ...(e.open.length ? [act('bank_receipt_settle', `Record ${cad(r.amount_cents)}`, { fields: { id: r.id, do: 'record' }, money: true, confirm: 'Did you accept it, and is the money in the bank account?', done: 'Recorded. The customer gets the receipt.', inputs: [input('item', 'What it pays', { kind: 'select', required: true, value: r.item ?? undefined, options: e.open.map((o) => ({ value: o.item, label: join(o.number, o.name, `${cad(o.owed_cents)} owed`) })) })] })] : []),
       act('bank_receipt_settle', 'Close without recording', { fields: { id: r.id, do: 'ignore' }, money: true, quiet: true, done: 'Closed.', inputs: [input('note', 'Why', { required: true, max: 500 })] })] })) }] }];
+const RECEIPT: DField = { name: 'file', label: 'Receipt: a PDF or a photo', kind: 'file', hint: 'pdf, png, jpg' };
+/** The expenses of the month as the site's ExpensesCard shows them: what is missing, a new one, each with its receipt, what is owed to staff, and the bills that come back. */
+function expenseCards(d: MoneyView): DBlock[] {
+  const open = d.status !== 'final', missing = missingWords(d.missing), cats = input('category', 'Category', { kind: 'select', value: d.categories[0]?.slug, options: d.categories.map((c) => ({ value: c.slug, label: `${c.label} (${c.gl})` })) });
+  const sent: DField = input('sent', 'It left the bank account', { kind: 'check', required: true }), ref = input('reference', 'e-Transfer reference', { required: true, max: 60 });
+  return [
+    { t: 'card', title: 'Expenses', tone: missing ? 'next' : undefined, blocks: [
+      ...(missing ? [text(`Missing: ${missing}.`, false, 'warn')] : []),
+      ...(open ? [{ t: 'form' as const, act: act('expense_add', 'Add the expense', { money: true, done: 'Added.', inputs: [input('spent_on', 'Date paid', { kind: 'date', required: true }), cats,
+        input('amount', 'Amount in dollars', { kind: 'number', required: true, hint: '49.95' }), input('tax', 'GST/HST inside (optional)', { kind: 'number', hint: '5.75' }), input('vendor', 'Paid to', { required: true, max: 120 }),
+        input('paid_by', 'Who paid', { kind: 'select', value: '', options: [{ value: '', label: 'The company' }, ...d.people.map((p) => ({ value: p.id, label: p.name }))] }), input('note', 'Note (optional)', { max: 300 }), RECEIPT] }) }] : []),
+      { t: 'list', empty: 'No expenses this month.', rows: d.expenses.map((e) => row(e.id, `${e.vendor}${e.note ? `: ${e.note}` : ''}`, { detail: join(`${longDay(e.spent_on)}, ${e.category} (${e.gl})`, paidByWords(e), `receipt: ${receiptWord(e)}`), trailing: cad(e.amount_cents), badge: e.receipt_due ? { text: 'No receipt', tone: 'warn' } : undefined,
+        acts: [act('expense_receipt', e.receipt ? 'Replace the receipt' : 'Add the receipt', { fields: { id: e.id }, quiet: true, inputs: [{ ...RECEIPT, required: true }] }),
+          ...(e.receipt ? [] : [act('expense_receipt_set', e.no_receipt ? 'It needs a receipt after all' : 'There is no receipt', { fields: { id: e.id, do: 'none' }, quiet: true, done: 'Saved.' })]),
+          ...(open && !e.repaid_on ? [act('expense_remove', 'Remove', { fields: { id: e.id }, money: true, confirm: 'Remove this expense?', quiet: true, done: 'Removed.' })] : [])] })) },
+      ...(d.expenses.some((e) => e.receipt) ? [{ t: 'links' as const, items: d.expenses.filter((e) => e.receipt).slice(0, 20).map((e) => ({ label: `Receipt ${longDay(e.spent_on)}, ${e.vendor}`, file: 'expense_receipt', query: { id: e.id } })) }] : [])] },
+    ...(d.owed_people.length || d.repays.length ? [{ t: 'card' as const, title: 'Owed to staff', tone: d.owed_people.length ? 'next' as const : undefined, blocks: [text('What they paid out of their own pocket. Send it from the bank, then record it here. Nothing is sent from here.', true),
+      { t: 'list' as const, empty: '', rows: [...d.owed_people.map((p) => row(p.id, p.name, { detail: `${count(p.count, 'expense')}, the oldest of ${longDay(p.since)}`, trailing: cad(p.cents), acts: [act('expense_repay', `Record ${cad(p.cents)} paid back`, { fields: { staff: p.id, amount: dollars(p.cents) }, money: true, inputs: [ref, sent] })] })),
+        ...d.repays.map((r) => row(r.id, `Paid back to ${r.name}`, { detail: join(longDay(r.on), `reference ${r.ref}`), trailing: cad(r.cents), acts: [act('expense_repay', 'It was not sent: take it off', { fields: { do: 'undo', id: r.id }, money: true, quiet: true, confirm: 'Take this off? The amount is owed again.' })] }))] }] }] : []),
+    { t: 'card', title: 'Bills that come back', blocks: [
+      { t: 'list', empty: 'None yet. Add a bill you pay each month or year, and one press adds it to the expenses.', rows: d.repeats.map((r) => row(r.id, r.vendor, { detail: join(`each ${r.every}`, r.category, r.active && `next ${longDay(r.next_on)}`, r.note), trailing: cad(r.amount_cents), badge: !r.active ? { text: 'Stopped', tone: 'accent' } : r.due ? { text: 'Due', tone: 'warn' } : undefined,
+        acts: [...(r.active && r.due ? [act('expense_repeat_act', 'Add it', { fields: { id: r.id, do: 'add', next_on: r.next_on }, money: true, inputs: [input('amount', 'Amount this time', { kind: 'number', value: dollars(r.amount_cents) })] }), act('expense_repeat_act', 'Skip this one', { fields: { id: r.id, do: 'skip', next_on: r.next_on }, money: true, quiet: true })] : []),
+          act('expense_repeat_act', r.active ? 'Stop it' : 'Start it again', { fields: { id: r.id, do: r.active ? 'stop' : 'start' }, money: true, quiet: true })] })) },
+      { t: 'buttons', acts: [act('expense_repeat_act', 'Add a bill that comes back', { fields: { do: 'new' }, money: true, quiet: true, inputs: [input('vendor', 'Paid to', { required: true, max: 120 }), cats, input('amount', 'Amount in dollars', { kind: 'number', required: true }), input('tax', 'GST/HST inside (optional)', { kind: 'number' }),
+        input('every', 'How often', { kind: 'select', value: 'month', options: [{ value: 'month', label: 'Each month' }, { value: 'year', label: 'Each year' }] }), input('next_on', 'Next paid on', { kind: 'date', required: true, value: d.today }), input('note', 'Note (optional)', { max: 300 })] })] }] }
+  ];
+}
 const STATE: Record<string, string> = { live: 'so far', draft: 'draft, waiting for Admin', final: 'final' };
 export const money: Builder = async ({ staff, path, query }) => {
   if (!['admin', 'finance'].includes(staff.role)) return null;
@@ -55,27 +88,20 @@ export const money: Builder = async ({ staff, path, query }) => {
         { label: 'Company model', path: '/staff/money/model' }, { label: 'Accounting', path: '/staff/accounting' }] },
       ...(staff.role === 'admin' && d.status !== 'final' && month < monthOf(new Date()) ? [{ t: 'buttons' as const, acts: [act('statement_finalise', 'Finalise this month', { fields: { month }, money: true, confirm: 'Finalise this month? It takes no more expenses.', done: 'Final. The month takes no more expenses.' })] }] : [])] },
     { t: 'card', title: 'Checks', tone: bad ? 'next' : undefined, blocks: [
-      text(`${count(r.orders_checked, 'order')} paid this month. ${r.order_mismatches.length === 0 ? 'All tie to their payments.' : `${r.order_mismatches.length} do not tie.`}`, false, r.order_mismatches.length ? 'bad' : 'ok'),
+      text(`${count(r.orders_checked, 'order')} paid this month. ${r.order_mismatches.length === 0 ? 'All tie to their payments.' : `${r.order_mismatches.length} ${r.order_mismatches.length === 1 ? 'does' : 'do'} not tie.`}`, false, r.order_mismatches.length ? 'bad' : 'ok'),
       ...(r.order_mismatches.length ? [{ t: 'links' as const, items: r.order_mismatches.map((m) => ({ label: m.number, path: `/staff/orders/${m.id}` })) }] : []),
-      text(r.unlinked_payments === 0 ? 'No payment from the provider is waiting for its order.' : `${r.unlinked_payments} payments from the provider have no order yet.`, true, r.unlinked_payments ? 'bad' : undefined),
-      text(r.failed_payouts === 0 ? 'No print shop payout has failed.' : `${r.failed_payouts} print shop payouts failed.`, true, r.failed_payouts ? 'bad' : undefined),
+      text(r.unlinked_payments === 0 ? 'No payment from the provider is waiting for its order.' : `${count(r.unlinked_payments, 'payment')} from the provider ${r.unlinked_payments === 1 ? 'has' : 'have'} no order yet.`, true, r.unlinked_payments ? 'bad' : undefined),
+      text(r.failed_payouts === 0 ? 'No print shop payout has failed.' : `${count(r.failed_payouts, 'print shop payout')} failed.`, true, r.failed_payouts ? 'bad' : undefined),
       ...(r.failed_payouts ? [{ t: 'links' as const, items: [{ label: 'Open Payouts', path: '/staff/payouts' }] }] : [])] },
     { t: 'card', title: 'Fee check', tone: d.fee_check.problems.length ? 'next' : undefined, blocks: [
       text(`${count(d.fee_check.orders_checked, 'order')} paid this month checked against the tax rates, the shipping rule, the print shop payouts, the partner commission rates and the expected card fee.`, true),
       d.fee_check.problems.length === 0 ? text('Every fee matches its rule.', false, 'ok') : { t: 'table', head: ['Kind', 'Ref', 'Detail'], rows: d.fee_check.problems.slice(0, 30).map((x) => [words(x.kind), x.ref, x.detail]) }] },
     { t: 'card', title: 'Payout files', tone: r.payout_unmatched.length ? 'next' : undefined, blocks: [
-      text(r.payout_lines === 0 ? 'No payout file lines for this month yet.' : `${r.payout_lines} lines this month, ${cad(r.payout_fee_cents)} in fees.`),
+      text(r.payout_lines === 0 ? 'No payout file lines for this month yet.' : `${count(r.payout_lines, 'line')} this month, ${cad(r.payout_fee_cents)} in fees.`),
       ...(r.payout_lines > 0 ? [r.payout_unmatched.length === 0 ? text('Every charge and refund ties to a payment.', false, 'ok') : { t: 'table' as const, head: ['Paid out', 'Kind', 'Amount', 'Ref'], rows: r.payout_unmatched.slice(0, 20).map((u) => [u.paid_out_on, u.category, cad(u.gross_cents), u.intent_ref ?? u.balance_txn]) }] : []),
-      ...(r.payout_files.length ? [text(`Last imported: ${r.payout_files.map((f) => `${f.name} (${f.lines} lines)`).join(', ')}`, true)] : []),
+      ...(r.payout_files.length ? [text(`Last imported: ${r.payout_files.map((f) => `${f.name} (${count(f.lines, 'line')})`).join(', ')}`, true)] : []),
       { t: 'buttons', acts: [act('payout_file_import', 'Import a payout file', { quiet: true, money: true, inputs: [{ name: 'file', label: 'Itemized payout report (CSV)', kind: 'file', hint: 'csv', required: true }] })] }] },
-    { t: 'card', title: 'Expenses', blocks: [
-      ...(d.status !== 'final' ? [{ t: 'form' as const, act: act('expense_add', 'Add the expense', { money: true, done: 'Added.', inputs: [
-        input('spent_on', 'Date paid', { kind: 'date', required: true }),
-        input('category', 'Category', { kind: 'select', value: d.categories[0]?.slug, options: d.categories.map((c) => ({ value: c.slug, label: `${c.label} (${c.gl})` })) }),
-        input('amount', 'Amount in dollars', { kind: 'number', required: true, hint: '49.95' }), input('tax', 'GST/HST inside (optional)', { kind: 'number', hint: '5.75' }),
-        input('vendor', 'Paid to', { required: true, max: 120 }), input('note', 'Note (optional)', { max: 300 })] }) }] : []),
-      { t: 'list', empty: 'No expenses this month.', rows: d.expenses.map((e) => row(e.id, `${e.vendor}${e.note ? `: ${e.note}` : ''}`, { detail: `${e.spent_on}, ${e.category} (${e.gl})`, trailing: cad(e.amount_cents),
-        acts: d.status === 'final' ? undefined : [act('expense_remove', 'Remove', { fields: { id: e.id }, money: true, confirm: 'Remove this expense?', quiet: true, done: 'Removed.' })] })) }] },
+    ...expenseCards(d),
     { t: 'card', title: 'Ledger accounts', blocks: [{ t: 'table', head: ['Code', 'Name'], rows: d.accounts.map((a) => [a.code, a.name]) }] }
   ];
   return { path, title: 'Money', kicker: 'Finance', purpose: 'One month of money in and out. A final month takes no more changes.', live: ['money', 'orders'], up: '/staff',
@@ -238,6 +264,7 @@ export const partner: Builder = async ({ staff, path, segs }) => {
       ...(may && p.status === 'active' ? [{ t: 'form' as const, act: act('channel_key_form', 'Make a key', { fields: { partner_id: p.id }, inputs: [input('label', 'Label', { required: true, max: 60 })] }) }] : [])] },
     ...(may ? [{ t: 'card' as const, title: 'Change', blocks: [{ t: 'form' as const, act: act('partner_form', 'Save', { fields: { id: p.id }, done: 'Saved.', inputs: partnerInputs(p) }) }] }] : [])
   ];
+  if (['admin', 'finance'].includes(staff.role)) blocks.unshift({ t: 'links', items: [{ label: 'New invoice', path: `/staff/invoices/new?who=${p.id}` }] });
   return { path, title: p.name, kicker: `${p.kind}, ${p.status}`, live: ['money'], up: '/staff/partners', blocks };
 };
 
@@ -256,7 +283,7 @@ export const printShops: Builder = async ({ staff, path, query }) => {
     chips: SHOP_FILTERS.map(([k, t]) => ({ label: t, path: k ? `/staff/print-shops?status=${k}` : '/staff/print-shops', on: k === status })), blocks };
 };
 
-interface ShopFull extends Shop { data_checks?: Issue[]; contact_name?: string | null; phone?: string | null; turnaround_days?: number | null; rates?: Array<{ method: string; unit_cents: number; setup_cents?: number; extra_location_cents?: number }>; members?: Array<{ email: string; role: string }>;
+interface ShopFull extends Shop { data_checks?: Issue[]; agreement: ShopAgreement; fees: ShopFees; documents: ShopDocument[] | null; contact_name?: string | null; phone?: string | null; turnaround_days?: number | null; rates?: Array<{ method: string; unit_cents: number; setup_cents?: number; extra_location_cents?: number }>; members?: Array<{ email: string; role: string }>;
   slug: string; jobs_done: number; steps?: Track | null; agreement_signed_at: string | null; notes: string | null; payout_account: { payouts_enabled: boolean } | null;
   jobs: Array<{ id: string; number: string; status: string; quantity: number; payout_cents: number; created_at: string }>; payouts: Array<{ id: string; reference: string; amount_cents: number; status: string }> }
 const MOVES: Record<string, Array<[string, string]>> = { applied: [['approved', 'Approve'], ['declined', 'Decline']], approved: [['active', 'Activate'], ['paused', 'Pause']], active: [['paused', 'Pause'], ['ended', 'End']], paused: [['active', 'Activate'], ['ended', 'End']], declined: [['approved', 'Approve']] };
@@ -290,6 +317,7 @@ export const printShop: Builder = async ({ staff, path, segs }) => {
   const admin = staff.role === 'admin', moneyRole = admin || staff.role === 'finance';
   const refs = await read<Referrals>(staff, 'staff_read', 'shop_referrals', { shop_id: s.id });
   const statements = moneyRole ? (await read<Array<{ id: string; period_start: string; earned_cents: number; charges_cents: number; paid_cents: number }>>(staff, 'staff_read', 'shop_statements', { shop_id: s.id })) ?? [] : [];
+  const charges = moneyRole ? (await read<ShopCharge[]>(staff, 'staff_read', 'shop_charges', { shop_id: s.id })) ?? [] : [];
   const blocks: DBlock[] = [
     text(`${s.is_test ? 'Test shop: emails go to the test inbox. ' : ''}${s.email}${s.phone ? `, ${s.phone}` : ''}. Applied ${when(s.created_at)}`, true),
     ...dataCheckCard(s.data_checks, { shop: s.id }, { subject: 'shop', id: s.id }),
@@ -298,11 +326,17 @@ export const printShop: Builder = async ({ staff, path, segs }) => {
       ...(admin ? [{ t: 'buttons' as const, acts: [...(MOVES[s.status] ?? []).map(([to, label]) => act('print_shop_status', label, { fields: { id: s.id, status: to }, quiet: to !== 'approved' && to !== 'active', done: `${SHOP_STATUS[to]}.` })),
         ...(s.status === 'applied' || s.status === 'approved' ? [act('print_shop_ask', 'Ask for more', { fields: { id: s.id }, quiet: true, done: 'Emailed to the shop.', inputs: [input('note', 'What you need from them', { kind: 'long', required: true, max: 1000 })] })] : []),
         ...(s.status === 'active' || s.first_choice ? [act('print_shop_first', s.first_choice ? 'No first choice' : 'Make it the first choice', { fields: { id: s.id, on: String(!s.first_choice) }, quiet: true, done: s.first_choice ? 'New jobs go to the lowest rate again.' : 'Saved. It gets each new job it can print.' })] : [])] }] : [])] },
+    shopTerms(staff, s), ...shopPapers(s, s.documents),
+    ...((admin || staff.role === 'production') && !['ended', 'declined'].includes(s.status) ? await meetingBlocks(staff, { shop_id: s.id }, s.status === 'applied' ? 'Your application as a print shop' : 'Working together') : []),
     { t: 'card', title: 'Profile and rates', blocks: admin ? [{ t: 'form', act: act('print_shop_form', 'Save', { fields: { id: s.id, members: '' }, done: 'Saved.', inputs: shopInputs(s) }) }]
       : [{ t: 'kv', rows: [['Methods', (s.capabilities ?? []).map((c) => METHOD[c] ?? c).join(', ')], ['Rates', (s.rates ?? []).map((r) => `${METHOD[r.method] ?? r.method} ${cad(r.unit_cents)}`).join(', ')], ['Capacity', `${s.capacity_per_day} pieces a day`], ['Area', (s.service_provinces ?? []).join(', ') || 'All Canada']] }] }
   ];
   if (moneyRole) blocks.push({ t: 'card', title: 'Statements', blocks: [{ t: 'list', empty: "None yet. Each month's statement is made on the 2nd of the next month.", rows: statements.map((x) => row(x.id, longMonth(x.period_start), { path: `/staff/print-shops/${s.id}/statements/${x.id}`, detail: `Earned ${cad(x.earned_cents)}, charges ${cad(x.charges_cents)}, paid ${cad(x.paid_cents)}` })) },
     { t: 'buttons', acts: [act('shop_statement_make', "Make this month's statement so far", { fields: { shop_id: s.id, month: isoDay() }, money: true, quiet: true, done: 'Made. It is in the list.' })] }] });
+  if (moneyRole) blocks.push({ t: 'card', title: CHARGES.title, blocks: [{ t: 'list', empty: 'None.', rows: charges.map((c) => row(c.id, c.number, { detail: `${c.what}. ${chargeWords(c, when)}`, trailing: cad(c.amount_cents), badge: { text: CHARGE_STATUS[c.status], tone: tone(c.status) },
+    acts: c.kind !== 'charge' || c.status !== 'open' ? undefined : [
+      ...(c.waits ? [] : [act('shop_charge_act', 'Record an e-Transfer', { fields: { id: c.id, do: 'paid' }, done: 'Recorded. The shop is emailed.', inputs: [input('amount', `Amount received ($), ${cad(c.left_cents)} is open`, { kind: 'number', required: true, max: 12 }), input('reference', 'e-Transfer reference', { required: true, max: 60 }), input('accepted', 'I accepted it and the money is in the bank account', { kind: 'check', required: true })] })]),
+      act('shop_charge_act', 'Void the charge', { fields: { id: c.id, do: 'void' }, quiet: true, confirm: `Void ${c.number}? The shop owes nothing more for it.`, done: 'Void. The shop is emailed.', inputs: [input('reason', 'Why (the shop reads it)', { required: true, max: 300 })] })] })) }] });
   if (refs) blocks.push({ t: 'card', title: 'Referrals', blocks: [text(`${refs.referred_by ? `Referred by ${refs.referred_by.name}. ` : ''}${refs.link ? `Their link: ${refs.link}` : 'They have no link yet.'}`), { t: 'list', empty: 'No shops have joined through their link yet.', rows: refs.rows.map((r) => row(r.id, r.shop, { path: `/staff/print-shops/${r.shop_id}`,
     detail: `${r.jobs_shipped} of ${r.after_jobs} jobs shipped${r.reference ? `, reference ${r.reference}` : ''}`, trailing: cad(r.amount_cents), badge: { text: REWARD_STATUS[r.status] ?? r.status, tone: tone(r.status) },
     acts: moneyRole && r.status === 'due' ? [act('shop_referral_pay', 'Record the payment', { fields: { id: r.id }, money: true, done: 'Recorded. The shop is emailed.', inputs: [input('reference', 'Payment reference', { required: true, max: 60 })] })] : undefined })) }] });
@@ -310,6 +344,7 @@ export const printShop: Builder = async ({ staff, path, segs }) => {
   blocks.push({ t: 'card', title: 'Payouts', blocks: [{ t: 'list', empty: 'None yet. A payout is scheduled when a job ships.', rows: s.payouts.map((p) => row(p.id, p.reference, { trailing: cad(p.amount_cents), badge: { text: PAYOUT_STATUS[p.status] ?? p.status, tone: tone(p.status) } })) },
     ...(moneyRole ? [{ t: 'links' as const, items: [{ label: 'Hold or release payouts', path: '/staff/payouts' }] }] : [])] });
   if (s.notes) blocks.push({ t: 'card', title: 'From the application', blocks: [text(s.notes)] });
+  if (['admin', 'finance'].includes(staff.role)) blocks.unshift({ t: 'links', items: [{ label: 'New invoice', path: `/staff/invoices/new?who=${s.id}` }] });
   return { path, title: s.name, kicker: SHOP_STATUS[s.status] ?? s.status, live: ['fulfilment'], up: '/staff/print-shops', blocks };
 };
 
@@ -323,4 +358,21 @@ export const shopStatement: Builder = async ({ staff, path, segs }) => {
     { t: 'card', title: 'Jobs shipped', blocks: [{ t: 'table', head: ['Job', 'Shipped', 'Item', 'Pieces', 'Earned'], rows: s.jobs.map((j) => [j.number, j.shipped_on, `${j.item}${j.reprint ? ' (reprint)' : ''}`, String(j.pieces), cad(j.earned_cents)]) }] },
     { t: 'card', title: 'Charges', blocks: [s.charges.length ? { t: 'table', head: ['Date', 'Reason', 'Amount'], rows: s.charges.map((c) => [c.on, c.reason, cad(c.amount_cents)]) } : text('None.', true)] },
     { t: 'card', title: 'Payments', blocks: [s.payouts.length ? { t: 'table', head: ['Reference', 'Sent', 'Amount'], rows: s.payouts.map((p) => [p.reference, p.sent_on, cad(p.amount_cents)]) } : text('None.', true)] }] };
+};
+
+// ---- gift cards (src/app/staff/gift-cards/page.tsx)
+export const giftCards: Builder = async ({ staff, path, query }) => {
+  const on = query.get('on') ?? '', q = (query.get('q') ?? '').slice(0, 100), show = query.get('show') === 'all' ? 'all' : 'open';
+  const d = await read<GiftDesk>(staff, 'staff_read', 'gift_cards', { on, q, show });
+  if (!d) return closed(path, 'Gift cards');
+  const mayPay = staff.role === 'admin' || staff.role === 'finance';
+  return { path, title: 'Gift cards', purpose: GIFT_PURPOSE, live: ['gift_cards'], up: '/staff', chips: GIFT_SHOW.map(([v, label]) => ({ label, path: `/staff/gift-cards?show=${v}`, on: !on && !q && v === show })), blocks: [
+    ...(d.enabled ? [] : [text(GIFT_OFF, true)]), text(giftOwed(d)), ...(d.rows.length ? [] : [text(giftNone(!!q || !!on, show), true)]),
+    ...d.rows.map((r): DBlock => { const can = giftDoes(r, mayPay), f = (what: string) => ({ id: r.id, do: what }); return { t: 'card', title: `${r.number}, ${giftBadge(r)}`, blocks: [text(giftLine(r)), ...giftMore(r).map((m) => text(m, true)), ...(can.paid && r.answer ? [text(`Security answer to accept the e-Transfer: ${r.answer}`)] : []),
+      { t: 'buttons', acts: [
+        ...(can.paid ? [act('gift_card', GIFT_ACTS.paid, { fields: f('paid'), done: 'Recorded.', inputs: [input('reference', 'e-Transfer reference', { required: true, max: 60 }), input('accepted', GIFT_ACTS.accepted(r.cents), { kind: 'check', required: true })] })] : []),
+        ...(can.resend ? [act('gift_card', GIFT_ACTS.resend, { fields: f('resend'), quiet: true, confirm: GIFT_RESEND, done: 'A new code is on its way.' })] : []),
+        ...(can.email ? [act('gift_card', GIFT_ACTS.email, { fields: f('email'), quiet: true, confirm: r.sent_at ? GIFT_RESEND : undefined, done: 'Saved.', inputs: [input('email', 'Email of the person who gets it', { required: true, max: 200 })] })] : []),
+        ...(can.cancel ? [act('gift_card', GIFT_ACTS.cancel, { fields: f('cancel'), quiet: true, confirm: GIFT_ACTS.cancelAsk, done: 'Cancelled.' })] : []),
+        ...(can.void ? [act('gift_card', GIFT_ACTS.void, { fields: f('void'), quiet: true, confirm: GIFT_VOID, done: 'Taken back.', inputs: [input('reason', GIFT_ACTS.why, { required: true, max: 300 }), input('sent', GIFT_ACTS.sent, { kind: 'check', required: true })] })] : [])] }] }; })] };
 };

@@ -1,17 +1,14 @@
 "use client";
 
-import { useActionState } from "react";
-import { importCustomers } from "@/server/customer-actions";
-import type { ActionState } from "@/server/staff-actions";
+import { useFileForm } from "@/features/uploads/use-file-form";
 import { Said } from "@almash/kit/ui/said";
 
-const START: ActionState = { ok: true, message: "" };
 
 /** Import customers from a CSV file or pasted rows. The header row names the columns: email, name, phone, notes. */
 export function ImportForm() {
-  const [state, run, pending] = useActionState(importCustomers, START);
+  const { state, pending, submit } = useFileForm("customers");
   return (
-    <form action={run} className="flex flex-col gap-3 max-w-2xl min-w-0">
+    <form onSubmit={submit} className="flex flex-col gap-3 max-w-2xl min-w-0">
       <label className="font-body text-sm min-w-0">CSV file<br /><input type="file" name="file" accept=".csv,text/csv" className="font-body text-sm py-2 w-full max-w-full" /></label>
       <label className="font-body text-sm min-w-0">Or paste the rows (the first row is the header)<br />
         <textarea name="rows" className="w-full h-28 px-3 py-2 border border-brand-grey-dark font-body text-sm bg-white" placeholder={"email,name,phone,notes\njo@example.test,Jo Sample,416 555 0100,Met at the trade show"} /></label>

@@ -1,8 +1,8 @@
 import { useEffect, useState } from 'react';
-import { Alert, AppState, Linking, Share, Text, View } from 'react-native';
+import { Alert, AppState, Linking, Text, View } from 'react-native';
 import { fromSite } from '../cart';
 import { useUploads } from '@almash/kit/uploads';
-import { chooseFile, MAX_MB } from '../design/artwork';
+import { chooseFile, choosePhoto, MAX_MB, type Picked } from '../design/artwork';
 import { sendFile, uploads, useSaved } from '../uploads';
 import { payByCard } from '../pay';
 import type { OrderPage } from '../shop-api';
@@ -13,6 +13,8 @@ import { METHOD } from '../portal-labels';
 import { useGo } from '../nav';
 import { Added, Line, Loaded, Off, Rest, useSend } from '../shop-ui';
 import { Button, Card, Field, H1, H2, Kicker, Note, P, Row, Screen, success, useTheme, Pair, Said } from '../ui';
+import { OrderChange } from './OrderChange';
+import { Fact, GiftPay } from './GiftCards';
 import { font, space, type } from '../theme';
 
 const STATUS_LABEL: Record<string, string> = { new: 'Waiting for payment', paid: 'Paid', in_production: 'In production', shipped: 'Shipped', delivered: 'Delivered', cancelled: 'Cancelled', refunded: 'Refunded' };
@@ -56,16 +58,6 @@ function Pay({ t, p, reload, fallback }: { t: string; p: OrderPage; reload: () =
     </Card>
   );
   return null;
-}
-
-function Fact({ label, value, send }: { label: string; value: string; send?: string }) {
-  const { c } = useTheme();
-  return (
-    <View style={{ flexDirection: 'row', alignItems: 'center', gap: space.m }}>
-      <View style={{ flex: 1 }}><Text style={{ color: c.text2, fontSize: type.small, fontFamily: font.body }}>{label}</Text><Text selectable style={{ color: c.text, fontSize: type.body, fontFamily: font.bodyBold }}>{value}</Text></View>
-      <Button kind="quiet" title="Copy or send" onPress={() => { void Share.share({ message: send ?? value }); }} />
-    </View>
-  );
 }
 
 function ETransfer({ t, e, reload }: { t: string; e: NonNullable<OrderPage['etransfer']>; reload: () => void }) {
@@ -116,8 +108,8 @@ function Artwork({ t, items, reload }: { t: string; items: OrderPage['order']['i
   useUploads(uploads); useSaved('art:', reload);
   const groups = items.map((i) => `art:${i.id}`).join();
   useEffect(() => { const off = groups.split(',').map((g) => uploads.show(g)); return () => off.forEach((f) => f()); }, [groups]);
-  async function add(id: string) {
-    const f = await chooseFile();
+  async function add(id: string, pick: () => Promise<Picked | null>) {
+    const f = await pick();
     if (f) setNote(await sendFile(f, { group: `art:${id}`, sender: 'artwork', args: { t, item: id }, mb: MAX_MB }));
   }
   const missing = items.filter((i) => !i.has_design).length;
@@ -132,7 +124,8 @@ function Artwork({ t, items, reload }: { t: string; items: OrderPage['order']['i
             <P>{i.product_name}: {i.has_design ? 'artwork received' : 'artwork missing'}</P>
             {going ? <P quiet>Sending {job.name}{job.progress ? `, ${job.progress}%` : ''}. You can carry on.</P> : null}
             {job?.state === 'refused' ? <><Note kind="bad">{job.error ?? uploads.words.refused}</Note><Button kind="quiet" title="Try again" onPress={() => uploads.retry(job.id)} /></> : null}
-            <Button kind="quiet" title={i.has_design ? 'Swap the file' : 'Add artwork'} disabled={going} onPress={() => add(i.id)} />
+            <Button kind="quiet" title={i.has_design ? 'Swap the file' : 'Add artwork'} disabled={going} onPress={() => add(i.id, chooseFile)} />
+            <Button kind="quiet" title="Choose a photo" disabled={going} onPress={() => add(i.id, choosePhoto)} />
           </View>
         );
       })}
@@ -187,7 +180,9 @@ export function OrderByLink({ token }: { token: string }) {
               <>
                 <Pay t={token} p={p} reload={reload} fallback={() => setOff(true)} />
                 {(p.mode === 'etransfer' || off) && p.etransfer ? <ETransfer t={token} e={p.etransfer} reload={reload} /> : null}
+                {p.gift ? <GiftPay t={token} reload={reload} /> : null}
                 <Timeline steps={p.timeline} />
+                {p.change ? <OrderChange key={p.change.view.open?.id ?? p.change.last ?? 'ask'} t={token} info={p.change} address={o.shipping_address} reload={reload} /> : null}
                 {p.artwork_open ? <Artwork t={token} items={o.items} reload={reload} /> : null}
               </>
               <>
@@ -196,7 +191,7 @@ export function OrderByLink({ token }: { token: string }) {
                     <View key={i.id} style={{ gap: 2 }}>
                       <DesignPictures name={i.product_name} type={i.product_type} hex={i.hex} sides={i.sides} />
                       <Line strong label={i.product_name} value={cad(i.line_total_cents)} />
-                      <Text style={{ color: c.text2, fontSize: type.small, lineHeight: 20, fontFamily: font.body }}>{[i.color, METHOD[i.print_method] ?? i.print_method, i.locations.map((l) => l.replace('_', ' ')).join(', ')].filter(Boolean).join(', ')}{'\n'}{Object.entries(i.sizes).map(([s, n]) => `${s} x ${n}`).join(', ')} ({i.quantity} pieces){i.setup_done ? '\nSame design as before, so its setup was not charged again' : ''}</Text>
+                      <Text style={{ color: c.text2, fontSize: type.small, lineHeight: 20, fontFamily: font.body }}>{[i.color, METHOD[i.print_method] ?? i.print_method, i.locations.map((l) => l.replace('_', ' ')).join(', ')].filter(Boolean).join(', ')}{'\n'}{Object.entries(i.sizes).map(([s, n]) => `${s} x ${n}`).join(', ')} ({i.quantity} {i.quantity === 1 ? 'piece' : 'pieces'}){i.setup_done ? '\nSame design as before, so its setup was not charged again' : ''}</Text>
                     </View>
                   ))}
                   <Added o={o} />

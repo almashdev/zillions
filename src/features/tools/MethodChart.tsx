@@ -13,7 +13,7 @@ export function MethodChart({ type = "t-shirt", colours = 1 }: { type?: string; 
   const p = PRODUCT_TYPES.find((x) => x.type === type)!; const spec = { ...defaultSpec(type, "screen_print"), colours };
   const methods = compareMethods(spec).map((q) => q.method);
   const series = methods.map((m) => ({ m, pts: QTY_BANDS.map((q) => quoteFor({ ...spec, quantity: q }, m)!) }));
-  const max = Math.ceil(Math.max(...series.flatMap((s) => s.pts.map((x) => x.each))) / 10) * 10;
+  const max = Math.ceil(Math.max(...series.flatMap((s) => s.pts.map((x) => x.each))) / 20) * 20; // four equal steps of whole dollars
   const x = (i: number) => L + (i * (W - L - R)) / (QTY_BANDS.length - 1); const y = (v: number) => T + (1 - v / max) * (H - T - B);
   // names at the line ends, pushed apart when two lines finish close together
   const ends = series.map((s) => ({ m: s.m, y: y(s.pts[s.pts.length - 1]!.each) })).sort((a, b) => a.y - b.y);

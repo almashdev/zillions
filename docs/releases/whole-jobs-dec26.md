@@ -39,8 +39,6 @@ Roles: customers, print shops, Admin and every staff role.
 - A chat of a signed-in customer goes to their own record in the staff inbox by itself. Staff no longer confirm who it is. Change record: `docs/changes/0228-chat-of-a-customer.md`.
 - A repair that switched itself off is on again after seven days, and failed jobs are counted for one day. Change record: `docs/changes/0231-heal-back-on.md`.
 - In the staff app, the answer to a button low on a page ("Payment recorded.") stands over the page, where it was out of sight at the top. A proof that was sent shows on the order as soon as it arrives.
-- The hub reads what a person wrote on a lead or an order and how hot a lead is. An old hot lead is never cut off the list, a waiting chat shows its last three messages, and work an agent hands back opens its record. Change record: `docs/changes/2027-01-02-0233_staff_tools.md`.
-- Five agents with a name each: Olivia, Felix, Gordon, Victoria and Skye, who is new and looks after the posts and where leads come from. The work of the Admin agent is now a desk of Gordon. Change record: `docs/changes/2027-01-02-0234_five_agents.md`.
 
-What's new: p2027-01-02-five-agents for the staff; none for the small repairs of the chat, the cart button and the keyboard; nothing to learn.
-Guide: staff and Admin guides, Agents; none for the rest, one button says Reply instead of Send and one line of the order page lost a word.
+What's new: none, small repairs of the chat, the cart button and the keyboard; nothing to learn.
+Guide: none, one button says Reply instead of Send and one line of the order page lost a word.

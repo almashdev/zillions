@@ -1,3 +1,4 @@
+import { withPostal } from '../postal';
 import { useEffect, useState } from 'react';
 import type { Buyer, PublicQuote, QuoteListRow, Totals } from '../shop-api';
 import { cad, day, shop, useLoad } from '../shop-session';
@@ -39,9 +40,9 @@ function Answer({ q, t, provinces, payOnly, off, reload }: { q: PublicQuote; t: 
         <Field label="Mobile (optional)" value={f.phone} onChangeText={(v) => setF({ ...f, phone: v })} keyboardType="phone-pad" autoComplete="tel" />
         <Field label="Street address" value={a.line1} onChangeText={(v) => setA({ ...a, line1: v })} autoComplete="street-address" />
         <Field label="Unit or suite (optional)" value={a.line2} onChangeText={(v) => setA({ ...a, line2: v })} />
+        <Field label="Postal code" value={a.postal_code} onChangeText={(v) => setA(withPostal(a, v))} autoCapitalize="characters" maxLength={10} />
         <Field label="City" value={a.city} onChangeText={(v) => setA({ ...a, city: v })} />
         <Choices label="Province" options={provinces.map((p) => ({ value: p.code, label: p.name }))} value={a.province} onChange={(v) => setA({ ...a, province: v })} />
-        <Field label="Postal code" value={a.postal_code} onChangeText={(v) => setA({ ...a, postal_code: v })} autoCapitalize="characters" maxLength={10} />
         {totals ? (
           <>
             <Line label="Shipping" value={totals.shipping_cents === 0 ? 'Free' : cad(totals.shipping_cents)} />
@@ -105,7 +106,7 @@ export function QuoteView({ token }: { token: string }) {
                   <Card key={i}>
                     <Line strong label={l.description} value={cad(l.line_total_cents)} />
                     <P quiet>{METHOD[l.print_method] ?? l.print_method}</P>
-                    <P quiet>{l.quantity} pieces, {cad(l.unit_cents)} each{l.setup_cents ? `, plus ${cad(l.setup_cents)} setup` : ''}</P>
+                    <P quiet>{l.quantity} {l.quantity === 1 ? 'piece' : 'pieces'}, {cad(l.unit_cents)} each{l.setup_cents ? `, plus ${cad(l.setup_cents)} setup` : ''}</P>
                     {q.status === 'sent' || q.status === 'approved' ? <LineSizes t={token} line={i} list={data.lists.find((x) => x.line_no === i) ?? null} /> : null}
                   </Card>
                 ))}

@@ -34,7 +34,7 @@ export interface CartLinePriced { product_name: string; color: string; sizes: Re
 export interface CartSummary { subtotal_cents: Money; shipping_cents: Money; shipping: { free: boolean; until_free_cents: Money; progress_pct: number } | null; lines: CartLinePriced[]; offered?: string[][] }
 export interface Province { code: string; name: string }
 export type PayMode = 'card' | 'etransfer' | 'test' | 'paid' | 'closed';
-export interface CheckoutInfo { provinces: Province[]; provider: string; test_pay: boolean }
+export interface CheckoutInfo { provinces: Province[]; provider: string; test_pay: boolean; /** gift cards are sold or can be used; missing in a kept answer from before 0244 */ gifts?: boolean }
 export interface Totals { subtotal_cents: Money; discount_cents: Money; shipping_cents: Money; tax_cents: Money; tax_rate_bps: number; total_cents: Money; province: string }
 /** what a signed-in rewards member gets by themselves, or one line on how to get it */
 export interface Reward { discount?: { pct: number; tier: string; name: string }; note?: string }
@@ -47,8 +47,15 @@ export interface OrderView {
 }
 export interface ProofRow { id: string; version: number; status: string; note: string | null; changes_note: string | null; sent_at: string | null; decided_at: string | null; document_id: string; filename: string | null; signed_document_id: string | null; signed_at: string | null }
 export interface OrderStep { key: string; title: string; text: string; state: 'done' | 'now' | 'later' }
+/** A change to a confirmed order: the one that waits, or the lines to ask for one. Every word and figure is made on the server. */
+export interface OrderChangeInfo { view: { stop: string | null; pieces_stop: string | null; open: { id: string; asked_by: 'customer' | 'staff'; lines: string[]; note?: string; until: string } | null }; lines: Array<{ item: string; name: string; color: string; sizes: Record<string, number>; quantity: number; offered: string[] }>; price: string | null; last: string | null; provinces: Province[] }
 export interface OrderPage { order: OrderView; mode: PayMode; etransfer: { steps: string[] | null; contact: string | null; reference: string; email: string | null; answer?: string | null; amount_cents: Money; sent: boolean; can_cancel: boolean; part_paid?: boolean } | null; proofs: ProofRow[]; paid: boolean;
-  lead: string; timeline: OrderStep[]; artwork_open: boolean; can_review: boolean; tracking_url: string | null }
+  lead: string; timeline: OrderStep[]; artwork_open: boolean; can_review: boolean; tracking_url: string | null; /** missing in an answer this phone kept from before 0239 */ change?: OrderChangeInfo; /** a gift card can pay what is owed */ gift?: boolean }
+export interface GiftShop { shop: { enabled: boolean; amounts_cents: Money[]; min_cents: Money; max_cents: Money }; today: string; last: string }
+/** An invoice without an order, worded by the server (the site's src/features/money/written-invoice.ts). */
+export interface InvoiceView { number: string | null; token: string; stands: string; settled: boolean; seller: string; contact: string | null; note: string | null; facts: Array<[string, string]>; lines: Array<{ what: string; detail: string; cents: string }>; totals: Array<[string, string]>;
+  payments: string[]; pay: { amount: string; send: string; due: string; to: string | null; answer: string | null } | null }
+export interface GiftAsked { card: { number: string; status: string; cents: Money; said_at: string | null; etransfer_email: string | null; answer: string | null; contact: string | null }; /** where the card is, in words */ state: string }
 export interface SizeListView { title: string; color: string; sizes: string[]; open: boolean; closes_on: string | null; people: number; mine: { name: string; size: string; quantity: number } | null }
 export interface SizeListManage { token: string; title: string; color: string; sizes: string[]; status: string; open: boolean; closes_on: string | null; target: number | null; cart_line: (SiteItem & { id: string }) | null; quote_token: string | null; quote_number: string | null;
   used_at: string | null; used_sizes: Record<string, number> | null; counts: Record<string, number>; pieces: number; answers: Array<{ id: string; name: string; size: string; quantity: number; at: string }> }
@@ -142,7 +149,11 @@ export function createShopApi(base: string, build: number, f: Fetch = fetch as u
     settle: (t: string) => call<{ paid: boolean }>('POST', '/shop/order/settle', { t }),
     testPay: (t: string, outcome: 'pay' | 'fail') => call<{ paid: boolean }>('POST', '/shop/order/test-pay', { t, outcome }),
     freshProof: (t: string) => call<{ sign_token: string }>('POST', '/shop/order/proof', { t }),
-    orderDo: (t: string, what: 'sent' | 'cancel' | 'artwork' | 'again', b: { item?: string; url?: string; name?: string; answer?: string } = {}, key?: string) => call<{ message: string; items: SiteItem[] | null; left_out: number }>('POST', '/shop/order/do', { t, do: what, ...b }, false, key),
+    orderDo: (t: string, what: 'sent' | 'cancel' | 'artwork' | 'again' | 'change' | 'gift', b: Record<string, string> = {}, key?: string) => call<{ message: string; said: string[]; items: SiteItem[] | null; left_out: number }>('POST', '/shop/order/do', { ...b, t, do: what }, false, key),
+    giftShop: () => call<GiftShop>('GET', '/shop/gift-cards'),
+    invoice: (t: string) => call<{ invoice: InvoiceView }>('GET', `/shop/invoice${q(t)}`),
+    giftAsked: (t: string) => call<GiftAsked>('GET', `/shop/gift-cards${q(t)}`),
+    giftDo: (what: 'ask' | 'said' | 'balance', b: Record<string, string>) => call<{ message: string; token: string | null }>('POST', '/shop/gift-cards', { ...b, do: what }),
     sizesMake: (b: { quote: string; line: number } | { title: string; color: string; sizes: string[]; cart_line: unknown }) => call<{ token: string; manage_token: string }>('POST', '/shop/sizes', { do: 'make', ...b }),
     sizesMine: (token: string, key: string, answer?: { name: string; size: string; quantity: number }) => call<{ list: SizeListView; key?: string }>('POST', '/shop/sizes', { do: answer ? 'answer' : 'view', token, key, ...answer }),
     sizesManage: (token: string, what: 'manage' | 'close' | 'open' | 'last_day' | 'remove' | 'add' | 'use', b: Record<string, unknown> = {}) => call<{ list: SizeListManage }>('POST', '/shop/sizes', { do: what, token, ...b }),
@@ -155,8 +166,8 @@ export function createShopApi(base: string, build: number, f: Fetch = fetch as u
     estimate: (items: EstimateItem[]) => call<{ rows: Array<{ low_cents: Money; high_cents: Money } | null> }>('POST', '/shop/estimate', { items }),
     contact: () => call<{ email: string | null; phone: string | null }>('GET', '/shop/contact'),
     typed: (b: Record<string, unknown>) => call<object>('POST', '/shop/typed', b),
-    /** one request of the live chat, opened and written in as the signed-in customer; null: no signal, or refused */
-    chat: async (b: Record<string, unknown>): Promise<Poll | null> => { const r = await call<Poll>('POST', '/shop/chat', b, false, undefined, b.action === 'open' || b.action === 'send'); return r.ok ? r.data : null; },
+    /** one request of the live chat, as the signed-in customer: their chat answers only to them; null: no signal, or refused */
+    chat: async (b: Record<string, unknown>): Promise<Poll | null> => { const r = await call<Poll>('POST', '/shop/chat', b, false, undefined, true); return r.ok ? r.data : null; },
     lead: (b: { kind: 'contact' | 'quote' | 'supplier' | 'partner'; name: string; email: string; phone: string; message: string; detail?: unknown }) => call<{ ok: boolean; estimate?: { low_cents: Money; high_cents: Money } | null }>('POST', '/shop/lead', b),
     careers: (all = false) => call<{ roles: Role[]; all_roles_url: string; reachable: boolean }>('GET', all ? '/careers?all=1' : '/careers'),
     careersApply: (b: { role: string; name: string; email: string; phone: string; country: string; experience: string; about: string }) => call<{ applied: boolean }>('POST', '/careers/apply', b, true),

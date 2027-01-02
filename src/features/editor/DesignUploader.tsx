@@ -31,14 +31,18 @@ export function DesignUploader({ side, files, onUploaded, onRemove }: DesignUplo
 
   const onDrop = useCallback(
     async (acceptedFiles: File[]) => {
-      const file = acceptedFiles[0];
-      if (!file) return;
-      if (file.size > MAX_FILE_SIZE_MB * 1024 * 1024) { pill.error(`File too large. Max ${MAX_FILE_SIZE_MB}MB.`); return; }
-      // on the garment at once; the file goes in the background and the cart waits for it, not the person
-      setGoing((n) => n + 1);
-      try { await (await onUploaded(file)).sent; pill.ok("Design uploaded!"); }
-      catch (err) { if ((err as { refused?: boolean }).refused) pill.error((err as Error).message); else pill.error("The connection was lost. Your design is sent when you add it to the cart."); }
-      finally { setGoing((n) => n - 1); }
+      const sent = async (file: File, done: Promise<void>) => {
+        try { await done; pill.ok("Design uploaded!"); }
+        catch (err) { if ((err as { refused?: boolean }).refused) pill.error(`${file.name}: ${(err as Error).message}`); else pill.error("The connection was lost. Your design is sent when you add it to the cart."); }
+        finally { setGoing((n) => n - 1); }
+      };
+      // each goes on the garment in the order picked; the files go in the background and the cart waits for them, not the person
+      for (const file of acceptedFiles) {
+        if (file.size > MAX_FILE_SIZE_MB * 1024 * 1024) { pill.error(`${file.name} is too large. Max ${MAX_FILE_SIZE_MB}MB.`); continue; }
+        setGoing((n) => n + 1);
+        try { void sent(file, (await onUploaded(file)).sent); }
+        catch { pill.error(`${file.name} could not be read. Try another file.`); setGoing((n) => n - 1); }
+      }
     },
     [onUploaded]
   );
@@ -46,7 +50,7 @@ export function DesignUploader({ side, files, onUploaded, onRemove }: DesignUplo
   const { getRootProps, getInputProps, isDragActive } = useDropzone({
     onDrop,
     accept: ACCEPTED_TYPES,
-    maxFiles: 1,
+    onDropRejected: (no) => pill.error(`${no.map((r) => r.file.name).join(", ")}: this kind of file cannot be used.`),
   });
 
   return (

@@ -15,7 +15,7 @@ sort: 20
 5. **Payments**: type the name on your bank account, the institution, transit and account numbers and press **Save the bank account**. We keep the number encrypted and check it with you before payments use it; until then they come by Interac e-Transfer.
 6. Once the agreement is signed and your rates and address are in, your shop is active and jobs start to arrive.
 
-On a phone, every page and **Sign out** are behind **Menu**. On a computer, Referrals, Agreement, Guide and Notifications are under **More**.
+On a phone, every page and **Sign out** are behind **Menu**. On a computer, Referrals, Agreement, Documents, Guide and Notifications are under **More**.
 
 A team member of yours can sign in too: ask us to add their email. Only the owner changes the profile, the store and the bank account.
 
@@ -29,6 +29,8 @@ Each job is one item of a customer's order. It arrives by email and on **Jobs**,
 3. Press **Start printing**. When the pieces are done, add the **Quality check** photos on the job page (a photo of one whole piece laid flat and a close-up of the print), tick the four checks under **Printed and checked** and press it. The portal names any photo or check that is still missing.
 4. **Ship**: add the photo of the order packed with the shipping label on, then pack in plain packaging (no flyers, prices or your own branding in a Zillions box), ship to the address on the job, enter the carrier and the tracking number and press **Shipped**. The customer gets the tracking by email at once.
 5. When the parcel arrives you may press **Mark delivered**; we also close it from the tracking.
+
+The customer may change sizes or the address until you print. You get an email, and the job shows the new numbers and the new purchase order. Count the blanks against the job before you print.
 
 Every Monday morning you get one email with your open jobs, the next to ship first, what is late and what you shipped in the last seven days.
 
@@ -66,7 +68,16 @@ Open the job on your phone or computer. Press **Add the missing photos** to choo
 ## Statements {#statements}
 > blurb: Your month on one page.
 
-On the 2nd of each month you get the statement of the month before, by email and under **Statements**: every job shipped and what it earned, any charges (such as blanks for a reprint at your cost), and every payment sent with its transfer reference. Earned less charges always equals what was paid plus what is still to be paid. Charges come off your next payments by themselves. Print it from the page if you need a paper copy.
+On the 2nd of each month you get the statement of the month before, by email and under **Statements**: every job shipped and what it earned, any charges (such as blanks for a reprint at your cost), and every payment sent with its transfer reference. Earned less charges always equals what was paid plus what is still to be paid. Charges come off your next payments by themselves. Below the statements, **Charges and plan payments** lists each charge with its number, what is open, when it was paid or why it is void, and your Pro plan payments. You get an email when a charge is made, paid, void or still open after a month. Print it from the page if you need a paper copy.
+
+## Agreement and documents {#terms}
+> blurb: Sign a new version, and send your papers.
+
+1. **Agreement** shows what you signed. When there is a new version you get an email with what changed and the day to sign by. Press **Read and sign**. Until you sign, the one you signed holds and your jobs go on.
+2. When our fee or the days to a payout change, we email you before the day, and it stands on the **Agreement** page under **What changes**. Jobs that are with you keep the fee they have.
+3. **Documents** is for your insurance, tax form, licence and other papers. Choose the file (PDF, PNG or JPEG, 20 MB at most), write the day it ends if it has one, and press **Send**. Only your shop and the people here who check it can open it.
+4. We email you when it is approved, or what to change. We also write 30 and 7 days before a document ends.
+5. We may send you a link to pick a time for a call. Choose a time that suits you; the same link moves or cancels it.
 
 ## Refer a print shop {#referrals}
 > blurb: Bring a shop, earn a reward.
@@ -87,7 +98,7 @@ Once your shop is active, open **Your store**:
 4. For each store job you are paid the price your customer paid plus the shipping, less the blanks cost and the platform fee. The job page shows all three.
 5. Your free address (yourshop.zillions.ink) is yours for as long as your store is open, at no charge.
 6. **Your plan** on the same page shows Free and Pro side by side. Free is everything above. Pro, CA$15 a month (the price shows on the page), is the same store on your own web address. Type your domain in and press **Save the store**, then add the record shown at the company that holds your domain. We check every few minutes and email you when we see it. Then press Upgrade to Pro and pay by card: the domain goes live with its security certificate within a minute. You pay only once the record works. While card payments are not open yet, the page says so: write to us if you need your own address now.
-7. Pro renews from the same card each month until you stop it. To stop, choose Go back to Free (in the app: Stop Pro). It stays on to the end of the month you paid for, then your store is back at its free address; until then you can keep it after all. If a payment fails, Pro stays on for 7 days: press Pay with another card. We email you at once and again (with a text) two days before it switches off. Your receipts are on the same page, and every change is in your Updates. In the app, the payment page opens in your browser.
+7. Pro renews from the same card each month until you stop it. To stop, choose Go back to Free. It stays on to the end of the month you paid for, then your store is back at its free address; until then you can keep it after all. If a payment fails, Pro stays on for 7 days: press Pay with another card. We email you at once and again (with a text) two days before it switches off. Your receipts are on the same page, and every change is in your Updates. The phone app shows the name of your plan only; you change it on the website.
 
 **Your customers** on the same page lists your store's orders, newest first.
 

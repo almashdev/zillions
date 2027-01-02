@@ -1,7 +1,7 @@
 import { Button, Card, Field, P } from '../ui';
 import { Choices } from '../shop-ui';
 import { Toggle } from '../portal-ui';
-import type { DField } from '../desk';
+import { numberKeys, type DField } from '../desk';
 import { UploadInput } from './Upload';
 
 /** Lines of the same few fields (a quote): add one, change one, take one out. The value is the list as JSON; what a line
@@ -36,7 +36,7 @@ export function FieldInput({ f, value, onChange }: { f: DField; value: string; o
   if (f.kind === 'file' || f.kind === 'photo') return <UploadInput f={f} label={label} value={value} onChange={onChange} />;
   if (f.kind === 'check') return <Toggle label={f.label} value={value === 'true'} onChange={(v) => onChange(v ? 'true' : 'false')} />;
   // a plain field says nothing here: its label decides the keyboard (a phone number)
-  const keys = f.kind === 'number' ? { keyboardType: 'decimal-pad', inputMode: 'decimal' } as const : f.kind === 'email' ? { keyboardType: 'email-address', inputMode: 'email', autoCapitalize: 'none' } as const : {};
+  const keys = f.kind === 'number' ? numberKeys(f.label) : f.kind === 'email' ? { keyboardType: 'email-address', inputMode: 'email', autoCapitalize: 'none' } as const : {};
   return (
     <Field label={label} value={value} onChangeText={onChange} multiline={f.kind === 'long'} {...keys} maxLength={f.max}
       placeholder={f.kind === 'date' ? 'YYYY-MM-DD' : f.hint} />

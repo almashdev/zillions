@@ -1,4 +1,5 @@
 import 'server-only';
+import { count } from '@/lib/count';
 import type { Track } from '@almash/kit/steps';
 import { createHash } from 'node:crypto';
 import { createSignRequest } from '@almash/kit/esign';
@@ -33,12 +34,19 @@ export interface Qc {
   shots: Array<{ code: string; label: string; before: string; photo_id: string | null; at: string | null }>;
   checks: Array<{ code: string; label: string }>;
 }
+export interface ShopAgreement { signed: { at: string; version: number; name: string; document_id: string | null; hold_days: string | null } | null; waiting: { why: string; sign_by: string; asked_at: string; reminders: number; late: boolean; version: number } | null }
+export interface ShopFees { payout_days: number; platform_fee: number | null; changes: Array<{ what: 'platform_fee' | 'payout_days'; was: string; value: string; starts_on: string; note: string }> }
 export interface ShopHome {
   shop: { id: string; name: string; slug: string; status: string; email: string; phone: string | null; contact_name: string | null; address: Record<string, string>; capabilities: string[];
     service_provinces: string[]; capacity_per_day: number; turnaround_days: number | null; agreement_signed_at: string | null; open_pieces: number; role: 'owner' | 'staff' };
   rates: Array<{ method: string; unit_cents: number; extra_location_cents: number; setup_cents: number }>;
   payout_account: { payouts_enabled: boolean; details_submitted: boolean; currently_due: string[] } | null;
   bank_added: boolean;
+  /** What it signed and, when a new version came, what waits and by when (0245). */
+  agreement: ShopAgreement;
+  fees: ShopFees;
+  /** The documents staff asked for or sent back (0246). */
+  documents_due: string[];
   /** Its guided steps: null when the shop is paused or ended. */
   steps: Track | null;
   jobs: ShopJob[];
@@ -97,6 +105,9 @@ export async function startShopAgreement(customerId: string): Promise<string> {
   await call('shop_agreement_link', customerId, r.id);
   return r.token;
 }
+
+/** The signed copy of the shop's agreement, for its own members. */
+export const shopAgreementCopy = async (customerId: string): Promise<Response> => serveStored(await call<{ storage_key: string; content_type: string; filename: string | null } | null>('shop_agreement_copy', customerId));
 
 // ---------------------------------------------------------------- the provider's link
 export interface PurchaseOrder {
@@ -159,7 +170,7 @@ export async function runShopPayouts(): Promise<{ sent: number; failed: number }
   const p = payments();
   if (!p) { try { await sendAirwallexPayouts(); } finally { await queueManualPayouts(payDb); } return { sent: 0, failed: 0 }; }
   const r = await runPayouts(p, payDb, { limit: 20 });
-  if (r.failed > 0 && r.sent === 0) throw new Error(`${r.failed} payout(s) failed: ${r.errors[0]?.error ?? ''}`);
+  if (r.failed > 0 && r.sent === 0) throw new Error(`${count(r.failed, 'payout')} failed: ${r.errors[0]?.error ?? ''}`);
   return { sent: r.sent, failed: r.failed };
 }
 

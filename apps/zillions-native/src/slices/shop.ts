@@ -2,6 +2,7 @@ import type { Slice } from './types';
 import { ShopHome } from '../screens/ShopHome';
 import { ShopJob } from '../screens/ShopJob';
 import { ShopAgreement } from '../screens/ShopAgreement';
+import { ShopDocuments } from '../screens/ShopDocuments';
 import { ShopStatements } from '../screens/ShopStatements';
 import { ShopStatement } from '../screens/ShopStatement';
 import { ShopReferrals } from '../screens/ShopReferrals';
@@ -19,6 +20,7 @@ export const shopSlice: Slice = {
     { pattern: '/shop/statements', screen: 'ShopStatements' },
     { pattern: '/shop/agreement/:token', screen: 'SignDoc' },
     { pattern: '/shop/agreement', screen: 'ShopAgreement' },
+    { pattern: '/shop/documents', screen: 'ShopDocuments' },
     { pattern: '/shop/referrals', screen: 'ShopReferrals' },
     { pattern: '/shop/profile', screen: 'ShopProfile' },
     { pattern: '/shop/store', screen: 'ShopStore' },
@@ -26,7 +28,7 @@ export const shopSlice: Slice = {
     { pattern: '/shop/guide', screen: 'Guide' },
     { pattern: '/shop', screen: 'ShopHome' }
   ],
-  screens: { ShopHome, ShopJob, ShopAgreement, ShopStatements, ShopStatement, ShopReferrals, ShopProfile, ShopStore, ShopPayouts, SignDoc, Guide },
+  screens: { ShopHome, ShopJob, ShopAgreement, ShopDocuments, ShopStatements, ShopStatement, ShopReferrals, ShopProfile, ShopStore, ShopPayouts, SignDoc, Guide },
   portals: [{
     id: 'shop-portal', label: 'Print shop', role: 'shop',
     tabs: [

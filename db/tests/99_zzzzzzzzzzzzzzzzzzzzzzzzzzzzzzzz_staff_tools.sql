@@ -1,4 +1,4 @@
--- 0233: what they wrote and how hot, for the hub; an old hot lead is never cut off; three messages of a chat; a hand-back opens its record.
+-- 0258: what they wrote and how hot, for the hub; an old hot lead is never cut off; three messages of a chat; a hand-back opens its record.
 select test.suite('staff_tools');
 select test.mk_staff('St Support', 'support') as sup \gset
 select test.mk_staff('St Finance', 'finance') as fin \gset
@@ -17,7 +17,7 @@ select test.ok('the rows never go from cool to hot', not exists (select 1 from (
 select test.eq('all leads stay newest first', app.door(:'sup', 'aal2', 'staff_read', 'leads', '{}') #>> '{rows,0,id}', :'started');
 
 -- the hub's feeds
-select jsonb_object_agg(r ->> 'id', r) as feed from jsonb_array_elements(app.internal_leads_for(500, null, null, null)) r \gset
+select jsonb_object_agg(r ->> 'id', r) as feed from jsonb_array_elements(app.internal_leads_for(5000, null, null, null)) r \gset
 select test.ok('the feed has their words in one line, and the heat of the list', :'feed'::jsonb -> :'due' @> jsonb_build_object('message', 'I still need two boxes', 'heat', (:'list'::jsonb #>> '{0,heat,score}')::integer));
 select test.eq('a lead with no message says what it asked for', :'feed'::jsonb -> :'asked' ->> 'message', '24 t shirt, screen print, needed by March 3');
 select test.eq('an unfinished form says so', :'feed'::jsonb -> :'started' ->> 'message', 'Started a quote request and did not send it');

@@ -80,6 +80,18 @@ The bank's email about an e-Transfer finds its order. It waits under **e-Transfe
 
 Did the e-Transfer not work? Under **Payment** open **The e-Transfer did not work**, write what went wrong and press **Tell the customer**. They read your words, what is still to pay and how to send it again. Settle an e-Transfer that waits on **Money** for this order first.
 
+### More money came in than the order owes (Finance and Admin)
+
+An order is only ever paid with what it owes. The rest is kept apart, with one To do that names the order and the amount.
+
+1. Did one e-Transfer bring more than is owed? Type the whole amount under **Record an e-Transfer** and tick "It is more than the order owes". The order gets its part.
+2. Did another one come in for an order that is paid or cancelled? Under **Payment** open **Another e-Transfer came in for this order**, fill it in and press **Put it aside**. The order stays as it is.
+3. The customer is told once that more came in. Send the money back from the bank. Then type the amount and the reference on the same line, tick that it left the bank account and press **Record what went back**. The customer gets an email.
+4. Does the customer owe money on another order? Ask them first, then type its number and press **Credit it to another order**. It takes what that order owes, and no more. A credit stays there, so check the number first.
+5. Did the whole e-Transfer bounce, or was its amount typed wrong? Use **Put an e-Transfer right**: the list shows all of it, the part on the order and the part above it, and both are changed together. Did only the extra money never arrive, or is it on no order of its own? Open **It never arrived, or was typed by mistake** beside it, say what happened and press **Take it off the list**. What you credited to another order comes off that order, which owes it again. Neither works once a part was sent back to the customer. Money that the bank's own email shows stays on the list. The customer gets an email.
+
+The To do closes when nothing is left. A card that was charged twice is given back in the card account, and the order shows it by itself.
+
 ### Put an e-Transfer right (Finance and Admin)
 
 1. Open the order. Under **Payment** open **Put an e-Transfer right** and choose the payment.
@@ -91,7 +103,7 @@ Did the e-Transfer not work? Under **Payment** open **The e-Transfer did not wor
 - An order in production goes on. Production gets one To do and decides with you.
 - An amount that comes from the bank's email stays as it is, and a payment that was partly sent back cannot be taken back.
 
-To give an e-Transfer back, send it from the bank first, then type the amount and the reference and press **Record a refund sent**. A card refund is made in the card account and shows here by itself.
+To give an e-Transfer back, send it from the bank first, then type the amount and the reference and press **Record a refund sent**. A card refund is made in the card account and shows here by itself. The customer gets an email for every refund, also when it is a part: how much, and how it was sent.
 
 A payment on a cancelled order can be moved or taken back too, and its refund To do closes. When two orders carried one code, the code goes along with the payment. Was a partner already paid for that money? You get a To do with the name and the amount.
 
@@ -107,9 +119,23 @@ A payment on a cancelled order can be moved or taken back too, and its refund To
 
 An order of a print shop's own store has no price change here: the shop's share follows its lines. Change its quote while it is not paid, or make a new quote.
 
+### Change the sizes, the address or the day (Sales, Support and Admin)
+
+A paid order changes when both sides agree. Under **Changes** on the order:
+
+1. The customer asked? Read what changes and the new price, then press **Accept the change**, or write why not and press **Decline the change**.
+2. You ask? Open **Ask the customer for a change**, type the new sizes, address or day, and press **Go on**. First you see the new price. Then choose **Send it to the customer** and press **Go on** again.
+3. The order stays as it is until the other side accepts. After one day we remind once, after three days it ends. An Admin changes the days in **Settings**, the order settings.
+
+The price follows the price list, so nobody types it. It costs more: the rest is on the order page of the customer. It costs less: the To do for Finance goes up. Pieces cannot change once the work is at the press. Production gets a To do when a purchase order for blanks was sent already and is replaced: call the supplier.
+
+### Put a step right (Production and Admin)
+
+A step pressed by mistake, or a day late? Open **Put a step right** on the order or on the job. Choose the **Step**, the day when it is not today, write why, and press **Save without telling anyone**. Nobody gets an email. Your reason stays in the history. A step you take back tells the customer when it really happens. Payments do not change here.
+
 ### Email the customer
 
-Open the order, write in the **Email** box and press **Send email**. It is signed with your first name and kept in Notes and history. The reply comes in as a new lead that says it came by email. Sales, Support and Admins have the same box on the customer page.
+Open the order, write in the **Email** box and press **Send email**. It is signed with your first name and kept in Notes and history. The reply comes in to the **Inbox**, and it shows on the order too, under **Emails from the customer**. Sales, Support and Admins open the conversation from there. A line in red says when we could not prove who sent it: change nothing because of it before you ask. Is there a phone number? A line above the box says to call first when you can. It never stops you from writing. Sales, Support and Admins have the same box on the customer page.
 
 ### Help with an unpaid order
 
@@ -180,6 +206,26 @@ Every quote request, contact message, print shop application and discount game c
 
 A lead with no owner raises an alert for all staff after 10 minutes and an email to the team inbox after 24 hours. By day the alert comes back every hour, five times, while nobody takes it. A lead you took and did not answer for 24 hours becomes a To do of yours. When a hot lead is on the site, its owner gets an alert: write or call at once. An Admin can change these times in **Settings** (the lead settings).
 
+### Whose turn it is
+
+When two or more people sell, a new lead is held for one of you first, for 10 minutes. You get an alert.
+
+1. Open the lead. It says until when it is yours first.
+2. Press **Take this lead**, or **Pass it on** when you cannot. Then the next person has it.
+3. Make contact within two hours: call and save it, email, text or start a quote. After that it is open to a colleague again.
+
+One person answers at a time. When a colleague writes to them, the lead says who and since when, and nothing of yours goes out. Support and Admins can press **Answer it myself**.
+
+### Phone numbers
+
+Sales, Production and Finance see a part of a phone number. Press **Call** to ring them on the shared line: you do not need the number for that. Press **Show the number** when you do. Each look is written down.
+
+Under **Calls and texts** you read the calls and texts of the shared line with them, also the older ones.
+
+### Only a phone number
+
+Who left no email address is a To do: "Call them". It has what to say. Save how the call went. When nobody picked up, or you pressed Done without saving the call, the To do comes back after about one, two and four days, four tries in all.
+
 ### Unfinished forms
 
 A person who leaves an email address or a phone number in a form or at the checkout, and goes without sending it, is a lead after 10 minutes. Its kind reads "Unfinished" and the name of the form, such as "Unfinished quote request".
@@ -206,6 +252,17 @@ A print shop or partner application is answered on its own page. A message never
 - **Set status**: new, contacted, won, lost or spam.
 - **Add note**: what was said and what happens next. Notes show newest first with your name.
 
+### A call by appointment
+
+Who: every staff role. Sales, Support and Admin send the link from a lead, Production and Admin from a print shop.
+
+1. Open **Calls and calendar** and fill in **Your hours**, in Toronto time. Leave a day empty when you take no calls. Press **Save your hours**. For a day off, pick it and press **I am away**.
+2. Open the lead and go to **Call by appointment**. Write what the call is about and press **Email a link to pick a time**.
+3. They pick a time in their own time zone. You both get an email with a calendar entry. They can move or cancel it with the same link, and you are told.
+4. The call stands under **Next calls** with the number to call. To cancel it, open **Cancel this call** and write why: they read it.
+
+**Your calendar** on the same page makes a private address for Google Calendar, Outlook or your phone. It shows your calls and the days to follow up your leads, with first names only, and, for Production and Admin, the print and ship days of the jobs. Did somebody else see the address? Press **Make a new address** and the old one stops.
+
 ### Visitors
 
 1. Open **Visitors**. The map shows southern Ontario. Press **World** or **Globe** to see everyone, and + or a pinch to zoom in.
@@ -224,11 +281,19 @@ Who: Sales, Support and Admin. Sales does not see the lead of a colleague.
 ### Answer somebody
 
 1. Open **Inbox** and press a name. You read everything they wrote and what we answered, newest last, with their last orders above it.
-2. Press **Take it** when you work on it, so a colleague does not answer too.
+2. Press **Take it** when you work on it, so a colleague does not answer too. A lead in it is then yours on **Leads** as well, and **Give back** frees it. Sales take a lead nobody has.
 3. Write your answer and press **Send**. It goes out the way they wrote: in the chat, or by email with your first name. With more than one way, choose **Chat** or **Email** above the box (in the app: above the conversation). A visitor who left the chat gets your answer by email.
-4. Nothing to answer, such as "thank you"? Press **No answer needed**. When they write again, they wait again.
+4. Nothing to answer, such as "thank you"? Press **No answer needed**. The lead or the chat waits no longer, and nobody is reminded of it. When they ask something again, they wait again.
 
 An answer also marks their new request as contacted, in your name. A quote that you send is an answer too.
+
+### Use a saved reply
+
+Choose one under **Saved reply** above the answer. It fills the message with their first name. Change it, then send.
+
+### Emails set aside (Support and Admins)
+
+Press **Emails set aside** on the inbox. Each email says why it is there. When one is from a customer, press **This is a customer**. It becomes a lead and waits in the inbox.
 
 ### Whose conversation is it
 
@@ -240,8 +305,18 @@ Does somebody write from another address? Open **Link to a customer**, type thei
 
 - The page of a customer shows **Conversation and history**: the messages with their orders, updates and visits. Press **Open in the inbox** to answer.
 - Write from the page of an order or a customer and it is in the conversation as well.
-- Texts go out from the page of a lead or an order. An answer by text and a phone call are in the Almash hub, not here.
+- Texts go out from the page of a lead or an order. You read their calls and texts on the page of the lead or the customer, under **Calls and texts**. You answer a text in the Almash hub.
 - Advertising and automatic emails are under **Set aside**.
+
+## Follow-ups {#follow-ups}
+
+For Sales, Support and Admins. **Follow-ups** has everybody who waits for us: for an answer, with a quote that ended or is open, or called and not reached.
+
+1. Take out who should get nothing, then press **See the emails**. In the app, press **Leave** and the name on the next page.
+2. Read the emails. Nothing has gone out yet.
+3. Press **Send to** with the number of people.
+
+A person gets at most one in seven days, between 8 in the morning and 8 in the evening. Beside a name you read why no email goes to them: then call, or write yourself. Who waits for an answer still waits after this email. Answer them in the **Inbox**.
 
 ## Customers {#customers}
 **Customers** lists everyone who ordered, signed in or was imported, newest first, with their orders and what they paid.
@@ -255,6 +330,21 @@ Type part of a name, an email address or a phone number and press **Search**. Op
 Under **Notes**, set **Who writes to them** to **Only a person on the team** and press **Save**. They get no news, no reminders and no message from an agent, so answer their questions yourself. What they must know about an order, a quote or a payment still goes.
 
 When our emails to a customer do not arrive while an order, a quote or a request is open, Admin, Sales and Support get an alert. The customer's page says it too. Call or text the customer and ask for another address.
+
+### One person with two accounts (Support and Admin)
+
+1. Open the account that stays. Under **Same person, two accounts** type the **Email of the other account** and press **Go on**. You see what moves. Nothing moved yet.
+2. It also says which address somebody signed in with. That, or the same phone number, does not prove that both are one person: anybody can type a phone number.
+3. Ask the customer if both are theirs. Choose **Send the link that joins them**, tick the box under it and press **Go on**. We email a link to the other address. Nobody of the team can skip it.
+4. The customer presses the link there within three days. Then orders, quotes, requests, chats, points and codes are in one account. The other one is signed out everywhere, and both addresses get an email. **Stop the link** ends it before that.
+
+The other address opens the account too, with a sign-in link sent there. **Take it away** stops that.
+
+Does a customer want another sign-in email? They change it in **Your profile** themselves, and confirm it from the new address. Every other device is signed out then.
+
+### See what the customer sees (Admin)
+
+On the customer's page write why you open it and press **View as**. Their account opens in a new tab for 30 minutes, exactly as they see it. Only a card form stays closed. Nothing can be changed there and they get no message. Press **Stop viewing** when you are done. The reason is kept in the audit log.
 
 ### Import a list (Admin)
 
@@ -337,7 +427,7 @@ Printing must start 7 days before the delivery date to keep it. From 3 days befo
 2. Press **Upload and find the places**. The page marks what is to be filled in: names, dates, boxes and signatures. Check each one. Drag a place to move it, and choose who fills it in. Fill in the places that are ours yourself: they are printed on the PDF before it goes out.
 3. Write in **What we must do once it is signed** what your desk does next. It becomes a to do at that moment.
 4. Press **Send to be signed**. Each person gets an email with a private link. They read the PDF, fill in their places, agree and sign, typed or drawn, on a phone or a computer. A link works for 14 days (Settings).
-5. The page of the document shows who opened it and who signed. **Send a reminder** sends a new email, once a day at most. **Copy the link** is for a person who does not find the email: give it to that person only, because it opens the document.
+5. The page of the document shows who opened it and who signed. Who has not signed gets a reminder by itself after 2, 5 and 10 days. Four days later your desk gets one To do to call them, and it closes when they sign. **Send a reminder** sends one sooner, once a day at most. **Copy the link** is for a person who does not find the email: give it to that person only, because it opens the document.
 6. When everyone has signed, each person and you get the signed PDF by email. Its last page is the certificate: who signed, when and how. Download it on the page of the document.
 7. A document that was sent does not change. Nobody signed yet: **Withdraw it**, then **Change it and send again**. Somebody signed: write why, and that person is told. Everyone signed: it stays. For a longer period or new terms, press **Make a new one from it**. The first one stays valid for its own period.
 
@@ -415,6 +505,22 @@ A shop that is joining has a **Joining** card on its page: whose turn it is, wha
 
 **Make it the first choice** (Admin, on an active shop) sends each new job to that shop first, before a lower rate, when it offers the method, ships to the province and has room. If it cannot take the job, the lowest rate gets it. A shop picked by hand on a job stays. Only one shop is the first choice; **No first choice** turns it off.
 
+**Agreement and fees** shows which version the shop signed and what it is asked to sign. A shop that has not signed a new version by its day is a To do to call. What it signed before holds, and its jobs go on.
+
+**Documents** (Admin, Production and Finance) holds its insurance, tax form and other papers. Open **Ask for a document**, choose what you need and press **Ask by email**. When a file comes in you get a To do: press **Open the file**, check the name, the dates and the amount, then **Approve** it with the day it ends, or write what is wrong and press **Send it back**. The shop is told 30 and 7 days before a document ends. Ended and no new one: you get a To do.
+
+### Find print shops
+Who: Sales and Admin.
+
+**Find print shops** is the list of shops we would like to work with. Nothing goes out by itself.
+
+1. Fill in the shop, the email it publishes, the web page where you saw it, and why our email is about its work. Tick that you saw it there and that the page does not say no. Press **Add to the list**.
+2. Open the shop. Change the text so that it is about this shop, and press **See how it reads**.
+3. Read it as they will. Then press **Send this email**. You can write once more after a week, and never after that.
+4. They wrote back: press **They answered**. They asked us to stop: tick it under **What came of it** and press **Close it**.
+
+The law lets us write only to an address a shop publishes itself, about its own work. Never add a private address or a bought list.
+
 ### Supplier prices
 Who: Production, Finance and Admin.
 
@@ -436,6 +542,15 @@ This page orders nothing and pays nothing.
 
 On the 2nd of each month every print shop with jobs, charges or payments in the month before gets its statement by email and in its portal, and Finance gets one email when they are out. Open a shop on **Print shops** to see its statements; **Make this month's statement so far** shows the month to date (the final one is still made on the 2nd). A reprint at the shop's cost becomes a charge that comes off the shop's next payout by itself.
 
+### Charges of a print shop (Finance and Admin)
+
+Each charge has a number, such as FEE-1001. Find them on the shop's page under **Charges and plan payments**, together with its Pro plan payments. The shop is emailed when a charge is made, when it is paid and when it is void.
+
+1. Did the shop send the money itself? Accept the e-Transfer at the bank. Open **Close this charge**, type the amount and the reference, tick that the money is in and press **Record an e-Transfer**.
+2. Is the charge not right? Open **Close this charge**, write why and press **Void the charge**. The shop reads your words and owes nothing more for it. What came off a payout before stays as it is.
+
+A charge that is still open after a month gives Finance a To do, and the shop one email. An Admin changes the number of days in **Settings**, the fulfilment settings. A charge that waits for its evidence is not shown to the shop yet.
+
 ### Partners (Finance, Admin; Sales reads)
 
 **Partners** lists the clubs, agencies and creators who send customers by their link (`zillions.ink/r/<code>`). A click is remembered for 30 days; an order paid in that time credits the partner once, at its share of the order before tax and shipping. A refund lowers the commission in proportion and a full refund or a cancellation removes it. Commissions are approved 30 days after delivery. Each week Finance gets an email when some are ready: send the money by bank transfer or e-transfer, then press **Record payment** on the partner's page with the reference; the partner is emailed. People apply on the public page zillions.ink/partners; their applications are listed at the top of **Partners** and in **Leads**. **Add a partner** emails them their link and a private page with their figures; tick **Send a new private link** if they lose it. Store orders never earn a partner commission.
@@ -448,11 +563,28 @@ A print shop's page shows **Referrals**: its own link and the shops that applied
 
 A shop marked as a test shop (Admin ticks it on the shop's profile) gets its emails sent to the test inbox, with "Test copy for" and its address in the subject, and is never texted. Use it for trying the shop portal end to end.
 
+### Invoices without an order
+
+Every order has its own invoice. For other work, such as setting up a booth, Finance and Admin write one.
+
+1. Open **Invoices** and press **New invoice**. On the page of a customer, a partner or a print shop the same button fills in who it is for.
+2. Write a line for each thing with its price. A discount is a line with a minus. The province sets the tax.
+3. Press **Save the draft** and read it. Press **Send the invoice** when it is right. It gets its number and does not change any more.
+4. When money arrives, accept it at the bank. Then fill in the amount and the reference under **Record a payment** and press **Record the payment**. A part is fine.
+5. Reminders go out by themselves before and after the due day. **Send a reminder now** sends one more, **Move the due day** gives more time.
+6. Wrong or agreed lower? Use **Give a credit**, or **Make it void** while no money is on it. The customer reads your reason.
+
+**Who owes** lists every open order and invoice by person, the longest wait first. Sales and Support read it too.
+
 ### Money
 
 **Money** (Finance and Admin) shows a month's company statement by ledger account: what customers paid for Zillions orders and for store orders, the sales tax inside it, refunds, blanks ordered, print shop payouts, partner commissions and the expenses. **Month before** and the month links move between months. The **Checks** box says whether every paid order ties to its payments, whether a payment from the card company is waiting for its order, and whether a print shop payout failed; each item links to what to open. An Admin gets a To do to finalise each month that has figures; a month without any asks nobody.
 
-To add an expense, fill in the date paid, the category, the amount in dollars, the GST/HST inside it if the bill shows one (it is claimed back on the GST/HST return) and who was paid, then press **Add the expense**. **Remove** takes one back while the month is not final. On **Payout files**, choose the card provider's itemized payout report for the month (CSV) and press **Import the file**: each charge and refund is tied to its payment, the fees go on 6400, and anything that does not tie is listed to check. Importing the same file twice adds nothing. **Statement CSV**, **Expenses CSV** and **Statement PDF** download the month for the bookkeeper. On the 1st, last month's statement is drafted and Admin gets a To-do and an email to check and finalise it.
+To add an expense, fill in the date paid, the category, the amount in dollars, the GST/HST inside it if the bill shows one (it is claimed back on the GST/HST return), who was paid and who paid. Choose the receipt, a PDF or a photo, then press **Add the expense**. A receipt can come later: open **Add** beside the expense. When there is no receipt, press **There is none**. **Remove** takes one back while the month is not final. On **Payout files**, choose the card provider's itemized payout report for the month (CSV) and press **Import the file**: each charge and refund is tied to its payment, the fees go on 6400, and anything that does not tie is listed to check. Importing the same file twice adds nothing. **Statement CSV**, **Expenses CSV** and **Statement PDF** download the month for the bookkeeper. On the 1st, last month's statement is drafted and Admin gets a To-do and an email to check and finalise it.
+
+**Owed to staff** shows what a person of the team paid out of their own pocket. Send it from the bank first, then type the reference and press **Record** with the amount. Nothing is sent from here.
+
+**Bills that come back** keeps the bills you pay each month or year. When one is due, check the amount and press **Add it**, or **Skip this one**. One To do a month names the bills and receipts that are missing.
 
 On an order's page, **Download the customer's invoice (PDF)** gives the same invoice the customer gets. On an order's page, a paid order shows the refund the settings suggest if the customer cancels now: all of it before production, half during production, nothing once shipped. A printing fault is a problem report instead.
 
@@ -481,6 +613,21 @@ On **Manual entries**, write an entry for what Zillions does not post itself (a 
 2. **Staff agreement** comes before the academy: read it, type your full name as on your account and press **I agree**. The academy opens once it is signed.
 3. **Work chats**: press **Open the group invite**, join, then press **I joined**. Set your member tag in the group and press **My tag is set**.
 4. After 5 days without the portal your access is paused. The sign-in page then says **Your access is paused**: write why you were away and press **Ask for access back**. An Admin restores it.
+
+### The summary emails
+
+Monday to Friday you get a short email at 8 with what waits for your role, and one at 5 with what still waits. On Monday it has the numbers of the last week. Switch it off under **Notifications**.
+
+## Gift cards (Finance, Support and Admin) {#gift-cards}
+
+**Gift cards** lists who asked for one, what was paid and what is left. They are switched off until an Admin turns them on in **Settings**.
+
+1. Somebody asked for a card and sent an e-Transfer? Accept it at the bank with the security answer on the card. Then open **Record its e-Transfer**, type the reference, tick that the money is in the bank account and press the button (Finance and Admin).
+2. The card is made and emailed on the day the buyer chose. The code is only in that email. Nobody here can read it.
+3. The email is lost? Press **Send a new code**. The old code stops. A wrong address? Use **Send it to another email**.
+4. The money went back, or never arrived? **Take it back** stops the card (Finance and Admin). Send the money back from the bank first.
+
+A card pays an order on the order page. What it paid goes back to the card: on the order, under **Payment**, type the amount and press **Give back to the gift card**. What was paid another way goes back as before.
 
 ## Listings and the content calendar {#listings}
 Who: Sales and Admin.
@@ -513,7 +660,7 @@ Five agents answer people who wait, work some To dos and check a short list ever
 
 An agent can give a piece of work to another one, twice at most. Then a person gets it.
 
-**Agents** in the menu shows the agents of your role. An agent works from our records: it answers people who waited too long, prepares To dos and does daily checks. A visitor in a live chat who asks about an order is sent to the order page in their own email; if that does not help, you get a To do.
+**Agents** in the menu shows the agents of your role. An agent works from our records: it answers people who waited too long, prepares To dos and does daily checks. A customer who is signed in and asks where their order is reads its status and day at once; past the promised day the question comes to you. Any other visitor in a live chat who asks about an order is sent to the order page in their own email; if that does not help, you get a To do.
 
 1. Write what it should do and press **Ask**. Name the order, lead, chat or job. It starts within a few minutes.
 2. Read the answer under **Your requests, and what your agent gave to a person**. "Needs a person" means that you must finish it: the answer says what is left.

@@ -90,9 +90,9 @@ export function Pick({ label, value, options, onChange }: { label: string; value
 }
 
 /** A list with the pull actions: pull a little for search, further for the filters. */
-export function PullList<T>({ title, rows, load, render, rowKey, match, filters, empty, header, offline }: {
+export function PullList<T>({ title, rows, load, render, rowKey, match, filters, empty, header, footer, offline }: {
   title: string; rows: T[] | null; load: () => Promise<unknown>; render: (r: T, i: number) => ReactNode; rowKey: (r: T) => string; match: (r: T, q: string) => boolean;
-  filters?: Array<{ id: string; label: string; keep: (r: T) => boolean }>; empty: { title: string; body: string }; header?: ReactNode; offline?: string | null;
+  filters?: Array<{ id: string; label: string; keep: (r: T) => boolean }>; empty: { title: string; body: string }; header?: ReactNode; footer?: ReactNode; offline?: string | null;
 }) {
   const [q, setQ] = useState(''); const [find, setFind] = useState(false); const [f, setF] = useState<string>('');
   const { pair, wide } = useFrame(); const n = pair ? 2 : 1;
@@ -109,6 +109,7 @@ export function PullList<T>({ title, rows, load, render, rowKey, match, filters,
       header={<View style={{ gap: space.m }}><H1>{title}</H1>{offline ? <Note kind="bad">{offline}</Note> : null}{header}
         {find || many ? <Field label="Search" value={q} onChangeText={setQ} returnKeyType="search" autoCorrect={false} /> : null}
         {filters && many ? <Chips label="Show" options={[{ value: '', label: 'All' }, ...filters.map((x) => ({ value: x.id, label: x.label }))]} value={f} onChange={setF} /> : null}</View>}
+      ListFooterComponent={footer && rows ? <View style={{ gap: space.m, marginTop: space.l }}>{footer}</View> : undefined}
       ListEmptyComponent={rows === null ? (offline ? <Button title="Try again" onPress={load} /> : <Skeleton rows={4} />) : <Empty title={q || f ? 'Nothing matches' : empty.title} body={q || f ? 'Clear the search or the filter.' : empty.body} />}
       renderItem={({ item, index }) => <Enter index={index}><View style={{ flexDirection: 'row', gap: space.m }}>{Array.from({ length: n }, (_, k) => <View key={k} style={{ flex: 1 }}>{item[k] ? render(item[k], index * n + k) : null}</View>)}</View></Enter>} />
   );
