@@ -61,7 +61,7 @@ Source: this repo's email catalogue plus the kit investor emails. Reference: the
 | `customer_gift_card_paid` | customer | transactional | Finance record the money of a gift card | yes |
 | `customer_gift_card` | customer | transactional | A paid gift card on its day, or again with a new code | yes |
 | `customer_new_products` | customer | marketing | An Admin presses Send on the New products page, to customers who agreed to news and offers | yes |
-| `holiday_greeting` | customer | marketing | The day of a holiday, to customers who agreed to news and offers | yes |
+| `holiday_greeting` | customer, print shop | marketing | The day of a holiday, to customers who agreed to news and offers, and to the print shops that work with us (the words only) | yes |
 | `customer_quote_ready` | customer | transactional | Staff send a quote | yes |
 | `customer_quote_changed` | customer | transactional | Staff change a quote the customer already has, with Tell the customer by email on | yes |
 | `customer_quote_reminder` | customer | transactional | A sent quote is close to its last day and has no answer | yes |
@@ -117,7 +117,7 @@ Source: this repo's email catalogue plus the kit investor emails. Reference: the
 | `customer_claim_declined` | customer | transactional | Staff close a customer report without a reprint or refund | yes |
 | `shop_step_reminder` | shop | transactional | A step of joining waits for the print shop: after 2, 5 and 10 days, or when staff press Email a reminder | yes |
 | `document_to_sign` | signer | transactional | Staff send a document to be signed: each signer gets a private link | yes |
-| `document_reminder` | signer | transactional | Staff remind a person who has not signed yet, once a day at most | yes |
+| `document_reminder` | signer | transactional | By itself 2, 5 and 10 days after the first email to a person who has not signed yet, or when staff press Send a reminder, once a day at most | yes |
 | `document_signed` | signer | transactional | Everyone has signed and the signed PDF is ready | yes |
 | `document_withdrawn` | signer | transactional | Staff withdraw a document that somebody had signed: sent to the people who signed | yes |
 | `staff_document_signed` | staff | staff | Everyone has signed and the signed PDF is ready: sent to the staff member who made it | yes |

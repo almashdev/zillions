@@ -216,6 +216,8 @@ Under **Promos**, open **Holiday greetings**. On the day of each holiday, from 1
 - The code works on one paid order for each person and never adds up with another discount. It is in the list under **Promos**, but the site does not show it.
 - The points do not count toward a tier, and they do not keep older points from ending.
 - Nobody is greeted who has a part of an order left to pay, an open problem report or a card dispute.
+- Print shops that work with us get the words of the day too, without a code or points.
+- Nobody gets two emails with offers within two days. New products and the reminder to order again wait for their turn; a greeting is left out.
 - Nothing goes out until the `email` group in **Settings** holds the full mailing address, with its postal code. A greeting that could not go on the day is not sent later.
 
 ## Staff access and terms updates {#access}

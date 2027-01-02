@@ -51,7 +51,7 @@
   "customer_gift_card_paid": {"roles": ["customer"], "channels": ["email"], "surfaces": [], "opens": null, "why": "a receipt, kept as an email"},
   "customer_gift_card": {"roles": ["customer"], "channels": ["email"], "surfaces": [], "opens": null, "why": "the code stands only in this email"},
   "customer_new_products": {"roles": ["customer"], "channels": ["email"], "surfaces": [], "opens": null, "why": "marketing goes by email only"},
-  "holiday_greeting": {"roles": ["customer"], "channels": ["email"], "surfaces": [], "opens": null, "why": "marketing goes by email only"},
+  "holiday_greeting": {"roles": ["customer", "shop"], "channels": ["email"], "surfaces": [], "opens": null, "why": "marketing goes by email only"},
   "customer_quote_ready": {"roles": ["customer"], "channels": ["email", "push", "inbox"], "surfaces": ["alert", "widget"], "opens": "/q/:id"},
   "customer_quote_changed": {"roles": ["customer"], "channels": ["email", "push", "inbox"], "surfaces": ["alert", "widget"], "opens": "/q/:id"},
   "customer_quote_reminder": {"roles": ["customer"], "channels": ["email", "text", "push", "inbox"], "surfaces": ["alert", "widget"], "opens": "/q/:id"},

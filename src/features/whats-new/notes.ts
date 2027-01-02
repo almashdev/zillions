@@ -2,6 +2,13 @@ import type { ReleaseNote } from '@almash/kit/whatsnew';
 
 // What staff see once after a release (newest by date). Add a note when a release changes what staff do; the release name is unique.
 export const STAFF_NOTES: ReleaseNote[] = [
+  { release: 'p2027-01-02-chase', date: '2027-01-02', summary: 'Documents to sign are chased by themselves, and print shops get a greeting on holidays.',
+    items: [
+      'Sales, Support, Production and Finance: who has not signed a document gets a reminder by itself after 2, 5 and 10 days. Then you get one To do to call them.',
+      'Admins: print shops that work with us get the words of a holiday by email, without a code or points.',
+      'Admins and Sales: nobody gets two emails with offers within two days. New products and the reminder to order again wait for their turn.',
+      'Everyone: when your access ends in the Almash hub, it ends here at the same moment, on the website and in the app.'
+    ] },
   { release: 'p2027-01-02-artwork', date: '2027-01-02', summary: 'Customers add artwork more easily, and counts read right.',
     items: [
       'Sales and Support: in the designer a customer can pick several design files at once. Each goes on the side in view. A file that cannot be used is named, and the others still go on.',
