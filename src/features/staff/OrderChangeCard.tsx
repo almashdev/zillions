@@ -1,3 +1,4 @@
+import { PostalInput } from "@/features/forms/PostalInput";
 import { Act } from "./Act";
 import { longDay } from "@/lib/clock";
 import type { ShippingAddress } from "@/types/database";
@@ -31,9 +32,9 @@ export function OrderChangeCard({ id, view, lines, address, may, box }: { id: st
                 {(l.offered.length ? l.offered.map((s) => [`s_${i}_${s}`, s, l.sizes[s] ?? ""] as const) : [[`q_${i}`, "Pieces", l.quantity] as const]).map(([k, label, v]) => <label key={k}>{label}<br /><input name={k} defaultValue={v} inputMode="numeric" autoComplete="off" maxLength={5} className={`${input} w-16`} /></label>)}</div></fieldset>)}
               <label>Street address<br /><input name="line1" defaultValue={address.line1} maxLength={200} autoComplete="off" className={`${input} w-64 max-w-full`} /></label>
               <label>Unit or suite<br /><input name="line2" defaultValue={address.line2 ?? ""} maxLength={200} autoComplete="off" className={`${input} w-32`} /></label>
+              <label>Postal code<br /><PostalInput defaultValue={address.postal_code} maxLength={10} autoComplete="off" className={`${input} w-28`} /></label>
               <label>City<br /><input name="city" defaultValue={address.city} maxLength={100} autoComplete="off" className={`${input} w-40`} /></label>
               <label>Province<br /><input name="province" defaultValue={address.province} maxLength={2} autoComplete="off" className={`${input} w-16 uppercase`} /></label>
-              <label>Postal code<br /><input name="postal_code" defaultValue={address.postal_code} maxLength={10} autoComplete="off" className={`${input} w-28`} /></label>
               <label>Delivered by<br /><input type="date" name="needed_by" className={`${input} w-40`} /></label>
               <label className="basis-full">Message (the customer reads it)<br /><textarea name="note" maxLength={1000} className={`${input} w-full h-20 py-2`} /></label>
               <label>What to do<br /><select name="do" defaultValue="price" className={input}>{ASK_WAYS.map(([v, t]) => <option key={v} value={v}>{t}</option>)}</select></label>

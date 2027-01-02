@@ -1,5 +1,6 @@
 "use client";
 
+import { withPostal } from "@/lib/postal";
 import { AppleRelayNote } from "@almash/kit/forms/relay-note"
 import { CaptureForm, captureSent } from "@almash/kit/leads/capture";
 import Link from "next/link";
@@ -100,10 +101,10 @@ export function CheckoutForm({ provinces, eTransfer, known = null }: { known?: K
         <label className="block"><span className="block label-red mb-1.5">Street address</span><input className={field} name="line1" autoComplete="address-line1" value={f.line1} onChange={set("line1")} /></label>
         <label className="block"><span className="block label-red mb-1.5">Unit or suite (optional)</span><input className={field} name="line2" autoComplete="address-line2" value={f.line2} onChange={set("line2")} /></label>
         <div className="grid grid-cols-1 sm:grid-cols-3 gap-4">
+          <label className="block"><span className="block label-red mb-1.5">Postal code</span><input className={field} name="postal_code" autoComplete="postal-code" value={f.postal_code} onChange={(e) => setF(withPostal(f, e.target.value))} /></label>
           <label className="block"><span className="block label-red mb-1.5">City</span><input className={field} name="city" autoComplete="address-level2" value={f.city} onChange={set("city")} /></label>
           <label className="block"><span className="block label-red mb-1.5">Province</span>
             <select className={field} name="province" autoComplete="address-level1" value={f.province} onChange={set("province")}>{provinces.map((p) => <option key={p.code} value={p.code}>{p.name}</option>)}</select></label>
-          <label className="block"><span className="block label-red mb-1.5">Postal code</span><input className={field} name="postal_code" autoComplete="postal-code" value={f.postal_code} onChange={set("postal_code")} /></label>
         </div>
         <label className="block"><span className="block label-red mb-1.5">Order notes (optional)</span><textarea className={`${field} h-24 py-2`} name="notes" value={f.notes} onChange={set("notes")} maxLength={2000} /></label>
       </div>

@@ -1,3 +1,4 @@
+import { withPostal } from '../postal';
 import { useState } from 'react';
 import type { OrderChangeInfo, OrderView } from '../shop-api';
 import { longDay } from '../dates';
@@ -38,9 +39,9 @@ export function OrderChange({ t, info, address, reload }: { t: string; info: Ord
           {view.pieces_stop ? <P quiet>{view.pieces_stop}</P> : lines.flatMap((l, i) => (l.offered.length ? l.offered.map((s) => ({ k: `s_${i}_${s}`, label: `${l.name}, ${s}` })) : [{ k: `q_${i}`, label: `${l.name}, pieces` }])).map(({ k, label }) => <Field key={k} label={label} value={f[k]} onChangeText={set(k)} keyboardType="number-pad" maxLength={5} />)}
           <Field label="Street address" value={f.line1} onChangeText={set('line1')} autoComplete="address-line1" maxLength={200} />
           <Field label="Unit or suite (optional)" value={f.line2} onChangeText={set('line2')} autoComplete="address-line2" maxLength={200} />
+          <Field label="Postal code" value={f.postal_code} onChangeText={(v) => { setF((x) => ({ ...x, ...withPostal({ postal_code: x.postal_code!, province: x.province!, city: x.city! }, v) })); setPrice(null); }} autoCapitalize="characters" autoComplete="postal-code" maxLength={10} />
           <Field label="City" value={f.city} onChangeText={set('city')} maxLength={100} />
           <Choices label="Province" options={info.provinces.map((p) => ({ value: p.code, label: p.name }))} value={f.province!} onChange={set('province')} />
-          <Field label="Postal code" value={f.postal_code} onChangeText={set('postal_code')} autoCapitalize="characters" autoComplete="postal-code" maxLength={10} />
           <Field label="I need it by (YYYY-MM-DD, empty keeps the day)" value={f.needed_by} onChangeText={set('needed_by')} keyboardType="numbers-and-punctuation" maxLength={10} />
           <Field label="Anything we should know (optional)" value={f.note} onChangeText={set('note')} multiline maxLength={1000} />
           {price ? <>{price.said.map((s) => <P key={s}>{s}</P>)}<P bold>{price.text}</P><P quiet>We look at it and answer by email. Nothing is charged now.</P></> : null}

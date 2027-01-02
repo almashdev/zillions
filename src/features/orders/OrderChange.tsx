@@ -1,5 +1,6 @@
 "use client";
 
+import { withPostal } from "@/lib/postal";
 import { useState } from "react";
 import { useRouter } from "next/navigation";
 import { longDay } from "@/lib/clock";
@@ -55,9 +56,9 @@ export function OrderChange({ token, view, lines, address, provinces }: { token:
               <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
                 <label className="text-sm">Street address<br /><input className={`${field} w-full`} autoComplete="address-line1" maxLength={200} value={f.line1} onChange={set("line1")} /></label>
                 <label className="text-sm">Unit or suite (optional)<br /><input className={`${field} w-full`} autoComplete="address-line2" maxLength={200} value={f.line2} onChange={set("line2")} /></label>
+                <label className="text-sm">Postal code<br /><input className={`${field} w-full`} autoComplete="postal-code" maxLength={10} value={f.postal_code} onChange={(e) => { setF({ ...f, ...withPostal({ postal_code: f.postal_code!, province: f.province!, city: f.city! }, e.target.value) }); setPrice(null); }} /></label>
                 <label className="text-sm">City<br /><input className={`${field} w-full`} autoComplete="address-level2" maxLength={100} value={f.city} onChange={set("city")} /></label>
                 <label className="text-sm">Province<br /><select className={`${field} w-full`} autoComplete="address-level1" value={f.province} onChange={set("province")}>{provinces.map((p) => <option key={p.code} value={p.code}>{p.name}</option>)}</select></label>
-                <label className="text-sm">Postal code<br /><input className={`${field} w-full`} autoComplete="postal-code" maxLength={10} value={f.postal_code} onChange={set("postal_code")} /></label>
                 <label className="text-sm">I need it by (leave empty to keep the day)<br /><input type="date" className={`${field} w-full min-w-0`} value={f.needed_by} onChange={set("needed_by")} /></label>
               </div></fieldset>
             <label className="text-sm">Anything we should know (optional)<br /><textarea className={`${field} w-full h-20 py-2`} maxLength={1000} value={f.note} onChange={set("note")} /></label>

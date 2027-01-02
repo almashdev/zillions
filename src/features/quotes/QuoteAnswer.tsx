@@ -1,5 +1,6 @@
 "use client";
 
+import { withPostal } from "@/lib/postal";
 import { useEffect, useState } from "react";
 import { useRouter } from "next/navigation";
 import { Problems, type LeadResult } from "@/features/forms/lead";
@@ -86,9 +87,9 @@ export function QuoteAnswer({ token, version, name, provinces, eTransfer, payOnl
           <label className="block"><span className={lab}>Mobile (optional)</span><input className={field} name="phone" type="tel" autoComplete="tel" value={f.phone} onChange={set("phone")} /></label>
           <label className="block sm:col-span-2"><span className={lab}>Street address</span><input className={field} name="line1" autoComplete="address-line1" value={f.line1} onChange={set("line1")} /></label>
           <label className="block sm:col-span-2"><span className={lab}>Unit or suite (optional)</span><input className={field} name="line2" autoComplete="address-line2" value={f.line2} onChange={set("line2")} /></label>
+          <label className="block"><span className={lab}>Postal code</span><input className={field} name="postal_code" autoComplete="postal-code" value={f.postal_code} onChange={(e) => setF((v) => withPostal(v, e.target.value))} /></label>
           <label className="block"><span className={lab}>City</span><input className={field} name="city" autoComplete="address-level2" value={f.city} onChange={set("city")} /></label>
           <label className="block"><span className={lab}>Province</span><select className={field} name="province" autoComplete="address-level1" value={f.province} onChange={set("province")}>{provinces.map((p) => <option key={p.code} value={p.code}>{p.name}</option>)}</select></label>
-          <label className="block"><span className={lab}>Postal code</span><input className={field} name="postal_code" autoComplete="postal-code" value={f.postal_code} onChange={set("postal_code")} /></label>
         </div>
         {/* a dl holds only dt and dd pairs: the hint before a province is chosen is a paragraph (axe definition-list) */}
         <div className="font-body text-sm border border-brand-grey-dark p-4 max-w-sm" aria-live="polite">

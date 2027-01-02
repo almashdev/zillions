@@ -1,3 +1,4 @@
+import { withPostal } from '../postal';
 import { useEffect, useRef, useState } from 'react';
 import { toLines } from '../cart';
 import { onAuth } from '../auth-state';
@@ -73,9 +74,9 @@ export function Checkout() {
             <H2>Ship to</H2>
             <Field label="Street address" value={b.address.line1} onChangeText={addr('line1')} autoComplete="street-address" textContentType="streetAddressLine1" />
             <Field label="Unit or suite (optional)" value={b.address.line2} onChangeText={addr('line2')} textContentType="streetAddressLine2" />
+            <Field label="Postal code" value={b.address.postal_code} onChangeText={(v) => setB((x) => ({ ...x, address: withPostal(x.address, v) }))} autoCapitalize="characters" autoComplete="postal-code" textContentType="postalCode" maxLength={10} />
             <Field label="City" value={b.address.city} onChangeText={addr('city')} textContentType="addressCity" />
             {info.data ? <Choices label="Province" options={info.data.provinces.map((p) => ({ value: p.code, label: p.name }))} value={b.address.province} onChange={(v) => setB((x) => ({ ...x, address: { ...x.address, province: v } }))} /> : info.busy ? <Skeleton rows={2} /> : <Note kind="bad">{info.err?.text}</Note>}
-            <Field label="Postal code" value={b.address.postal_code} onChangeText={addr('postal_code')} autoCapitalize="characters" autoComplete="postal-code" textContentType="postalCode" maxLength={10} />
             <Field label="Order notes (optional)" value={b.notes} onChangeText={set('notes')} multiline maxLength={2000} style={{ minHeight: 96, textAlignVertical: 'top' }} />
           </Card>
         </>
