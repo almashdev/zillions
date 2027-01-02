@@ -37,7 +37,7 @@ export default async function Meetings() {
         <Card title="Your hours" id="hours">
           <p className="font-body text-sm mb-3">{hoursWords(v)} Toronto time. Leave a day empty when you take no calls.</p>
           <Act action="meeting_act" label="Save your hours" fields={{ do: "hours" }} done="Saved.">
-            <div className="basis-full flex flex-col gap-2 font-body text-sm">{DAYS.map((d, i) => <fieldset key={d} className="flex flex-wrap items-center gap-2"><legend className="sr-only">{d}</legend><span className="w-24" aria-hidden="true">{d}</span>
+            <div className="basis-full flex flex-col gap-2 font-body text-sm">{DAYS.map((d, i) => <fieldset key={d} className="flex flex-wrap items-center gap-2"><legend className="sr-only">{d}</legend><span className="basis-full sm:basis-24" aria-hidden="true">{d}</span>
               <input type="time" step={900} name={`from_${i + 1}`} aria-label={`${d} from`} defaultValue={v.hours[i + 1]?.from ?? ""} className={input} /><span>to</span><input type="time" step={900} name={`to_${i + 1}`} aria-label={`${d} to`} defaultValue={v.hours[i + 1]?.to ?? ""} className={input} /></fieldset>)}</div>
           </Act>
           <h3 className="font-body font-bold text-sm mt-6 mb-2">Days you are away</h3>

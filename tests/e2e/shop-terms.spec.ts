@@ -180,12 +180,13 @@ test('a lead picks a time for a call, moves it and cancels it, and nobody else g
   test.setTimeout(180_000);
   const tag = `c${Date.now().toString(36)}`, mail = (n: string) => `${tag}-${n}@example.test`;
   const lead = (n: string) => sql(`insert into app.lead (kind, name, email, phone) values ('quote', 'Lee ${n} ${tag}', '${mail(n)}', '+1 555 0100') returning id`), one = lead('one'), two = lead('two');
+  sql('delete from zil.calendar_feeds where token is not null');   // the other width made one for the same person
   await signInAs(page, 'sales');
   await page.goto('/staff/meetings');
   await fine(page, 'calls and calendar, empty');
   for (let d = 1; d <= 7; d++) { const day = ['Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday', 'Saturday', 'Sunday'][d - 1]!; await page.getByLabel(`${day} from`).fill('14:00'); await page.getByLabel(`${day} to`).fill(d === 1 ? '13:00' : '16:00'); }
   await page.getByRole('button', { name: 'Save your hours' }).click();
-  await expect(page.getByText(/after|later/i).first()).toBeVisible();
+  await expect(page.getByText('the end comes after the start')).toBeVisible();
   await expect(page.getByLabel('Monday to')).toHaveValue('13:00');   // what was typed stays
   await page.getByLabel('Monday to').fill('16:00');
   await page.getByRole('button', { name: 'Save your hours' }).click();
