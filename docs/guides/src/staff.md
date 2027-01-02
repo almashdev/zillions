@@ -236,9 +236,9 @@ Who: Sales, Support and Admin. Sales does not see the lead of a colleague.
 ### Answer somebody
 
 1. Open **Inbox** and press a name. You read everything they wrote and what we answered, newest last, with their last orders above it.
-2. Press **Take it** when you work on it, so a colleague does not answer too.
+2. Press **Take it** when you work on it, so a colleague does not answer too. A lead in it is then yours on **Leads** as well, and **Give back** frees it. Sales take a lead nobody has.
 3. Write your answer and press **Send**. It goes out the way they wrote: in the chat, or by email with your first name. With more than one way, choose **Chat** or **Email** above the box (in the app: above the conversation). A visitor who left the chat gets your answer by email.
-4. Nothing to answer, such as "thank you"? Press **No answer needed**. When they write again, they wait again.
+4. Nothing to answer, such as "thank you"? Press **No answer needed**. The lead or the chat waits no longer, and nobody is reminded of it. When they ask something again, they wait again.
 
 An answer also marks their new request as contacted, in your name. A quote that you send is an answer too.
 

@@ -1,6 +1,6 @@
 # Money above an order, and refunds that are told
 
-Built 2027-01-01 (REQ-054, platform REQ-150; migrations 0230 and 0231).
+Built 2027-01-01 (REQ-054, platform REQ-150; migrations 0230 to 0232).
 
 Investor update: money that came in twice is never lost from sight, and every customer and print shop reads what happened to their money.
 
@@ -12,5 +12,6 @@ Investor update: money that came in twice is never lost from sight, and every cu
 - What a customer writes by email about an order shows on the order.
 - A charge to a print shop has a number, and the shop is told when it is made, paid, still open after a month, or void.
 - A line above the email box reminds staff to call first. It is a hint.
+- In the inbox, **Take it** also makes you the owner of the lead, **Give back** frees it, and **No answer needed** ends every reminder of that lead or chat. A later question waits again.
 
 Roles: Finance and Admin record the money and the charges. Every staff role reads the emails on an order; Sales, Support and Admin open the conversation. The website and the app have the same.
