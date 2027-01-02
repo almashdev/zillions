@@ -88,6 +88,10 @@ export const MOBILE_ROUTES: readonly MobileRoute[] = [
   { method: 'GET', path: '/shop/statements', auth: 'customer', perMinute: 60, what: 'Monthly statements' },
   { method: 'GET', path: '/shop/statements/:id', auth: 'customer', perMinute: 60, what: 'One statement' },
   { method: 'GET', path: '/shop/referrals', auth: 'customer', perMinute: 60, what: 'The referral link and rewards' },
+  { method: 'GET', path: '/shop/documents', auth: 'customer', perMinute: 60, what: 'The papers of the shop: asked for, in check, approved' },
+  { method: 'POST', path: '/shop/documents', auth: 'customer', perMinute: 10, what: 'Send a paper (multipart)' },
+  { method: 'GET', path: '/shop/documents/:id/file', auth: 'customer', perMinute: 60, what: 'The file of a paper' },
+  { method: 'GET', path: '/shop/agreement/copy', auth: 'customer', perMinute: 30, what: 'The signed partner agreement (PDF)' },
   { method: 'POST', path: '/shop/agreement/start', auth: 'customer', perMinute: 5, what: 'A fresh sign link for the partner agreement' },
   // investor portal: its own bearer session (the site's investor session, 14 days, ended by sign-out)
   { method: 'POST', path: '/investor/link', auth: 'public', perMinute: 5, what: 'Email the investor a sign-in link' },
@@ -188,7 +192,7 @@ export function readStaffPath(v: unknown): { path: string; segs: string[]; query
 }
 
 /** The files a staff desk link may ask for (GET /staff/file?name=). Each is served by the function of the same name in src/server/staff-files.ts. */
-export const STAFF_FILE_NAMES: readonly string[] = ['money_export', 'money_pdf', 'model_excel', 'accounting_export', 'order_invoice', 'dispute_kit', 'company_document_file', 'order_document', 'qc_photo', 'claim_photo', 'design', 'investor_version', 'sign_doc_file', 'bug_picture'];
+export const STAFF_FILE_NAMES: readonly string[] = ['money_export', 'money_pdf', 'model_excel', 'accounting_export', 'order_invoice', 'dispute_kit', 'company_document_file', 'order_document', 'qc_photo', 'claim_photo', 'design', 'investor_version', 'sign_doc_file', 'bug_picture', 'shop_document', 'shop_agreement'];
 /** The name and the query of a file request: a known name, at most 6 short plain parts. Anything else is null. */
 export function readStaffFile(sp: URLSearchParams): { name: string; query: Record<string, string> } | null {
   const name = sp.get('name') ?? '';

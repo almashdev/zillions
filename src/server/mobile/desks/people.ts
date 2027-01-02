@@ -11,6 +11,7 @@ import { callLines, type PhoneOf } from '@/server/calls';
 import { callActs, replyActs } from './replies';
 import type { DAct, DBlock, Desk, DField } from '@/features/mobile/desk';
 import type { Builder, Staff } from './kit';
+import { meetingBlocks } from './terms';
 import { act, cad, closed, count, input, TELL, join, read, row, text, tone, when, whenEnd, words } from './kit';
 
 // Sales and Support pages: leads, quotes, customers, reviews, disputes, and the person's own pages (agreement, work chats,
@@ -86,6 +87,7 @@ export const lead: Builder = async ({ staff, path, segs, query }) => {
     ...(mayQuote && !openQuote && l.email ? [{ t: 'links' as const, items: [{ label: 'Make a quote', path: `/staff/quotes/new?lead=${l.id}` }] }] : []),
     ...(mayQuote && !l.email ? [text('A quote goes by email.', true), { t: 'buttons' as const, acts: [act('lead_email_add', 'Save email address', { fields: { id: l.id }, done: 'Saved.', inputs: [input('email', 'Their email address', { kind: 'email', required: true, max: 254 })] })] }] : [])] });
   if (l.phone && open && !wasCalled(l.notes)) blocks.push(text(callFirst(l.phone), true));
+  if (mayQuote && open && l.email) blocks.push(...await meetingBlocks(staff, { lead_id: l.id }, l.kind === 'quote' ? 'Your quote' : 'Your question'));
   blocks.push({ t: 'thread', title: 'Text', lines: texts.map((t) => ({ who: `${t.signer}, ${t.status}`, text: t.body, at: when(t.created_at), mine: true })),
     reply: l.phone && open ? act('text_send', 'Send text', { fields: { lead: l.id }, done: 'The text is on its way.', inputs: [input('body', 'Message (signed with your first name)', { kind: 'long', required: true, max: 480 })] }) : undefined });
   if (!l.phone) blocks.push(text('There is no mobile number on this record.', true));

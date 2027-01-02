@@ -101,6 +101,20 @@
     ]
   },
   {
+    "id": "shop-terms-jan2",
+    "title": "Agreements, fees, documents and calls of print shops",
+    "date": "2027-01-02",
+    "summary": "print shops hear about every change of terms before it counts, their papers are in one place, and people pick a time for a call by themselves.",
+    "points": [
+      "An Admin changes the text of an agreement on a page, reads it as a signer will, and publishes it. What is signed never changes.",
+      "A new partner agreement asks each shop to sign by a day, with reminders. Their jobs go on.",
+      "A new platform fee or payout wait has a day it starts. Each shop is emailed ahead.",
+      "A print shop sends its insurance, tax form and other papers in its portal or the app. Staff approve them or send them back, and we write before one ends.",
+      "Sales keeps a list of print shops to write to. A person sends one email to one shop after reading it, and one follow-up at most.",
+      "A lead or a print shop picks a time for a call with a link, and gets a calendar entry."
+    ]
+  },
+  {
     "id": "seen-and-pay-again-dec25",
     "title": "Alerts that go away once opened, and a card form that opens again",
     "date": "2026-12-25",

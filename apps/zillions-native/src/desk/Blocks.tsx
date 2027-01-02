@@ -1,5 +1,5 @@
 import { useState } from 'react';
-import { Platform, View, Text } from 'react-native';
+import { Linking, Platform, View, Text } from 'react-native';
 import { BugReport } from '@almash/kit/native-app/BugReport';
 import { LiveMap } from '@almash/kit/native-app/LiveMap';
 import { blockKeys, deskAddress, emptyWords, matches, plainDates, startCase, type DAct, type DBlock, type DLink, type DRow, type Tone } from '../desk';
@@ -118,6 +118,7 @@ function SearchBox({ b }: { b: Extract<DBlock, { t: 'search' }> }) {
 function LinkButton({ l }: { l: DLink }) {
   const go = useGo(); const [busy, setBusy] = useState(false); const [err, setErr] = useState<string | null>(null);
   const press = async () => {
+    if (l.url) { setErr(null); await Linking.openURL(l.url).catch(() => setErr('This phone has no app that opens this link.')); return; }   // a web page, or the calendar app
     if (!l.file) { if (l.path) go(l.path); return; }
     setBusy(true); setErr(null);
     setErr(await openStaffFile(l));

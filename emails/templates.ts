@@ -794,6 +794,78 @@ export const TEMPLATES: Record<string, Template> = {
       blocks: [h('This charge is void'), p(`Hi ${s(v.shop_name, 'there')}, charge ${s(v.number)} (${s(v.reason)}) is void. You owe nothing more for it.`), ...paras(v.why),
         ...(s(v.taken) ? [p(`${s(v.taken)} of it was paid before and stays as it is. Reply to this email if you have a question about that part.`)] : []), button('See your charges', `${c.origin}/shop/statements#charges`)] })
   },
+  // the agreement and the fees of print shops, their documents, and the shops we would like to work with (0245 to 0247)
+  shop_agreement_new: {
+    trigger: 'The partner agreement has a new version: an active shop is asked to sign again, with up to three reminders', category: 'transactional',
+    build: (v, c) => ({ subject: v.remind === true ? `Reminder: your new partner agreement, sign by ${s(v.sign_by)}` : 'Your partner agreement has a new version', preheader: v.late === true ? 'The day to sign has passed. Your jobs go on.' : `Read it and sign by ${s(v.sign_by)}. Your jobs go on.`,
+      blocks: [h('Please sign the new agreement'), p(hi(v)), p(`The partner agreement between ${s(v.shop_name, 'your shop')} and Zillions has a new version. This is why and what changed:`), ...paras(v.summary),
+        p(v.late === true ? `We asked you to sign by ${s(v.sign_by)}. Until you do, the agreement you signed stays in force and your jobs go on.` : `Please read it and sign by ${s(v.sign_by)}. Until you sign, the agreement you signed stays in force and your jobs go on.`), button('Read and sign', `${c.origin}/shop/agreement`), note('A question about a part of it? Reply to this email before you sign.')] })
+  },
+  shop_fee_change: {
+    trigger: 'An Admin plans a new fee or payout wait, calls one off, or a lower one starts at once', category: 'transactional',
+    build: (v, c) => {
+      const what = v.what === 'platform_fee' ? `the Zillions fee on sales of ${s(v.store, 'your store')}` : 'the wait before we pay a shipped job';
+      if (v.off === true) return { subject: 'A planned change is called off', preheader: `It stays at ${s(v.was)}.`, blocks: [h('Nothing changes'), p(`Hi ${s(v.shop_name, 'there')},`), p(`We told you that ${what} goes from ${s(v.was)} to ${s(v.value)} on ${s(v.starts_on)}. That change is called off. It stays at ${s(v.was)}.`), button('Open your portal', `${c.origin}/shop`)] };
+      return { subject: v.today === true ? `From today: ${s(v.value)} instead of ${s(v.was)}` : `From ${s(v.starts_on)}: ${s(v.value)} instead of ${s(v.was)}`, preheader: `It is about ${what}.`,
+        blocks: [h(v.up === true ? 'A change ahead' : 'Good news'), p(`Hi ${s(v.shop_name, 'there')},`), p(`We are changing ${what}.`), { kind: 'table', rows: [['Now', s(v.was)], ['New', s(v.value)], ['Starts', v.today === true ? 'Today' : s(v.starts_on)]] }, ...paras(v.note),
+          p(v.today === true ? 'Jobs and sales before today keep what applied then.' : 'Nothing changes before that day. Jobs and sales before it keep what applies now.'), button('Open your portal', `${c.origin}/shop`), note('Questions? Reply to this email.')] };
+    }
+  },
+  shop_document_asked: {
+    trigger: 'Staff ask a print shop for a document, such as proof of insurance', category: 'transactional',
+    build: (v, c) => ({ subject: `Please send us: ${s(v.document)}`, preheader: 'A PDF or a clear photo is fine.',
+      blocks: [h('We need a document'), p(hi(v)), p(`For ${s(v.shop_name, 'your shop')} we need: ${s(v.document)}.`), ...paras(v.note), p('Add a PDF or a clear photo in your portal. Only you and the people here who check it can open the file.'), button('Add the file', `${c.origin}/shop/documents`)] })
+  },
+  shop_document_approved: {
+    trigger: 'Staff approve a document of a print shop', category: 'transactional',
+    build: (v, c) => ({ subject: `Approved: ${s(v.document)}`, preheader: 'There is nothing more to do.',
+      blocks: [h('Your document is approved'), p(hi(v)), p(`We checked ${s(v.document)} and it is in order. Thank you.`), ...(s(v.ends) ? [p(`It runs until ${s(v.ends)}. We write to you before that day.`)] : []), button('See your documents', `${c.origin}/shop/documents`)] })
+  },
+  shop_document_returned: {
+    trigger: 'Staff send a document back to a print shop with a reason', category: 'transactional',
+    build: (v, c) => ({ subject: `Please send again: ${s(v.document)}`, preheader: s(v.reason, 'We need another file.'),
+      blocks: [h('We need another file'), p(hi(v)), p(`We looked at ${s(v.document)} and cannot use it yet. The reason:`), ...paras(v.reason), button('Add a new file', `${c.origin}/shop/documents`), note('Questions? Reply to this email.')] })
+  },
+  shop_document_ending: {
+    trigger: 'A document of a print shop ends in 30 or 7 days, or has ended', category: 'transactional',
+    build: (v, c) => ({ subject: v.over === true ? `${s(v.document)} has ended` : `${s(v.document)} ends on ${s(v.ends)}`, preheader: 'Please add the new one.',
+      blocks: [h('Time for the new one'), p(hi(v)), p(v.over === true ? `${s(v.document)} of ${s(v.shop_name, 'your shop')} ended on ${s(v.ends)}.` : `${s(v.document)} of ${s(v.shop_name, 'your shop')} ends on ${s(v.ends)}.`), p('Please add the new one in your portal as soon as you have it.'), button('Add the file', `${c.origin}/shop/documents`)] })
+  },
+  shop_recruit: {
+    trigger: 'A person in Sales sends one email, or one follow-up, to one print shop they chose, after the preview', category: 'marketing',
+    build: (v) => ({ subject: s(v.subject, 'Printing for Zillions'), preheader: `For ${s(v.shop_name, 'your print shop')}`, blocks: paras(v.message) })
+  },
+  // calls by appointment (0248): the two that book or end a call carry the calendar entry as a file
+  meeting_invite: {
+    trigger: 'A person on our team sends a link to pick a time for a call', category: 'transactional',
+    build: (v, c) => ({ subject: `Pick a time for a call with ${s(v.with, 'us')}`, preheader: `About: ${s(v.topic)}. ${s(String(v.minutes ?? 30))} minutes.`,
+      blocks: [h('When can we call you?'), p(hi(v)), p(`${s(v.with, 'We')} from Zillions would like to call you about: ${s(v.topic)}. It takes ${s(String(v.minutes ?? 30))} minutes.`), p('Pick the time that suits you. You can move or cancel it later with the same link.'), button('Pick a time', `${c.origin}/meet/${s(v.token)}`), note(`The link works until ${s(v.ends)}. Would you rather write? Reply to this email.`)] })
+  },
+  meeting_confirmed: {
+    trigger: 'Someone picks a time for a call, or moves it', category: 'transactional',
+    build: (v, c) => ({ subject: `${v.moved === true ? 'Your call is moved' : 'Your call is booked'}: ${s(v.when)}`, preheader: `${s(v.with, 'We')} will call you at ${s(v.phone)}.`,
+      blocks: [h(v.moved === true ? 'Your call has a new time' : 'Your call is booked'), p(hi(v)), { kind: 'table', rows: [['When', s(v.when)], ['With', s(v.with)], ['About', s(v.topic)], ['We call', s(v.phone)]] }, p('The calendar entry is attached to this email.'), button('Move or cancel', `${c.origin}/meet/${s(v.token)}`)] })
+  },
+  meeting_reminder: {
+    trigger: 'The day before a booked call, unless it was booked less than 12 hours ago', category: 'transactional',
+    build: (v, c) => ({ subject: `Your call with ${s(v.with, 'us')}: ${s(v.when)}`, preheader: `${s(v.with, 'We')} will call you at ${s(v.phone)}.`,
+      blocks: [h('We talk soon'), p(hi(v)), p(`${s(v.with, 'We')} from Zillions will call you at ${s(v.phone)}.`), { kind: 'table', rows: [['When', s(v.when)], ['About', s(v.topic)]] }, p('Is another time better? Move it with the button.'), button('Move or cancel', `${c.origin}/meet/${s(v.token)}`)] })
+  },
+  meeting_cancelled: {
+    trigger: 'A booked call is cancelled, by the visitor or by our team', category: 'transactional',
+    build: (v, c) => ({ subject: `Your call is cancelled: ${s(v.when)}`, preheader: 'You can pick another time.',
+      blocks: [h('Your call is cancelled'), p(hi(v)), p(v.by === 'staff' ? `We are sorry: ${s(v.with, 'we')} cannot call you on ${s(v.when)}.` : `Your call with ${s(v.with, 'us')} on ${s(v.when)} is cancelled, as you asked.`), ...(v.by === 'staff' ? paras(v.why) : []), p('You can pick another time with the same link.'), button('Pick another time', `${c.origin}/meet/${s(v.token)}`), note('The attached file takes the call out of your calendar.')] })
+  },
+  staff_meeting_booked: {
+    trigger: 'Someone picks a time for a call with a staff member, or moves it', category: 'staff',
+    build: (v, c) => ({ subject: `${v.moved === true ? 'Call moved' : 'Call booked'}: ${s(v.who)}, ${s(v.when)}`, preheader: s(v.topic),
+      blocks: [h(v.moved === true ? 'A call has a new time' : 'A call is booked'), { kind: 'table', rows: [['Who', s(v.who)], ['When', s(v.when)], ['About', s(v.topic)], ['Call', s(v.phone)]] }, ...(s(v.note) ? [p(`They wrote: ${s(v.note)}`)] : []), button('Open the call', `${c.origin}/staff/meetings?on=${s(v.meeting_id)}`)] })
+  },
+  staff_meeting_cancelled: {
+    trigger: 'A booked call of a staff member is cancelled, or a colleague takes it over', category: 'staff',
+    build: (v, c) => ({ subject: `${v.by === 'taken' ? 'Call taken over' : 'Call cancelled'}: ${s(v.who)}, ${s(v.when)}`, preheader: v.by === 'taken' ? `${s(v.taker, 'A colleague')} calls them.` : v.by === 'visitor' ? 'They cancelled it.' : 'We cancelled it.',
+      blocks: [h(v.by === 'taken' ? 'A colleague takes this call' : 'A call is cancelled'), p(`${v.by === 'taken' ? `${s(v.taker, 'A colleague')} took over the call with ${s(v.who)}` : v.by === 'visitor' ? `${s(v.who)} cancelled the call` : `The call with ${s(v.who)} is cancelled`}: ${s(v.when)}, ${s(v.topic)}.`), ...paras(v.why), button('Open the call', `${c.origin}/staff/meetings?on=${s(v.meeting_id)}`)] })
+  },
   staff_shop_statements_ready: {
     trigger: 'The monthly print shop statements are made', category: 'staff',
     build: (v, c) => ({ subject: `Print shop statements for ${s(v.month)} are out`, preheader: `${s(String(v.count ?? ''))} shops.`,

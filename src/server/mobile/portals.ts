@@ -18,7 +18,7 @@ import { askEmailChange, confirmEmailChange } from '../email-change';
 import { myOrders } from '../my-orders';
 import { freshProofLink, askChanges, proofForSign, sign, signFacts } from '../proofs';
 import { lineFiles } from '@/lib/editor/sides';
-import { qcPhotoFile, shopHome, shopJob, shopJobFile, shopPayoutRefresh, shopPayoutSetup, startShopAgreement, type ShopHome } from '../fulfilment';
+import { qcPhotoFile, shopAgreementCopy, shopHome, shopJob, shopJobFile, shopPayoutRefresh, shopPayoutSetup, startShopAgreement, type ShopHome } from '../fulfilment';
 import { investorFeedItems, investorDeps, BUSINESS } from '../investor';
 import { investorPortal, investorStatementPdf } from '../investors';
 import { claimPhoto, submitClaim } from '../claims';
@@ -27,6 +27,10 @@ import { planAdapter, shopPlanDo } from '../plans';
 import { planCards, shopPlan, type PlanStore } from '@/features/shop/plan-words';
 import { addQcPhoto, shopBankSave, shopJobStep, shopProfileSave, shopStoreSave } from '../shop-core';
 import { serveStored } from '../storage';
+import { MAX_SHOP_DOCUMENT_BYTES, shopDocumentAdd, shopDocumentFile, shopDocuments } from '../shop-documents';
+import { DOCUMENT_KINDS, DOCUMENT_STATUS } from '@/features/shop/documents';
+import { feeWords, termsNotice } from '@/features/shop/terms';
+import { longDay } from '@/lib/clock';
 import { sha256, type Customer } from '../session';
 import type { InvestorMe } from '@almash/kit/investor';
 import { fail, ok, readBody } from './respond';
@@ -178,7 +182,20 @@ export const PORTAL_HANDLERS: Record<string, Handler> = {
   },
 
   // ------------------------------------------------ print shop
-  'GET /shop/home': async ({ me }) => ok({ email: me!.email, home: await shopOf(me!) }),
+  // what waits, and the changes of its terms, in the words of the site (0245)
+  'GET /shop/home': async ({ me }) => { const home = await shopOf(me!); return ok({ email: me!.email, home: home && { ...home, notice: termsNotice(home.agreement, home.fees, home.documents_due, longDay), changes: home.fees.changes.map((c) => feeWords(c, longDay)) } }); },
+  'GET /shop/documents': async ({ me }) => {
+    const v = await shopDocuments(me!.id);
+    return v ? ok({ owner: v.owner, kinds: DOCUMENT_KINDS, items: v.items.map((d) => ({ ...d, words: DOCUMENT_STATUS[d.status] })) }) : NOT_SHOP();
+  },
+  'POST /shop/documents': ownerOnly(async ({ req, me }) => {
+    if (Number(req.headers.get('content-length') ?? '0') > MAX_SHOP_DOCUMENT_BYTES + 100_000) return fail('bad_request', 'The file is larger than 20 MB.', 413);
+    const form = await req.formData().catch(() => null), file = form?.get('file');
+    if (!form || !(file instanceof File)) return fail('bad_request', 'Choose a PDF, PNG or JPEG file first.', 400);
+    return said(await shopDocumentAdd(me!.id, { kind: text(form.get('kind'), 40), title: text(form.get('title'), 200), expires_on: text(form.get('expires_on'), 20) }, file.name, new Uint8Array(await file.arrayBuffer())));
+  }),
+  'GET /shop/documents/:id/file': async ({ me, id }) => shopDocumentFile(me!.id, id ?? ''),
+  'GET /shop/agreement/copy': async ({ me }) => shopAgreementCopy(me!.id),
   'GET /shop/jobs/:id': async ({ me, id }) => {
     const j = await shopJob(me!.id, id ?? '');
     return j ? ok({ ...j, files: lineFiles(j.specs, j.design_key, j.render_key).map(({ which, label }) => ({ which, label })) }) : fail('not_found', 'This job is not on your list.', 404);

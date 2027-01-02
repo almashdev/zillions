@@ -53,6 +53,7 @@ export function ShopHome() {
         header={s ? (
           <View style={{ gap: space.m }}>
             <P quiet>{SHOP_STATUS[s.status] ?? s.status}. Mark each step, so the customer and our team see where the job is.</P>
+            {home?.notice && !copy ? <Card><P bold>{home.notice.text}</P><Button title={home.notice.label} onPress={() => go(home.notice!.href)} /></Card> : null}
             {step ? (
               <Card>
                 <P quiet>{step.yours ? 'Your next step' : 'With Zillions'}, {progressWords(home!.steps!)}</P>
@@ -68,7 +69,8 @@ export function ShopHome() {
             <Card><P>Open jobs: {open.length}</P><P>Pieces in hand: {s.open_pieces} of {s.capacity_per_day} a day</P>{copy ? null : <P>Scheduled to you: {money(owed)}</P>}</Card>
             <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: space.s }}>
               <Button kind="quiet" title="Payments" onPress={() => go('/shop/payouts')} /><Button kind="quiet" title="Statements" onPress={() => go('/shop/statements')} />
-              <Button kind="quiet" title="Referrals" onPress={() => go('/shop/referrals')} /><Button kind="quiet" title="Guide" onPress={() => go('/shop/guide')} />
+              <Button kind="quiet" title="Referrals" onPress={() => go('/shop/referrals')} /><Button kind="quiet" title="Agreement" onPress={() => go('/shop/agreement')} /><Button kind="quiet" title="Documents" onPress={() => go('/shop/documents')} />
+              <Button kind="quiet" title="Guide" onPress={() => go('/shop/guide')} />
             </View>
           </View>
         ) : null}

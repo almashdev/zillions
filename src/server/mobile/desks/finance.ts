@@ -13,6 +13,9 @@ import type { DBlock, DField } from '@/features/mobile/desk';
 import type { Builder } from './kit';
 import { act, cad, closed, count, input, join, read, row, text, tone, when, words } from './kit';
 import { dataCheckCard, type Issue } from './queues';
+import { meetingBlocks, shopPapers, shopTerms } from './terms';
+import type { ShopAgreement, ShopFees } from '@/server/fulfilment';
+import type { ShopDocument } from '@/features/shop/documents';
 import { longDay, longMonth } from '@/lib/clock';
 import { isoDay } from '@almash/kit/time';
 
@@ -258,7 +261,7 @@ export const printShops: Builder = async ({ staff, path, query }) => {
     chips: SHOP_FILTERS.map(([k, t]) => ({ label: t, path: k ? `/staff/print-shops?status=${k}` : '/staff/print-shops', on: k === status })), blocks };
 };
 
-interface ShopFull extends Shop { data_checks?: Issue[]; contact_name?: string | null; phone?: string | null; turnaround_days?: number | null; rates?: Array<{ method: string; unit_cents: number; setup_cents?: number; extra_location_cents?: number }>; members?: Array<{ email: string; role: string }>;
+interface ShopFull extends Shop { data_checks?: Issue[]; agreement: ShopAgreement; fees: ShopFees; documents: ShopDocument[] | null; contact_name?: string | null; phone?: string | null; turnaround_days?: number | null; rates?: Array<{ method: string; unit_cents: number; setup_cents?: number; extra_location_cents?: number }>; members?: Array<{ email: string; role: string }>;
   slug: string; jobs_done: number; steps?: Track | null; agreement_signed_at: string | null; notes: string | null; payout_account: { payouts_enabled: boolean } | null;
   jobs: Array<{ id: string; number: string; status: string; quantity: number; payout_cents: number; created_at: string }>; payouts: Array<{ id: string; reference: string; amount_cents: number; status: string }> }
 const MOVES: Record<string, Array<[string, string]>> = { applied: [['approved', 'Approve'], ['declined', 'Decline']], approved: [['active', 'Activate'], ['paused', 'Pause']], active: [['paused', 'Pause'], ['ended', 'End']], paused: [['active', 'Activate'], ['ended', 'End']], declined: [['approved', 'Approve']] };
@@ -301,6 +304,8 @@ export const printShop: Builder = async ({ staff, path, segs }) => {
       ...(admin ? [{ t: 'buttons' as const, acts: [...(MOVES[s.status] ?? []).map(([to, label]) => act('print_shop_status', label, { fields: { id: s.id, status: to }, quiet: to !== 'approved' && to !== 'active', done: `${SHOP_STATUS[to]}.` })),
         ...(s.status === 'applied' || s.status === 'approved' ? [act('print_shop_ask', 'Ask for more', { fields: { id: s.id }, quiet: true, done: 'Emailed to the shop.', inputs: [input('note', 'What you need from them', { kind: 'long', required: true, max: 1000 })] })] : []),
         ...(s.status === 'active' || s.first_choice ? [act('print_shop_first', s.first_choice ? 'No first choice' : 'Make it the first choice', { fields: { id: s.id, on: String(!s.first_choice) }, quiet: true, done: s.first_choice ? 'New jobs go to the lowest rate again.' : 'Saved. It gets each new job it can print.' })] : [])] }] : [])] },
+    shopTerms(staff, s), ...shopPapers(s, s.documents),
+    ...((admin || staff.role === 'production') && !['ended', 'declined'].includes(s.status) ? await meetingBlocks(staff, { shop_id: s.id }, s.status === 'applied' ? 'Your application as a print shop' : 'Working together') : []),
     { t: 'card', title: 'Profile and rates', blocks: admin ? [{ t: 'form', act: act('print_shop_form', 'Save', { fields: { id: s.id, members: '' }, done: 'Saved.', inputs: shopInputs(s) }) }]
       : [{ t: 'kv', rows: [['Methods', (s.capabilities ?? []).map((c) => METHOD[c] ?? c).join(', ')], ['Rates', (s.rates ?? []).map((r) => `${METHOD[r.method] ?? r.method} ${cad(r.unit_cents)}`).join(', ')], ['Capacity', `${s.capacity_per_day} pieces a day`], ['Area', (s.service_provinces ?? []).join(', ') || 'All Canada']] }] }
   ];

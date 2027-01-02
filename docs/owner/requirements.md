@@ -586,3 +586,11 @@ REQ-028 addendum, Dec 5 15:49 and 15:49 Toronto. Owner: "How is it that few when
 - Asked: platform REQ-157, this brand's share of the lines about leads, messages and staff.
 - Rule: a follow-up to many people goes out only after a person read it and pressed Send. One person answers a lead. A phone number is shown in full only to who needs it, and each look is written down.
 - Done when: live, a new lead was held, taken and answered by one seller, one batch of follow-ups went out after its preview, and the morning summary arrived.
+
+### REQ-056 Agreements, fees, documents, outreach and calls of print shops (platform REQ-001)
+- Status: in progress
+- Proof: db/migrations/0245_agreements_and_fees.sql, db/migrations/0246_shop_documents.sql, db/migrations/0247_shop_prospects.sql, db/migrations/0248_meetings_and_calendar.sql, src/app/admin/agreements/page.tsx, src/app/shop/documents/page.tsx, src/app/staff/prospects/page.tsx, src/app/staff/meetings/page.tsx, src/app/meet/[token]/page.tsx, src/server/mobile/desks/terms.ts; docs/releases/shop-terms-jan2.md
+- Test: db/tests/99_zzzzzzzzzzzzzzzzzzzzzzzzzzzzz_agreements.sql, db/tests/99_zzzzzzzzzzzzzzzzzzzzzzzzzzzzza_shop_documents.sql, db/tests/99_zzzzzzzzzzzzzzzzzzzzzzzzzzzzzb_prospects.sql, db/tests/99_zzzzzzzzzzzzzzzzzzzzzzzzzzzzzc_meetings.sql, tests/unit/shop-terms.test.ts, tests/unit/mobile/terms-desk.test.ts, tests/e2e/shop-terms.spec.ts
+- Asked: platform REQ-001, the port of 2027-01-02 (print shops and agreements).
+- Rule: what is signed never changes. A shop is told before a term or a fee counts, and no job stops by itself. Outreach is one person writing to one published business address after reading the email, with one follow-up at most. Two people never get the same time.
+- Done when: live, an Admin published a version and a shop signed it, a document was approved, and a lead booked, moved and cancelled a call with the calendar entry following.

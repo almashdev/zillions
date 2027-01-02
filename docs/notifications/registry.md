@@ -122,6 +122,19 @@ Source: this repo's email catalogue plus the kit investor emails. Reference: the
 | `shop_charge_paid` | shop | transactional | A charge to a print shop is paid, from a payout or by its own e-Transfer | yes |
 | `shop_charge_late` | shop | transactional | A charge to a print shop is still open after a month | yes |
 | `shop_charge_void` | shop | transactional | Finance voids a charge to a print shop | yes |
+| `shop_agreement_new` | shop | transactional | The partner agreement has a new version: an active shop is asked to sign again, with up to three reminders | yes |
+| `shop_fee_change` | shop | transactional | An Admin plans a new fee or payout wait, calls one off, or a lower one starts at once | yes |
+| `shop_document_asked` | shop | transactional | Staff ask a print shop for a document, such as proof of insurance | yes |
+| `shop_document_approved` | shop | transactional | Staff approve a document of a print shop | yes |
+| `shop_document_returned` | shop | transactional | Staff send a document back to a print shop with a reason | yes |
+| `shop_document_ending` | shop | transactional | A document of a print shop ends in 30 or 7 days, or has ended | yes |
+| `shop_recruit` | print shop we write to | marketing | A person in Sales sends one email, or one follow-up, to one print shop they chose, after the preview | yes |
+| `meeting_invite` | lead or print shop | transactional | A person on our team sends a link to pick a time for a call | yes |
+| `meeting_confirmed` | lead or print shop | transactional | Someone picks a time for a call, or moves it | yes |
+| `meeting_reminder` | lead or print shop | transactional | The day before a booked call, unless it was booked less than 12 hours ago | yes |
+| `meeting_cancelled` | lead or print shop | transactional | A booked call is cancelled, by the visitor or by our team | yes |
+| `staff_meeting_booked` | staff | staff | Someone picks a time for a call with a staff member, or moves it | yes |
+| `staff_meeting_cancelled` | staff | staff | A booked call of a staff member is cancelled, or a colleague takes it over | yes |
 | `shop_statement_ready` | shop | transactional | The monthly statement of a print shop is made | yes |
 | `staff_shop_statements_ready` | staff | staff | The monthly print shop statements are made | yes |
 | `partner_welcome` | partner | transactional | Finance adds a referral partner or sends a new private link | yes |

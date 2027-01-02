@@ -192,6 +192,16 @@ const investorVersion: StaffFile = async (staff, q) => {
   return new Response(f.body, { headers: { 'content-type': f.headers.get('content-type') ?? 'application/pdf', 'content-disposition': 'attachment; filename="investor-document.pdf"', 'cache-control': 'private, no-store', 'x-content-type-options': 'nosniff', 'x-robots-tag': 'noindex' } });
 };
 
+/** A document a print shop sent, and its signed agreement: Admin, Production and Finance. The database checks the role each time. */
+const shopDocument: StaffFile = async (staff, q) => {
+  if (!UUID.test(q.id ?? '')) return notFound();
+  try { return serveStored(await door<StoredRef>(staff, 'staff_read', 'print_shop_document', { id: q.id })); } catch { return notFound(); }
+};
+const shopAgreement: StaffFile = async (staff, q) => {
+  if (!UUID.test(q.id ?? '')) return notFound();
+  try { return serveStored(await door<StoredRef>(staff, 'staff_read', 'print_shop_agreement_copy', { id: q.id })); } catch { return notFound(); }
+};
+
 const design: StaffFile = (_staff, q) => ownFile(q.key ?? '');
 
 /** The signed PDF of a document to sign, with its certificate. The database checks the desk. */
@@ -203,5 +213,5 @@ const bugShot: StaffFile = async (staff, q) => (await import('./bug-report')).bu
 /** The names a staff desk link may ask for (the contract lists them too: src/features/mobile/contract.ts STAFF_FILE_NAMES). */
 export const STAFF_FILES: Readonly<Record<string, StaffFile>> = {
   money_export: moneyExport, money_pdf: moneyPdf, model_excel: modelExcel, accounting_export: accountingExport, order_invoice: orderInvoice, dispute_kit: disputeKit,
-  company_document_file: companyDocument, order_document: orderDocument, qc_photo: qcPhoto, claim_photo: claimPhoto, design, investor_version: investorVersion, sign_doc_file: signedDocument, bug_picture: bugShot
+  company_document_file: companyDocument, order_document: orderDocument, qc_photo: qcPhoto, claim_photo: claimPhoto, design, investor_version: investorVersion, sign_doc_file: signedDocument, bug_picture: bugShot, shop_document: shopDocument, shop_agreement: shopAgreement
 };

@@ -17,6 +17,7 @@ import { ShowNumber } from "@/features/staff/ShowNumber";
 import { Calls } from "@/features/staff/Calls";
 import { LeadEmailBox } from "@almash/kit/ui/lead-email-box";
 import "@almash/kit/ui/lead-email.css";
+import { MeetingCard } from "@/features/meetings/MeetingCard";
 import { addLeadAddress, emailLead } from "@/server/staff-actions";
 
 export const metadata = { title: "Lead" };
@@ -35,7 +36,7 @@ export default async function StaffLead({ params }: { params: Promise<{ id: stri
   const turn = turnWords(l, staff.id), busy = answeringWords(l);
   return (
     <>
-      <Live topics={["leads"]} />
+      <Live topics={["leads", "meetings"]} />
       <p className="font-body text-sm mb-3"><Link href="/staff/leads" className="underline">All leads</Link></p>
       <p className="label-red mb-1">{kindWords(l)}, {l.status}</p>
       <h1 className="font-display text-4xl tracking-widest mb-2">{l.name ?? "Lead"}</h1>
@@ -95,6 +96,7 @@ export default async function StaffLead({ params }: { params: Promise<{ id: stri
             <Act action="lead_answer" label="Ask for details" tone="plain" fields={{ id: l.id, do: "needs_info" }} done="Sent. Their reply comes in as an email."><label className="font-body text-sm basis-full">{ANSWER.ask}<br /><textarea name="words" required minLength={10} maxLength={1000} className={`${input} w-full h-20 py-2`} /></label><label className="font-body text-sm">{ANSWER.by}<br /><input type="date" name="reply_by" className={input} /></label></Act>
             <Act action="lead_answer" label="Decline" tone="plain" ask={ANSWER.sure} fields={{ id: l.id, do: "decline" }} done="Declined. They have the reason by email."><label className="font-body text-sm basis-full">{ANSWER.why}<br /><textarea name="words" required minLength={10} maxLength={1000} className={`${input} w-full h-20 py-2`} /></label></Act>
           </section>}
+          {mayQuote && open && l.email && <MeetingCard staff={staff} about={{ lead_id: l.id }} topic={l.kind === "quote" ? "Your quote" : "Your question"} />}
           <div data-answers><TextBox staff={staff} kind="lead" id={l.id} hasPhone={!!l.phone} name={l.name} replies={replies} /></div>
           {mayCall && <Calls staff={staff} of={{ id: l.id }} />}
         </aside>

@@ -144,7 +144,7 @@ describe('Admin desks', () => {
   test('the Admin index lists the site menu for Admin', async () => {
     const d = (await ask(admin, '/admin'))!;
     const l = d.blocks[0]!;
-    expect(l.t === 'list' && l.rows.map((r) => r.path)).toEqual(['/admin/settings', '/admin/staff-access', '/admin/payouts', '/admin/rewards', '/admin/promos', '/admin/terms', '/admin/company-documents', '/admin/investors', '/admin/deck', '/admin/academy', '/admin/seo', '/admin/lens', '/admin/reply-channels', '/admin/ops', '/admin/self-healing', '/admin/agents', '/admin/audit']);
+    expect(l.t === 'list' && l.rows.map((r) => r.path)).toEqual(['/admin/settings', '/admin/staff-access', '/admin/payouts', '/admin/rewards', '/admin/promos', '/admin/terms', '/admin/agreements', '/admin/company-documents', '/admin/investors', '/admin/deck', '/admin/academy', '/admin/seo', '/admin/lens', '/admin/reply-channels', '/admin/ops', '/admin/self-healing', '/admin/agents', '/admin/audit']);
   });
 });
 

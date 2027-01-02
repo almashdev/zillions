@@ -15,10 +15,15 @@ import { printShopSave } from "@/server/fulfilment-actions";
 import { StaffDataChecks } from "@/features/staff/DataChecks";
 import { Listed } from "@almash/kit/list/listed";
 import { longMonth } from "@/lib/clock";
+import { TermsCard } from "@/features/shop/TermsCard";
+import { ShopDocumentsCard } from "@/features/shop/DocumentsCard";
+import { MeetingCard } from "@/features/meetings/MeetingCard";
+import type { ShopDocument } from "@/features/shop/documents";
+import type { ShopAgreement, ShopFees } from "@/server/fulfilment";
 import { isoDay } from "@almash/kit/time";
 
 export const metadata = { title: "Print shop" };
-type Shop = ShopFormValues & { id: string; name: string; status: string; email: string; slug: string; open_pieces: number; jobs_done: number; agreement_signed_at: string | null; notes: string | null; created_at: string; data_checks: unknown; first_choice: boolean; steps: Track | null;
+type Shop = ShopFormValues & { id: string; name: string; status: string; email: string; slug: string; open_pieces: number; jobs_done: number; agreement_signed_at: string | null; notes: string | null; created_at: string; data_checks: unknown; agreement: ShopAgreement; fees: ShopFees; documents: ShopDocument[] | null; first_choice: boolean; steps: Track | null;
   payout_account: { payouts_enabled: boolean; currently_due: string[] } | null; jobs: Array<{ id: string; number: string; status: string; quantity: number; payout_cents: number; created_at: string }>;
   payouts: Array<{ id: string; reference: string; amount_cents: number; status: string; eligible_at: string }> };
 const field = "h-11 px-3 border border-brand-grey-dark font-body text-sm bg-white";
@@ -71,6 +76,7 @@ export default async function PrintShop({ params }: { params: Promise<{ id: stri
                 <label className="font-body text-sm">Payment reference<br /><input name="reference" required minLength={3} maxLength={60} className="h-11 px-3 border border-brand-grey-dark font-body text-sm bg-white" /></label>
               </Act></div>}</li>)}</ul>}
           </Card>}
+          {s.documents && <ShopDocumentsCard shop={{ id: s.id, name: s.name, status: s.status }} items={s.documents} />}
           <Card title="Jobs">
             {s.jobs.length === 0 ? <p className="font-body text-sm">No jobs yet.</p> : <Listed id="shop-jobs" filters={["Status"]} by={s.jobs.map((j) => ({ Job: j.number, Status: JOB_STATUS[j.status] ?? j.status, Added: when(j.created_at) }))}><ul className="font-body text-sm flex flex-col gap-1">{s.jobs.map((j) => <li key={j.id}><Link href={`/staff/fulfilment/${j.id}`} className="underline">{j.number}</Link> {JOB_STATUS[j.status] ?? j.status}, {j.quantity} pieces, {cad(j.payout_cents)} <span className="text-brand-black/70">{when(j.created_at)}</span></li>)}</ul></Listed>}
           </Card>
@@ -86,6 +92,8 @@ export default async function PrintShop({ params }: { params: Promise<{ id: stri
               {(s.status === "active" || s.first_choice) && <><Act action="print_shop_first" label={s.first_choice ? "No first choice" : "Make it the first choice"} tone="plain" fields={{ id: s.id, on: String(!s.first_choice) }} done={s.first_choice ? "New jobs go to the lowest rate again." : "Saved. It gets each new job it can print."} />
                 <p className="font-body text-sm">{s.first_choice && s.status !== "active" ? "It is the first choice, but it gets no jobs until it is active again." : s.first_choice ? "Each new job it can print goes here first. Without a first choice, the lowest rate wins." : "It then gets each new job it can print, before a lower rate. You can still pick another shop on a job."}</p></>}</div>}
           </Card>
+          <TermsCard s={s} role={staff.role} />
+          {(admin || staff.role === "production") && !["ended", "declined"].includes(s.status) && <MeetingCard staff={staff} about={{ shop_id: s.id }} topic={s.status === "applied" ? "Your application as a print shop" : "Working together"} />}
           <Card title="Payouts">
             {s.payouts.length === 0 ? <p className="font-body text-sm">None yet. A payout is scheduled when a job ships.</p> : <Listed id="shop-payout-list" order="newest" by={s.payouts.map((p) => ({ Job: p.reference, Status: PAYOUT_STATUS[p.status] ?? p.status }))}><ul className="font-body text-sm flex flex-col gap-1">{s.payouts.map((p) => <li key={p.id}>{p.reference} {cad(p.amount_cents)} <Badge s={p.status}>{PAYOUT_STATUS[p.status] ?? p.status}</Badge></li>)}</ul></Listed>}
             {(staff.role === "finance" || admin) && <p className="font-body text-sm mt-3"><Link href="/staff/payouts" className="underline">Hold or release payouts</Link></p>}

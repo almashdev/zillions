@@ -254,6 +254,25 @@ export interface AppAgentUndoRow {
   at: string;
 }
 
+/** app.agreement_draft */
+export interface AppAgreementDraftRow {
+  kind: string;
+  title: string;
+  body: string;
+  summary: string;
+  sign_by: string | null;
+  saved_by: string | null;
+  saved_at: string;
+}
+
+/** app.agreement_kind */
+export interface AppAgreementKindRow {
+  kind: string;
+  about: string;
+  sort: number;
+  fields: unknown;
+}
+
 /** app.agreement_version */
 export interface AppAgreementVersionRow {
   id: string;
@@ -264,6 +283,7 @@ export interface AppAgreementVersionRow {
   body_sha256: string;
   published_at: string;
   published_by: string | null;
+  summary: string | null;
 }
 
 /** app.ai_served */
@@ -2255,6 +2275,14 @@ export interface ZilBlankSkusRow {
   updated_at: string;
 }
 
+/** zil.calendar_feeds */
+export interface ZilCalendarFeedsRow {
+  staff_id: string;
+  token: string;
+  created_at: string;
+  read_at: string | null;
+}
+
 /** zil.card_forms */
 export interface ZilCardFormsRow {
   intent_id: string;
@@ -2765,6 +2793,54 @@ export interface ZilListingsRow {
   service: string | null;
 }
 
+/** zil.meeting_days_off */
+export interface ZilMeetingDaysOffRow {
+  staff_id: string;
+  day: string;
+}
+
+/** zil.meeting_hours */
+export interface ZilMeetingHoursRow {
+  staff_id: string;
+  dow: number;
+  from_t: unknown;
+  to_t: unknown;
+}
+
+/** zil.meeting_links */
+export interface ZilMeetingLinksRow {
+  id: string;
+  token: string;
+  staff_id: string;
+  lead_id: string | null;
+  shop_id: string | null;
+  name: string | null;
+  email: string;
+  phone: string | null;
+  topic: string;
+  sent_at: string;
+  created_at: string;
+  expires_at: string;
+}
+
+/** zil.meetings */
+export interface ZilMeetingsRow {
+  id: string;
+  link_id: string;
+  staff_id: string;
+  starts_at: string;
+  ends_at: string;
+  status: string;
+  sequence: number;
+  phone: string;
+  note: string | null;
+  tz: string;
+  reminded_at: string | null;
+  cancelled_by: string | null;
+  why: string | null;
+  created_at: string;
+}
+
 /** zil.note_topic_fail */
 export interface ZilNoteTopicFailRow {
   topic_id: string;
@@ -3247,6 +3323,17 @@ export interface ZilPromosRow {
   by_email: boolean;
 }
 
+/** zil.prospect_messages */
+export interface ZilProspectMessagesRow {
+  id: string;
+  prospect_id: string;
+  n: number;
+  subject: string;
+  body: string;
+  sent_by: string | null;
+  created_at: string;
+}
+
 /** zil.push_device */
 export interface ZilPushDeviceRow {
   id: string;
@@ -3453,6 +3540,70 @@ export interface ZilShopChargesRow {
   void_reason: string | null;
 }
 
+/** zil.shop_documents */
+export interface ZilShopDocumentsRow {
+  id: string;
+  shop_id: string;
+  kind: string;
+  title: string;
+  status: string;
+  storage_key: string | null;
+  content_type: string | null;
+  bytes: number | null;
+  sha256: string | null;
+  filename: string | null;
+  expires_on: string | null;
+  note: string | null;
+  reason: string | null;
+  asked_by: string | null;
+  sent_at: string | null;
+  decided_by: string | null;
+  decided_at: string | null;
+  told_days: number | null;
+  created_at: string;
+}
+
+/** zil.shop_fee_change */
+export interface ZilShopFeeChangeRow {
+  id: string;
+  what: string;
+  store_id: string | null;
+  was: number;
+  value: number;
+  starts_on: string;
+  note: string;
+  applied_to: string[];
+  told: string[];
+  planned_by: string | null;
+  created_at: string;
+  applied_at: string | null;
+  cancelled_at: string | null;
+}
+
+/** zil.shop_prospects */
+export interface ZilShopProspectsRow {
+  id: string;
+  name: string;
+  city: string | null;
+  province: string | null;
+  email: string;
+  email_source: string;
+  published_ok: boolean;
+  relevance: string;
+  phone: string | null;
+  methods: string[];
+  notes: string | null;
+  status: string;
+  why: string | null;
+  answered_at: string | null;
+  subject: string | null;
+  body: string | null;
+  shop_id: string | null;
+  added_by: string | null;
+  created_at: string;
+  updated_at: string;
+}
+
 /** zil.shop_referral_rewards */
 export interface ZilShopReferralRewardsRow {
   id: string;
@@ -3466,6 +3617,20 @@ export interface ZilShopReferralRewardsRow {
   reference: string | null;
   paid_by: string | null;
   created_at: string;
+}
+
+/** zil.shop_resign */
+export interface ZilShopResignRow {
+  id: string;
+  shop_id: string;
+  agreement_version_id: string;
+  why: string;
+  sign_by: string;
+  asked_at: string;
+  reminders: number;
+  reminded_on: string | null;
+  signed_at: string | null;
+  closed_at: string | null;
 }
 
 /** zil.shop_statements */
@@ -3786,6 +3951,7 @@ export const APP_FUNCTIONS = {
   bug_report_update: "(p_by uuid, p jsonb) => jsonb",
   bug_reports_read: "(p_by uuid, p jsonb) => jsonb",
   cad_text: "(p_cents bigint) => text",
+  calendar_feed: "(p_token text) => jsonb",
   card_form_closed: "(p_intent text) => void",
   card_forms_due: "(p_order uuid, p_limit integer) => jsonb",
   card_payment_refused: "(p jsonb, p_now timestamp with time zone) => jsonb",
@@ -4102,6 +4268,10 @@ export const APP_FUNCTIONS = {
   manual_payment_limit_set: "(p_staff uuid, p_role text, p_max_cents bigint) => void",
   manual_payment_record: "(p_staff uuid, p jsonb) => uuid",
   may_market_email: "(p_email text) => boolean",
+  meeting_book: "(p_token text, p jsonb) => jsonb",
+  meeting_cancel: "(p_token text, p_why text) => jsonb",
+  meeting_page: "(p_token text) => jsonb",
+  meetings_tick: "() => integer",
   message_is_closing: "(p_body text) => boolean",
   message_received_mail: "(p_email text, p_via text) => boolean",
   method_name: "(p text) => text",
@@ -4302,6 +4472,7 @@ export const APP_FUNCTIONS = {
   proof_send: "(p_proof uuid, p_sign_request uuid, p_token text, p_staff uuid) => jsonb",
   proofs_tick: "() => jsonb",
   proofs_watch: "(p_now timestamp with time zone) => jsonb",
+  prospect_may: "(p_email text) => boolean",
   provider_save: "(p jsonb, p_staff uuid) => jsonb",
   providers_list: "() => jsonb",
   push_due: "(p jsonb) => jsonb",
@@ -4384,6 +4555,7 @@ export const APP_FUNCTIONS = {
   shared_cart_get: "(p_token text) => jsonb",
   shared_cart_make: "(p jsonb) => jsonb",
   shop_address_text: "(s zil.print_shops) => text",
+  shop_agreement_copy: "(p_customer uuid) => jsonb",
   shop_agreement_fields: "(p_customer uuid) => jsonb",
   shop_agreement_link: "(p_customer uuid, p_request uuid) => void",
   shop_bank: "(p_customer uuid) => jsonb",
@@ -4391,6 +4563,12 @@ export const APP_FUNCTIONS = {
   shop_charges: "(p_customer uuid) => jsonb",
   shop_charges_late: "() => jsonb",
   shop_charges_take: "(p_shop uuid, p_job uuid, p_max bigint) => bigint",
+  shop_document_add: "(p_customer uuid, p jsonb) => uuid",
+  shop_document_file: "(p_customer uuid, p_id uuid) => jsonb",
+  shop_document_may: "(p_customer uuid, p jsonb) => text",
+  shop_documents_mine: "(p_customer uuid) => jsonb",
+  shop_documents_tick: "(p_today date) => integer",
+  shop_fee_start: "() => integer",
   shop_home: "(p_customer uuid) => jsonb",
   shop_job: "(p_customer uuid, p_job uuid) => jsonb",
   shop_job_act: "(p_customer uuid, p_job uuid, p_do text, p jsonb) => jsonb",
@@ -4409,6 +4587,7 @@ export const APP_FUNCTIONS = {
   shop_referral_pay: "(p jsonb) => jsonb",
   shop_referrals: "(p_customer uuid) => jsonb",
   shop_referrals_json: "(p_shop uuid) => jsonb",
+  shop_resign_tick: "(p_today date) => integer",
   shop_statement: "(p_customer uuid, p_id uuid) => jsonb",
   shop_statement_json: "(p_id uuid, p_shop uuid) => jsonb",
   shop_statement_make: "(p_shop uuid, p_month date, p_final boolean) => uuid",

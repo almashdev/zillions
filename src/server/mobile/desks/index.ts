@@ -18,6 +18,7 @@ import { supplierPrices } from './supplier-prices';
 import { replies } from './replies';
 import { leads, lead, quotes, quoteNew, quote, customers, customer, reviews, disputes, agreement, workChats, notifications } from './people';
 import { money, model, accounting, investors, investor, partners, partner, printShops, printShop, shopStatement, giftCards } from './finance';
+import { agreements, agreementText, meetings, prospect, prospects } from './terms';
 import { orders, invoices, payouts, stores, blanks, social, listings, evidence, dataChecks, reports, visitors } from './queues';
 
 // One builder per staff page (src/app/staff/**/page.tsx). Each reads what the site's page reads (the same
@@ -31,6 +32,7 @@ export const DESKS: ReadonlyArray<{ pattern: string; build: Builder }> = [
   { pattern: '/staff/orders', build: orders }, { pattern: '/staff/orders/:id', build: order },
   { pattern: '/staff/fulfilment', build: fulfilment }, { pattern: '/staff/fulfilment/:id', build: job },
   { pattern: '/staff/documents', build: documents }, { pattern: '/staff/documents/:id', build: documentToSign }, { pattern: '/staff/supplier-prices', build: supplierPrices },
+  { pattern: '/staff/prospects', build: prospects }, { pattern: '/staff/prospects/:id', build: prospect }, { pattern: '/staff/meetings', build: meetings },
   { pattern: '/staff/claims', build: claims }, { pattern: '/staff/claims/:id', build: claim },
   { pattern: '/staff/leads', build: leads }, { pattern: '/staff/leads/:id', build: lead },
   { pattern: '/staff/quotes', build: quotes }, { pattern: '/staff/quotes/new', build: quoteNew }, { pattern: '/staff/quotes/:id', build: quote },
@@ -47,7 +49,7 @@ export const DESKS: ReadonlyArray<{ pattern: string; build: Builder }> = [
   { pattern: '/admin', build: adminHome }, { pattern: '/admin/academy', build: academySetup }, { pattern: '/admin/audit', build: audit }, { pattern: '/admin/company-documents', build: companyDocuments },
   { pattern: '/admin/deck', build: deckPage }, { pattern: '/admin/investors', build: investorsAdmin }, { pattern: '/admin/ops', build: ops }, { pattern: '/admin/payouts', build: adminPayouts },
   { pattern: '/admin/agents', build: agents }, { pattern: '/admin/reply-channels', build: replyChannels }, { pattern: '/admin/lens', build: lens }, { pattern: '/admin/rewards', build: rewards }, { pattern: '/admin/promos', build: promos }, { pattern: '/admin/self-healing', build: selfHealing }, { pattern: '/admin/seo', build: seo }, { pattern: '/admin/settings', build: settings },
-  { pattern: '/admin/staff-access', build: staffAccess }, { pattern: '/admin/terms', build: terms }
+  { pattern: '/admin/staff-access', build: staffAccess }, { pattern: '/admin/terms', build: terms }, { pattern: '/admin/agreements', build: agreements }, { pattern: '/admin/agreements/:kind', build: agreementText }
 ];
 
 function match(pattern: string, segs: string[], area: string): string[] | null {

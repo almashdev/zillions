@@ -252,6 +252,17 @@ A print shop or partner application is answered on its own page. A message never
 - **Set status**: new, contacted, won, lost or spam.
 - **Add note**: what was said and what happens next. Notes show newest first with your name.
 
+### A call by appointment
+
+Who: every staff role. Sales, Support and Admin send the link from a lead, Production and Admin from a print shop.
+
+1. Open **Calls and calendar** and fill in **Your hours**, in Toronto time. Leave a day empty when you take no calls. Press **Save your hours**. For a day off, pick it and press **I am away**.
+2. Open the lead and go to **Call by appointment**. Write what the call is about and press **Email a link to pick a time**.
+3. They pick a time in their own time zone. You both get an email with a calendar entry. They can move or cancel it with the same link, and you are told.
+4. The call stands under **Next calls** with the number to call. To cancel it, open **Cancel this call** and write why: they read it.
+
+**Your calendar** on the same page makes a private address for Google Calendar, Outlook or your phone. It shows your calls and the days to follow up your leads, with first names only, and, for Production and Admin, the print and ship days of the jobs. Did somebody else see the address? Press **Make a new address** and the old one stops.
+
 ### Visitors
 
 1. Open **Visitors**. The map shows southern Ontario. Press **World** or **Globe** to see everyone, and + or a pinch to zoom in.
@@ -493,6 +504,22 @@ Compare the customer's photos with the shop's quality check photos before choosi
 A shop that is joining has a **Joining** card on its page: whose turn it is, what is still missing, how long it has waited and what to say when you call. The shop sees its own next step on its home page. It gets a reminder email after 2, 5 and 10 days; after the last one Production gets a To-do to call. **Email a reminder** sends one more, once a day at most. When everything is in and the shop is not active yet, Admin gets a To-do to activate it.
 
 **Make it the first choice** (Admin, on an active shop) sends each new job to that shop first, before a lower rate, when it offers the method, ships to the province and has room. If it cannot take the job, the lowest rate gets it. A shop picked by hand on a job stays. Only one shop is the first choice; **No first choice** turns it off.
+
+**Agreement and fees** shows which version the shop signed and what it is asked to sign. A shop that has not signed a new version by its day is a To do to call. What it signed before holds, and its jobs go on.
+
+**Documents** (Admin, Production and Finance) holds its insurance, tax form and other papers. Open **Ask for a document**, choose what you need and press **Ask by email**. When a file comes in you get a To do: press **Open the file**, check the name, the dates and the amount, then **Approve** it with the day it ends, or write what is wrong and press **Send it back**. The shop is told 30 and 7 days before a document ends. Ended and no new one: you get a To do.
+
+### Find print shops
+Who: Sales and Admin.
+
+**Find print shops** is the list of shops we would like to work with. Nothing goes out by itself.
+
+1. Fill in the shop, the email it publishes, the web page where you saw it, and why our email is about its work. Tick that you saw it there and that the page does not say no. Press **Add to the list**.
+2. Open the shop. Change the text so that it is about this shop, and press **See how it reads**.
+3. Read it as they will. Then press **Send this email**. You can write once more after a week, and never after that.
+4. They wrote back: press **They answered**. They asked us to stop: tick it under **What came of it** and press **Close it**.
+
+The law lets us write only to an address a shop publishes itself, about its own work. Never add a private address or a bought list.
 
 ### Supplier prices
 Who: Production, Finance and Admin.
