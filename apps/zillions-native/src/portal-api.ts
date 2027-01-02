@@ -120,6 +120,8 @@ export function createPortalApi(base: string, build: number, tokens: { customer:
   };
   return {
     profile: () => c<Profile>('/profile'),
+    askEmail: (email: string) => p<typeof msg>('/profile/email', { email }),
+    confirmEmail: (t: string) => p<typeof msg>('/profile/email-confirm', { t }),
     saveProfile: (b: { name: string; phone: string }) => p<typeof msg>('/profile', b),
     guide: (portal: 'customer' | 'print-shop') => c<Guide>(`/guide?portal=${portal}`),
     orderFull: (n: string) => c<OrderFull>(`/orders/${q(n)}`),

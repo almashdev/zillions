@@ -12,7 +12,7 @@ import { ShowNumber } from "@/features/staff/ShowNumber";
 import { Calls } from "@/features/staff/Calls";
 import { KIND, phoneHidden, phoneWords } from "@/features/staff/leads";
 import { Listed } from "@almash/kit/list/listed";
-import { customerTotals, MAIL_BACK, REMOVAL, removalWords, type CustomerPage } from "@/features/customers/page-data";
+import { customerTotals, alsoOpens, MAIL_BACK, MERGE, REMOVAL, twinWords, removalWords, VIEW_AS, waitsFor, type CustomerPage } from "@/features/customers/page-data";
 import { cad, orderLabel } from "@/features/orders/OrderSummary";
 import { CLAIM_KIND, CLAIM_STATUS } from "@/features/shop/claims";
 
@@ -57,6 +57,19 @@ export default async function StaffCustomer({ params }: { params: Promise<{ id: 
           {mayQuote && <EmailCard fields={{ customer: c.id }} phone={c.phone} />}
           {list("Quotes", "No quote yet.", c.quotes.map((q) => <li key={q.id} className={line}><span><Link href={`/staff/quotes/${q.id}`} className="underline font-semibold">{q.number}</Link> <Badge s={q.status} /></span><span>{cad(q.total_cents)}</span></li>))}
           {list("Requests", "No request yet.", c.leads.map((l) => <li key={l.id} className={line}><span className="min-w-0"><Link href={`/staff/leads/${l.id}`} className="underline font-semibold">{KIND[l.kind] ?? l.kind}</Link> <Badge s={l.status} />{l.message && <span className="block break-words">{l.message}</span>}</span><span className="text-brand-black/70">{when(l.created_at)}</span></li>))}
+          {mayRemove && !c.removal && <section id="merge" className={`${box} font-body text-sm`} aria-labelledby="merge-h" data-testid="customer-merge"><h2 id="merge-h" className="text-xl mb-2">{MERGE.title}</h2>
+            {c.emails.map((e) => <div key={e.email} className="mb-3"><p className="break-words mb-1">{alsoOpens(e)}.</p><Act action="customer_merge" label={MERGE.drop} tone="plain" ask={MERGE.dropAsk} fields={{ id: c.id, do: "drop_email", email: e.email }} /></div>)}
+            {c.joins.map((j) => <div key={j.email} className="mb-3" data-testid="merge-waits"><p className="break-words mb-1">{waitsFor(j)}.</p><Act action="customer_merge" label={MERGE.stop} tone="plain" fields={{ id: c.id, do: "drop_email", email: j.email }} /></div>)}
+            {c.twins.length > 0 && <ul className="mb-3 list-disc pl-5">{c.twins.map((x) => <li key={x.id} className="break-words"><Link className="underline" href={`/staff/customers/${x.id}`}>{twinWords(x)}</Link></li>)}</ul>}
+            <p className="mb-3">{MERGE.what}</p>
+            <Act action="customer_merge" guide="customer-merge" label={MERGE.button} tone="plain" fields={{ id: c.id }} keep={`merge-${c.id}`}>
+              <label className="basis-full">{MERGE.email}<br /><input name="email" type="email" required maxLength={200} autoComplete="off" defaultValue={c.twins.length === 1 ? c.twins[0]!.email : ""} className="w-full h-11 px-3 border border-brand-grey-dark bg-white" /></label>
+              <label className="basis-full">What to do<br /><select name="do" defaultValue="look" className="w-full h-11 px-3 border border-brand-grey-dark bg-white">{MERGE.ways.map(([v, l]) => <option key={v} value={v}>{l}</option>)}</select></label>
+              <label className="flex items-center gap-2 min-h-11 basis-full"><input type="checkbox" name="sure" className="w-5 h-5" />{MERGE.sure}</label>
+            </Act></section>}
+          {staff.role === "admin" && <section id="view-as" className={`${box} font-body text-sm`} aria-labelledby="view-h" data-testid="customer-view"><h2 id="view-h" className="text-xl mb-2">{VIEW_AS.title}</h2><p className="mb-3">{VIEW_AS.what}</p>
+            <form method="post" action="/api/staff/view-as" target="_blank" className="flex flex-col gap-3"><input type="hidden" name="id" value={c.id} /><label>{VIEW_AS.reason}<br /><input name="reason" required minLength={3} maxLength={300} autoComplete="off" className="w-full h-11 px-3 border border-brand-grey-dark bg-white" /></label>
+              <button data-bm="sm" className="self-start inline-flex items-center h-11 px-4 border border-brand-black font-subheading font-semibold uppercase tracking-widest text-xs">{VIEW_AS.button}</button></form></section>}
         </aside>
       </div>
     </>

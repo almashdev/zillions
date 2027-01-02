@@ -2336,6 +2336,15 @@ export interface ZilCompanyStatementsRow {
   finalised_by: string | null;
 }
 
+/** zil.customer_emails */
+export interface ZilCustomerEmailsRow {
+  email: string;
+  customer_id: string;
+  verified_at: string | null;
+  added_by: string | null;
+  created_at: string;
+}
+
 /** zil.customer_notice */
 export interface ZilCustomerNoticeRow {
   id: string;
@@ -2377,6 +2386,18 @@ export interface ZilCustomerSessionsRow {
   ended_at: string | null;
 }
 
+/** zil.customer_views */
+export interface ZilCustomerViewsRow {
+  id: string;
+  customer_id: string;
+  staff_id: string;
+  reason: string;
+  token_hash: string;
+  created_at: string;
+  expires_at: string;
+  ended_at: string | null;
+}
+
 /** zil.customers */
 export interface ZilCustomersRow {
   id: string;
@@ -2393,6 +2414,7 @@ export interface ZilCustomersRow {
   deletion_requested_at: string | null;
   birthday: string | null;
   person_only: boolean;
+  merged_into: string | null;
 }
 
 /** zil.data_check_seen */
@@ -2401,6 +2423,17 @@ export interface ZilDataCheckSeenRow {
   code: string;
   fingerprint: string;
   until: string;
+}
+
+/** zil.email_changes */
+export interface ZilEmailChangesRow {
+  token_hash: string;
+  customer_id: string;
+  email: string;
+  staff_id: string | null;
+  created_at: string;
+  expires_at: string;
+  used_at: string | null;
 }
 
 /** zil.email_jobs */
@@ -2538,6 +2571,44 @@ export interface ZilGamePlaysRow {
   claimed_at: string | null;
   lead_id: string | null;
   code: string | null;
+}
+
+/** zil.gift_card_moves */
+export interface ZilGiftCardMovesRow {
+  id: string;
+  card_id: string;
+  kind: string;
+  cents: number;
+  order_id: string | null;
+  staff_id: string | null;
+  note: string | null;
+  at: string;
+}
+
+/** zil.gift_cards */
+export interface ZilGiftCardsRow {
+  id: string;
+  number: string;
+  token: string;
+  status: string;
+  cents: number;
+  balance_cents: number;
+  buyer_name: string;
+  buyer_email: string;
+  for_name: string | null;
+  for_email: string;
+  message: string | null;
+  send_on: string | null;
+  said_at: string | null;
+  pay_ref: string | null;
+  paid_at: string | null;
+  paid_by: string | null;
+  code_hash: string | null;
+  code_end: string | null;
+  sent_at: string | null;
+  trouble: string | null;
+  created_at: string;
+  updated_at: string;
 }
 
 /** zil.gl_accounts */
@@ -2768,6 +2839,29 @@ export interface ZilOpsProblemRow {
   code: string;
   message: string;
   since: string;
+}
+
+/** zil.order_changes */
+export interface ZilOrderChangesRow {
+  id: string;
+  order_id: string;
+  asked_by: string;
+  staff_id: string | null;
+  changes: unknown;
+  summary: string;
+  note: string | null;
+  from_cents: number;
+  to_cents: number;
+  basis: string;
+  status: string;
+  reason: string | null;
+  expires_at: string;
+  reminded_at: string | null;
+  created_at: string;
+  decided_at: string | null;
+  decided_by: string | null;
+  lines_cents: number | null;
+  off_cents: number | null;
 }
 
 /** zil.order_charges */
@@ -3056,6 +3150,31 @@ export interface ZilPrintShopsRow {
   referral_code: string | null;
   referred_by: string | null;
   first_choice: boolean;
+}
+
+/** zil.product_news */
+export interface ZilProductNewsRow {
+  product_id: string;
+  run_id: string | null;
+  at: string;
+}
+
+/** zil.product_news_run */
+export interface ZilProductNewsRunRow {
+  id: string;
+  intro: string | null;
+  product_ids: string[];
+  staff_id: string;
+  created_at: string;
+}
+
+/** zil.product_news_send */
+export interface ZilProductNewsSendRow {
+  run_id: string;
+  email: string;
+  first_name: string | null;
+  status: string;
+  at: string;
 }
 
 /** zil.product_print_areas */
@@ -3758,6 +3877,8 @@ export const APP_FUNCTIONS = {
   document_verify: "(p_sha256 text) => jsonb",
   door: "(p_staff uuid, p_aal text, p_call text, p_name text, p jsonb) => jsonb",
   e164: "(p text) => text",
+  email_change_ask: "(p_customer uuid, p_email text, p_token_hash text) => jsonb",
+  email_change_confirm: "(p_token_hash text, p_session_hash text) => jsonb",
   email_enqueue: "(p_template text, p_to text, p_vars jsonb, p_category text, p_dedupe text) => uuid",
   email_job_done: "(p_id uuid, p_subject text, p_html text, p_text text, p_unsubscribe_url text, p_error text) => jsonb",
   email_jobs_take: "(p_limit integer) => jsonb",
@@ -3793,6 +3914,14 @@ export const APP_FUNCTIONS = {
   game_prize_label: "(p jsonb) => text",
   game_start: "(p jsonb) => jsonb",
   garment_kinds: "() => TABLE(code text, label text, sort integer)",
+  gift_card_balance: "(p_hash text) => jsonb",
+  gift_card_by_token: "(p_token text) => jsonb",
+  gift_card_deliver: "(p_id uuid, p_hash text, p_end text, p_subject text, p_html text, p_text text) => boolean",
+  gift_card_pay: "(p_token text, p_hash text) => jsonb",
+  gift_card_request: "(p jsonb) => jsonb",
+  gift_card_said: "(p_token text) => jsonb",
+  gift_cards_due: "() => jsonb",
+  gift_cards_public: "() => jsonb",
   glance_card_put: "(p jsonb) => jsonb",
   glance_due: "(p_limit integer) => jsonb",
   glance_facts: "(p_who text) => jsonb",
@@ -4003,6 +4132,9 @@ export const APP_FUNCTIONS = {
   order_by_token: "(p_token text) => jsonb",
   order_cancel_unpaid: "(p_token text) => jsonb",
   order_card: "(p_order uuid) => jsonb",
+  order_change_customer: "(p_token text, p jsonb) => jsonb",
+  order_change_lines_of: "(p_token text) => jsonb",
+  order_changes_tick: "() => integer",
   order_create: "(p jsonb) => jsonb",
   order_detail: "(p_id uuid) => jsonb",
   order_document_by_token: "(p_order_token text, p_doc uuid) => jsonb",
@@ -4153,6 +4285,8 @@ export const APP_FUNCTIONS = {
   product_get: "(p_ref text) => jsonb",
   product_import: "(p jsonb) => text",
   product_json: "(p zil.products) => jsonb",
+  product_news_job: "() => integer",
+  product_news_remind: "() => integer",
   product_photo: "(p_slug text, p_hash text) => text",
   products_list: "(p jsonb) => jsonb",
   promo_check: "(p_code text, p_subtotal_cents bigint, p_email text) => jsonb",
@@ -4409,6 +4543,8 @@ export const APP_FUNCTIONS = {
   upload_done: "(p_owner text, p_place text, p_key uuid, p_answer jsonb) => jsonb",
   upload_release: "(p_owner text, p_place text, p_key uuid, p_try integer) => void",
   usage_snapshot: "() => void",
+  view_as: "(p_token_hash text) => jsonb",
+  view_as_end: "(p_token_hash text) => uuid",
   visit_live_purge: "() => integer",
   visit_seen: "(p jsonb) => boolean",
   visitor_purge: "() => integer",

@@ -14,6 +14,7 @@ import customerGuide from '../../../docs/guides/content/customer.json';
 import printShopGuide from '../../../docs/guides/content/print-shop.json';
 import { call, dbMessage } from '../db';
 import { env } from '../env';
+import { askEmailChange, confirmEmailChange } from '../email-change';
 import { myOrders } from '../my-orders';
 import { freshProofLink, askChanges, proofForSign, sign, signFacts } from '../proofs';
 import { lineFiles } from '@/lib/editor/sides';
@@ -83,6 +84,8 @@ export const PORTAL_HANDLERS: Record<string, Handler> = {
     await call('customer_profile_set', me!.id, { name: text(b.name, 200), phone: text(b.phone, 40) });
     return ok({ message: 'Saved.' });
   },
+  'POST /profile/email': async ({ req, me }) => ok({ message: await askEmailChange(me!.id, text(obj(await readBody(req)).email, 254), env.origin) }),
+  'POST /profile/email-confirm': async ({ req, token }) => ok({ message: await confirmEmailChange(text(obj(await readBody(req)).t, 100), token) }),
   'GET /guide': async ({ url }) => ok(guideBlocks(url.searchParams.get('portal') === 'print-shop' ? printShopGuide : customerGuide)),
   'GET /orders/:id/extras': async ({ me, id }) => {
     const o = await order(me!, id);

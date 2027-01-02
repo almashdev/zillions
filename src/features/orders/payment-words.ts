@@ -13,6 +13,8 @@ export const extraLeft = (x: ExtraPayment): number => x.amount_cents - x.returne
 export const extraUndo = (x: ExtraPayment): boolean => x.method === "etransfer" && !x.mistake && x.returned_cents === (x.credited_cents ?? 0);
 export const EXTRA = { over: "More came in than the order owes", overTick: "It is more than the order owes: put the rest aside and make a To do to give it back", again: "Another e-Transfer came in for this order",
   againTick: "It is another e-Transfer, not one in the list above", sent: "I sent it and it left the bank account", back: "Record what went back", credit: "Credit it to another order", mistake: "It never arrived, or was typed by mistake", mistakeWhy: "What happened (staff read it)", mistakeAsk: "Did this money never arrive? It comes off the list and out of the books. What was credited to another order comes off that order, which owes it again. The customer gets an email. This order stays as it is." };
+/** What gift cards paid goes back to them, never out by e-Transfer. */
+export const GIFT_BACK = { label: "Give back to the gift card", ask: "Give this money back to the gift card? The customer gets an email and the same code works again.", amount: (cents: number) => `Amount to give back ($), at most ${cad(cents)}`, what: (cents: number) => `A gift card paid ${cad(cents)} of this order. That part goes back to the card, not by e-Transfer.` };
 export const extraWords = (x: ExtraPayment): string => x.mistake ? `${cad(x.amount_cents)} more never arrived (reference ${x.ref}): ${x.mistake}`
   : x.method === "etransfer"
   ? `${cad(x.amount_cents)} more arrived by e-Transfer and ${WHY[x.reason] ?? "it is not this order's"} (reference ${x.ref}). ${extraLeft(x) <= 0 ? "Nothing of it is left here." : `${cad(extraLeft(x))} waits to go back or to be credited.`}`
@@ -21,7 +23,7 @@ export const extraWords = (x: ExtraPayment): string => x.mistake ? `${cad(x.amou
 export interface StaffPayment { id: string; kind: string; amount_cents: number; method: string; at: string; reference: string | null; /** the order whose extra money this is: it is not put right here */ credit_from?: string | null; back_at: string | null; back_why: string | null; back_by: string | null }
 /** A payment was taken back, so an order that says paid waits. */
 export const HELD_WORDS = "A payment was taken back. The order goes on by itself when the rest is in.";
-export const payWhat = (p: StaffPayment): string => `${p.kind === "refund" ? "Refund" : "Payment"}, ${p.method === "etransfer" ? "e-Transfer" : p.method}${p.reference ? ` ${p.reference}` : ""}`;
+export const payWhat = (p: StaffPayment): string => `${p.kind === "refund" ? "Refund" : "Payment"}, ${p.method === "etransfer" ? "e-Transfer" : p.method === "gift_card" ? "gift card" : p.method}${p.reference ? ` ${p.reference}` : ""}`;
 export const backWords = (p: StaffPayment, at: string): string => `Taken back ${at}${p.back_by ? ` by ${p.back_by}` : ""}: ${p.back_why ?? ""}`;
 /** The e-Transfers Finance can put right: on the order now. A cancelled order lets go of one that was never its own. */
 export const fixable = (o: { status: string; payments: StaffPayment[] }): StaffPayment[] => o.status === "refunded" ? [] : o.payments.filter((p) => p.kind === "payment" && p.method === "etransfer" && !p.credit_from);

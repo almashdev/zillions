@@ -22,6 +22,7 @@ import { adminRead, longDate, shownKinds, versionLine } from '@almash/kit/invest
 import { settingFields, settingTitle } from '@/features/staff/setting-fields';
 import type { Builder } from './kit';
 import { auditWho, auditWords } from '@/features/staff/audit-words';
+import { NEWS_MAX, NEWS_NONE, NEWS_PURPOSE, NEWS_STOPS, NEWS_WAYS, newProductLine, newsPeople, newsRun, type ProductNews } from '@/lib/product-news';
 import { greetingDay, type GreetingList } from '@almash/kit/greetings/model';
 import { GREETING_NO_ADDRESS, GREETING_PURPOSE, PROMO_PURPOSE, PROMO_STATE, promoDetail, type PromoRow } from '@/lib/promo';
 import { act, cad, count, input, join, read, row, sentences, startCase, text, tone, when, whenEnd, words } from './kit';
@@ -206,8 +207,19 @@ export const adminPayouts: Builder = async ({ staff, path }) => {
 
 // ---- promos
 export const promos: Builder = async ({ staff, path, query }) => {
-  const greetings = query.get('view') === 'greetings';
-  const chips = [{ label: 'Promos', path: '/admin/promos', on: !greetings }, { label: 'Holiday greetings', path: '/admin/promos?view=greetings', on: greetings }];
+  const view = query.get('view'), greetings = view === 'greetings';
+  const chips = [{ label: 'Promos', path: '/admin/promos', on: !greetings && view !== 'new' }, { label: 'Holiday greetings', path: '/admin/promos?view=greetings', on: greetings }, { label: 'New products', path: '/admin/promos?view=new', on: view === 'new' }];
+  if (view === 'new') {
+    const d = await read<ProductNews>(staff, 'admin_read', 'product_news');
+    if (!d) return denied(path, 'Promos', 'New products are for administrators.');
+    const first = d.ready.slice(0, NEWS_MAX), warn = !d.address_ok ? GREETING_NO_ADDRESS : !d.stops_ok ? NEWS_STOPS : null;
+    return { path, title: 'Promos', kicker: 'Admin', up: '/admin', purpose: NEWS_PURPOSE, chips, blocks: [
+      ...(warn ? [text(warn, false, 'bad')] : []), text(newsPeople(d)),
+      { t: 'list', title: `New products (${d.ready_all})`, empty: NEWS_NONE, rows: d.ready.map((p) => row(p.id, p.name, { detail: newProductLine(p), path: `/product/${p.slug}` })) },
+      ...(first.length ? [{ t: 'buttons' as const, acts: [act('product_news', 'Write the email', { inputs: [...first.map((p) => input(`p_${p.id}`, p.name, { kind: 'check', value: 'true' })), input('intro', 'Your own words above the list (optional)', { kind: 'long', max: 400 }),
+        input('do', 'What to do', { kind: 'select', required: true, value: 'look', options: NEWS_WAYS.map(([value, label]) => ({ value, label })) })] })] }] : []),
+      { t: 'list', title: 'Sent', empty: 'Nothing sent yet.', rows: d.runs.map((r) => row(r.id, when(r.at), { detail: `${newsRun(r)}.` })) }] };
+  }
   if (greetings) {
     const g = await read<GreetingList & { address_ok: boolean }>(staff, 'admin_read', 'greetings');
     if (!g) return denied(path, 'Promos', 'Holiday greetings are for administrators.');

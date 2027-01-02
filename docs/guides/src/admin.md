@@ -167,6 +167,22 @@ In **Settings**, the `fulfilment` group holds the routing and payout rules (purc
 
 > Tip: Two promos at the same time confuse people. The site shows only the one that ends first.
 
+## Tell customers about new products {#new-products}
+
+Under **Promos**, open **New products**. It lists what went live and nobody was told about.
+
+1. Tick the products, at most 12. Write a line above the list if you want one. Press **Show the email**.
+2. Read the email as it arrives. Then press **Send the email**. It goes to customers who agreed to news and offers, a few a minute, never in the evening or at night. It cannot be called back.
+3. Not worth an email? Press **Set them aside, no email**.
+
+Nothing is sent before you press. Each product is told once. An agent or a timer never sends it.
+
+## Gift cards on or off {#gift-cards}
+
+Gift cards are switched off. In **Settings**, open **Gift cards**, tick **Enabled** and press **Save**. Set the amounts offered in dollars, and the smallest and the largest. Within a minute the site has the page and a link at the bottom, and the app has it under More. The page needs the e-Transfer email of the invoice settings.
+
+Before you switch them on, decide with your adviser what the terms of a gift card say. Switch them off any time: cards that were sold keep working.
+
 ## Holiday greetings {#greetings}
 
 Under **Promos**, open **Holiday greetings**. On the day of each holiday, from 10 in the morning, every customer who agreed to news and offers gets one email with the greeting, a small code and points. Remembrance Day and the National Day for Truth and Reconciliation have the words only.

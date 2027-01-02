@@ -5,6 +5,7 @@ import { Catalog } from '../screens/Catalog';
 import { Chat } from '../screens/Chat';
 import { Checkout } from '../screens/Checkout';
 import { Contact } from '../screens/Contact';
+import { GiftCard, GiftCards } from '../screens/GiftCards';
 import { NotifyByLink } from '../screens/NotifyByLink';
 import { OrderByLink } from '../screens/OrderByLink';
 import { Partner } from '../screens/Partner';
@@ -38,11 +39,13 @@ export const commerceSlice: Slice = {
     { pattern: '/careers', screen: 'Careers' },
     { pattern: '/unsubscribe', screen: 'Unsubscribe' },
     { pattern: '/notifications/:token', screen: 'NotifyByLink' },
+    { pattern: '/gift-cards/:token', screen: 'GiftCard' },
+    { pattern: '/gift-cards', screen: 'GiftCards' },
     { pattern: '/order/:token', screen: 'OrderByLink' },
     { pattern: '/q/:token', screen: 'QuoteView' },
     { pattern: '/po/:token', screen: 'PurchaseOrder' },
     { pattern: '/partner/:token', screen: 'Partner' },
     { pattern: '/review/:token', screen: 'Review' }
   ],
-  screens: { Catalog, Product, Cart, Checkout, TestPay, Quote, Contact, Chat, Careers, Unsubscribe, NotifyByLink, OrderByLink, QuoteView, PurchaseOrder, Partner, Review, SharedCart, MySize, SizeManage }
+  screens: { Catalog, Product, Cart, Checkout, TestPay, Quote, Contact, Chat, Careers, Unsubscribe, NotifyByLink, OrderByLink, QuoteView, PurchaseOrder, Partner, Review, SharedCart, MySize, SizeManage, GiftCard, GiftCards }
 };

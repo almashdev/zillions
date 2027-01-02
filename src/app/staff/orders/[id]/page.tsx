@@ -10,28 +10,34 @@ import { Badge } from "@/features/staff/kit";
 import { needStaff, read, when, whenEnd } from "@/features/staff/need";
 import { DesignFiles } from "@/features/orders/DesignFiles";
 import { OrderSummary, STATUS_LABEL, cad, orderLabel } from "@/features/orders/OrderSummary";
-import { backWords, EXTRA, extraLeft, extraUndo, extraWords, fixable, fixWords, HELD_WORDS, PAY_WORDS, payWhat, refundWarning, type ExtraPayment, type StaffPayment } from "@/features/orders/payment-words";
+import { backWords, EXTRA, extraLeft, extraUndo, extraWords, fixable, fixWords, GIFT_BACK, HELD_WORDS, PAY_WORDS, payWhat, refundWarning, type ExtraPayment, type StaffPayment } from "@/features/orders/payment-words";
 import { ProofUpload } from "@/features/proofs/ProofUpload";
 import { CallButton } from "@/features/staff/CallButton";
 import { ShowNumber } from "@/features/staff/ShowNumber";
 import { phoneHidden, phoneWords, type Replies } from "@/features/staff/leads";
 import type { Order } from "@/types/database";
 import { JOB_ISSUE, JOB_STATUS } from "@/features/shop/labels";
+import { OrderChangeCard } from "@/features/staff/OrderChangeCard";
+import { StepFix } from "@/features/staff/StepFix";
+import { orderSteps as fixSteps, STEP_FIX } from "@/features/orders/step-fix";
+import type { ChangeView } from "@/features/orders/change-words";
+import { staffChangeLines } from "@/server/order-change";
 import { StaffDataChecks } from "@/features/staff/DataChecks";
 
 export const metadata = { title: "Order" };
 interface Proof { id: string; version: number; status: string; note: string | null; changes_note: string | null; created_at: string; sent_at: string | null; decided_at: string | null; document_id: string; filename: string | null;
   signed_document_id: string | null; signed_at: string | null; signed_name: string | null; created_by_name: string | null; opened_at: string | null; link_status: string | null }
 type Detail = Order & {
+  change: ChangeView;
   customer_phone: string | null; data_checks: unknown; customer_id: string; next: string[]; events: Array<{ at: string; kind: string; to: string | null; note: string | null; by: string | null }>;
   proofs: Proof[]; proof_required: boolean; untold: boolean; price_open: boolean; print_by?: string | null; documents: Array<{ id: string; kind: string; filename: string | null; created_at: string }>;
-  payments: StaffPayment[]; etransfer_cents: number; etransfer_answer?: string | null; extra_payments: ExtraPayment[]; refund_suggestion: { stage: string; pct: number; cents: number } | null; designs: Array<{ item_id: string; product_name: string; design_key: string | null; render_key: string | null }>;
+  payments: StaffPayment[]; etransfer_cents: number; /** what gift cards paid and did not go back yet */ gift_cents: number; etransfer_answer?: string | null; extra_payments: ExtraPayment[]; refund_suggestion: { stage: string; pct: number; cents: number } | null; designs: Array<{ item_id: string; product_name: string; design_key: string | null; render_key: string | null }>;
 };
 const input = "h-11 px-3 border border-brand-grey-dark font-body text-sm bg-white";
 const box = "bg-white border border-brand-grey-dark p-5 scroll-mt-24";
 const PROOF: Record<string, string> = { draft: "Not sent", sent: "Waiting for the customer", approved: "Approved", changes: "Changes asked", replaced: "Replaced" };
 interface Job { id: string; number: string; status: string; issue: string | null; item: string; shop_name: string | null; provider_name: string | null; ship_due: string | null; tracking: string | null; carrier: string | null; late: boolean }
-const SECTIONS = [["items", "Items and artwork"], ["proofs", "Proofs"], ["fulfilment", "Print shops"], ["price", "Price"], ["payment", "Payment"], ["shipping", "Shipping"], ["messages", "Messages"]] as const;
+const SECTIONS = [["items", "Items and artwork"], ["proofs", "Proofs"], ["fulfilment", "Print shops"], ["change", "Changes"], ["price", "Price"], ["payment", "Payment"], ["shipping", "Shipping"], ["messages", "Messages"]] as const;
 
 const Tell = () => <label className="font-body text-sm">Tell the customer by email<br /><select name="tell" defaultValue="on" className={input}><option value="on">On</option><option value="off">Off: no email about this change</option></select></label>;
 
@@ -47,6 +53,7 @@ export default async function StaffOrder({ params }: { params: Promise<{ id: str
   const ok = /^[0-9a-f-]{36}$/.test(id);
   const [o, jobs, replies] = ok ? await Promise.all([read<Detail>(staff, "staff_read", "order", { id }), read<Job[]>(staff, "staff_read", "order_fulfilment", { id }), read<Replies>(staff, "staff_read", "replies")]) : [null, null, null];
   if (!o) notFound();
+  const askLines = !o.change.open && !o.change.stop ? await staffChangeLines(staff, o.id) : [];
   const mayMove = staff.role === "admin" || staff.role === "production";
   const mayPay = staff.role === "admin" || staff.role === "finance";
   const mayPrice = ["admin", "sales", "support"].includes(staff.role);
@@ -104,6 +111,7 @@ export default async function StaffOrder({ params }: { params: Promise<{ id: str
               </ul>
             )}
           </section>
+          <OrderChangeCard id={o.id} view={o.change} lines={askLines} address={o.shipping_address} may={mayPrice} box={box} />
           <section id="price" className={box} aria-labelledby="h-price">
             <h2 id="h-price" className="text-xl mb-3">Price</h2>
             {o.charges.length === 0 ? <p className="font-body text-sm">Nothing was added or taken off after the order was made.</p> : (
@@ -151,6 +159,8 @@ export default async function StaffOrder({ params }: { params: Promise<{ id: str
                 <label className="flex items-center gap-2 min-h-11 basis-full"><input type="checkbox" name="accepted" required className="w-5 h-5" />I accepted it and the money is in the bank account</label>
                 <label className="flex items-center gap-2 min-h-11 basis-full"><input type="checkbox" name="over" required className="w-5 h-5" />{EXTRA.againTick}</label></Act></details>}
             {mayPay && o.status !== "new" && o.etransfer_cents > 0 && <div className="mt-4" data-testid="record-refund">{refundWarning(o) && <p className="font-body text-sm mb-3" data-testid="refund-warning">{refundWarning(o)}</p>}<Act action="order_payment" guide="order-refund-record" label="Record a refund sent" tone="plain" fields={{ id: o.id, do: "refund" }} done="Refund recorded."><PayFields amount={`Amount sent back ($), at most ${cad(o.etransfer_cents)}`} /></Act></div>}
+            {mayPay && o.status !== "new" && o.gift_cents > 0 && <div className="mt-4 font-body text-sm" data-testid="gift-back"><p className="mb-3">{GIFT_BACK.what(o.gift_cents)}</p><Act action="gift_card_back" label={GIFT_BACK.label} tone="plain" fields={{ id: o.id, was: String(o.gift_cents) }} ask={GIFT_BACK.ask}>
+              <label>{GIFT_BACK.amount(o.gift_cents)}<br /><input name="amount" inputMode="decimal" autoComplete="off" required maxLength={12} className={`${input} w-40`} /></label></Act></div>}
             {mayPay && fixable(o).length > 0 && <details className="mt-3 font-body text-sm" data-testid="payment-fix"><summary className="underline cursor-pointer min-h-11 flex items-center">Put an e-Transfer right</summary>
               <p className="mb-3">It says so on the order and in the books. No money moves. The customer gets an email. Leave the order and the amount empty to take the payment off this order.</p>
               <Act action="order_payment_fix" guide="order-payment-fix" label="Put it right" tone="plain" fields={{ id: o.id }} ask="Take this payment off the order as it is written now?">
@@ -180,6 +190,8 @@ export default async function StaffOrder({ params }: { params: Promise<{ id: str
                 ))}
               </div>
             )}
+            {mayMove && <StepFix of="order" id={o.id} steps={fixSteps(o.status, jobs ?? [])} />}
+            {mayMove && ["shipped", "delivered"].includes(o.status) && fixSteps(o.status, jobs ?? []).length === 0 && <p className="font-body text-sm mt-3 text-brand-black/70">{STEP_FIX.jobs}</p>}
           </section>
           <div id="messages" className="flex flex-col gap-6 scroll-mt-24">
             <EmailCard fields={{ order: o.id }} phone={["delivered", "cancelled", "refunded"].includes(o.status) ? null : o.customer_phone} />

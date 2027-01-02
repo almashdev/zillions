@@ -3,27 +3,49 @@ import { lineFiles } from '@/lib/editor/sides';
 import { CLAIM_FAULT, CLAIM_KIND, CLAIM_STATUS } from '@/features/shop/claims';
 import { jobEvent, JOB_ISSUE, JOB_STATUS, METHOD, PAYOUT_STATUS, PO_STATUS } from '@/features/shop/labels';
 import { orderLabel, STATUS_LABEL } from '@/features/orders/OrderSummary';
-import { backWords, EXTRA, extraLeft, extraUndo, extraWords, fixable, fixWords, HELD_WORDS, PAY_WORDS, payWhat, refundWarning, type ExtraPayment, type StaffPayment } from '@/features/orders/payment-words';
+import { backWords, EXTRA, extraLeft, extraUndo, extraWords, fixable, fixWords, GIFT_BACK, HELD_WORDS, PAY_WORDS, payWhat, refundWarning, type ExtraPayment, type StaffPayment } from '@/features/orders/payment-words';
 import type { Qc } from '@/server/fulfilment';
 import type { Order } from '@/types/database';
 import type { DAct, DBlock } from '@/features/mobile/desk';
-import type { Builder } from './kit';
+import type { Builder, Staff } from './kit';
 import { act, cad, input, join, read, row, sentences, TELL, text, tone, when, whenEnd } from './kit';
 import { callFirst, EMAIL_LABEL, phoneWords, type Replies } from '@/features/staff/leads';
 import { replyActs, callActs } from './replies';
 import { mailCard } from './mail';
 import { dataCheckCard, type Issue } from './queues';
+import { ASK_WAYS, changeBy, changePrice, CHANGE_RUSH, lastWords, type ChangeView } from '@/features/orders/change-words';
+import { jobSteps, orderSteps, STEP_FIX } from '@/features/orders/step-fix';
+import { staffChangeLines } from '@/server/order-change';
+import { longDay } from '@/lib/clock';
 
 // Production and Support pages: one order, fulfilment jobs, problem reports. Each cites the site page it follows.
 const UUID = /^[0-9a-f-]{36}$/;
 
+/** A change to a confirmed order (src/features/staff/OrderChangeCard.tsx). */
+async function changeCard(staff: Staff, o: Detail, may: boolean): Promise<DBlock> {
+  const v = o.change, c = v.open, a = o.shipping_address;
+  const lines = may && !c && !v.stop ? await staffChangeLines(staff, o.id) : [];
+  const pieces = v.pieces_stop ? [] : lines.flatMap((l, i) => (l.offered.length ? l.offered.map((s) => input(`s_${i}_${s}`, `${l.name}, ${s}`, { kind: 'number', value: String(l.sizes[s] ?? ''), max: 5 })) : [input(`q_${i}`, `${l.name}, pieces`, { kind: 'number', value: String(l.quantity), max: 5 })]));
+  return { t: 'card', title: 'Changes', blocks: c ? [text(changeBy(c)), ...c.lines.map((l) => text(l)), ...(c.note ? [text(c.note, true)] : []), text(changePrice(c)), text(`It ends on ${longDay(c.until)} when nobody answers.`, true),
+    ...(may ? [{ t: 'buttons' as const, acts: c.asked_by === 'customer' ? [act('order_change', 'Accept the change', { fields: { id: o.id, change: c.id, do: 'accept' }, confirm: 'Change the order like this? The customer gets an email.' }),
+      act('order_change', 'Decline the change', { fields: { id: o.id, change: c.id, do: 'decline' }, quiet: true, inputs: [input('reason', 'Why not (the customer reads it)', { required: true, max: 500 })] })] : [act('order_change', 'Take it back', { fields: { id: o.id, change: c.id, do: 'withdraw' }, quiet: true })] }] : [])]
+    : [...(v.last ? [text(lastWords(v.last))] : []), ...(v.stop ? [text(v.stop, true)] : !may ? [text('No change waits for an answer. Sales, Support and Admin ask for one.', true)] : [...(v.pieces_stop ? [text(v.pieces_stop, true)] : []), { t: 'buttons' as const, acts: [act('order_change', 'Ask the customer for a change', { fields: { id: o.id }, quiet: true, inputs: [
+      input('do', 'What to do', { kind: 'select', required: true, value: 'price', options: ASK_WAYS.map(([value, label]) => ({ value, label })) }), ...pieces, input('line1', 'Street address', { value: a.line1, max: 200 }), input('line2', 'Unit or suite', { value: a.line2 ?? '', max: 200 }), input('city', 'City', { value: a.city, max: 100 }),
+      input('province', 'Province (two letters)', { value: a.province, max: 2 }), input('postal_code', 'Postal code', { value: a.postal_code, max: 10 }), input('needed_by', 'Delivered by', { kind: 'date' }), input('note', 'Message (the customer reads it)', { kind: 'long', max: 1000 })] })] }, text(CHANGE_RUSH, true)])] };
+}
+
+/** Take a step back, set one in silence, or correct its day (src/features/staff/StepFix.tsx). */
+const stepFix = (of: 'order' | 'job', id: string, steps: Array<[string, string]>): DBlock[] => (steps.length === 0 ? [] : [text(STEP_FIX.hint, true), { t: 'buttons', acts: [act('step_fix', STEP_FIX.title, { fields: { [of]: id }, quiet: true, inputs: [
+  input('to', 'Step', { kind: 'select', required: true, options: steps.map(([value, label]) => ({ value, label })) }), input('on', STEP_FIX.day, { kind: 'date' }),
+  ...(of === 'job' ? [input('carrier', 'Carrier, when it shipped', { max: 40 }), input('tracking', 'Tracking, when it shipped', { max: 80 })] : []), input('reason', STEP_FIX.why, { required: true, max: 500 })] })] }]);
+
 // ---- one order (src/app/staff/orders/[id]/page.tsx)
 interface Proof { id: string; version: number; status: string; note: string | null; changes_note: string | null; created_at: string; sent_at: string | null; decided_at: string | null; document_id: string; filename: string | null;
   signed_document_id: string | null; signed_at: string | null; signed_name: string | null; created_by_name: string | null; opened_at: string | null; link_status: string | null }
-type Detail = Order & { data_checks?: Issue[]; customer_id: string;
+type Detail = Order & { change: ChangeView; data_checks?: Issue[]; customer_id: string;
   customer_phone: string | null; next: string[]; events: Array<{ at: string; kind: string; to: string | null; note: string | null; by: string | null }>;
   proofs: Proof[]; proof_required: boolean; untold: boolean; price_open: boolean; print_by?: string | null; documents: Array<{ id: string; kind: string; filename: string | null; created_at: string }>;
-  payments: StaffPayment[]; etransfer_cents: number; etransfer_answer?: string | null; extra_payments: ExtraPayment[]; refund_suggestion: { stage: string; pct: number; cents: number } | null; designs: Array<{ item_id: string; product_name: string; design_key: string | null; render_key: string | null }>;
+  payments: StaffPayment[]; etransfer_cents: number; gift_cents: number; etransfer_answer?: string | null; extra_payments: ExtraPayment[]; refund_suggestion: { stage: string; pct: number; cents: number } | null; designs: Array<{ item_id: string; product_name: string; design_key: string | null; render_key: string | null }>;
 };
 const PROOF: Record<string, string> = { draft: 'Not sent', sent: 'Waiting for the customer', approved: 'Approved', changes: 'Changes asked', replaced: 'Replaced' };
 interface Job { id: string; number: string; status: string; issue: string | null; item: string; shop_name: string | null; provider_name: string | null; ship_due: string | null; tracking: string | null; carrier: string | null; late: boolean }
@@ -55,6 +77,7 @@ export const order: Builder = async ({ staff, path, segs }) => {
       ...(mayProof ? [{ t: 'buttons' as const, acts: [act('proof_upload', 'Send a proof', { fields: { order_id: o.id }, inputs: [{ name: 'file', label: 'Proof file (PDF or image)', kind: 'file', required: true }, input('note', 'Note to the customer', { kind: 'long' })], done: 'Proof sent to the customer.' })] }] : [text(staff.role === 'finance' ? 'Production, Sales, Support and Admin send proofs.' : 'Proofs are sent before an order ships.', true)])] },
     { t: 'card', title: 'Print shops', blocks: [!jobs || jobs.length === 0 ? text(o.status === 'new' ? 'Each line goes to a print shop once the order is paid.' : 'No job yet.', true)
       : { t: 'list', empty: '', rows: jobs.map((j) => row(j.id, `Job ${j.number}: ${JOB_STATUS[j.status] ?? j.status}`, { detail: join(j.item, j.shop_name ?? 'No shop yet', j.provider_name ? `blanks from ${j.provider_name}` : null, j.ship_due ? `ship by ${j.ship_due}` : null, j.tracking ? `${j.carrier ?? ''} ${j.tracking}` : null, j.issue ? (JOB_ISSUE[j.issue] ?? j.issue) : null), badge: { text: j.late ? 'Late' : (JOB_STATUS[j.status] ?? j.status), tone: j.late ? 'bad' : tone(j.status) }, path: `/staff/fulfilment/${j.id}` })) }] },
+    await changeCard(staff, o, mayPrice),
     { t: 'card', title: 'Price', blocks: [
       ...(o.charges.length === 0 ? [text('Nothing was added or taken off after the order was made.', true)] : [{ t: 'list' as const, empty: '', rows: o.charges.map((c) => row(c.id, c.what, { detail: `${when(c.at)}, before tax`, trailing: `${c.amount_cents < 0 ? '-' : ''}${cad(Math.abs(c.amount_cents))}`,
         acts: mayPrice && o.price_open ? [act('order_charge', 'Take it back', { fields: { id: o.id, do: 'remove', charge: c.id }, quiet: true, inputs: [TELL], done: 'Taken back. The order has its old price for this again.' })] : undefined })) }]),
@@ -84,10 +107,11 @@ export const order: Builder = async ({ staff, path, segs }) => {
         input('to', 'Move it to order (number)', { max: 12 }), input('amount', 'Right amount in dollars', { kind: 'number', max: 12 }), input('reason', 'Why (staff read it)', { required: true, max: 300 })] })] }] : []),
       ...(mayPay && o.etransfer_cents > 0 && o.status !== 'new' ? [...(refundWarning(o) ? [text(refundWarning(o)!, false, 'warn')] : []), { t: 'buttons' as const, acts: [act('order_payment', 'Record a refund sent', { fields: { id: o.id, do: 'refund' }, quiet: true, done: 'Refund recorded.',
         inputs: [input('amount', `Amount sent back ($), at most ${cad(o.etransfer_cents)}`, { kind: 'number', required: true }), input('reference', 'e-Transfer reference', { required: true })] })] }] : []),
+      ...(mayPay && o.status !== 'new' && o.gift_cents > 0 ? [text(GIFT_BACK.what(o.gift_cents)), { t: 'buttons' as const, acts: [act('gift_card_back', GIFT_BACK.label, { fields: { id: o.id, was: String(o.gift_cents) }, quiet: true, confirm: GIFT_BACK.ask, done: 'Given back.', inputs: [input('amount', GIFT_BACK.amount(o.gift_cents), { kind: 'number', required: true })] })] }] : []),
       text(PAY_WORDS, true)] },
     { t: 'card', title: 'Shipping', blocks: [text([a.line1, a.line2, a.city, a.province, a.postal_code].filter(Boolean).join(', ')), ...(o.tracking ? [text(`Tracking: ${o.tracking}`)] : []),
       ...(o.documents.length ? [{ t: 'links' as const, items: o.documents.map((d) => ({ label: `${d.filename ?? d.kind} ${when(d.created_at)}`, file: 'order_document', query: { order_id: o.id, id: d.id } })) }] : [])] },
-    { t: 'card', title: 'Move the order', blocks: !mayMove ? [text('Production and Admin move orders along. You can add notes.', true)] : o.next.length === 0 ? [text('This order is at the end of its flow.', true)] : [{ t: 'buttons', acts: moves }] },
+    { t: 'card', title: 'Move the order', blocks: !mayMove ? [text('Production and Admin move orders along. You can add notes.', true)] : [o.next.length === 0 ? text('This order is at the end of its flow.', true) : { t: 'buttons', acts: moves }, ...stepFix('order', o.id, orderSteps(o.status, jobs ?? [])), ...(['shipped', 'delivered'].includes(o.status) && orderSteps(o.status, jobs ?? []).length === 0 ? [text(STEP_FIX.jobs, true)] : [])] },
     ...(o.customer_phone ? [{ t: 'buttons' as const, acts: callActs({ order: o.id }, o.customer_phone) }] : []),
     { t: 'card', title: 'Email', blocks: [...(mayText ? [text(callFirst(o.customer_phone!), true)] : []), { t: 'buttons', acts: [act('record_email', 'Send email', { fields: { order: o.id }, done: 'Sent.', inputs: [input('body', EMAIL_LABEL, { kind: 'long', required: true, max: 4000 })] })] }] },
     ...(await mailCard(staff, o.id)),
@@ -159,8 +183,9 @@ export const job: Builder = async ({ staff, path, segs }) => {
     ...(j.claims.length ? [{ t: 'card' as const, title: 'Problems the customer reported', blocks: [{ t: 'list' as const, empty: '', rows: j.claims.map((c) => row(c.id, c.number, { detail: `${c.kind.replace(/_/g, ' ')}, ${c.status.replace(/_/g, ' ')}`, path: `/staff/claims/${c.id}` })) }] }] : []),
     { t: 'card', title: 'Money', blocks: [{ t: 'kv', rows: [['Line as sold', cad(j.revenue_cents)], ['Shipping share', cad(j.shipping_cents)], ['Blanks', cad(j.blanks_cost_cents)], j.white_label ? ['Platform fee', cad(j.platform_fee_cents)] : ['Shop price', cad(j.print_cost_cents)],
       ['Paid to the shop', cad(j.payout_cents)], ['Zillions keeps', cad(j.margin_cents)], ['Payout', j.payout ? `${PAYOUT_STATUS[j.payout.status] ?? j.payout.status}, ${when(j.payout.eligible_at)}` : 'When it ships']] }] },
+    ...(may && !open && j.status !== 'cancelled' ? [{ t: 'card' as const, title: 'Steps', blocks: [text(`This job is ${(JOB_STATUS[j.status] ?? j.status).toLowerCase()}.`), ...stepFix('job', j.id, jobSteps(j.status))] }] : []),
     ...(may && open && j.status !== 'unrouted' ? [{ t: 'card' as const, title: 'Move it on', blocks: [text('The shop does this in its portal. Use it when the shop asks you to.', true), { t: 'buttons' as const, acts: next.map((s) => act('fulfilment_act', `Mark ${(JOB_STATUS[s] ?? s).toLowerCase()}`, { fields: { id: j.id, do: 'step', to: s }, quiet: true, done: 'Saved.',
-      inputs: stepInputs(s) })) }] }] : []),
+      inputs: stepInputs(s) })) }, ...stepFix('job', j.id, jobSteps(j.status))] }] : []),
     ...(may && open ? [{ t: 'card' as const, title: 'Problem or cancel', blocks: [{ t: 'buttons' as const, acts: [
       act('fulfilment_act', 'Flag a problem', { fields: { id: j.id, do: 'issue' }, quiet: true, done: 'Flagged. A To-do is open.', inputs: [{ name: 'kind', label: 'Kind', kind: 'select' as const, required: true, options: Object.entries(JOB_ISSUE).map(([value, label]) => ({ value, label })) }, input('note', 'What happened', { kind: 'long', max: 2000 })] }),
       act('fulfilment_act', 'Cancel this job', { fields: { id: j.id, do: 'cancel' }, quiet: true, done: 'Cancelled.', confirm: 'Cancel this job?' })] }] }] : []),

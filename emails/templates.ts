@@ -1,6 +1,7 @@
 // The email catalogue of Zillions. Each template is a pure function of its variables; the database queues a job with the
 // template code and variables (zil.email_jobs) and the minute tick renders it here in the Zillions theme.
 // Ported from the platform catalogue this business copies from (see docs/handoff/BUILD_PLAN.md, "Emails"), with the nouns of a merch shop.
+import { newProductLine } from '../src/lib/product-news';
 import { markTogether } from '@almash/kit/email';
 import { greetingWords, type GreetingRow } from '@almash/kit/greetings/model';
 import type { Block, EmailContent, Rendered } from './theme.ts';
@@ -42,6 +43,12 @@ function quoteRows(v: V): Array<[string, string]> {
   return rows;
 }
 const orderLink = (v: V, c: Ctx) => `${c.origin}/order/${s(v.order_token)}`;
+const changeLink = (v: V, c: Ctx) => `${orderLink(v, c)}#change`;
+/** A change to a confirmed order: what would be different and what it does to the total. */
+const changed = (v: V, price = true): Block[] => [{ kind: 'list', items: (Array.isArray(v.changes) ? v.changes : []).map((i) => s(i)).filter(Boolean) }, ...(price && s(v.note) ? [p(s(v.note))] : []),
+  ...(price ? [{ kind: 'table', rows: [['Total now', s(v.old_total)], ['New total, tax and shipping included', s(v.new_total)], ...(s(v.more) ? [['More to pay', s(v.more)]] : s(v.less) ? [['Comes back to you', s(v.less)]] : [])] as Array<[string, string]> } as Block] : [])];
+const CHANGE_END: Record<string, [string, string]> = { accepted: ['Your order is changed', 'Your order has this change now. The price stays the same.'], declined: ['The change was not possible', 'We could not make this change. Your order stays as it was.'],
+  withdrawn: ['The change was taken back', 'We took this change back. You do not have to do anything, and your order stays as it was.'], expired: ['The change ended', 'This change ended before it was accepted. Your order stays as it was.'] };
 /** How to pay by Interac e-Transfer: the same facts as the order page. A partner store has no address of ours, so it says who to write to. */
 const etransferBlocks = (v: V): Block[] => s(v.etransfer_email)
   ? [{ kind: 'table', rows: [['Amount', s(v.amount)], ['Send to', s(v.etransfer_email)], ['Message', s(v.order_number)]] },
@@ -58,6 +65,32 @@ export const TEMPLATES: Record<string, Template> = {
     build: (v) => ({ subject: 'Your Zillions sign-in link', preheader: 'Use this link within 15 minutes to sign in.',
       blocks: [h('Sign in to Zillions'), p(hi(v)), p('Use the button below to sign in. The link works once and for 15 minutes.'), button('Sign in', s(v.link)),
         note('If you did not ask for this link, you can ignore this email. Nobody can sign in without it.')] })
+  },
+  account_email_confirm: {
+    trigger: 'A customer asks to change the sign-in email of the account', category: 'transactional',
+    build: (v) => (v.taken === true ? { subject: 'This address has a Zillions account already', preheader: 'Nothing was changed.',
+      blocks: [h('This address has an account already'), p(hi(v)), p(`Somebody asked to use this address for another Zillions account, ${s(v.account)}. It has an account of its own, so nothing was changed.`), p('Are both accounts yours? Reply to this email and we join them.')] }
+      : { subject: 'Confirm your new email', preheader: 'Use this link within an hour.',
+        blocks: [h('Confirm your new email'), p(hi(v)), p('Somebody asked to sign in to a Zillions account with this address from now on.'), { kind: 'table', rows: [['The account', s(v.account)]] }, p('Is that your account? Use the button below. The link works once and for an hour.'), button('Confirm this address', s(v.link)),
+          note('You do not know that account, or you did not ask for this? Ignore this email. Nothing changes without it.')] })
+  },
+  account_email_changed: {
+    trigger: 'A customer confirmed a new sign-in email. It goes to the old address', category: 'transactional',
+    build: (v) => ({ subject: 'Your Zillions sign-in email changed', preheader: 'You sign in with your new address now.',
+      blocks: [h('Your sign-in email changed'), p(hi(v)), p('Your Zillions account has a new email. Sign in with the new address from now on. This address does not open the account any more.'), p('If this was not you, reply to this email at once and we will secure your account.')] })
+  },
+  account_merge_confirm: {
+    trigger: 'Support or an Admin ask to join two accounts of one person. It goes to the address of the account that closes', category: 'transactional',
+    build: (v, c) => ({ subject: 'Are both of these Zillions accounts yours?', preheader: 'We join them only when you confirm it here.',
+      blocks: [h('Join your two accounts'), p(hi(v)), p('We were asked to join your account with another one.'), { kind: 'table', rows: [['This account', s(v.other)], ['Goes into', s(v.email)], ...(Array.isArray(v.what) && v.what.length ? [['What moves', v.what.join(', ')] as [string, string]] : [])] },
+        p('Are both yours? Use the button below. Whoever signs in to the second account then sees your orders, quotes and messages. The link works once and for three days.'), button('Look and confirm', `${c.origin}/account/email?t=${s(v.token)}&join=1`),
+        note('You do not know the second address? Do not press the button. Nothing is joined without it. Reply to this email and tell us.')] })
+  },
+  account_merged: {
+    trigger: 'Support or an Admin join two accounts of one person. It goes to both addresses', category: 'transactional',
+    build: (v, c) => ({ subject: 'Your two Zillions accounts are one now', preheader: 'Your orders are in one place.',
+      blocks: [h('Your accounts are joined'), p(hi(v)), p('You had two accounts with us. Your orders, quotes and points are in one place now.'), { kind: 'table', rows: [['We write to', s(v.email)], ['You can also sign in with', s(v.other)]] },
+        p('To sign in, ask for a link with either address.'), button('View your orders', `${c.origin}/account/orders`), note('Is one of these addresses not yours? Reply to this email and we put it right.')] })
   },
   account_security_notice: {
     trigger: 'A sign-in to an existing customer account', category: 'transactional',
@@ -193,9 +226,9 @@ export const TEMPLATES: Record<string, Template> = {
   },
   customer_payment_refunded: {
     trigger: 'A part of a payment, or money paid above the order, went back to the customer', category: 'transactional',
-    build: (v, c) => ({ subject: `We sent back ${s(v.refunded)} for order ${s(v.order_number)}`, preheader: v.method === 'etransfer' ? 'It went to you by Interac e-Transfer.' : 'It goes back to the card you paid with.',
+    build: (v, c) => ({ subject: `We sent back ${s(v.refunded)} for order ${s(v.order_number)}`, preheader: v.method === 'etransfer' ? 'It went to you by Interac e-Transfer.' : v.method === 'gift_card' ? 'It is back on your gift card.' : 'It goes back to the card you paid with.',
       blocks: [h('Your refund was sent'), p(hi(v)), p(v.over === true ? `You paid ${s(v.refunded)} more than order ${s(v.order_number)} needed. We sent it back. Your order stays as it is.` : `We sent back ${s(v.refunded)} of what you paid for order ${s(v.order_number)}.`),
-        p(v.method === 'etransfer' ? 'It went by Interac e-Transfer. Look for the email of your bank and accept it there, unless your bank puts it in your account by itself.' : 'It goes back to the card you paid with. Banks usually show a card refund within 5 to 10 business days.'),
+        p(v.method === 'etransfer' ? 'It went by Interac e-Transfer. Look for the email of your bank and accept it there, unless your bank puts it in your account by itself.' : v.method === 'gift_card' ? 'It is back on the gift card you paid with. The same code works again, on any order.' : 'It goes back to the card you paid with. Banks usually show a card refund within 5 to 10 business days.'),
         ...(s(v.left) ? [p(`${s(v.left)} is still to pay on this order.`)] : []),
         button('See your order', orderLink(v, c)), note('Did it not arrive? Reply to this email and a person on the team looks into it.')] })
   },
@@ -214,6 +247,22 @@ export const TEMPLATES: Record<string, Template> = {
         { kind: 'table', rows: ([['It was', s(v.old_total)], ['New total, tax and shipping included', s(v.total)], ['You paid', s(v.paid)], ['Left to pay', s(v.left)], ['Comes back to you', s(v.credit)]] as Array<[string, string]>).filter(([, x]) => x) },
         ...(s(v.left) ? [p('You can pay what is left on your order page. An older payment page or amount no longer works.')] : s(v.credit) ? [p('Our team checks the refund and sends it the way you paid. You do not have to do anything.')] : [p('There is nothing more to pay.')]),
         button(s(v.left) ? 'See your order and pay' : 'See your order', orderLink(v, c)), note('Is something not right? Reply to this email.')] })
+  },
+  customer_order_change_asked: {
+    trigger: 'Sales, Support or an Admin suggest a change to a confirmed order', category: 'transactional',
+    build: (v, c) => ({ subject: `We suggest a change to order ${s(v.order_number)}`, preheader: `Accept or decline it by ${s(v.until)}.`,
+      blocks: [h('We suggest a change to your order'), p(hi(v)), ...changed(v), p(`Accept or decline it on your order page by ${s(v.until)}. Until then your order stays as it is.`), button('See the change', changeLink(v, c)), note('Is something not clear? Reply to this email.')] })
+  },
+  customer_order_change_reminder: {
+    trigger: 'A change we suggested waits for the customer for a day (Settings, order, change_remind_days). Once', category: 'transactional',
+    build: (v, c) => ({ subject: `A change to order ${s(v.order_number)} waits for you`, preheader: `Accept or decline it by ${s(v.until)}.`,
+      blocks: [h('Your answer is needed'), p(hi(v)), p('We suggested this change to your order. It waits for your answer.'), ...changed(v), p(`Without an answer by ${s(v.until)} the order stays as it was.`), button('Answer now', changeLink(v, c))] })
+  },
+  customer_order_change_result: {
+    trigger: 'A change to a confirmed order is accepted at the same price, declined, taken back, or ends without an answer', category: 'transactional',
+    build: (v, c) => { const done = v.outcome === 'accepted', [title, line] = CHANGE_END[s(v.outcome)] ?? CHANGE_END.expired!;
+      return { subject: `Order ${s(v.order_number)}: ${title.toLowerCase()}`, preheader: done ? 'Your order has the change now.' : 'Your order stays as it was.',
+        blocks: [h(title), p(hi(v)), p(line), ...changed(v, done), ...(s(v.reason) ? [p(s(v.reason))] : []), button('See your order', orderLink(v, c)), note('Is something not right? Reply to this email.')] }; }
   },
   customer_payment_failed: {
     trigger: 'A payment fails', category: 'transactional',
@@ -282,6 +331,35 @@ export const TEMPLATES: Record<string, Template> = {
     build: (v, c) => ({ subject: 'Your Zillions discount code', preheader: `${s(v.prize)}. Valid until ${s(v.expires)}.`,
       blocks: [h('You won'), p(hi(v)), p(`Here is your code for ${s(v.prize)}.`), { kind: 'code', text: s(v.code) },
         p(`Enter it at checkout. It works once and is valid until ${s(v.expires)}.`), button('Start your order', `${c.origin}/catalog`)] })
+  },
+  customer_new_products: {
+    trigger: 'An Admin presses Send on the New products page, once for each batch, to customers who agreed to news and offers', category: 'marketing',
+    build: (v, c) => {
+      const all = (Array.isArray(v.products) ? v.products as V[] : []), n = all.length;
+      return { subject: n === 1 ? `New at Zillions: ${s(all[0]!.name)}` : `${n} new products at Zillions`, preheader: n > 1 ? all.slice(0, 3).map((x) => s(x.name)).join(', ') : 'See it, put your design on it and watch the price.',
+        blocks: [h(n === 1 ? 'Something new to print on' : 'New things to print on'), p(hi(v)), ...(s(v.intro) ? paras(v.intro) : [p(n === 1 ? 'We added a product to the catalogue.' : 'We added these to the catalogue.')]),
+          { kind: 'products', products: all.map((x) => ({ title: s(x.name), detail: newProductLine(x), href: `${c.origin}/product/${s(x.slug)}`, src: s(x.photo) ? `${c.origin}${s(x.photo)}` : null })) },
+          button('See the catalogue', `${c.origin}/catalog`), note('Put your design on any of them and the price shows as you go.')] };
+    }
+  },
+  // Gift cards (0244)
+  customer_gift_card_pay: {
+    trigger: 'A person asks for a gift card: how to pay it', category: 'transactional',
+    build: (v, c) => ({ subject: `Pay for your Zillions gift card ${s(v.number)}`, preheader: `${s(v.amount)} by Interac e-Transfer. The steps are on one page.`,
+      blocks: [h('One step to go'), p(hi(v)), p(`You asked for a gift card of ${s(v.amount)}. Pay it by Interac e-Transfer: the address, the message and the security answer are on the page below.`), button('See how to pay', `${c.origin}/gift-cards/${s(v.token)}`),
+        p('When the money is in, we make the card and send it by email.'), note('Changed your mind? Do nothing. The request closes by itself after 30 days and nothing is charged.')] })
+  },
+  customer_gift_card_paid: {
+    trigger: 'Finance record the money of a gift card', category: 'transactional',
+    build: (v) => ({ subject: `Receipt for your gift card ${s(v.number)}`, preheader: `We received ${s(v.amount)}. Thank you.`,
+      blocks: [h('Payment received'), p(hi(v)), p(`We received ${s(v.amount)} (CAD) for gift card ${s(v.number)}. No tax is charged on a gift card. Tax is part of the order it pays for.`),
+        p(s(v.for_name) ? (s(v.send_on) ? `We send the card to ${s(v.for_name)} on ${s(v.send_on)}.` : `The card is on its way to ${s(v.for_name)} by email.`) : 'The card with its code comes in the next email.'), note('Keep this email as your receipt.')] })
+  },
+  customer_gift_card: {
+    trigger: 'A paid gift card on the day it is sent, or again with a new code when staff press Send a new code', category: 'transactional',
+    build: (v, c) => ({ subject: s(v.from_name) ? `${s(v.from_name)} sent you a Zillions gift card` : 'Your Zillions gift card', preheader: `${s(v.amount)} to spend on custom merch.`,
+      blocks: [h(`${s(v.amount)} to spend`), p(hi(v)), p(s(v.from_name) ? `${s(v.from_name)} sent you a gift card for custom merch: T-shirts, hoodies, hats and more, with your own design.` : 'Here is your gift card for custom merch.'), ...paras(v.message), { kind: 'code', text: s(v.code) },
+        p('Design something, check out, and enter this code on the page where you pay. What is left stays on the card for next time.'), button('Start your design', `${c.origin}/catalog`), note('Keep this email: the code is only here, and whoever has it can use it. Lost it? Reply to this email and we send a new code.')] })
   },
   // The one marketing email (0168): the day of a holiday. Its variables are a row of app.greeting_next (kit greetings).
   holiday_greeting: {
@@ -477,6 +555,13 @@ export const TEMPLATES: Record<string, Template> = {
     trigger: 'The customer approves the artwork of a job', category: 'transactional',
     build: (v, c) => ({ subject: `Job ${s(v.job_number)} is ready to print`, preheader: 'The artwork is approved.',
       blocks: [h('Ready to print'), p(`The customer approved the artwork for job ${s(v.job_number)}. The approved proof and the files are in the job page.`), p('Print once the blanks are in, then ship it with tracking.'),
+        button('Open the job', `${c.origin}/shop/jobs/${s(v.job_id)}`)] })
+  },
+  shop_job_changed: {
+    trigger: 'An accepted change to an order changes the pieces, the address or the day of a job', category: 'transactional',
+    build: (v, c) => ({ subject: `Job ${s(v.job_number)} changed`, preheader: 'Use the job page as it is now.',
+      blocks: [h('A job changed'), p(`Job ${s(v.job_number)} (${s(v.item)}) changed before printing. Work from the job page as it is now.`),
+        { kind: 'table', rows: ([['Pieces', s(v.pieces)], ['Sizes', s(v.sizes)], ['Address to ship to', v.address === true ? 'Changed: see the job page' : ''], ['The customer needs it by', s(v.needed_by)], ['Your payout for this job', s(v.payout)]] as Array<[string, string]>).filter(([, x]) => x) },
         button('Open the job', `${c.origin}/shop/jobs/${s(v.job_id)}`)] })
   },
   shop_job_cancelled: {

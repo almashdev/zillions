@@ -13,6 +13,7 @@
     "/staff/academy app.academy_nudge_job": "the next section opens from this page",
     "/staff/agreement app.academy_nudge_job": "the agreement to sign is this page",
     "/admin/self-healing app.heal_alert_admins": "it is about the site as a whole: the page shows what was fixed and what is open",
+    "/admin/promos app.product_news_remind": "it is about all new products together: the page lists them",
     "/staff/alerts app.sanmar_finish": "the alert itself holds the prices, and there is no other page for them"
   }
 }

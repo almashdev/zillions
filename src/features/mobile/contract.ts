@@ -51,6 +51,8 @@ export const MOBILE_ROUTES: readonly MobileRoute[] = [
   { method: 'POST', path: '/glance/forget', auth: 'public', perMinute: 20, what: 'Nobody is signed in on this phone: forget it (it only forgets the phone whose own secret alert address it carries)' },
   // account extras (REQ-094, portals slice)
   { method: 'GET', path: '/profile', auth: 'customer', perMinute: 60, what: 'My name, phone and email' },
+  { method: 'POST', path: '/profile/email', auth: 'customer', perMinute: 5, what: 'Ask for a new sign-in email: a link goes to the new address' },
+  { method: 'POST', path: '/profile/email-confirm', auth: 'public', perMinute: 5, what: 'The link of a new sign-in email, pressed' },
   { method: 'POST', path: '/profile', auth: 'customer', perMinute: 20, what: 'Save my name and phone' },
   { method: 'GET', path: '/guide', auth: 'customer', perMinute: 60, what: 'A portal guide as blocks: ?portal=customer|print-shop' },
   { method: 'GET', path: '/orders/:id/extras', auth: 'customer', perMinute: 120, what: 'An order\'s proofs, problem reports and links' },

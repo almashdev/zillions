@@ -17,7 +17,7 @@ import { documents, documentToSign } from './documents';
 import { supplierPrices } from './supplier-prices';
 import { replies } from './replies';
 import { leads, lead, quotes, quoteNew, quote, customers, customer, reviews, disputes, agreement, workChats, notifications } from './people';
-import { money, model, accounting, investors, investor, partners, partner, printShops, printShop, shopStatement } from './finance';
+import { money, model, accounting, investors, investor, partners, partner, printShops, printShop, shopStatement, giftCards } from './finance';
 import { orders, invoices, payouts, stores, blanks, social, listings, evidence, dataChecks, reports, visitors } from './queues';
 
 // One builder per staff page (src/app/staff/**/page.tsx). Each reads what the site's page reads (the same
@@ -34,7 +34,7 @@ export const DESKS: ReadonlyArray<{ pattern: string; build: Builder }> = [
   { pattern: '/staff/claims', build: claims }, { pattern: '/staff/claims/:id', build: claim },
   { pattern: '/staff/leads', build: leads }, { pattern: '/staff/leads/:id', build: lead },
   { pattern: '/staff/quotes', build: quotes }, { pattern: '/staff/quotes/new', build: quoteNew }, { pattern: '/staff/quotes/:id', build: quote },
-  { pattern: '/staff/customers', build: customers }, { pattern: '/staff/customers/:id', build: customer }, { pattern: '/staff/replies', build: replies }, { pattern: '/staff/reviews', build: reviews }, { pattern: '/staff/disputes', build: disputes },
+  { pattern: '/staff/customers', build: customers }, { pattern: '/staff/customers/:id', build: customer }, { pattern: '/staff/replies', build: replies }, { pattern: '/staff/reviews', build: reviews }, { pattern: '/staff/disputes', build: disputes }, { pattern: '/staff/gift-cards', build: giftCards },
   { pattern: '/staff/agreement', build: agreement }, { pattern: '/staff/work-chats', build: workChats }, { pattern: '/staff/notifications', build: notifications },
   { pattern: '/staff/money', build: money }, { pattern: '/staff/money/model', build: model }, { pattern: '/staff/accounting', build: accounting },
   { pattern: '/staff/investors', build: investors }, { pattern: '/staff/investors/:id', build: investor },

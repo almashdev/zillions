@@ -1,3 +1,4 @@
+import { withPostal } from '../postal';
 import { useCallback, useEffect, useState } from 'react';
 import { View } from 'react-native';
 import { money } from '../api';
@@ -70,9 +71,9 @@ export function Rewards() {
                         <Pick label="Kit" value={kit} options={affordable.map((k) => [k.code, `${k.name} (${num(k.points)} points)`] as [string, string])} onChange={setKit} />
                         <Pick label="Size, for clothing" value={size} options={SIZES} onChange={setSize} />
                         <Field label="Street address" value={addr.line1} onChangeText={(v) => setAddr({ ...addr, line1: v })} autoComplete="address-line1" />
+                        <Field label="Postal code" value={addr.postal_code} onChangeText={(v) => setAddr(withPostal(addr, v))} autoCapitalize="characters" autoComplete="postal-code" />
                         <Field label="City" value={addr.city} onChangeText={(v) => setAddr({ ...addr, city: v })} autoComplete="address-line2" />
                         <Field label="Province" value={addr.province} onChangeText={(v) => setAddr({ ...addr, province: v })} maxLength={2} autoCapitalize="characters" />
-                        <Field label="Postal code" value={addr.postal_code} onChangeText={(v) => setAddr({ ...addr, postal_code: v })} autoCapitalize="characters" autoComplete="postal-code" />
                         <Msg m={kitAct.msg} />
                         <Button title="Send me this kit" busy={kitAct.busy} onPress={async () => { if (!kit) { kitAct.setMsg({ kind: 'bad', text: 'Choose a kit.' }); return; } const x = await kitAct.run(() => portal.kit({ kit, size, ...addr })); if (x.ok) load(); }} />
                       </Card>

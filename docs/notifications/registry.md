@@ -12,6 +12,10 @@ Source: this repo's email catalogue plus the kit investor emails. Reference: the
 | Code | Goes to | Category | Moment | Wired in code |
 | --- | --- | --- | --- | --- |
 | `account_sign_in_link` | account | transactional | A customer asks to sign in | yes |
+| `account_email_confirm` | account | transactional | A customer asks to change the sign-in email of the account | yes |
+| `account_email_changed` | account | transactional | A customer confirmed a new sign-in email. It goes to the old address | yes |
+| `account_merge_confirm` | account | transactional | Support or an Admin ask to join two accounts of one person. It goes to the address of the account that closes | yes |
+| `account_merged` | account | transactional | Support or an Admin join two accounts of one person. It goes to both addresses | yes |
 | `account_security_notice` | account | transactional | A sign-in to an existing customer account | yes |
 | `applicant_application_received` | applicant | transactional | Someone applies for a Zillions role in the app | yes |
 | `customer_account_created` | customer | transactional | First sign-in of a new customer | yes |
@@ -35,6 +39,9 @@ Source: this repo's email catalogue plus the kit investor emails. Reference: the
 | `customer_payment_refunded` | customer | transactional | A part of a payment, or money paid above the order, went back to the customer | yes |
 | `customer_payment_corrected` | customer | transactional | Finance put an e-Transfer on an order right: taken back, moved, another amount, or money above the order that never arrived | yes |
 | `customer_order_price_changed` | customer | transactional | Staff change the price of an order (or its quote) after the customer approved or paid it, with Tell the customer by email on | yes |
+| `customer_order_change_asked` | customer | transactional | Sales, Support or an Admin suggest a change to a confirmed order | yes |
+| `customer_order_change_reminder` | customer | transactional | A change we suggested waits for the customer for a day (Settings, order, change_remind_days). Once | yes |
+| `customer_order_change_result` | customer | transactional | A change to a confirmed order is accepted at the same price, declined, taken back, or ends without an answer | yes |
 | `customer_payment_failed` | customer | transactional | A payment fails | yes |
 | `customer_order_confirmed` | customer | transactional | An order is paid | yes |
 | `customer_order_in_production` | customer | transactional | Staff start production on an order | yes |
@@ -46,6 +53,10 @@ Source: this repo's email catalogue plus the kit investor emails. Reference: the
 | `customer_order_cancelled` | customer | transactional | Staff cancel an order | yes |
 | `customer_order_refunded` | customer | transactional | The payment provider records a full refund of an order | yes |
 | `customer_game_code` | customer | transactional | A discount game prize is claimed | yes |
+| `customer_gift_card_pay` | customer | transactional | A person asks for a gift card: how to pay it | yes |
+| `customer_gift_card_paid` | customer | transactional | Finance record the money of a gift card | yes |
+| `customer_gift_card` | customer | transactional | A paid gift card on its day, or again with a new code | yes |
+| `customer_new_products` | customer | marketing | An Admin presses Send on the New products page, to customers who agreed to news and offers | yes |
 | `holiday_greeting` | customer | marketing | The day of a holiday, to customers who agreed to news and offers | yes |
 | `customer_quote_ready` | customer | transactional | Staff send a quote | yes |
 | `customer_quote_changed` | customer | transactional | Staff change a quote the customer already has, with Tell the customer by email on | yes |
@@ -75,6 +86,7 @@ Source: this repo's email catalogue plus the kit investor emails. Reference: the
 | `shop_job_new` | shop | transactional | A job is routed to a print shop | yes |
 | `shop_blanks_shipped` | shop | transactional | A provider ships the blanks of a job | yes |
 | `shop_job_ready` | shop | transactional | The customer approves the artwork of a job | yes |
+| `shop_job_changed` | shop | transactional | An accepted change to an order changes the pieces, the address or the day of a job | yes |
 | `shop_job_cancelled` | shop | transactional | The order of a job is cancelled or refunded | yes |
 | `shop_job_late` | shop | transactional | A job is past its ship-by date | yes |
 | `shop_payout_queued` | shop | transactional | A print shop ships a job | yes |

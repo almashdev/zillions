@@ -26,8 +26,8 @@ export function rebrand(c: EmailContent, name: string): EmailContent {
   const r = (t: string | undefined) => (t === undefined ? t : t.replace(/Zillions/g, name));
   return { ...c, subject: r(c.subject)!, preheader: r(c.preheader)!, blocks: c.blocks.map((b) => ({ ...b, text: r(b.text), rows: b.rows?.map(([k, v]) => [r(k)!, r(v)!] as [string, string]), items: b.items?.map((i) => r(i)!) })) };
 }
-/** 'steps' is a numbered list and 'list' one with dots, both from `items`. */
-export interface Block { kind: 'p' | 'h' | 'button' | 'table' | 'note' | 'code' | 'steps' | 'list'; text?: string; href?: string; rows?: Array<[string, string]>; items?: string[] }
+/** 'products' is a list with a picture, a name that is a link and a line under it. 'steps' is a numbered list and 'list' one with dots, both from `items`. */
+export interface Block { kind: 'p' | 'h' | 'button' | 'table' | 'note' | 'code' | 'steps' | 'list' | 'products'; text?: string; href?: string; rows?: Array<[string, string]>; items?: string[]; products?: Array<{ title: string; detail: string; href: string; src: string | null }> }
 export interface EmailContent { subject: string; preheader: string; blocks: Block[]; marketing?: boolean }
 export interface Rendered { subject: string; html: string; text: string }
 
@@ -51,6 +51,8 @@ function blockHtml(b: Block, L: Look): string {
       `<tr><td style="${CELL};padding-right:16px">${esc(k)}</td><td align="right" style="${CELL};font-weight:600;${v.length <= 16 ? 'white-space:nowrap' : WRAP}">${esc(v)}</td></tr>`).join('')}</table>`;
     case 'steps': case 'list': return `<table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="margin:0 0 16px">${(b.items ?? []).map((i, n) =>
       `<tr><td width="26" style="padding:0 0 8px;font-size:16px;line-height:1.5;vertical-align:top;font-weight:600;color:${BRAND.text}">${mark(b, n)}</td><td style="padding:0 0 8px;font-size:16px;line-height:1.5;color:${BRAND.text};${WRAP}">${esc(i)}</td></tr>`).join('')}</table>`;
+    case 'products': return `<table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="margin:0 0 20px;border-top:1px solid ${BRAND.greyDark}">${(b.products ?? []).map((i) =>
+      `<tr><td width="96" style="${CELL};padding-right:16px">${i.src ? `<a href="${esc(safeHref(i.href))}"><img src="${esc(safeHref(i.src))}" alt="" width="96" style="display:block;border:0;width:96px;height:auto"></a>` : ''}</td><td style="${CELL};vertical-align:middle;${WRAP}"><a href="${esc(safeHref(i.href))}" style="color:${BRAND.black};font-weight:600;font-size:16px">${esc(i.title)}</a><br><span style="color:${BRAND.muted}">${esc(i.detail)}</span></td></tr>`).join('')}</table>`;
   }
 }
 function blockText(b: Block): string {
@@ -59,6 +61,7 @@ function blockText(b: Block): string {
     case 'button': return `${b.text}: ${b.href}\n`;
     case 'note': return b.href ? `${b.text}: ${b.href}\n` : `${b.text ?? ''}\n`;
     case 'table': return (b.rows ?? []).map(([k, v]) => `${k}: ${v}`).join('\n') + '\n';
+    case 'products': return (b.products ?? []).map((i) => `* ${i.title}: ${i.detail}\n  ${i.href}`).join('\n') + '\n';
     case 'steps': case 'list': return (b.items ?? []).map((i, n) => `${b.kind === 'steps' ? `${n + 1}.` : '*'} ${i}`).join('\n') + '\n';
     default: return `${b.text ?? ''}\n`;
   }

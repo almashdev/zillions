@@ -13,6 +13,16 @@ export const STAFF_NOTES: ReleaseNote[] = [
       'Sales, Support and Admins: saved replies are in the answer box of the Inbox, and Calls and texts are on the page of a lead and a customer.',
       'Everyone: a short email at 8 and at 5 says what waits for your role, and on Monday how the week went. Switch it off under Notifications.'
     ] },
+  { release: 'p2027-01-02-orders', date: '2027-01-02', summary: 'Change a confirmed order with the customer, put a step right, and join two accounts.',
+    items: [
+      'Sales, Support and Admins: under Changes on an order, answer what the customer asks or ask for other sizes, an address or a day. The price list sets the price, and nothing changes before the other side accepts.',
+      'Production and Admins: Put a step right takes a step back, sets one in silence or corrects its day. Write why. Nobody gets an email.',
+      'Support and Admins: one person with two accounts? Ask for it on the customer page. The customer presses a link in the inbox of the other address, and then they are joined.',
+      'Customers change their sign-in email in their profile now. It counts once they confirm it from the new address.',
+      'Admins: View as opens the account of a customer as they see it, for 30 minutes. Nothing can be changed there.',
+      'Admins: Promos, New products shows what went live. Read the email, then send it to customers who agreed to news.',
+      'Finance, Support and Admins: Gift cards has its own page. It is switched off until an Admin turns it on in Settings.'
+    ] },
   { release: 'p2027-01-01-gaps', date: '2027-01-01', summary: 'Money that came in twice has its own place, replies show on the order, and charges to print shops have a number.',
     items: [
       'Finance and Admins: when more money came in than an order owes, or a second e-Transfer, record it with the new tick. The order gets its part. One To do waits until you gave the rest back or credited it to another order of the same customer.',

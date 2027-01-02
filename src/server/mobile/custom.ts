@@ -5,15 +5,19 @@ import { passMailOn } from '@almash/kit/mail-in/aside';
 import { call } from '../db';
 import { hubCfg } from '../calls';
 import { door, type Staff } from '../session';
+import { onlyLook } from '../staff-allowed';
 import { quotePayload, SAVED, savedAs } from '../quote-payload';
 import { checkCardForms } from '../airwallex';
 import { ADMIN_CUSTOM } from './admin-custom';
 import { DESK_CUSTOM } from './desk-custom';
+import { previewNews } from '../email';
+import { newsPeople, type ProductNews } from '@/lib/product-news';
+import { staffChange } from '../order-change';
 import { catalogueImport, customersImport } from '../csv-imports';
 
 // Staff actions that are not one door call on the site: the same server code the site's own forms run, reached from the
 // app. A handler answers the words to show, and where to go next (path) or what to open (url, the shared phone line).
-export interface CustomResult { message: string; path?: string; url?: string }
+export interface CustomResult { message: string; path?: string; url?: string; look?: true }
 /** `key` comes with a file the app sent in the background: tried again, it is saved once. */
 export interface PickedFile { name: string; bytes: Uint8Array; key?: string | null }
 export type Custom = (staff: Staff, f: Record<string, string>, file?: PickedFile | null) => Promise<CustomResult>;
@@ -36,6 +40,22 @@ export const CUSTOM: Record<string, Custom> = {
     const r = await door<{ id: string; message?: string; version?: number; order_id?: string | null }>(staff, 'staff_do', 'quote_save', q.p);
     if (r.order_id) await checkCardForms(r.order_id).catch(() => {});   // a card form of the old amount closes at once
     return { message: SAVED[savedAs(r, q.p.tell !== 'off')], path: `/staff/quotes/${r.id}` };
+  },
+  // a change to a confirmed order: its lines are priced on the server first (the site's form does the same, src/server/staff-actions.ts)
+  async order_change(staff, f) { const r = await staffChange(staff, f); return { message: r.message, ...onlyLook(r) }; },
+  // View as: the website opens the account read only in its own tab; the app opens that form in the browser
+  async view_as(staff, f) {
+    if (staff.role !== 'admin' || !/^[0-9a-f-]{36}$/.test(String(f.id ?? ''))) throw new Error('This is for administrators.');
+    return { message: 'The website opens this page. Press View as there.', url: `${env.origin}/staff/customers/${f.id}#view-as` };
+  },
+  // New products: the page's boxes arrive one by one; "Show me the email first" answers its words and changes nothing
+  async product_news(staff, f) {
+    const ids = Object.keys(f).filter((k) => k.startsWith('p_') && ['on', 'true'].includes(f[k]!)).map((k) => k.slice(2));
+    if (f.do !== 'look') return { message: (await door<{ message: string }>(staff, 'admin_do', 'product_news', { do: f.do, ids: ids.join(','), intro: f.intro ?? '' })).message };
+    const d = await door<ProductNews>(staff, 'admin_read', 'product_news'), picked = d.ready.filter((x) => ids.includes(x.id));
+    if (picked.length === 0) throw new Error('Choose at least one product.');
+    const m = await previewNews(picked, f.intro ?? '');
+    return { message: `${newsPeople(d)} This is the email:\n\n${m.subject}\n\n${m.text}`, look: true };
   },
   // /staff/notifications (saveNotify as staff)
   async staff_notify_save(staff, f) { await call('staff_notify', staff.id, f); return { message: 'Saved.' }; },

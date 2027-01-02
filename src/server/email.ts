@@ -5,6 +5,7 @@ import { env } from './env';
 import { setting } from './settings';
 import { layout, storeBrand, type Sender, type StoreBrand } from '../../emails/theme';
 import { TEMPLATES, together } from '../../emails/templates';
+import type { NewProduct } from '@/lib/product-news';
 import { runGreetings, type GreetingRow } from '@almash/kit/greetings/model';
 
 interface EmailSetting { from_name: string; from_address: string; reply_to: string; staff_address: string; daily_cap: number; footer_address: string }
@@ -45,6 +46,18 @@ export async function sendGreetings(): Promise<unknown> {
       return call<boolean>('greeting_queue', row.run_id, row.email, m.subject, m.html, m.text, unsub);
     }
   }, room);
+}
+
+/** The New products email as a customer gets it, for the Admin to read before pressing Send (0243). Nothing is queued. */
+export async function previewNews(products: NewProduct[], intro: string) {
+  const s = await sender(true);
+  return layout(TEMPLATES.customer_new_products!.build({ products: products as unknown as Record<string, unknown>[], intro }, s), s, `${s.origin}/unsubscribe`, null, `${s.origin}/notifications`);
+}
+
+/** The gift card email, written at once: its code never waits in a job row (app.gift_card_deliver, 0244). */
+export async function renderGiftCard(vars: Record<string, unknown>) {
+  const s = await sender();
+  return layout(TEMPLATES.customer_gift_card!.build(vars, s), s);
 }
 
 /** One of the emails of a document to sign, written and queued in one step: the link opens the document, so it never waits in a job row
