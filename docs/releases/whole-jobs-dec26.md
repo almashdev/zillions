@@ -37,6 +37,7 @@ Roles: customers, print shops, Admin and every staff role.
 - In the staff app every amount of money opens the number keys, not the letters.
 - An amount typed with a decimal comma (12,50) is read as 12.50, on the site, in the app and in the database. A print width of 12,5 inches is no longer 125. A website form puts it right as you leave the field, and the app shows what you typed.
 - A chat of a signed-in customer goes to their own record in the staff inbox by itself. Staff no longer confirm who it is. Change record: `docs/changes/0228-chat-of-a-customer.md`.
+- A repair that switched itself off is on again after seven days, and failed jobs are counted for one day. Change record: `docs/changes/0230-heal-back-on.md`.
 
 What's new: none, small repairs of the chat, the cart button and the keyboard; nothing to learn.
 Guide: none, one button says Reply instead of Send and one line of the order page lost a word.
