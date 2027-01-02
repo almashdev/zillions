@@ -1,12 +1,29 @@
-import { expect, test, vi } from 'vitest';
+import { beforeEach, expect, test, vi } from 'vitest';
 vi.mock('server-only', () => ({}));
-import { fromCustomer } from '@/server/chat';
+const { call } = vi.hoisted(() => ({ call: vi.fn() }));
+vi.mock('@/server/db', () => ({ call }));
+import { customerChat } from '@/server/chat';
 
-const me = { id: 'c1', name: 'Rory Points', email: 'rory@example.test' };
-test('a signed-in customer opens the chat as themselves, whatever the phone says', () => {
-  expect(fromCustomer({ action: 'open', email: 'other@example.test', page: '/chat' }, me)).toEqual({ action: 'open', page: '/chat', name: 'Rory Points', email: 'rory@example.test' });
+const me = { id: 'c1', name: 'Rory Points', email: 'rory@example.test' }, token = 'a'.repeat(64);
+const calls = (name: string) => call.mock.calls.filter((c) => c[0] === name).map((c) => c.slice(1));
+beforeEach(() => { call.mockReset(); call.mockImplementation(async (name: string) => (name === 'chat_open' ? { ok: true, token } : { ok: true, messages: [] })); });
+
+test('a signed-in customer opens the chat as themselves, whatever the phone says, and it is theirs', async () => {
+  await customerChat({ action: 'open', email: 'other@example.test', page: '/chat' }, me);
+  expect(calls('chat_open')[0][0]).toMatchObject({ name: 'Rory Points', email: 'rory@example.test' });
+  expect(calls('chat_mine')).toEqual([[token, 'c1']]);
 });
-test('a visitor and every other action stay as they came', () => {
-  expect(fromCustomer({ action: 'open', page: '/' }, null)).toEqual({ action: 'open', page: '/' });
-  expect(fromCustomer({ action: 'send', text: 'Hi' }, me)).toEqual({ action: 'send', text: 'Hi' });
+test('a chat begun before they signed in becomes theirs with their next message', async () => {
+  await customerChat({ action: 'send', token, text: 'Hi' }, me);
+  expect(calls('chat_mine')).toEqual([[token, 'c1']]);
+});
+test('a visitor and reading stay as they came', async () => {
+  await customerChat({ action: 'open', page: '/', email: 'me@example.test' }, null);
+  expect(calls('chat_open')[0][0]).toMatchObject({ email: 'me@example.test' });
+  await customerChat({ action: 'poll', token }, me);
+  expect(calls('chat_mine')).toEqual([]);
+});
+test('the chat goes on when the note fails', async () => {
+  call.mockImplementation(async (name: string) => { if (name === 'chat_mine') throw new Error('down'); return { ok: true, token }; });
+  expect(await customerChat({ action: 'open' }, me)).toMatchObject({ ok: true, token });
 });

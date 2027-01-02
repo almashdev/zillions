@@ -1,4 +1,5 @@
 import { spawnSync } from 'node:child_process';
+import { createHash } from 'node:crypto';
 import { expect, test } from '@playwright/test';
 import { checkPage, signInAs } from './helpers';
 
@@ -37,4 +38,34 @@ test('staff link an email to its customer, answer it and read it on the customer
   await page.goto(`/staff/customers/${id}`);
   await expect(page.getByText('Shall I move it?')).toBeVisible();
   await checkPage(page, 'the customer'); await shot('customer');
+});
+
+test('a chat begun before the customer signed in stands with them once they write signed in', async ({ page, context, browser }) => {
+  test.setTimeout(90_000);
+  const run = `cm${Date.now()}`, name = `Juniper Crew ${run}`, session = `${run}-${'s'.repeat(30)}`;
+  const id = sql(`insert into zil.customers (email, name) values ('${run}@example.test', '${name}') returning id`);
+  sql(`insert into zil.customer_sessions (token_hash, customer_id, expires_at) values ('${createHash('sha256').update(session).digest('hex')}', '${id}', now() + interval '1 day')`);
+  const say = async (words: string) => {
+    if (!(await page.getByRole('dialog', { name: 'Chat with Zillions' }).isVisible())) await page.getByRole('button', { name: /chat/i }).first().click();
+    const box = page.getByRole('dialog', { name: 'Chat with Zillions' });
+    await box.getByPlaceholder('Write a message').fill(words);
+    await box.getByRole('button', { name: 'Send' }).click();
+    await expect(box.getByRole('log')).toContainText(words);
+    await expect(box.getByRole('button', { name: 'Send' })).toBeVisible();
+  };
+  await page.goto('/contact');
+  await say(`A question of ${run}`);
+  await expect.poll(() => sql(`select count(*) from app.chat_message where body = 'A question of ${run}'`)).toBe('1');
+  expect(sql(`select coalesce(c.customer_id::text, 'nobody') from app.chat_conversation c join app.chat_message m on m.conversation_id = c.id where m.body = 'A question of ${run}'`)).toBe('nobody');
+  await context.addCookies([{ name: 'zil_session', value: session, url: page.url() }]);
+  await page.reload();
+  await say(`And one more, ${run}`);
+  await expect.poll(() => sql(`select c.customer_id from app.chat_conversation c join app.chat_message m on m.conversation_id = c.id where m.body = 'And one more, ${run}'`)).toBe(id);
+  const staff = await (await browser.newContext({ viewport: page.viewportSize() })).newPage();
+  await signInAs(staff, 'support');
+  await staff.goto(`/staff/customers/${id}`);
+  await expect(staff.getByText(`A question of ${run}`)).toBeVisible();
+  await expect(staff.getByText('Is this')).toHaveCount(0);
+  if (process.env.E2E_SHOTS) await staff.screenshot({ path: `${process.env.E2E_SHOTS}/chat-mine-${page.viewportSize()!.width}.png`, fullPage: true });
+  await staff.context().close();
 });
