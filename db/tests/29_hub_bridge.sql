@@ -41,3 +41,10 @@ select test.eq('the post is rejected with the note', (select status || ':' || no
 select test.ok('the decision is in the audit log as from the hub', exists (select 1 from app.audit_log where action = 'hub_decline' and detail ->> 'via' = 'hub'));
 select test.throws('a payout is decided in the portal', $$select app.internal_approval_decide(test.id('staff:hubowner'), 'payout:' || gen_random_uuid(), true, null)$$, 'portal');
 select test.throws('a problem report is decided in the portal', $$select app.internal_approval_decide(test.id('staff:hubowner'), 'claim:' || gen_random_uuid(), true, null)$$, 'Zillions');
+
+-- 0231: the shared phone number stands on Zillions' own shop, never on a white-label shop
+select test.eq('Zillions shows the shared line', (select contact_phone from zil.tenants where is_zillions), '+1-647-575-3377');
+select test.eq('no white-label shop was given it', (select count(*) from zil.tenants where not is_zillions and contact_phone = '+1-647-575-3377'), 0::bigint);
+
+-- 0231: pages the hub could not show yet
+select test.eq('the hub lists the pages of 0231', (select count(*)::int from app.hub_door_allow where call like '%\_read' and name in ('reports', 'reviews')), 2);
