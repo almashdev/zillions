@@ -57,7 +57,7 @@ describe('saving a draft', () => {
 describe('expenses', () => {
   test('words', () => {
     expect(missingWords({ repeats: 1, receipts: 2 })).toBe('1 bill to add, 2 receipts are missing'); expect(missingWords({ repeats: 0, receipts: 0 })).toBe('');
-    expect(paidByWords({ paid_by: null, repaid_on: null })).toBeNull(); expect(paidByWords({ paid_by: 'Alex', repaid_on: null })).toBe('Paid by Alex, to pay back'); expect(paidByWords({ paid_by: 'Alex', repaid_on: '2027-01-02' })).toBe('Paid by Alex, paid back 2027-01-02');
+    expect(paidByWords({ paid_by: null, repaid_on: null })).toBeNull(); expect(paidByWords({ paid_by: 'Alex', repaid_on: null })).toBe('Paid by Alex, to pay back'); expect(paidByWords({ paid_by: 'Alex', repaid_on: '2027-01-02' })).toBe('Paid by Alex, paid back January 2, 2027');
     expect(receiptWord({ receipt: false, no_receipt: true, receipt_due: false })).toBe('not needed');
   });
   const pdf = new Uint8Array(Buffer.from('%PDF-1.4 x')), finance = { id: 's', role: 'finance' } as never;

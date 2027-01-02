@@ -1,7 +1,7 @@
 // The email catalogue of Zillions. Each template is a pure function of its variables; the database queues a job with the
 // template code and variables (zil.email_jobs) and the minute tick renders it here in the Zillions theme.
 // Ported from the platform catalogue this business copies from (see docs/handoff/BUILD_PLAN.md, "Emails"), with the nouns of a merch shop.
-import { newProductLine } from '../src/lib/product-news';
+import { newProductLine } from '../src/lib/product-news.ts';
 import { markTogether } from '@almash/kit/email';
 import { greetingWords, type GreetingRow } from '@almash/kit/greetings/model';
 import type { Block, EmailContent, Rendered } from './theme.ts';

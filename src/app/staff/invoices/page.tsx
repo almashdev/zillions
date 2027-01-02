@@ -1,3 +1,4 @@
+import { longDay } from "@/lib/clock";
 import Link from "next/link";
 import { Live } from "@/features/staff/Live";
 import { needStaff, read, when } from "@/features/staff/need";
@@ -26,7 +27,7 @@ export default async function StaffInvoices({ searchParams }: { searchParams: Pr
       <PageHead title="Invoices" purpose="Newest first. Open the PDF, or the order or invoice to take a payment.">
         {["admin", "finance"].includes(staff.role) && <Link data-bm="sm" href="/staff/invoices/new" className="inline-flex items-center h-11 px-4 bg-brand-red text-white font-subheading font-semibold uppercase tracking-widest text-xs">New invoice</Link>}
       </PageHead>
-      <Tiles items={[{ k: "Owing", v: String(d.owing_count), sub: cad(d.owing_cents), href: "/staff/invoices?show=owing", warn: d.owing_count > 0 }, { k: "Who owes", v: "By person", sub: "and how late", href: "/staff/invoices/owing" }, ...(d.drafts ? [{ k: "Drafts", v: String(d.drafts), sub: "not sent yet", href: "/staff/invoices?show=draft" }] : []), { k: "Showing", v: String(d.rows.length), sub: "up to 200" }]} />
+      <div className="shop-tiles"><Tiles items={[{ k: "Owing", v: String(d.owing_count), sub: "orders and invoices", href: "/staff/invoices?show=owing", warn: d.owing_count > 0 }, { k: "Who owes", v: cad(d.owing_cents), sub: "by person, and how late", href: "/staff/invoices/owing" }, ...(d.drafts ? [{ k: "Drafts", v: String(d.drafts), sub: "not sent yet", href: "/staff/invoices?show=draft" }] : []), { k: "Showing", v: String(d.rows.length), sub: "up to 200" }]} /></div>
       <form className="flex flex-wrap items-end gap-3 mb-4 font-body text-sm" role="search" aria-label="Find an invoice">
         <label>Number, name or email<br /><input name="q" defaultValue={q} maxLength={80} className="h-11 px-3 border border-brand-grey-dark bg-white" /></label>
         <input type="hidden" name="show" value={show} />
@@ -43,7 +44,7 @@ export default async function StaffInvoices({ searchParams }: { searchParams: Pr
               <td data-l="Number" className="p-2 whitespace-nowrap"><Link href={r.url} className="underline">{r.number}</Link></td>
               <td data-l="Customer" className="p-2 break-words">{r.name}<br /><span className="text-brand-black/80">{r.email}</span></td>
               <td data-l="Date" className="p-2 whitespace-nowrap">{when(r.date)}</td>
-              <td data-l="Status" className="p-2">{r.kind === "invoice" ? <><Badge s={INVOICE_TONE[r.status as InvoiceState]}>{INVOICE_STATE[r.status as InvoiceState]}</Badge>{r.balance_cents > 0 && r.due_on ? <span className="block text-xs mt-1">due {r.due_on}</span> : null}</> : <Badge s={r.status === "paid" && r.balance_cents > 0 ? "new" : r.status}>{invoiceLabel(r)}</Badge>}</td>
+              <td data-l="Status" className="p-2">{r.kind === "invoice" ? <><Badge s={INVOICE_TONE[r.status as InvoiceState]}>{INVOICE_STATE[r.status as InvoiceState]}</Badge>{r.balance_cents > 0 && r.due_on ? <span className="block text-xs mt-1">due {longDay(r.due_on)}</span> : null}</> : <Badge s={r.status === "paid" && r.balance_cents > 0 ? "new" : r.status}>{invoiceLabel(r)}</Badge>}</td>
               <td data-l="Total" className="p-2 text-right whitespace-nowrap">{cad(r.total_cents)}</td>
               <td data-l="Paid" className="p-2 text-right whitespace-nowrap">{cad(r.paid_cents)}</td>
               <td data-l="Owing" className={`p-2 text-right whitespace-nowrap ${r.balance_cents > 0 ? "font-semibold text-brand-red" : ""}`}>{cad(r.balance_cents)}</td>
