@@ -8,5 +8,5 @@ export const metadata = staticMeta("/answers");
 
 export default async function Answers() {
   await siteData();
-  return <ContentPage path="/answers" title="Answers before you order" lead="What people ask about custom shirts, hoodies, hats and totes, with today's prices."><AnswerList all={answers()} /></ContentPage>;
+  return <ContentPage offers path="/answers" title="Answers before you order" lead="What people ask about custom shirts, hoodies, hats and totes, with today's prices."><AnswerList all={answers()} /></ContentPage>;
 }
