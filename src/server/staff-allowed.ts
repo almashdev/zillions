@@ -12,7 +12,7 @@ export const ALLOWED: Record<string, DoorKind> = { order_note: "staff_do", order
   expense_add: "staff_do", expense_remove: "staff_do", statement_finalise: "admin_do", shop_referral_pay: "staff_do", channel_key_revoke: "staff_do", partner_feed_set: "staff_do",
   investment_add: "admin_do", investment_received: "staff_do", investor_return_pay: "staff_do", investment_close: "admin_do", ledger_entry: "staff_do", ledger_period: "staff_do", rewards_do: "admin_do", promo_save: "admin_do", greeting_save: "admin_do",
   listing_act: "staff_do", social_act: "staff_do", lead_merge: "staff_do", fee_evidence_act: "staff_do", data_check_remind: "staff_do", data_check_answer: "staff_do", chat_confirm: "staff_do", staff_access_do: "admin_do", terms_publish: "admin_do", company_document_save: "admin_do", payout_desk_do: "admin_do",
-  todo_act: "staff_do", lead_call_log: "staff_do", leads_bulk: "staff_do", orders_bulk: "ops_do", reply_do: "staff_do", customer_note: "staff_do", customer_remove: "staff_do" };
+  todo_act: "staff_do", lead_call_log: "staff_do", lead_pass: "staff_do", lead_answering: "staff_do", phone_show: "staff_do", mail_customer: "staff_do", follow_ups_send: "staff_do", leads_bulk: "staff_do", orders_bulk: "ops_do", reply_do: "staff_do", customer_note: "staff_do", customer_remove: "staff_do" };
 
 /** What a change says: the database's own words when it has some (how many rows changed), else the form's. */
 export const doneWords = (r: unknown, fallback: string): string => { const m = (r as { message?: unknown } | null)?.message; return typeof m === 'string' && m ? m : fallback; };

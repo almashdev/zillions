@@ -32,6 +32,18 @@ const pdf = new TextEncoder().encode('%PDF-1.4 test');
 beforeEach(() => { reads.length = 0; stored.length = 0; doors.length = 0; savedForms.length = 0; readResult = null; });
 
 describe('GET /staff/file contract', () => {
+  test('the dispute kit of Finance asks for the hidden number, so that the look is written down; an Admin has it already', async () => {
+    const { STAFF_FILES } = await import('@/server/staff-files');
+    const kit = (phone: string) => ({ message: '(555) 555-0142', dispute: { id: 'dp_test_1', status: 'needs_response', amount_cents: 100, reason: 'general', evidence_due_at: null }, business: { name: 'Zillions', origin: 'https://zillions.test', support_email: 'hello@example.test' },
+      order: { id: ID, number: 'Z-1', placed_at: '2026-11-01T15:00:00Z', paid_at: null, status: 'paid', total_cents: 100, paid_cents: 100, refunded_cents: 0, subtotal_cents: 100, shipping_cents: 0, tax_cents: 0, discount_cents: 0, customer_name: 'Sam', customer_email: 'sam@example.test', customer_phone: phone, shipping_address: null, tracking: null },
+      items: [], timeline: [], proofs: [], jobs: [], emails: [], claims: [], payments: [] });
+    readResult = kit('(555) \u2022\u2022\u2022 \u2022\u202242');
+    expect((await STAFF_FILES.dispute_kit!(finance, { id: 'dp_test_1' })).status).toBe(200);
+    expect(doors.at(-1)).toEqual(['staff_do', 'phone_show', { order: ID }]);
+    doors.length = 0; readResult = kit('+15555550142');
+    expect((await STAFF_FILES.dispute_kit!(admin, { id: 'dp_test_1' })).status).toBe(200);
+    expect(doors.map((d) => d[1])).toEqual(['dispute_kit']);
+  });
   test('every file name a desk link uses has a function, and the route is a staff route', async () => {
     const { STAFF_FILE_NAMES, MOBILE_ROUTES } = await import('@/features/mobile/contract');
     const { STAFF_FILES } = await import('@/server/staff-files');

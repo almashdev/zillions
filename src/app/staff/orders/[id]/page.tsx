@@ -12,7 +12,9 @@ import { DesignFiles } from "@/features/orders/DesignFiles";
 import { OrderSummary, STATUS_LABEL, cad, orderLabel } from "@/features/orders/OrderSummary";
 import { backWords, EXTRA, extraLeft, extraUndo, extraWords, fixable, fixWords, HELD_WORDS, PAY_WORDS, payWhat, refundWarning, type ExtraPayment, type StaffPayment } from "@/features/orders/payment-words";
 import { ProofUpload } from "@/features/proofs/ProofUpload";
-import { phoneWords, type Replies } from "@/features/staff/leads";
+import { CallButton } from "@/features/staff/CallButton";
+import { ShowNumber } from "@/features/staff/ShowNumber";
+import { phoneHidden, phoneWords, type Replies } from "@/features/staff/leads";
 import type { Order } from "@/types/database";
 import { JOB_ISSUE, JOB_STATUS } from "@/features/shop/labels";
 import { StaffDataChecks } from "@/features/staff/DataChecks";
@@ -58,6 +60,7 @@ export default async function StaffOrder({ params }: { params: Promise<{ id: str
       <p className="label-red mb-1">{orderLabel(o)}</p>
       <h1 className="font-display text-4xl tracking-widest mb-2">Order {o.number}</h1>
       <p className="font-body text-sm mb-4"><Link href={`/staff/customers/${o.customer_id}`} className="underline">{o.customer_name}</Link>, {o.customer_email}{o.customer_phone ? `, ${phoneWords(o.customer_phone)}` : ""}. Placed {whenEnd(o.created_at)}</p>
+      {o.customer_phone && <div className="flex flex-wrap items-start gap-3 mb-4" data-testid="order-call"><CallButton of={{ order: o.id }} />{phoneHidden(o.customer_phone) && <ShowNumber of={{ order: o.id }} />}</div>}
       <StaffDataChecks issues={o.data_checks} who={`order ${o.number}`} ids={{ order: o.id, customer: o.customer_id }} remind={{ subject: "order", id: o.id }} />
       <nav aria-label="Sections of the order" className="flex flex-wrap gap-x-4 gap-y-2 font-body text-sm mb-6">{SECTIONS.map(([a, t]) => <a key={a} href={`#${a}`} className="underline">{t}</a>)}</nav>
       <div className="grid grid-cols-1 lg:grid-cols-3 gap-8">

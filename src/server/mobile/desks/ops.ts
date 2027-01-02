@@ -10,7 +10,7 @@ import type { DAct, DBlock } from '@/features/mobile/desk';
 import type { Builder } from './kit';
 import { act, cad, input, join, read, row, sentences, TELL, text, tone, when, whenEnd } from './kit';
 import { callFirst, EMAIL_LABEL, phoneWords, type Replies } from '@/features/staff/leads';
-import { replyActs } from './replies';
+import { replyActs, callActs } from './replies';
 import { mailCard } from './mail';
 import { dataCheckCard, type Issue } from './queues';
 
@@ -88,6 +88,7 @@ export const order: Builder = async ({ staff, path, segs }) => {
     { t: 'card', title: 'Shipping', blocks: [text([a.line1, a.line2, a.city, a.province, a.postal_code].filter(Boolean).join(', ')), ...(o.tracking ? [text(`Tracking: ${o.tracking}`)] : []),
       ...(o.documents.length ? [{ t: 'links' as const, items: o.documents.map((d) => ({ label: `${d.filename ?? d.kind} ${when(d.created_at)}`, file: 'order_document', query: { order_id: o.id, id: d.id } })) }] : [])] },
     { t: 'card', title: 'Move the order', blocks: !mayMove ? [text('Production and Admin move orders along. You can add notes.', true)] : o.next.length === 0 ? [text('This order is at the end of its flow.', true)] : [{ t: 'buttons', acts: moves }] },
+    ...(o.customer_phone ? [{ t: 'buttons' as const, acts: callActs({ order: o.id }, o.customer_phone) }] : []),
     { t: 'card', title: 'Email', blocks: [...(mayText ? [text(callFirst(o.customer_phone!), true)] : []), { t: 'buttons', acts: [act('record_email', 'Send email', { fields: { order: o.id }, done: 'Sent.', inputs: [input('body', EMAIL_LABEL, { kind: 'long', required: true, max: 4000 })] })] }] },
     ...(await mailCard(staff, o.id)),
     { t: 'thread', title: 'Text', lines: texts.map((t) => ({ who: `${t.signer}, ${t.status}`, text: t.body, at: when(t.created_at), mine: true })), reply: mayText ? act('text_send', 'Send text', { fields: { order: o.id }, done: 'The text is on its way.', inputs: [input('body', 'Message (signed with your first name)', { kind: 'long', required: true, max: 480 })] }) : undefined },

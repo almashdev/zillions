@@ -1,5 +1,6 @@
 import 'server-only';
 import { isoDay } from '@almash/kit/time';
+import { phoneHidden } from '@/features/staff/leads';
 import { dbMessage } from './db';
 import { env } from './env';
 import { door, type Staff } from './session';
@@ -119,7 +120,11 @@ const disputeKit: StaffFile = async (staff, q) => {
   if (!/^[A-Za-z0-9_]{5,80}$/.test(id)) return notFound();
   const { disputeKitSections } = await import('@/features/money/dispute-kit');
   let kit: import('@/features/money/dispute-kit').DisputeKit;
-  try { kit = await door<import('@/features/money/dispute-kit').DisputeKit>(staff, 'staff_read', 'dispute_kit', { id }); }
+  try {
+    kit = await door<import('@/features/money/dispute-kit').DisputeKit>(staff, 'staff_read', 'dispute_kit', { id });
+    // Finance reads a hidden number. The card provider needs it whole: the same look as "Show the number", written down with who asked
+    if (kit.order && phoneHidden(kit.order.customer_phone)) kit.order.customer_phone = (await door<{ message: string }>(staff, 'staff_do', 'phone_show', { order: kit.order.id })).message;
+  }
   catch (e) { return new Response(dbMessage(e), { status: (e as { code?: string }).code === '42501' ? 404 : 422 }); }
   const { PDFDocument, StandardFonts, rgb } = await import('pdf-lib');
   const doc = await PDFDocument.create(); const font = await doc.embedFont(StandardFonts.Helvetica); const bold = await doc.embedFont(StandardFonts.HelveticaBold);

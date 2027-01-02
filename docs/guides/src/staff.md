@@ -192,6 +192,26 @@ Every quote request, contact message, print shop application and discount game c
 
 A lead with no owner raises an alert for all staff after 10 minutes and an email to the team inbox after 24 hours. By day the alert comes back every hour, five times, while nobody takes it. A lead you took and did not answer for 24 hours becomes a To do of yours. When a hot lead is on the site, its owner gets an alert: write or call at once. An Admin can change these times in **Settings** (the lead settings).
 
+### Whose turn it is
+
+When two or more people sell, a new lead is held for one of you first, for 10 minutes. You get an alert.
+
+1. Open the lead. It says until when it is yours first.
+2. Press **Take this lead**, or **Pass it on** when you cannot. Then the next person has it.
+3. Make contact within two hours: call and save it, email, text or start a quote. After that it is open to a colleague again.
+
+One person answers at a time. When a colleague writes to them, the lead says who and since when, and nothing of yours goes out. Support and Admins can press **Answer it myself**.
+
+### Phone numbers
+
+Sales, Production and Finance see a part of a phone number. Press **Call** to ring them on the shared line: you do not need the number for that. Press **Show the number** when you do. Each look is written down.
+
+Under **Calls and texts** you read the calls and texts of the shared line with them, also the older ones.
+
+### Only a phone number
+
+Who left no email address is a To do: "Call them". It has what to say. Save how the call went. When nobody picked up, or you pressed Done without saving the call, the To do comes back after about one, two and four days, four tries in all.
+
 ### Unfinished forms
 
 A person who leaves an email address or a phone number in a form or at the checkout, and goes without sending it, is a lead after 10 minutes. Its kind reads "Unfinished" and the name of the form, such as "Unfinished quote request".
@@ -242,6 +262,14 @@ Who: Sales, Support and Admin. Sales does not see the lead of a colleague.
 
 An answer also marks their new request as contacted, in your name. A quote that you send is an answer too.
 
+### Use a saved reply
+
+Choose one under **Saved reply** above the answer. It fills the message with their first name. Change it, then send.
+
+### Emails set aside (Support and Admins)
+
+Press **Emails set aside** on the inbox. Each email says why it is there. When one is from a customer, press **This is a customer**. It becomes a lead and waits in the inbox.
+
 ### Whose conversation is it
 
 A chat of a customer who is signed in stands with their orders by itself. Anybody can type an address. So a request or an email that does not prove who wrote it is only a suggestion: "Is this" and the name of a customer. Look at the words, then press **Yes, link** or **Not them**. Wrong? Open **Linked conversations** and press **Not theirs**. Linking sends nothing.
@@ -252,8 +280,18 @@ Does somebody write from another address? Open **Link to a customer**, type thei
 
 - The page of a customer shows **Conversation and history**: the messages with their orders, updates and visits. Press **Open in the inbox** to answer.
 - Write from the page of an order or a customer and it is in the conversation as well.
-- Texts go out from the page of a lead or an order. An answer by text and a phone call are in the Almash hub, not here.
+- Texts go out from the page of a lead or an order. You read their calls and texts on the page of the lead or the customer, under **Calls and texts**. You answer a text in the Almash hub.
 - Advertising and automatic emails are under **Set aside**.
+
+## Follow-ups {#follow-ups}
+
+For Sales, Support and Admins. **Follow-ups** has everybody who waits for us: for an answer, with a quote that ended or is open, or called and not reached.
+
+1. Take out who should get nothing, then press **See the emails**. In the app, press **Leave** and the name on the next page.
+2. Read the emails. Nothing has gone out yet.
+3. Press **Send to** with the number of people.
+
+A person gets at most one in seven days, between 8 in the morning and 8 in the evening. Beside a name you read why no email goes to them: then call, or write yourself. Who waits for an answer still waits after this email. Answer them in the **Inbox**.
 
 ## Customers {#customers}
 **Customers** lists everyone who ordered, signed in or was imported, newest first, with their orders and what they paid.
@@ -502,6 +540,10 @@ On **Manual entries**, write an entry for what Zillions does not post itself (a 
 2. **Staff agreement** comes before the academy: read it, type your full name as on your account and press **I agree**. The academy opens once it is signed.
 3. **Work chats**: press **Open the group invite**, join, then press **I joined**. Set your member tag in the group and press **My tag is set**.
 4. After 5 days without the portal your access is paused. The sign-in page then says **Your access is paused**: write why you were away and press **Ask for access back**. An Admin restores it.
+
+### The summary emails
+
+Monday to Friday you get a short email at 8 with what waits for your role, and one at 5 with what still waits. On Monday it has the numbers of the last week. Switch it off under **Notifications**.
 
 ## Listings and the content calendar {#listings}
 Who: Sales and Admin.

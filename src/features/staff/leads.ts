@@ -1,11 +1,22 @@
 // What the lead pages of the site and the app share: the shape of a lead, its words, the first line of a quote from what was asked,
 // and which call script fits.
+import { clockTo } from "@almash/kit/time";
 import type { Heat } from "./today";
 export interface Lead { id: string; created_at: string; kind: string; status: string; source: string; name: string | null; email: string | null; phone: string | null; message: string | null; detail: Record<string, unknown>;
   owner_id: string | null; owner_name: string | null; last_contact_at: string | null; next_step: string | null; next_on: string | null; heat: Heat; value_cents: number | null; notes?: Array<{ at: string; note: string; by: string | null }>;
   source_label?: string | null; source_detail?: { source?: string; medium?: string; campaign?: string; term?: string; referrer?: string; landing?: string }; repeat_of?: string | null; repeat_of_name?: string | null;
   /** a form they began and did not send, in words; and the contacts typed into forms */ unfinished?: string | null; typed?: Array<{ form: string; about: string | null; at: string; sent: boolean }>;
-  repeats?: Array<{ id: string; at: string; kind: string; source_label: string | null }> }
+  repeats?: Array<{ id: string; at: string; kind: string; source_label: string | null }>;
+  /** whose turn it is, until when who took it makes contact, and who answers it now (0235) */
+  held?: { name: string; mine: boolean; until: string } | null; claim_until?: string | null; answering?: { name: string; mine: boolean; since: string } | null }
+/** Whose turn a lead is, in one line, for the site and the app. Null when it is open to everybody. */
+export const turnWords = (l: Pick<Lead, 'held' | 'claim_until' | 'owner_id'>, me: string): string | null =>
+  l.held ? (l.held.mine ? `This lead is yours first until ${clockTo(l.held.until)} Take it, or pass it on.` : `Held for ${l.held.name} until ${clockTo(l.held.until)} After that it is open.`)
+    : l.claim_until && l.owner_id === me ? `Make contact until ${clockTo(l.claim_until)} After that a colleague may take it.` : null;
+/** Somebody else answers it now. */
+export const answeringWords = (l: Pick<Lead, 'answering'>): string | null => (l.answering && !l.answering.mine ? `${l.answering.name} is answering this lead since ${clockTo(l.answering.since)} One person answers, so please wait.` : null);
+/** A number this role sees in part only (0236). */
+export const phoneHidden = (p: string | null | undefined): boolean => !!p && p.includes('\u2022');
 export const KIND: Record<string, string> = { quote: "Quote request", contact: "Contact", supplier: "Print shop", partner: "Partner", game: "Discount game", checkout: "Checkout" };
 /** What kind of lead it is, in words: a form that was not sent says so. */
 export const kindWords = (l: { kind: string; unfinished?: string | null }) => (l.unfinished ? `Unfinished ${l.unfinished}` : (KIND[l.kind] ?? l.kind));
@@ -53,6 +64,6 @@ export const ANSWER = { ask: 'What you need to know (they read it)', by: 'Answer
 /** The email box of an order and of a customer. */
 export const EMAIL_LABEL = 'Message (signed with your first name)';
 /** Beside a box that writes to somebody with a phone number. A hint, never a stop: the box works without a call. */
-export const callFirst = (phone: string): string => `Can you call first? ${phoneWords(phone)}. A call settles most questions at once. Then write what you agreed.`;
+export const callFirst = (phone: string): string => `Can you call first?${phoneHidden(phone) ? '' : ` ${phoneWords(phone)}.`} A call settles most questions at once. Then write what you agreed.`;
 /** A lead somebody called already needs no hint. */
 export const wasCalled = (notes: Array<{ note: string }> | null | undefined): boolean => (notes ?? []).some((n) => n.note.startsWith('Call: '));

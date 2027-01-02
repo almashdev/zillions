@@ -3,17 +3,24 @@ import { setting } from '@/server/settings';
 import { call } from '@/server/db';
 import type { StaffQuote } from '@/server/quotes';
 import { HEAT_WORD } from '@/features/staff/today';
-import { ANSWER, askedLine, askedRows, canAnswer, EMAIL_LABEL, KIND, kindWords, LEAD_FILTERS, leadFilter, OUTCOMES, phoneWords, scriptsFor, unfinishedWords, callFirst, wasCalled, type Lead, type Replies } from '@/features/staff/leads';
+import { ANSWER, askedLine, askedRows, canAnswer, EMAIL_LABEL, KIND, kindWords, LEAD_FILTERS, leadFilter, OUTCOMES, phoneWords, scriptsFor, unfinishedWords, callFirst, wasCalled, turnWords, answeringWords, type Lead, type Replies } from '@/features/staff/leads';
 import { customerTotals, MAIL_BACK, REMOVAL, removalWords, type CustomerPage } from '@/features/customers/page-data';
 import { orderLabel } from '@/features/orders/OrderSummary';
 import { CLAIM_KIND, CLAIM_STATUS } from '@/features/shop/claims';
-import { replyActs } from './replies';
-import type { DAct, DBlock, DField } from '@/features/mobile/desk';
-import type { Builder } from './kit';
+import { callLines, type PhoneOf } from '@/server/calls';
+import { callActs, replyActs } from './replies';
+import type { DAct, DBlock, Desk, DField } from '@/features/mobile/desk';
+import type { Builder, Staff } from './kit';
 import { act, cad, closed, count, input, TELL, join, read, row, text, tone, when, whenEnd, words } from './kit';
 
 // Sales and Support pages: leads, quotes, customers, reviews, disputes, and the person's own pages (agreement, work chats,
 // notifications). Each cites the site page it follows.
+
+// ---- calls and texts of the shared line (src/features/staff/Calls.tsx): a page of its own, so that no record waits for the hub
+async function callsDesk(staff: Staff, up: string, of: PhoneOf, name: string): Promise<Desk> {
+  const r = await callLines(staff, of);
+  return { path: up, title: 'Calls and texts', purpose: name, up, blocks: 'message' in r ? [text(r.message)] : r.lines.length ? [{ t: 'thread', lines: r.lines.map((l) => ({ who: l.what, text: l.words, at: l.at, mine: l.ours })) }] : [text('No call or text on the shared line yet.', true)] };
+}
 
 // ---- leads (src/app/staff/leads/page.tsx)
 export const leads: Builder = async ({ staff, path, query }) => {
@@ -23,18 +30,19 @@ export const leads: Builder = async ({ staff, path, query }) => {
     path, title: 'Leads', purpose: status === 'open' ? 'Hottest first, with the reason. Start at the top.' : 'Newest first.', live: ['leads'], up: '/staff',
     chips: LEAD_FILTERS.map(([f, label]) => ({ label, path: f === 'open' ? '/staff/leads' : `/staff/leads?status=${f}`, on: f === status })),
     blocks: [{ t: 'list', search: true, empty: status === 'open' ? 'Every lead is dealt with.' : 'No leads here yet.', rows: r.rows.map((l) => { const hot = status === 'open' && l.heat.level !== 'closed'; return row(l.id, l.name ?? 'No name', {
-      detail: join(...l.heat.why, kindWords(l), l.owner_name ?? 'No owner', when(l.created_at)), trailing: l.value_cents ? cad(l.value_cents) : undefined,
+      detail: join(turnWords(l, staff.id) ?? answeringWords(l), ...l.heat.why, kindWords(l), l.owner_name ?? 'No owner', when(l.created_at)), trailing: l.value_cents ? cad(l.value_cents) : undefined,
       badge: hot ? { text: HEAT_WORD[l.heat.level], tone: l.heat.level === 'hot' ? 'bad' : l.heat.level === 'warm' ? 'warn' : 'accent' } : { text: l.status, tone: l.owner_name ? tone(l.status) : 'bad' }, path: `/staff/leads/${l.id}`,
-      acts: hot && !l.owner_id && staff.role !== 'finance' ? [act('lead_assign', 'Take', { fields: { id: l.id, owner: 'me' }, done: 'The lead is yours.', quiet: true })] : undefined }); }) }]
+      acts: hot && !l.owner_id && staff.role !== 'finance' && (!l.held || l.held.mine) ? [act('lead_assign', 'Take', { fields: { id: l.id, owner: 'me' }, done: 'The lead is yours.', quiet: true })] : undefined }); }) }]
   };
 };
 
 // ---- one lead (src/app/staff/leads/[id]/page.tsx)
-export const lead: Builder = async ({ staff, path, segs }) => {
+export const lead: Builder = async ({ staff, path, segs, query }) => {
   const id = segs[0]!;
   if (!/^[0-9a-f-]{36}$/.test(id)) return null;
   const [l, team, replies] = await Promise.all([read<Lead>(staff, 'staff_read', 'lead', { id }), read<Array<{ id: string; name: string; active: boolean }>>(staff, 'staff_read', 'staff'), read<Replies>(staff, 'staff_read', 'replies')]);
   if (!l) return null;
+  if (query.get('calls')) return callsDesk(staff, path, { id: l.id }, l.name ?? 'Lead');
   const quotes = (await read<{ rows: StaffQuote[] }>(staff, 'staff_read', 'quotes', { lead: l.id }))?.rows ?? [];
   const texts = (await read<Array<{ id: string; body: string; signer: string; status: string; error: string | null; created_at: string }>>(staff, 'staff_read', 'texts', { kind: 'lead', id })) ?? [];
   const openQuote = quotes.find((q) => q.status === 'draft' || q.status === 'sent');
@@ -46,6 +54,12 @@ export const lead: Builder = async ({ staff, path, segs }) => {
     text(`${[l.email, phoneWords(l.phone)].filter(Boolean).join(', ')}. Received ${whenEnd(l.created_at)} Owner: ${l.owner_name ?? 'nobody yet'}.`),
     text(`Came from: ${l.source_label ?? 'Not recorded'}${sd?.campaign ? `, ${sd.campaign}` : ''}${sd?.term ? `, searched "${sd.term}"` : ''}${sd?.landing ? `. First page: ${sd.landing}` : ''}`, true)
   ];
+  const turn = turnWords(l, staff.id), busy = answeringWords(l), mayCall = !!l.phone && (staff.role !== 'sales' || mine);
+  if (turn && open) blocks.push(text(turn, false, 'warn'));
+  if (busy && open) blocks.push(text(busy, false, 'bad'));
+  const now: DAct[] = open && mayQuote ? [...(l.held?.mine ? [act('lead_pass', 'Pass it on', { fields: { id: l.id }, quiet: true, done: 'Passed on.' })] : []),
+    ...(busy ? (staff.role === 'sales' ? [] : [act('lead_answering', 'Answer it myself', { fields: { id: l.id, take: 'yes' }, quiet: true, done: 'You answer it now.' })]) : l.held && !l.held.mine ? [] : [act('lead_answering', 'I am answering this', { fields: { id: l.id }, quiet: true, done: 'Your colleagues see that you answer it.' })])] : [];
+  if (now.length) blocks.push({ t: 'buttons', acts: now });
   if (l.unfinished && open) blocks.push(text(unfinishedWords(l.unfinished, l.typed?.[0]?.about), false, 'warn'));
   if (l.repeat_of && l.status !== 'merged') blocks.push({ t: 'card', title: 'Repeat request', tone: 'next', blocks: [text(`This person already has an open lead: ${l.repeat_of_name ?? 'the first lead'}. Merge this request into it so one person follows up.`), { t: 'buttons', acts: [act('lead_merge', 'Merge into the first lead', { fields: { id: l.id }, done: 'Merged. Open the first lead to carry on.' })] }, { t: 'links', items: [{ label: 'Open the first lead', path: `/staff/leads/${l.repeat_of}` }] }] });
   if (l.status === 'merged' && l.repeat_of) blocks.push(text(`This request was merged into ${l.repeat_of_name ?? 'another lead'}.`, false, 'ok'), { t: 'links', items: [{ label: 'Open it', path: `/staff/leads/${l.repeat_of}` }] });
@@ -54,11 +68,12 @@ export const lead: Builder = async ({ staff, path, segs }) => {
   if (d.length) blocks.push({ t: 'kv', rows: d });
   const owner: DAct[] = [
     ...(l.owner_id === staff.id ? [] : [act('lead_assign', 'Take this lead', { fields: { id: l.id, owner: 'me' }, done: 'The lead is yours.' })]),
-    ...(l.phone && (staff.role !== 'sales' || mine) ? [act('lead_call', 'Call on the shared line', { fields: { id: l.id }, done: 'The call is ready.', quiet: true })] : []),
+    ...(mayCall ? callActs({ id: l.id }, l.phone) : []),
     ...(staff.role === 'sales' ? [] : [act('lead_assign', 'Assign', { fields: { id: l.id }, quiet: true, done: 'Owner changed.', inputs: [{ name: 'owner', label: 'Assign to', kind: 'select', value: l.owner_id ?? '', options: [{ value: '', label: 'Nobody' }, ...(team ?? []).filter((t) => t.active).map((t) => ({ value: t.id, label: t.name }))] }] })]),
     act('lead_status', 'Set status', { fields: { id: l.id }, quiet: true, done: 'Status changed.', inputs: [{ name: 'status', label: 'Status', kind: 'select', value: l.status, options: ['new', 'contacted', 'won', 'lost', 'spam'].map((s) => ({ value: s, label: s[0].toUpperCase() + s.slice(1) })) }] })
   ];
   blocks.push({ t: 'card', title: 'Owner and status', blocks: [text(l.owner_id === staff.id ? 'The lead is yours.' : `Owner: ${l.owner_name ?? 'nobody yet'}`, true), { t: 'buttons', acts: owner }] });
+  if (mayCall) blocks.push({ t: 'links', items: [{ label: 'Calls and texts', path: `${path}?calls=1` }] });
   if (l.phone && open && replies) {
     const { talk, answers } = scriptsFor(replies.scripts, l.kind);
     blocks.push({ t: 'card', title: 'Call helper', blocks: [
@@ -164,13 +179,16 @@ export const customers: Builder = async ({ staff, path, query }) => {
 };
 
 // ---- one customer (src/app/staff/customers/[id]/page.tsx)
-export const customer: Builder = async ({ staff, path, segs }) => {
+export const customer: Builder = async ({ staff, path, segs, query }) => {
   const c = /^[0-9a-f-]{36}$/.test(segs[0]!) ? await read<CustomerPage>(staff, 'staff_read', 'customer', { id: segs[0]! }) : null;
   if (!c) return null;
+  const team = ['admin', 'sales', 'support'].includes(staff.role);
+  if (query.get('calls') && team) return callsDesk(staff, path, { customer: c.id }, c.name ?? c.email);
   const t = customerTotals(c);
   return { path, title: c.name ?? c.email, purpose: join(c.email, phoneWords(c.phone), `customer since ${when(c.created_at)}`), live: ['orders', 'leads', 'quotes', 'claims'], up: '/staff/customers', blocks: [
     text(`${t.paidOrders} paid ${t.paidOrders === 1 ? 'order' : 'orders'}, ${cad(t.paidCents)} after refunds.${t.openClaims ? ` ${t.openClaims} open ${t.openClaims === 1 ? 'problem' : 'problems'}.` : ''}`),
-    ...(['admin', 'sales', 'support'].includes(staff.role) ? [{ t: 'links' as const, items: [{ label: 'New quote', path: `/staff/quotes/new?customer=${c.id}` }, { label: 'Conversation and history', path: `/staff/inbox?c=customer:${c.id}` }] }] : []),
+    ...(['admin', 'sales', 'support'].includes(staff.role) ? [{ t: 'links' as const, items: [{ label: 'New quote', path: `/staff/quotes/new?customer=${c.id}` }, { label: 'Conversation and history', path: `/staff/inbox?c=customer:${c.id}` }, ...(c.phone ? [{ label: 'Calls and texts', path: `${path}?calls=1` }] : [])] }] : []),
+    ...(team && c.phone ? [{ t: 'buttons' as const, acts: callActs({ customer: c.id }, c.phone) }] : []),
     ...(c.mail_back ? [{ t: 'text' as const, tone: 'bad' as const, text: MAIL_BACK }] : []),
     ...(c.removal ? [{ t: 'card' as const, title: REMOVAL.title, tone: 'next' as const, blocks: [text(removalWords(c.removal)),
       ...(!['admin', 'support'].includes(staff.role) ? [text('Support or an Admin removes it.', true)] : c.removal.waits.length ? [] : [{ t: 'buttons' as const, acts: [act('customer_remove', 'Remove the account', { fields: { id: c.id }, confirm: REMOVAL.ask, go: true })] }])] }] : []),

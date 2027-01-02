@@ -7,7 +7,7 @@ import { LeadDashboard } from "@almash/kit/lead-dashboard/view";
 import { rangeOf, type LeadDashboardData } from "@almash/kit/lead-dashboard";
 import "@almash/kit/lead-dashboard/lead-dashboard.css";
 import { BulkBar, Pick } from "@/features/staff/Bulk";
-import { kindWords, LEAD_FILTERS, leadFilter, type Lead } from "@/features/staff/leads";
+import { kindWords, LEAD_FILTERS, leadFilter, turnWords, answeringWords, type Lead } from "@/features/staff/leads";
 import { HEAT_WORD } from "@/features/staff/today";
 import { Listed } from "@almash/kit/list/listed";
 
@@ -42,7 +42,8 @@ export default async function StaffLeads({ searchParams }: { searchParams: Promi
               <tr key={l.id} className="border-t border-brand-grey-dark">
                 <th data-l="Lead" scope="row" className="p-3 text-left font-normal">{mayBulk && <Pick id={l.id} label={l.name ?? "this lead"} />}<Link href={`/staff/leads/${l.id}`} className="underline underline-offset-2 font-semibold">{l.name ?? "No name"}</Link>
                   {HEAT_WORD[l.heat.level] && status === "open" && <> <Badge s={l.heat.level === "hot" ? "urgent" : l.heat.level === "warm" ? "contacted" : "withdrawn"}>{HEAT_WORD[l.heat.level]}</Badge></>}
-                  {l.heat.why.length > 0 && <span className="block text-brand-black/80">{l.heat.why.join(". ")}</span>}</th>
+                  {l.heat.why.length > 0 && <span className="block text-brand-black/80">{l.heat.why.join(". ")}</span>}
+                  {(turnWords(l, staff.id) ?? answeringWords(l)) && <span className="block font-semibold">{turnWords(l, staff.id) ?? answeringWords(l)}</span>}</th>
                 <td data-l="Kind" className="p-3">{kindWords(l)}</td><td data-l="Status" className="p-3"><Badge s={l.status} /></td><td data-l="Owner" className="p-3">{l.owner_name ?? <span className="text-brand-red font-semibold">No owner</span>}</td>
                 <td data-l="Value" className="p-3 text-right">{l.value_cents ? cad(l.value_cents) : ""}</td><td data-l="Received" className="p-3">{when(l.created_at)}</td>
               </tr>

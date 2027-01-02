@@ -11,7 +11,7 @@ import { agents } from './agents';
 import { today } from './today';
 import { alerts } from './alerts';
 import { chat, bugReports, guides, academy, academySection, noAccess } from './misc';
-import { inbox } from './inbox';
+import { followUps, inbox, mailAside } from './inbox';
 import { order, fulfilment, job, claims, claim } from './ops';
 import { documents, documentToSign } from './documents';
 import { supplierPrices } from './supplier-prices';
@@ -26,7 +26,7 @@ import { orders, invoices, payouts, stores, blanks, social, listings, evidence, 
 export const DESKS: ReadonlyArray<{ pattern: string; build: Builder }> = [
   { pattern: '/staff', build: today },
   { pattern: '/staff/alerts', build: alerts },
-  { pattern: '/staff/agents', build: agents }, { pattern: '/staff/inbox', build: inbox }, { pattern: '/staff/chat', build: chat }, { pattern: '/staff/bug-reports', build: bugReports }, { pattern: '/staff/guides', build: guides },
+  { pattern: '/staff/agents', build: agents }, { pattern: '/staff/inbox', build: inbox }, { pattern: '/staff/inbox/aside', build: mailAside }, { pattern: '/staff/follow-ups', build: followUps }, { pattern: '/staff/chat', build: chat }, { pattern: '/staff/bug-reports', build: bugReports }, { pattern: '/staff/guides', build: guides },
   { pattern: '/staff/academy', build: academy }, { pattern: '/staff/academy/:slug', build: academySection }, { pattern: '/staff/no-access', build: noAccess },
   { pattern: '/staff/orders', build: orders }, { pattern: '/staff/orders/:id', build: order },
   { pattern: '/staff/fulfilment', build: fulfilment }, { pattern: '/staff/fulfilment/:id', build: job },
