@@ -1,6 +1,6 @@
 import type { ShopAgreement, ShopFees } from "@/server/fulfilment";
 
-// What a print shop reads about a change of its terms (0234), on the site and in the app.
+// What a print shop reads about a change of its terms (0245), on the site and in the app.
 export function feeWords(c: ShopFees["changes"][number], day: (d: string) => string): string {
   const what = c.what === "platform_fee" ? `The platform fee of your store goes from ${c.was} to ${c.value} on ${day(c.starts_on)}. Jobs that are with you keep the fee they have.`
     : `From ${day(c.starts_on)} a payout is sent ${c.value} after a job ships. It is ${c.was} now.`;

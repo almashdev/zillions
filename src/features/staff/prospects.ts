@@ -1,4 +1,4 @@
-// Print shops to write to (0236): the words of the list and of one shop, for the site and the app.
+// Print shops to write to (0247): the words of the list and of one shop, for the site and the app.
 export type ProspectStatus = "new" | "written" | "followed_up" | "answered" | "applied" | "joined" | "not_a_fit" | "stopped";
 export const PROSPECT_STATUS: Record<ProspectStatus, string> = { new: "To write to", written: "Written to", followed_up: "Followed up", answered: "Answered", applied: "Applied", joined: "With us", not_a_fit: "Not a fit", stopped: "Asked us to stop" };
 export const PROSPECT_TONE: Record<ProspectStatus, string> = { new: "queued", written: "contacted", followed_up: "contacted", answered: "ok", applied: "ok", joined: "ok", not_a_fit: "withdrawn", stopped: "lost" };

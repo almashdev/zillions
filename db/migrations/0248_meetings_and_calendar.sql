@@ -1,4 +1,4 @@
--- 0237 Calls that a person picks a time for, and a private calendar for each staff member.
+-- 0248 Calls that a person picks a time for, and a private calendar for each staff member.
 --   * staff set the hours of their week. A staff member sends one lead or print shop a private link; that person picks a time that is available,
 --     moves it or calls it off. Two people never get the same time
 --   * the confirmation, a move, the reminder and the cancellation carry one calendar event (the same id, a higher number each time)
@@ -382,4 +382,4 @@ do $$ declare f text; begin
   end loop;
   foreach f in array array['meeting_page(text)', 'meeting_book(text, jsonb)', 'meeting_cancel(text, text)', 'meetings_tick()', 'calendar_feed(text)'] loop execute 'grant execute on function app.' || f || ' to service_role'; end loop;
 end $$;
-update app.schema_marker set version = 237, applied_at = now();
+update app.schema_marker set version = 248, applied_at = now();

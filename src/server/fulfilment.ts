@@ -41,10 +41,10 @@ export interface ShopHome {
   rates: Array<{ method: string; unit_cents: number; extra_location_cents: number; setup_cents: number }>;
   payout_account: { payouts_enabled: boolean; details_submitted: boolean; currently_due: string[] } | null;
   bank_added: boolean;
-  /** What it signed and, when a new version came, what waits and by when (0234). */
+  /** What it signed and, when a new version came, what waits and by when (0245). */
   agreement: ShopAgreement;
   fees: ShopFees;
-  /** The documents staff asked for or sent back (0235). */
+  /** The documents staff asked for or sent back (0246). */
   documents_due: string[];
   /** Its guided steps: null when the shop is paused or ended. */
   steps: Track | null;

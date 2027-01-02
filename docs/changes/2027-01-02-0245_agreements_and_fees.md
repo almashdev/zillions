@@ -1,4 +1,4 @@
-# 0234 The text of an agreement, and a fee that is told before it counts (REQ-055, platform REQ-001)
+# 0245 The text of an agreement, and a fee that is told before it counts (REQ-055, platform REQ-001)
 
 Before: the texts that print shops, customers and investors sign were set by a migration only. A new platform fee or payout wait in Settings counted at once, and no shop was told.
 

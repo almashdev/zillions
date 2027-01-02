@@ -10,7 +10,7 @@ import { longDay } from '@/lib/clock';
 import { env } from '../../env';
 import { act, closed, count, input, join, read, row, text, tone, when, whenEnd, type Builder, type Staff } from './kit';
 
-// Agreements and fees (0234), the papers of a print shop (0235), print shops to write to (0236), calls and calendar (0237): each
+// Agreements and fees (0245), the papers of a print shop (0246), print shops to write to (0247), calls and calendar (0248): each
 // desk reads what the site's page reads.
 const UUID = /^[0-9a-f-]{36}$/;
 const buttons = (...acts: Array<DAct | false | null | undefined>): DBlock[] => { const a = acts.filter((x): x is DAct => !!x); return a.length ? [{ t: 'buttons', acts: a }] : []; };

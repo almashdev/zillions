@@ -3,7 +3,7 @@ import { samplePdf } from '@almash/kit/sign-docs/sample';
 import { expect, test, type Browser, type Page } from '@playwright/test';
 import { checkPage, fitsPhone, signInAs } from './helpers';
 
-// Agreements, fees, documents, print shops to write to and calls by appointment (0234 to 0237), at 375 and 1440 with axe.
+// Agreements, fees, documents, print shops to write to and calls by appointment (0245 to 0248), at 375 and 1440 with axe.
 const sql = (q: string) => execFileSync('psql', ['-X', '-q', '-At', '-c', q, `${process.env.ZIL_PGURL!.replace(/\/[^/]*$/, '')}/${process.env.ZIL_E2E_DB}`], { encoding: 'utf8' }).trim();
 const fine = async (page: Page, what: string) => {
   await checkPage(page, what); await fitsPhone(page, what);

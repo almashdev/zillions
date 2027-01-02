@@ -4,7 +4,7 @@ import { when } from "@/features/staff/need";
 import { longDay } from "@/lib/clock";
 import type { ShopAgreement, ShopFees } from "@/server/fulfilment";
 
-/** On the staff page of a print shop: what it signed, what waits to be signed, and the fees that count for it (0234). */
+/** On the staff page of a print shop: what it signed, what waits to be signed, and the fees that count for it (0245). */
 export function TermsCard({ s, role }: { s: { id: string; agreement: ShopAgreement; fees: ShopFees }; role: string }) {
   return (
     <Card title="Agreement and fees" id="agreement">

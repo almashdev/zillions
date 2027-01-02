@@ -4,7 +4,7 @@ import { originOf } from "@/server/http";
 import { allowed } from "@/server/session";
 
 const gone = (status = 404) => new Response(null, { status, headers: { "cache-control": "no-store", "x-robots-tag": "noindex" } });
-// One staff member's private calendar (0237): the address is the key. A new address, or a person who left, closes the old one.
+// One staff member's private calendar (0248): the address is the key. A new address, or a person who left, closes the old one.
 export async function GET(req: Request, { params }: { params: Promise<{ token: string }> }) {
   const token = (await params).token.replace(/\.ics$/, "");
   if (!/^[0-9a-f]{64}$/.test(token)) return gone();

@@ -1,4 +1,4 @@
--- Documents of a print shop (0235): who sends, who sees, who decides, and the end day.
+-- Documents of a print shop (0246): who sends, who sees, who decides, and the end day.
 select test.suite('99 shop documents');
 select test.mk_staff('adm235', 'admin') as adm, test.mk_staff('pro235', 'production') as pro, test.mk_staff('fin235', 'finance') as fin, test.mk_staff('sal235', 'sales') as sal, test.mk_staff('sup235', 'support') as sup \gset
 create function pg_temp.door(p_staff uuid, p_call text, p_name text, p jsonb default '{}') returns jsonb language sql as $$ select app.door(p_staff, 'aal2', p_call, p_name, p) $$;

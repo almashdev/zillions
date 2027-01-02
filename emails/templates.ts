@@ -693,7 +693,7 @@ export const TEMPLATES: Record<string, Template> = {
       blocks: [h('This charge is void'), p(`Hi ${s(v.shop_name, 'there')}, charge ${s(v.number)} (${s(v.reason)}) is void. You owe nothing more for it.`), ...paras(v.why),
         ...(s(v.taken) ? [p(`${s(v.taken)} of it was paid before and stays as it is. Reply to this email if you have a question about that part.`)] : []), button('See your charges', `${c.origin}/shop/statements#charges`)] })
   },
-  // the agreement and the fees of print shops, their documents, and the shops we would like to work with (0234 to 0236)
+  // the agreement and the fees of print shops, their documents, and the shops we would like to work with (0245 to 0247)
   shop_agreement_new: {
     trigger: 'The partner agreement has a new version: an active shop is asked to sign again, with up to three reminders', category: 'transactional',
     build: (v, c) => ({ subject: v.remind === true ? `Reminder: your new partner agreement, sign by ${s(v.sign_by)}` : 'Your partner agreement has a new version', preheader: v.late === true ? 'The day to sign has passed. Your jobs go on.' : `Read it and sign by ${s(v.sign_by)}. Your jobs go on.`,
@@ -734,7 +734,7 @@ export const TEMPLATES: Record<string, Template> = {
     trigger: 'A person in Sales sends one email, or one follow-up, to one print shop they chose, after the preview', category: 'marketing',
     build: (v) => ({ subject: s(v.subject, 'Printing for Zillions'), preheader: `For ${s(v.shop_name, 'your print shop')}`, blocks: paras(v.message) })
   },
-  // calls by appointment (0237): the two that book or end a call carry the calendar entry as a file
+  // calls by appointment (0248): the two that book or end a call carry the calendar entry as a file
   meeting_invite: {
     trigger: 'A person on our team sends a link to pick a time for a call', category: 'transactional',
     build: (v, c) => ({ subject: `Pick a time for a call with ${s(v.with, 'us')}`, preheader: `About: ${s(v.topic)}. ${s(String(v.minutes ?? 30))} minutes.`,

@@ -9,7 +9,7 @@ import { Listed } from "@almash/kit/list/listed";
 export const metadata = { title: "Find print shops" };
 const FILTERS: ProspectStatus[] = ["new", "written", "answered", "applied", "stopped"];
 
-// Print shops we would like to work with, newest first. A person writes to one at a time; nothing here sends by itself (0236).
+// Print shops we would like to work with, newest first. A person writes to one at a time; nothing here sends by itself (0247).
 export default async function Prospects({ searchParams }: { searchParams: Promise<{ status?: string; q?: string }> }) {
   const staff = await needStaff(), { status = "", q = "" } = await searchParams, at = FILTERS.find((f) => f === status) ?? "";
   const r = await read<ProspectList>(staff, "staff_read", "prospects", { status: at, q });

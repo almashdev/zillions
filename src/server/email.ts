@@ -66,7 +66,7 @@ export async function renderEmailJobs(): Promise<number> {
     try {
       let unsub: string | null = null;
       if (t.category === 'marketing') {
-        // an email to a print shop we would like to work with rests on the address it publishes (0236), not on a news consent
+        // an email to a print shop we would like to work with rests on the address it publishes (0247), not on a news consent
         if (!(await call<boolean>(j.template === 'shop_recruit' ? 'prospect_may' : 'may_market_email', j.to))) { await call('email_job_done', j.id, null, null, null, null, 'no marketing consent'); continue; }
         unsub = await unsubscribeLink(s, j.to);
       }
@@ -92,7 +92,7 @@ const AUTO_REPLY = 'customer_message_received';
 /** The same sender, with the header that says no person wrote this. */
 export const autoReplied = (to: NonNullable<Senders['ses']>): NonNullable<Senders['ses']> => ({ send: (m) => to.send({ ...m, headers: { ...m.headers, 'Auto-Submitted': 'auto-replied' } }) });
 
-/** The same sender, with the calendar entry of a call as a file (0237). */
+/** The same sender, with the calendar entry of a call as a file (0248). */
 export const withCalendar = (to: NonNullable<Senders['ses']>, entry: CalendarEntry, organizer: { name: string; email: string }): NonNullable<Senders['ses']> => ({ send: (m) => to.send({ ...m, attachments: [...(m.attachments ?? []), calendarFile(entry, organizer, m.to)] }) });
 
 /** Tick job: send due outbox rows. Every category goes through Amazon SES (kit 0.3.0, owner Dec 5 2026: no Resend). */

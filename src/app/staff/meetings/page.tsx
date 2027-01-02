@@ -12,7 +12,7 @@ import { Listed } from "@almash/kit/list/listed";
 export const metadata = { title: "Calls and calendar" };
 const input = "h-11 px-3 border border-brand-grey-dark font-body text-sm bg-white";
 
-// The calls people picked, the hours they pick from, and the person's own calendar address (0237). Every staff role has it.
+// The calls people picked, the hours they pick from, and the person's own calendar address (0248). Every staff role has it.
 export default async function Meetings() {
   const staff = await needStaff();
   const v = (await read<MeetingsView>(staff, "staff_read", "meetings"))!;

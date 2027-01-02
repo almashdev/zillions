@@ -14,7 +14,7 @@ const Frame = ({ title, lead, children }: { title: string; lead: string; childre
 );
 const Help = () => <p className="font-body">Reply to the email it came with, or <Link href="/contact" className="underline">write to us</Link>.</p>;
 
-/** Pick, move or cancel a call by its private link (0237). No account is needed. */
+/** Pick, move or cancel a call by its private link (0248). No account is needed. */
 export default async function MeetPageView({ params }: { params: Promise<{ token: string }> }) {
   const { token } = await params;
   if (!/^[0-9a-f]{48}$/.test(token)) notFound();

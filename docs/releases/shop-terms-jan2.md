@@ -1,6 +1,6 @@
 # Agreements, fees, documents and calls of print shops
 
-Built 2027-01-02 (REQ-055, platform REQ-001; migrations 0234 to 0237).
+Built 2027-01-02 (REQ-055, platform REQ-001; migrations 0245 to 0248).
 
 Investor update: print shops hear about every change of terms before it counts, their papers are in one place, and people pick a time for a call by themselves.
 

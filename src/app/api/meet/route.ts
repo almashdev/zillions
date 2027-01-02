@@ -2,7 +2,7 @@ import { call } from '@/server/db';
 import { body, dbRefusal, json, refuse, str, tooMany } from '@/server/http';
 import { allowed } from '@/server/session';
 
-// The person who got the link picks, moves or cancels their call (0237). The database checks the link and the time: two people never
+// The person who got the link picks, moves or cancels their call (0248). The database checks the link and the time: two people never
 // get the same one.
 export async function POST(req: Request) {
   if (!(await allowed('meet', 20, '10 minutes'))) return tooMany();

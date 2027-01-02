@@ -7,7 +7,7 @@ import { allowed } from './session';
 import type { CoreResult } from './shop-core';
 import { files, roomForFiles, serveStored, sniffDesign } from './storage';
 
-// The documents of a print shop (0235), once for the site and the app: the size and what the file is are read from its bytes, the key is
+// The documents of a print shop (0246), once for the site and the app: the size and what the file is are read from its bytes, the key is
 // made here, and the database decides who may send and see one. A file is served only after that check, each time; it has no address of its own.
 export const MAX_SHOP_DOCUMENT_BYTES = 20 * 1024 * 1024;
 export interface ShopDocuments { name: string; owner: boolean; items: ShopDocument[] }

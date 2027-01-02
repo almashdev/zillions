@@ -1,4 +1,4 @@
--- 0235 Documents of a print shop: insurance, tax form, registration, licence and others.
+-- 0246 Documents of a print shop: insurance, tax form, registration, licence and others.
 --   * the owner of the shop uploads a file (or staff ask for one first), staff approve it or send it back with the reason, and the end day is
 --     followed: an email 30 and 7 days before and on the day, then a To do for Production
 --   * a newer file takes the place of the old one only when it is approved, so a shop is never without the one that counts
@@ -214,4 +214,4 @@ do $$ declare f text; begin
   end loop;
   foreach f in array array['shop_documents_mine(uuid)', 'shop_document_may(uuid, jsonb)', 'shop_document_add(uuid, jsonb)', 'shop_document_file(uuid, uuid)', 'shop_documents_tick(date)'] loop execute 'grant execute on function app.' || f || ' to service_role'; end loop;
 end $$;
-update app.schema_marker set version = 235, applied_at = now();
+update app.schema_marker set version = 246, applied_at = now();

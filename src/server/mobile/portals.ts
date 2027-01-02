@@ -179,7 +179,7 @@ export const PORTAL_HANDLERS: Record<string, Handler> = {
   },
 
   // ------------------------------------------------ print shop
-  // what waits, and the changes of its terms, in the words of the site (0234)
+  // what waits, and the changes of its terms, in the words of the site (0245)
   'GET /shop/home': async ({ me }) => { const home = await shopOf(me!); return ok({ email: me!.email, home: home && { ...home, notice: termsNotice(home.agreement, home.fees, home.documents_due, longDay), changes: home.fees.changes.map((c) => feeWords(c, longDay)) } }); },
   'GET /shop/documents': async ({ me }) => {
     const v = await shopDocuments(me!.id);

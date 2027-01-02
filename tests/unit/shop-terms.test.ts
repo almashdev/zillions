@@ -5,7 +5,7 @@ import { feeWords, termsNotice } from "@/features/shop/terms";
 import { calendarFeed, calendarFile, calendarText, type CalendarEntry } from "@/lib/calendar";
 import { sameClock, slotsByDay, slotTime, TORONTO } from "@/features/meetings/words";
 
-// The texts of agreements, the notices of a print shop (0234), and the calendar side of calls by appointment (0237).
+// The texts of agreements, the notices of a print shop (0245), and the calendar side of calls by appointment (0248).
 const FIELDS = [{ name: "shop_name", label: "Shop name", sample: "Example Press" }, { name: "hold_days", label: "Days to a payout", sample: "7" }];
 const day = (d: string) => d;
 

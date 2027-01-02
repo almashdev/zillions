@@ -10,7 +10,7 @@ import { Listed } from "@almash/kit/list/listed";
 export const metadata = { title: "Agreements and fees" };
 const input = "h-11 px-3 border border-brand-grey-dark font-body text-sm bg-white";
 
-// What print shops, customers and investors sign, and the fees shops pay. A change is told before it counts (0234).
+// What print shops, customers and investors sign, and the fees shops pay. A change is told before it counts (0245).
 export default async function Agreements() {
   const staff = await needStaff();
   const [rows, f] = await Promise.all([read<AgreementRow[]>(staff, "admin_read", "agreements"), read<ShopFees>(staff, "admin_read", "shop_fees")]);

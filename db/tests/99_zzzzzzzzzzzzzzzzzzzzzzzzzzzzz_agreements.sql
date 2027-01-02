@@ -1,4 +1,4 @@
--- The text of an agreement is edited by an Admin; a change of terms or fees is told before it counts (0234).
+-- The text of an agreement is edited by an Admin; a change of terms or fees is told before it counts (0245).
 select test.suite('99 agreements and fees');
 select test.mk_staff('adm234', 'admin') as adm, test.mk_staff('pro234', 'production') as pro, test.mk_staff('fin234', 'finance') as fin, test.mk_staff('sal234', 'sales') as sal \gset
 create function pg_temp.door(p_staff uuid, p_call text, p_name text, p jsonb default '{}') returns jsonb language sql as $$ select app.door(p_staff, 'aal2', p_call, p_name, p) $$;

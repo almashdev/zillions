@@ -1,4 +1,4 @@
-// Calls by appointment (0237): what staff read, on the site and in the app, and how the page of the visitor groups its times.
+// Calls by appointment (0248): what staff read, on the site and in the app, and how the page of the visitor groups its times.
 export interface StaffCall { id: string; starts_at: string; ends_at: string; when: string; state: "booked" | "past" | "cancelled"; who: string; topic: string; phone: string; note: string | null; why: string | null; by: "visitor" | "staff" | null; mine: boolean; with: string; left: boolean; url: string }
 export interface MeetingsView { minutes: number; notice_hours: number; days_ahead: number; today: string; hours: Record<string, { from: string; to: string }>; days_off: string[]; available: number; feed: string | null; calls: StaffCall[] }
 export interface MeetingOf { hours_set: boolean; link: { with: string; mine: boolean; sent_at: string; ends: string; open: boolean; call: { id: string; when: string; state: StaffCall["state"] } | null } | null }

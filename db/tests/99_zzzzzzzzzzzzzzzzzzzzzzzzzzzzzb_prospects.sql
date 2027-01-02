@@ -1,4 +1,4 @@
--- Print shops we would like to work with (0236): a person writes, one follow-up at most, and a stop is a stop.
+-- Print shops we would like to work with (0247): a person writes, one follow-up at most, and a stop is a stop.
 select test.suite('99 prospects');
 select test.mk_staff('adm236', 'admin') as adm, test.mk_staff('sal236', 'sales') as sal, test.mk_staff('pro236', 'production') as pro \gset
 create function pg_temp.door(p_staff uuid, p_call text, p_name text, p jsonb default '{}') returns jsonb language sql as $$ select app.door(p_staff, 'aal2', p_call, p_name, p) $$;

@@ -1,4 +1,4 @@
--- Calls by appointment and the private calendar (0237).
+-- Calls by appointment and the private calendar (0248).
 select test.suite('99 meetings');
 select test.mk_staff('adm237', 'admin') as adm, test.mk_staff('sal237', 'sales') as sal, test.mk_staff('ss237', 'sales') as sal2, test.mk_staff('pro237', 'production') as pro, test.mk_staff('fin237', 'finance') as fin \gset
 create function pg_temp.door(p_staff uuid, p_call text, p_name text, p jsonb default '{}') returns jsonb language sql as $$ select app.door(p_staff, 'aal2', p_call, p_name, p) $$;

@@ -1,4 +1,4 @@
--- 0234 The text of an agreement is edited by an Admin, and a change of terms or fees is told before it counts.
+-- 0245 The text of an agreement is edited by an Admin, and a change of terms or fees is told before it counts.
 --   * an Admin edits an agreement as a draft: the text is kept as typed, each field must be in it, and the draft that was seen is the one that is
 --     published, as a new version. A signed document keeps its own version for good
 --   * a new print shop agreement asks each shop that signed one to sign again by a day at least fulfilment.notice_days ahead. It is reminded, then
@@ -429,4 +429,4 @@ do $$ declare f text; begin
   end loop;
   foreach f in array array['shop_resign_tick(date)', 'shop_fee_start()', 'shop_agreement_copy(uuid)'] loop execute 'grant execute on function app.' || f || ' to service_role'; end loop;
 end $$;
-update app.schema_marker set version = 234, applied_at = now();
+update app.schema_marker set version = 245, applied_at = now();

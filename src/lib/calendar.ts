@@ -1,4 +1,4 @@
-// The calendar side of calls by appointment (0237): the file on the emails, and one staff member's private calendar address.
+// The calendar side of calls by appointment (0248): the file on the emails, and one staff member's private calendar address.
 import { buildIcs, icsAttachment, icsEscape, icsFold, icsUtc } from '@almash/kit/src/calendar/ics.ts';
 
 export interface CalendarEntry { uid: string; sequence: number; method: 'REQUEST' | 'CANCEL'; start: string; end: string; title: string; about: string }

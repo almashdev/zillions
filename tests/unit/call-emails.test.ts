@@ -1,7 +1,7 @@
 import { beforeEach, expect, test, vi } from "vitest";
 
-// The way out of two kinds of email: a call carries its calendar file to that one person only (0237), and an email to a print shop we
-// would like to work with asks its own rule (0236), not the consent to news.
+// The way out of two kinds of email: a call carries its calendar file to that one person only (0248), and an email to a print shop we
+// would like to work with asks its own rule (0247), not the consent to news.
 const calls: Array<[string, ...unknown[]]> = [], answers: Record<string, unknown> = {};
 const EMAIL = { from_name: "Zillions", from_address: "orders@example.test", reply_to: "hello@example.test", daily_cap: 500, footer_address: "Zillions, 1 Test St, Toronto, ON M5V 2T6" };
 vi.mock("@/server/db", () => ({ call: async (fn: string, ...a: unknown[]) => { calls.push([fn, ...a]); return answers[fn] ?? null; } }));

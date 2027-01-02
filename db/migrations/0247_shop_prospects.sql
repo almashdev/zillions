@@ -1,4 +1,4 @@
--- 0236 Print shops we would like to work with: a list, and one person who writes to one shop at a time.
+-- 0247 Print shops we would like to work with: a list, and one person who writes to one shop at a time.
 --   * a prospect has a published business address, the page it was found on, and why our email is about the work it does (Canada's anti-spam law:
 --     implied consent of an address its owner published, without a note against such email)
 --   * nothing leaves by itself: a person writes it, reads the preview, and sends that text. At most one follow-up, a week later or more, never after
@@ -249,4 +249,4 @@ do $$ declare f text; begin
   end loop;
 end $$;
 grant execute on function app.prospect_may(text) to service_role;
-update app.schema_marker set version = 236, applied_at = now();
+update app.schema_marker set version = 247, applied_at = now();

@@ -2,7 +2,7 @@ import { beforeEach, describe, expect, test, vi } from 'vitest';
 import type { DAct, DBlock } from '@/features/mobile/desk';
 import { ALLOWED } from '@/server/staff-allowed';
 
-// Agreements and fees, the papers of a print shop, print shops to write to and calls by appointment in the app (0234 to 0237).
+// Agreements and fees, the papers of a print shop, print shops to write to and calls by appointment in the app (0245 to 0248).
 const ID = '11111111-1111-4111-8111-111111111111';
 let answer: Record<string, unknown> = {};
 vi.mock('@/server/session', () => ({ door: async (_s: unknown, _k: string, name: string) => { if (answer[name] === 'no') throw Object.assign(new Error('no'), { code: '42501' }); return answer[name] ?? null; } }));
