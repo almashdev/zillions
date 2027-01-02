@@ -2,6 +2,12 @@ import type { ReleaseNote } from '@almash/kit/whatsnew';
 
 // What staff see once after a release (newest by date). Add a note when a release changes what staff do; the release name is unique.
 export const STAFF_NOTES: ReleaseNote[] = [
+  { release: 'p2027-01-02-artwork', date: '2027-01-02', summary: 'Customers add artwork more easily, and counts read right.',
+    items: [
+      'Sales and Support: in the designer a customer can pick several design files at once. Each goes on the side in view. A file that cannot be used is named, and the others still go on.',
+      'Sales and Support: a customer whose order page in the app asks for artwork can press Choose a photo to send one from their photo library, or Add artwork for a file.',
+      'Everyone: counts read in the singular or plural, such as 1 piece and 2 pieces, on reports, Money, payouts and statements.'
+    ] },
   { release: 'p2027-01-01-inbox', date: '2027-01-01', summary: 'One inbox: the chats, emails and requests of a person in one conversation.',
     items: [
       'Sales, Support and Admins: open Inbox. Who waits for an answer comes first, and the number is on Today.',

@@ -599,6 +599,17 @@
     ]
   },
   {
+    "id": "artwork-picks-jan2",
+    "title": "Several design files in one pick, a photo from the app, counts that read right",
+    "date": "2027-01-02",
+    "summary": "Customers send their artwork faster, several files at a time on the site and straight from their photos in the app.",
+    "points": [
+      "The designer takes several files in one pick. Each goes on the side in view and uploads in the background. A file that is too large or of the wrong kind is named, and the others still go on.",
+      "The app's order page has Choose a photo beside Add artwork and Swap the file, so a picture in the photo library can be sent.",
+      "Counts read \"1 piece\", \"1 payment\" and \"1 line\", never \"(s)\" or the wrong plural: orders, problem reports, Money, payouts, statements and company documents."
+    ]
+  },
+  {
     "id": "app-tablet-dec25",
     "title": "The phone app on a real iPad",
     "date": "2026-12-25",
