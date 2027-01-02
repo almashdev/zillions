@@ -24,6 +24,8 @@ type ChatRow = { id: string; number: string; status: string; name: string | null
 type ChatThread = { id: string; number: string; status: string; name: string | null; email: string | null; phone: string | null; page: string | null; reason: string | null; tastes?: Array<{ name: string; liked: boolean }>; email_stopped?: boolean; visitor_online: boolean; messages: Array<{ id: number; sender: string; body: string; staff: string | null; staff_only: boolean }> };
 const CHAT_WORDS: Record<string, string> = { ai: 'Assistant', waiting: 'Waiting for a person', human: 'With a person', closed: 'Closed' };
 export const chat: Builder = async ({ staff, path, query }) => {
+  // as on the site: an empty list would tell Production and Finance that nobody waits
+  if (!['admin', 'sales', 'support'].includes(staff.role)) return null;
   const id = query.get('id') ?? query.get('c') ?? '';   // an alert's address says ?c=
   if (UUID.test(id)) {
     const t = (await staffChatDb.thread(staff.id, { id })) as unknown as ChatThread;
