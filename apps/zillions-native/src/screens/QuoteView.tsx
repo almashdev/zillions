@@ -106,7 +106,7 @@ export function QuoteView({ token }: { token: string }) {
                   <Card key={i}>
                     <Line strong label={l.description} value={cad(l.line_total_cents)} />
                     <P quiet>{METHOD[l.print_method] ?? l.print_method}</P>
-                    <P quiet>{l.quantity} pieces, {cad(l.unit_cents)} each{l.setup_cents ? `, plus ${cad(l.setup_cents)} setup` : ''}</P>
+                    <P quiet>{l.quantity} {l.quantity === 1 ? 'piece' : 'pieces'}, {cad(l.unit_cents)} each{l.setup_cents ? `, plus ${cad(l.setup_cents)} setup` : ''}</P>
                     {q.status === 'sent' || q.status === 'approved' ? <LineSizes t={token} line={i} list={data.lists.find((x) => x.line_no === i) ?? null} /> : null}
                   </Card>
                 ))}

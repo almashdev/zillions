@@ -9,7 +9,7 @@ sort: 10
 > blurb: Pick a product, add your design, check out.
 
 1. Pick a kind on the home page, such as T-shirts or hoodies, and we pick the brand at our lowest price for it. Want a certain brand? Open the catalogue and pick the product.
-2. Press **Upload Your Design**, or add text and clipart in the designer.
+2. Press **Upload Your Design**, or add text and clipart in the designer. Have several files? Pick them all at once: each one goes on the side you are looking at, in the order you picked. A file that cannot be used is named, and the others still go on.
 3. Choose the print method, the print locations, the size, the quantity and the production speed. The price updates as you go. Sizes 2XL and larger cost a little more a piece: the designer shows how much.
 4. Press Add to Cart. Open your cart to check the items, the subtotal and the shipping.
 5. Press **Continue to payment**, fill in your contact details and where to ship, and pay on the secure page. We never see your card number.
@@ -120,6 +120,8 @@ Rather ask first? Press **Chat** on any page of the website. In the app, open **
 4. **Order again** on a paid order puts the same items in your cart, with the same artwork. Change the sizes before you pay. An embroidered design pays digitizing once: the same design at the same size in the same place uses its stitch file again at no charge, on a repeat order and for a second colour in one cart. Screen printing makes new screens for each order, so it pays setup once per order.
 5. Another sign-in email? Open **Your profile**, type the **New email** and press **Send the link**. Open the email we send there and press **Confirm this address**. Your other devices are signed out.
 6. Two accounts? Write to us. We email a link to the other address. Press it there, and everything is in one place.
+
+In the app, an order that still needs your artwork has an **Add artwork** button for each item. Press it to pick a file, or press **Choose a photo** to take one from your photo library. **Swap the file** and **Choose a photo** also replace artwork until we send your proof.
 
 ## Updates, texts and the app {#updates}
 > blurb: How we keep you posted.

@@ -1,4 +1,5 @@
 import { stop } from '@almash/kit/time';
+import { count } from '@/lib/count';
 // The card dispute kit as plain sections of lines: the cover letter first, then what proves the order was ordered,
 // approved, made, checked, shipped and delivered. The staff route prints it as a PDF; a unit test reads the sections.
 export interface DisputeKit {
@@ -33,7 +34,7 @@ export function disputeKitSections(k: DisputeKit): KitSection[] {
       approved.length ? `The customer approved the artwork proof in writing before anything was printed (${approved.map((p) => `version ${p.version} on ${at(p.decided_at)}${p.signed_by ? `, signed by ${p.signed_by}` : ''}`).join('; ')}).` : 'The order did not need an artwork proof, or none was approved yet.',
       k.jobs.some((j) => j.qc_checked_at) ? `Each print job passed a quality check with photos before it shipped (${k.jobs.reduce((n, j) => n + j.qc_photos, 0)} photos on file).` : '',
       delivered.length ? `The order was delivered: ${delivered.map((j) => `${j.carrier ?? 'carrier'} ${j.tracking ?? ''} on ${at(j.delivered_at)}`).join('; ')}.` : (k.jobs.some((j) => j.shipped_at) ? 'The order has shipped; tracking is below.' : ''),
-      k.claims.length ? `The customer reported ${k.claims.length} problem(s), each answered below.` : 'The customer reported no problem to us before the dispute.',
+      k.claims.length ? `The customer reported ${count(k.claims.length, 'problem')}, ${k.claims.length === 1 ? 'answered' : 'each answered'} below.` : 'The customer reported no problem to us before the dispute.',
       o.refunded_cents > 0 ? `${cad(o.refunded_cents)} was already refunded to the card.` : 'No refund was owed under the terms the customer accepted at checkout.'
     ].filter(Boolean) : []),
     `We ask that the dispute be decided in our favour. Contact: ${k.business.support_email}.`

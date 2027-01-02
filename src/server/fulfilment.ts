@@ -1,4 +1,5 @@
 import 'server-only';
+import { count } from '@/lib/count';
 import type { Track } from '@almash/kit/steps';
 import { createHash } from 'node:crypto';
 import { createSignRequest } from '@almash/kit/esign';
@@ -169,7 +170,7 @@ export async function runShopPayouts(): Promise<{ sent: number; failed: number }
   const p = payments();
   if (!p) { try { await sendAirwallexPayouts(); } finally { await queueManualPayouts(payDb); } return { sent: 0, failed: 0 }; }
   const r = await runPayouts(p, payDb, { limit: 20 });
-  if (r.failed > 0 && r.sent === 0) throw new Error(`${r.failed} payout(s) failed: ${r.errors[0]?.error ?? ''}`);
+  if (r.failed > 0 && r.sent === 0) throw new Error(`${count(r.failed, 'payout')} failed: ${r.errors[0]?.error ?? ''}`);
   return { sent: r.sent, failed: r.failed };
 }
 

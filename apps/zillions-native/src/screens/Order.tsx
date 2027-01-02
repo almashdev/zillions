@@ -136,7 +136,7 @@ function Problems({ id, number, x, reload }: { id: string; number: string; x: Or
       <H2>Something not right?</H2>
       {x.claims.map((c: Claim) => (
         <Card key={c.number}>
-          <P>Report {c.number}: {CLAIM_KIND[c.kind] ?? c.kind}{c.pieces > 0 ? `, ${c.pieces} pieces` : ''}. {CLAIM_STATUS[c.status] ?? c.status}.</P>
+          <P>Report {c.number}: {CLAIM_KIND[c.kind] ?? c.kind}{c.pieces > 0 ? `, ${c.pieces} ${c.pieces === 1 ? 'piece' : 'pieces'}` : ''}. {CLAIM_STATUS[c.status] ?? c.status}.</P>
           {c.resolution ? <P>{c.resolution}</P> : null}
           {c.tracking ? <P quiet>Reprint tracking: {c.tracking}</P> : null}
           <P quiet>Sent {longDay(c.created_at)}</P>

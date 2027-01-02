@@ -1,4 +1,5 @@
 import { Badge, Card, PageHead } from "@/features/staff/kit";
+import { count } from "@/lib/count";
 import { cad } from "@/features/orders/OrderSummary";
 import { PAYOUT_STATUS } from "@/features/shop/labels";
 import { NotMember } from "@/features/shop/NotMember";
@@ -34,7 +35,7 @@ export default async function ShopPayouts({ searchParams }: { searchParams: Prom
         <p className="font-body text-sm mt-3">We keep the number encrypted and show only the last four digits. A new account is checked again before it is used.</p>
       </Card>
       {!manual && <Card title="Payout account (test provider)" tone={ready ? undefined : "next"}>
-        <p className="font-body mb-3">{ready ? "Ready. Payments go to your payout account." : home.payout_account ? `Almost there: ${home.payout_account.currently_due.length || "a few"} detail(s) still needed.` : "Not set up yet. Payments wait until it is."}</p>
+        <p className="font-body mb-3">{ready ? "Ready. Payments go to your payout account." : home.payout_account ? `Almost there: ${home.payout_account.currently_due.length ? count(home.payout_account.currently_due.length, "detail") : "a few details"} still needed.` : "Not set up yet. Payments wait until it is."}</p>
         <form action={shopPayoutAction}><button data-bm="sm" className="h-11 px-5 bg-brand-red text-white font-subheading font-semibold uppercase tracking-widest text-xs">{ready ? "Update payout details" : "Set up payouts"}</button></form>
       </Card>}
       <div role="region" aria-label="Payments" tabIndex={0} className="overflow-x-auto bg-white border border-brand-grey-dark mt-6">
