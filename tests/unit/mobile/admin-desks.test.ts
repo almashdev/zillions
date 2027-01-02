@@ -18,7 +18,7 @@ vi.mock('@/server/db', () => ({
 vi.mock('@/features/learn/server', () => ({ LEARN: { academy: '/staff/academy', guide: '/staff/guides' }, learn: { gate: vi.fn(async () => ({ gate: false, blocked: false })), admin: vi.fn(async () => reads.academy), save: vi.fn() } }));
 vi.mock('@/server/settings', () => ({ setting: vi.fn(async () => ({ enabled: true, yearly_bps: 3000, lockup_months: 6, payment_day: 15, min_cents: 1_000_000 })) }));
 vi.mock('@/server/investor', () => ({ investorDeps: () => ({ call: async () => reads.investors_admin }) }));
-vi.mock('@/server/env', () => ({ env: { gscFake: true, google: {} } }));
+vi.mock('@/server/env', () => ({ env: { gscFake: true, google: {}, origin: 'https://shop.example.test' } }));
 vi.mock('@/features/orders/OrderSummary', () => ({ cad: (c: number) => `$${(c / 100).toFixed(2)}`, STATUS_LABEL: {} }));
 vi.mock('@/lib/clock', () => ({ dayClock: (s: string) => s }));
 
@@ -75,6 +75,12 @@ beforeEach(() => {
 const PAGES = ['/admin', '/admin/academy', '/admin/agents', '/admin/audit', '/admin/company-documents', '/admin/deck', '/admin/investors', '/admin/lens', '/admin/ops', '/admin/payouts', '/admin/promos', '/admin/promos?view=greetings', '/admin/reply-channels', '/admin/rewards', '/admin/self-healing', '/admin/seo', '/admin/settings', '/admin/staff-access', '/admin/terms'];
 
 describe('Admin desks', () => {
+  test('a new product row shows its public photo, and none when it has no photo', async () => {
+    const p = { slug: 'tee', name: 'Tee', brand: null, methods: ['dtg'], colours: 1 };
+    reads.product_news = { ready: [{ ...p, id: 'p1', photo: '/media/tee/abc' }, { ...p, id: 'p2', photo: null }], ready_all: 2, people: 0, address_ok: true, stops_ok: true, runs: [] };
+    const list = (await ask(admin, '/admin/promos?view=new'))?.blocks.find((b) => b.t === 'list');
+    expect(list?.t === 'list' && list.rows.map((r) => r.image)).toEqual(['https://shop.example.test/media/tee/abc', undefined]);
+  });
   test.each(PAGES)('%s is described for an Admin, with a title and blocks', async (path) => {
     const d = await ask(admin, path);
     expect(d?.path).toBe(path.split('?')[0]);

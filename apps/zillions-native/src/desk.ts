@@ -8,7 +8,7 @@ export interface DField { name: string; label: string; kind: 'text' | 'long' | '
 /** One door action (or server action) with its fixed fields and the inputs the person fills in. */
 /** `go` opens the page the action made (its answer carries `path`); `money` marks a step the hub must confirm. */
 export interface DAct { action: string; label: string; fields?: Record<string, string>; inputs?: DField[]; done?: string; confirm?: string; quiet?: boolean; money?: boolean; go?: boolean }
-export interface DRow { id: string; title: string; detail?: string; trailing?: string; badge?: { text: string; tone: Tone }; path?: string; acts?: DAct[]; search?: string }
+export interface DRow { id: string; title: string; detail?: string; trailing?: string; badge?: { text: string; tone: Tone }; path?: string; acts?: DAct[]; search?: string; /** a public picture on the site's own address, drawn at the left */ image?: string }
 export interface DLink { label: string; path?: string; url?: string; file?: string; query?: Record<string, string> }
 export type DBlock =
   | { t: 'search'; label: string; path: string; param: string; value: string }

@@ -28,7 +28,7 @@ function RowView({ r, ctx }: { r: DRow; ctx: Ctx }) {
   const go = useGo();
   return (
     <View>
-      <Row title={startCase(plainDates(r.title))} detail={r.detail && plainDates(r.detail)} trailing={r.trailing && plainDates(r.trailing)} badge={r.badge ? <Badge kind={kind(r.badge.tone)}>{r.badge.text}</Badge> : undefined} onPress={r.path ? () => go(r.path!) : undefined} />
+      <Row image={r.image} title={startCase(plainDates(r.title))} detail={r.detail && plainDates(r.detail)} trailing={r.trailing && plainDates(r.trailing)} badge={r.badge ? <Badge kind={kind(r.badge.tone)}>{r.badge.text}</Badge> : undefined} onPress={r.path ? () => go(r.path!) : undefined} />
       {r.acts?.length ? <View style={[acts, { paddingVertical: space.s }]}>{r.acts.map((a) => <ActButton key={a.action + a.label} act={a} path={ctx.path} onDone={ctx.done} />)}</View> : null}
     </View>
   );
