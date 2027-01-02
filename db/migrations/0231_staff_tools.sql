@@ -20,7 +20,8 @@ create function app.lead_words(l app.lead) returns text language sql stable set 
       'needed by ' || nullif(l.detail ->> 'needed_by', ''), l.detail ->> 'business_name', l.detail ->> 'location', l.detail ->> 'organisation'), '')))) $$;
 select pg_temp.patch_fn(f, $o$'url', '/staff/leads/' || l.id)$o$, $n$'url', '/staff/leads/' || l.id, 'message', app.lead_words(l::app.lead), 'heat', (app.lead_heat(l::app.lead) ->> 'score')::integer)$n$)
   from unnest(array['app.internal_leads(integer,timestamptz,uuid)', 'app.internal_leads_for(integer,timestamptz,uuid,uuid)']::regprocedure[]) f;
-select pg_temp.patch_fn('app.internal_orders(integer,timestamptz,uuid,uuid)'::regprocedure, $o$'url', '/staff/orders/' || o.id)$o$, $n$'url', '/staff/orders/' || o.id, 'message', app.one_line(o.notes))$n$);
+-- the notes of an order made from a quote are our own words, so it has no message
+select pg_temp.patch_fn('app.internal_orders(integer,timestamptz,uuid,uuid)'::regprocedure, $o$'url', '/staff/orders/' || o.id)$o$, $n$'url', '/staff/orders/' || o.id, 'message', case when not exists (select 1 from zil.quotes y where y.order_id = o.id) then app.one_line(o.notes) end)$n$);
 
 -- 2. the order the list is cut in is the order it is shown in
 select pg_temp.patch_fn('app.leads_list(jsonb)'::regprocedure, $o$order by x.created_at desc limit$o$,

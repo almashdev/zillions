@@ -25,9 +25,15 @@ select test.ok('a lead that says nothing has a null message, and is still in the
 update app.lead set message = repeat('word ', 300) where id = :'started';
 select test.eq('at most 500 characters', (select length(app.lead_words(l)) from app.lead l where id = :'started'), 500);
 select test.ok('the other feed of leads has both too', app.internal_leads(1) -> 0 ?& array['message', 'heat']);
-select id as oid from zil.orders order by created_at desc, id desc limit 1 \gset
+select id as oid from zil.orders o where not exists (select 1 from zil.quotes where order_id = o.id) order by created_at desc, id desc limit 1 \gset
 update zil.orders set notes = E'Please pack\n by size' where id = :'oid';
-select test.eq('the feed of orders has the note of the customer', app.internal_orders(1) #>> '{0,message}', 'Please pack by size');
+select test.eq('the feed of orders has the note of the customer', (select r ->> 'message' from jsonb_array_elements(app.internal_orders(500)) r where r ->> 'id' = :'oid'), 'Please pack by size');
+select app.door(:'sup', 'aal2', 'staff_do', 'quote_save', jsonb_build_object('lead', :'asked', 'lines', '[{"description": "T-shirt, one colour", "print_method": "screen_print", "quantity": 24, "unit_cents": 1500}]'::jsonb, 'note', 'Thank you for asking.')) ->> 'id' as qid \gset
+select app.door(:'sup', 'aal2', 'staff_do', 'quote_send', jsonb_build_object('id', :'qid'));
+select app.quote_approve((select token from zil.quotes where id = :'qid'), '{"name": "Asked", "shipping_address": {"line1": "100 Example St", "city": "Toronto", "province": "ON", "postal_code": "M5V 2T6"}}') ->> 'id' as qo \gset
+select jsonb_object_agg(r ->> 'id', r) as ofeed from jsonb_array_elements(app.internal_orders(500)) r \gset
+select test.ok('an order made from a quote has our own words in its notes, so no message', (select notes ~ '^From quote Q-.*Thank you for asking' from zil.orders where id = :'qo') and :'ofeed'::jsonb -> :'qo' @> '{"message": null}');
+select test.eq('and the note of a customer stays', :'ofeed'::jsonb -> :'oid' ->> 'message', 'Please pack by size');
 select test.ok('only the server''s own functions read the words', not has_function_privilege('anon', 'app.lead_words(app.lead)', 'execute') and not has_function_privilege('authenticated', 'app.lead_words(app.lead)', 'execute') and not has_function_privilege('service_role', 'app.lead_words(app.lead)', 'execute'));
 
 -- an agent hands back: the To do opens the record
