@@ -17,7 +17,7 @@ select pg_temp.patch_fn('app.staff_restore_request(uuid,text)'::regprocedure, $o
 select pg_temp.patch_fn('app.staff_agreement_sign(uuid,text)'::regprocedure, $o$'/admin/staff-access'$o$, $n$'/admin/staff-access?on=' || s.id$n$);
 select pg_temp.patch_fn('app.fee_evidence_refresh(uuid)'::regprocedure, $o$'/staff/evidence'$o$, $n$'/staff/evidence?on=' || c.id$n$);
 select pg_temp.patch_fn('app.disputes_tick()'::regprocedure, $o$'/staff/disputes'$o$, $n$'/staff/disputes?on=' || d.dispute_id$n$);
-select pg_temp.patch_fn('app.order_review_submit(text,integer,text)'::regprocedure, $o$'/staff/reviews'$o$, $n$'/staff/reviews?on=' || (select r.id from zil.order_reviews r where r.order_id = o.id)$n$);
+select pg_temp.patch_fn('app.order_review_submit(text,integer,text)'::regprocedure, $o$'/staff/reviews'$o$, $n$'/staff/reviews' || coalesce('?on=' || (select r.id from zil.order_reviews r where r.order_id = o.id limit 1), '')$n$);
 select pg_temp.patch_fn('app.company_documents_job()'::regprocedure, $o$'/admin/company-documents'$o$, $n$'/admin/company-documents?on=' || d.id$n$);
 select pg_temp.patch_fn('app.plan_tell(jsonb)'::regprocedure, $o$'/staff/stores', t.id::text$o$, $n$'/staff/stores?on=' || t.id, t.id::text$n$);
 select pg_temp.patch_fn('app._bank_todo(text,text,text)'::regprocedure, $o$'/staff/money'$o$, $n$'/staff/money' || case when p_ref = 'unproven' then '' else '?on=' || p_ref end$n$);
