@@ -4,7 +4,7 @@ import { call } from '@/server/db';
 import type { StaffQuote } from '@/server/quotes';
 import { HEAT_WORD } from '@/features/staff/today';
 import { ANSWER, askedLine, askedRows, canAnswer, EMAIL_LABEL, KIND, kindWords, LEAD_FILTERS, leadFilter, OUTCOMES, phoneWords, scriptsFor, unfinishedWords, callFirst, wasCalled, type Lead, type Replies } from '@/features/staff/leads';
-import { customerTotals, MAIL_BACK, REMOVAL, removalWords, type CustomerPage } from '@/features/customers/page-data';
+import { customerTotals, MAIL_BACK, alsoOpens, MERGE, twinWords, REMOVAL, removalWords, type CustomerPage } from '@/features/customers/page-data';
 import { orderLabel } from '@/features/orders/OrderSummary';
 import { CLAIM_KIND, CLAIM_STATUS } from '@/features/shop/claims';
 import { replyActs } from './replies';
@@ -182,6 +182,11 @@ export const customer: Builder = async ({ staff, path, segs }) => {
     ...(['admin', 'sales', 'support'].includes(staff.role) ? [{ t: 'card' as const, title: 'Email', blocks: [...(c.phone ? [text(callFirst(c.phone), true)] : []), { t: 'buttons' as const, acts: [act('record_email', 'Send email', { fields: { customer: c.id }, done: 'Sent.', inputs: [input('body', EMAIL_LABEL, { kind: 'long', required: true, max: 4000 })] })] }] }] : []),
     { t: 'form', title: 'Notes (only staff see this)', act: act('customer_note', 'Save', { fields: { id: c.id }, done: 'Saved.', inputs: [input('notes', 'Notes', { kind: 'long', max: 2000, value: c.notes ?? '' }),
       input('person_only', 'Who writes to them', { kind: 'select', value: String(c.person_only), options: [{ value: 'false', label: 'The team and automatic messages' }, { value: 'true', label: 'Only a person on the team' }] })] }) },
+    ...(['admin', 'support'].includes(staff.role) && !c.removal ? [{ t: 'card' as const, title: MERGE.title, blocks: [
+      ...c.emails.flatMap((e) => [text(`${alsoOpens(e)}.`), { t: 'buttons' as const, acts: [act('customer_merge', MERGE.drop, { fields: { id: c.id, do: 'drop_email', email: e.email }, quiet: true, confirm: MERGE.dropAsk })] }]),
+      ...(c.twins.length ? [{ t: 'list' as const, empty: '', rows: c.twins.map((x) => row(x.id, x.name ?? x.email, { detail: twinWords(x), path: `/staff/customers/${x.id}` })) }] : []), text(MERGE.what, true),
+      { t: 'buttons' as const, acts: [act('customer_merge', 'Join another account', { fields: { id: c.id }, quiet: true, inputs: [input('email', MERGE.email, { kind: 'email', required: true, max: 200, value: c.twins.length === 1 ? c.twins[0]!.email : '' }),
+        input('do', 'What to do', { kind: 'select', required: true, value: 'look', options: MERGE.ways.map(([value, label]) => ({ value, label })) }), input('sure', MERGE.sure, { kind: 'check' })] })] }] }] : []),
     text('With only a person: no news, no reminders and no agent. What they must know about an order still goes.', true)] };
 };
 

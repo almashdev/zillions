@@ -47,5 +47,5 @@ export function resolve(defs: readonly RouteDef[], address: string, origin?: str
 /** Pages of a signed-in customer or print shop member. A signing link carries its own key, so it needs no sign-in. */
 export function needsCustomer(path: string): boolean {
   const p = path.split('?')[0]!;
-  return (/^\/account(\/|$)/.test(p) && p !== '/account/login') || (/^\/shop(\/|$)/.test(p) && !/^\/shop\/agreement\/./.test(p));
+  return (/^\/account(\/|$)/.test(p) && p !== '/account/login' && p !== '/account/email') || (/^\/shop(\/|$)/.test(p) && !/^\/shop\/agreement\/./.test(p));
 }

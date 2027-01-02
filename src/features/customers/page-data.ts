@@ -2,6 +2,7 @@ import { longDay } from '@/lib/clock';
 
 // One customer as app.customer_page answers it (0094), shared by the site and the app.
 export interface CustomerPage { id: string; name: string | null; email: string; phone: string | null; notes: string | null; person_only: boolean; mail_back: boolean; created_at: string;
+  /** other addresses that open this account (0236) */ emails: Array<{ email: string; proven: boolean }>; /** accounts with the same phone */ twins: Array<{ id: string; name: string | null; email: string; orders: number }>;
   /** they asked to delete their account: since when, and what has to end first */ removal: { asked_at: string; waits: string[] } | null;
   orders: Array<{ id: string; number: string; held?: boolean; status: string; total_cents: number; paid_cents: number; refunded_cents: number; created_at: string; items: string | null }>;
   quotes: Array<{ id: string; number: string; status: string; total_cents: number; created_at: string }>;
@@ -9,6 +10,10 @@ export interface CustomerPage { id: string; name: string | null; email: string; 
   claims: Array<{ id: string; number: string; status: string; kind: string; created_at: string }>;
   reviews: Array<{ rating: number; comment: string | null; created_at: string }> }
 export const MAIL_BACK = 'Our emails to this address do not arrive. Call or text, and ask for another address.';
+export const MERGE = { title: 'Same person, two accounts', what: 'Join another account of this person to this one. Look first: nothing moves until you choose Join them. This account stays.', email: 'Email of the other account', sure: 'I checked that both are the same person', button: 'Go on',
+  ways: [['look', 'Show me what moves first'], ['merge', 'Join them']] as const, drop: 'Take it away', dropAsk: 'Stop this address from opening the account? Everybody in the account is signed out.' };
+export const alsoOpens = (e: { email: string; proven: boolean }): string => `${e.email} ${e.proven ? 'opens this account too' : 'can open this account too, once a sign-in link sent there is used'}`;
+export const twinWords = (t: { name: string | null; email: string; orders: number }): string => `${t.name ? `${t.name}, ` : ''}${t.email}: the same phone number, ${t.orders} ${t.orders === 1 ? 'order' : 'orders'}`;
 export const REMOVAL = { title: 'They asked us to delete their account', what: 'This removes their name, contact details, requests, chats and points, and files that no paid order uses. Paid orders stay in the books. They get an email that says it is done.',
   ask: 'Remove this account? It cannot be brought back.', done: 'Account removed. They get an email that says so.' };
 /** What the desk says about it: within 30 days of the ask, and what has to end first. */

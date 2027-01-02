@@ -1,6 +1,7 @@
 {
   "/": "Page",
   "/about": "Page",
+  "/account/email": "ConfirmEmail",
   "/account/guide": "Guide",
   "/account/login": "SignIn",
   "/account/notifications": "Settings",

@@ -12,6 +12,9 @@ Source: this repo's email catalogue plus the kit investor emails. Reference: the
 | Code | Goes to | Category | Moment | Wired in code |
 | --- | --- | --- | --- | --- |
 | `account_sign_in_link` | account | transactional | A customer asks to sign in | yes |
+| `account_email_confirm` | account | transactional | A customer asks to change the sign-in email of the account | yes |
+| `account_email_changed` | account | transactional | A customer confirmed a new sign-in email. It goes to the old address | yes |
+| `account_merged` | account | transactional | Support or an Admin join two accounts of one person. It goes to both addresses | yes |
 | `account_security_notice` | account | transactional | A sign-in to an existing customer account | yes |
 | `applicant_application_received` | applicant | transactional | Someone applies for a Zillions role in the app | yes |
 | `customer_account_created` | customer | transactional | First sign-in of a new customer | yes |

@@ -2,7 +2,11 @@
 
 import { revalidatePath } from "next/cache";
 import { call, dbMessage } from "./db";
-import { currentCustomer } from "./session";
+import { allowed, currentCustomer, CUSTOMER_COOKIE } from "./session";
+import { cookies } from "next/headers";
+import { askEmailChange, confirmEmailChange } from "./email-change";
+import { env } from "./env";
+import { currentTenant, storeBrandOf } from "./tenant";
 import type { ActionState } from "./staff-actions";
 
 // The customer's own profile (REQ-068) and the review of a delivered order. The
@@ -15,6 +19,22 @@ export async function profileSave(_prev: ActionState, form: FormData): Promise<A
     revalidatePath("/account/profile");
     return { ok: true, message: "Saved." };
   } catch (e) { return { ok: false, message: dbMessage(e) }; }
+}
+
+/** Ask for a new sign-in email: a link goes to the new address. */
+export async function emailAsk(_prev: ActionState, form: FormData): Promise<ActionState> {
+  const me = await currentCustomer();
+  if (!me) return { ok: false, message: "Please sign in again." };
+  if (!(await allowed("email_change", 5, "10 minutes"))) return { ok: false, message: "Too many tries. Wait ten minutes, then try again." };
+  try {
+    const store = storeBrandOf(await currentTenant().catch(() => null));
+    return { ok: true, message: await askEmailChange(me.id, String(form.get("email") ?? ""), (await cookies()).get(CUSTOMER_COOKIE)?.value ?? null, store?.origin ?? env.origin, store) };
+  } catch (e) { return { ok: false, message: dbMessage(e) }; }
+}
+/** The button on the page that the link opens. */
+export async function emailConfirm(_prev: ActionState, form: FormData): Promise<ActionState> {
+  if (!(await allowed("email_confirm", 10, "10 minutes"))) return { ok: false, message: "Too many tries. Wait ten minutes, then try again." };
+  try { return { ok: true, message: await confirmEmailChange(String(form.get("t") ?? "")) }; } catch (e) { return { ok: false, message: dbMessage(e) }; }
 }
 
 /** The review link holds the order's own token, so the token is the proof the person got our email. */

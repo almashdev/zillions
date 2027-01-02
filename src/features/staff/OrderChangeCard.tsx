@@ -26,7 +26,7 @@ export function OrderChangeCard({ id, view, lines, address, may, box }: { id: st
           {view.last && <p className="break-words">{lastWords(view.last)}</p>}
           {view.stop ? <p>{view.stop}</p> : !may ? <p>No change waits for an answer. Sales, Support and Admin ask for one.</p> : <details>
             <summary className="underline cursor-pointer min-h-11 flex items-center">Ask the customer for a change</summary>
-            <div className="pt-2"><Act action="order_change" guide="order-change-ask" label="Go on" fields={{ id }}>
+            <div className="pt-2"><Act action="order_change" guide="order-change-ask" keep={`change-${id}`} label="Go on" fields={{ id }}>
               {view.pieces_stop ? <p className="basis-full">{view.pieces_stop}</p> : lines.map((l, i) => <fieldset key={l.item} className="basis-full"><legend className="font-semibold mb-1">{l.name}{l.color ? `, ${l.color}` : ""}</legend><div className="flex flex-wrap gap-2">
                 {(l.offered.length ? l.offered.map((s) => [`s_${i}_${s}`, s, l.sizes[s] ?? ""] as const) : [[`q_${i}`, "Pieces", l.quantity] as const]).map(([k, label, v]) => <label key={k}>{label}<br /><input name={k} defaultValue={v} inputMode="numeric" autoComplete="off" maxLength={5} className={`${input} w-16`} /></label>)}</div></fieldset>)}
               <label>Street address<br /><input name="line1" defaultValue={address.line1} maxLength={200} autoComplete="off" className={`${input} w-64 max-w-full`} /></label>

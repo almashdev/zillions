@@ -145,7 +145,7 @@ begin
     when v_diff > 0 then 'The new total is ' || app.money(o.total_cents + v_diff) || ', ' || app.money(v_diff) || ' more, tax and shipping included.'
     else 'The new total is ' || app.money(o.total_cents + v_diff) || ', ' || app.money(-v_diff) || ' less, tax and shipping included.' end;
   if coalesce(p ->> 'price_only', '') in ('on', 'true') then
-    return jsonb_build_object('ok', true, 'price', v_price, 'from_cents', o.total_cents, 'diff_cents', v_diff, 'said', to_jsonb(v_said), 'message', v_words || case when p_by = 'staff' then ' Nothing was sent yet.' else '' end); end if;
+    return jsonb_build_object('ok', true, 'look', true, 'price', v_price, 'from_cents', o.total_cents, 'diff_cents', v_diff, 'said', to_jsonb(v_said), 'message', v_words || case when p_by = 'staff' then ' Nothing was sent yet.' else '' end); end if;
   if exists (select 1 from zil.order_changes where order_id = o.id and status = 'open') then raise exception 'A change already waits for an answer. Answer it or take it back first.' using errcode = '22023'; end if;
   insert into zil.order_changes (order_id, asked_by, staff_id, changes, summary, note, from_cents, to_cents, basis, expires_at)
   values (o.id, p_by, p_staff, v_ch, left(array_to_string(v_said, E'\n'), 1500), v_note, o.total_cents, o.total_cents + v_diff, app.order_change_basis(o), now() + make_interval(days => coalesce((v_lim ->> 'change_days')::integer, 3))) returning * into c;

@@ -83,12 +83,12 @@ export function createStaffApi(base: string, build: number, getToken: () => Prom
     me: () => call<StaffMe>('GET', '/staff/me'),
     desk: (path: string) => call<Desk>('GET', `/staff/desk?path=${encodeURIComponent(path)}`),
     act: (path: string, action: string, fields: Record<string, string>, file?: { uri: string; name: string; type: string } | null) => {
-      if (!file) return call<{ message: string; path?: string; url?: string }>('POST', '/staff/act', { path, action, fields });
+      if (!file) return call<{ message: string; path?: string; url?: string; look?: true }>('POST', '/staff/act', { path, action, fields });
       const d = new FormData();   // { uri, name, type } is what React Native's FormData sends as a file
       d.append('action', action); d.append('path', path);
       for (const [k, v] of Object.entries(fields)) d.append(k, v);
       d.append('file', file as unknown as Blob);
-      return call<{ message: string; path?: string; url?: string }>('POST', '/staff/act', d);
+      return call<{ message: string; path?: string; url?: string; look?: true }>('POST', '/staff/act', d);
     },
     live: () => call<Record<string, number>>('GET', '/staff/live'),
     liveMap: (query: string) => call<unknown>('GET', `/staff/live-map${query}`),

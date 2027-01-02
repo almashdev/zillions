@@ -65,6 +65,25 @@ export const TEMPLATES: Record<string, Template> = {
       blocks: [h('Sign in to Zillions'), p(hi(v)), p('Use the button below to sign in. The link works once and for 15 minutes.'), button('Sign in', s(v.link)),
         note('If you did not ask for this link, you can ignore this email. Nobody can sign in without it.')] })
   },
+  account_email_confirm: {
+    trigger: 'A customer asks to change the sign-in email of the account', category: 'transactional',
+    build: (v) => (v.taken === true ? { subject: 'This address has a Zillions account already', preheader: 'Nothing was changed.',
+      blocks: [h('This address has an account already'), p(hi(v)), p('Somebody asked to use this address for another Zillions account. It has an account of its own, so nothing was changed.'), p('Are both accounts yours? Reply to this email and we join them.')] }
+      : { subject: 'Confirm your new email', preheader: 'Use this link within an hour.',
+        blocks: [h('Confirm your new email'), p(hi(v)), p('Use the button below to sign in with this address from now on. The link works once and for an hour.'), button('Confirm this address', s(v.link)),
+          note('If you did not ask for this, ignore this email. Nothing changes without it.')] })
+  },
+  account_email_changed: {
+    trigger: 'A customer confirmed a new sign-in email. It goes to the old address', category: 'transactional',
+    build: (v) => ({ subject: 'Your Zillions sign-in email changed', preheader: 'You sign in with your new address now.',
+      blocks: [h('Your sign-in email changed'), p(hi(v)), p('Your Zillions account has a new email. Sign in with the new address from now on. This address does not open the account any more.'), p('If this was not you, reply to this email at once and we will secure your account.')] })
+  },
+  account_merged: {
+    trigger: 'Support or an Admin join two accounts of one person. It goes to both addresses', category: 'transactional',
+    build: (v, c) => ({ subject: 'Your two Zillions accounts are one now', preheader: 'Your orders are in one place.',
+      blocks: [h('Your accounts are joined'), p(hi(v)), p('You had two accounts with us. Your orders, quotes and points are in one place now.'), { kind: 'table', rows: [['We write to', s(v.email)], ['You can also sign in with', s(v.other)]] },
+        p('To sign in, ask for a link with either address.'), button('View your orders', `${c.origin}/account/orders`), note('Is one of these addresses not yours? Reply to this email and we put it right.')] })
+  },
   account_security_notice: {
     trigger: 'A sign-in to an existing customer account', category: 'transactional',
     build: (v, c) => ({ subject: 'New sign-in to your Zillions account', preheader: 'Your account was opened with a sign-in link.',
