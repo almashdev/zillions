@@ -23,8 +23,7 @@ import { investorFeedItems, investorDeps, BUSINESS } from '../investor';
 import { investorPortal, investorStatementPdf } from '../investors';
 import { claimPhoto, submitClaim } from '../claims';
 import { uploadKey } from '@almash/kit/uploads/server';
-import { planAdapter, shopPlanDo } from '../plans';
-import { planCards, shopPlan, type PlanStore } from '@/features/shop/plan-words';
+import { appGuideBody, planName, type PlanStore } from '@/features/shop/plan-words';
 import { addQcPhoto, shopBankSave, shopJobStep, shopProfileSave, shopStoreSave } from '../shop-core';
 import { serveStored } from '../storage';
 import { MAX_SHOP_DOCUMENT_BYTES, shopDocumentAdd, shopDocumentFile, shopDocuments } from '../shop-documents';
@@ -68,7 +67,7 @@ async function order(me: Customer, id: string | null) {
 
 // ---------------------------------------------------------------- guides (docs/guides/content, as the site's /account/guide and /shop/guide)
 function guideBlocks(g: typeof customerGuide) {
-  const html = renderGuide(g.sections.map((s) => ({ id: s.slug, slug: s.slug, kind: s.kind, title: s.title, body_md: s.body_md }))).html;
+  const html = renderGuide(g.sections.map((s) => ({ id: s.slug, slug: s.slug, kind: s.kind, title: s.title, body_md: appGuideBody(s.body_md) }))).html;
   return { title: g.title, blurb: g.blurb, sections: g.sections.map((s) => ({ slug: s.slug, title: s.title, blurb: s.blurb ?? '', blocks: htmlToBlocks(`<html><body><main>${html[s.slug] ?? ''}</main></body></html>`, env.origin).blocks as Block[] })) };
 }
 
@@ -233,21 +232,18 @@ export const PORTAL_HANDLERS: Record<string, Handler> = {
   'GET /shop/store': async ({ me }) => {
     const home = await shopOf(me!);
     if (!home) return NOT_SHOP();
-    const r = await call<{ store: PlanStore | null }>('shop_store', me!.id), cards = planAdapter() !== null;
-    return ok({ ...r, plan: r.store && planCards(shopPlan(r.store, cards), cards), owner: home.shop.role === 'owner', shop_status: home.shop.status, shop_email: home.shop.email, shop_name: home.shop.name, root: env.rootDomain });
+    const r = await call<{ store: PlanStore | null }>('shop_store', me!.id);
+    return ok({ ...r, plan_name: r.store && planName(r.store), owner: home.shop.role === 'owner', shop_status: home.shop.status, shop_email: home.shop.email, shop_name: home.shop.name, root: env.rootDomain });
   },
   'POST /shop/store': ownerOnly(async ({ req, me }) => {
     if (Number(req.headers.get('content-length') ?? '0') > 2_500_000) return fail('bad_request', 'The logo is larger than 2 MB. Save a smaller PNG or JPEG.', 413);
     const form = await req.formData().catch(() => null);
     return form ? said(await shopStoreSave(me!.id, form)) : fail('bad_request', 'That request could not be read.', 400);
   }),
-  'POST /shop/plan': ownerOnly(async ({ me, req }) => {
-    const b = obj(await readBody(req)), { path, ...r } = await shopPlanDo(me!.id, text(b.do, 10));
-    return r.ok ? ok({ message: r.message, url: path ? `${env.origin}${path}` : null }) : fail('refused', r.message, 422);
-  }),
   'GET /shop/statements': async ({ me }) => {
-    const [rows, charges] = await Promise.all([call<unknown[] | null>('shop_statements', me!.id), call<unknown[] | null>('shop_charges', me!.id)]);
-    return ok({ rows: rows ?? [], charges: charges ?? [] });
+    const [rows, charges] = await Promise.all([call<unknown[] | null>('shop_statements', me!.id), call<Array<{ kind: string }> | null>('shop_charges', me!.id)]);
+    // the app shows no plan payment: plans are managed on the website
+    return ok({ rows: rows ?? [], charges: (charges ?? []).filter((x) => x.kind !== 'plan') });
   },
   'GET /shop/statements/:id': async ({ me, id }) => {
     const s = UUID.test(id ?? '') ? await call('shop_statement', me!.id, id) : null;
