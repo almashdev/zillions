@@ -1,17 +1,55 @@
 {
   "devices": {
-    "iphone-6.9": [1320, 2868],
-    "ipad-13": [2064, 2752],
-    "android-phone": [1080, 1920],
-    "android-tablet": [1600, 2560]
+    "iphone-6.9": [
+      1320,
+      2868
+    ],
+    "ipad-13": [
+      2064,
+      2752
+    ],
+    "iphone-duo-outer": [
+      1398,
+      2034
+    ],
+    "iphone-duo-inner": [
+      2853,
+      2007
+    ],
+    "android-phone": [
+      1080,
+      1920
+    ],
+    "android-tablet": [
+      1600,
+      2560
+    ]
   },
-  "how": "Files 01.png to 06.png in store/screenshots/<device>/, in this order. They are the app's own screens with test data (example.test, made-up names), drawn at each device's size. Take them again when a screen's look changes.",
+  "how": "Files 01.png to 06.png in store/screenshots/<device>/, in this order. The app's own screens run in a browser with sample data (example.test, made-up names), at each device's size, with a drawn status bar. iphone-duo-inner is the open phone held wide, where the app shows two columns. Compare them with the first test build; take a screen again when its look changes.",
   "shots": [
-    { "screen": "Home", "caption": "Your logo on shirts, hoodies, hats and totes." },
-    { "screen": "Product designer", "caption": "Add your logo to any side. See the price." },
-    { "screen": "Quote", "caption": "A price for a big order in a minute." },
-    { "screen": "Proof", "caption": "Approve your proof before we print." },
-    { "screen": "Order", "caption": "Follow every order to your door." },
-    { "screen": "Rewards", "caption": "Earn points on every order." }
+    {
+      "screen": "Home",
+      "caption": "Your logo on shirts, hoodies, hats and totes."
+    },
+    {
+      "screen": "Product designer",
+      "caption": "Add your logo to any side. See the price."
+    },
+    {
+      "screen": "Quote",
+      "caption": "See an estimate as you build a big order."
+    },
+    {
+      "screen": "Proof",
+      "caption": "Approve your proof before we print."
+    },
+    {
+      "screen": "Order",
+      "caption": "Follow every order to your door."
+    },
+    {
+      "screen": "Rewards",
+      "caption": "Earn points on every order."
+    }
   ]
 }
