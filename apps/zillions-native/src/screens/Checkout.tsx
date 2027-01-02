@@ -1,3 +1,4 @@
+import { withPostal } from '../postal';
 import { useEffect, useRef, useState } from 'react';
 import { toLines } from '../cart';
 import { onAuth } from '../auth-state';
@@ -73,9 +74,9 @@ export function Checkout() {
             <H2>Ship to</H2>
             <Field label="Street address" value={b.address.line1} onChangeText={addr('line1')} autoComplete="street-address" textContentType="streetAddressLine1" />
             <Field label="Unit or suite (optional)" value={b.address.line2} onChangeText={addr('line2')} textContentType="streetAddressLine2" />
+            <Field label="Postal code" value={b.address.postal_code} onChangeText={(v) => setB((x) => ({ ...x, address: withPostal(x.address, v) }))} autoCapitalize="characters" autoComplete="postal-code" textContentType="postalCode" maxLength={10} />
             <Field label="City" value={b.address.city} onChangeText={addr('city')} textContentType="addressCity" />
             {info.data ? <Choices label="Province" options={info.data.provinces.map((p) => ({ value: p.code, label: p.name }))} value={b.address.province} onChange={(v) => setB((x) => ({ ...x, address: { ...x.address, province: v } }))} /> : info.busy ? <Skeleton rows={2} /> : <Note kind="bad">{info.err?.text}</Note>}
-            <Field label="Postal code" value={b.address.postal_code} onChangeText={addr('postal_code')} autoCapitalize="characters" autoComplete="postal-code" textContentType="postalCode" maxLength={10} />
             <Field label="Order notes (optional)" value={b.notes} onChangeText={set('notes')} multiline maxLength={2000} style={{ minHeight: 96, textAlignVertical: 'top' }} />
           </Card>
         </>
@@ -84,6 +85,7 @@ export function Checkout() {
             <H2>Order summary</H2>
             {items.map((i) => <P key={i.id}>{i.quantity} x {i.productName}</P>)}
             <Field label="Discount code" value={b.promoCode} onChangeText={set('promoCode')} maxLength={20} autoCapitalize="characters" />
+            {info.data?.gifts ? <P quiet>You have a gift card? You use it on the next page, once the order is placed.</P> : null}
             {promo ? <><P quiet>{promo.words}</P>{promo.ok ? null : <Button kind="quiet" title="Go on without a code" onPress={() => set('promoCode')('')} />}</> : null}
             {offer && !b.promoCode.trim() ? <><P>{offer.words}</P><Button kind="quiet" title={`Use ${offer.code}`} onPress={() => set('promoCode')(offer.code)} /></> : null}
             {reward?.note ? <><P quiet>{reward.note}</P>{signedIn ? null : <Button kind="quiet" title="Sign in" onPress={() => go('/account/login')} />}</> : null}

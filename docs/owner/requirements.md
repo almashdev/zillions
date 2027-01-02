@@ -570,3 +570,27 @@ REQ-028 addendum, Dec 5 15:49 and 15:49 Toronto. Owner: "How is it that few when
 - Asked: platform REQ-150, this brand's share of the emails about leads and orders.
 - Rule: an email counts only when something raises it at the right moment, once. Commercial ones (a form left unfinished, order again) go only to a person who agreed to news and offers, with our full mailing address in Settings and the switch of Holiday greetings on. Nothing goes out about a moment that passed long ago.
 - Done when: live, each of the eight emails was raised once by its moment, and Finance has its morning list.
+
+### REQ-054 Money above an order, refunds of a part, emails on the record, charges with a number (platform REQ-150)
+- Status: in progress
+- Proof: db/migrations/0233_gaps_jan1.sql, emails/templates.ts, src/app/staff/orders/[id]/page.tsx, src/app/staff/print-shops/[id]/page.tsx, src/server/mobile/desks/ops.ts, src/server/mobile/desks/finance.ts; docs/changes/2027-01-02-0233_gaps_jan1.md
+- Test: db/tests/99_zzzzzzzzzzzzzzzzzzzzzzzzzzzz_gaps_jan1.sql, tests/unit/gaps-jan1.test.ts, tests/e2e/gaps.spec.ts
+- Asked: platform REQ-150, the gaps left for this brand on 2027-01-01.
+- Rule: a person accepts each e-Transfer. An order is never marked paid before the money is confirmed, and never with more than it owes. What came in above it is one To do until it went back or was credited. Call first is a hint, never a stop.
+- Done when: live, a second e-Transfer on a paid order made one To do that closed when the money went back, and the customer got the email.
+
+### REQ-055 Nobody who waits is left alone (platform REQ-157)
+- Status: in progress
+- Proof: db/migrations/0235_lead_waves.sql, db/migrations/0236_phone_hidden.sql, db/migrations/0237_nobody_waits.sql, db/migrations/0238_staff_digest.sql, src/app/staff/follow-ups/page.tsx, src/app/staff/inbox/aside/page.tsx, src/server/calls.ts, src/server/mobile/desks/inbox.ts; docs/releases/nobody-waits-jan2.md
+- Test: db/tests/99_zzzzzzzzzzzzzzzzzzzzzzzzzzzzz_lead_waves.sql, db/tests/99_zzzzzzzzzzzzzzzzzzzzzzzzzzzzz_phone_hidden.sql, db/tests/99_zzzzzzzzzzzzzzzzzzzzzzzzzzzzz_nobody_waits.sql, db/tests/99_zzzzzzzzzzzzzzzzzzzzzzzzzzzzz_staff_digest.sql, tests/unit/nobody-waits.test.ts, tests/e2e/nobody-waits.spec.ts
+- Asked: platform REQ-157, this brand's share of the lines about leads, messages and staff.
+- Rule: a follow-up to many people goes out only after a person read it and pressed Send. One person answers a lead. A phone number is shown in full only to who needs it, and each look is written down.
+- Done when: live, a new lead was held, taken and answered by one seller, one batch of follow-ups went out after its preview, and the morning summary arrived.
+
+### REQ-056 Agreements, fees, documents, outreach and calls of print shops (platform REQ-001)
+- Status: in progress
+- Proof: db/migrations/0245_agreements_and_fees.sql, db/migrations/0246_shop_documents.sql, db/migrations/0247_shop_prospects.sql, db/migrations/0248_meetings_and_calendar.sql, src/app/admin/agreements/page.tsx, src/app/shop/documents/page.tsx, src/app/staff/prospects/page.tsx, src/app/staff/meetings/page.tsx, src/app/meet/[token]/page.tsx, src/server/mobile/desks/terms.ts; docs/releases/shop-terms-jan2.md
+- Test: db/tests/99_zzzzzzzzzzzzzzzzzzzzzzzzzzzzz_agreements.sql, db/tests/99_zzzzzzzzzzzzzzzzzzzzzzzzzzzzza_shop_documents.sql, db/tests/99_zzzzzzzzzzzzzzzzzzzzzzzzzzzzzb_prospects.sql, db/tests/99_zzzzzzzzzzzzzzzzzzzzzzzzzzzzzc_meetings.sql, tests/unit/shop-terms.test.ts, tests/unit/mobile/terms-desk.test.ts, tests/e2e/shop-terms.spec.ts
+- Asked: platform REQ-001, the port of 2027-01-02 (print shops and agreements).
+- Rule: what is signed never changes. A shop is told before a term or a fee counts, and no job stops by itself. Outreach is one person writing to one published business address after reading the email, with one follow-up at most. Two people never get the same time.
+- Done when: live, an Admin published a version and a shop signed it, a document was approved, and a lead booked, moved and cancelled a call with the calendar entry following.

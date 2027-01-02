@@ -4,6 +4,7 @@
   },
   "datesAfter": "0222",
   "pages": {
+    "/admin/ops app._slow_pages_todo": "it is about every page that is slow, and the page opens at that list",
     "/admin/ops app.text_result": "it is about the text line, which this page shows",
     "/account/orders app.push_test": "it only says that alerts work, there is nothing to open",
     "/staff app.push_test": "it only says that alerts work, there is nothing to open",
@@ -13,6 +14,7 @@
     "/staff/academy app.academy_nudge_job": "the next section opens from this page",
     "/staff/agreement app.academy_nudge_job": "the agreement to sign is this page",
     "/admin/self-healing app.heal_alert_admins": "it is about the site as a whole: the page shows what was fixed and what is open",
+    "/admin/promos app.product_news_remind": "it is about all new products together: the page lists them",
     "/staff/alerts app.sanmar_finish": "the alert itself holds the prices, and there is no other page for them"
   }
 }

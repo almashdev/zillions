@@ -4,6 +4,7 @@ import { StepsCard } from "@almash/kit/steps/StepsCard";
 import { Badge, PageHead, Tiles } from "@/features/staff/kit";
 import { cad } from "@/features/orders/OrderSummary";
 import { SHOP_JOB_STATUS, SHOP_STATUS, canPrint, isSourcing, shopIssue } from "@/features/shop/labels";
+import { termsNotice } from "@/features/shop/terms";
 import { NotMember } from "@/features/shop/NotMember";
 import { currentShop } from "@/server/fulfilment";
 import { longDay } from "@/lib/clock";
@@ -18,10 +19,12 @@ export default async function ShopHomePage({ searchParams }: { searchParams: Pro
   const s = home.shop;
   const open = home.jobs.filter((j) => !["shipped", "delivered", "cancelled"].includes(j.status));
   const owed = home.payouts.filter((p) => ["pending", "held", "sending"].includes(p.status)).reduce((a, p) => a + p.amount_cents, 0);
+  const notice = termsNotice(home.agreement, home.fees, home.documents_due, longDay);
   return (
     <>
       <PageHead title={s.name} kicker={SHOP_STATUS[s.status] ?? s.status} purpose="Mark each step, so the customer and our team see where the job is." />
       {(await searchParams).agreement === "unavailable" && <p role="alert" className="font-body text-brand-red mb-4">The agreement could not be opened. Add your rates first, then try again.</p>}
+      {notice && <p className="font-body bg-white border border-brand-grey-dark border-l-4 border-l-brand-red p-4 mb-6" data-testid="shop-notice">{notice.text} <Link href={notice.href} className="underline font-semibold inline-flex items-center min-h-11">{notice.label}</Link></p>}
       {home.steps && <StepsCard t={home.steps} viewer="owner" brand="Zillions" />}
       <div className="shop-tiles"><Tiles items={[{ k: "Open jobs", v: open.length }, { k: "Pieces in hand", v: s.open_pieces, sub: `of ${s.capacity_per_day} a day` }, { k: "Scheduled to you", v: cad(owed), href: "/shop/payouts" }]} /></div>
       <div className="flex flex-col gap-3 mt-6" data-testid="shop-jobs">

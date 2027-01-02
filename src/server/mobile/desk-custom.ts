@@ -6,6 +6,7 @@ import { call } from '../db';
 import { door, type Staff } from '../session';
 import type { Custom, CustomResult } from './custom';
 import { once } from '../uploads';
+import { typedMoney } from '@/lib/typed-money';
 
 // The staff desks whose site action is a form read first, a server action or a file: each runs the same server code the
 // site's page runs (src/server/staff-cores.ts, src/features/learn/actions.ts, src/server/chat.ts, src/server/proofs.ts,
@@ -97,11 +98,30 @@ export const DESK_CUSTOM: Record<string, Custom> = {
     if (!r.ok) throw new Error(r.message);
     return { message: `Key made. Copy it now, it is shown only once: ${r.key}` };
   },
-  // /staff/money, the card provider's payout file (payoutFileImport): the same 10 MB cap
+  // /staff/money, the card provider's payout file (the site: file-forms.ts): the same 10 MB cap
   async payout_file_import(staff, _f, file) {
     if (!file) throw new Error('Choose the payout report file (CSV) first.');
     if (file.bytes.length > 10_000_000) throw new Error('The file is larger than 10 MB. Download one month at a time.');
     return said(await (await import('../staff-cores')).payoutImportCore(staff, file.name, new TextDecoder().decode(file.bytes)));
+  },
+  // /staff/money, an expense with its receipt and a receipt added later (the site: file-forms.ts): what the file is comes from its bytes
+  async expense_add(staff, f, file) {
+    const { attachReceipt, MAX_RECEIPT_BYTES } = await import('../receipts');
+    if (file && (file.bytes.length > MAX_RECEIPT_BYTES || !(await import('../company-documents')).sniffPaper(file.bytes))) throw new Error(file.bytes.length > MAX_RECEIPT_BYTES ? 'The receipt is larger than 15 MB. Take a smaller photo.' : 'The receipt must be a PDF, PNG or JPEG file.');
+    const e = await door<{ id: string }>(staff, 'staff_do', 'expense_add', { ...f, amount: typedMoney(f.amount), tax: typedMoney(f.tax) });
+    if (!file) return { message: 'Added.' };
+    const r = await attachReceipt(staff, e.id, file.bytes);
+    return { message: r.ok ? 'Added with its receipt.' : `The expense is added, but not its receipt. ${r.message}` };
+  },
+  async expense_receipt(staff, f, file) {
+    if (!file) throw new Error('Choose the receipt first: a PDF, PNG or JPEG file.');
+    return said(await (await import('../receipts')).attachReceipt(staff, String(f.id ?? ''), file.bytes));
+  },
+  // /staff/invoices/new and the draft on /staff/invoices/[id] (invoiceSave), then a copy or a draft thrown away (invoiceMove): the page it made opens
+  async invoice_save(staff, f) { const r = await (await import('../invoices')).saveInvoice(staff, f); return { message: r.message, path: `/staff/invoices/${r.id}` }; },
+  async invoice_move(staff, f) {
+    const r = await door<{ message: string; url?: string }>(staff, 'staff_do', 'invoice_act', { id: String(f.id ?? ''), do: f.do === 'discard' ? 'discard' : 'copy' });
+    return { message: r.message, path: r.url ?? '/staff/invoices' };
   },
   // /staff/orders/[id], send a proof (api/staff/proof): the file type is read from its bytes and the key is built by the server (saveProof)
   async proof_upload(staff, f, file) {

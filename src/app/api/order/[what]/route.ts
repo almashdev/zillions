@@ -3,7 +3,7 @@ import { orderDo } from '@/server/order-help';
 import { allowed } from '@/server/session';
 import { body, dbRefusal, json, refuse, tooMany } from '@/server/http';
 
-// The buyer's own steps on an order page (src/server/order-help.ts): sent, cancel, artwork, again.
+// The buyer's own steps on an order page (src/server/order-help.ts): sent, cancel, artwork, change, again.
 export async function POST(req: Request, { params }: { params: Promise<{ what: string }> }) {
   if (!(await allowed('order_do', 40, '10 minutes'))) return tooMany();
   const b = await body(req, 8000);

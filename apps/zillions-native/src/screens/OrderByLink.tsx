@@ -1,5 +1,5 @@
 import { useEffect, useState } from 'react';
-import { Alert, AppState, Linking, Share, Text, View } from 'react-native';
+import { Alert, AppState, Linking, Text, View } from 'react-native';
 import { fromSite } from '../cart';
 import { useUploads } from '@almash/kit/uploads';
 import { chooseFile, choosePhoto, MAX_MB, type Picked } from '../design/artwork';
@@ -13,6 +13,8 @@ import { METHOD } from '../portal-labels';
 import { useGo } from '../nav';
 import { Added, Line, Loaded, Off, Rest, useSend } from '../shop-ui';
 import { Button, Card, Field, H1, H2, Kicker, Note, P, Row, Screen, success, useTheme, Pair, Said } from '../ui';
+import { OrderChange } from './OrderChange';
+import { Fact, GiftPay } from './GiftCards';
 import { font, space, type } from '../theme';
 
 const STATUS_LABEL: Record<string, string> = { new: 'Waiting for payment', paid: 'Paid', in_production: 'In production', shipped: 'Shipped', delivered: 'Delivered', cancelled: 'Cancelled', refunded: 'Refunded' };
@@ -56,16 +58,6 @@ function Pay({ t, p, reload, fallback }: { t: string; p: OrderPage; reload: () =
     </Card>
   );
   return null;
-}
-
-function Fact({ label, value, send }: { label: string; value: string; send?: string }) {
-  const { c } = useTheme();
-  return (
-    <View style={{ flexDirection: 'row', alignItems: 'center', gap: space.m }}>
-      <View style={{ flex: 1 }}><Text style={{ color: c.text2, fontSize: type.small, fontFamily: font.body }}>{label}</Text><Text selectable style={{ color: c.text, fontSize: type.body, fontFamily: font.bodyBold }}>{value}</Text></View>
-      <Button kind="quiet" title="Copy or send" onPress={() => { void Share.share({ message: send ?? value }); }} />
-    </View>
-  );
 }
 
 function ETransfer({ t, e, reload }: { t: string; e: NonNullable<OrderPage['etransfer']>; reload: () => void }) {
@@ -188,7 +180,9 @@ export function OrderByLink({ token }: { token: string }) {
               <>
                 <Pay t={token} p={p} reload={reload} fallback={() => setOff(true)} />
                 {(p.mode === 'etransfer' || off) && p.etransfer ? <ETransfer t={token} e={p.etransfer} reload={reload} /> : null}
+                {p.gift ? <GiftPay t={token} reload={reload} /> : null}
                 <Timeline steps={p.timeline} />
+                {p.change ? <OrderChange key={p.change.view.open?.id ?? p.change.last ?? 'ask'} t={token} info={p.change} address={o.shipping_address} reload={reload} /> : null}
                 {p.artwork_open ? <Artwork t={token} items={o.items} reload={reload} /> : null}
               </>
               <>

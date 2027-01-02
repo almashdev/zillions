@@ -36,6 +36,7 @@ export const MOBILE_ROUTES: readonly MobileRoute[] = [
   { method: 'POST', path: '/auth/sign-out', auth: 'customer', perMinute: 30, what: 'Ends this token' },
   { method: 'GET', path: '/me', auth: 'customer', perMinute: 120, what: 'The customer, unread updates, data checks, pending terms' },
   { method: 'GET', path: '/orders', auth: 'customer', perMinute: 120, what: 'My orders, newest first' },
+  { method: 'GET', path: '/invoices', auth: 'customer', perMinute: 60, what: 'My invoices without an order, newest first' },
   { method: 'GET', path: '/orders/:id', auth: 'customer', perMinute: 120, what: 'One of my orders by its number' },
   { method: 'GET', path: '/updates', auth: 'customer', perMinute: 120, what: 'Account updates, newest first' },
   { method: 'POST', path: '/account/deletion', auth: 'customer', perMinute: 5, what: 'Ask for the account to be deleted, or keep it: { do: request | withdraw }' },
@@ -51,6 +52,8 @@ export const MOBILE_ROUTES: readonly MobileRoute[] = [
   { method: 'POST', path: '/glance/forget', auth: 'public', perMinute: 20, what: 'Nobody is signed in on this phone: forget it (it only forgets the phone whose own secret alert address it carries)' },
   // account extras (REQ-094, portals slice)
   { method: 'GET', path: '/profile', auth: 'customer', perMinute: 60, what: 'My name, phone and email' },
+  { method: 'POST', path: '/profile/email', auth: 'customer', perMinute: 5, what: 'Ask for a new sign-in email: a link goes to the new address' },
+  { method: 'POST', path: '/profile/email-confirm', auth: 'public', perMinute: 5, what: 'The link of a new sign-in email, pressed' },
   { method: 'POST', path: '/profile', auth: 'customer', perMinute: 20, what: 'Save my name and phone' },
   { method: 'GET', path: '/guide', auth: 'customer', perMinute: 60, what: 'A portal guide as blocks: ?portal=customer|print-shop' },
   { method: 'GET', path: '/orders/:id/extras', auth: 'customer', perMinute: 120, what: 'An order\'s proofs, problem reports and links' },
@@ -86,6 +89,10 @@ export const MOBILE_ROUTES: readonly MobileRoute[] = [
   { method: 'GET', path: '/shop/statements', auth: 'customer', perMinute: 60, what: 'Monthly statements' },
   { method: 'GET', path: '/shop/statements/:id', auth: 'customer', perMinute: 60, what: 'One statement' },
   { method: 'GET', path: '/shop/referrals', auth: 'customer', perMinute: 60, what: 'The referral link and rewards' },
+  { method: 'GET', path: '/shop/documents', auth: 'customer', perMinute: 60, what: 'The papers of the shop: asked for, in check, approved' },
+  { method: 'POST', path: '/shop/documents', auth: 'customer', perMinute: 10, what: 'Send a paper (multipart)' },
+  { method: 'GET', path: '/shop/documents/:id/file', auth: 'customer', perMinute: 60, what: 'The file of a paper' },
+  { method: 'GET', path: '/shop/agreement/copy', auth: 'customer', perMinute: 30, what: 'The signed partner agreement (PDF)' },
   { method: 'POST', path: '/shop/agreement/start', auth: 'customer', perMinute: 5, what: 'A fresh sign link for the partner agreement' },
   // investor portal: its own bearer session (the site's investor session, 14 days, ended by sign-out)
   { method: 'POST', path: '/investor/link', auth: 'public', perMinute: 5, what: 'Email the investor a sign-in link' },
@@ -186,7 +193,7 @@ export function readStaffPath(v: unknown): { path: string; segs: string[]; query
 }
 
 /** The files a staff desk link may ask for (GET /staff/file?name=). Each is served by the function of the same name in src/server/staff-files.ts. */
-export const STAFF_FILE_NAMES: readonly string[] = ['money_export', 'money_pdf', 'model_excel', 'accounting_export', 'order_invoice', 'dispute_kit', 'company_document_file', 'order_document', 'qc_photo', 'claim_photo', 'design', 'investor_version', 'sign_doc_file', 'bug_picture'];
+export const STAFF_FILE_NAMES: readonly string[] = ['money_export', 'money_pdf', 'model_excel', 'accounting_export', 'order_invoice', 'written_invoice', 'invoices_owing', 'expense_receipt', 'dispute_kit', 'company_document_file', 'order_document', 'qc_photo', 'claim_photo', 'design', 'investor_version', 'sign_doc_file', 'bug_picture', 'shop_document', 'shop_agreement'];
 /** The name and the query of a file request: a known name, at most 6 short plain parts. Anything else is null. */
 export function readStaffFile(sp: URLSearchParams): { name: string; query: Record<string, string> } | null {
   const name = sp.get('name') ?? '';
@@ -224,7 +231,7 @@ export function readAct(b: unknown): { ok: true; a: ActBody } | { ok: false; mes
 /** The biggest file the act route takes (a proof is 25 MB at most on the site); the request body may carry a little more for its fields. */
 export const MAX_ACT_FILE_BYTES = 25 * 1024 * 1024;
 /** The actions that carry a picked file (a proof, the payout report, a company document, an investor library PDF, a customer or catalogue CSV). Every other action is JSON text only. */
-export const FILE_ACTIONS: ReadonlySet<string> = new Set(['proof_upload', 'payout_file_import', 'company_document_add', 'investor_admin', 'customers_import', 'skus_import']);
+export const FILE_ACTIONS: ReadonlySet<string> = new Set(['proof_upload', 'payout_file_import', 'expense_add', 'expense_receipt', 'company_document_add', 'investor_admin', 'customers_import', 'skus_import']);
 /** A picked file sent as multipart form data to POST /staff/act: text parts are read as readAct reads JSON fields, the part named `file` is the file. */
 export function readActForm(form: FormData): { ok: true; a: ActBody; file: File | null } | { ok: false; message: string } {
   const fields: Record<string, string> = {};

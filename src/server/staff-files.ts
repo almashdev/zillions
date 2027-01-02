@@ -1,10 +1,12 @@
 import 'server-only';
 import { count } from '@/lib/count';
 import { isoDay } from '@almash/kit/time';
+import { phoneHidden } from '@/features/staff/leads';
 import { dbMessage } from './db';
 import { env } from './env';
 import { door, type Staff } from './session';
 import { files, ownFile, serveStored } from './storage';
+import { receiptWord } from '@/features/money/expenses';
 
 // Every file a staff page can download, in one place: the site's routes (src/app/staff/**/route.ts, src/app/admin/**) and the
 // native app's GET /api/m/v1/staff/file both call these, so the bytes, the role checks and the refusals are the same.
@@ -30,7 +32,7 @@ const moneyExport: StaffFile = async (staff, q) => {
   const d = await door<import('@/app/staff/money/page').MoneyView>(staff, 'staff_read', 'money', { month });
   const expenses = q.what === 'expenses';
   const rows = expenses
-    ? [['date', 'account', 'category', 'paid_to', 'note', 'amount'].join(','), ...d.expenses.map((e) => [cell(e.spent_on), cell(e.gl), cell(e.category), cell(e.vendor), cell(e.note), dollars(e.amount_cents)].join(','))]
+    ? [['date', 'account', 'category', 'paid_to', 'note', 'amount', 'gst_hst_inside', 'paid_by', 'paid_back_on', 'receipt'].join(','), ...d.expenses.map((e) => [cell(e.spent_on), cell(e.gl), cell(e.category), cell(e.vendor), cell(e.note), dollars(e.amount_cents), dollars(e.tax_cents), cell(e.paid_by ?? 'Company'), e.repaid_on ?? '', receiptWord(e)].join(','))]
     : [['account', 'line', 'items', 'in', 'out', 'tax_inside'].join(','), ...d.statement.lines.map((l) => [l.gl, cell(l.label), l.count, l.side === 'in' ? dollars(l.cents) : '', l.side === 'out' ? dollars(l.cents) : '', l.side === 'tax' ? dollars(l.cents) : ''].join(','))];
   return new Response(rows.join('\n') + '\n', { headers: { 'content-type': 'text/csv; charset=utf-8', 'content-disposition': `attachment; filename="zillions-${expenses ? 'expenses' : 'statement'}-${month.slice(0, 7)}.csv"`, 'cache-control': 'private, no-store' } });
 };
@@ -114,13 +116,36 @@ const orderInvoice: StaffFile = async (staff, q) => {
   return inv ? invoiceResponse(inv) : notFound();
 };
 
+/** An invoice without an order, draft or sent, as its customer gets it. */
+const writtenInvoice: StaffFile = async (staff, q) => {
+  if (!UUID.test(q.id ?? '')) return notFound();
+  const { writtenInvoiceResponse } = await import('@/features/money/written-invoice');
+  const inv = await door<import('@/features/money/written-invoice').StaffInvoice | null>(staff, 'staff_read', 'invoice', { id: q.id });
+  return inv ? writtenInvoiceResponse(inv) : notFound();
+};
+/** Who owes, one line for each open order and invoice. */
+const invoicesOwing: StaffFile = async (staff) => {
+  const d = await door<import('@/features/money/written-invoice').Owing>(staff, 'staff_read', 'invoices_owing', {});
+  const rows = [['customer', 'email', 'kind', 'number', 'due', 'days_late', 'owed'].join(','), ...d.people.flatMap((p) => p.items.map((i) => [cell(p.name), cell(p.email), i.kind, cell(i.number), i.due, i.days, dollars(i.owed_cents)].join(',')))];
+  return new Response(rows.join('\n') + '\n', { headers: { 'content-type': 'text/csv; charset=utf-8', 'content-disposition': `attachment; filename="zillions-who-owes-${d.on}.csv"`, 'cache-control': 'private, no-store' } });
+};
+/** The receipt of an expense. Finance and Admin; the database checks the role. */
+const expenseReceipt: StaffFile = async (staff, q) => {
+  if (!UUID.test(q.id ?? '') || !finance(staff)) return notFound();
+  return serveStored(await door<StoredRef>(staff, 'staff_read', 'expense_receipt', { id: q.id }));
+};
+
 /** The dispute kit as a PDF for the card provider. Finance, Support and Admin; the database checks the role. */
 const disputeKit: StaffFile = async (staff, q) => {
   const id = q.id ?? '';
   if (!/^[A-Za-z0-9_]{5,80}$/.test(id)) return notFound();
   const { disputeKitSections } = await import('@/features/money/dispute-kit');
   let kit: import('@/features/money/dispute-kit').DisputeKit;
-  try { kit = await door<import('@/features/money/dispute-kit').DisputeKit>(staff, 'staff_read', 'dispute_kit', { id }); }
+  try {
+    kit = await door<import('@/features/money/dispute-kit').DisputeKit>(staff, 'staff_read', 'dispute_kit', { id });
+    // Finance reads a hidden number. The card provider needs it whole: the same look as "Show the number", written down with who asked
+    if (kit.order && phoneHidden(kit.order.customer_phone)) kit.order.customer_phone = (await door<{ message: string }>(staff, 'staff_do', 'phone_show', { order: kit.order.id })).message;
+  }
   catch (e) { return new Response(dbMessage(e), { status: (e as { code?: string }).code === '42501' ? 404 : 422 }); }
   const { PDFDocument, StandardFonts, rgb } = await import('pdf-lib');
   const doc = await PDFDocument.create(); const font = await doc.embedFont(StandardFonts.Helvetica); const bold = await doc.embedFont(StandardFonts.HelveticaBold);
@@ -188,6 +213,16 @@ const investorVersion: StaffFile = async (staff, q) => {
   return new Response(f.body, { headers: { 'content-type': f.headers.get('content-type') ?? 'application/pdf', 'content-disposition': 'attachment; filename="investor-document.pdf"', 'cache-control': 'private, no-store', 'x-content-type-options': 'nosniff', 'x-robots-tag': 'noindex' } });
 };
 
+/** A document a print shop sent, and its signed agreement: Admin, Production and Finance. The database checks the role each time. */
+const shopDocument: StaffFile = async (staff, q) => {
+  if (!UUID.test(q.id ?? '')) return notFound();
+  try { return serveStored(await door<StoredRef>(staff, 'staff_read', 'print_shop_document', { id: q.id })); } catch { return notFound(); }
+};
+const shopAgreement: StaffFile = async (staff, q) => {
+  if (!UUID.test(q.id ?? '')) return notFound();
+  try { return serveStored(await door<StoredRef>(staff, 'staff_read', 'print_shop_agreement_copy', { id: q.id })); } catch { return notFound(); }
+};
+
 const design: StaffFile = (_staff, q) => ownFile(q.key ?? '');
 
 /** The signed PDF of a document to sign, with its certificate. The database checks the desk. */
@@ -198,6 +233,6 @@ const bugShot: StaffFile = async (staff, q) => (await import('./bug-report')).bu
 
 /** The names a staff desk link may ask for (the contract lists them too: src/features/mobile/contract.ts STAFF_FILE_NAMES). */
 export const STAFF_FILES: Readonly<Record<string, StaffFile>> = {
-  money_export: moneyExport, money_pdf: moneyPdf, model_excel: modelExcel, accounting_export: accountingExport, order_invoice: orderInvoice, dispute_kit: disputeKit,
-  company_document_file: companyDocument, order_document: orderDocument, qc_photo: qcPhoto, claim_photo: claimPhoto, design, investor_version: investorVersion, sign_doc_file: signedDocument, bug_picture: bugShot
+  money_export: moneyExport, money_pdf: moneyPdf, model_excel: modelExcel, accounting_export: accountingExport, order_invoice: orderInvoice, written_invoice: writtenInvoice, invoices_owing: invoicesOwing, expense_receipt: expenseReceipt, dispute_kit: disputeKit,
+  company_document_file: companyDocument, order_document: orderDocument, qc_photo: qcPhoto, claim_photo: claimPhoto, design, investor_version: investorVersion, sign_doc_file: signedDocument, bug_picture: bugShot, shop_document: shopDocument, shop_agreement: shopAgreement
 };

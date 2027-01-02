@@ -1,5 +1,6 @@
 import { View } from 'react-native';
 import { useGo, useSignedIn } from '../nav';
+import { shop, useLoad } from '../shop-session';
 import { useStaff } from '../staff-session';
 import { Button, Card, Cols, H1, H2, P, Row, Screen } from '../ui';
 
@@ -11,7 +12,7 @@ const GROUPS: Array<[string, Array<[string, string]>]> = [
   ['Legal', [['Privacy', '/privacy'], ['Terms', '/terms']]]
 ];
 export function More() {
-  const go = useGo(); const signedIn = useSignedIn(); const staff = useStaff();
+  const go = useGo(); const signedIn = useSignedIn(); const staff = useStaff(); const { data } = useLoad(() => shop.checkoutInfo(), []);
   return (
     <Screen wide>
       <H1>More</H1>
@@ -22,7 +23,7 @@ export function More() {
           <Button title="Sign in" onPress={() => go('/account/login')} />
         </Card>
       )}
-      {GROUPS.map(([t, rows]) => <View key={t}><H2>{t}</H2><Cols gap={0} items={rows} id={([, to]) => to} render={([label, to]) => <Row title={label} onPress={() => go(to)} />} /></View>)}
+      {GROUPS.map(([t, rows]) => <View key={t}><H2>{t}</H2><Cols gap={0} items={t === 'Help' && data?.gifts ? [...rows, ['Gift cards', '/gift-cards'] as [string, string]] : rows} id={([, to]) => to} render={([label, to]) => <Row title={label} onPress={() => go(to)} />} /></View>)}
       {staff ? null : <View><H2>Team and investors</H2><Row title="Staff sign in" onPress={() => go('/staff')} /><Row title="Investor sign in" onPress={() => go('/investor/sign-in')} /></View>}
     </Screen>
   );

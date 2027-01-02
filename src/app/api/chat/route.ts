@@ -10,5 +10,5 @@ export async function POST(req: Request) {
   // counted apart: reading every few seconds never uses up what a visitor may send
   const reads = b.action === 'poll' || b.action === 'typing';
   if (!(await allowed(reads ? 'chat-read' : 'chat', reads ? 120 : 30, '1 minute'))) return tooMany();
-  return json(await customerChat(b, b.action === 'open' || b.action === 'send' ? await currentCustomer() : null));
+  return json(await customerChat(b, await currentCustomer()));
 }

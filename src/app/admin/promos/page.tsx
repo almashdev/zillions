@@ -3,6 +3,8 @@ import "@almash/kit/greetings/greetings.css";
 import { Greetings, type GreetingView } from "@/features/greetings/Greetings";
 import { Act } from "@/features/staff/Act";
 import { Card, PageHead } from "@/features/staff/kit";
+import { NewProducts } from "@/features/promos/NewProducts";
+import { NEWS_PURPOSE, type ProductNews } from "@/lib/product-news";
 import { needStaff, read } from "@/features/staff/need";
 import { Listed } from "@almash/kit/list/listed";
 import { GREETING_PURPOSE, PROMO_PURPOSE, PROMO_STATE, promoDetail, type PromoRow } from "@/lib/promo";
@@ -12,14 +14,19 @@ export const dynamic = "force-dynamic";
 const input = "h-11 px-3 border border-brand-grey-dark font-body text-sm bg-white";
 
 // Discounts for holidays and events, planned ahead (0133): each starts and ends by itself.
-const VIEWS = [["", "Promos"], ["greetings", "Holiday greetings"]] as const;
-export default async function AdminPromos({ searchParams }: { searchParams: Promise<{ view?: string }> }) {
-  const staff = await needStaff(), view = (await searchParams).view === "greetings" ? "greetings" : "";
+const VIEWS = [["", "Promos"], ["greetings", "Holiday greetings"], ["new", "New products"]] as const;
+export default async function AdminPromos({ searchParams }: { searchParams: Promise<{ view?: string; p?: string | string[]; intro?: string }> }) {
+  const staff = await needStaff(), q = await searchParams, view = VIEWS.find(([k]) => k === q.view)?.[0] ?? "";
   const tabs = (
     <nav aria-label="Promos" className="flex flex-wrap gap-2 mb-6 font-subheading text-xs uppercase tracking-widest">
       {VIEWS.map(([k, t]) => <Link key={k} href={k ? `/admin/promos?view=${k}` : "/admin/promos"} aria-current={k === view ? "page" : undefined} className={`px-3 py-2 border ${k === view ? "bg-brand-black text-white border-brand-black" : "bg-white border-brand-grey-dark hover:border-brand-red"}`}>{t}</Link>)}
     </nav>
   );
+  if (view === "new") {
+    const d = await read<ProductNews>(staff, "admin_read", "product_news");
+    if (!d) return <p className="font-body">New products are for administrators.</p>;
+    return <><PageHead title="Promos" kicker="Admin" purpose={NEWS_PURPOSE} />{tabs}<NewProducts data={d} chosen={[q.p ?? []].flat()} intro={(q.intro ?? "").trim().slice(0, 400)} /></>;
+  }
   if (view) {
     const d = await read<GreetingView>(staff, "admin_read", "greetings");
     if (!d) return <p className="font-body">Holiday greetings are for administrators.</p>;

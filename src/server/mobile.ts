@@ -1,6 +1,8 @@
 import 'server-only';
 import { linePicture } from '@/lib/editor/sides';
 import { call, dbMessage } from './db';
+import { myInvoices } from './invoices';
+import { invoiceRowWords } from '@/features/money/written-invoice';
 import { myNotices, myOrders, readMyNotices } from './my-orders';
 import { glanceCard, glanceForget, glanceOpen } from './glance';
 import { queueEmail } from './email';
@@ -91,6 +93,7 @@ const HANDLERS: Record<string, Handler> = {
     return ok({ id: me!.id, name: me!.name, email: me!.email, unread: n.unread ?? 0, terms, data_checks: checks, roles: shop ? ['customer', 'shop'] : ['customer'] });
   },
   'GET /orders': async ({ me }) => ok({ rows: await myOrders(me!.id) }),
+  'GET /invoices': async ({ me }) => ok({ rows: (await myInvoices(me!.id)).flatMap((v) => (v.token ? [{ number: v.number, token: v.token, words: invoiceRowWords(v), total_cents: v.total_cents }] : [])) }),
   'GET /orders/:id': async ({ me, id }) => {
     const [o] = await myOrders<{ items: Array<{ specs: Record<string, unknown> }> }>(me!.id, id);
     return o ? ok({ ...o, items: o.items.map((i) => ({ ...i, ...linePicture(i.specs) })) }) : fail('not_found', 'This order is not on your account.', 404);

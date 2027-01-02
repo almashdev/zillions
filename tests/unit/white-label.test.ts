@@ -55,7 +55,7 @@ describe("store hosts", () => {
     expect(isRootHost("shop.lakeprint.example.test", "zillions.ink")).toBe(false);
   });
   test("Zillions pages and portals are closed on a store, the store's pages are open", () => {
-    for (const p of ["/about", "/blog/x", "/for-print-shops", "/staff", "/admin/settings", "/shop", "/po/abc", "/services/dtg", "/sitemap.xml", "/og", "/tools/size-guide", "/how-it-works", "/reviews", "/in/ottawa", "/for/teams", "/compare", "/brands", "/placement", "/decoration"]) expect(ZILLIONS_ONLY.test(p), p).toBe(true);
+    for (const p of ["/about", "/blog/x", "/for-print-shops", "/staff", "/admin/settings", "/shop", "/po/abc", "/services/dtg", "/sitemap.xml", "/sitemaps/own.xml", "/sitemap-shops.xml", "/shops-sitemaps/1.xml", "/og", "/tools/size-guide", "/how-it-works", "/reviews", "/in/ottawa", "/for/teams", "/compare", "/brands", "/placement", "/decoration"]) expect(ZILLIONS_ONLY.test(p), p).toBe(true);
     for (const p of ["/", "/catalog", "/product/tee", "/cart", "/checkout", "/order/x", "/account/login", "/terms", "/privacy", "/contact", "/quote", "/q/x", "/sign/x", "/files/designs/x", "/shopping", "/robots.txt", "/review/x", "/investors", "/garment/hoodie.front.2d5a27.svg", "/media/tee/x"]) expect(ZILLIONS_ONLY.test(p), p).toBe(false);
   });
   test("a store accent becomes the palette variables", () => {

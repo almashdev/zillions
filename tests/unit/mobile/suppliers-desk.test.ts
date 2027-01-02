@@ -22,7 +22,7 @@ test('prices side by side, with the lowest marked; a role without access reads t
 
 const stage = { code: 'profile', label: 'Methods, rates and address', state: 'current', actor: 'owner', owner_action: 'Add your methods', staff_action: 'Help the shop', call_script: 'Hi {{first_name}}', blockers: ['Your rate for each method'], items: [], href: '/shop/profile', bring: null, where: null, expected: '10 minutes', override: null };
 const shop = { id: ID, name: 'Example Press', status: 'approved', email: 'press@example.test', contact_name: 'Pria Press', capabilities: [], service_provinces: [], address: {}, capacity_per_day: 100, open_pieces: 0, jobs_done: 0, jobs: [], payouts: [], rates: [], members: [], created_at: '2026-12-26T15:00:00Z', payout_account: null,
-  first_choice: false, steps: { stage: 'profile', actor: 'owner', stages: [stage], done: 1, total: 5, days_in_stage: 3 } };
+  agreement: { signed: null, waiting: null }, fees: { payout_days: 7, platform_fee: null, changes: [] }, documents: null, first_choice: false, steps: { stage: 'profile', actor: 'owner', stages: [stage], done: 1, total: 5, days_in_stage: 3 } };
 test('a shop that is joining: whose turn, what is missing, and a reminder for Production', async () => {
   const { printShop } = await import('@/server/mobile/desks/finance');
   answer = { print_shop: shop };

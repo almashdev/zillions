@@ -41,7 +41,7 @@ export const ADMIN_CUSTOM: Record<string, Custom> = {
     try { await call('admin_email_rule_set', staff.id, { template: String(f.template ?? ''), mode: String(f.mode ?? '') || null }); } catch (e) { throw new Error(dbMessage(e)); }
     return { message: 'Saved.' };
   },
-  // /admin/company-documents: a file as the document's next version (companyDocumentFile): the same save, size cap (20 MB) and type read from the bytes
+  // /admin/company-documents: a file as the document's next version: the same save, size cap (20 MB) and type read from the bytes
   async company_document_add(staff, f, file) {
     needAdmin(staff);
     if (!/^[0-9a-f-]{36}$/.test(String(f.document ?? ''))) throw new Error('That document was not found.');
