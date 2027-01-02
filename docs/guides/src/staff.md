@@ -469,11 +469,28 @@ A print shop's page shows **Referrals**: its own link and the shops that applied
 
 A shop marked as a test shop (Admin ticks it on the shop's profile) gets its emails sent to the test inbox, with "Test copy for" and its address in the subject, and is never texted. Use it for trying the shop portal end to end.
 
+### Invoices without an order
+
+Every order has its own invoice. For other work, such as setting up a booth, Finance and Admin write one.
+
+1. Open **Invoices** and press **New invoice**. On the page of a customer, a partner or a print shop the same button fills in who it is for.
+2. Write a line for each thing with its price. A discount is a line with a minus. The province sets the tax.
+3. Press **Save the draft** and read it. Press **Send the invoice** when it is right. It gets its number and does not change any more.
+4. When money arrives, accept it at the bank. Then fill in the amount and the reference under **Record a payment** and press **Record the payment**. A part is fine.
+5. Reminders go out by themselves before and after the due day. **Send a reminder now** sends one more, **Move the due day** gives more time.
+6. Wrong or agreed lower? Use **Give a credit**, or **Make it void** while no money is on it. The customer reads your reason.
+
+**Who owes** lists every open order and invoice by person, the longest wait first. Sales and Support read it too.
+
 ### Money
 
 **Money** (Finance and Admin) shows a month's company statement by ledger account: what customers paid for Zillions orders and for store orders, the sales tax inside it, refunds, blanks ordered, print shop payouts, partner commissions and the expenses. **Month before** and the month links move between months. The **Checks** box says whether every paid order ties to its payments, whether a payment from the card company is waiting for its order, and whether a print shop payout failed; each item links to what to open. An Admin gets a To do to finalise each month that has figures; a month without any asks nobody.
 
-To add an expense, fill in the date paid, the category, the amount in dollars, the GST/HST inside it if the bill shows one (it is claimed back on the GST/HST return) and who was paid, then press **Add the expense**. **Remove** takes one back while the month is not final. On **Payout files**, choose the card provider's itemized payout report for the month (CSV) and press **Import the file**: each charge and refund is tied to its payment, the fees go on 6400, and anything that does not tie is listed to check. Importing the same file twice adds nothing. **Statement CSV**, **Expenses CSV** and **Statement PDF** download the month for the bookkeeper. On the 1st, last month's statement is drafted and Admin gets a To-do and an email to check and finalise it.
+To add an expense, fill in the date paid, the category, the amount in dollars, the GST/HST inside it if the bill shows one (it is claimed back on the GST/HST return), who was paid and who paid. Choose the receipt, a PDF or a photo, then press **Add the expense**. A receipt can come later: open **Add** beside the expense. When there is no receipt, press **There is none**. **Remove** takes one back while the month is not final. On **Payout files**, choose the card provider's itemized payout report for the month (CSV) and press **Import the file**: each charge and refund is tied to its payment, the fees go on 6400, and anything that does not tie is listed to check. Importing the same file twice adds nothing. **Statement CSV**, **Expenses CSV** and **Statement PDF** download the month for the bookkeeper. On the 1st, last month's statement is drafted and Admin gets a To-do and an email to check and finalise it.
+
+**Owed to staff** shows what a person of the team paid out of their own pocket. Send it from the bank first, then type the reference and press **Record** with the amount. Nothing is sent from here.
+
+**Bills that come back** keeps the bills you pay each month or year. When one is due, check the amount and press **Add it**, or **Skip this one**. One To do a month names the bills and receipts that are missing.
 
 On an order's page, **Download the customer's invoice (PDF)** gives the same invoice the customer gets. On an order's page, a paid order shows the refund the settings suggest if the customer cancels now: all of it before production, half during production, nothing once shipped. A printing fault is a problem report instead.
 

@@ -379,6 +379,20 @@
     ]
   },
   {
+    "id": "invoices-expenses-jan2",
+    "title": "Invoices for any work, expenses with receipts, and fast pages",
+    "date": "2027-01-02",
+    "summary": "work without an order is now invoiced, reminded and counted in the books, and the staff pages stay fast with 20,000 orders.",
+    "points": [
+      "Finance and Admin write an invoice to any person or company, with the tax of the province, a due day, part payments, credits and reminders.",
+      "The customer pays from one page, by Interac e-Transfer, and gets a receipt by email.",
+      "Who owes shows every open order and invoice by person and by how late it is.",
+      "An expense keeps its receipt and who paid it. What a staff person paid waits until it is paid back.",
+      "Bills that come back each month are added with one press, and one To do names what is missing.",
+      "The site times its own pages. When one stays slow, the Admins get one To do."
+    ]
+  },
+  {
     "id": "inbox-jan1",
     "title": "One inbox for staff",
     "date": "2027-01-01",

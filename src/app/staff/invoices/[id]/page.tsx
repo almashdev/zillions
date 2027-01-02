@@ -8,6 +8,7 @@ import { Act } from "@/features/staff/Act";
 import { Live } from "@/features/staff/Live";
 import { Badge, Card, Kv, PageHead } from "@/features/staff/kit";
 import { needStaff, read, when } from "@/features/staff/need";
+import { longDay } from "@/lib/clock";
 import { setting } from "@/server/settings";
 
 export const metadata = { title: "Invoice" };
@@ -58,7 +59,7 @@ export default async function StaffInvoicePage({ params }: { params: Promise<{ i
               <details className="basis-full font-body text-sm"><summary className="cursor-pointer underline min-h-11 flex items-center">Something is different</summary><label className={tick}><input type="checkbox" name="over" className="h-5 w-5" />More than is owed: the rest goes back</label><label className={tick}><input type="checkbox" name="anyway" className="h-5 w-5" />Record it anyway: it is not the one in the bank email</label></details></Act>
             {i.answer && <p className="font-body text-xs mt-3">The customer was given this answer for the bank&apos;s security question: {i.answer}</p>}</Card>}
           {may && i.status === "sent" && <Card title="Due day and reminders">
-            <Kv rows={[["Due", i.due_on], ["Last reminder", when(i.reminded_at) || "None yet"]]} />
+            <Kv rows={[["Due", longDay(i.due_on)], ["Last reminder", when(i.reminded_at) || "None yet"]]} />
             <div className="flex flex-col gap-4 mt-3">{open && <Act action="invoice_act" label="Send a reminder now" tone="plain" fields={{ ...f, do: "remind" }} ask={`Email ${i.email} that ${cad(i.balance_cents)} is still to pay?`} />}
               <Act action="invoice_act" label="Move the due day" tone="plain" fields={{ ...f, do: "due" }}><label className="font-body text-sm">Pay by<br /><input type="date" name="due_on" required defaultValue={i.due_on} className={input} /></label></Act>
               <Act action="invoice_act" label="Send the invoice again" tone="plain" fields={{ ...f, do: "resend" }}><label className="font-body text-sm">To<br /><input type="email" name="email" required defaultValue={i.email} maxLength={254} className={input} /></label></Act></div></Card>}

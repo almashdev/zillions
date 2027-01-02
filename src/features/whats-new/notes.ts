@@ -2,6 +2,14 @@ import type { ReleaseNote } from '@almash/kit/whatsnew';
 
 // What staff see once after a release (newest by date). Add a note when a release changes what staff do; the release name is unique.
 export const STAFF_NOTES: ReleaseNote[] = [
+  { release: 'p2027-01-02-invoices', date: '2027-01-02', summary: 'Invoices for work without an order, and expenses with their receipt.',
+    items: [
+      'Finance and Admins: press New invoice on Invoices for work without an order. It has the tax, a due day and reminders, and takes part payments.',
+      'Finance, Sales, Support and Admins: Who owes, on Invoices, shows every open order and invoice by person and how late it is.',
+      'Finance and Admins: an expense on Money keeps its receipt and who paid it. What a person of the team paid waits under Owed to staff until you paid it back.',
+      'Finance and Admins: a bill you pay each month is under Bills that come back. Add it with one press. One To do a month names what is missing.',
+      'Admins: Server shows how fast the pages open. One To do tells you when a page stays slow.'
+    ] },
   { release: 'p2027-01-01-gaps', date: '2027-01-01', summary: 'Money that came in twice has its own place, replies show on the order, and charges to print shops have a number.',
     items: [
       'Finance and Admins: when more money came in than an order owes, or a second e-Transfer, record it with the new tick. The order gets its part. One To do waits until you gave the rest back or credited it to another order of the same customer.',

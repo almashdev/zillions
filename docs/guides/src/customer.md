@@ -53,6 +53,10 @@ Signed in? Checkout opens with your name, email and phone, and the address of yo
 
 Did you send more than the order needed, or send it twice? Your order is paid once. We email you that the rest arrived. We send it back or credit it to another order of yours, and email you when that is done.
 
+### Pay an invoice
+
+An invoice for work without an order comes by email. Press **Open the invoice**. The page shows the amount, where to send the e-Transfer and the message to write, each with a **Copy** button. You can pay a part. **Download the PDF** saves it for your records. With an account you also find it under your orders.
+
 ## If the price of your order changes {#price-change}
 > blurb: A charge after you paid, or money that comes back.
 

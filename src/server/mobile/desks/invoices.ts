@@ -53,8 +53,8 @@ const EMPTY_LINE = JSON.stringify([{ what: '', qty: '1', price: '', less: '' }])
 export const invoiceNew: Builder = async ({ staff, path, query }) => {
   const s = await read<InvoiceStart>(staff, 'staff_read', 'invoice_start', { who: query.get('who') ?? '' });
   if (!s) return closed(path, 'New invoice');
-  return { path, title: 'New invoice', purpose: 'For work without an order. An order has its own invoice already. Nothing goes out until you press Send on the next page.', up: '/staff/invoices',
-    blocks: [draftForm(s.new_id, s, { name: s.name ?? '', company: s.company, email: s.email ?? '', address: null, province: s.province, due_on: s.due_on, po: null, note: null, no_tax_why: null, lines: EMPTY_LINE })] };
+  return { path, title: 'New invoice', purpose: 'For work without an order. An order has its own invoice already.', up: '/staff/invoices',
+    blocks: [text('Nothing goes out until you press Send on the next page.', true), draftForm(s.new_id, s, { name: s.name ?? '', company: s.company, email: s.email ?? '', address: null, province: s.province, due_on: s.due_on, po: null, note: null, no_tax_why: null, lines: EMPTY_LINE })] };
 };
 
 export const invoice: Builder = async ({ staff, path, segs }) => {
