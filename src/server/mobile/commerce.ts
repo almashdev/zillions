@@ -8,6 +8,8 @@ import { CartProblem, checkoutProvider, priceCart, quoteCart, readBuyer, readCar
 import { decideCart, pricedItems, shareCart, sharedCart } from '../carts';
 import { orderDo } from '../order-help';
 import { giftAsked, giftDo, giftShop } from '../gift-cards';
+import { invoiceByToken } from '../invoices';
+import { invoiceView } from '@/features/money/written-invoice';
 import { giftState } from '@/lib/gift-cards';
 import { customerChangeView } from '../order-change';
 import { changePrice, lastWords } from '@/features/orders/change-words';
@@ -214,6 +216,10 @@ export const COMMERCE_HANDLERS: Record<string, Handler> = {
     const b = await readJson(req);
     const r = await orderDo(text(b.do, 20), { ...b, token: b.t }, uploadKey(req.headers));
     return r.ok ? ok({ message: r.message ?? '', said: 'said' in r && Array.isArray(r.said) ? r.said : [], items: r.items ?? null, left_out: r.left_out ?? 0 }) : fail('refused', r.message ?? 'That did not go through. Try again.', 422);
+  },
+  'GET /shop/invoice': async ({ url }) => {
+    const i = await invoiceByToken(url.searchParams.get('t') ?? '');
+    return i ? ok({ invoice: invoiceView(i) }) : gone('This invoice');
   },
   'GET /shop/gift-cards': async ({ url }) => {
     const t = url.searchParams.get('t'), shop = await giftShop();

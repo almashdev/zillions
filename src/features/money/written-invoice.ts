@@ -46,6 +46,18 @@ export function standWords(i: WrittenInvoice): string {
   if (i.balance_cents === 0) return i.state === 'paid' ? 'Paid in full. Thank you.' : 'You owe nothing on this invoice.';
   return `${cad(i.balance_cents)} is still to pay, by ${longDay(i.due_on)}.`;
 }
+/** The same in a list: what is to pay and by when, else its state. */
+export const invoiceRowWords = (v: Pick<InvoiceRow, 'balance_cents' | 'due_on' | 'state'>): string =>
+  v.balance_cents > 0 ? `${cad(v.balance_cents)} to pay by ${longDay(v.due_on)}` : v.balance_cents < 0 ? `${cad(-v.balance_cents)} comes back to you` : INVOICE_STATE[v.state];
+/** What the app's screen shows, worded here: the app only draws it. */
+export const invoiceView = (i: WrittenInvoice) => ({
+  number: i.number, token: i.token, stands: standWords(i), settled: i.balance_cents === 0, seller: i.seller, contact: i.contact, note: i.note,
+  facts: [...(i.date ? [['Date', longDay(i.date)]] : []), ['Pay by', longDay(i.due_on)], ...(i.po ? [['Your reference', i.po]] : []), ['Billed to', [i.name, i.company].filter(Boolean).join(', ')], ...(i.tax_number ? [['GST/HST number', i.tax_number]] : [])] as Array<[string, string]>,
+  lines: i.lines.map((l) => ({ what: l.what, detail: lineWords(l), cents: signed(l.cents) })), totals: totalRows(i),
+  payments: i.payments.map((p) => `${longDay(p.on)}: ${p.kind === 'payment' ? 'paid' : p.kind === 'refund' ? 'given back' : 'credit'} ${signed(p.amount_cents)}${p.why ? `, ${p.why}` : ''}`),
+  pay: i.balance_cents > 0 && i.number ? { amount: cad(i.balance_cents), send: (i.balance_cents / 100).toFixed(2), due: longDay(i.due_on), to: i.etransfer_email, answer: i.answer } : null
+});
+export type InvoiceView = ReturnType<typeof invoiceView>;
 
 export function writtenInvoiceBody(i: WrittenInvoice): string {
   const lines = [

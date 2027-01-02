@@ -36,6 +36,7 @@ export const MOBILE_ROUTES: readonly MobileRoute[] = [
   { method: 'POST', path: '/auth/sign-out', auth: 'customer', perMinute: 30, what: 'Ends this token' },
   { method: 'GET', path: '/me', auth: 'customer', perMinute: 120, what: 'The customer, unread updates, data checks, pending terms' },
   { method: 'GET', path: '/orders', auth: 'customer', perMinute: 120, what: 'My orders, newest first' },
+  { method: 'GET', path: '/invoices', auth: 'customer', perMinute: 60, what: 'My invoices without an order, newest first' },
   { method: 'GET', path: '/orders/:id', auth: 'customer', perMinute: 120, what: 'One of my orders by its number' },
   { method: 'GET', path: '/updates', auth: 'customer', perMinute: 120, what: 'Account updates, newest first' },
   { method: 'POST', path: '/account/deletion', auth: 'customer', perMinute: 5, what: 'Ask for the account to be deleted, or keep it: { do: request | withdraw }' },

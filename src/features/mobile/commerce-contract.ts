@@ -25,6 +25,7 @@ export const COMMERCE_ROUTES: readonly MobileRoute[] = [
   { method: 'POST', path: '/shop/order/test-pay', auth: 'public', perMinute: 10, what: 'Test builds only (PAYMENTS_FAKE): pay or decline an order' },
   { method: 'POST', path: '/shop/order/proof', auth: 'public', perMinute: 10, what: 'A fresh sign link for the open proof of an order' },
   { method: 'POST', path: '/shop/order/do', auth: 'public', perMinute: 10, what: 'The buyer\'s own steps on an order link: sent, cancel, artwork, again, change, gift' },
+  { method: 'GET', path: '/shop/invoice', auth: 'public', perMinute: 30, what: 'An invoice without an order by its link token (the site\'s /invoice/[token])' },
   { method: 'GET', path: '/shop/gift-cards', auth: 'public', perMinute: 30, what: 'Gift cards on sale, or the page of one that was asked for: ?t= (the site\'s /gift-cards pages)' },
   { method: 'POST', path: '/shop/gift-cards', auth: 'public', perMinute: 10, what: 'Ask for a gift card, say its e-Transfer was sent, or see what is left on one' },
   { method: 'POST', path: '/shop/sizes', auth: 'public', perMinute: 60, what: 'Team size lists: make, view, answer, manage, close, open, last_day, remove, add, use (the site\'s /sizes pages)' },

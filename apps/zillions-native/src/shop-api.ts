@@ -52,6 +52,9 @@ export interface OrderChangeInfo { view: { stop: string | null; pieces_stop: str
 export interface OrderPage { order: OrderView; mode: PayMode; etransfer: { steps: string[] | null; contact: string | null; reference: string; email: string | null; answer?: string | null; amount_cents: Money; sent: boolean; can_cancel: boolean; part_paid?: boolean } | null; proofs: ProofRow[]; paid: boolean;
   lead: string; timeline: OrderStep[]; artwork_open: boolean; can_review: boolean; tracking_url: string | null; /** missing in an answer this phone kept from before 0239 */ change?: OrderChangeInfo; /** a gift card can pay what is owed */ gift?: boolean }
 export interface GiftShop { shop: { enabled: boolean; amounts_cents: Money[]; min_cents: Money; max_cents: Money }; today: string; last: string }
+/** An invoice without an order, worded by the server (the site's src/features/money/written-invoice.ts). */
+export interface InvoiceView { number: string | null; token: string; stands: string; settled: boolean; seller: string; contact: string | null; note: string | null; facts: Array<[string, string]>; lines: Array<{ what: string; detail: string; cents: string }>; totals: Array<[string, string]>;
+  payments: string[]; pay: { amount: string; send: string; due: string; to: string | null; answer: string | null } | null }
 export interface GiftAsked { card: { number: string; status: string; cents: Money; said_at: string | null; etransfer_email: string | null; answer: string | null; contact: string | null }; /** where the card is, in words */ state: string }
 export interface SizeListView { title: string; color: string; sizes: string[]; open: boolean; closes_on: string | null; people: number; mine: { name: string; size: string; quantity: number } | null }
 export interface SizeListManage { token: string; title: string; color: string; sizes: string[]; status: string; open: boolean; closes_on: string | null; target: number | null; cart_line: (SiteItem & { id: string }) | null; quote_token: string | null; quote_number: string | null;
@@ -148,6 +151,7 @@ export function createShopApi(base: string, build: number, f: Fetch = fetch as u
     freshProof: (t: string) => call<{ sign_token: string }>('POST', '/shop/order/proof', { t }),
     orderDo: (t: string, what: 'sent' | 'cancel' | 'artwork' | 'again' | 'change' | 'gift', b: Record<string, string> = {}, key?: string) => call<{ message: string; said: string[]; items: SiteItem[] | null; left_out: number }>('POST', '/shop/order/do', { ...b, t, do: what }, false, key),
     giftShop: () => call<GiftShop>('GET', '/shop/gift-cards'),
+    invoice: (t: string) => call<{ invoice: InvoiceView }>('GET', `/shop/invoice${q(t)}`),
     giftAsked: (t: string) => call<GiftAsked>('GET', `/shop/gift-cards${q(t)}`),
     giftDo: (what: 'ask' | 'said' | 'balance', b: Record<string, string>) => call<{ message: string; token: string | null }>('POST', '/shop/gift-cards', { ...b, do: what }),
     sizesMake: (b: { quote: string; line: number } | { title: string; color: string; sizes: string[]; cart_line: unknown }) => call<{ token: string; manage_token: string }>('POST', '/shop/sizes', { do: 'make', ...b }),

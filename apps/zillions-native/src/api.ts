@@ -10,6 +10,8 @@ export interface DataCheck { code: string; level: 'blocking' | 'warning'; title:
 export interface Me { id: string; name: string | null; email: string; unread: number; terms: Terms | null; data_checks: DataCheck[]; roles?: string[] }
 export interface OrderItem { id: string; product_name: string; color: string | null; quantity: number; print_method: string | null; line_total_cents: number }
 export interface Order { id: string; number: string; status: string; total_cents: number; paid_cents: number; owed_cents: number; currency: string; created_at: string; expected_from: string | null; expected_to: string | null; tracking: string | null; items: OrderItem[] }
+/** An invoice without an order, in the list of orders. */
+export interface InvoiceLine { number: string | null; token: string; words: string; total_cents: number }
 export interface Update { id: string; title: string; body: string | null; link: string | null; urgent: boolean; at: string; read: boolean }
 export interface Topic { topic: string; label: string; hint: string; locked: boolean; channels: string[]; on: Record<string, boolean> }
 export interface Choices { audience: string; profile: { cadence: 'instant' | 'daily' | 'weekly'; quiet_on: boolean; quiet_from: number; quiet_until: number }; topics: Topic[] }
@@ -57,6 +59,7 @@ export function createApi(base: string, build: number, getToken: () => Promise<s
     verify: (t: string, platform: 'ios' | 'android', device: string) => call<{ token: string; expires_in_days: number }>('POST', '/auth/verify', { t, platform, device }),
     signOut: () => call<Record<string, never>>('POST', '/auth/sign-out', {}),
     me: () => call<Me>('GET', '/me'),
+    invoices: () => call<{ rows: InvoiceLine[] }>('GET', '/invoices'),
     orders: () => call<{ rows: Order[] }>('GET', '/orders'),
     order: (number: string) => call<Order>('GET', `/orders/${seg(number)}`),
     updates: (markRead = false) => call<{ unread: number; deletion_requested_at: string | null; rows: Update[] }>('GET', `/updates?limit=30${markRead ? '&mark_read=1' : ''}`),

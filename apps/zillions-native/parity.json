@@ -71,7 +71,7 @@
   "/investor/sign/[token]": "SignDoc",
   "/investor/updates": "InvestorUpdates",
   "/link-expired": "Page",
-  "/invoice/[token]": "none: the private link to an invoice comes by email to people and companies who may have no account or app, and opens in the browser, where it is printed or saved as a PDF",
+  "/invoice/[token]": "Invoice",
   "/meet/[token]": "none: the private link to pick a time for a call comes by email to people who may have no account or app, and opens in the browser with their own time zone",
   "/notes": "Page",
   "/notes/[slug]": "Page",
