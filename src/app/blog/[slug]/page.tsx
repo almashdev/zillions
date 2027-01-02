@@ -4,6 +4,7 @@ import { notFound } from "next/navigation";
 import { article as articleLd } from "@almash/kit/seo";
 import { render } from "@almash/kit/guides";
 import { StorefrontLayout } from "@/features/layout/StorefrontLayout";
+import { OfferBand } from "@/features/seo/OfferBand";
 import { JsonLd, Crumbs } from "@/features/seo/JsonLd";
 import { day } from "@/features/orders/OrderSummary";
 import { call } from "@/server/db";
@@ -41,6 +42,7 @@ export default async function BlogPost({ params }: Props) {
           <Link data-bm="primary" href="/catalog" className="inline-flex h-12 items-center px-6 bg-brand-red text-white font-subheading font-semibold uppercase tracking-widest text-sm">Browse the catalogue</Link>
         </aside>
       </article>
+      <div className="max-w-6xl mx-auto px-4 sm:px-6 lg:px-8 pb-10"><OfferBand /></div>
     </StorefrontLayout>
   );
 }

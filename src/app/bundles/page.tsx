@@ -3,6 +3,7 @@ import { ArrowRight, Check } from "lucide-react";
 import { BundleCard } from "@/features/home/BundleCard";
 import { StorefrontLayout } from "@/features/layout/StorefrontLayout";
 import { PrintedGarment } from "@/features/garment/PrintedGarment";
+import { OfferBand } from "@/features/seo/OfferBand";
 import { JsonLd } from "@/features/seo/JsonLd";
 import { bundleList } from "@/lib/bundles";
 import { staticMeta } from "@/lib/pages";
@@ -69,6 +70,7 @@ export default async function BundlesPage() {
           </div>
         </div>
       </section>
+      <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 pb-12"><OfferBand /></div>
     </StorefrontLayout>
   );
 }

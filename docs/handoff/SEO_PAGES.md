@@ -11,35 +11,61 @@ Read first: `docs/handoff/SEO_STRATEGY.md` in the Almash repo (shared approach, 
 | Quality rule | Index only with at least 8 page-specific facts including a real price from the pricing engine and the delivery date and shipping cost to that place; audience and neighbourhood pages also need a local signal (orders shipped there or local club/school counts); else noindex. |
 | First family ships in | R1 (ZI1 Ontario municipalities, ZI6), R2 (ZI2, ZI4) |
 
-## 0. What is built (counted Dec 25 2026)
+## 0. What is built (read from the code Jan 2 2027)
 
-The rest of this file is the plan of November. This is what the site serves. Counts come from `addressable()` in `src/lib/seo/localized.ts`.
+The sections after this one are the plan of November. This is what the site serves. Every page is offered to search (owner, Dec 26 and REQ-155): the quality gate of section 3 that kept weak pages out is gone. `docs/seo/places.md` says how the places work.
 
-| | |
-|---|---|
-| Pages, every one offered to search | about 778 million (the owner's cap is 5 billion) |
-| Made of | 11,494 base pages, alone and for the use cases that fit, alone and in 4,023 served places, and a hub for each place |
-| Print shop pages | 37, and 36 in each served place |
-| Not a page | other names of a method, places that are not served: they move for good to the page that says the same |
+Totals: about 778 million crossed pages (`addressable()` in `src/lib/seo/localized.ts`: 11,494 base pages, alone and for the use cases that fit, alone and in 4,023 served places, plus a hub for each place; the owner's cap is 5 billion), plus the site's own pages below and the print shops' tree.
 
-The rule of the plan below that kept weak pages out of search is gone (owner, Dec 26: "offering every single page"). `docs/seo/places.md` says how it works.
+### Families, multipliers and counts
 
-| Built family | Address | Base pages | Planned as |
-|---|---|---|---|
-| Brand | `/brands/<brand>` | 302 | new (owner, Dec 5) |
-| Brand with a method or a product | `/brands/<brand>/<method or product>` | 3,371 | ZI5 |
-| Brand, product and method | `/brands/<brand>/<product>/<method>` | 7,440 | ZI5 |
-| Method, method with product | `/decoration/<method>/<product>` | 61 | ZI2 |
-| Placement, placement with product | `/placement/<place on the garment>/<product>` | 80 | new (owner, Dec 5) |
-| Comparison | `/compare/<a>-vs-<b>` | 109 | ZI7 |
-| Audience, audience with product | `/for/<audience>/<product>` | 131 | ZI3 |
-| Any base for an audience, in a place | `<base>/for/<audience>/in/<place>` | made on request | ZI3, ZI8 |
-| Product in a place | `/custom/<product>/<place>` | on the main sitemap | ZI1 |
-| Cost of a quantity | `/cost/custom-<product>/<method>/<quantity>` | on the main sitemap | ZI6 |
-| Shipping to a place | `/shipping/<place>` | on the main sitemap | ZI6b |
-| For print shops | `/shops/...` | 37, and 144,828 in the served places | new (platform REQ-082) |
+| Family | Address | Multipliers | Pages | Built by |
+|---|---|---|---|---|
+| Brand | `/brands/<brand>` | brands | 302 | `FamilyPage.tsx` |
+| Brand with a method or a product | `/brands/<brand>/<method or product>` | brands x what fits them | 3,371 | `FamilyPage.tsx` |
+| Brand, product and method | `/brands/<brand>/<product>/<method>` | brands x products x methods that fit | 7,440 | `FamilyPage.tsx` |
+| Method, method with product | `/decoration/<method>/<product>` | 8 methods x their products | 61 | `FamilyPage.tsx` |
+| Placement, placement with product | `/placement/<placement>/<product>` | 16 placements x their products | 80 | `FamilyPage.tsx` |
+| Comparison | `/compare/<a>-vs-<b>` | methods and placements in pairs | 109 | `FamilyPage.tsx` |
+| Use case, use case with product | `/for/<use case>/<product>` | 24 use cases x their products | 131 | `FamilyPage.tsx` |
+| Base page for a use case and in a place | `<base>/for/<use case>/in/<place>` | base x use cases that fit x 4,023 places | about 778 million | `FamilyPage.tsx` |
+| Place hub | `/in/<place>` | places | 4,023 | `FamilyPage.tsx` |
+| Product | `/custom/<product>` | 10 product types | 10 | `app/custom/[product]/page.tsx` |
+| Product in a place | `/custom/<product>/<place>` | 10 x places on the shipping table (444 Ontario municipalities) | up to 4,440 | `app/custom/[product]/[place]/page.tsx` |
+| Cost of a quantity | `/cost/custom-<product>/<method>/<quantity>` | 25 product and method pairs x 7 quantities | 175 | `app/cost/[product]/[decoration]/[qty]/page.tsx` |
+| Shipping to a place | `/shipping/<place>` | places on the shipping table | up to 444 | `app/shipping/[place]/page.tsx` |
+| Method service | `/services/<method>` | 4 priced methods | 4 | `ServicePage.tsx` |
+| Catalogue item | `/product/<slug>` | live catalogue | read from the database | `app/product/[id]/page.tsx` |
+| Answers | `/answers/<slug>` | fixed questions | 10 | `app/answers/[slug]/page.tsx` |
+| Guides, blog, tools | `/guides`, `/blog/<slug>`, `/tools/<tool>` | posts from the database, 4 tools | 4 tools plus posts | `HubPage.tsx`, `ToolPage.tsx` |
+| Fixed and hub pages | `STATIC_PAGES` in `src/lib/pages.ts` | none | 38 | each page |
+| For print shops | `/shops/<method>/<angle>[/in/<place>]` | 6 methods x 6 angles x served places | 37, and 144,828 in places | `ShopsPage.tsx` |
 
-Not built: pages about another merch platform (`/alternatives/`), and ZI4 as its own family. Rush, no minimum and bulk are pages and lines of the pages above, because a page for each in every town would say the same thing.
+Not a page: a method's other name, a comparison the other way round, a place that is not served. Each moves for good to the page that says the same. Not built: pages about another merch platform (they need cited facts), French (waits for an owner decision), review pages by product or place (wait for real reviews). Rush, no minimum and bulk are pages and lines of the pages above.
+
+### The offer list (REQ-012)
+
+Every customer page a search can land on ends with `src/features/seo/OfferBand.tsx`: all 10 product types and promo products by quote, all 8 methods, bundles, rush orders, the price calculator and the quote form. A print shop store never shows it. The print shops' tree keeps to its own offer (REQ-082): every method and angle is linked from the hub and from each page. `tests/unit/seo-offers.test.ts` fails when a family loses the list.
+
+### Sections, against the CarmaCars template
+
+The template is the CarmaCars item page spec (docs/changes 2026-10-21 and docs/blueprint/14-seo.md section 4 in that repo). Only its structure is used.
+
+| Template section | Zillions section | Families |
+|---|---|---|
+| One heading with the item and the place | `h1`, breadcrumbs, lead | all |
+| Price table as text | price by quantity, live calculator | brand, method, placement, use case, cost, product, place |
+| Specifications | method fit by fabric, wear, price tables, placement sizes | services, decoration, compare |
+| Photos | drawn garment with the placement (`Art.tsx`); real order photos wait for consent | most |
+| Availability and timing | delivery days by speed, shipping price | place, shipping, product, services |
+| Who it suits | best for and pick something else for; use case plan and tips | services, decoration, use case |
+| Place facts with sources | people, income and other cards from `@almash/kit` place data | pages in a place |
+| Questions and answers | FAQ with that page's own figures, FAQPage data | all but hubs |
+| Similar and related pages | linked groups: same brand, method, placement, nearby places | all |
+| Every offer | the offer list, and the bundles that hold the product on `/custom/<product>` | all customer families |
+| Reviews | published reviews on `/reviews` and the home page; by product or place when there are enough | waits for real reviews |
+
+Titles and descriptions come from data (`src/lib/seo/titles.ts`, `src/lib/pages.ts`), each page names itself as canonical, and each is in one sitemap file (`src/server/sitemap.ts`, `src/lib/seo/sitemap-parts.ts`; the shops' tree in `/sitemap-shops.xml`).
 
 ## 1. Page families
 
