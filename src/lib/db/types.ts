@@ -915,6 +915,13 @@ export interface AppHealSettingRow {
   updated_at: string;
 }
 
+/** app.heal_tick_fail */
+export interface AppHealTickFailRow {
+  job: string;
+  hour: string;
+  n: number;
+}
+
 /** app.heal_tick_run */
 export interface AppHealTickRunRow {
   job: string;
@@ -3781,6 +3788,7 @@ export const APP_FUNCTIONS = {
   heal_signals: "(p_now timestamp with time zone) => TABLE(source text, key text, fingerprint text, title text, detail text, state text, path text, evidence jsonb)",
   heal_status: "(p_by uuid, p jsonb) => jsonb",
   heal_tick_report: "(p jsonb, p_now timestamp with time zone) => jsonb",
+  heal_tidy: "(p_now timestamp with time zone) => integer",
   helcim_call_get: "(p_key text) => jsonb",
   helcim_call_put: "(p_key text, p_result jsonb) => void",
   helcim_intent_find: "(p_by text, p_value text) => jsonb",
