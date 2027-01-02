@@ -1,4 +1,4 @@
--- 0231_hub_reads: pages the hub could not show yet are on its list (platform REQ-038). See docs/changes/.
+-- 0232_hub_reads: pages the hub could not show yet are on its list (platform REQ-038). See docs/changes/.
 create function pg_temp.patch_fn(p_sig regprocedure, p_old text, p_new text) returns void
 language plpgsql as $$
 declare
@@ -36,4 +36,4 @@ $n$    when 'review' then
 -- the shared phone number on Zillions' own shop only, and only where none is set. A white-label shop shows its own.
 update zil.tenants set contact_phone = '+1-647-575-3377' where is_zillions and coalesce(btrim(contact_phone), '') = '';
 
-update app.schema_marker set version = 231, applied_at = now();
+update app.schema_marker set version = 232, applied_at = now();

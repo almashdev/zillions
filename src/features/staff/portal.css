@@ -110,6 +110,13 @@
   .zil-portal tbody [data-l]:first-child { flex: 1 1 100%; font-size: 1rem; }
   .zil-portal tbody [data-l]:first-child::before { content: none; }
   .zil-portal tbody [data-l]:empty { display: none; }
+  /* a link in a row is a full finger tall, and the link that names the row opens it from anywhere on it */
+  .zil-portal tbody [data-l] a { display: inline-flex; align-items: center; min-height: 2.75rem; }
+  .zil-portal tbody > tr:has(> [data-l]:first-child a) { position: relative; padding-right: 2rem; }
+  .zil-portal tbody > tr:has(> [data-l]:first-child a)::after { content: "\203A"; position: absolute; right: 0.75rem; top: 0.75rem; font-size: 1.5rem; line-height: 1.6; color: var(--text-2); pointer-events: none; }
+  .zil-portal tbody > tr > [data-l]:first-child a { text-decoration: none; }
+  .zil-portal tbody > tr > [data-l]:first-child a::after { content: ""; position: absolute; inset: 0; }
+  .zil-portal tbody > tr:has(> [data-l]:first-child a) :is(a, button, input, select, textarea, label, summary):not([data-l]:first-child > a) { position: relative; z-index: 1; }
   .zil-portal tbody [data-l]:has(form, select) { flex: 1 1 100%; }
   .zil-portal tbody [data-l]:has(form, select)::before { display: none; }
 }
@@ -146,3 +153,11 @@
 /* The tools above a list (kit list): the portal's square white fields. */
 .zil-portal .lt { --lt-bg: var(--white); --lt-line: var(--grey-600, #6b6b6b); --lt-round: 0; font-family: var(--font-barlow), sans-serif; }
 .zil-portal .lt__find input::placeholder { color: var(--text-2); opacity: 1; }
+
+/* The Today head (kit today.css, REQ-159) in this brand: black head, red main button, square corners, the display font. */
+.zil-portal { --today-bg: #0a0a0a; --today-accent: #cc0000; --today-accent-ink: #ffffff; --today-tile: #ffffff; --today-tile-ink: #0a0a0a; --today-note: #525252; --today-mark: #0a0a0a; --today-danger: #cc0000; --today-radius: 4px; }
+.zil-portal .today-hero__title { letter-spacing: 0.04em; font-weight: 400; }
+.zil-portal .today-hero__action { border-radius: 0; font-family: var(--font-barlow-condensed), sans-serif; text-transform: uppercase; letter-spacing: 0.1em; }
+.zil-portal .today-row { padding-inline: 1rem; }
+/* red is the accent and the warning: only a box that cannot wait wears it */
+.zil-portal .today-tile:not(.is-urgent) { border-top-color: #737373; }
