@@ -12,7 +12,9 @@ import { DesignFiles } from "@/features/orders/DesignFiles";
 import { OrderSummary, STATUS_LABEL, cad, orderLabel } from "@/features/orders/OrderSummary";
 import { backWords, EXTRA, extraLeft, extraUndo, extraWords, fixable, fixWords, HELD_WORDS, PAY_WORDS, payWhat, refundWarning, type ExtraPayment, type StaffPayment } from "@/features/orders/payment-words";
 import { ProofUpload } from "@/features/proofs/ProofUpload";
-import { phoneWords, type Replies } from "@/features/staff/leads";
+import { CallButton } from "@/features/staff/CallButton";
+import { ShowNumber } from "@/features/staff/ShowNumber";
+import { phoneHidden, phoneWords, type Replies } from "@/features/staff/leads";
 import type { Order } from "@/types/database";
 import { JOB_ISSUE, JOB_STATUS } from "@/features/shop/labels";
 import { StaffDataChecks } from "@/features/staff/DataChecks";
@@ -181,6 +183,7 @@ export default async function StaffOrder({ params }: { params: Promise<{ id: str
           <div id="messages" className="flex flex-col gap-6 scroll-mt-24">
             <EmailCard fields={{ order: o.id }} phone={["delivered", "cancelled", "refunded"].includes(o.status) ? null : o.customer_phone} />
             <RecordMail staff={staff} order={o.id} />
+            {o.customer_phone && <section className="bg-white border border-brand-grey-dark p-5"><h2 className="text-xl mb-3">Call</h2><div className="flex flex-col gap-3"><CallButton of={{ order: o.id }} />{phoneHidden(o.customer_phone) && <ShowNumber of={{ order: o.id }} />}</div></section>}
             <TextBox staff={staff} kind="order" id={o.id} hasPhone={!!o.customer_phone} name={o.customer_name} number={o.number} replies={replies} />
             <section className={box}>
               <h2 className="text-xl mb-3">Notes and history</h2>

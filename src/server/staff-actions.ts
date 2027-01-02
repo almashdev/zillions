@@ -5,11 +5,12 @@ import { redirect } from "next/navigation";
 import { clearCache, dbMessage } from "./db";
 import { currentStaff, door } from "./session";
 import { ALLOWED, doneWords, prepareFields } from "./staff-allowed";
-import { env } from "./env";
+import { hubCfg } from "./calls";
 import { afterStaffAction } from "./airwallex";
 import { safeFields } from "@/lib/client-ip";
 import { requestHubCall } from "@almash/kit/comms";
 import { addLeadEmail, sendLeadEmail, type LeadEmailResult } from "@almash/kit/email";
+import { passMailOn } from "@almash/kit/mail-in/aside";
 import { investorDeps } from "./investor";
 
 // Every staff write goes through the door as the signed-in person; the database decides and its refusal comes back in
@@ -38,12 +39,26 @@ export async function callLead(_prev: ActionState, form: FormData): Promise<Acti
   const staff = await currentStaff();
   if (!staff) redirect("/sso/start");
   let t: { phone: string; name: string | null; about: { kind: string; id: string } };
-  try { t = await door(staff, "staff_read", "lead_call", { id: String(form.get("id") ?? "") }) as typeof t; }
+  const of = ["customer", "order", "id"].find((k) => form.get(k)) ?? "id";
+  try { t = await door(staff, "staff_read", "lead_call", { [of]: String(form.get(of) ?? "") }) as typeof t; }
   catch (e) { return { ok: false, message: dbMessage(e) }; }
-  const cfg = env.hubInternalUrl && env.hubCallKeyId && env.hubCallSecret ? { base: env.hubInternalUrl, keyId: env.hubCallKeyId, secret: env.hubCallSecret } : null;
-  const r = await requestHubCall(cfg, { to: t.phone, staffId: staff.id, about: t.about, name: t.name });
+  const r = await requestHubCall(hubCfg(), { to: t.phone, staffId: staff.id, about: t.about, name: t.name });
   if (!r.ok) return { ok: false, message: r.message };
   redirect(r.url);
+}
+
+/** Somebody starts to write to a lead (0234): it is theirs for some minutes, or the words say who answers it now. */
+export async function leadAnswering(id: string): Promise<ActionState> {
+  const staff = await currentStaff();
+  if (!staff) return { ok: false, message: "Your session has ended. Sign in again." };
+  try { await door(staff, "staff_do", "lead_answering", { id }); return { ok: true, message: "" }; } catch (e) { return { ok: false, message: dbMessage(e) }; }
+}
+
+/** "This is a customer" on an email that was set aside (0236). */
+export async function mailIsCustomer(id: string): Promise<{ ok: boolean; message?: string; url?: string }> {
+  const staff = await currentStaff();
+  if (!staff) return { ok: false, message: "Your session has ended. Sign in again." };
+  try { return { ok: true, url: `/staff/leads/${await passMailOn((p) => door(staff, "staff_do", "mail_customer", p), id)}` }; } catch (e) { return { ok: false, message: dbMessage(e) }; }
 }
 
 /** Email a lead from the site (kit lead-email): the email is made here, never in the browser. */

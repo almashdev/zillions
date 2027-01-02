@@ -1,6 +1,7 @@
 import 'server-only';
-import { fillReply, type Replies, type Reply } from '@/features/staff/leads';
-import type { DBlock, DField } from '@/features/mobile/desk';
+import { fillReply, phoneHidden, type Replies, type Reply } from '@/features/staff/leads';
+import type { PhoneOf } from '@/server/calls';
+import type { DAct, DBlock, DField } from '@/features/mobile/desk';
 import type { Builder } from './kit';
 import { act, closed, input, read, row } from './kit';
 
@@ -9,6 +10,10 @@ export function replyActs(v: Replies | null, kind: 'lead' | 'order', id: string,
   const list = (v?.replies ?? []).filter((r) => r.about === 'any' || r.about === kind);
   return list.length ? [{ t: 'card', title: 'Saved replies', blocks: [{ t: 'buttons', acts: list.map((r) => act('text_send', r.title, { fields: { [kind]: id }, quiet: true, done: 'The text is on its way.', inputs: [input('body', 'Message (signed with your first name)', { kind: 'long', required: true, max: 480, value: fillReply(r.body, name, number) })] })) }] }] : [];
 }
+
+/** Call on the shared line, and the number itself where this role sees it in part only (0235). */
+export const callActs = (of: PhoneOf, phone: string | null): DAct[] => [act('lead_call', 'Call on the shared line', { fields: { ...of }, done: 'The call is ready.', quiet: true }),
+  ...(phoneHidden(phone) ? [act('phone_show', 'Show the number', { fields: { ...of }, quiet: true })] : [])];
 
 // ---- saved replies (src/app/staff/replies/page.tsx)
 const ABOUT: Record<string, string> = { any: 'Leads and orders', lead: 'Leads', order: 'Orders' };

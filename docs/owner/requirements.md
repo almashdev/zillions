@@ -578,3 +578,11 @@ REQ-028 addendum, Dec 5 15:49 and 15:49 Toronto. Owner: "How is it that few when
 - Asked: platform REQ-150, the gaps left for this brand on 2027-01-01.
 - Rule: a person accepts each e-Transfer. An order is never marked paid before the money is confirmed, and never with more than it owes. What came in above it is one To do until it went back or was credited. Call first is a hint, never a stop.
 - Done when: live, a second e-Transfer on a paid order made one To do that closed when the money went back, and the customer got the email.
+
+### REQ-055 Nobody who waits is left alone (platform REQ-157)
+- Status: in progress
+- Proof: db/migrations/0234_lead_waves.sql, db/migrations/0235_phone_hidden.sql, db/migrations/0236_nobody_waits.sql, db/migrations/0237_staff_digest.sql, src/app/staff/follow-ups/page.tsx, src/app/staff/inbox/aside/page.tsx, src/server/calls.ts, src/server/mobile/desks/inbox.ts; docs/releases/nobody-waits-jan2.md
+- Test: db/tests/99_zzzzzzzzzzzzzzzzzzzzzzzzzzzzz_lead_waves.sql, db/tests/99_zzzzzzzzzzzzzzzzzzzzzzzzzzzzz_phone_hidden.sql, db/tests/99_zzzzzzzzzzzzzzzzzzzzzzzzzzzzz_nobody_waits.sql, db/tests/99_zzzzzzzzzzzzzzzzzzzzzzzzzzzzz_staff_digest.sql, tests/unit/nobody-waits.test.ts, tests/e2e/nobody-waits.spec.ts
+- Asked: platform REQ-157, this brand's share of the lines about leads, messages and staff.
+- Rule: a follow-up to many people goes out only after a person read it and pressed Send. One person answers a lead. A phone number is shown in full only to who needs it, and each look is written down.
+- Done when: live, a new lead was held, taken and answered by one seller, one batch of follow-ups went out after its preview, and the morning summary arrived.

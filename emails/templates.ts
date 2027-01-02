@@ -320,6 +320,22 @@ export const TEMPLATES: Record<string, Template> = {
       blocks: [h('Your quote has expired'), p(hi(v)), p(`Quote ${s(v.quote_number)} was open until ${s(v.expires)} and has now closed.`), p('Still planning the order? Open the quote and press Ask for this quote again. We look at it the same business day.'),
         button('Open the quote', quoteLink(v, c))] })
   },
+  // one press on the Follow-ups page (0236). Four kinds of people who wait: a message of theirs, a quote that is over, an open quote, a call nobody picked up
+  customer_follow_up: {
+    trigger: 'Staff press Send on the Follow-ups page, after they read it: at most one in seven days', category: 'transactional',
+    build: (v, c) => {
+      const q = s(v.quote_number), about = s(v.about) ? ` for ${s(v.about)}` : '', me = s(v.signer), kind = s(v.kind);
+      const end = [p(`${me ? `${me}, ` : ''}Zillions`), note('You get this because you asked us for something. If you no longer need it, tell us in one line and we stop.')];
+      if (kind === 'quote_over') return { subject: `Do you still want quote ${q}?`, preheader: 'Ask for it again in one tap.',
+        blocks: [h('Do you still want it?'), p(hi(v)), p(`Your quote ${q}${about} reached its last day. If you still want it, open the quote and press Ask for this quote again. If something should be different, reply and say what.`), button('Open the quote', quoteLink(v, c)), ...end] };
+      if (kind === 'quote_open') return { subject: `A question about quote ${q}?`, preheader: 'Your quote is open. Reply if anything is unclear.',
+        blocks: [h('Is anything unclear?'), p(hi(v)), p(`You have our quote ${q}${about}. If a price, a date or a size is not right for you, reply to this email and we look at it together.`), button('See the quote', quoteLink(v, c)), ...end] };
+      if (kind === 'not_reached') return { subject: 'We tried to call you about your request', preheader: 'Tell us a good time, or answer here.',
+        blocks: [h('We missed you'), p(hi(v)), p('We called about your request and did not reach you. Reply with a good time and number, or answer here:'), { kind: 'list', items: ['What you would like to have made', 'How many pieces', 'The day you need them'] }, ...end] };
+      return { subject: 'We have your message', preheader: 'You have waited for our answer. Here is where it stands.',
+        blocks: [h('You have not been forgotten'), p(hi(v)), p('We have your message and you have waited longer than we like. A person from our team answers it next.'), p('Is there something to add, like a quantity, a date or a picture? Reply to this email and it goes to the same place.'), ...end] };
+    }
+  },
   customer_quote_withdrawn: {
     trigger: 'Staff withdraw a sent quote', category: 'transactional',
     build: (v, c) => ({ subject: `Quote ${s(v.quote_number)} was withdrawn`, preheader: 'You can ask for it again in one tap.',
@@ -962,6 +978,22 @@ export const TEMPLATES: Record<string, Template> = {
     build: (v, c) => ({ subject: 'The text line is out of credits', preheader: 'Texts fall back to their email until credits are added.',
       blocks: [h('Texts are paused'), p('The shared text line answered that it is out of credits. Urgent texts fall back to their email, so nobody misses a notice.'),
         p(`The line is tried again every ${s(String(v.minutes ?? 60))} minutes and resumes by itself once credits are added in the phone workspace.`), button('Open Server', `${c.origin}/admin/ops`)] })
+  },
+  // The summary of each role (0237): vars when morning, evening or week; queues [{k, n, url}], todos [{title, late}], week [{k, v}]
+  staff_digest: {
+    trigger: 'Monday to Friday at the set hours: what waits for that role in the morning and in the evening, and the numbers of the week on Monday', category: 'staff',
+    build: (v, c) => {
+      const rows = <T,>(x: unknown) => (Array.isArray(x) ? (x as T[]) : []);
+      const queues = rows<{ k?: unknown; n?: unknown; url?: unknown }>(v.queues), todos = rows<{ title?: unknown; late?: unknown }>(v.todos), week = rows<{ k?: unknown; v?: unknown }>(v.week);
+      const evening = v.when === 'evening', title = v.when === 'week' ? 'Your week' : evening ? 'Before you stop for today' : 'Your day';
+      const waits = queues.reduce((n, q) => n + (Number(q.n) || 0), 0), first = queues[0];
+      return { subject: waits ? `${title}: ${waits} ${waits === 1 ? 'thing waits' : 'things wait'}` : title, preheader: first ? `${s(first.k)}: ${s(first.n)}` : todos[0] ? s(todos[0].title) : 'The numbers of the last seven days.',
+        blocks: [h(title), p(hi(v)),
+          ...(week.length ? [h('The last seven days'), { kind: 'table', rows: week.map((w): [string, string] => [s(w.k), s(w.v)]) } as Block] : []),
+          ...(queues.length ? [h(evening ? 'Still waiting' : 'What waits'), { kind: 'table', rows: queues.map((q): [string, string] => [s(q.k), s(q.n)]) } as Block] : []),
+          ...(todos.length ? [h(evening ? 'Due by tomorrow' : 'Due today'), { kind: 'list', items: todos.map((t) => `${s(t.title)}${t.late ? ' (late)' : ''}`) } as Block] : []),
+          button('Open Today', `${c.origin}/staff`), note('Switch this summary on or off under Notifications in the staff portal.')] };
+    }
   },
   // The Admin's daily email (0064, kit sql/admin-email-quiet.sql.tmpl): the staff emails held back since the last one,
   // one line per kind with how many more like it. vars: first_name, items [{line, more}], count.

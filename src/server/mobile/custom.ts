@@ -1,8 +1,9 @@
 import { typedMoney } from '@/lib/typed-money';
 import 'server-only';
 import { requestHubCall } from '@almash/kit/comms';
+import { passMailOn } from '@almash/kit/mail-in/aside';
 import { call } from '../db';
-import { env } from '../env';
+import { hubCfg } from '../calls';
 import { door, type Staff } from '../session';
 import { quotePayload, SAVED, savedAs } from '../quote-payload';
 import { checkCardForms } from '../airwallex';
@@ -51,11 +52,13 @@ export const CUSTOM: Record<string, Custom> = {
     await call('staff_terms', staff.id, { version });
     return { message: 'Thank you.' };
   },
+  // an email that was set aside is from a customer (0236, kit mail-in)
+  async mail_customer(staff, f) { return { message: 'It is a lead now and waits for an answer.', path: `/staff/leads/${await passMailOn((p) => door(staff, 'staff_do', 'mail_customer', p), String(f.id ?? ''))}` }; },
   // CallButton / callLead: the call is placed in the hub's browser phone from the shared number, never the person's own
   async lead_call(staff, f) {
-    const t = (await door(staff, 'staff_read', 'lead_call', { id: String(f.id ?? '') })) as { phone: string; name: string | null; about: { kind: string; id: string } };
-    const cfg = env.hubInternalUrl && env.hubCallKeyId && env.hubCallSecret ? { base: env.hubInternalUrl, keyId: env.hubCallKeyId, secret: env.hubCallSecret } : null;
-    const r = await requestHubCall(cfg, { to: t.phone, staffId: staff.id, about: t.about, name: t.name });
+    const of = ['customer', 'order', 'id'].find((k) => f[k]) ?? 'id';
+    const t = (await door(staff, 'staff_read', 'lead_call', { [of]: String(f[of] ?? '') })) as { phone: string; name: string | null; about: { kind: string; id: string } };
+    const r = await requestHubCall(hubCfg(), { to: t.phone, staffId: staff.id, about: t.about, name: t.name });
     if (!r.ok) throw new Error(r.message);
     return { message: 'The call is ready on the shared line.', url: r.url };
   }

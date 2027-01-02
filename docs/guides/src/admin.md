@@ -27,6 +27,12 @@ When Apple or Google refuses our phone alerts, each Admin gets an alert and a To
 
 Staff emails to an Admin come in one daily email at 07:00, except the kinds set to come at once (at most 3 an hour). A card dispute answer due, a payment that did not go through, a site alert and the text line out of credits come at once by default. Set each kind under **Settings**, **Emails to you**: at once, daily email or off. Security codes, legal notices, pay and receipts always come at once.
 
+### Leads and summary emails
+
+The **lead** setting holds how many sellers get a new lead first and for how many minutes, how long who took a lead has to make contact, and how long one person holds the answer. The **digest** setting holds the hours of the team's summary emails. 0 switches a part off. You get the evening one and the one on Monday; your mornings keep the daily summary.
+
+Who pressed **Show the number** on a person is in the audit log.
+
 ### Audit log
 
 **Audit log** lists every sign-in and every change made through the portal, newest first, with who and when. It cannot be edited.

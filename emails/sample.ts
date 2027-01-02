@@ -61,6 +61,8 @@ const ONLY: Record<string, Record<string, unknown>> = {
   shop_data_check: { items: ['Add your payout account.', 'Add a photo of your press.'] },
   customer_data_check: { number: 'Z-10001', items: ['The postal code does not match the city.', 'The phone number is one digit short.'] },
   notify_digest: { items: [{ template: 'customer_order_shipped', vars: { order_number: 'Z-10001', order_token: 'a'.repeat(48) } }, { template: 'customer_quote_reminder', vars: { quote_number: 'Q-1001', quote_token: 'c'.repeat(48), total_before_tax: '$390.00', expires: 'November 20, 2026' } }] },
+  customer_follow_up: { kind: 'quote_over', about: '40 x Mugs', signer: 'Ana' },
+  staff_digest: { when: 'week', queues: [{ k: 'Follow-ups due', n: '3', url: '/staff/leads?status=due' }, { k: 'Late orders', n: '1', url: '/staff/orders?status=late' }], todos: [{ title: 'Call them: Sam Lee, try 2 of 4', late: true }, { title: 'Send the proof of Z-10001', late: false }], week: [{ k: 'New leads', v: '12' }, { k: 'Quotes sent', v: '7' }] },
   admin_digest: { items: [{ line: 'New quote lead', more: 2 }, { line: 'Order Z-10001 paid: $480.25', more: 0 }] }
 };
 /** The sample values of one template. */

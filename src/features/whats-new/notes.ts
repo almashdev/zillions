@@ -2,6 +2,17 @@ import type { ReleaseNote } from '@almash/kit/whatsnew';
 
 // What staff see once after a release (newest by date). Add a note when a release changes what staff do; the release name is unique.
 export const STAFF_NOTES: ReleaseNote[] = [
+  { release: 'p2027-01-02-nobody-waits', date: '2027-01-02', summary: 'One seller first on a new lead, everybody who waits on one page, and a summary each morning and evening.',
+    items: [
+      'Sales: a new lead is held for one of you for 10 minutes. Press Take this lead or Pass it on. Make contact within two hours, or a colleague may take it.',
+      'Sales, Support and Admins: a lead says who is answering it now, so nobody writes twice. Support and Admins can press Answer it myself.',
+      'Sales, Support and Admins: open Follow-ups. Choose who waits, read the email each of them gets, and send it with one press.',
+      'Sales: who left only a phone number is a To do with what to say. It comes back up to four times while nobody picks up.',
+      'Sales, Production and Finance: phone numbers show in part. Press Call to ring them, or Show the number. Each look is written down.',
+      'Support and Admins: Emails set aside is on the Inbox, with the reason. Press This is a customer to bring one back.',
+      'Sales, Support and Admins: saved replies are in the answer box of the Inbox, and Calls and texts are on the page of a lead and a customer.',
+      'Everyone: a short email at 8 and at 5 says what waits for your role, and on Monday how the week went. Switch it off under Notifications.'
+    ] },
   { release: 'p2027-01-01-gaps', date: '2027-01-01', summary: 'Money that came in twice has its own place, replies show on the order, and charges to print shops have a number.',
     items: [
       'Finance and Admins: when more money came in than an order owes, or a second e-Transfer, record it with the new tick. The order gets its part. One To do waits until you gave the rest back or credited it to another order of the same customer.',

@@ -51,6 +51,7 @@ Source: this repo's email catalogue plus the kit investor emails. Reference: the
 | `customer_quote_changed` | customer | transactional | Staff change a quote the customer already has, with Tell the customer by email on | yes |
 | `customer_quote_reminder` | customer | transactional | A sent quote is close to its last day and has no answer | yes |
 | `customer_quote_expired` | customer | transactional | A sent quote passes its last day with no answer | yes |
+| `customer_follow_up` | customer | transactional | Staff press Send on the Follow-ups page, after they read it: at most one in seven days | yes |
 | `customer_quote_withdrawn` | customer | transactional | Staff withdraw a sent quote | yes |
 | `staff_quote_approved` | staff | staff | A customer approves a quote | yes |
 | `staff_quote_declined` | staff | staff | A customer declines a quote | yes |
@@ -152,6 +153,7 @@ Source: this repo's email catalogue plus the kit investor emails. Reference: the
 | `staff_dispute_due` | staff | staff | A card dispute needs an answer in 7, 3 or 1 days | yes |
 | `staff_fee_evidence_needed` | staff | staff | A charge to a print shop has no photo evidence | yes |
 | `staff_text_line_paused` | staff | staff | The shared text line is out of credits | yes |
+| `staff_digest` | staff | staff | Monday to Friday at the set hours: what waits for that role in the morning and in the evening, and the numbers of the week on Monday | yes |
 | `admin_digest` | admin | staff | From 07:00, when staff emails were held for an Admin since the last summary | yes |
 | `investor_sign_in` | investor | account | An investor asks to sign in | yes (kit investor/email.ts) |
 | `investor_invite` | investor | account | Staff invite an investor | yes (kit investor/email.ts) |

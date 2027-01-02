@@ -1,0 +1,112 @@
+import { spawnSync } from 'node:child_process';
+import { expect, test, type Page } from '@playwright/test';
+import { checkPage, signInAs } from './helpers';
+
+// Nobody who waits is left alone (0234 to 0236): the follow-ups with a preview, a lead one person answers, a hidden number, and an email that was set aside.
+const DB = `${(process.env.ZIL_PGURL ?? '').replace(/\/[^/]*$/, '')}/${process.env.ZIL_E2E_DB ?? 'zillions_e2e'}`;
+const sql = (q: string) => { const r = spawnSync('psql', ['-X', '-q', '-At', DB, '-c', q], { encoding: 'utf8' }); if (r.status !== 0) throw new Error(r.stderr); return r.stdout.trim(); };
+const shot = async (page: Page, what: string) => { if (process.env.E2E_SHOTS) await page.screenshot({ path: `${process.env.E2E_SHOTS}/${what}-${page.viewportSize()!.width}.png`, fullPage: true }); };
+
+test('staff choose who waits, read the emails and send them once', async ({ page }) => {
+  test.setTimeout(120_000);
+  const run = `fu${Date.now()}`;
+  sql(`create or replace function app._follow_up_day(p_now timestamptz) returns boolean language sql stable as 'select false'`);
+  sql(`insert into app.lead (name, email, phone, message, kind, status, created_at) values ('Wes ${run}', 'wes-${run}@example.test', null, 'Do you print caps?', 'quote', 'new', now() - interval '5 hours'),
+    ('Pia ${run}', null, '+15555550154', 'Please ring me', 'quote', 'new', now() - interval '5 hours')`);
+  sql(`insert into zil.quotes (number, token, tenant_id, customer_name, email, lines, subtotal_cents, status, sent_at, expires_at) select 'Q-${run}', md5('${run}'), id, 'Quinn ${run}', 'quinn-${run}@example.test', '[{"description": "Mugs", "quantity": 40}]', 40000, 'sent', now() - interval '4 days', now() + interval '5 days' from zil.tenants where is_zillions limit 1`);
+  sql('select app.inbox_wait_fill()');
+  await signInAs(page, 'sales');
+  await page.goto('/staff/inbox');
+  await page.getByRole('link', { name: 'Write to everybody who waits' }).click();
+  const waiting = page.getByRole('region', { name: 'Waiting for an answer' });
+  await expect(waiting.getByLabel(`Email Wes ${run}`)).toBeChecked();
+  await expect(waiting.getByLabel(`Email Pia ${run}`)).toHaveCount(0);
+  await expect(waiting).toContainText('They left no email address. Call them.');
+  await checkPage(page, 'follow-ups'); await shot(page, 'follow-ups');
+  await waiting.getByRole('button', { name: 'See the emails' }).click();
+  await expect(page.getByTestId('follow-up-emails')).toContainText(`Hi Wes,`);
+  await expect(page.getByText('These emails go out between 8')).toBeVisible();
+  await checkPage(page, 'the preview at night'); await shot(page, 'follow-ups-night');
+  sql(`create or replace function app._follow_up_day(p_now timestamptz) returns boolean language sql stable as 'select true'`);
+  await page.reload();
+  await expect(page.getByTestId('follow-up-emails')).toBeVisible();
+  const n = await page.getByTestId('follow-up-emails').getByRole('listitem').filter({ hasText: /^To / }).count();
+  await shot(page, 'follow-ups-preview');
+  expect(sql(`select count(*) from zil.email_jobs where to_address = 'wes-${run}@example.test'`)).toBe('0');
+  await page.getByRole('button', { name: `Send to ${n} ${n === 1 ? 'person' : 'people'}` }).click();
+  await expect.poll(() => sql(`select count(*) from zil.email_jobs where to_address = 'wes-${run}@example.test'`)).toBe('1');
+  await expect(page.getByText('Done. Who you chose has the email')).toBeVisible();
+  await page.goto('/staff/follow-ups');
+  await expect(page.getByRole('region', { name: 'Waiting for an answer' })).toContainText('Got a follow-up on');
+  await expect(page.getByLabel(`Email Quinn ${run}`)).toBeChecked();
+  await shot(page, 'follow-ups-after');
+  await page.goto('/staff/follow-ups?kind=quote_open');
+  await expect(page.getByText('Nobody is chosen.')).toBeVisible();
+  await signInAs(page, 'production');
+  await page.goto('/staff/follow-ups');
+  await expect(page.getByText('This page is for Sales, Support and Admins.')).toBeVisible();
+});
+
+test('a lead is held, its number is hidden, and one person answers it', async ({ page }) => {
+  test.setTimeout(120_000);
+  const run = `lw${Date.now()}`;
+  await signInAs(page, 'sales');
+  const other = sql(`insert into app.staff (id, email, name, role) values (gen_random_uuid(), '${run}@example.test', 'Bea ${run}', 'sales') returning id`);
+  const id = sql(`insert into app.lead (name, email, phone, message, kind, wave, offered_to, offered_until) values ('Lia ${run}', 'lia-${run}@example.test', '+15555550143', 'Forty hoodies', 'quote', 1, '${other}', now() + interval '10 minutes') returning id`);
+  await page.goto(`/staff/leads/${id}`);
+  await expect(page.getByTestId('lead-turn')).toContainText('Held for Bea until');
+  await expect(page.getByText('\u2022\u202243').first()).toBeVisible();
+  expect(await page.content()).not.toContain('5555550143');
+  await page.getByRole('button', { name: 'Take this lead' }).click();
+  await expect(page.getByText(/This lead is held for Bea until/)).toBeVisible();
+  await checkPage(page, 'a held lead'); await shot(page, 'lead-held');
+  sql(`update app.lead set offered_to = (select id from app.staff where role = 'sales' and active order by last_seen_at desc nulls last limit 1) where id = '${id}'`);
+  await page.reload();
+  await expect(page.getByRole('button', { name: 'Pass it on' })).toBeVisible();
+  await shot(page, 'lead-mine-first');
+  await page.getByRole('button', { name: 'Take this lead' }).click();
+  await expect(page.getByTestId('lead-turn')).toContainText('Make contact until');
+  await page.getByRole('button', { name: 'Show the number' }).click();
+  await expect(page.getByText('(555) 555-0143')).toBeVisible();
+  await expect(page.getByTestId('calls-texts')).toBeVisible();
+  await shot(page, 'lead-taken');
+  expect(sql(`select count(*) from app.audit_log where action = 'phone.shown' and subject = 'lead:${id}'`)).toBe('1');
+  // Sales writes: Support sees it, is stopped, and may take over
+  await page.locator('[data-answers] textarea').first().pressSequentially('Hello');
+  await expect.poll(() => sql(`select answering_by is not null from app.lead where id = '${id}'`)).toBe('t');
+  await signInAs(page, 'support');
+  await page.goto(`/staff/leads/${id}`);
+  await expect(page.getByTestId('lead-answering')).toContainText('is answering this lead since');
+  await checkPage(page, 'a lead somebody answers'); await shot(page, 'lead-answering');
+  await page.getByRole('button', { name: 'Answer it myself' }).click();
+  await expect(page.getByTestId('lead-answering')).toHaveCount(0);
+  sql(`update app.staff set active = false where id = '${other}'`);
+});
+
+test('an email that was set aside is passed on, and a saved reply fills the answer', async ({ page }) => {
+  test.setTimeout(120_000);
+  const run = `as${Date.now()}`;
+  await signInAs(page, 'support');
+  await page.goto('/staff/inbox/aside');
+  await shot(page, 'aside-empty');
+  sql(`select app.inbox_mail_in(jsonb_build_object('message_id', '<${run}@example.test>', 'from', '${run}@example.test', 'to', 'hello@example.test', 'subject', 'Shirts for ${run}', 'body', 'We need sixty shirts.', 'words', 'We need sixty shirts.', 'why', 'pitch', 'received_at', now()))`);
+  await page.goto('/staff/inbox');
+  await page.getByRole('link', { name: 'Emails set aside' }).click();
+  const row = page.getByRole('listitem').filter({ hasText: run });
+  await expect(row).toContainText('Somebody who sells to us');
+  await checkPage(page, 'emails set aside'); await shot(page, 'aside');
+  await row.getByRole('button', { name: 'This is a customer' }).click();
+  await expect(row.getByText('It is a lead now')).toBeVisible();
+  sql('select app.inbox_wait_fill()');
+  await page.goto('/staff/inbox');
+  await page.getByRole('button', { name: new RegExp(`^${run}`) }).click();
+  await expect(page.getByRole('log')).toContainText('We need sixty shirts.');
+  const saved = page.getByLabel('Saved reply');
+  await saved.selectOption({ index: 1 });
+  await expect(page.getByLabel(/^Email to/)).not.toHaveValue('');
+  await expect(page.getByLabel(/^Email to/)).not.toHaveValue(/\{name\}/);
+  await checkPage(page, 'the inbox with saved replies'); await shot(page, 'inbox-saved');
+  await signInAs(page, 'sales');
+  await page.goto('/staff/inbox/aside');
+  await expect(page.getByRole('button', { name: 'This is a customer' })).toHaveCount(0);
+});
