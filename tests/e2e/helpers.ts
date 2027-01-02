@@ -18,7 +18,7 @@ export async function signInAs(page: Page, role: Role): Promise<void> {
   }, 200); setTimeout(() => clearInterval(t), 5000); });
   await page.goto('/sso/start?next=/staff');
   await expect(page).toHaveURL(/\/staff$/);
-  await expect(page.getByRole('heading', { level: 1, name: 'Today' })).toBeVisible();
+  await expect(page.getByRole('heading', { level: 1, name: /^Good (morning|afternoon|evening)$/ })).toBeVisible();
   // the notes open when React takes over the page: wait for that, for them to be closed and for the "seen" marks to be saved
   await page.waitForFunction(() => { const b = document.querySelector('[data-testid="whats-new-link"]'); return !b || Object.keys(b).some((k) => k.startsWith('__reactProps')); });
   await expect(page.locator('.aknew[open]')).toHaveCount(0);
