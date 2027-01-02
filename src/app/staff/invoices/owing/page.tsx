@@ -18,7 +18,7 @@ export default async function WhoOwes() {
     <>
       <Live topics={["orders", "money"]} />
       <p className="font-body text-sm mb-3"><Link href="/staff/invoices" className="underline">All invoices</Link></p>
-      <PageHead title="Who owes" purpose="Open orders and invoices by person, the longest wait first. An order counts from the day it was agreed."><a data-bm="sm" download href="/staff/invoices/owing/export" className="inline-flex items-center h-11 px-4 border border-brand-black font-subheading font-semibold uppercase tracking-widest text-xs">CSV</a></PageHead>
+      <PageHead title="Who owes" purpose="Open orders and invoices by person, the longest wait first."><a data-bm="sm" download href="/staff/invoices/owing/export" className="inline-flex items-center h-11 px-4 border border-brand-black font-subheading font-semibold uppercase tracking-widest text-xs">CSV</a></PageHead>
       <Tiles items={[{ k: "Owed in all", v: cad(d.total_cents), warn: d.total_cents > 0 }, ...WHO_OWES.map(([k, label]) => ({ k: label, v: cad(d[k]), warn: k === "older_cents" && d[k] > 0 }))]} />
       {d.people.length === 0 ? <p className="font-body bg-white border border-brand-grey-dark p-4">Nobody owes anything now.</p> : (
         <Listed id="owing"><div role="region" aria-label="Who owes" tabIndex={0} className="overflow-x-auto"><table className="w-full font-body text-sm"><caption className="sr-only">Who owes, the longest wait first</caption>

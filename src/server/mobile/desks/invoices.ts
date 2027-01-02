@@ -33,7 +33,7 @@ export const invoices: Builder = async ({ staff, path, query }) => {
 export const invoicesOwing: Builder = async ({ staff, path }) => {
   const d = await read<Owing>(staff, 'staff_read', 'invoices_owing');
   if (!d) return closed(path, 'Who owes');
-  return { path, title: 'Who owes', purpose: 'Open orders and invoices by person, the longest wait first. An order counts from the day it was agreed.', live: ['orders', 'money'], up: '/staff/invoices', blocks: [
+  return { path, title: 'Who owes', purpose: 'Open orders and invoices by person, the longest wait first.', live: ['orders', 'money'], up: '/staff/invoices', blocks: [
     { t: 'tiles', items: [{ k: 'Owed in all', v: cad(d.total_cents), warn: d.total_cents > 0 }, ...WHO_OWES.map(([k, label]) => ({ k: label, v: cad(d[k]), warn: k === 'older_cents' && d[k] > 0 }))] },
     ...(d.people.length ? [] : [text('Nobody owes anything now.', true)]),
     ...d.people.map((p): DBlock => ({ t: 'list', title: `${p.name}: ${cad(p.owed_cents)}`, empty: '', rows: p.items.map((i) => row(i.url, i.number, { detail: i.days > 0 ? `${count(i.days, 'day')} late` : `due ${longDay(i.due)}`, trailing: cad(i.owed_cents), path: i.url, badge: i.days > 60 ? { text: 'Over 60 days', tone: 'bad' } : i.days > 0 ? { text: 'Late', tone: 'warn' } : undefined })) })),

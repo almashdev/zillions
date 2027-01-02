@@ -36,7 +36,7 @@ export default async function AdminOps() {
         )}
       </Card>
       <div id="pages" className="scroll-mt-24"><Card title="How fast pages open" aside={<span className="small muted">Last 7 days, slowest first</span>} tone={d.pages.rows.some((p) => p.slow) ? "warn" : undefined}>
-        <p className="small muted mb-2">The time our server takes for each page of staff, customers, print shops, partners and investors. A page is slow when a quarter of its openings take longer than {d.pages.limit_ms / 1000} s, with at least {d.pages.openings} openings in a day. Then an Admin gets one To do. The limit is in Settings.</p>
+        <p className="small muted mb-2">The time our server takes for each page. A page is slow when a quarter of its openings take longer than {d.pages.limit_ms / 1000} s, with at least {d.pages.openings} openings in a day. Then an Admin gets one To do. The limit is in Settings.</p>
         {d.pages.rows.length === 0 ? <p className="small muted">No page was opened yet. The times are written each minute.</p> : (
           <div className="adm-scroll" tabIndex={0}><table className="adm-table"><thead><tr><th>Page</th><th>State</th><th className="num">Opened</th><th className="num">Usual</th><th className="num">Slowest quarter from</th></tr></thead>
             <tbody>{d.pages.rows.map((p) => <tr key={p.route}><td data-l="Page" className="break-all">{p.route}</td><td data-l="State"><Badge s={p.slow ? "late" : "ok"}>{p.slow ? "Slow" : "Fast"}</Badge></td><td data-l="Opened" className="num">{p.openings}</td><td data-l="Usual" className="num">{seconds(p.usual_ms)}</td><td data-l="Slowest quarter from" className="num">{seconds(p.slow_ms)}</td></tr>)}</tbody></table></div>
