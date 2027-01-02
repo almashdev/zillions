@@ -4,6 +4,7 @@
   },
   "datesAfter": "0222",
   "pages": {
+    "/admin/ops app._slow_pages_todo": "it is about every page that is slow, and the page opens at that list",
     "/admin/ops app.text_result": "it is about the text line, which this page shows",
     "/account/orders app.push_test": "it only says that alerts work, there is nothing to open",
     "/staff app.push_test": "it only says that alerts work, there is nothing to open",

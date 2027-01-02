@@ -1362,6 +1362,21 @@ export interface AppNotificationOutboxRow {
   dedupe_key: string | null;
 }
 
+/** app.page_time */
+export interface AppPageTimeRow {
+  id: number;
+  at: string;
+  route: string;
+  ms: number;
+}
+
+/** app.page_time_day */
+export interface AppPageTimeDayRow {
+  day: string;
+  pages: unknown;
+  at: string;
+}
+
 /** app.payment */
 export interface AppPaymentRow {
   id: string;
@@ -2485,6 +2500,34 @@ export interface ZilExpenseCategoriesRow {
   label: string;
   gl_code: string;
   sort: number;
+  receipt: boolean;
+}
+
+/** zil.expense_repays */
+export interface ZilExpenseRepaysRow {
+  id: string;
+  staff_id: string;
+  amount_cents: number;
+  ref: string;
+  paid_by: string | null;
+  at: string;
+  undone_at: string | null;
+}
+
+/** zil.expense_repeats */
+export interface ZilExpenseRepeatsRow {
+  id: string;
+  vendor: string;
+  category: string;
+  amount_cents: number;
+  tax_cents: number;
+  every: string;
+  day: number;
+  next_on: string;
+  note: string | null;
+  active: boolean;
+  created_by: string | null;
+  created_at: string;
 }
 
 /** zil.expenses */
@@ -2498,6 +2541,12 @@ export interface ZilExpensesRow {
   created_by: string | null;
   created_at: string;
   tax_cents: number;
+  paid_by: string | null;
+  repay_id: string | null;
+  repeat_id: string | null;
+  no_receipt: boolean;
+  receipt_key: string | null;
+  receipt_type: string | null;
 }
 
 /** zil.extra_payments */
@@ -2711,6 +2760,55 @@ export interface ZilInvestorsRow {
   notes: string | null;
   created_by: string | null;
   created_at: string;
+}
+
+/** zil.invoice_events */
+export interface ZilInvoiceEventsRow {
+  id: string;
+  invoice_id: string;
+  kind: string;
+  amount_cents: number;
+  ref: string | null;
+  note: string | null;
+  of_event: string | null;
+  undone_at: string | null;
+  book: unknown;
+  staff_id: string | null;
+  at: string;
+}
+
+/** zil.invoices */
+export interface ZilInvoicesRow {
+  id: string;
+  number: string | null;
+  token: string;
+  status: string;
+  name: string;
+  company: string | null;
+  email: string;
+  address: string | null;
+  province: string;
+  customer_id: string | null;
+  lines: unknown;
+  no_tax_why: string | null;
+  subtotal_cents: number;
+  tax_cents: number;
+  pst_cents: number;
+  total_cents: number;
+  tax_label: string | null;
+  due_on: string;
+  po: string | null;
+  note: string | null;
+  paid_cents: number;
+  refunded_cents: number;
+  credited_cents: number;
+  remind_step: number | null;
+  reminded_at: string | null;
+  created_by: string | null;
+  created_at: string;
+  sent_at: string | null;
+  voided_at: string | null;
+  void_reason: string | null;
 }
 
 /** zil.job_qc_photos */
@@ -3907,6 +4005,7 @@ export const APP_FUNCTIONS = {
   _mail_people: "(p_address text) => TABLE(person text, label text)",
   _mail_row: "(m app.inbound_mail) => jsonb",
   academy_nudge_job: "() => jsonb",
+  account_invoices: "(p_customer uuid) => jsonb",
   accounting_view: "(p jsonb) => jsonb",
   activity_add: "(p_verb text, p_kind text, p_id text, p_summary text, p_url text, p_staff uuid, p_label text) => void",
   admin_digest_due: "(p_now timestamp with time zone) => TABLE(staff_id uuid, email text, name text, lines jsonb)",
@@ -4056,6 +4155,7 @@ export const APP_FUNCTIONS = {
   error_signature: "(p_message text) => text",
   expense_add: "(p jsonb) => jsonb",
   expense_remove: "(p jsonb) => jsonb",
+  expenses_missing_todo: "() => jsonb",
   fee_audit: "(p_month date) => jsonb",
   fee_audit_report: "() => text",
   fee_evidence_act: "(p jsonb, p_staff uuid) => jsonb",
@@ -4182,7 +4282,9 @@ export const APP_FUNCTIONS = {
   investors_need_on: "() => void",
   investors_on: "() => boolean",
   investors_view: "() => jsonb",
+  invoice_public: "(p_token text) => jsonb",
   invoices_desk: "(p_staff uuid, p jsonb) => jsonb",
+  invoices_remind: "() => jsonb",
   item_sizes: "(i zil.order_items) => TABLE(size text, qty integer)",
   job_chat_auto_close: "(p_now timestamp with time zone) => text",
   job_event: "(p_job uuid, p_kind text, p_actor text, p_note text, p_staff uuid) => void",
@@ -4349,6 +4451,7 @@ export const APP_FUNCTIONS = {
   outbox_drop_late: "() => integer",
   outbox_due: "(p_limit integer) => jsonb",
   outbox_result: "(p_id uuid, p_status text, p_provider text, p_message_id text, p_error text, p_retry_at timestamp with time zone) => void",
+  page_time_add: "(p jsonb) => integer",
   partner_click: "(p_code text) => jsonb",
   partner_detail: "(p_id uuid) => jsonb",
   partner_feed: "(p_code text, p_limit integer) => jsonb",
@@ -4633,6 +4736,7 @@ export const APP_FUNCTIONS = {
   size_list_view: "(p_token text, p_edit_sha text) => jsonb",
   size_lists_of_quote: "(p_token text) => jsonb",
   skus_import: "(p_provider uuid, p_rows jsonb, p_replace boolean) => jsonb",
+  slow_pages_job: "() => jsonb",
   social_act: "(p jsonb, p_staff uuid) => jsonb",
   social_actor: "() => uuid",
   social_after: "(p_event text, p jsonb) => jsonb",

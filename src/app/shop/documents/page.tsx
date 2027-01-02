@@ -5,7 +5,6 @@ import { DOCUMENT_ACCEPT, DOCUMENT_KINDS, DOCUMENT_STATUS, DOCUMENT_TONE, type S
 import { NotMember } from "@/features/shop/NotMember";
 import { longDay } from "@/lib/clock";
 import { currentCustomer } from "@/server/session";
-import { shopDocumentAction } from "@/server/shop-actions";
 import { shopDocuments } from "@/server/shop-documents";
 
 export const metadata = { title: "Documents" };
@@ -32,11 +31,11 @@ export default async function ShopDocumentsPage() {
             {d.status === "returned" && <p className="break-words"><strong>What to change:</strong> {d.reason}</p>}
             {d.expires_on && <p>{d.status === "ended" ? "Ended" : "Ends"} on {longDay(d.expires_on)}.</p>}
             {d.file && <p><a className="underline inline-flex items-center min-h-11" href={`/shop/documents/file/${d.id}`} target="_blank" rel="noopener">See the file</a></p>}
-            {waits(d) && v.owner && <FileForm run={shopDocumentAction} label="Send it" accept={DOCUMENT_ACCEPT} fields={{ kind: d.kind, title: d.title }}><End need={d.kind === "insurance"} /></FileForm>}
+            {waits(d) && v.owner && <FileForm form="shop-document" label="Send it" accept={DOCUMENT_ACCEPT} fields={{ kind: d.kind, title: d.title }}><End need={d.kind === "insurance"} /></FileForm>}
           </li>))}
       </ul>
       {v.owner ? <Card title="Send a document">
-        <FileForm run={shopDocumentAction} label="Send" accept={DOCUMENT_ACCEPT}>
+        <FileForm form="shop-document" label="Send" accept={DOCUMENT_ACCEPT}>
           <label>What it is<br /><select name="kind" className={`mt-1 ${input}`}>{Object.entries(DOCUMENT_KINDS).map(([k, l]) => <option key={k} value={k}>{l}</option>)}</select></label>
           <label>Its name (for another document)<br /><input name="title" maxLength={120} className={`mt-1 ${input}`} /></label>
           <End need={false} />

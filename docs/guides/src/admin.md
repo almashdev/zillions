@@ -48,6 +48,8 @@ Who pressed **Show the number** on a person is in the audit log.
 - A timed job that missed its time starts again by itself. One that still stays away, and one that failed, is emailed to the team once a day.
 - Once a day the pages where a card is typed are read from outside. A script or a security header that is not ours is reported the same way.
 
+**How fast pages open** lists the pages of the last 7 days, slowest first. When a page stays slow you get one To do. It closes by itself when the page is fast again. The limit and the number of openings are the `slow_pages` setting.
+
 ### Self-healing
 
 **Self-healing** shows what the site fixed by itself and what it could not. The site checks itself every minute: failed timed jobs, the email queue, error spikes and crashes, and what the server reports.
@@ -152,6 +154,8 @@ Each month on the 1st the statement of the month before is drafted and you get a
 ### Invoices, referrals and test shops
 
 Every e-Transfer waits for a person: nothing is recorded by itself. The invoice setting holds the legal name, address, GST/HST number, the e-Transfer address and the closing note printed on Zillions invoices (a store's invoice is in the store's name). The shop_referral setting turns print shop referrals on or off and sets the reward and how many jobs the new shop ships first. The email setting holds the test inbox; tick the test shop box on a shop's profile to send its emails there.
+
+The `invoices` setting is for invoices without an order: the days to pay, and the days before and after the due day on which a reminder goes out.
 
 ### Stores and fees
 

@@ -1,20 +1,17 @@
 "use client";
 
-import { useActionState } from "react";
 import { AppleRelayNote } from "@almash/kit/forms/relay-note";
-import { shopStoreAction } from "@/server/shop-actions";
-import type { ActionState } from "@/server/staff-actions";
+import { useFileForm } from "@/features/uploads/use-file-form";
 import { Said } from "@almash/kit/ui/said";
 
-const START: ActionState = { ok: true, message: "" };
 const input = "h-11 px-3 border border-brand-grey-dark font-body text-sm bg-white w-full";
 export interface StoreValues { slug?: string; name?: string; tagline?: string | null; brand_colors?: { primary: string; secondary: string }; contact_email?: string; contact_phone?: string | null; markup_pct?: number; custom_domain?: string | null; logo_url?: string | null }
 
 /** Open or change the shop's own branded store. */
 export function StoreForm({ v, isNew, defaultMarkup, maxMarkup, root }: { v: StoreValues; isNew: boolean; defaultMarkup: number; maxMarkup: number; root: string }) {
-  const [state, run, pending] = useActionState(shopStoreAction, START);
+  const { state, pending, submit } = useFileForm("shop-store", true);
   return (
-    <form action={run} className="flex flex-col gap-4 font-body text-sm" data-testid="store-form">
+    <form onSubmit={submit} className="flex flex-col gap-4 font-body text-sm" data-testid="store-form">
       <div className="grid sm:grid-cols-2 gap-3">
         {isNew && <label className="sm:col-span-2">Store address: letters, numbers and dashes, at {root}<input name="slug" required pattern="[a-z0-9][a-z0-9\-]{1,40}" title="Small letters, numbers and dashes, no spaces" className={input} placeholder="yourshop" /></label>}
         <label>Store name<input name="name" defaultValue={v.name ?? ""} required className={input} /></label>

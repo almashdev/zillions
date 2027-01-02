@@ -19,7 +19,8 @@ import { replies } from './replies';
 import { leads, lead, quotes, quoteNew, quote, customers, customer, reviews, disputes, agreement, workChats, notifications } from './people';
 import { money, model, accounting, investors, investor, partners, partner, printShops, printShop, shopStatement, giftCards } from './finance';
 import { agreements, agreementText, meetings, prospect, prospects } from './terms';
-import { orders, invoices, payouts, stores, blanks, social, listings, evidence, dataChecks, reports, visitors } from './queues';
+import { orders, payouts, stores, blanks, social, listings, evidence, dataChecks, reports, visitors } from './queues';
+import { invoice, invoiceNew, invoices, invoicesOwing } from './invoices';
 
 // One builder per staff page (src/app/staff/**/page.tsx). Each reads what the site's page reads (the same
 // door names and the same rules) and describes it as a desk; the app draws it. A page nobody listed is a 404.
@@ -42,6 +43,7 @@ export const DESKS: ReadonlyArray<{ pattern: string; build: Builder }> = [
   { pattern: '/staff/investors', build: investors }, { pattern: '/staff/investors/:id', build: investor },
   { pattern: '/staff/partners', build: partners }, { pattern: '/staff/partners/:id', build: partner },
   { pattern: '/staff/print-shops', build: printShops }, { pattern: '/staff/print-shops/:id', build: printShop }, { pattern: '/staff/print-shops/:id/statements/:sid', build: shopStatement },
+  { pattern: '/staff/invoices/new', build: invoiceNew }, { pattern: '/staff/invoices/owing', build: invoicesOwing }, { pattern: '/staff/invoices/:id', build: invoice },
   { pattern: '/staff/invoices', build: invoices }, { pattern: '/staff/payouts', build: payouts }, { pattern: '/staff/stores', build: stores }, { pattern: '/staff/blanks', build: blanks },
   { pattern: '/staff/social', build: social }, { pattern: '/staff/listings', build: listings }, { pattern: '/staff/evidence', build: evidence },
   { pattern: '/staff/data-checks', build: dataChecks }, { pattern: '/staff/reports', build: reports }, { pattern: '/staff/visitors', build: visitors },

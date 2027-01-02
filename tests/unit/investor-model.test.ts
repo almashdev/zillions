@@ -28,6 +28,10 @@ describe("company model", () => {
     expect(m.months[2]!.orders).toBeCloseTo(50 * 1.05 ** 2, 6);
     expect(m.years).toHaveLength(2);
   });
+  test("an invoice without an order of CA$113 adds CA$100 of sales", () => {
+    const paid = { ...oct, gl: { ...oct.gl, "4030": 11_300, "2200": 138_000 + 1_300 } };
+    expect(runModel([paid, nov], { ...DEFAULT_INPUTS, launchMonth: "2026-10" }, [], 24).months[0]!.sales).toBeCloseTo(10720, 5);
+  });
   test("investors on file earn from the end of their lockup", () => {
     const list = [{ invested_cents: 2_000_000, yearly_bps: 1500, lockup_end_date: "2027-07-10", status: "active" }];
     expect(investorsOnFile(list, "2027-06")).toBe(0);

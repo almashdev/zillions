@@ -5,9 +5,8 @@ import { redirect } from "next/navigation";
 import { headers } from "next/headers";
 import { dbMessage } from "./db";
 import { shopPlanDo } from "./plans";
-import { shopBankSave, shopJobStep, shopProfileSave, shopStoreSave } from "./shop-core";
+import { shopBankSave, shopJobStep, shopProfileSave } from "./shop-core";
 import { allowed, currentCustomer } from "./session";
-import { MAX_SHOP_DOCUMENT_BYTES, shopDocumentAdd } from "./shop-documents";
 import { currentShop, purchaseOrderAct, shopPayoutSetup, startShopAgreement } from "./fulfilment";
 import type { ActionState } from "./staff-actions";
 
@@ -75,15 +74,6 @@ export async function purchaseOrderAction(_prev: ActionState, form: FormData): P
   return { ok: true, message: action === "problem" ? "Thank you. Our production team will contact you." : "Thank you. Saved." };
 }
 
-/** The shop owner's store: see shop-core.ts. */
-export async function shopStoreAction(_prev: ActionState, form: FormData): Promise<ActionState> {
-  const me = await currentCustomer();
-  if (!me) redirect("/account/login?next=/shop/store");
-  const r = await shopStoreSave(me.id, form);
-  if (r.ok) revalidatePath("/shop/store");
-  return r;
-}
-
 /** The owner's plan, Free or Pro (src/server/plans.ts): a payment opens the pay page, anything else answers in place. */
 export async function shopPlanAction(_prev: ActionState, form: FormData): Promise<ActionState> {
   const me = await currentCustomer();
@@ -91,17 +81,5 @@ export async function shopPlanAction(_prev: ActionState, form: FormData): Promis
   const { path, ...r } = await shopPlanDo(me.id, String(form.get("do") ?? ""));
   if (path) redirect(path);
   if (r.ok) revalidatePath("/shop/store");
-  return r;
-}
-
-/** A document of the shop: see shop-documents.ts. */
-export async function shopDocumentAction(_prev: ActionState, form: FormData): Promise<ActionState> {
-  const me = await currentCustomer();
-  if (!me) redirect("/account/login?next=/shop/documents");
-  const file = form.get("file"), text = (k: string) => String(form.get(k) ?? "").slice(0, 200);
-  if (!(file instanceof File) || file.size === 0) return { ok: false, message: "Choose a PDF, PNG or JPEG file first." };
-  if (file.size > MAX_SHOP_DOCUMENT_BYTES) return { ok: false, message: "The file is larger than 20 MB." };
-  const r = await shopDocumentAdd(me.id, { kind: text("kind"), title: text("title"), expires_on: text("expires_on") }, file.name, new Uint8Array(await file.arrayBuffer()));
-  if (r.ok) revalidatePath("/shop", "layout");
   return r;
 }

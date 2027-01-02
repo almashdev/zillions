@@ -5,7 +5,7 @@ import { SCHEMA_MARKER } from './src/lib/schema-marker';
 // which schema the build was made for. Private trees answer noindex. No cross-origin API access (the old site sent
 // Access-Control-Allow-Origin: * with credentials on every API route).
 const noindex = [{ key: 'X-Robots-Tag', value: 'noindex, nofollow' }];
-const PRIVATE = ['/app', '/account', '/staff', '/admin', '/api', '/internal', '/sso', '/cart', '/checkout', '/order', '/q', '/files', '/sign', '/document', '/unsubscribe', '/shop', '/po', '/partner', '/partner-feed', '/partner-widget', '/r'];
+const PRIVATE = ['/app', '/account', '/staff', '/admin', '/api', '/internal', '/sso', '/cart', '/checkout', '/order', '/invoice', '/q', '/files', '/sign', '/document', '/unsubscribe', '/shop', '/po', '/partner', '/partner-feed', '/partner-widget', '/r'];
 
 // The place tables and the kit's facts about places (people, income, weather) are read from disk at run time, so the build must
 // carry them. Without the kit's files the cards were missing on the live site only (almash REQ-112).

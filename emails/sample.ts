@@ -27,6 +27,7 @@ export const SAMPLE: Record<string, unknown> = {
 /** Values that mean something else in one template than in the rest. */
 const DOCUMENT = { document_number: 'DOC-1042', document_title: 'Wholesale terms for Example Dental Group', sign_by: 'January 9, 2027', document_url: `${origin}/document/${'d'.repeat(64)}`, withdrawn_why: 'The order is cancelled.' };
 const MEETING = { with: 'Alex', who: 'Sam Lee', topic: 'Your quote for 50 hoodies', minutes: 30, token: '9'.repeat(48), ends: 'January 16', when: 'Tuesday, January 12 at 10:30 AM (Toronto time)', phone: '+1 555 0100', note: 'Please ask for me at the front desk.', moved: false, meeting_id: '00000000-0000-0000-0000-000000000009' };
+const INVOICE = { number: 'ZI-1001', token: 'a'.repeat(48), total: '$452.00', left: '$452.00', due: 'January 16, 2027', tax: '$52.00', tax_label: 'HST 13% (Ontario)', note: 'Thank you for having us at your event.', lines: [{ name: 'Booth set up', detail: '2 x $200.00', total: '$400.00' }] };
 const ONLY: Record<string, Record<string, unknown>> = {
   shop_step_reminder: { shop_name: 'Example Press', first_name: 'Pria', action: 'Add your methods, rates and delivery address', why: 'We match each job to a shop by method and price, and we ship the blanks to your address.', time: '10 minutes', href: '/shop/profile' },
   document_to_sign: DOCUMENT, document_reminder: DOCUMENT, document_signed: DOCUMENT, document_withdrawn: DOCUMENT, staff_document_signed: { ...DOCUMENT, document_url: `${origin}/staff/documents/00000000-0000-0000-0000-000000000004` },
@@ -34,6 +35,7 @@ const ONLY: Record<string, Record<string, unknown>> = {
   customer_finish_request: { form: 'quote', form_name: 'quote request', about: '/quote' },
   customer_request_declined: { words: 'We do not print on leather jackets that are already worn.' },
   customer_request_needs_info: { words: 'How many pieces do you need, and by which day?', reply_by: 'December 1, 2026' },
+  customer_invoice: INVOICE, customer_invoice_reminder: { ...INVOICE, late: false }, customer_invoice_payment: { ...INVOICE, amount: '$200.00', left: '$252.00', done: false }, customer_invoice_changed: { ...INVOICE, what: 'credit', amount: '$52.00', left: '$400.00', why: 'One day less than planned.' },
   customer_payment_due: { amount: '$230.25', started: false, cancel: 'page' },
   customer_etransfer_declined: { amount: '$230.25', reason: 'The security answer was not the one on your order page.' },
   customer_payment_extra: { arrived: '$150.00', on_order: '$100.00', extra: '$50.00', why: 'amount', method: 'etransfer' },

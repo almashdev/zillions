@@ -34,6 +34,7 @@ export default async function PartnerPage({ params }: { params: Promise<{ id: st
       <p className="font-body text-sm mb-3"><Link href="/staff/partners" className="underline">All partners</Link></p>
       <p className="label-red mb-1">{p.kind}, {p.status}</p>
       <h1 className="font-display text-4xl tracking-widest mb-6">{p.name}</h1>
+      {["admin", "finance"].includes(staff.role) && <p className="mb-6"><Link data-bm="sm" href={`/staff/invoices/new?who=${p.id}`} className="inline-flex items-center h-11 px-4 border border-brand-black font-subheading font-semibold uppercase tracking-widest text-xs">New invoice</Link></p>}
       <div className="grid grid-cols-1 lg:grid-cols-3 gap-6">
         <div className="lg:col-span-2 flex flex-col gap-6">
           <Card title="Orders and commission">

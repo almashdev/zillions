@@ -2,7 +2,7 @@ import 'server-only';
 import { ACTION_WORDS, SOCIAL_EMPTY, STATE_WORDS, channelName, dayName, formatName, monthName, planSummary, postActions, type SocialPlan, type SocialPost } from '@almash/kit/social/model';
 import { JOB_ISSUE, PAYOUT_STATUS } from '@/features/shop/labels';
 import { planState, type PlanStore } from '@/features/shop/plan-words';
-import { ORDER_FILTERS, invoiceLabel, orderLabel } from '@/features/orders/OrderSummary';
+import { ORDER_FILTERS, orderLabel } from '@/features/orders/OrderSummary';
 import { call } from '@/server/db';
 import type { DAct, DBlock } from '@/features/mobile/desk';
 import { liveMap } from '../../live-map';
@@ -33,26 +33,6 @@ export const orders: Builder = async ({ staff, path, query }) => {
     chips,
     blocks: [{ t: 'list', search: true, empty: 'No orders here yet.', rows: r.rows.map((o) => row(o.id, `${o.number}${o.speed_tier === 'rush' ? ' (Rush)' : ''}`, {
       detail: `${o.customer_name}, ${count(o.pieces ?? 0, 'piece')}, placed ${when(o.created_at)}${status === 'late' && o.expected_to ? `, was due ${o.expected_to}` : ''}${status === 'unpaid' ? `, owing ${cad(o.total_cents - o.paid_cents)}` : ''}`, trailing: cad(o.total_cents), badge: { text: orderLabel(o), tone: STATUS_TONE(o.held ? 'new' : o.status) }, path: `/staff/orders/${o.id}` })) }]
-  };
-};
-
-// ---- invoices
-interface InvRow { id: string; number: string; name: string; email: string; status: string; date: string; total_cents: number; paid_cents: number; refunded_cents: number; balance_cents: number }
-export const invoices: Builder = async ({ staff, path, query }) => {
-  const show = ['all', 'owing', 'paid'].includes(query.get('show') ?? '') ? query.get('show')! : 'all';
-  const q = (query.get('q') ?? '').slice(0, 80);
-  const d = await read<{ owing_count: number; owing_cents: number; rows: InvRow[] }>(staff, 'staff_read', 'invoices', { show, q });
-  if (!d) return { path, title: 'Invoices', blocks: [text('Invoices are for Admin, Finance, Sales and Support.', true)] };
-  const keep = q ? `&q=${encodeURIComponent(q)}` : '';
-  return {
-    path, title: 'Invoices', purpose: 'Newest first. Open the PDF, or the order to take a payment.', live: ['orders'], up: '/staff',
-    chips: ['all', 'owing', 'paid'].map((f) => ({ label: f, path: `/staff/invoices?show=${f}${keep}`, on: f === show })),
-    blocks: [
-      { t: 'tiles', items: [{ k: 'Owing', v: String(d.owing_count), sub: cad(d.owing_cents), path: '/staff/invoices?show=owing', warn: d.owing_count > 0 }, { k: 'Showing', v: String(d.rows.length), sub: 'up to 200' }] },
-      { t: 'list', search: true, empty: 'No invoices here yet.', rows: d.rows.map((r) => row(r.id, r.number, {
-        detail: `${r.name}, ${r.email}. ${whenEnd(r.date)} Total ${cad(r.total_cents)}, paid ${cad(r.paid_cents)}, owing ${cad(r.balance_cents)}`, trailing: cad(r.balance_cents), badge: { text: invoiceLabel(r), tone: r.balance_cents > 0 ? 'bad' : tone(r.status) }, path: `/staff/orders/${r.id}` })) },
-      { t: 'links', items: d.rows.slice(0, 20).map((r) => ({ label: `Invoice PDF ${r.number}`, file: `order_invoice`, query: { id: r.id } })) }
-    ]
   };
 };
 

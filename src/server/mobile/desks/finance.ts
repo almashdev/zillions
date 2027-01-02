@@ -6,6 +6,7 @@ import type { BankReceiptData } from '@almash/kit/payments/BankReceipts';
 import { INPUT_FIELDS, OPEX_LINES, readInputs, runModel } from '@/features/investors/model';
 import { VIEWS, ledgerQuery, ledgerTables } from '@/features/money/ledger';
 import { JOB_STATUS, METHOD, PAYOUT_STATUS, PROVINCES, REWARD_STATUS, SHOP_STATUS, type Referrals } from '@/features/shop/labels';
+import { missingWords, paidByWords, receiptWord, type Expense, type ExpenseExtras } from '@/features/money/expenses';
 import type { Statement } from '@/features/shop/StatementView';
 import { dueOn, STATUS, type Investment, type InvestorSettings, type ModelData } from '@/server/investors';
 import { setting } from '../../settings';
@@ -27,13 +28,13 @@ const usd = (n: number) => (n < 0 ? `(${Math.round(-n).toLocaleString('en-CA')})
 
 // ---- money
 interface Line { gl: string; label: string; side: 'in' | 'out' | 'tax'; cents: number; count: number }
-interface MoneyView {
+interface MoneyView extends ExpenseExtras {
   month: string; status: 'live' | 'draft' | 'final'; finalised_at: string | null;
   statement: { lines: Line[]; in_cents: number; out_cents: number; tax_cents: number };
   reconcile: { orders_checked: number; order_mismatches: Array<{ number: string; id: string }>; unlinked_payments: number; failed_payouts: number; payout_lines: number;
     payout_unmatched: Array<{ balance_txn: string; category: string; gross_cents: number; paid_out_on: string; intent_ref: string | null }>; payout_fee_cents: number; payout_files: Array<{ name: string; lines: number; at: string }> };
   fee_check: { orders_checked: number; problems: Array<{ kind: string; ref: string; detail: string }> };
-  expenses: Array<{ id: string; spent_on: string; category: string; gl: string; amount_cents: number; vendor: string; note: string | null }>;
+  expenses: Expense[];
   categories: Array<{ slug: string; label: string; gl: string }>; accounts: Array<{ code: string; name: string }>; months: Array<{ month: string; status: string }>;
 }
 /** The bank's emails about e-Transfers (src/features/money/BankReceiptsCard.tsx): what waits for a person. Nothing is recorded by itself. */
@@ -43,6 +44,33 @@ const etransferCard = (e: BankReceiptData): DBlock[] => !e.waiting.length && !e.
     path: r.url?.split('#')[0], acts: [
       ...(e.open.length ? [act('bank_receipt_settle', `Record ${cad(r.amount_cents)}`, { fields: { id: r.id, do: 'record' }, money: true, confirm: 'Did you accept it, and is the money in the bank account?', done: 'Recorded. The customer gets the receipt.', inputs: [input('item', 'What it pays', { kind: 'select', required: true, value: r.item ?? undefined, options: e.open.map((o) => ({ value: o.item, label: join(o.number, o.name, `${cad(o.owed_cents)} owed`) })) })] })] : []),
       act('bank_receipt_settle', 'Close without recording', { fields: { id: r.id, do: 'ignore' }, money: true, quiet: true, done: 'Closed.', inputs: [input('note', 'Why', { required: true, max: 500 })] })] })) }] }];
+const RECEIPT: DField = { name: 'file', label: 'Receipt: a PDF or a photo', kind: 'file', hint: 'pdf, png, jpg' };
+/** The expenses of the month as the site's ExpensesCard shows them: what is missing, a new one, each with its receipt, what is owed to staff, and the bills that come back. */
+function expenseCards(d: MoneyView): DBlock[] {
+  const open = d.status !== 'final', missing = missingWords(d.missing), cats = input('category', 'Category', { kind: 'select', value: d.categories[0]?.slug, options: d.categories.map((c) => ({ value: c.slug, label: `${c.label} (${c.gl})` })) });
+  const sent: DField = input('sent', 'It left the bank account', { kind: 'check', required: true }), ref = input('reference', 'e-Transfer reference', { required: true, max: 60 });
+  return [
+    { t: 'card', title: 'Expenses', tone: missing ? 'next' : undefined, blocks: [
+      ...(missing ? [text(`Missing: ${missing}.`, false, 'warn')] : []),
+      ...(open ? [{ t: 'form' as const, act: act('expense_add', 'Add the expense', { money: true, done: 'Added.', inputs: [input('spent_on', 'Date paid', { kind: 'date', required: true }), cats,
+        input('amount', 'Amount in dollars', { kind: 'number', required: true, hint: '49.95' }), input('tax', 'GST/HST inside (optional)', { kind: 'number', hint: '5.75' }), input('vendor', 'Paid to', { required: true, max: 120 }),
+        input('paid_by', 'Who paid', { kind: 'select', value: '', options: [{ value: '', label: 'The company' }, ...d.people.map((p) => ({ value: p.id, label: p.name }))] }), input('note', 'Note (optional)', { max: 300 }), RECEIPT] }) }] : []),
+      { t: 'list', empty: 'No expenses this month.', rows: d.expenses.map((e) => row(e.id, `${e.vendor}${e.note ? `: ${e.note}` : ''}`, { detail: join(`${e.spent_on}, ${e.category} (${e.gl})`, paidByWords(e), `receipt: ${receiptWord(e)}`), trailing: cad(e.amount_cents), badge: e.receipt_due ? { text: 'No receipt', tone: 'warn' } : undefined,
+        acts: [act('expense_receipt', e.receipt ? 'Replace the receipt' : 'Add the receipt', { fields: { id: e.id }, quiet: true, inputs: [{ ...RECEIPT, required: true }] }),
+          ...(e.receipt ? [] : [act('expense_receipt_set', e.no_receipt ? 'It needs a receipt after all' : 'There is no receipt', { fields: { id: e.id, do: 'none' }, quiet: true, done: 'Saved.' })]),
+          ...(open && !e.repaid_on ? [act('expense_remove', 'Remove', { fields: { id: e.id }, money: true, confirm: 'Remove this expense?', quiet: true, done: 'Removed.' })] : [])] })) },
+      ...(d.expenses.some((e) => e.receipt) ? [{ t: 'links' as const, items: d.expenses.filter((e) => e.receipt).slice(0, 20).map((e) => ({ label: `Receipt ${e.spent_on}, ${e.vendor}`, file: 'expense_receipt', query: { id: e.id } })) }] : [])] },
+    ...(d.owed_people.length || d.repays.length ? [{ t: 'card' as const, title: 'Owed to staff', tone: d.owed_people.length ? 'next' as const : undefined, blocks: [text('What they paid out of their own pocket. Send it from the bank, then record it here. Nothing is sent from here.', true),
+      { t: 'list' as const, empty: '', rows: [...d.owed_people.map((p) => row(p.id, p.name, { detail: `${count(p.count, 'expense')}, the oldest of ${p.since}`, trailing: cad(p.cents), acts: [act('expense_repay', `Record ${cad(p.cents)} paid back`, { fields: { staff: p.id, amount: dollars(p.cents) }, money: true, inputs: [ref, sent] })] })),
+        ...d.repays.map((r) => row(r.id, `Paid back to ${r.name}`, { detail: join(r.on, `reference ${r.ref}`), trailing: cad(r.cents), acts: [act('expense_repay', 'It was not sent: take it off', { fields: { do: 'undo', id: r.id }, money: true, quiet: true, confirm: 'Take this off? The amount is owed again.' })] }))] }] }] : []),
+    { t: 'card', title: 'Bills that come back', blocks: [
+      { t: 'list', empty: 'None yet. Add a bill you pay each month or year, and one press adds it to the expenses.', rows: d.repeats.map((r) => row(r.id, r.vendor, { detail: join(`each ${r.every}`, r.category, r.active && `next ${r.next_on}`, r.note), trailing: cad(r.amount_cents), badge: !r.active ? { text: 'Stopped', tone: 'accent' } : r.due ? { text: 'Due', tone: 'warn' } : undefined,
+        acts: [...(r.active && r.due ? [act('expense_repeat_act', 'Add it', { fields: { id: r.id, do: 'add', next_on: r.next_on }, money: true, inputs: [input('amount', 'Amount this time', { kind: 'number', value: dollars(r.amount_cents) })] }), act('expense_repeat_act', 'Skip this one', { fields: { id: r.id, do: 'skip', next_on: r.next_on }, money: true, quiet: true })] : []),
+          act('expense_repeat_act', r.active ? 'Stop it' : 'Start it again', { fields: { id: r.id, do: r.active ? 'stop' : 'start' }, money: true, quiet: true })] })) },
+      { t: 'buttons', acts: [act('expense_repeat_act', 'Add a bill that comes back', { fields: { do: 'new' }, money: true, quiet: true, inputs: [input('vendor', 'Paid to', { required: true, max: 120 }), cats, input('amount', 'Amount in dollars', { kind: 'number', required: true }), input('tax', 'GST/HST inside (optional)', { kind: 'number' }),
+        input('every', 'How often', { kind: 'select', value: 'month', options: [{ value: 'month', label: 'Each month' }, { value: 'year', label: 'Each year' }] }), input('next_on', 'Next paid on', { kind: 'date', required: true, value: d.today }), input('note', 'Note (optional)', { max: 300 })] })] }] }
+  ];
+}
 const STATE: Record<string, string> = { live: 'so far', draft: 'draft, waiting for Admin', final: 'final' };
 export const money: Builder = async ({ staff, path, query }) => {
   if (!['admin', 'finance'].includes(staff.role)) return null;
@@ -73,14 +101,7 @@ export const money: Builder = async ({ staff, path, query }) => {
       ...(r.payout_lines > 0 ? [r.payout_unmatched.length === 0 ? text('Every charge and refund ties to a payment.', false, 'ok') : { t: 'table' as const, head: ['Paid out', 'Kind', 'Amount', 'Ref'], rows: r.payout_unmatched.slice(0, 20).map((u) => [u.paid_out_on, u.category, cad(u.gross_cents), u.intent_ref ?? u.balance_txn]) }] : []),
       ...(r.payout_files.length ? [text(`Last imported: ${r.payout_files.map((f) => `${f.name} (${f.lines} lines)`).join(', ')}`, true)] : []),
       { t: 'buttons', acts: [act('payout_file_import', 'Import a payout file', { quiet: true, money: true, inputs: [{ name: 'file', label: 'Itemized payout report (CSV)', kind: 'file', hint: 'csv', required: true }] })] }] },
-    { t: 'card', title: 'Expenses', blocks: [
-      ...(d.status !== 'final' ? [{ t: 'form' as const, act: act('expense_add', 'Add the expense', { money: true, done: 'Added.', inputs: [
-        input('spent_on', 'Date paid', { kind: 'date', required: true }),
-        input('category', 'Category', { kind: 'select', value: d.categories[0]?.slug, options: d.categories.map((c) => ({ value: c.slug, label: `${c.label} (${c.gl})` })) }),
-        input('amount', 'Amount in dollars', { kind: 'number', required: true, hint: '49.95' }), input('tax', 'GST/HST inside (optional)', { kind: 'number', hint: '5.75' }),
-        input('vendor', 'Paid to', { required: true, max: 120 }), input('note', 'Note (optional)', { max: 300 })] }) }] : []),
-      { t: 'list', empty: 'No expenses this month.', rows: d.expenses.map((e) => row(e.id, `${e.vendor}${e.note ? `: ${e.note}` : ''}`, { detail: `${e.spent_on}, ${e.category} (${e.gl})`, trailing: cad(e.amount_cents),
-        acts: d.status === 'final' ? undefined : [act('expense_remove', 'Remove', { fields: { id: e.id }, money: true, confirm: 'Remove this expense?', quiet: true, done: 'Removed.' })] })) }] },
+    ...expenseCards(d),
     { t: 'card', title: 'Ledger accounts', blocks: [{ t: 'table', head: ['Code', 'Name'], rows: d.accounts.map((a) => [a.code, a.name]) }] }
   ];
   return { path, title: 'Money', kicker: 'Finance', purpose: 'One month of money in and out. A final month takes no more changes.', live: ['money', 'orders'], up: '/staff',
@@ -243,6 +264,7 @@ export const partner: Builder = async ({ staff, path, segs }) => {
       ...(may && p.status === 'active' ? [{ t: 'form' as const, act: act('channel_key_form', 'Make a key', { fields: { partner_id: p.id }, inputs: [input('label', 'Label', { required: true, max: 60 })] }) }] : [])] },
     ...(may ? [{ t: 'card' as const, title: 'Change', blocks: [{ t: 'form' as const, act: act('partner_form', 'Save', { fields: { id: p.id }, done: 'Saved.', inputs: partnerInputs(p) }) }] }] : [])
   ];
+  if (['admin', 'finance'].includes(staff.role)) blocks.unshift({ t: 'links', items: [{ label: 'New invoice', path: `/staff/invoices/new?who=${p.id}` }] });
   return { path, title: p.name, kicker: `${p.kind}, ${p.status}`, live: ['money'], up: '/staff/partners', blocks };
 };
 
@@ -322,6 +344,7 @@ export const printShop: Builder = async ({ staff, path, segs }) => {
   blocks.push({ t: 'card', title: 'Payouts', blocks: [{ t: 'list', empty: 'None yet. A payout is scheduled when a job ships.', rows: s.payouts.map((p) => row(p.id, p.reference, { trailing: cad(p.amount_cents), badge: { text: PAYOUT_STATUS[p.status] ?? p.status, tone: tone(p.status) } })) },
     ...(moneyRole ? [{ t: 'links' as const, items: [{ label: 'Hold or release payouts', path: '/staff/payouts' }] }] : [])] });
   if (s.notes) blocks.push({ t: 'card', title: 'From the application', blocks: [text(s.notes)] });
+  if (['admin', 'finance'].includes(staff.role)) blocks.unshift({ t: 'links', items: [{ label: 'New invoice', path: `/staff/invoices/new?who=${s.id}` }] });
   return { path, title: s.name, kicker: SHOP_STATUS[s.status] ?? s.status, live: ['fulfilment'], up: '/staff/print-shops', blocks };
 };
 
