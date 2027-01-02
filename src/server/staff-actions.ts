@@ -6,7 +6,6 @@ import { clearCache, dbMessage } from "./db";
 import { currentStaff, door } from "./session";
 import { ALLOWED, doneWords, prepareFields, onlyLook } from "./staff-allowed";
 import { hubCfg } from "./calls";
-import { env } from "./env";
 import { afterStaffAction } from "./airwallex";
 import { safeFields } from "@/lib/client-ip";
 import { requestHubCall } from "@almash/kit/comms";
