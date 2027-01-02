@@ -2,7 +2,7 @@ import Link from "next/link";
 import { notFound } from "next/navigation";
 import { Act } from "@/features/staff/Act";
 import { Live } from "@/features/staff/Live";
-import { Card, PageHead } from "@/features/staff/kit";
+import { Card, PageHead, LINK_BTN } from "@/features/staff/kit";
 import { needStaff, read } from "@/features/staff/need";
 import { VIEWS, ledgerQuery, ledgerTables } from "@/features/money/ledger";
 import { longMonth } from "@/lib/clock";
@@ -40,8 +40,8 @@ export default async function Accounting({ searchParams }: { searchParams: Promi
         <label>{asOf ? "As of" : "To"}<br /><input type="date" name="to" defaultValue={String(d.to ?? "")} className={input} /></label>
         {view === "gl" && <label>Account (blank: all)<br /><input name="account" inputMode="numeric" maxLength={4} defaultValue={sp.account ?? ""} placeholder="6400" className={`${input} w-24`} /></label>}
         <button className="h-11 px-4 border border-brand-black font-subheading font-semibold uppercase tracking-widest text-xs hover:border-brand-red hover:text-brand-red">Show</button>
-        <a className="underline" download href={`/staff/accounting/export?${qs(view, { format: "csv", ...acc })}`} data-testid="ledger-csv">Download CSV</a>
-        <a className="underline" download href={`/staff/accounting/export?${qs(view, { format: "pdf", ...acc })}`}>Download PDF</a>
+        <a className={LINK_BTN} download href={`/staff/accounting/export?${qs(view, { format: "csv", ...acc })}`} data-testid="ledger-csv">Download CSV</a>
+        <a className={LINK_BTN} download href={`/staff/accounting/export?${qs(view, { format: "pdf", ...acc })}`}>Download PDF</a>
       </form>
       {Number(d.problems) > 0 && <p role="alert" className="font-body text-sm text-brand-red mb-4">{Number(d.problems)} money events could not be posted. They are on the To-do list for Finance; fix them before closing the month.</p>}
       <div className="flex flex-col gap-6">
