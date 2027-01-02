@@ -244,8 +244,12 @@ select pg_temp.patch_fn('app.almash_signin(text, text)'::regprocedure, $o$  upda
 select pg_temp.patch_fn('app._mail_people(text)'::regprocedure, $o$where lower(k.email) = p_address and k.deleted_at is null
   union all$o$, $n$where (lower(k.email) = p_address or k.id = (select e.customer_id from zil.customer_emails e where e.email = p_address)) and k.deleted_at is null
   union all$n$);
--- an account that is removed takes its second addresses along
-select pg_temp.patch_fn('app.customer_remove(jsonb, uuid)'::regprocedure, $o$  delete from zil.customer_sessions where customer_id = c.id;$o$, $n$  for v_files in select email from zil.customer_emails where customer_id = c.id loop
+-- an account that is removed takes its second addresses along: v_mails holds every address for the steps that follow
+select pg_temp.patch_fn('app.customer_remove(jsonb, uuid)'::regprocedure, $o$v_files text;
+begin$o$, $n$v_files text; v_mails text[];
+begin$n$);
+select pg_temp.patch_fn('app.customer_remove(jsonb, uuid)'::regprocedure, $o$  delete from zil.customer_sessions where customer_id = c.id;$o$, $n$  v_mails := array[c.email] || array(select email from zil.customer_emails where customer_id = c.id);
+  for v_files in select email from zil.customer_emails where customer_id = c.id loop
     perform app.inbox_forget(v_files, 'customer:' || c.id, '{}');
     perform app.email_suppress(v_files, 'unsubscribe');
     delete from app.contact_consent where lower(email) = v_files and status <> 'withdrawn';

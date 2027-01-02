@@ -34,7 +34,7 @@ export function Invoice({ token }: { token: string }) {
             <H2>What it is for</H2>
             {i.lines.map((l, n) => <Row key={n} title={l.what} detail={l.detail} trailing={l.cents} />)}
             <View>{i.totals.map(([k, v]) => <Row key={k} title={k} trailing={v} />)}</View>
-            {i.payments.map((p) => <P key={p} quiet>{p}</P>)}
+            {i.payments.map((p, n) => <P key={n} quiet>{p}</P>)}
             {i.note ? <P>{i.note}</P> : null}
           </Card>
           <Card>{i.facts.map(([k, v]) => <Row key={k} title={k} trailing={v} />)}</Card>

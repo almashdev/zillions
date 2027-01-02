@@ -127,6 +127,7 @@ create function app.money_ref_uses(p_key text) returns table (src text, ref text
   union all select 'extra_payments', y.stripe_ref, y.order_id, 'order ' || o.number from zil.extra_payments y join zil.orders o on o.id = y.order_id where app.money_key(y.stripe_ref) = p_key
   union all select 'extra_returns', r.ref, y.order_id, 'order ' || o.number from zil.extra_returns r join zil.extra_payments y on y.id = r.extra_id join zil.orders o on o.id = y.order_id where app.money_key(r.ref) = p_key
   union all select 'shop_charge_takes', t.reference, null, 'charge ' || c.number from zil.shop_charge_takes t join zil.shop_charges c on c.id = t.charge_id where app.money_key(t.reference) = p_key
+  union all select 'gift_cards', g.pay_ref, null, 'gift card ' || g.number from zil.gift_cards g where app.money_key(g.pay_ref) = p_key
   -- a person types these without a kind
   union all select 'investments', v.received_reference, null, 'investment ' || v.number from zil.investments v where app.money_key('bank:' || upper(v.received_reference)) = p_key
   union all select 'investor_returns', v.paid_reference, null, 'an investor''s return' from zil.investor_returns v where app.money_key('bank_out:' || upper(v.paid_reference)) = p_key
@@ -137,6 +138,7 @@ create index payments_money_key on zil.payments (app.money_key(stripe_ref));
 create index extra_payments_money_key on zil.extra_payments (app.money_key(stripe_ref));
 create index extra_returns_money_key on zil.extra_returns (app.money_key(ref));
 create index shop_charge_takes_money_key on zil.shop_charge_takes (app.money_key(reference));
+create index gift_cards_money_key on zil.gift_cards (app.money_key(pay_ref));
 create index invoice_events_money_key on zil.invoice_events (app.money_key(ref));
 
 create function app.money_ref_once() returns trigger language plpgsql security definer set search_path = pg_catalog, pg_temp as $$
@@ -154,6 +156,7 @@ create trigger money_ref_once before insert on zil.payments for each row when (n
 create trigger money_ref_once before insert on zil.extra_payments for each row execute function app.money_ref_once('stripe_ref');
 create trigger money_ref_once before insert on zil.extra_returns for each row execute function app.money_ref_once('ref');
 create trigger money_ref_once before insert on zil.shop_charge_takes for each row execute function app.money_ref_once('reference');
+create trigger money_ref_once before update of pay_ref on zil.gift_cards for each row when (new.pay_ref is not null and new.pay_ref is distinct from old.pay_ref) execute function app.money_ref_once('pay_ref');
 create trigger money_ref_once before insert on zil.invoice_events for each row when (new.ref is not null) execute function app.money_ref_once('ref');
 do $$ declare f regprocedure; begin
   foreach f in array array['app.money_key(text)', 'app.money_ref_uses(text)', 'app.money_ref_once()']::regprocedure[] loop execute format('revoke all on function %s from public, anon, authenticated, service_role', f); end loop;
@@ -601,16 +604,22 @@ select pg_temp.patch_fn('app.finance_model_actuals()'::regprocedure, $o$jsonb_ar
 -- ---- where a customer shows --------------------------------------------------------------------------------------------------------------------
 select pg_temp.patch_fn('app.customer_page(uuid)'::regprocedure, $o$    'quotes', (select$o$, $n$    'invoices', app.invoices_of(c.id, true),
     'quotes', (select$n$);
-select pg_temp.patch_fn('app.customer_remove_waits(uuid)'::regprocedure, $o$    union all select 4,$o$, $n$    union all select 3, 'Invoice ' || i.number || case when app.invoice_balance(i) > 0 then ' is not paid' else ' has money to give back' end from zil.invoices i where (i.customer_id = p_customer or lower(i.email) = (select lower(c.email) from zil.customers c where c.id = p_customer)) and app.invoice_balance(i) <> 0
+select pg_temp.patch_fn('app.customer_remove_waits(uuid)'::regprocedure, $o$    union all select 4,$o$, $n$    union all select 3, 'Invoice ' || i.number || case when app.invoice_balance(i) > 0 then ' is not paid' else ' has money to give back' end from zil.invoices i where (i.customer_id = p_customer or lower(i.email) in (select lower(c.email) from zil.customers c where c.id = p_customer union all select e.email from zil.customer_emails e where e.customer_id = p_customer)) and app.invoice_balance(i) <> 0
     union all select 4,$n$);
 
 -- a person whose data is removed: a draft is gone, one that never got money is blank, one with money keeps what a tax invoice must say. Every link ends.
-select pg_temp.patch_fn('app.customer_remove(jsonb, uuid)'::regprocedure, $o$  -- the private order link in old emails shows the address: it ends$o$, $n$  delete from zil.invoices where status = 'draft' and (customer_id = c.id or lower(email) = lower(c.email));
+select pg_temp.patch_fn('app.customer_remove(jsonb, uuid)'::regprocedure, $o$  -- the private order link in old emails shows the address: it ends$o$, $n$  delete from zil.invoices where status = 'draft' and (customer_id = c.id or lower(email) = any (v_mails));
   update zil.invoices set name = 'Account removed', company = null, address = null, po = null, note = null, void_reason = case when void_reason is not null then 'Account removed' end,
     lines = (select coalesce(jsonb_agg(l || '{"what": "Removed"}' order by n), '[]'::jsonb) from jsonb_array_elements(lines) with ordinality z(l, n))
-    where (customer_id = c.id or lower(email) = lower(c.email)) and not exists (select 1 from zil.invoice_events e where e.invoice_id = invoices.id and e.kind = 'payment' and e.undone_at is null);
-  update zil.invoices set token = encode(public.gen_random_bytes(24), 'hex'), email = v_gone where customer_id = c.id or lower(email) = lower(c.email);
+    where (customer_id = c.id or lower(email) = any (v_mails)) and not exists (select 1 from zil.invoice_events e where e.invoice_id = invoices.id and e.kind = 'payment' and e.undone_at is null);
+  update zil.invoices set token = encode(public.gen_random_bytes(24), 'hex'), email = v_gone where customer_id = c.id or lower(email) = any (v_mails);
   -- the private order link in old emails shows the address: it ends$n$);
+-- two accounts of one person: their invoices go along, and a new sign-in email gets the next reminder
+select pg_temp.patch_fn('app.customer_merge_what(zil.customers)'::regprocedure, $o$(select app.count_of(count(*), 'quote')$o$, $n$(select app.count_of(count(*), 'invoice') from zil.invoices where customer_id = g.id or lower(email) = g.email), (select app.count_of(count(*), 'quote')$n$);
+select pg_temp.patch_fn('app.customer_merge_do(uuid, text, uuid)'::regprocedure, $o$  update zil.order_claims set customer_id = k.id where customer_id = g.id;$o$, $n$  update zil.invoices set customer_id = k.id where customer_id = g.id or lower(email) = g.email;
+  update zil.order_claims set customer_id = k.id where customer_id = g.id;$n$);
+select pg_temp.patch_fn('app.customer_mail_move(text, text, uuid)'::regprocedure, $o$  delete from zil.sign_in_tokens where email = p_from;$o$, $n$  update zil.invoices set email = p_to where lower(email) = p_from;
+  delete from zil.sign_in_tokens where email = p_from;$n$);
 
 select pg_temp.patch_fn('app.notify_class(text)'::regprocedure, $o$t like 'customer_etransfer\_%'$o$, $n$t like 'customer_etransfer\_%' or t like 'customer_invoice%'$n$);
 

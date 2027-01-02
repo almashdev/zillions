@@ -1,3 +1,4 @@
+import { readdirSync } from "node:fs";
 import { describe, test, expect } from "vitest";
 import { edgeCache } from "@/lib/edge-cache";
 import { hashPassword, verifyPassword } from "@/lib/break-glass";
@@ -14,6 +15,9 @@ describe("edge cache", () => {
   });
   test("private trees, writes and signed-in people are never kept", () => {
     for (const p of ["/api/health", "/internal/v1/health", "/sso/start", "/staff", "/staff/orders", "/admin/settings", "/account/orders", "/cart", "/checkout", "/order/abc", "/files/x", "/unsubscribe", "/indexnow.txt", "/og"]) expect(edgeCache("GET", p, null), p).toBeNull();
+    // a page behind a private link is never kept: every [token] folder of the site, also the next one
+    const linked = readdirSync("src/app", { recursive: true, encoding: "utf8" }).filter((d) => d.endsWith("[token]")).map((d) => `/${d.replace("[token]", "0".repeat(48))}`);
+    expect(linked.length).toBeGreaterThan(15); expect(linked.filter((p) => edgeCache("GET", p, null) !== null)).toEqual([]);
     expect(edgeCache("POST", "/", null)).toBeNull();
     for (const c of ["zil_session=abc", "a=1; __Host-zil_session=abc", "zil_staff=abc", "__Host-zillions_staff=abc"]) expect(edgeCache("GET", "/", c), c).toBeNull();
   });

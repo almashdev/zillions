@@ -218,7 +218,7 @@ language sql stable security definer set search_path = pg_catalog, pg_temp as $$
     'days_off', (select coalesce(jsonb_agg(day order by day), '[]'::jsonb) from zil.meeting_days_off where staff_id = p_staff and day >= app.today()),
     'available', (select count(*) from app.meeting_slots(p_staff)),
     'feed', (select token from zil.calendar_feeds where staff_id = p_staff),
-    'calls', (select coalesce(jsonb_agg(jsonb_build_object('id', m.id, 'starts_at', m.starts_at, 'ends_at', m.ends_at, 'when', app.meeting_when(m.starts_at), 'state', case when m.status = 'cancelled' then 'cancelled' when m.ends_at <= now() then 'past' else 'booked' end, 'who', coalesce(nullif(l.name, ''), l.email), 'topic', l.topic, 'phone', m.phone, 'note', m.note, 'why', m.why,
+    'calls', (select coalesce(jsonb_agg(jsonb_build_object('id', m.id, 'starts_at', m.starts_at, 'ends_at', m.ends_at, 'when', app.meeting_when(m.starts_at), 'state', case when m.status = 'cancelled' then 'cancelled' when m.ends_at <= now() then 'past' else 'booked' end, 'who', coalesce(nullif(l.name, ''), l.email), 'topic', l.topic, 'phone', case when m.staff_id = p_staff or app._phone_sees(p_staff) then m.phone else app.phone_hidden(m.phone) end, 'note', m.note, 'why', m.why,
         'by', m.cancelled_by, 'mine', m.staff_id = p_staff, 'with', s.name, 'left', not (s.active and s.suspended_at is null), 'url', coalesce('/staff/leads/' || l.lead_id, '/staff/print-shops/' || l.shop_id)) order by (m.status = 'booked' and m.ends_at > now()) desc, case when m.status = 'booked' and m.ends_at > now() then m.starts_at end, m.starts_at desc), '[]'::jsonb)
       from zil.meetings m join zil.meeting_links l on l.id = m.link_id join app.staff s on s.id = m.staff_id
      where m.starts_at > now() - interval '60 days' and (m.staff_id = p_staff or app.staff_role_in(array['admin']) or app.staff_role_in(array['sales']) and l.lead_id is not null and not (s.active and s.suspended_at is null)))) $$;
@@ -369,6 +369,15 @@ end $$;
 -- ---- the event goes with its email -----------------------------------------------------------------------------------------------------------------
 select pg_temp.patch_fn('app.outbox_due(integer)'::regprocedure, $o$'template', o.template, 'replyTo', o.reply_to)$o$, $n$'template', o.template, 'replyTo', o.reply_to, 'calendar', (select j.vars -> '_calendar' from zil.email_jobs j where j.outbox_id = o.id limit 1))$n$);
 select pg_temp.patch_fn('app.notify_class(text)'::regprocedure, $o$or t like 'document\_%' then$o$, $n$or t like 'document\_%' or t like 'meeting\_%' then$n$);
+
+-- a person whose account is removed: a booked call is cancelled first, by a person; then nothing of their calls stays. A new sign-in email takes them along.
+select pg_temp.patch_fn('app.customer_remove_waits(uuid)'::regprocedure, $o$    union all select 4,$o$, $n$    union all select 4, 'A call is booked for ' || app.meeting_when(m.starts_at) from zil.meetings m join zil.meeting_links k on k.id = m.link_id left join app.lead l on l.id = k.lead_id
+      where m.status = 'booked' and m.ends_at > now() and k.shop_id is null and (l.customer_id = p_customer or k.email in (select lower(c.email) from zil.customers c where c.id = p_customer union all select e.email from zil.customer_emails e where e.customer_id = p_customer))
+    union all select 4,$n$);
+select pg_temp.patch_fn('app.customer_remove(jsonb, uuid)'::regprocedure, $o$  delete from zil.lead_notes where lead_id = any (v_leads);$o$, $n$  delete from zil.meeting_links where shop_id is null and (lead_id = any (v_leads) or email = any (v_mails));
+  delete from zil.lead_notes where lead_id = any (v_leads);$n$);
+select pg_temp.patch_fn('app.customer_mail_move(text, text, uuid)'::regprocedure, $o$  delete from zil.sign_in_tokens where email = p_from;$o$, $n$  update zil.meeting_links set email = lower(p_to) where email = p_from and shop_id is null;
+  delete from zil.sign_in_tokens where email = p_from;$n$);
 
 select pg_temp.patch_fn('app.door(uuid, text, text, text, jsonb)'::regprocedure, $o$    when 'staff_read:whoami' then$o$, $n$    when 'staff_read:meetings' then return app.meetings_view(p_staff);
     when 'staff_read:meeting_of' then return app.meeting_of(p, p_staff);

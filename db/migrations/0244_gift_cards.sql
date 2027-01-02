@@ -372,10 +372,10 @@ select pg_temp.patch_fn('app.customer_mail_move(text, text, uuid)'::regprocedure
   update zil.gift_cards set for_email = p_to where for_email = p_from;
   delete from zil.sign_in_tokens where email = p_from;$n$);
 select pg_temp.patch_fn('app.customer_remove(jsonb, uuid)'::regprocedure, $o$  delete from zil.product_news_send where email = c.email;$o$, $n$  delete from zil.product_news_send where email = c.email;
-  update zil.gift_cards set status = 'cancelled' where status = 'waiting' and buyer_email = c.email;
-  update zil.gift_cards set buyer_name = 'Removed', buyer_email = 'removed@agents.invalid' where buyer_email = c.email;
+  update zil.gift_cards set status = 'cancelled' where status = 'waiting' and buyer_email = any (v_mails);
+  update zil.gift_cards set buyer_name = 'Removed', buyer_email = 'removed@agents.invalid' where buyer_email = any (v_mails);
   -- a card that was not sent yet still has to reach them; one that was sent works by its code alone
-  update zil.gift_cards set for_name = null, for_email = 'removed@agents.invalid', message = null where for_email = c.email and (sent_at is not null or status <> 'active');$n$);
+  update zil.gift_cards set for_name = null, for_email = 'removed@agents.invalid', message = null where for_email = any (v_mails) and (sent_at is not null or status <> 'active');$n$);
 select pg_temp.patch_fn('app.door(uuid, text, text, text, jsonb)'::regprocedure, $o$    when 'staff_do:customer_merge' then$o$, $n$    when 'staff_read:gift_cards' then return app.gift_cards_staff(p);
     when 'staff_do:gift_card' then return app.gift_card_do(p, p_staff);
     when 'staff_do:gift_card_back' then return app.gift_card_back(p, p_staff);
